@@ -117,3 +117,52 @@ function held(value: Value, at: string, shape: null | Shape): void {
 export function strict(written: string, shape: Shape): void {
     held(parsed(written), 'the answer', shape);
 }
+
+function record(value: unknown): Readonly<Record<string, unknown>> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value))
+        : {};
+}
+
+// invariant: a document read strictly is the value its shape describes with what the document left out filled in as
+// Go's strict decoder fills it: a null, or a key left out, is the empty value of its shape, an empty text, zero, no,
+// an empty list or map, a document of the empty values of its fields.
+export function filled(value: unknown, shape: null | Shape): unknown {
+    if (shape === null) {
+        return value;
+    }
+    switch (shape.form) {
+        case 'text':
+        case 'word': {
+            return typeof value === 'string' ? value : '';
+        }
+        case 'number': {
+            return typeof value === 'number' ? value : 0;
+        }
+        case 'yes-or-no': {
+            return typeof value === 'boolean' ? value : false;
+        }
+        case 'list': {
+            return Array.isArray(value) ? value.map((item: unknown) => filled(item, shape.of)) : [];
+        }
+        case 'map': {
+            return Object.fromEntries(
+                Object.entries(record(value)).map(([key, item]) => [key, filled(item, shape.of)]),
+            );
+        }
+        case 'object': {
+            const entries = record(value);
+            return shape.limits.some((one) => one.rule === 'again')
+                ? entries
+                : Object.fromEntries(
+                      shape.fields.map((field) => [
+                          field.key,
+                          filled(entries[field.key], field.shape),
+                      ]),
+                  );
+        }
+        default: {
+            return value;
+        }
+    }
+}

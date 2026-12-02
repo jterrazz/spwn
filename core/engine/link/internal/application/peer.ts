@@ -17,7 +17,7 @@ import type { Wired } from '../../../../kernel/schema/schema.ts';
 import type { Row } from '../../../device/contract/device.ts';
 import { answered, badFrame } from '../../contract/link.ts';
 import type { Transport } from './gateway/transport.ts';
-import { strict } from './strict.ts';
+import { filled, strict } from './strict.ts';
 
 export const encoder = new TextEncoder();
 export const decoder = new TextDecoder();
@@ -172,7 +172,7 @@ export function read<Out>(holding: Held, family: string, raw: string, answers: W
     if (answer.failure !== undefined) {
         throw answered.of(`${far}: ${answer.failure.says}`);
     }
-    const document: unknown = JSON.parse(answer.document);
+    const document = filled(JSON.parse(answer.document), describe(answers));
     if (!promised(document, answers)) {
         throw badFrame.of(far);
     }

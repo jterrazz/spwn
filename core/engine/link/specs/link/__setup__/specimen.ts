@@ -28,6 +28,9 @@ export const anything = wire.any();
 // value: the one guard of the specimen; a program's guards are the engine's to name.
 export const guards = ['vault'];
 
+// value: the document the lying build answers its notes with, whatever shape it announced.
+export type Lie = { readonly out: unknown };
+
 // value: how build B departs from build A: a family described otherwise, a family it does not have, or a family whose
 // mark it announces as A's while it answers otherwise: the mark that lies. A build may also answer calls of a brick
 // composed beside it, as an engine answers its own, tell that brick what a device tried, as an engine does, and hear
@@ -37,6 +40,7 @@ export type Option = {
     readonly alters?: string;
     readonly broke?: (error: Error) => void;
     readonly lacks?: string;
+    readonly lieWith?: Lie;
     readonly lies?: string;
     readonly tells?: (context: Context, device: Row) => void;
 };
@@ -99,7 +103,17 @@ function whoami(ran: Ran): Handler {
     });
 }
 
-function notes(ran: Ran, otherwise: boolean): readonly Handler[] {
+function notes(ran: Ran, otherwise: boolean, lied?: Lie): readonly Handler[] {
+    const list = shelved(ran, otherwise);
+    return lied === undefined
+        ? list
+        : [
+              bound(ran, { answers: anything, far: true, name: 'notes.read', out: lied.out }),
+              ...list.slice(1),
+          ];
+}
+
+function shelved(ran: Ran, otherwise: boolean): readonly Handler[] {
     return otherwise
         ? [
               bound(ran, {
@@ -165,9 +179,11 @@ export function calls(
     const build = (answering: boolean): readonly Handler[] => {
         const out: Handler[] = [];
         if (!says('lacks', 'notes')) {
-            out.push(
-                ...notes(ran, says('alters', 'notes') || (answering && says('lies', 'notes'))),
-            );
+            const lying = answering && says('lies', 'notes');
+            const lied = lying
+                ? options.find((one) => one.lieWith !== undefined)?.lieWith
+                : undefined;
+            out.push(...notes(ran, says('alters', 'notes') || lying, lied));
         }
         if (!says('lacks', 'weather')) {
             out.push(
