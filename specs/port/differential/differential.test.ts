@@ -8,10 +8,13 @@ import {
     compare,
     frozen,
     frozenCalls,
+    frozenSettled,
     listed,
     opening,
     pathOf,
     recorded,
+    settled,
+    settledAlike,
     started,
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
@@ -156,19 +159,25 @@ describe('differential', () => {
         const written = composed
             .map((call) => `${call} ${known.includes(call) ? 'compared' : 'unknown to the port'}\n`)
             .join('');
-        theirs.close();
-        ours.close();
+        const theirsSettled = settled(theirs);
+        const oursSettled = settled(ours);
+        const worlds = settledAlike(
+            mode === 'frozen' ? frozenSettled(fixture) : theirsSettled,
+            oursSettled,
+        );
         const green =
-            [...fixtureSum, ...lists.differences, ...found.differences, ...unused].length === 0;
+            [...fixtureSum, ...lists.differences, ...found.differences, ...unused, ...worlds]
+                .length === 0;
         if (recording !== undefined && green) {
             writeFileSync(compared, written);
-            recording.keep();
+            recording.keep(theirsSettled);
             keepSums(sumFile, { fixture: fileSum(fixture), source: kept.source });
         }
 
         // Then - nothing differs that no divergence lets through, every call the port does not declare is owed, the
         // fixture is the one recorded, and the list of what is compared is the one kept
-        expect([fixtureSum, lists.differences, found.differences, unused]).toStrictEqual([
+        expect([fixtureSum, lists.differences, found.differences, unused, worlds]).toStrictEqual([
+            [],
             [],
             [],
             [],

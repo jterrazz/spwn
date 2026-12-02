@@ -9,6 +9,7 @@ import {
     normalized,
     ownHome,
     recorded,
+    settledAlike,
     tree,
 } from '../__setup__/differential.ts';
 import type { Side, Told } from '../__setup__/differential.ts';
@@ -232,6 +233,20 @@ describe('harness', () => {
         // Then - the other bytes are named on both sides, and the two homes are one
         expect([other.differences.length, placed.differences]).toStrictEqual([2, []]);
         expect(other.differences[0]).toMatch(/^the oracle left state\.yaml file 600 [0-9a-f]{64}$/u);
+    });
+
+    test('two engines that ran other programs, or left the kit in another state, differ', () => {
+        // Given - the reader's attack: a port that runs a program the oracle never ran, or leaves the kit otherwise
+        const oracle = { ran: ['systemctl --user status'], state: '{"files":{}}' };
+        const ran = settledAlike(oracle, { ran: [], state: '{"files":{}}' });
+        const state = settledAlike(oracle, { ran: oracle.ran, state: '{"files":{"a":1}}' });
+
+        // Then - each is named with both sides, and the same world is no difference
+        expect([ran, state, settledAlike(oracle, oracle)]).toStrictEqual([
+            ['the oracle ran [systemctl --user status], the port ran []'],
+            ['the oracle left the kit in {"files":{}}, the port in {"files":{"a":1}}'],
+            [],
+        ]);
     });
 
     test('a recording writes nothing as it ends, and an oracle or a fixture whose sum is not the one kept is refused', async () => {

@@ -297,9 +297,43 @@ export async function started(
     };
 }
 
+// value: what a world of fake systems kept of an engine once it ended: each program the engine ran, and the kit's last
+// state, each with the world's folder and home written as the recording writes them.
+export type Settled = { readonly ran: readonly string[]; readonly state: string };
+
+// value: the folder of a world as a recording writes it.
+export const ownWorld = '<world of the proof>';
+
+// invariant: a world is read before it is closed: its kit's last state from `world.json`, then what its programs ran,
+// each named with its home and its folder as the recording names them.
+export function settled(world: {
+    readonly close: () => { readonly ran: readonly string[] };
+    readonly folder: string;
+    readonly home: string;
+}): Settled {
+    const placed = (text: string): string =>
+        text.replaceAll(world.home, ownHome).replaceAll(world.folder, ownWorld);
+    const state = JSON.stringify(field(document(readFileSync(join(world.folder, 'world.json'), 'utf8')), 'state'));
+    return { ran: world.close().ran.map(placed), state: placed(state) };
+}
+
+// invariant: two engines settle alike when they ran the same programs in the same order and left the kit in the same
+// state.
+export function settledAlike(oracle: Settled, port: Settled): readonly string[] {
+    return [
+        ...(oracle.ran.join('\n') === port.ran.join('\n')
+            ? []
+            : [`the oracle ran [${oracle.ran.join('; ')}], the port ran [${port.ran.join('; ')}]`]),
+        ...(oracle.state === port.state
+            ? []
+            : [`the oracle left the kit in ${oracle.state}, the port in ${port.state}`]),
+    ];
+}
+
 type Frozen = {
     readonly calls: readonly string[];
     readonly left: readonly string[];
+    readonly settled: Settled;
     readonly told: Readonly<Record<string, string>>;
 };
 
@@ -310,9 +344,14 @@ function texts(of: unknown): readonly string[] {
 function thawed(fixture: string): Frozen {
     const read = document(readFileSync(fixture, 'utf8'));
     const told = field(read, 'told');
+    const state = field(field(read, 'settled'), 'state');
     return {
         calls: texts(field(read, 'calls')),
         left: texts(field(read, 'left')),
+        settled: {
+            ran: texts(field(field(read, 'settled'), 'ran')),
+            state: typeof state === 'string' ? state : '',
+        },
         told:
             typeof told === 'object' && told !== null
                 ? Object.fromEntries(
@@ -329,12 +368,18 @@ export function frozenCalls(fixture: string): readonly string[] {
     return existsSync(fixture) ? thawed(fixture).calls : [];
 }
 
-// value: a side recorded, which `keep` writes to its fixture once the run that asked it is judged green.
-export type Recorded = Side & { readonly keep: () => void };
+// value: what the oracle's world kept when its answers were frozen; nothing ran and no state for a fixture that has none.
+export function frozenSettled(fixture: string): Settled {
+    return existsSync(fixture) ? thawed(fixture).settled : { ran: [], state: '' };
+}
+
+// value: a side recorded, which `keep` writes to its fixture, with what its world kept, once the run that asked it is
+// judged green.
+export type Recorded = Side & { readonly keep: (world?: Settled) => void };
 
 // invariant: a side recorded answers as the side it wraps and writes nothing as it ends; `keep`, called once the
-// comparison is green and never before, writes the calls the oracle composes, each line asked with its answer, and the
-// files left, to the fixture: the oracle's answers frozen, for the day its Go is gone.
+// comparison is green and never before, writes the calls the oracle composes, each line asked with its answer, the
+// files left and what its world kept, to the fixture: the oracle's answers frozen, for the day its Go is gone.
 export function recorded(side: Side, fixture: string, calls: readonly string[] = []): Recorded {
     const told: Record<string, string> = {};
     return {
@@ -346,8 +391,8 @@ export function recorded(side: Side, fixture: string, calls: readonly string[] =
         end: async () => {
             await side.end();
         },
-        keep: () => {
-            const kept: Frozen = { calls, left: side.left(), told };
+        keep: (world = { ran: [], state: '' }) => {
+            const kept: Frozen = { calls, left: side.left(), settled: world, told };
             mkdirSync(dirname(fixture), { recursive: true });
             writeFileSync(fixture, `${JSON.stringify(kept, undefined, 4)}\n`);
         },
@@ -358,7 +403,9 @@ export function recorded(side: Side, fixture: string, calls: readonly string[] =
 // invariant: a frozen oracle answers each line as the fixture recorded it, and a line it was never asked as no
 // answer at all, so a line added after the Go is gone cannot pass for one the oracle answered.
 export function frozen(fixture: string): Side {
-    const kept = existsSync(fixture) ? thawed(fixture) : { calls: [], left: [], told: {} };
+    const kept = existsSync(fixture)
+        ? thawed(fixture)
+        : { calls: [], left: [], settled: { ran: [], state: '' }, told: {} };
     return {
         ask: async (line) =>
             await Promise.resolve(kept.told[line] ?? `the frozen oracle was never asked ${line}\n`),
