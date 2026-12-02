@@ -2,9 +2,9 @@ import {
     held as heldBy,
     trusted as trustedBy,
 } from '../../../internal/infrastructure/local/held.ts';
-import { held, homed, trusted } from './__setup__/held.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
 import { integration } from '../files.specification.ts';
+import { held, homed, trusted } from './__setup__/held.ts';
 
 describe('locks', () => {
     test.each(kernels())(
