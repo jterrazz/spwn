@@ -17,7 +17,6 @@ export type {
     Session,
     Volumes,
 } from './slices.ts';
->>>>>>> origin/rework/skeleton
 export { defineExtension, defineProgram, defineSeed, defineState, defineSystem } from './define.ts';
 export type {
     Declared,
