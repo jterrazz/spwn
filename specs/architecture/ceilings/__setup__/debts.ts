@@ -6,8 +6,9 @@ import { lines, untranslated } from './port.ts';
 const divergences = 'specs/port/divergences.md';
 
 // value: the three kinds of the port's debt (plan amendment 39), each its own ceiling: OWED, a call or a Go test not
-// ported yet, the lines of `untranslated.txt` owed by a lot, its call lines and its other lines held apart so a call
-// declared frees no slot for a test; DROPPED, the lines `dropped by` a decision of the vision; DIVERGENT, the Go tests
+// ported yet, the lines of `untranslated.txt` owed by a lot, its call lines (with the stores of the memory a call's
+// answer names, `store::`, PLAN-TS amendment 76) and its other lines held apart so a call declared frees no slot for a
+// test; DROPPED, the lines `dropped by` a decision of the vision; DIVERGENT, the Go tests
 // the rows of `divergences.md` excuse, each counted once, and the rows that let a line of an engine differ, those of
 // "The two engines" and "The recordings".
 export const callLines = `${untranslated}:calls`;
@@ -139,7 +140,9 @@ export function portCeilings(files: Files): readonly {
     }
     const dropped = lines(owing).filter((line) => line.includes(' dropped by '));
     const owed = lines(owing).filter((line) => !line.includes(' dropped by '));
-    const calls = owed.filter((line) => line.startsWith('call::')).length;
+    const calls = owed.filter(
+        (line) => line.startsWith('call::') || line.startsWith('store::'),
+    ).length;
     const goTests = new Set(
         rowsOf(rows).flatMap(({ row }) =>
             [...row.matchAll(namedGoTest)].map(
