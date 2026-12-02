@@ -4,6 +4,7 @@ status: living
 language: go
 needs:
     - core/kernel/call
+    - core/kernel/confirmation
     - core/kernel/failure
     - core/kernel/record
     - core/kernel/schema

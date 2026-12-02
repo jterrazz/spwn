@@ -2,13 +2,15 @@ import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler, Router } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { inProcess } from '../../kernel/record/process.ts';
-import type { Shelf } from '../../kernel/record/record.ts';
+import type { Move, Shelf } from '../../kernel/record/record.ts';
 import type { Row } from '../device/contract/device.ts';
 import { clear, fixing, list, show } from './contract/findings.ts';
 import type { Need } from './contract/findings.ts';
-import { Cleared } from './internal/application/cleared.ts';
+import { carriedBy, Cleared } from './internal/application/cleared.ts';
 import { Findings as Held } from './internal/application/findings.ts';
 import type { Check, Found, Reporter } from './internal/application/findings.ts';
+import { identifier } from './internal/application/identity.ts';
+import { sha256 } from './internal/infrastructure/digest/sha256.ts';
 import { Book } from './internal/infrastructure/peers/book.ts';
 import { Mac } from './internal/infrastructure/peers/mac.ts';
 
@@ -20,9 +22,14 @@ export type { Check, Found, Reporter };
 // value: the store of what each device tried, which the engine hands the memory with every store a brick declares.
 export { store } from './internal/application/tried.ts';
 
-// value: the store the clears are kept in, which the engine opens with the memory; and what a machine renamed takes of
-// the clears: every need this Mac read of it and the owner cleared, under the id the same need has under the new name.
-export { carried, clearedStore } from './internal/application/cleared.ts';
+// value: the store the clears are kept in, which the engine opens with the memory.
+export { clearedStore } from './internal/application/cleared.ts';
+
+// value: what a machine renamed takes of the clears: every need this Mac read of it and the owner cleared, under the
+// id the same need has under the new name.
+export function carried(from: string, to: string): Move {
+    return carriedBy(identifier(sha256), from, to);
+}
 
 // value: the names of the machines that are there.
 export type Machines = (context: Context) => Promise<readonly string[]>;
@@ -81,6 +88,7 @@ export function compose(given: Given): Findings {
     const findings = new Held({
         checks: given.checks ?? [],
         cleared: new Cleared(given.shelf === undefined ? inProcess() : lazy(given.shelf)),
+        digest: sha256,
         machines: given.machines,
         reporters: given.reporters,
         shelf: given.shelf,

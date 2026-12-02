@@ -24,9 +24,13 @@ import {
     unasked,
     unread,
 } from '../domain/rank.ts';
+import type { Draft } from '../domain/rank.ts';
 import type { Cleared } from './cleared.ts';
 import type { Book } from './gateway/book.ts';
+import type { Digest } from './gateway/digest.ts';
 import type { Mac } from './gateway/mac.ts';
+import { identifier } from './identity.ts';
+import type { Identify } from './identity.ts';
 import { permitted } from './permitted.ts';
 import { intruded, triedBy } from './tried.ts';
 
@@ -66,11 +70,14 @@ export class Findings {
     // keeps what each device tried; and the book that names each device. None for a program that keeps none.
     readonly #shelf: (() => Shelf | undefined) | undefined;
     readonly #book: Book | undefined;
+    // value: what draws the id of a need from what it says.
+    readonly #identify: Identify;
 
     constructor(given: {
         readonly book?: Book;
         readonly checks: readonly Check[];
         readonly cleared: Cleared;
+        readonly digest: Digest;
         readonly mac?: Mac;
         readonly machines?: ((context: Context) => Promise<readonly string[]>) | undefined;
         readonly reporters?: (() => readonly Reporter[]) | undefined;
@@ -83,6 +90,7 @@ export class Findings {
         this.#mac = given.mac;
         this.#shelf = given.shelf;
         this.#book = given.book;
+        this.#identify = identifier(given.digest);
     }
 
     // invariant: a need cleared at this Mac leaves the list and every count, and is listed again, marked, only when
@@ -172,30 +180,30 @@ export class Findings {
     }
 
     async #of(context: Context, machine: string): Promise<readonly Need[]> {
-        const needs: Need[] = [];
+        const drafts: Draft[] = [];
         for (const check of this.#checks) {
             try {
                 const read = await check.read(context, machine);
-                needs.push(...read.map((one) => found(machine, check.name, one.says, one.repair)));
+                drafts.push(...read.map((one) => found(machine, check.name, one.says, one.repair)));
             } catch (error) {
-                needs.push(unread(machine, check.name, error));
+                drafts.push(unread(machine, check.name, error));
             }
         }
         if (machine === thisMac) {
-            needs.push(
+            drafts.push(
                 ...(await permitted(context, this.#mac)),
                 ...(await intruded(context, this.#shelf, this.#book)),
             );
         }
-        return needs;
+        return drafts.map((draft) => this.#identify(draft));
     }
 
-    async #paired(context: Context, needs: Need[]): Promise<readonly string[]> {
+    async #paired(context: Context, drafts: Draft[]): Promise<readonly string[]> {
         try {
             const devices = await this.#book?.devices(context);
             return (devices ?? []).map((device) => device.name);
         } catch (error) {
-            needs.push(unread(thisMac, 'devices', error));
+            drafts.push(unread(thisMac, 'devices', error));
             return [];
         }
     }
@@ -209,26 +217,26 @@ export class Findings {
             return [];
         }
         const reporters = this.#reporters();
-        const needs: Need[] = [];
-        const paired = reporters.length > 0 ? await this.#paired(context, needs) : [];
+        const drafts: Draft[] = [];
+        const paired = reporters.length > 0 ? await this.#paired(context, drafts) : [];
         for (const reporter of reporters) {
             let said: readonly Need[];
             try {
                 said = await reporter.read(context);
             } catch (error) {
-                needs.push(unasked(reporter.mac, error));
+                drafts.push(unasked(reporter.mac, error));
                 continue;
             }
             const others = [...new Set([...names(reporters), ...paired])].filter(
                 (other) => other !== reporter.mac,
             );
             const kept = said.flatMap((one) => reported(reporter.mac, others, one) ?? []);
-            needs.push(...kept);
+            drafts.push(...kept);
             if (kept.length < said.length) {
-                needs.push(dropped(reporter.mac, said.length - kept.length));
+                drafts.push(dropped(reporter.mac, said.length - kept.length));
             }
         }
-        return needs;
+        return drafts.map((draft) => this.#identify(draft));
     }
 
     // invariant: a need is fixed only through the closed list, by the call this Mac's own read gave it; one another Mac

@@ -2,7 +2,7 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import { failed } from '../../../../../kernel/failure/failure.ts';
 import { from, Mode } from '../../../../../kernel/failure/mode.ts';
 import type { Fix, Need } from '../../../contract/findings.ts';
-import { bad, counted, fixes, ranked, runnable, unread, warn } from '../rank.ts';
+import { bad, counted, fixes, ranked, runnable, unread, warn, written } from '../rank.ts';
 
 const here = thisMac;
 
@@ -30,7 +30,7 @@ describe('rank', () => {
             type: failed,
             when: 'the machine is stopped',
         });
-        const notRead = unread('lab', 'welcomed', stopped.of('lab'));
+        const notRead = written(unread('lab', 'welcomed', stopped.of('lab')), '');
         const found = need({ check: 'disk', from: here, machine: 'dev', tone: warn });
         const miniWarn = need({ from: 'Mac mini', machine: 'Mac mini', tone: warn });
         const miniDevWarn = need({ from: 'Mac mini', machine: 'mini-dev', tone: warn });

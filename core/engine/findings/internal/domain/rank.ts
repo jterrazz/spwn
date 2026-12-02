@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { thisMac } from '../../../../extension/machine.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
@@ -8,6 +6,9 @@ import type { Count, Need } from '../../contract/findings.ts';
 
 export const bad = 'bad';
 export const warn = 'warn';
+
+// value: a need before its id is drawn: everything it says, which the id is drawn from.
+export type Draft = Omit<Need, 'id'>;
 
 function toned(need: Need): number {
     return need.tone === bad ? 0 : 1;
@@ -36,34 +37,30 @@ export function counted(machines: readonly string[], needs: readonly Need[]): re
 }
 
 // value: a need written in the order the wire writes its keys, its call left out when it carries none.
-function written(need: Omit<Need, 'id'> & { readonly id?: string }): Need {
+export function written(draft: Draft, id: string): Need {
     return {
-        id: need.id ?? '',
-        from: need.from,
-        machine: need.machine,
-        check: need.check,
-        tone: need.tone,
-        says: need.says,
-        repair: need.repair,
-        ...(need.fix === undefined ? {} : { fix: need.fix }),
-        unread: need.unread,
-        cleared: need.cleared,
+        id,
+        from: draft.from,
+        machine: draft.machine,
+        check: draft.check,
+        tone: draft.tone,
+        says: draft.says,
+        repair: draft.repair,
+        ...(draft.fix === undefined ? {} : { fix: draft.fix }),
+        unread: draft.unread,
+        cleared: draft.cleared,
     };
 }
 
-// invariant: a need is known by the same id while it says the same thing about the same machine, read on the same
-// Mac by the same check: the id is drawn from those four alone.
-export function identified(need: Omit<Need, 'id'> & { readonly id?: string }): Need {
-    const sum = createHash('sha256')
-        .update([need.from, need.machine, need.check, need.says].join('\u0000'))
-        .digest('hex');
-    return written({ ...need, id: sum.slice(0, 8) });
+// invariant: the id is drawn from the Mac, the machine, the check and the words alone: the same thing keeps its id.
+export function basis(draft: Draft): string {
+    return [draft.from, draft.machine, draft.check, draft.says].join('\u0000');
 }
 
 // invariant: what a check found on this Mac or one of its machines is a need read here, of the tone `warn`: a check
 // says what is wrong and its repair in words, and carries no call.
-export function found(machine: string, check: string, says: string, repair: string): Need {
-    return identified({
+export function found(machine: string, check: string, says: string, repair: string): Draft {
+    return {
         check,
         cleared: false,
         from: thisMac,
@@ -72,13 +69,13 @@ export function found(machine: string, check: string, says: string, repair: stri
         says,
         tone: warn,
         unread: false,
-    });
+    };
 }
 
 // invariant: a check that cannot be read is itself a need of its machine: it never fails the list, and never hides
 // what the other checks found.
-export function unread(machine: string, check: string, cause: unknown): Need {
-    return identified({
+export function unread(machine: string, check: string, cause: unknown): Draft {
+    return {
         check,
         cleared: false,
         from: thisMac,
@@ -87,13 +84,13 @@ export function unread(machine: string, check: string, cause: unknown): Need {
         says: `this check could not be read: ${from(cause).mode.when}`,
         tone: warn,
         unread: true,
-    });
+    };
 }
 
 // invariant: what another Mac could not be asked is a need of that Mac, never a silence: the needs it holds are not
 // known, and the list says so.
-export function unasked(mac: string, cause: unknown): Need {
-    return identified({
+export function unasked(mac: string, cause: unknown): Draft {
+    return {
         check: 'reported',
         cleared: false,
         from: mac,
@@ -102,7 +99,7 @@ export function unasked(mac: string, cause: unknown): Need {
         says: `what ${mac} needs could not be read: ${from(cause).mode.when}`,
         tone: warn,
         unread: true,
-    });
+    };
 }
 
 // value: the name of a machine, as a machine is named.
@@ -126,14 +123,14 @@ function plain(said: string): string {
 // a machine that is no machine's name (a "This Mac" in another case or other letters, a name in capitals or in
 // letters that only look alike) or that is another Mac's name is outside the reporter's scope, and the need is
 // dropped: none.
-export function reported(mac: string, others: readonly string[], need: Need): Need | undefined {
+export function reported(mac: string, others: readonly string[], need: Need): Draft | undefined {
     let { machine } = need;
     if (machine === '' || machine === thisMac || machine === mac) {
         machine = mac;
     } else if (!machined.test(machine) || others.includes(machine)) {
         return undefined;
     }
-    return identified({
+    return {
         check: plain(need.check),
         cleared: false,
         from: mac,
@@ -142,13 +139,13 @@ export function reported(mac: string, others: readonly string[], need: Need): Ne
         says: plain(need.says),
         tone: need.tone === bad ? bad : warn,
         unread: need.unread,
-    });
+    };
 }
 
 // invariant: what another Mac said of a machine outside its scope is dropped and counted, in one need of that Mac
 // that names none of what it said and carries no call, so the count is seen and nothing it named reaches this Mac.
-export function dropped(mac: string, count: number): Need {
-    return identified({
+export function dropped(mac: string, count: number): Draft {
+    return {
         check: 'reported',
         cleared: false,
         from: mac,
@@ -157,7 +154,7 @@ export function dropped(mac: string, count: number): Need {
         says: `${mac} reported ${String(count)} ${count === 1 ? 'need' : 'needs'} about a machine that is not its own, and they are not listed`,
         tone: warn,
         unread: false,
-    });
+    };
 }
 
 // value: the check of what a device tried through the link.
@@ -167,9 +164,9 @@ export const link = 'link';
 // gives its key and the count of its frames. It names no call, no command and no path of what the device sent, and
 // carries no call, so nothing the device chose reaches the list and nothing of it runs. Its words change with the
 // count, so a need cleared is listed again at the next frame.
-export function tried(device: string, frames: string): Need {
+export function tried(device: string, frames: string): Draft {
     const times = frames === '1' ? 'once' : `${frames} times`;
-    return identified({
+    return {
         check: link,
         cleared: false,
         from: thisMac,
@@ -178,7 +175,7 @@ export function tried(device: string, frames: string): Need {
         says: `${device} tried ${times} to reach what this Mac answers to itself alone, and nothing it sent ran`,
         tone: bad,
         unread: false,
-    });
+    };
 }
 
 // value: the calls a need may carry, a closed list: the one call the needs brick knows to fix a need on this Mac.

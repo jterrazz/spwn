@@ -4,7 +4,7 @@ import { declare, kept, open as opened } from '../../../../kernel/record/record.
 import type { Book as Kept, Move, Shelf } from '../../../../kernel/record/record.ts';
 import { clearanceDocument } from '../../contract/findings.ts';
 import type { Need } from '../../contract/findings.ts';
-import { identified } from '../domain/rank.ts';
+import type { Identify } from './identity.ts';
 
 type Clearance = {
     readonly check?: string;
@@ -62,7 +62,7 @@ function clearanceOf(document: Uint8Array): Clearance | undefined {
 // invariant: a machine of this Mac renamed takes every clear of a need this Mac read of it, each under the id the
 // same need has under the new name, so a need cleared stays cleared, and a machine that takes the old name later
 // finds none of them cleared. A clear of another Mac's need, or one kept before a clear named its machine, is left.
-export function carried(from: string, to: string): Move {
+export function carriedBy(identify: Identify, from: string, to: string): Move {
     return {
         row: (key, document) => {
             const clearance = clearanceOf(document);
@@ -73,7 +73,7 @@ export function carried(from: string, to: string): Move {
             ) {
                 return [key, document, false];
             }
-            const need = identified({
+            const need = identify({
                 check: clearance.check ?? '',
                 cleared: false,
                 from: thisMac,
