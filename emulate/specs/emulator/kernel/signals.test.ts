@@ -24,14 +24,14 @@ describe('signals', () => {
                 await ending(async () => await kernel.kill(child.pid, 'SIGINT')),
             ];
 
-            // Then - each is refused, and the cat still ends by a kill
+            // Then - each is refused, and the cat still ends by a terminate to its group
             expect(
                 told.map((each) => each.startsWith('refused: nobody has proven what an interrupt')),
             ).toStrictEqual([true, true]);
-            const killed = await kernel.kill(-child.pid, 'SIGKILL');
+            const killed = await kernel.kill(-child.pid, 'SIGTERM');
             const exit = await child.exited;
             expect({ exit, killed }).toStrictEqual({
-                exit: { signal: 'SIGKILL' },
+                exit: { signal: 'SIGTERM' },
                 killed: { value: undefined },
             });
         },
@@ -121,10 +121,64 @@ describe('signals', () => {
             Reflect.apply(kernel.kill, kernel, [child.pid, 'SIGHUP']),
         );
 
-        // Then - it is refused, and the cat still ends by a kill
+        // Then - it is refused, and the cat still ends by a terminate
         expect(told).toMatch(/^refused: nobody has proven what the signal SIGHUP answers/u);
-        await kernel.kill(child.pid, 'SIGKILL');
+        await kernel.kill(child.pid, 'SIGTERM');
         const exit = await child.exited;
-        expect(exit).toStrictEqual({ signal: 'SIGKILL' });
+        expect(exit).toStrictEqual({ signal: 'SIGTERM' });
     });
+
+    test.each(systems)(
+        '$name: an end no emulated case proves is refused: a kill of a cat, of a group, a question to a live group, a signal past the highest pid',
+        async (at) => {
+            // Given - a cat in a session
+            const { kernel } = await grounded(at);
+            const child = await started(kernel, { ...cat, session: true });
+
+            // When - it is sent each form no emulated case sends
+            const told = [
+                await ending(async () => await kernel.kill(child.pid, 'SIGKILL')),
+                await ending(async () => await kernel.kill(-child.pid, 'SIGKILL')),
+                await ending(async () => await kernel.kill(-child.pid, 0)),
+                await ending(async () => await kernel.kill(2_147_483_647, 0)),
+            ];
+
+            // Then - each is refused, and the cat still ends by a terminate
+            expect(told.map((each) => each.startsWith('refused: nobody has proven'))).toStrictEqual(
+                [true, true, true, true],
+            );
+            await kernel.kill(child.pid, 'SIGTERM');
+            const exit = await child.exited;
+            expect(exit).toStrictEqual({ signal: 'SIGTERM' });
+        },
+    );
+
+    test.each(systems)(
+        '$name: the group and the session of a program started outside a session, or waited for, are refused',
+        async (at) => {
+            // Given - a cat outside a session, and a cat in one, ended and waited for
+            const { door, kernel } = await grounded(at);
+            const outside = await started(kernel, { ...cat, session: false });
+            const waited = await started(kernel, { ...cat, session: true });
+            await waited.end();
+            await waited.output();
+            await waited.exited;
+
+            // When - the group and the session of each are asked, and the group of the one waited for is signalled
+            const told = [
+                await ending(async () => await door.getpgid(outside.pid)),
+                await ending(async () => await door.getsid(outside.pid)),
+                await ending(async () => await door.getpgid(waited.pid)),
+                await ending(async () => await kernel.kill(-waited.pid, 'SIGTERM')),
+            ];
+
+            // Then - each is refused, and the cat outside still ends by a terminate
+            expect(told.map((each) => each.startsWith('refused: nobody has proven'))).toStrictEqual(
+                [true, true, true, true],
+            );
+            await kernel.kill(outside.pid, 'SIGTERM');
+            const exit = await outside.exited;
+            expect(exit).toStrictEqual({ signal: 'SIGTERM' });
+        },
+    );
 });

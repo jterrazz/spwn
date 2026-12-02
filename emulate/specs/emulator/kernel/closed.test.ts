@@ -18,12 +18,12 @@ describe('closed', () => {
             await child.close();
         });
 
-        // Then - it is refused, and the cat still ends by a kill
+        // Then - it is refused, and the cat still ends by a terminate
         expect(told).toMatch(
             /^refused: nobody has proven what a let go of a program's two streams/u,
         );
-        await kernel.kill(child.pid, 'SIGKILL');
+        await kernel.kill(child.pid, 'SIGTERM');
         const exit = await child.exited;
-        expect(exit).toStrictEqual({ signal: 'SIGKILL' });
+        expect(exit).toStrictEqual({ signal: 'SIGTERM' });
     });
 });

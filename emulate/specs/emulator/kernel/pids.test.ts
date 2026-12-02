@@ -55,7 +55,7 @@ describe('pids', () => {
 
             // Then - each is refused
             expect(told.every((each) => each.startsWith('refused: nobody has proven'))).toBe(true);
-            await other.kill(child.pid, 'SIGKILL');
+            await other.kill(child.pid, 'SIGTERM');
             await child.exited;
         },
     );
