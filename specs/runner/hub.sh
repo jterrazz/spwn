@@ -16,7 +16,7 @@ R=$(mktemp -d /tmp/spwn-runner-XXXXXX)
 began=$(date +%s)
 
 shell_of() { [ "$1" = "$MAC" ] && echo "zsh -lc" || echo "zsh -ic"; }
-on() { h=$1; shift; ssh -o BatchMode=yes -o ConnectTimeout=20 "$h" "$(shell_of "$h") 'bash /tmp/spwn-runner-guest.sh $*'"; }
+on() { h=$1; shift; ssh -n -o BatchMode=yes -o ConnectTimeout=20 "$h" "$(shell_of "$h") 'bash /tmp/spwn-runner-guest.sh $*'"; }
 classes_of() {
   case $1 in
   tmp-bench3 | tmp-bench4) echo linux-any+linux-marked ;;
