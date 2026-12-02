@@ -9,6 +9,9 @@
         "./engine/device": "./engine/device/composition.ts",
         "./engine/engine": "./engine/engine/composition.ts",
         "./engine/engine/contract": "./engine/engine/contract/status.ts",
+        "./engine/findings": "./engine/findings/composition.ts",
+        "./engine/navigation": "./engine/navigation/composition.ts",
+        "./engine/permissions": "./engine/permissions/composition.ts",
         "./engine/system": "./engine/system/composition.ts",
         "./engine/system/contract": "./engine/system/contract/local.ts",
         "./engine/vault": "./engine/vault/composition.ts"

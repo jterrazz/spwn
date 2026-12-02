@@ -1,0 +1,202 @@
+import type { InputOf, Plans, Reads } from '../../../kernel/call/call.ts';
+import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+import {
+    Document,
+    label,
+    nonEmpty,
+    object,
+    optional,
+    pattern,
+    required,
+    string,
+    wire,
+} from '../../../kernel/schema/schema.ts';
+
+// value: what `needs list` is asked: every need, the cleared ones too, when `--all` is given.
+const listInput = {
+    all: { help: 'list the needs cleared at this Mac too', how: 'switch' },
+} as const;
+
+// value: the need asked for, by the id `needs list` gives it.
+const needInput = {
+    id: { help: 'the need, by the id needs list gives it', how: 'argument' },
+} as const;
+
+export type ListInput = InputOf<typeof listInput>;
+export type NeedInput = InputOf<typeof needInput>;
+
+// value: the call that fixes a need on this Mac: its name, as the command line names it, and its inputs by name.
+export type Fix = { readonly arguments: Readonly<Record<string, string>>; readonly call: string };
+
+const fix = wire.document('Fix', { call: wire.text(), arguments: wire.map(wire.text()) });
+
+// value: one thing that needs the owner: its id, the Mac that read it, the machine it is about, the check that found
+// it, its tone, `bad` for what stops a part of the work now, `warn` for the rest, and never another word; what it says
+// and the repair in words, and the call that fixes it, which only a need this Mac read can carry; whether the check
+// could not be read at all; and whether the owner cleared it at this Mac, listed only when every need is asked for.
+export type Need = {
+    readonly check: string;
+    readonly cleared: boolean;
+    readonly fix?: Fix;
+    readonly from: string;
+    readonly id: string;
+    readonly machine: string;
+    readonly repair: string;
+    readonly says: string;
+    readonly tone: string;
+    readonly unread: boolean;
+};
+
+const need = wire.document('Need', {
+    id: wire.text(),
+    from: wire.text(),
+    machine: wire.text(),
+    check: wire.text(),
+    tone: wire.text(),
+    says: wire.text(),
+    repair: wire.text(),
+    fix: wire.sometimes(fix),
+    unread: wire.bool(),
+    cleared: wire.bool(),
+});
+
+// value: a need cleared: its id, which leaves the list until it says something else.
+export type Cleared = { readonly need: string };
+
+const cleared = wire.document('Cleared', { need: wire.text() });
+
+// value: how many needs one machine has, in the order the machines are listed.
+export type Count = { readonly machine: string; readonly needs: number };
+
+export type Needs = { readonly counts: readonly Count[]; readonly needs: readonly Need[] };
+
+const needs = wire.document('Needs', {
+    needs: wire.list(need),
+    counts: wire.list(wire.document('Count', { machine: wire.text(), needs: wire.integer() })),
+});
+
+// value: a need fixed: the call that ran, and what it answered in words.
+export type Fixed = { readonly call: string; readonly need: string; readonly says: string };
+
+const fixed = wire.document('Fixed', { need: wire.text(), call: wire.text(), says: wire.text() });
+
+const labelled = string(nonEmpty());
+
+// value: a clear as the memory keeps it, under the id of the need: what the need said when the owner cleared it, and
+// the Mac that read it, the machine it is about and the check that found it, which its id is drawn from with what it
+// says; a clear kept before a clear named them names none.
+export const clearanceDocument = new Document({
+    address: 'core/engine/findings/README.md',
+    kind: 'clearance',
+    root: object('a clear', 'One need the owner cleared at this Mac, kept under its id.', {
+        says: required(string(), 'what the need said when it was cleared', label),
+        from: optional(
+            labelled,
+            'the Mac that read the need; none in a clear kept before a clear named it',
+            label,
+        ),
+        machine: optional(
+            labelled,
+            'the machine the need is about, which a rename of it carries the clear to; none in a clear kept before a clear named it',
+            label,
+        ),
+        check: optional(
+            labelled,
+            'the check that found the need; none in a clear kept before a clear named it',
+            label,
+        ),
+    }),
+});
+
+// value: what a device tried at this Mac as the memory keeps it, one record per key by its fingerprint: how many
+// frames it sent that named a call answered here alone.
+export const triedDocument = new Document({
+    address: 'core/engine/findings/README.md',
+    kind: 'tried',
+    root: object(
+        'what a device tried',
+        'How many frames one device sent this Mac that named a call answered here alone.',
+        {
+            frames: required(
+                string(pattern('^[1-9][0-9]{0,17}$', 'a whole number, one or more')),
+                'the frames it sent that named a call answered here alone',
+                label,
+            ),
+        },
+    ),
+});
+
+export const unread = new Mode({
+    code: 'findings.fleet-unread',
+    repair: 'run `machines list` to read why, then list what needs you again',
+    type: failed,
+    when: 'the machines could not be listed, so what they need could not be read',
+});
+
+export const noNeed = new Mode({
+    code: 'findings.no-need',
+    repair: 'run `needs list` to read the ids of what needs you',
+    type: notFound,
+    when: 'nothing needs the owner under that id now',
+});
+
+export const far = new Mode({
+    code: 'findings.far',
+    repair: "fix it on the Mac the need names as `from`",
+    type: refused,
+    when: 'the need was read on another Mac, and nothing of it runs on this one',
+});
+
+export const byHand = new Mode({
+    code: 'findings.by-hand',
+    repair: "do what the need's repair says, then list what needs you again",
+    type: refused,
+    when: "the need has no call that fixes it: its repair is said in words",
+});
+
+export const list: Reads<typeof listInput, Needs> = {
+    answers: needs,
+    errors: [unread],
+    example: 'needs list',
+    far: true,
+    inputs: listInput,
+    mark: 'reads',
+    name: 'needs.list',
+    summary:
+        'List what needs the owner on every machine that is there, ranked, and counted per machine; a need cleared at this Mac is listed with --all alone.',
+};
+
+export const show: Reads<typeof needInput, Need> = {
+    answers: need,
+    errors: [unread, noNeed],
+    example: 'needs show 3f2a9c1e',
+    far: true,
+    inputs: needInput,
+    mark: 'reads',
+    name: 'needs.show',
+    summary:
+        'Show one thing that needs the owner: where it was read, what it says and how it is fixed.',
+};
+
+export const fixing: Plans<typeof needInput, Fixed> = {
+    answers: fixed,
+    errors: [unread, noNeed, far, byHand],
+    example: 'needs fix 3f2a9c1e',
+    inputs: needInput,
+    mark: 'plans',
+    name: 'needs.fix',
+    summary:
+        'Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.',
+};
+
+export const clear: Plans<typeof needInput, Cleared> = {
+    answers: cleared,
+    errors: [unread, noNeed],
+    example: 'needs clear 3f2a9c1e',
+    inputs: needInput,
+    mark: 'plans',
+    name: 'needs.clear',
+    summary:
+        'Clear one thing that needs the owner from the list, at this Mac alone, until it says something else.',
+};

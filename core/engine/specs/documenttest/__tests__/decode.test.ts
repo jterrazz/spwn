@@ -138,7 +138,7 @@ describe('decode', () => {
                         [
                             pressed({ action: call }),
                             amount({ amount: quantity({ unit: 'count', value: 2 }) }),
-                            meter({ amount: quantity({ unit: '%', value: 40 }), measure: 2 }),
+                            meter({ amount: quantity({ unit: 'percent', value: 40 }), measure: 2 }),
                             spark({ amount: quantity({ unit: 'MB', value: 1 }), series: series({ points: [1] }) }),
                             instant({ at: '2026-11-30T00:00:00Z' }),
                             badge({ text: 'ok', tone: 'ok' }),
