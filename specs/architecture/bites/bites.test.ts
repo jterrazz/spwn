@@ -26,6 +26,7 @@ import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI32 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
+import { fixturesI33, fixturesI34, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
@@ -69,6 +70,8 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI30,
     ...fixturesI31,
     ...fixturesI32,
+    ...fixturesI33,
+    ...fixturesI34,
     ...fixturesV01,
     ...fixturesR01,
     ...fixturesR02,
@@ -232,6 +235,37 @@ describe('bites', () => {
 
         // Then - no rule says anything of them
         expect(judged(rules, files)).toStrictEqual({});
+    });
+
+    test('a crate of the door at its budget is refused by no rule, its tests, its proofs and its build left out', () => {
+        // Given - the sound tree with 1400 lines of the door's Rust, and as many again in its tests, its proofs and its build
+        const files = {
+            ...sound(),
+            'native/door/src/verbs.rs': rust(1399),
+            'native/door/build.rs': rust(1),
+            'native/door/src/verbs_test.rs': rust(1400),
+            'native/door/tests/supervise.rs': rust(1400),
+            'native/door/target/debug/build/out.rs': rust(1400),
+        };
+
+        // Then - the rule of the door's budget says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-34', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a proof of the root child may name the guard', () => {
+        // Given - the sound tree with a test of the root child that names the guard's path
+        const files = {
+            ...sound(),
+            'core/engine/system/specs/root/host/host.test.ts':
+                "export const guard = '/opt/spwn/spwn-supervise';\n",
+        };
+
+        // Then - the rule of the guard's one name says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-33', says: [] })).toStrictEqual(
+            [],
+        );
     });
 
     test('a file of Go in a brick is no longer left to the oracle by the anatomy', () => {
