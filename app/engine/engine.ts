@@ -1,5 +1,6 @@
 import type {
     Held,
+    Hold,
     Identity,
     Listener,
     Local,
@@ -17,7 +18,6 @@ import { join } from 'node:path';
 import { agent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { answers } from './answers.ts';
-import { holding } from './holding.ts';
 import { serve, write } from './serve.ts';
 import type { Log } from './serve.ts';
 
@@ -52,7 +52,8 @@ export const socketBytes = 104;
 export type Fields = {
     readonly agent?: Agent | undefined;
     readonly calls: readonly Handler[];
-    readonly held?: ReadableStream<Uint8Array> | undefined;
+    // value: the stream the engine is held by, taken once it holds its place, so an engine refused before reads none.
+    readonly held?: (() => Hold) | undefined;
     readonly home: string;
     readonly log?: Log | undefined;
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
@@ -65,6 +66,24 @@ export type Fields = {
 };
 
 const nowhere: Log = { write: () => undefined };
+
+// value: no stream to be held by: its end comes only with its letting go.
+function unheld(): Hold {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    return {
+        ended: promise,
+        release: async () => {
+            resolve(undefined);
+            await promise;
+        },
+    };
+}
+
+// value: the end of the engine once the stream it is held by ends, whichever way.
+async function watched(holder: Hold, end: () => void): Promise<void> {
+    await holder.ended;
+    end();
+}
 
 function same(one: Identity, other: Identity): boolean {
     return one.dev === other.dev && one.ino === other.ino;
@@ -188,26 +207,27 @@ export class Process {
         }
         const { calls, peer } = this.fields;
         const log = this.fields.log ?? nowhere;
+        const { now, uid: user } = local;
         const [serving, end] = withCancel(context);
         const unsignalled = local.signalled(() => local.exit(0));
-        const holder = holding(this.fields.held);
-        const watched = async (): Promise<void> => {
-            await holder.ended;
-            end();
-        };
-        void watched();
-        write(log, 'engine', `opened, pid ${String(process.pid)}`);
-        const unagent = await agent(serving, folder, { agent: this.fields.agent, peer });
+        const holder = (this.fields.held ?? unheld)();
+        const watching = watched(holder, end);
+        write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
+        const unagent = await agent(serving, folder, { agent: this.fields.agent, peer, user });
         if (typeof unagent === 'string') {
-            write(log, 'engine', `the agent of ssh has no socket: ${unagent}`);
+            write(log, now(), {
+                about: 'engine',
+                says: `the agent of ssh has no socket: ${unagent}`,
+            });
         }
-        await serve(serving, bound.listener, { calls, log, peer });
-        write(log, 'engine', 'closed');
+        await serve(serving, bound.listener, { calls, log, now, peer, user });
+        write(log, now(), { about: 'engine', says: 'closed' });
         if (typeof unagent !== 'string') {
             await unagent();
         }
         await unbound(folder, bound.listener, bound.made);
-        holder.release();
+        await holder.release();
+        await watching;
         unsignalled();
         return undefined;
     }
@@ -216,7 +236,7 @@ export class Process {
     // within the dial's bound, is another engine's; on no answer, a socket there is removed through the held folder,
     // and anything else is refused and left as it is.
     private async stale(folder: Held, local: Local): Promise<FailureError | undefined> {
-        if (await answers(this.socket(), local.dial)) {
+        if (await answers(this.socket(), { dial: local.dial, wait: local.wait })) {
             return held.of(this.socket());
         }
         if ((await folder.socket(socketName)) !== undefined) {

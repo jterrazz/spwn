@@ -1,4 +1,5 @@
 import { statusOf } from '@spwn/core/engine/engine/contract';
+import type { Hold } from '@spwn/core/engine/system/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { lstatSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync } from 'node:fs';
@@ -31,19 +32,14 @@ function left(g: Ground): readonly unknown[] {
     return [true, undefined, ['log'], 'theirs', g.theirs];
 }
 
-// value: a stream whose end the proof decides, as the stdin Spwn Next holds open.
-function holding(): {
-    readonly end: () => Promise<void>;
-    readonly stream: ReadableStream<Uint8Array>;
-} {
-    const piped = new TransformStream<Uint8Array, Uint8Array>();
-    const writer = piped.writable.getWriter();
-    return {
-        end: async () => {
-            await writer.close();
-        },
-        stream: piped.readable,
+// value: a stream held by whose end the proof decides, as the stdin Spwn Next holds open.
+function holding(): { readonly end: () => Promise<void>; readonly hold: Hold } {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    const ended = async (): Promise<void> => {
+        resolve(undefined);
+        await promise;
     };
+    return { end: ended, hold: { ended: promise, release: ended } };
 }
 
 async function answered(path: string): Promise<string> {
@@ -205,7 +201,7 @@ describe('engine', () => {
         const stream = holding();
         const first = new Process({
             calls: [status(state)],
-            held: stream.stream,
+            held: () => stream.hold,
             home,
             state,
             system: opened,
@@ -234,7 +230,7 @@ describe('engine', () => {
         const stream = holding();
         const first = new Process({
             calls: [status(state)],
-            held: stream.stream,
+            held: () => stream.hold,
             home,
             state,
             system: opened,

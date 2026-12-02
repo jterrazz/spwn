@@ -145,12 +145,16 @@ export type Listener = {
 export type Dialled = { readonly end: () => void };
 
 // value: the clock of the system: the time of the wall and the time since an arbitrary start, both in milliseconds,
-// and a timer that resolves once a time of the wall is reached.
+// and a timer that resolves once a time of the wall is reached, or at once when the signal it is handed is aborted.
 export type KernelClock = {
     readonly monotonic: () => number;
     readonly now: () => number;
-    readonly timer: (at: number) => Promise<void>;
+    readonly timer: (at: number, cancelled?: AbortSignal) => Promise<void>;
 };
+
+// value: the stream the process is held by, its stdin: its end, read to it, and the letting go of that read, which
+// ends it.
+export type Hold = { readonly ended: Promise<void>; readonly release: () => Promise<void> };
 
 // value: a signal that ends the process, as its consumer is told it.
 export type Signal = 'SIGINT' | 'SIGTERM';
@@ -158,14 +162,16 @@ export type Signal = 'SIGINT' | 'SIGTERM';
 // value: what is let go when the process ends: the descriptor of a lock, or a listener.
 export type Releasable = { readonly fd: number } | { readonly listener: Listener };
 
-// value: the process the kernel runs as: its numbers, the signals it is sent, and its end. What is handed to
-// `releaseAtExit` is let go synchronously by `exit`, in reverse order of handing, then the process ends; a descriptor
-// its owner closes through the kernel, or a listener the kernel answered that its owner lets go, leaves the list at
-// that moment, so the number, given to another file, is never closed again, and no listener is let go twice. A signal is told to a handler that returns nothing, so it can await nothing before it ends the
-// process; `signalled` answers the handler's removal.
+// value: the process the kernel runs as: its numbers, the stream it is held by, the signals it is sent, and its end.
+// What is handed to `releaseAtExit` is let go synchronously by `exit`, in reverse order of handing, then the process
+// ends; a descriptor its owner closes through the kernel, or a listener the kernel answered that its owner lets go,
+// leaves the list at that moment, so the number, given to another file, is never closed again, and no listener is let
+// go twice. A signal is told to a handler that returns nothing, so it can await nothing before it ends the process;
+// `signalled` answers the handler's removal.
 export type KernelSelf = {
     readonly exit: (code: number) => never;
     readonly gid: number;
+    readonly held: () => Hold;
     readonly pid: number;
     readonly releaseAtExit: (handle: Releasable) => void;
     readonly signalled: (handler: (signal: Signal) => void) => () => void;

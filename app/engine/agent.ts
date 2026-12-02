@@ -30,7 +30,7 @@ async function answered(context: Context, connection: Accepted, serving: Agent):
 async function agented(
     context: Context,
     listener: Listening,
-    asked: { readonly agent: Agent; readonly peer: Peer | undefined },
+    asked: { readonly agent: Agent; readonly peer: Peer | undefined; readonly user: number },
 ): Promise<void> {
     const each = new Set<Promise<void>>();
     for (
@@ -38,7 +38,7 @@ async function agented(
         connection !== undefined;
         connection = await listener.accept()
     ) {
-        if (await owned(asked.peer, connection.raw)) {
+        if (await owned(asked.peer, connection.raw, asked.user)) {
             const one = connection;
             tracked(each, async () => {
                 await answered(context, one, asked.agent);
@@ -59,7 +59,11 @@ async function agented(
 export async function agent(
     context: Context,
     folder: Held,
-    asked: { readonly agent: Agent | undefined; readonly peer: Peer | undefined },
+    asked: {
+        readonly agent: Agent | undefined;
+        readonly peer: Peer | undefined;
+        readonly user: number;
+    },
 ): Promise<(() => Promise<void>) | string> {
     const served = asked.agent;
     if (served === undefined) {
@@ -74,7 +78,11 @@ export async function agent(
     if (typeof listener === 'string') {
         return listener;
     }
-    const serving = agented(context, listener, { agent: served, peer: asked.peer });
+    const serving = agented(context, listener, {
+        agent: served,
+        peer: asked.peer,
+        user: asked.user,
+    });
     const unwatch = closedOn(context, () => {
         listener.stop();
     });

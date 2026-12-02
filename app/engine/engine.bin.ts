@@ -8,19 +8,27 @@ import { exit } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
 import { Process } from './engine.ts';
+import { stamped } from './stamped.ts';
 
-// invariant: the composition root of the shipped engine: it names the real system, and nothing it runs can choose
-// another; a world of fake systems is composed by a proof, never here.
-const since = new Date().toISOString().replace(/\.\d{3}Z$/u, 'Z');
+// invariant: the composition root of the shipped engine: it names the real kernel, and nothing it runs can choose
+// another; a world of fake systems is composed by a proof, never here. The time it opened, its number and the stream
+// it is held by are the kernel's.
+const kernel = realKernel((code) => process.exit(code));
+const since = stamped(kernel.clock.now());
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 const status = bind(
     statusOf,
     async () =>
-        await Promise.resolve({ open: true, pid: process.pid, since, socket: join(place, socket) }),
+        await Promise.resolve({
+            open: true,
+            pid: kernel.self.pid,
+            since,
+            socket: join(place, socket),
+        }),
 );
 const engine = new Process({
     calls: [status],
-    held: Bun.stdin.stream(),
+    held: kernel.self.held,
     home: home() ?? '',
     log: {
         write: (line) => {
@@ -28,7 +36,7 @@ const engine = new Process({
         },
     },
     state: place,
-    system: createSystem(realKernel((code) => process.exit(code))),
+    system: createSystem(kernel),
 });
 const refused = await engine.run(background());
 if (refused !== undefined) {

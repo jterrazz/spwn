@@ -29,6 +29,7 @@ async function answered(peer: Peer | undefined): Promise<readonly [string, numbe
             await Promise.resolve();
         },
         peer,
+        user,
     });
     const read =
         typeof unagent === 'string' ? unagent : await asked(join(g.p.state, agentSocket), '');
@@ -75,6 +76,7 @@ describe('agent', () => {
                 await Promise.resolve();
             },
             peer: async () => await Promise.resolve({ value: user }),
+            user,
         });
         const bound = lstatSync(join(g.p.state, agentSocket));
         cancel();

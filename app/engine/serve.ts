@@ -9,6 +9,8 @@ import { serve as answer } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 
+import { stamped } from './stamped.ts';
+
 // value: what the engine writes its log to, a line at a time.
 export type Log = { readonly write: (line: string) => void };
 
@@ -16,24 +18,32 @@ export type Log = { readonly write: (line: string) => void };
 const unanswered =
     "a connection of a user other than the engine's, or of no user the kernel says, was closed unanswered";
 
-// value: one line of the log: the time to the second, the part of the program it is about, and what it says, tab
-// apart; a line that cannot be written is lost, and the engine goes on.
-export function write(log: Log, about: string, says: string): void {
+// value: one line of the log: the time it is written at, to the second, the part of the program it is about, and what
+// it says, tab apart; a line that cannot be written is lost, and the engine goes on.
+export function write(
+    log: Log,
+    at: number,
+    line: { readonly about: string; readonly says: string },
+): void {
     try {
-        log.write(`${new Date().toISOString().replace(/\.\d{3}Z$/u, 'Z')}\t${about}\t${says}\n`);
+        log.write(`${stamped(at)}\t${line.about}\t${line.says}\n`);
     } catch {
         return;
     }
 }
 
-// value: whether the kernel says the peer of a connection runs as the user the engine runs as; with no reader of a
-// peer, no connection is.
-export async function owned(peer: Peer | undefined, connection: object): Promise<boolean> {
+// value: whether the kernel says the peer of a connection runs as `user`, the user the engine runs as; with no reader
+// of a peer, no connection is.
+export async function owned(
+    peer: Peer | undefined,
+    connection: object,
+    user: number,
+): Promise<boolean> {
     if (peer === undefined) {
         return false;
     }
     const told = await peer(connection);
-    return 'value' in told && told.value === (process.getuid?.() ?? -1);
+    return 'value' in told && told.value === user;
 }
 
 // value: a connection closed as soon as the context it serves in ends; what it hands back stops watching.
@@ -56,25 +66,34 @@ export function tracked(set: Set<Promise<void>>, work: () => Promise<void>): voi
             return;
         }
     };
-    const one = settled();
-    set.add(one);
+    const ending = settled();
+    const held: { kept?: Promise<void> } = {};
     const forgotten = async (): Promise<void> => {
-        await one;
-        set.delete(one);
+        await ending;
+        if (held.kept !== undefined) {
+            set.delete(held.kept);
+        }
     };
-    void forgotten();
+    held.kept = forgotten();
+    set.add(held.kept);
 }
+
+// value: the log as the engine writes it, with the time of the wall it reads its lines at.
+export type Logged = { readonly log: Log; readonly now: () => number };
 
 // invariant: a call that fails is a line of the log, said under the noun of its call, by its code alone, never its
 // input.
-function logging(handler: Handler, log: Log): Handler {
+function logging(handler: Handler, logged: Logged): Handler {
     return {
         invoke: async (context, input, each) => {
             try {
                 return await handler.invoke(context, input, each);
             } catch (error) {
                 const meta = handler.meta();
-                write(log, brick(meta), `${meta.name} refused: ${from(error).mode.code}`);
+                write(logged.log, logged.now(), {
+                    about: brick(meta),
+                    says: `${meta.name} refused: ${from(error).mode.code}`,
+                });
                 throw error;
             }
         },
@@ -105,13 +124,13 @@ async function answered(
 export async function serve(
     context: Context,
     listener: Listening,
-    asked: {
+    asked: Logged & {
         readonly calls: readonly Handler[];
-        readonly log: Log;
         readonly peer: Peer | undefined;
+        readonly user: number;
     },
 ): Promise<void> {
-    const handlers = asked.calls.map((handler) => logging(handler, asked.log));
+    const handlers = asked.calls.map((handler) => logging(handler, asked));
     const unwatch = closedOn(context, () => {
         listener.stop();
     });
@@ -121,14 +140,14 @@ export async function serve(
         connection !== undefined;
         connection = await listener.accept()
     ) {
-        if (await owned(asked.peer, connection.raw)) {
+        if (await owned(asked.peer, connection.raw, asked.user)) {
             const one = connection;
             tracked(taken, async () => {
                 await answered(context, one, handlers);
             });
         } else {
             connection.close();
-            write(asked.log, 'engine', unanswered);
+            write(asked.log, asked.now(), { about: 'engine', says: unanswered });
         }
     }
     unwatch();

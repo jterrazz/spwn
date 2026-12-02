@@ -152,9 +152,11 @@ describe('placed', () => {
         const local = 'core/engine/system/internal/infrastructure/local';
         for (const file of [
             'answered.ts',
+            'clock.ts',
             'door.ts',
             'digest.ts',
             'filed.ts',
+            'holding.ts',
             'kernel.ts',
             'listened.ts',
             'placed.ts',

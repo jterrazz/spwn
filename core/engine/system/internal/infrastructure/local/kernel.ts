@@ -4,7 +4,6 @@ import { closeSync } from 'node:fs';
 import type {
     Boot,
     Kernel,
-    KernelClock,
     KernelSelf,
     Listener,
     Releasable,
@@ -12,9 +11,11 @@ import type {
 } from '../../../contract/kernel.ts';
 import { numbering, settled } from './answered.ts';
 import type { Numbering } from './answered.ts';
+import { clock } from './clock.ts';
 import { carried, loaded } from './door.ts';
 import type { Door as Native } from './door.ts';
 import { filed } from './filed.ts';
+import { holding } from './holding.ts';
 import { promised } from './promised.ts';
 import { dialled, listening } from './sockets.ts';
 
@@ -81,14 +82,6 @@ function booted(loading: Loading, closed: (fd: number) => void): Boot {
     };
 }
 
-const clock: KernelClock = {
-    monotonic: () => performance.now(),
-    now: () => Date.now(),
-    timer: async (at) => {
-        await Bun.sleep(Math.max(0, at - Date.now()));
-    },
-};
-
 function processed(releasing: Releasable[], ending: Ending): KernelSelf {
     const signals: readonly Signal[] = ['SIGTERM', 'SIGINT'];
     return {
@@ -99,6 +92,7 @@ function processed(releasing: Releasable[], ending: Ending): KernelSelf {
             return ending(code);
         },
         gid: process.getgid?.() ?? -1,
+        held: () => holding(Bun.stdin.stream()),
         pid: process.pid,
         releaseAtExit: (handle) => {
             releasing.push(handle);

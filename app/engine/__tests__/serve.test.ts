@@ -41,7 +41,13 @@ async function served(
     }
     const log = kept();
     const [context, cancel] = withCancel(background());
-    const serving = serve(context, bound.listener, { calls, log, peer: peer?.(g.local.peer) });
+    const serving = serve(context, bound.listener, {
+        calls,
+        log,
+        now: () => g.local.now(),
+        peer: peer?.(g.local.peer),
+        user,
+    });
     const read: string[] = [];
     for (const line of lines) {
         read.push(await asked(g.p.socket(), line));
@@ -130,9 +136,9 @@ describe('serve', () => {
         });
         const { peer } = g.local;
         const told = [
-            await owned(peer, tcp),
-            await owned(peer, near),
-            await owned(peer, await far.promise),
+            await owned(peer, tcp, user),
+            await owned(peer, near, user),
+            await owned(peer, await far.promise, user),
         ];
         const said = [await peer(tcp), await peer(near)].map((one) => 'errno' in one);
         near.end();

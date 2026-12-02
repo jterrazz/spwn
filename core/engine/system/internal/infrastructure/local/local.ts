@@ -27,8 +27,14 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
                 },
                 exit: (code) => kernel.self.exit(code),
                 held: async (at) => await held(kernel, door, at),
+                now: () => kernel.clock.now(),
                 peer: async (connection) => await door.peercred(connection),
+                pid: kernel.self.pid,
                 signalled: (handler) => kernel.self.signalled(handler),
+                uid: kernel.self.uid,
+                wait: async (ms, cancelled) => {
+                    await kernel.clock.timer(kernel.clock.now() + ms, cancelled);
+                },
             },
         };
     } catch (error) {

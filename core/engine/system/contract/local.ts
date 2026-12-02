@@ -1,6 +1,6 @@
-import type { Connection, Listener } from './kernel.ts';
+import type { Connection, Hold, Listener } from './kernel.ts';
 
-export type { Connection, Listener };
+export type { Connection, Hold, Listener };
 
 // value: what a file is, whatever its name: the device it is on and its number there.
 export type Identity = { readonly dev: bigint; readonly ino: bigint };
@@ -35,13 +35,18 @@ export type Held = {
 
 // value: the system as the engine's socket needs it, once its door is open: the peer of a connection, the folder of
 // its state held, or the sentence that refuses it, a dial of a socket's path, which opens a connection its asker ends
-// or fails, and the process's end, which lets go of what the folder handed it.
+// or fails, and the process's end, which lets go of what the folder handed it; the process's number and its user's,
+// the time of the wall in milliseconds, and a wait of so many, which ends at once when its signal is aborted.
 export type Local = {
     readonly dial: (path: string) => Promise<{ readonly end: () => void }>;
     readonly exit: (code: number) => never;
     readonly held: (state: string) => Promise<Held | string>;
+    readonly now: () => number;
     readonly peer: Peer;
+    readonly pid: number;
     readonly signalled: (handler: (signal: 'SIGINT' | 'SIGTERM') => void) => () => void;
+    readonly uid: number;
+    readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
 };
 
 // value: the system opened for a state folder in a home, or the sentence that says why not.
