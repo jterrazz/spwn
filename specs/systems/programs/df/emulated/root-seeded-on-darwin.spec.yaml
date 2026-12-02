@@ -1,0 +1,12 @@
+description: the disk a Mac's root folder is on, in the columns a Mac pads
+env:
+    - HOME=$WORKDIR
+serve:
+    - given: { hardware: '{"hardware":{"data":{"size":79475671040,"used":40476139520},"kernel":"Darwin","load":[0.34,0.61,0.65],"memory":{"available":613654528,"total":8589934592},"processors":6,"received":19880624792,"root":{"size":79475671040,"used":12639047680},"written":648314198016},"power":{"battery":false,"onBattery":false,"percent":0}}' }
+    - given: { volumes: '{"data":{"device":"/dev/disk2s5","free":15568523264},"root":{"device":"/dev/disk2s1s1","free":15568523264}}' }
+runs:
+    - command: -Pk /
+      exit: 0
+      stdout: |
+          Filesystem     1024-blocks     Used Available Capacity  Mounted on
+          {{device:14}} {{bytes:11}} {{bytes:8}} {{bytes:9}} {{percent:6}}    /

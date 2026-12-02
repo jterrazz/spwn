@@ -121,6 +121,27 @@ export const random = sliceOf({
     validate: conforms({ seed: 0 }),
 });
 
+const volume = { device: '', free: 0 };
+
+export const volumes = sliceOf({
+    description:
+        "The devices a Mac's disks are on and what each volume has left, in bytes, 0 for the size less what is used: its root and its data volume, which share one container.",
+    initial: () => ({
+        data: { device: '/dev/disk3s5', free: 0 },
+        root: { device: '/dev/root', free: 0 },
+    }),
+    name: 'volumes',
+    validate: conforms({ data: volume, root: volume }),
+});
+
+export const session = sliceOf({
+    description:
+        'Whether a user is logged in at the machine itself, which gives its user a graphical domain of its job manager: false for a session that came in over ssh.',
+    initial: () => ({ gui: true }),
+    name: 'session',
+    validate: conforms({ gui: true }),
+});
+
 export const services = view(
     {
         description:
@@ -145,10 +166,26 @@ export interface Random {
     readonly seed: number;
 }
 export type Services = Pick<Fields, 'jobs' | 'services'>;
+export interface Session {
+    readonly gui: boolean;
+}
+export interface Volumes {
+    readonly data: { readonly device: string; readonly free: number };
+    readonly root: { readonly device: string; readonly free: number };
+}
 
 // value: the package's slices under one name, so a slice never meets another object of the package by its name.
 
-export const slices = Object.freeze({ accounts, clock, hardware, network, random, services });
+export const slices = Object.freeze({
+    accounts,
+    clock,
+    hardware,
+    network,
+    random,
+    services,
+    session,
+    volumes,
+});
 
 export const packageSlices: readonly Slice<unknown>[] = [
     accounts,
@@ -157,4 +194,6 @@ export const packageSlices: readonly Slice<unknown>[] = [
     network,
     random,
     services,
+    session,
+    volumes,
 ];

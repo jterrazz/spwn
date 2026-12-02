@@ -1,12 +1,8 @@
 macos: brew list --cask
 macos: curl -fsS -o /dev/null --max-time 5 -- <url>
 macos: defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser
-macos: df -Pk /
-macos: df -Pk /System/Volumes/Data
 macos: gh api user --jq .login
-macos: id -u
 macos: ioreg -r -c IOBlockStorageDriver -k Statistics
-macos: launchctl bootout <target>
 macos: launchctl list
 macos: lsof -nP -iTCP -sTCP:LISTEN -Fn
 macos: netstat -ib
