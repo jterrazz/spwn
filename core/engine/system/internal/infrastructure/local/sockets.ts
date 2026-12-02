@@ -1,7 +1,7 @@
 import { closeSync, constants as files, openSync } from 'node:fs';
 import { constants as system } from 'node:os';
 
-import type { Answer, Dialled, Kernel, Listener } from '../../../contract/kernel.ts';
+import type { Answer, Dialled, Listener } from '../../../contract/kernel.ts';
 import { errnoOf } from './answered.ts';
 import type { Door as Native } from './door.ts';
 import { listened } from './listened.ts';
@@ -112,7 +112,8 @@ export async function listening(
     );
 }
 
-async function connected(path: string): Promise<Answer<Dialled>> {
+// value: a socket dialled: a connection its dialler ends, or the system's number for why not.
+export async function dialled(path: string): Promise<Answer<Dialled>> {
     try {
         const connection = await Bun.connect({ socket: { data: () => undefined }, unix: path });
         return {
@@ -126,15 +127,3 @@ async function connected(path: string): Promise<Answer<Dialled>> {
         return { errno: errnoOf(error) };
     }
 }
-
-async function timedOut(bound: number): Promise<Answer<Dialled>> {
-    await Bun.sleep(bound);
-    return { errno: system.errno.ETIMEDOUT };
-}
-
-// value: a socket dialled: a connection its dialler ends, or the system's number for why not; with a bound, the number
-// of a time out once the bound passes first.
-export const dialled: Kernel['dial'] = async (path, bound) =>
-    bound === undefined
-        ? await connected(path)
-        : await Promise.race([connected(path), timedOut(bound)]);

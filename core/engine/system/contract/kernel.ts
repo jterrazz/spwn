@@ -179,7 +179,7 @@ export type KernelSelf = {
 export type Kernel = {
     readonly boot: Boot;
     readonly clock: KernelClock;
-    readonly dial: (path: string, bound: number | undefined) => Promise<Answer<Dialled>>;
+    readonly dial: (path: string) => Promise<Answer<Dialled>>;
     readonly listen: (dir: number, name: string, mode: number) => Promise<Answer<Listener>>;
     readonly named: (errno: number) => string;
     readonly random: (count: number) => Uint8Array;

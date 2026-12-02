@@ -200,7 +200,7 @@ describe('kernel', () => {
         const listened = await kernel.listen(fd, 's.sock', 0o600);
         process.chdir(root);
         const came = process.cwd();
-        const dialled = await kernel.dial(join(path, 's.sock'), undefined);
+        const dialled = await kernel.dial(join(path, 's.sock'));
         if ('value' in dialled) {
             dialled.value.end();
         }
@@ -219,7 +219,7 @@ describe('kernel', () => {
         // Given - a dial to a path where nothing is
         const kernel = realKernel(ending);
         const root = ground();
-        const told = await kernel.dial(join(root, 'absent.sock'), 1000);
+        const told = await kernel.dial(join(root, 'absent.sock'));
 
         // Then - it is refused, never thrown
         expect('errno' in told).toBe(true);

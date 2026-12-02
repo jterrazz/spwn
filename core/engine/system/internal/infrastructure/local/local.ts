@@ -20,7 +20,7 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
         return {
             local: {
                 dial: async (path) => {
-                    const dialled = await kernel.dial(path, undefined);
+                    const dialled = await kernel.dial(path);
                     return 'errno' in dialled
                         ? await Promise.reject(new Error(kernel.named(dialled.errno)))
                         : dialled.value;
