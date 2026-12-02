@@ -1,7 +1,7 @@
 import { calls } from '@spwn/core/engine/engine';
-import { settled } from '@spwn/specs/systems';
-import { ubuntu } from '@spwn/specs/systems/kit';
-import { world } from '@spwn/specs/systems/shim';
+import { settled } from '@spwn/emulate';
+import { ubuntu } from '@spwn/emulate/kit';
+import { world } from '@spwn/emulate/shim';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 

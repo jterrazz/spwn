@@ -1,4 +1,4 @@
-import { settled } from '@spwn/specs/systems';
+import { settled } from '@spwn/emulate';
 
 import { agentCaseNames, askedAgent, expectedFor, expectedRun } from './__setup__/agent-cases.ts';
 import type { Kind } from './__setup__/agent-cases.ts';
