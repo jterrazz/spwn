@@ -200,11 +200,14 @@ export class Files {
             if (at.kind !== 'folder') {
                 refuse('ENOTDIR');
             }
-            if (step === '' || step === '.') {
+            if (step === '') {
                 continue;
             }
             if (!this.may(found.inode, actor, 1)) {
                 refuse('EACCES');
+            }
+            if (step === '.') {
+                continue;
             }
             folder = found.inode;
             if (step === '..') {

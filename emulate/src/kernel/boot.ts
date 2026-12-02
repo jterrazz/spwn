@@ -117,7 +117,7 @@ export function listed(way: Doorway, path: string): readonly string[] {
 }
 
 // invariant: a path is taken away as Bun's `rmSync` with force takes it: nothing there is no refusal, a folder is
-// refused, anything else loses that name.
+// refused with the runtime's own code, ERR_FS_EISDIR, anything else loses that name.
 export function removed(way: Doorway, path: string): void {
     const { actor, files } = way;
     let folder: number;
@@ -135,7 +135,7 @@ export function removed(way: Doorway, path: string): void {
         return;
     }
     if (files.inode(inode).kind === 'folder') {
-        refuse('EISDIR');
+        throw new Refusal('ERR_FS_EISDIR');
     }
     if (!files.may(folder, actor, 2) || !files.may(folder, actor, 1)) {
         refuse('EACCES');
@@ -144,12 +144,10 @@ export function removed(way: Doorway, path: string): void {
     files.unnamed(inode);
 }
 
+// invariant: Bun's `chmodSync` hands the system any mode, and the system keeps its twelve bits alone.
 export function chmod(way: Doorway, path: string, mode: number): void {
-    if (!Number.isInteger(mode) || mode < 0 || mode > 0o7777) {
-        throw new Refusal('ERR_OUT_OF_RANGE');
-    }
     const found = way.files.walk(way.files.state.root, path, true, way.actor);
-    chmodded(way, found.inode, mode);
+    chmodded(way, found.inode, mode % 0o10000);
 }
 
 export function fchmod(way: Doorway, fd: number, mode: number): void {
