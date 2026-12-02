@@ -3,7 +3,7 @@ import { posix } from 'node:path';
 
 import { cases, matches, programOf, read, text, treeOf } from './case.ts';
 import type { Tree } from './case.ts';
-import { isSealed } from './data.ts';
+import { isPackageData } from './data.ts';
 import type { Folder } from './data.ts';
 import { declaring } from './hosts.ts';
 import type { Declaring } from './hosts.ts';
@@ -176,9 +176,9 @@ export function kitOf(data: Folder): Kit {
     if (found !== undefined) {
         return found;
     }
-    if (!isSealed(data)) {
+    if (!isPackageData(data)) {
         throw new RefusedError(
-            `the data of ${data.path} was not made by the package's loader: a machine takes the folder a loader sealed, and a copy, a spread or a literal of its files is refused`,
+            `the data of ${data.path} was not read by the package: a machine takes the package's data a loader read from a path, and a copy, a spread, a literal or an extension's folder is refused`,
         );
     }
     const attested = attestation(treeOf(data));

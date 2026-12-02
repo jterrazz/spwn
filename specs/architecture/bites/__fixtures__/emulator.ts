@@ -74,21 +74,42 @@ export const fixturesI28: readonly Fixture[] = [
     },
     {
         rule: 'I-28',
-        breaks: 'a proof that seals a folder of its own',
+        breaks: 'a proof that aliases the function that writes the package data in memory',
         patch: {
-            'specs/port/seals.test.ts':
-                "import { seal } from '../../emulate/src/data.ts';\nexport const forged = seal({ 'declared.txt': 'zzprobe\\n' }, 'in memory');\n",
+            'specs/port/alias.test.ts':
+                "import { memoryPackageData as written } from '../../emulate/src/data.ts';\nexport const forged = written({}, 'in memory');\n",
         },
-        says: [`specs/port/seals.test.ts: line 2 calls seal: ${loader}`],
+        says: [`specs/port/alias.test.ts: line 1 names memoryPackageData: ${loader}`],
     },
     {
         rule: 'I-28',
-        breaks: "a proof outside the emulator's own tests that writes a sealed folder in memory",
+        breaks: 'a proof that reaches the function that writes the package data in memory through a namespace',
         patch: {
-            'specs/port/memory.test.ts':
-                "import { inMemory } from '@spwn/emulate/data';\nexport const forged = inMemory({ 'declared.txt': 'zzprobe\\n' }, 'in memory');\n",
+            'specs/port/namespace.test.ts':
+                "import * as data from '../../emulate/src/data.ts';\nexport const forged = data.memoryPackageData({}, 'in memory');\n",
         },
-        says: [`specs/port/memory.test.ts: line 2 calls inMemory: ${loader}`],
+        says: [`specs/port/namespace.test.ts: line 2 names memoryPackageData: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a proof of the emulator outside its tests of strictness that writes the package data in memory',
+        patch: {
+            'emulate/specs/oracle/memory.test.ts':
+                "const forged = await import('../../src/data.ts');\nexport const folder = forged['memoryPackageData']({}, 'in memory');\n",
+        },
+        says: [`emulate/specs/oracle/memory.test.ts: line 2 names memoryPackageData: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a proof that reads a folder as the package data by a path of its own',
+        patch: {
+            'specs/port/reads.test.ts':
+                "import { loadPackageData } from '../../emulate/src/data.ts';\nexport const forged = loadPackageData('here', 'in memory');\n",
+        },
+        says: [
+            `specs/port/reads.test.ts: line 1 names loadPackageData: ${loader}`,
+            `specs/port/reads.test.ts: line 2 names loadPackageData: ${loader}`,
+        ],
     },
     {
         rule: 'I-28',

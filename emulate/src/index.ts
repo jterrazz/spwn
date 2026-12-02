@@ -1,5 +1,6 @@
 export { createMachine } from './create.ts';
 export type { Machine, MachineOptions, Run, Serve, Snapshot } from './create.ts';
+export { loadExtensionFolder } from './data.ts';
 export type { Folder } from './data.ts';
 export type { Accounts, Clock, Hardware, Network, Random, Services } from './slices.ts';
 export { defineExtension, defineProgram, defineSeed, defineState, defineSystem } from './define.ts';
