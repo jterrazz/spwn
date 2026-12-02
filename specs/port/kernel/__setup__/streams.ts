@@ -19,7 +19,7 @@ export function spawnOf(root: string, program: Program, session: boolean): Spawn
         case 'pair': {
             return {
                 ...piped,
-                args: ['-c', 'sleep 30 & sleep 30'],
+                args: ['-c', 'sleep 30 & echo forked; exec sleep 30'],
                 environment: { PATH: '/usr/bin:/bin' },
                 program: '/bin/sh',
             };
@@ -86,6 +86,13 @@ export async function waited(child: Child, within: Within): Promise<string> {
 }
 
 // value: what is written is read back whole before the next step, so no answer after it races the program's copy.
+// value: a word a child says, read back whole; the pair of sleeps says it once both are forked.
+export const forked = 'forked\n';
+
+export async function heard(child: Child, word: string, within: Within): Promise<string> {
+    return await readBack(child, encoder.encode(word).length, within);
+}
+
 async function readBack(child: Child, length: number, within: Within): Promise<string> {
     let text = '';
     while (encoder.encode(text).length < length) {

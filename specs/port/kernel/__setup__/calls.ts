@@ -168,6 +168,19 @@ export const verbs: Readonly<Record<string, Verb>> = {
     getpgid: async (run, call) => await run.door.getpgid(pid(run, call)),
     getpwuid: async (run) => await run.door.getpwuid(),
     getsid: async (run, call) => await run.door.getsid(pid(run, call)),
+    heard: async (run, call) => {
+        const started = child(run, call.child);
+        const wanted = text(call, 'text');
+        let told = '';
+        while (told.length < wanted.length) {
+            const chunk = await started.output();
+            if (chunk === undefined) {
+                break;
+            }
+            told += Buffer.from(chunk).toString('utf8');
+        }
+        return { value: told };
+    },
     hush: async (run, call) => {
         await child(run, call.child).close();
         return { value: null };

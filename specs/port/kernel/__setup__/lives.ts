@@ -7,9 +7,10 @@ export type Target =
     | { readonly child: number; readonly group: boolean }
     | { readonly of: 'first' | 'me' | 'mine' };
 
-// value: what a drawn program is: `/bin/cat`, a shell that starts two sleeps in the group it leads, a script laid in
-// the run's folder that says a word and ends, waited for as it starts, a program at a name nothing holds, or `/bin/cat`
-// handed an environment with a name that is empty.
+// value: what a drawn program is: `/bin/cat`, a shell that starts two sleeps in the group it leads and says so, a word
+// read back at its start so that no signal races its forks, a script laid in the run's folder that says a word and
+// ends, waited for as it starts, a program at a name nothing holds, or `/bin/cat` handed an environment with a name
+// that is empty.
 export type Program = 'cat' | 'laid' | 'missing' | 'pair' | 'unnamed';
 
 // value: one step of a sequence of processes and sockets. A child and a listener are named by their rank among those

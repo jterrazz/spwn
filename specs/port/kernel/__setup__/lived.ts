@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { Door, Kernel } from './ground.ts';
 import type { LifeStep, Program, Sent, Target } from './lives.ts';
-import { ended, patience, spawnOf, waited, wrote } from './streams.ts';
+import { ended, forked, heard, patience, spawnOf, waited, wrote } from './streams.ts';
 import type { Child, Within } from './streams.ts';
 
 type Listener = Extract<Awaited<ReturnType<Kernel['listen']>>, { value: unknown }>['value'];
@@ -133,10 +133,11 @@ async function spawned(run: Run, program: Program, session: boolean): Promise<st
     }
     run.children.push(told.value);
     const rank = run.children.length - 1;
-    if (program === 'pair') {
-        run.pairs.add(rank);
+    if (program !== 'pair') {
+        return `child ${String(rank)}`;
     }
-    return `child ${String(rank)}`;
+    run.pairs.add(rank);
+    return `child ${String(rank)}, heard ${await heard(told.value, forked, within(run))}`;
 }
 
 async function listened(run: Run, step: Extract<LifeStep, { verb: 'listen' }>): Promise<string> {
