@@ -6,8 +6,7 @@ import type { Door } from '../door.ts';
 import { channelType } from '../wire.ts';
 import { book, Held, outcome, pair, refusal, row, turns } from './__setup__/held.ts';
 
-// value: ssh's reasons a channel is refused: prohibited, and a type unknown.
-const prohibited = 1;
+// value: ssh's reason a channel of a type unknown is refused.
 const unknownChannelType = 3;
 
 // value: how many times a door asks its book about the key of one dial, the login and the recognition after it.
@@ -95,17 +94,49 @@ describe('door', () => {
             const said = await refusal(opened(way.conn, kind));
             const ended = await answered;
 
-            // Then - the connection ended with no answer, and nothing was served
+            // Then - the connection ended with ssh2's own error told, and nothing was served
             expect(said).toBe('No response from server');
-            expect(ended).toBeUndefined();
+            expect(ended).toBeInstanceOf(Error);
             expect(served).toStrictEqual([]);
         },
     );
 
     // invariant: `link@spwn` is opened only to the key ssh proved once the book recognized it again after the login
-    // (plan amendment 12, condition 3): asked while the book still answers, it is refused as prohibited and nothing is
-    // served. Before the login, ssh2 itself refuses every channel (`lib/server.js`, `!this.authenticated`).
-    test('a link channel asked before the book recognized the key again is refused, and nothing is served', async () => {
+    // (plan amendment 12, condition 3): asked while the book is still answering, the channel waits for the answer and
+    // is served once it came, as the Go door recognizes before it opens anything. Before the login, ssh2 itself
+    // refuses every channel (`lib/server.js`, `!this.authenticated`).
+    test('a link channel asked while the book recognizes the key again waits for it, and is served', async () => {
+        // Given - a door whose book takes 60 ms to answer each ask
+        const context = background();
+        const mini = new Held();
+        const studio = new Held();
+        const door: Door = {
+            key: mini.key,
+            recognize: async (_context, line) => {
+                await new Promise<void>((resolve) => {
+                    setTimeout(resolve, 60);
+                });
+                return await book(studio)(_context, line);
+            },
+            serve: async () => await Promise.resolve(Buffer.from('served')),
+        };
+        const [near, far] = await pair();
+        const answered = outcome(answer(door, context, far));
+
+        // When - the dialer opens the link as soon as it is logged in, and sends a frame
+        const way = await dial(context, near, studio.key, mini.fingerprint);
+        const body = await way.send(context, Buffer.from('a frame'));
+        way.close();
+        const ended = await answered;
+
+        // Then - the link connected and the frame was served
+        expect(Buffer.from(body).toString()).toBe('served');
+        expect(ended).toBeUndefined();
+    });
+
+    // invariant: a book that never answers the second ask opens nothing: the channel waits, and the connection ends
+    // with the dialer or the context.
+    test('a link channel asked while the book never answers the second ask opens nothing, and nothing is served', async () => {
         // Given - a door whose book answers every ask of a login, and holds back the one after it
         const context = background();
         const mini = new Held();
@@ -130,12 +161,58 @@ describe('door', () => {
         const [near, far] = await pair();
         void outcome(answer(door, context, far));
 
+        // When - the dialer opens the link as soon as it is logged in, and the connection is cut
+        let settled = false;
+        const watched = async (): Promise<unknown> => {
+            const said = await outcome(dial(context, near, studio.key, mini.fingerprint));
+            settled = true;
+            return said;
+        };
+        const dialed = watched();
+        await turns(50);
+        const before = settled;
+        far.destroy();
+        await dialed;
+
+        // Then - the dial was still waiting, and nothing was served
+        expect(before).toBe(false);
+        expect(served).toStrictEqual([]);
+    });
+
+    // invariant: a key the book no longer recognizes once it is logged in is proved to nobody: the door answers with the
+    // book's own reason, and the link is never opened.
+    test('a key the book forgets between the login and the link ends the connection with the reason, and opens nothing', async () => {
+        // Given - a door whose book recognizes a login and refuses the ask after it
+        const context = background();
+        const mini = new Held();
+        const studio = new Held();
+        const asked = await recognitions(mini, studio);
+        let calls = 0;
+        const served: string[] = [];
+        const door: Door = {
+            key: mini.key,
+            recognize: async (_context, line) => {
+                calls += 1;
+                if (calls === asked) {
+                    throw new Error('the book forgot the key');
+                }
+                return await book(studio)(_context, line);
+            },
+            serve: async () => {
+                served.push('served');
+                return await Promise.resolve(Buffer.from('served'));
+            },
+        };
+        const [near, far] = await pair();
+        const answered = refusal(answer(door, context, far));
+
         // When - the dialer opens the link as soon as it is logged in
         const dialed = await outcome(dial(context, near, studio.key, mini.fingerprint));
-        far.destroy();
+        const said = await answered;
 
-        // Then - the channel was refused as prohibited, and nothing was served
-        expect(dialed).toMatchObject({ reason: prohibited });
+        // Then - the door said why, the dialer got no link, and nothing was served
+        expect(said).toBe('the book forgot the key');
+        expect(dialed).toBeInstanceOf(Error);
         expect(served).toStrictEqual([]);
     });
 
