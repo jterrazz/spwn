@@ -1,13 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import {
-    divergences,
-    held,
-    lots,
-    owed,
-    untranslated,
-} from '../__setup__/ledger.ts';
+import { divergences, held, lots, owed, untranslated } from '../__setup__/ledger.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -71,7 +65,8 @@ describe('ledger', () => {
         expect(lines.refused).toStrictEqual([
             'untranslated.txt:2: `no path and no owner` is no `<path>::<name> owed by <lot>: <reason>`',
         ]);
-        expect(owed(root, lines.lines, lots(read('lots.txt')))).toStrictEqual([
+        const plan = lots(read('lots.txt'));
+        expect(owed(root, lines.lines, plan)).toStrictEqual([
             'specs/port/calls/driver/main.go holds no Go test TestNothing',
             'untranslated.txt:1: TestNothing is owed by T9-NONE, which is no lot of the plan',
         ]);

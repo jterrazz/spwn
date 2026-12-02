@@ -35,4 +35,10 @@ app/specs/engine_test.go::TestTheSocketIsTheOwnersAlone owed by T5-BESIDE: a sto
 app/specs/engine_test.go::TestTheEngineEndsWithItsStdin owed by T5-BESIDE: a story of the built program; meanwhile engine.bin.test.ts, "a call asked of the engine is answered through its socket, and the engine ends when its stdin closes"
 app/specs/engine_test.go::TestTheEngineEndsOnTerm owed by T5-LIFE: the engine's end on a signal is its process life
 app/specs/engine_test.go::TestTheEngineDiesWithItsParent owed by T5-LIFE: death with its parent is the engine's process life
+differential::.local/share owed by T1-ENGINE-1: the folder of the program's data, which the oracle's engine makes as it composes (`app/program.go`, `Composed.Data`) and the port's engine of T0-WIRE composes no part that needs
+differential::.local/share/spwn-next owed by T1-ENGINE-1: the folder of the program's data, as above
+differential::.local/share/spwn-next/vms owed by T1-ENGINE-1: the folder the engine makes its machines in, under the folder of its data, as above
+differential::.local/state/spwn-next/logs owed by T5-LIFE: the folder of the engine's log, which the port's engine writes on its stderr alone; the log is its process life
+differential::.local/state/spwn-next/logs/engine.log owed by T5-LIFE: the engine's log, as above
+differential::.local/state/spwn-next/memory.db owed by T1-MEMORY: the engine's memory, which the port's engine does not open yet
 app/desktop/specs/pages/engine.json::automations.remove owed by T4-AUTOMATIONS: the recorded line of an extension's call, which the trial replayed beside the machines' lines; the engine of T0-WIRE composes no extension and the core never names one, so serve.test.ts replays the machines' six lines alone

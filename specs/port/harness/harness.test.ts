@@ -1,0 +1,141 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { compare, frozen, normalized, ownHome, recorded } from '../__setup__/differential.ts';
+import type { Side } from '../__setup__/differential.ts';
+
+const folders: string[] = [];
+
+afterAll(() => {
+    for (const folder of folders) {
+        rmSync(folder, { force: true, recursive: true });
+    }
+});
+
+function fixture(): string {
+    const folder = mkdtempSync(join(tmpdir(), 'port-harness-'));
+    folders.push(folder);
+    return join(folder, 'oracle.json');
+}
+
+// value: an engine that answers each line from a table, and the files a table says it left.
+function scripted(told: Readonly<Record<string, string>>, left: readonly string[] = []): Side {
+    return {
+        ask: async (line) => await Promise.resolve(told[line] ?? ''),
+        end: async () => {
+            await Promise.resolve();
+        },
+        left: () => left,
+    };
+}
+
+const none = { left: new Set<string>(), lines: new Set<string>() };
+const status = '{"call":"engine.status","input":{}}';
+const unknown = '{"call":"no.such","input":{}}';
+const refusal = '{"failure":{"code":"call.unknown"}}\n';
+
+describe('harness', () => {
+    test('two engines that tell every line alike and leave the same files differ in nothing', async () => {
+        // Given - the same answers and the same files on both sides
+        const both = { [unknown]: refusal };
+        const found = await compare(
+            [unknown],
+            scripted(both, ['a folder 700']),
+            scripted(both, ['a folder 700']),
+            none,
+        );
+
+        // Then - nothing differs, and the line is kept with both answers
+        expect(found).toStrictEqual({
+            differences: [],
+            told: [{ line: unknown, oracle: refusal, port: refusal }],
+        });
+    });
+
+    test('a line told otherwise fails naming its call, unless a row of the divergences writes that line', async () => {
+        // Given - the port answering the unknown call with another code
+        const oracle = scripted({ [unknown]: refusal });
+        const port = scripted({ [unknown]: '{"failure":{"code":"call.other"}}\n' });
+        const found = await compare([unknown], oracle, port, none);
+        const listed = await compare([unknown], oracle, port, {
+            left: new Set(),
+            lines: new Set([unknown]),
+        });
+
+        // Then - named by its call with both answers, and let through by its row alone
+        expect([found.differences, listed.differences]).toStrictEqual([
+            [
+                'no.such: the oracle told {"failure":{"code":"call.unknown"}}, the port told {"failure":{"code":"call.other"}}',
+            ],
+            [],
+        ]);
+    });
+
+    test('a file one engine left and the other did not fails, unless the port owes it', async () => {
+        // Given - the oracle leaving its memory, the port a lock of its own
+        const oracle = scripted({}, ['memory.db file 600']);
+        const port = scripted({}, ['engine.lock file 600']);
+        const found = await compare([], oracle, port, none);
+        const owed = await compare([], oracle, port, {
+            left: new Set(['memory.db', 'engine.lock']),
+            lines: new Set(),
+        });
+
+        // Then - each side's file is named, and an owed file is let through
+        expect([found.differences, owed.differences]).toStrictEqual([
+            ['the oracle left memory.db file 600', 'the port left engine.lock file 600'],
+            [],
+        ]);
+    });
+
+    test('an answer names its home as the recording does, and the status what no two engines share as it does', () => {
+        // Given - a status told by an engine in its own home
+        const told = normalized(
+            status,
+            '{"answer":{"open":true,"pid":4242,"since":"2026-12-02T03:00:00Z","socket":"/tmp/h/.local/state/spwn-next/engine.sock"}}\n',
+            '/tmp/h',
+        );
+
+        // Then - the recording's own words
+        expect(told).toBe(
+            `{"answer":{"open":true,"pid":0,"since":"0001-01-01T00:00:00Z","socket":"${ownHome}/.local/state/spwn-next/engine.sock"}}\n`,
+        );
+    });
+
+    test('an oracle recorded once answers frozen as it answered, and a line it was never asked as no answer', async () => {
+        // Given - the oracle's answers recorded, then the same lines asked of the frozen fixture and of the port
+        const file = fixture();
+        const told = { [status]: '{"answer":{"open":true}}\n', [unknown]: refusal };
+        const live = recorded(scripted(told, ['a folder 700']), file);
+        const first = await compare(
+            [status, unknown],
+            live,
+            scripted(told, ['a folder 700']),
+            none,
+        );
+        const again = await compare(
+            [status, unknown],
+            frozen(file),
+            scripted(told, ['a folder 700']),
+            none,
+        );
+        const added = '{"call":"engine.quit","input":{}}';
+        const later = await compare(
+            [added],
+            frozen(file),
+            scripted({ [added]: refusal }, ['a folder 700']),
+            none,
+        );
+
+        // Then - the frozen oracle agrees with the port as the live one did, and refuses what it never answered
+        expect([first.differences, again.differences, again.told]).toStrictEqual([
+            [],
+            [],
+            first.told,
+        ]);
+        expect(later.differences).toStrictEqual([
+            `engine.quit: the oracle told the frozen oracle was never asked ${added}, the port told {"failure":{"code":"call.unknown"}}`,
+        ]);
+    });
+});
