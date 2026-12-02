@@ -1,0 +1,225 @@
+import type { Call } from '../../extension/command.ts';
+import type { Extension } from '../../extension/extension.ts';
+import { thisMac } from '../../extension/machine.ts';
+import type { Machine } from '../../extension/machine.ts';
+import { badInput } from '../../kernel/call/call.ts';
+import type { Handler, Meta } from '../../kernel/call/call.ts';
+import { fold, keys, marshalMap } from '../../kernel/call/json.ts';
+import { held as heldOf } from '../../kernel/call/meta.ts';
+import {
+    mismatch,
+    named,
+    nameNeeded,
+    needed,
+    typedOf,
+} from '../../kernel/confirmation/confirmation.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
+import { held as failureOf } from '../../kernel/failure/failure.ts';
+import { noMachine, unreachable } from './modes.ts';
+import { scoped } from './scoped.ts';
+
+// value: how the core opens the machine a call names, before the extension hears of it.
+export type Open = (context: Context, machine: string) => Promise<Machine>;
+
+// value: the name This Mac has, as its first run gave it; found false when none was given.
+export type Here = (context: Context) => Promise<readonly [name: string, found: boolean]>;
+
+// value: the input every call of an extension reads first, the machine it acts on. The core adds it, so whether the
+// rest of the input names a path of the Mac that answers (`here`) is read with it taken out, as the extension's own
+// declaration reads its input.
+export const machine = 'machine';
+
+function absent(): never {
+    throw new Error('the call is read for its declaration alone: no machine is open');
+}
+
+// value: the machine a call is bound to while only its declaration is read, where Go hands nil: it reaches nothing,
+// and every reach of it is an error.
+export const nowhere: Machine = {
+    configuration: absent,
+    engine: absent,
+    entries: absent,
+    guest: absent,
+    history: absent,
+    home: absent,
+    installed: absent,
+    name: absent,
+    read: absent,
+    released: absent,
+    remember: absent,
+    remove: absent,
+    root: absent,
+    run: absent,
+    turn: absent,
+    turnedOn: absent,
+};
+
+// invariant: a call whose command asks a name typed and whose declaration names none, though it asks before it runs,
+// asks the machine's: what it changes is the machine itself, and the name typed again is the one `--on` gives.
+function namesMachine(e: Extension, meta: Meta): boolean {
+    return (
+        meta.confirms &&
+        meta.names === '' &&
+        meta.word === '' &&
+        (e.commands ?? []).some((one) => one.call === meta.name && (one.names ?? false))
+    );
+}
+
+// value: a document's keys and values as Go decodes it into a map of raw values: the last writing of a key wins, a
+// null is no map, and what is no document is an error.
+function fieldsOf(raw: string): null | ReadonlyMap<string, string> {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null) {
+        return null;
+    }
+    const written = keys(raw);
+    if (written === undefined) {
+        throw new TypeError('json: the input is no document');
+    }
+    return new Map(written.map((one) => [one.key, one.raw]));
+}
+
+function hereOf(names: (raw: string) => boolean): (raw: string) => boolean {
+    return (raw) => {
+        let fields: null | ReadonlyMap<string, string> = new Map();
+        if (raw !== '') {
+            try {
+                fields = fieldsOf(raw);
+            } catch {
+                return true;
+            }
+        }
+        const rest =
+            fields === null ? 'null' : marshalMap([...fields].filter(([key]) => key !== machine));
+        return names(rest);
+    };
+}
+
+function metaOf(e: Extension, bound: Call): Meta {
+    const own = bound(nowhere).meta();
+    const names = own.here;
+    return {
+        ...own,
+        errors: [...own.errors, noMachine, unreachable],
+        far:
+            own.far ||
+            (e.commands ?? []).some((one) => one.call === own.name && (one.far ?? false)),
+        here: names === undefined ? undefined : hereOf(names),
+        inputs: [
+            {
+                argument: false,
+                help: 'the machine it acts on; This Mac, or the one spwn use chose, when it is left out',
+                many: false,
+                name: machine,
+                on: true,
+                optional: false,
+                rest: false,
+                short: '',
+                switch: false,
+            },
+            ...own.inputs,
+        ],
+        names: namesMachine(e, own) ? machine : own.names,
+    };
+}
+
+// value: the machine an input names under `machine`, This Mac when it names none, and the rest of the input as the
+// extension reads it, the machine taken out in any case.
+function split(name: string, raw: string): readonly [string, string] {
+    let fields: null | ReadonlyMap<string, string> = new Map();
+    if (raw !== '') {
+        try {
+            fields = fieldsOf(raw);
+        } catch (error) {
+            throw badInput.because(name, error);
+        }
+    }
+    const given = heldOf(raw, machine);
+    if (given.length > 1) {
+        throw badInput.of(`${name}: the machine is named twice`);
+    }
+    const [one] = given;
+    let opened = thisMac;
+    if (one !== undefined && one !== 'null') {
+        const parsed: unknown = JSON.parse(one);
+        if (typeof parsed !== 'string') {
+            throw badInput.because(name, new TypeError('json: the machine is no text'));
+        }
+        opened = parsed;
+    }
+    const rest =
+        fields === null
+            ? 'null'
+            : marshalMap([...fields].filter(([key]) => fold(key) !== fold(machine)));
+    return [opened, rest];
+}
+
+// invariant: a name typed again for a call on This Mac gives the word only when it is the name This Mac's first run
+// gave it, or This Mac when it was given none; any other name is refused before the machine is opened.
+async function namedHere(
+    context: Context,
+    here: Here | undefined,
+    typed: string,
+): Promise<Context> {
+    let name = thisMac;
+    let found = false;
+    if (here !== undefined) {
+        const [given, held] = await here(context);
+        if (held) {
+            name = given;
+            found = true;
+        }
+    }
+    if (typed !== name && (found || typed !== thisMac)) {
+        throw mismatch.of(typed);
+    }
+    return named(context, typed);
+}
+
+// invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the
+// extension never reads the machine itself, and never reaches more than its grants.
+function onMachine(
+    e: Extension,
+    bound: Call,
+    open: Open | undefined,
+    here: Here | undefined,
+): Handler {
+    return {
+        invoke: async (context, raw, each) => {
+            const own = bound(nowhere).meta();
+            const [opening, rest] = split(own.name, raw);
+            const typed = typedOf(context);
+            const asked =
+                typed !== '' && opening === thisMac
+                    ? await namedHere(context, here, typed)
+                    : context;
+            if (open === undefined) {
+                throw new Error(`${own.name}: the host was given no way to open a machine`);
+            }
+            const opened = await open(asked, opening);
+            try {
+                return await bound(scoped(e, opened)).invoke(asked, rest, each);
+            } catch (error) {
+                const failure = failureOf(error);
+                if (
+                    failure !== undefined &&
+                    failure.mode.code === needed.code &&
+                    namesMachine(e, own)
+                ) {
+                    throw nameNeeded.of(failure.subject);
+                }
+                throw error;
+            }
+        },
+        meta: () => metaOf(e, bound),
+    };
+}
+
+// value: the calls of an extension as the program hears them, each on the machine `--on` names, This Mac by default.
+export function calls(
+    e: Extension,
+    open: Open | undefined,
+    here: Here | undefined,
+): readonly Handler[] {
+    return (e.calls ?? []).map((bound) => onMachine(e, bound, open, here));
+}
