@@ -4,14 +4,22 @@ import { allowed, flowOf, held } from '../flow.ts';
 import { literalOf, none, waitsIn } from '../forms.ts';
 import type { Flow, Origin } from '../forms.ts';
 import { inType } from '../globals.ts';
-import { emulatorFolder, isScript, marker, proof, walk, within, zoneScripts } from '../place.ts';
+import {
+    isScript,
+    marker,
+    proof,
+    walk,
+    walkEmulator,
+    withinEmulator,
+    zoneScripts,
+} from '../place.ts';
 import { resolved } from '../resolve.ts';
 import type { Rule } from '../rule.ts';
 import { bindingOf, exportedBy } from '../scope.ts';
 import type { Binding } from '../scope.ts';
 import { importsOf, lineOf, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
-import { emulatorName } from './emulator.ts';
+import { emulatorModule, emulatorName } from './emulator.ts';
 import { adapter, kernelFace, reach, worldOf } from './schedule.ts';
 
 const why =
@@ -22,7 +30,7 @@ function proofs(tree: Tree): readonly string[] {
     return [
         ...zoneScripts(tree),
         ...walk(tree, marker, isScript),
-        ...walk(tree, emulatorFolder, isScript),
+        ...walkEmulator(tree, isScript),
     ].filter((file) => proof(tree, file));
 }
 
@@ -56,13 +64,13 @@ const dataModules = new Set(['node:os', 'node:path', 'node:url', 'os', 'path', '
 const filesModules = new Set(['fs', 'node:fs']);
 
 // invariant: the allow-list of what an imported name may hand a proof that composes a machine: anything of the
-// emulator (`@spwn/emulate` and its own sources), the system brick's real kernel (another kernel, which no machine's
+// emulator (`@spwn/test/double` and its own sources), the system brick's real kernel (another kernel, which no machine's
 // time waits on), a file of the product that reaches the world through a kernel alone (rule I-26's reading), the
 // runtime's members that answer at once with data (`dataModules`, a `Sync` member of `node:fs`), and, from another
 // proof file, the declaration it exports, followed. Any other module of the runtime, and any library, is refused.
 function originOf(tree: Tree): Origin {
     return (file, module, name) => {
-        const emulator = module === emulatorName || module.startsWith(`${emulatorName}/`);
+        const emulator = emulatorModule(module);
         const data = dataModules.has(module) || (filesModules.has(module) && name.endsWith('Sync'));
         return emulator || data || localOrigin(tree, file, module, name);
     };
@@ -77,7 +85,7 @@ function localOrigin(tree: Tree, file: string, module: string, name: string): Bi
     if (proof(tree, path)) {
         return name === '*' ? false : (exportedBy(sourceOf(tree, path), name) ?? false);
     }
-    return within(path, emulatorFolder) || path === kernelFace || pure(tree, path);
+    return withinEmulator(path) || path === kernelFace || pure(tree, path);
 }
 
 // value: whether a wait stands where a proof runs it: at the module's level, or inside functions each handed straight

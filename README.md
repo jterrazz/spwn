@@ -2,19 +2,19 @@
 
 A strong core, extended through one API.
 
-| Folder        | Is                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| `core/`       | what the product is with nothing added: the kernel, the two APIs, the engine, three spaces       |
-| `extensions/` | everything the product can lose, each a folder that gives the core one value                     |
-| `primitives/` | bricks that stand alone, needing the kernel and nothing else                                     |
-| `app/`        | the one program: its three faces, its list of extensions, the proofs of its assembly             |
-| `ui/`         | what every surface is drawn with                                                                 |
-| `store/`      | everything installable by name, as data, one folder per kind; a plugin is a manifest             |
-| `native/`     | the one native code the engine loads: `door`, the calls of the system Bun cannot make            |
-| `specs/`      | the rules of the tree, the proofs that cross units, and the test-only code several units share   |
-| `emulate/`    | the emulator every proof composes its machines from, `@spwn/emulate`; no product file imports it |
-| `scripts/`    | what is shipped beside the program and is no part of it: the script that installs it             |
-| `docs/`       | the manual: [the architecture](docs/concepts/architecture.md)                                    |
+| Folder                  | Is                                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `core/`                 | what the product is with nothing added: the kernel, the two APIs, the engine, three spaces           |
+| `extensions/`           | everything the product can lose, each a folder that gives the core one value                         |
+| `primitives/`           | bricks that stand alone, needing the kernel and nothing else                                         |
+| `app/`                  | the one program: its three faces, its list of extensions, the proofs of its assembly                 |
+| `ui/`                   | what every surface is drawn with                                                                     |
+| `store/`                | everything installable by name, as data, one folder per kind; a plugin is a manifest                 |
+| `native/`               | the one native code the engine loads: `door`, the calls of the system Bun cannot make                |
+| `specs/`                | the rules of the tree, the proofs that cross units, and the test-only code several units share       |
+| `packages/test/double/` | the emulator every proof composes its machines from, `@spwn/test/double`; no product file imports it |
+| `scripts/`              | what is shipped beside the program and is no part of it: the script that installs it                 |
+| `docs/`                 | the manual: [the architecture](docs/concepts/architecture.md)                                        |
 
 The core is the kernel, the two API surfaces (`core/extension`, `core/plugin`), the engine (`core/engine`), which runs under the spaces and names none of their bricks, and the spaces of the product: `core/machine`, the one of beta 1.0; the Agent and OS spaces are drafts, kept in [`__drafts__/`](__drafts__/README.md) to migrate later.
 
@@ -42,7 +42,7 @@ The program is being ported from Go to TypeScript on Bun: the Go stays, frozen, 
 Nothing that exists only for tests sits unmarked among product code. In Go the mark is a folder named `specs`; a TypeScript member keeps `__tests__/`.
 
 1. The test of a file is `x_test.go` beside it; the outcomes of a unit are in its `specs/` folder.
-2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root; the emulator of the systems a machine runs is a member of its own, `emulate/`, whose data the Go oracle reads too stays in `specs/systems/`.
+2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root; the emulator of the systems a machine runs is a member of its own, `packages/test/double/`, whose data the Go oracle reads too stays in `specs/systems/`.
 3. Product code never imports a path that holds a `specs` folder, and a fake, a kit or a stand-in anywhere else fails: two rules of [the borders](__legacy__/go/specs/architecture/skeleton/borders.md) hold it.
 
 Go cannot take `__tests__`: its tools skip every folder whose name begins with `_` or `.` ([what `./...` matches](https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns)), so a test under it would never run.

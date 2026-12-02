@@ -5,13 +5,13 @@ import {
     brickOf,
     conformance,
     coreFile,
-    emulatorFolder,
     extensions,
     isScript,
     proof,
     proves,
     walk,
     within,
+    withinEmulator,
     zoneOf,
     zoneScripts,
 } from '../place.ts';
@@ -30,7 +30,7 @@ function allowed(tree: Tree, file: string, brick: string, edge: Edge): boolean {
     return (
         within(inside, api) ||
         within(inside, brick) ||
-        (proved && (within(inside, conformance) || within(inside, emulatorFolder)))
+        (proved && (within(inside, conformance) || withinEmulator(inside)))
     );
 }
 

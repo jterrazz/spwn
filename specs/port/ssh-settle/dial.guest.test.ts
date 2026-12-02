@@ -1,4 +1,4 @@
-import { settled } from '@spwn/emulate';
+import { settled } from '@spwn/test/double';
 
 import { arranged } from './__setup__/arranged.ts';
 import { dialRuns } from './__setup__/dial-cases.ts';

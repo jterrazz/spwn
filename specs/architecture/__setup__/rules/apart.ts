@@ -3,20 +3,20 @@ import { factsOf } from '../graph.ts';
 import type { Edge } from '../graph.ts';
 import {
     coreFile,
-    emulatorFolder,
     isScript,
     marker,
     proof,
     proves,
     walk,
     within,
+    withinEmulator,
     zoneOf,
     zoneScripts,
 } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 import { patchedRefusals } from './patched.ts';
-import { sandboxFolder } from './sandbox.ts';
+import { withinSandbox } from './sandbox.ts';
 
 // value: the libraries the workspace may depend on, and the places that import each; the folder of these laws may
 // import each of them too. The window and its components are drawn with React, and the window reaches its shell
@@ -54,7 +54,7 @@ function placed(tree: Tree, file: string, name: string): boolean {
 
 // value: the root's proofs, the emulator and tier R's harness, which a proof imports from outside the skeleton.
 function forProofs(path: string): boolean {
-    return [marker, emulatorFolder, sandboxFolder].some((folder) => within(path, folder));
+    return within(path, marker) || withinEmulator(path) || withinSandbox(path);
 }
 
 function judgedEdge(tree: Tree, file: string, edge: Edge): string | undefined {
