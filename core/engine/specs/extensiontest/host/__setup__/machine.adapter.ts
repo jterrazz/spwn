@@ -154,10 +154,12 @@ export class Machine implements Handle {
 
     readonly released = (): Released => new Released();
 
-    readonly home = async (): Promise<Home> =>
-        this.#home === ''
-            ? await Promise.reject(homeless.of(this.#name))
-            : await Promise.resolve(unheld(this.#name));
+    readonly home = async (): Promise<Home> => {
+        if (this.#home === '') {
+            throw homeless.of(this.#name);
+        }
+        return await Promise.resolve(unheld(this.#name));
+    };
 
     readonly root = async (context: Context, plan: string): Promise<Rooted> =>
         await scoped(this.#of, this.#unheld()).root(context, plan);
