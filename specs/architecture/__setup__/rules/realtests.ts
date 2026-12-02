@@ -1,5 +1,6 @@
 import ts from 'typescript';
 
+import type { Tier } from '../../../../packages/test/service.ts';
 import { tierOf } from '../../../../packages/test/tiers.ts';
 import { factsOf } from '../graph.ts';
 import { isScript, walk } from '../place.ts';
@@ -10,15 +11,17 @@ import { outside, sandboxFolders } from './sandbox.ts';
 
 const suite = /\.(?:spec|test)\.ts$/u;
 
-// value: whether a file a test imports is a specification of the cell tier, its tier read as the router reads it.
-function cellSpecification(tree: Tree, path: string): boolean {
+// value: whether a file a test imports is a specification of one of the tiers given, its tier read as the router
+// reads it; I-37 holds that text to the services' own names.
+function specificationOf(tree: Tree, path: string, kept: readonly Tier[]): boolean {
     return (
-        path.endsWith('.specification.ts') && tierOf(path, tree.files.read(path) ?? '') === 'cell'
+        path.endsWith('.specification.ts') &&
+        kept.includes(tierOf(path, tree.files.read(path) ?? ''))
     );
 }
 
-// value: every suite of a cell specification, wherever it stands: a test file that imports one.
-function cellSuites(tree: Tree): readonly string[] {
+// value: every suite of a specification of the tiers given, wherever it stands: a test file that imports one.
+function suitesOf(tree: Tree, kept: readonly Tier[]): readonly string[] {
     return [
         ...new Set([
             ...outside(tree),
@@ -28,10 +31,14 @@ function cellSuites(tree: Tree): readonly string[] {
         (file) =>
             suite.test(file) &&
             factsOf(tree, file).edges.some(
-                (edge) => edge.target.kind === 'local' && cellSpecification(tree, edge.target.path),
+                (edge) =>
+                    edge.target.kind === 'local' && specificationOf(tree, edge.target.path, kept),
             ),
     );
 }
+
+// value: the tiers whose suites run real programs on the host they stand on: a cell's, and a contract's.
+const real: readonly Tier[] = ['cell', 'contract'];
 
 // value: whether a call is a `describe(...)` the file makes as it loads.
 function declaring(node: ts.Node): node is ts.CallExpression {
@@ -59,24 +66,24 @@ function effect(node: ts.Node): boolean {
     );
 }
 
-// invariant: a suite of a cell specification does nothing as it loads but declare: every call, construction, wait or
-// assignment that runs at its top is its `describe` itself, so the router's listing run and a cell run the same file to
-// the same names, and nothing runs on the guest outside a cell (TIER-R c10).
+// invariant: a suite of a cell or a contract specification does nothing as it loads but declare: every call,
+// construction, wait or assignment that runs at its top is its `describe` itself, so the router's listing run and a
+// cell run the same file to the same names, and nothing runs on the guest or the VM outside a chain (TIER-R c10).
 export const declaresOnly: Rule = {
     check(tree) {
-        return cellSuites(tree).flatMap((file) =>
+        return suitesOf(tree, real).flatMap((file) =>
             nodesOf(sourceOf(tree, file))
                 .filter((node) => effect(node) && !declaring(node) && loading(node))
                 .map(
                     (node) =>
-                        `${file}: line ${String(lineOf(node))} runs as the file loads: a cell suite does nothing outside its describe`,
+                        `${file}: line ${String(lineOf(node))} runs as the file loads: a real suite does nothing outside its describe`,
                 ),
         );
     },
     id: 'R-04',
-    name: 'a cell suite does nothing outside its describe',
+    name: 'a real suite does nothing outside its describe',
     protects:
-        'a cell runs exactly the test it was asked for: what a cell suite does at its top would run on the guest and in every cell',
+        'a cell or a chain runs exactly the test it was asked for: what a suite of a cell or a contract does at its top would run on the host and in every cell',
 };
 
 function nameOf(call: ts.CallExpression): string | undefined {
@@ -117,7 +124,7 @@ function declaredIn(body: ts.Node): readonly { name: string; node: ts.Node }[] {
 // one name, and could not tell which of two it ran (TIER-R c11).
 export const namedOnce: Rule = {
     check(tree) {
-        return cellSuites(tree).flatMap((file) =>
+        return suitesOf(tree, ['cell']).flatMap((file) =>
             nodesOf(sourceOf(tree, file))
                 .filter(declaring)
                 .flatMap((call) => {
@@ -161,10 +168,10 @@ function pathLike(text: string): boolean {
     return /^\/[A-Za-z]/u.test(text) && !systemPlaces.some((place) => text.startsWith(place));
 }
 
-// value: the cell suites, and every file of a `__setup__` folder one of them reaches, however many `__setup__` files
-// it goes through.
+// value: the suites of a cell or a contract, and every file of a `__setup__` folder one of them reaches, however many
+// `__setup__` files it goes through.
 function heldFiles(tree: Tree): readonly string[] {
-    const held = new Set(cellSuites(tree));
+    const held = new Set(suitesOf(tree, real));
     const pending = [...held];
     for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
         for (const edge of factsOf(tree, file).edges) {
@@ -182,11 +189,11 @@ function heldFiles(tree: Tree): readonly string[] {
     return [...held];
 }
 
-const fromTheBox = 'a cell suite takes its folders from its cell';
+const fromTheBox = 'a real suite takes its folders from its service';
 
-// invariant: a folder a cell suite holds comes from the cell's `folder()` alone, on the cell's real file system: its
-// files and the `__setup__` files they import make no temporary folder of their own and name no path but the
-// system's own places (TIER-R c7).
+// invariant: a folder a suite of a cell or a contract holds comes from its service's `folder()` alone, on a real file
+// system the service gives back: its files and the `__setup__` files they import make no temporary folder of their own
+// and name no path but the system's own places (TIER-R c7).
 export const foldersFromTheBox: Rule = {
     check(tree) {
         return heldFiles(tree).flatMap((file) =>
@@ -203,7 +210,7 @@ export const foldersFromTheBox: Rule = {
         );
     },
     id: 'R-06',
-    name: 'a cell suite takes its folders from its cell',
+    name: 'a real suite takes its folders from its service',
     protects:
-        'a folder a test holds is on a real file system the cell gives back, never on the overlay, a memory file system or the guest',
+        'a folder a test holds is on a real file system its cell or contract gives back, never on the overlay, a memory file system or the host',
 };

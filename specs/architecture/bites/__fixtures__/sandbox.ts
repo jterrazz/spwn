@@ -3,14 +3,22 @@ import type { Fixture } from '../../__setup__/bites.ts';
 const apart = "tier R's harness is a test's, and no product or emulator file imports it";
 const alone = "tier R's harness imports no member of the workspace";
 const read = "only tier R's harness reads the box it is in";
-const declares = 'a cell suite does nothing outside its describe';
+const declares = 'a real suite does nothing outside its describe';
 const once = 'a cell asked for one name could not tell which it ran';
-const held = 'a cell suite takes its folders from its cell';
+const held = 'a real suite takes its folders from its service';
 const marks = 'only .github/workflows/real.yaml marks a runner as a throwaway guest';
 const mark = 'marked for TIER-R by amendment 61';
 
 const suite = 'packages/test/specs/cell/box/box.spec.ts';
 const head = "import { integration } from '../cell.specification.ts';\n";
+
+// value: a contract specification and one of its suites, which a contract alone holds to R-04 and R-06.
+const contracted = {
+    'packages/test/specs/contract/contract.specification.ts':
+        "import { contract } from '../../cell/src/service.ts';\nimport { specification } from '../../specification/specification.ts';\n\nexport const { integration } = specification.integration({ services: { vm: contract() } });\n",
+};
+const contractSuite = 'packages/test/specs/contract/kept/kept.spec.ts';
+const contractHead = "import { integration } from '../contract.specification.ts';\n";
 
 export const fixturesR01: readonly Fixture[] = [
     {
@@ -79,6 +87,15 @@ export const fixturesR04: readonly Fixture[] = [
             [suite]: `${head}afterEach(() => {});\ndescribe('box', () => {\n    test('one', () => {});\n});\n`,
         },
         says: [`${suite}: line 2 runs as the file loads: ${declares}`],
+    },
+    {
+        rule: 'R-04',
+        breaks: 'a suite of a contract alone that calls a function at its top',
+        patch: {
+            ...contracted,
+            [contractSuite]: `${contractHead}const started = Date.now();\ndescribe('kept', () => {\n    test('one', () => {});\n});\n`,
+        },
+        says: [`${contractSuite}: line 2 runs as the file loads: ${declares}`],
     },
 ];
 
@@ -149,6 +166,18 @@ export const fixturesR06: readonly Fixture[] = [
             'packages/test/specs/cell/held/held.test.ts': `${head}describe('held', () => {\n    test('one', () => {\n        integration.cell.folder('/home/held');\n    });\n});\n`,
         },
         says: [`packages/test/specs/cell/held/held.test.ts: line 4 names /home/held: ${held}`],
+    },
+    {
+        rule: 'R-06',
+        breaks: 'a suite of a contract alone that makes a temporary folder of its own',
+        patch: {
+            ...contracted,
+            [contractSuite]: `import { mkdtempSync } from 'node:fs';\n${contractHead}describe('kept', () => {\n    test('one', () => {\n        mkdtempSync('held-');\n    });\n});\n`,
+        },
+        says: [
+            `${contractSuite}: line 1 names mkdtempSync: ${held}`,
+            `${contractSuite}: line 5 names mkdtempSync: ${held}`,
+        ],
     },
 ];
 
