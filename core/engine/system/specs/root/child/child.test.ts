@@ -1,22 +1,33 @@
 import { serveRoot } from '../../../composition.ts';
 import { interrupted } from '../../../contract/errors.ts';
-import type { Ending } from '../../../contract/root.ts';
-import { code, lines } from '../../__setup__/recorded.ts';
-import { collected, context, host, pipe, text } from '../__setup__/plan.ts';
+import type { Signal as Ending } from '../../../contract/kernel.ts';
+import { collected, context, host, pipe, text } from '../../__setup__/plan.ts';
+import { code, lines } from '../../__setup__/runner.adapter.ts';
 
-const plan = '{"askpass":"/opt/spwn/ask","steps":[{"does":"install git","run":["apt-get","install","git"]}]}\n';
+const plan =
+    '{"askpass":"/opt/spwn/ask","steps":[{"does":"install git","run":["apt-get","install","git"]}]}\n';
 
 // value: the child of a plan handed its plan, then ended by the signal given, and what it threw and ran.
-async function signalled(signal: Ending): Promise<{ readonly ran: readonly string[]; readonly told: string }> {
+async function signalled(
+    signal: Ending,
+): Promise<{ readonly ran: readonly string[]; readonly told: string }> {
     const { mac } = host(0, 0);
     const toChild = pipe();
     const { promise, resolve } = Promise.withResolvers<Ending>();
-    const ended = code(async () => await serveRoot(context, mac, toChild.reader, collected().writer, promise));
+    const pipes = { input: toChild.reader, output: collected().writer };
+    const ended = code(async () => {
+        await serveRoot(context, mac, pipes, promise);
+    });
     await toChild.writer.write(new TextEncoder().encode(plan));
     resolve(signal);
     const told = await ended;
     await toChild.writer.close();
     return { ran: lines(mac.asked()), told };
+}
+
+// value: an escape as Go writes it, its backslash then its letters.
+function escaped(letters: string): string {
+    return ['\\', letters].join('');
 }
 
 describe('child', () => {
@@ -27,7 +38,7 @@ describe('child', () => {
         const answered = collected();
 
         // When - the child reads them to their end
-        await serveRoot(context, mac, text(written), answered.writer, undefined);
+        await serveRoot(context, mac, { input: text(written), output: answered.writer }, undefined);
 
         // Then - it gave the rights, refused the other command, ran its step, and gave the rights back
         expect(answered.said()).toBe('{}\n{"refused":true}\n{"output":"done"}\n');
@@ -37,6 +48,34 @@ describe('child', () => {
             '/usr/bin/sudo -n -- apt-get install git',
             '/usr/bin/sudo -k',
         ]);
+    });
+
+    test("the question shows a word that is not plain as Go's strconv.Quote writes it, and each % doubled", async () => {
+        // Given - a step whose words are not plain, and what Go 1.27's strconv.Quote wrote for the first on the bench
+        const { mac } = host(0, 0);
+        const invisible = String.fromCodePoint(0x01, 0x7f, 0xa0);
+        const spaces = String.fromCodePoint(0x85, 0x20_0b, 0x20_28);
+        const word = `a"b\\c\n\t${invisible}é😀${spaces}`;
+        const asked = {
+            askpass: '/opt/spwn/ask',
+            steps: [{ does: 'say it', run: ['printf', word, '100%'] }],
+        };
+        const fromGo = [
+            String.raw`"a\"b\\c\n\t`,
+            ...['x01', 'x7f', 'u00a0'].map((one) => escaped(one)),
+            'é😀',
+            ...['u0085', 'u200b', 'u2028'].map((one) => escaped(one)),
+            '"',
+        ].join('');
+        const pipes = { input: text(`${JSON.stringify(asked)}\n`), output: collected().writer };
+
+        // When - the child asks for the rights
+        await serveRoot(context, mac, pipes, undefined);
+
+        // Then - the question shows the word as Go does, and every `%` doubled
+        expect(mac.asked()[0]?.args?.[2]).toBe(
+            `Spwn asks the rights of an administrator for this plan alone, to run say it (printf ${fromGo} "100%%"). Password: `,
+        );
     });
 
     test('testASignalGivesTheRightsBackBeforeTheChildExits: an interrupt', async () => {

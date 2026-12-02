@@ -31,16 +31,26 @@ export type Writer = {
 // value: the end of a pipe a process reads: the next bytes, nothing once the writer closed it.
 export type Reader = { readonly read: () => Promise<Uint8Array | undefined> };
 
+// value: the two pipes the child of a plan speaks on: what the engine writes it, and where it answers.
+export type Pipes = { readonly input: Reader; readonly output: Writer };
+
 // value: the child of one plan, as the engine holds it: what it is written, what it answers, and its end, which fails
 // when the child says it could not give the rights back.
-export type Child = { readonly in: Writer; readonly out: Reader; readonly wait: () => Promise<void> };
+export type Child = {
+    readonly in: Writer;
+    readonly out: Reader;
+    readonly wait: () => Promise<void>;
+};
 
 // value: what starts the child of one plan.
 export type Start = (context: Context) => Promise<Child>;
 
+// value: root on the hosts of one engine, whose plans hold it one at a time: on this host, its child of a plan this same
+// program, or a host whose child of a plan its start starts; each asks the owner through the program `askpass` names.
+export type Root = {
+    readonly host: (askpass: string) => RootPort;
+    readonly hostOf: (start: Start | undefined, askpass: string) => RootPort;
+};
+
 // value: a guest's own run of a command's words, over the machine's own way in.
 export type GuestRun = (context: Context, argv: readonly string[]) => Promise<Ran>;
-
-// value: the signals that end the child of a plan, as Go names them in what it says: an interrupt, a termination and a
-// hang-up of the terminal it was started from.
-export type Ending = 'SIGHUP' | 'SIGINT' | 'SIGTERM';

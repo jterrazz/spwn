@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 
 import { notAFile, outside } from '../../../contract/errors.ts';
 import type { Identity } from '../../../contract/local.ts';
-import { code, context, pipes, Places, realSystem } from '../__setup__/installed.ts';
+import { code, context, pipes, Places, realSystem } from '../../__setup__/installed.ts';
 
 const places = new Places();
 

@@ -4,8 +4,8 @@ import { createRoot, guest, realKernel } from '../../../composition.ts';
 import { rootKept, rootRefused } from '../../../contract/errors.ts';
 import type { Child } from '../../../contract/root.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { code, lines, thrown } from '../../__setup__/recorded.ts';
-import { admin, command, context, GuestRun, host, pipe } from '../__setup__/plan.ts';
+import { admin, command, context, GuestRun, host, pipe } from '../../__setup__/plan.ts';
+import { code, lines, thrown } from '../../__setup__/runner.adapter.ts';
 
 // value: the roots of the hosts of one engine, whose plans hold root one at a time.
 function roots(): ReturnType<typeof createRoot> {
@@ -28,7 +28,9 @@ describe('host', () => {
         }
         await authorized.end(context);
         await authorized.end(context);
-        const afterEnd = await code(async () => await authorized.run(context, steps[0]?.command ?? command('')));
+        const afterEnd = await code(
+            async () => await authorized.run(context, steps[0]?.command ?? command('')),
+        );
 
         // Then - it asked once naming both steps, ran each behind `sudo -n --`, gave the rights back, and refuses a run
         expect(lines(mac.asked())).toStrictEqual([
@@ -43,13 +45,20 @@ describe('host', () => {
 
     test('testAProgramThatOpensWithADashIsRefusedBeforeAnythingIsAsked', async () => {
         // Given - a plan whose second admin step names `-e`, on a host and in a guest Spwn made
-        const steps = [admin('install git', 'apt-get', 'install', 'git'), admin('edit the rules', '-e')];
+        const steps = [
+            admin('install git', 'apt-get', 'install', 'git'),
+            admin('edit the rules', '-e'),
+        ];
         const { mac, start } = host(0, 0);
         const run = new GuestRun();
 
         // When - each authorizes it
-        const onHost = await code(async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps));
-        const inGuest = await code(async () => await guest('dev', true, run.run).authorize(context, steps));
+        const onHost = await code(
+            async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps),
+        );
+        const inGuest = await code(
+            async () => await guest('dev', true, run.run).authorize(context, steps),
+        );
 
         // Then - both refuse it, and nothing was asked or run
         expect([onHost, mac.asked().length, inGuest, run.ran.length]).toStrictEqual([
@@ -71,7 +80,9 @@ describe('host', () => {
         const steps = [admin('install git', 'apt-get', 'install', 'git')];
 
         // When - each is asked for a plan
-        const refused = await code(async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps));
+        const refused = await code(
+            async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps),
+        );
         const withNoFace = await code(async () => await unasked.authorize(context, steps));
 
         // Then - the first asked once and gave back, the second started no child, and both refused
@@ -91,7 +102,9 @@ describe('host', () => {
             .authorize(context, [admin('install git', 'apt-get', 'install', 'git')]);
 
         // When - the plan ends
-        const ended = await code(async () => await authorized.end(context));
+        const ended = await code(async () => {
+            await authorized.end(context);
+        });
 
         // Then - it says the rights were kept
         expect(ended).toBe(rootKept.code);
@@ -106,7 +119,9 @@ describe('host', () => {
         const [waited, cancel] = withCancel(context);
 
         // When - the second asks while the first holds root, then a third once the first ended
-        const second = thrown(async () => await root.hostOf(start, '/opt/spwn/ask').authorize(waited, steps));
+        const second = thrown(
+            async () => await root.hostOf(start, '/opt/spwn/ask').authorize(waited, steps),
+        );
         cancel();
         const refused = held(await second);
         await first.end(context);
@@ -114,7 +129,10 @@ describe('host', () => {
         await third.end(context);
 
         // Then - the second was refused for its context, and the third held root
-        expect([refused?.mode.code, refused?.unwrap()]).toStrictEqual([rootRefused.code, waited.signal.reason]);
+        expect([refused?.mode.code, refused?.unwrap()]).toStrictEqual([
+            rootRefused.code,
+            waited.signal.reason,
+        ]);
     });
 
     test('testAHostRunsOnlyTheStepsOfItsPlan', async () => {
@@ -124,7 +142,11 @@ describe('host', () => {
             const toChild = pipe();
             const toEngine = pipe();
             const done = (async (): Promise<void> => {
-                for (let bytes = await toChild.reader.read(); bytes !== undefined; bytes = await toChild.reader.read()) {
+                for (
+                    let bytes = await toChild.reader.read();
+                    bytes !== undefined;
+                    bytes = await toChild.reader.read()
+                ) {
                     written += 1;
                     await toEngine.writer.write(new TextEncoder().encode('{}\n'));
                 }
@@ -143,7 +165,9 @@ describe('host', () => {
             .authorize(context, [admin('install git', 'apt-get', 'install', 'git')]);
 
         // When - a command the plan did not name is run
-        const told = await code(async () => await authorized.run(context, command('rm', '-rf', '/')));
+        const told = await code(
+            async () => await authorized.run(context, command('rm', '-rf', '/')),
+        );
         await authorized.end(context);
 
         // Then - it was refused before the child was asked

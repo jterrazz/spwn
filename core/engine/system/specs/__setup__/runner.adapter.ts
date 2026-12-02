@@ -31,8 +31,7 @@ export class Recorded implements Runner {
     }
 }
 
-// value: the words of each command, its program first, for a test to say what ran: a command holds its input as a
-// secret, which is never printed.
+// value: the words of each command, its program first, its input a secret never printed.
 export function words(commands: readonly Command[]): readonly (readonly string[])[] {
     return commands.map((command) => [command.program, ...(command.args ?? [])]);
 }

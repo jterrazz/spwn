@@ -1,7 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { failed, interrupted, noProgram, tooLoud } from '../../contract/errors.ts';
+import { failed, interrupted, tooLoud } from '../../contract/errors.ts';
 import type { Child, Exit, Kernel } from '../../contract/kernel.ts';
 import type { Command, Ran, Runner as Runs } from '../../contract/local.ts';
+import { environmentOf, resolved } from './resolved.ts';
 import { Said } from './said.ts';
 
 // value: the most a program says when its command names no bound, a mebibyte.
@@ -10,47 +11,6 @@ export const defaultMost = 1_048_576;
 // value: how long the streams of a program that ended are waited for when a child it left still holds them, in
 // milliseconds, as the Go waits them; past it, what was read is the answer, and the group is ended.
 const waitDelay = 1000;
-
-// value: a path from the root, made clean: no empty name, no `.`, and a `..` taking the name before it away.
-function cleaned(path: string): string {
-    const kept: string[] = [];
-    for (const name of path.split('/')) {
-        if (name === '..') {
-            kept.pop();
-        } else if (name !== '' && name !== '.') {
-            kept.push(name);
-        }
-    }
-    return `/${kept.join('/')}`;
-}
-
-// value: the environment a command is handed, as the child receives it: each line `NAME=value`, a name written twice
-// the last of its values; a line with no `=` or no name is refused before anything runs. The names are gathered in a
-// map and its entries made own properties, so a name such as `__proto__` is a variable like any other.
-function environmentOf(command: Command): Readonly<Record<string, string>> {
-    const environment = new Map<string, string>();
-    for (const line of command.env ?? []) {
-        const at = line.indexOf('=');
-        if (at < 1) {
-            throw failed.because(command.program, 'a line of its environment is no NAME=value');
-        }
-        environment.set(line.slice(0, at), line.slice(at + 1));
-    }
-    return Object.fromEntries(environment);
-}
-
-// value: the folders a bare name is looked for in: those of each `PATH=` line of the command's environment, in the
-// order the lines are written, as the Go looks.
-function paths(command: Command): readonly string[] {
-    return (command.env ?? [])
-        .filter((line) => line.startsWith('PATH='))
-        .flatMap((line) => line.slice('PATH='.length).split(':'));
-}
-
-// value: whether a mode lets someone run the file: any of its three bits of running.
-function runnable(mode: number): boolean {
-    return [1, 8, 64].some((bit) => Math.floor(mode / bit) % 2 === 1);
-}
 
 // value: the end of a signal, as a promise that settles once it is aborted, and the letting go of its listener.
 function abortion(signal: AbortSignal): {
@@ -88,7 +48,7 @@ export class Runner implements Runs {
     // nothing it started left, even a child that holds its pipes.
     async run(context: Context, command: Command): Promise<Ran> {
         const environment = environmentOf(command);
-        const program = await this.#resolve(command.program, paths(command));
+        const program = await resolved(this.#kernel, command);
         const started = await this.#kernel.spawn({
             args: [...(command.args ?? [])],
             environment,
@@ -173,31 +133,5 @@ export class Runner implements Runs {
         } catch {
             return;
         }
-    }
-
-    // invariant: a bare name is found on the PATHs the command is given, never on the engine's, each folder of them taken
-    // only from the root; a name with a `/` is taken only whole, from the root; `.`, `..` and an empty name are no
-    // program; what is found is a plain file, its links followed, that someone may run.
-    async #resolve(name: string, folders: readonly string[]): Promise<string> {
-        if (name.includes('/')) {
-            if (!name.startsWith('/') || !(await this.#runs(name))) {
-                throw noProgram.of(name);
-            }
-            return name;
-        }
-        if (name !== '' && name !== '.' && name !== '..') {
-            for (const folder of folders) {
-                const candidate = cleaned(`${folder}/${name}`);
-                if (folder.startsWith('/') && (await this.#runs(candidate))) {
-                    return candidate;
-                }
-            }
-        }
-        throw noProgram.of(name);
-    }
-
-    async #runs(file: string): Promise<boolean> {
-        const told = await this.#kernel.boot.stat(file);
-        return 'value' in told && told.value.kind === 'file' && runnable(told.value.mode % 0o1000);
     }
 }

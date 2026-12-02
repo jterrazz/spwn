@@ -1,8 +1,8 @@
 import { confined, createSystem, escalates, realKernel } from '../../../composition.ts';
 import type { Ran } from '../../../contract/local.ts';
-import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { context } from '../__setup__/plan.ts';
+import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import { context } from '../../__setup__/plan.ts';
 
 // value: a proof of macOS's own sandbox, which only a Mac has: run on the marked macOS guest alone.
 const onAMac = process.platform === 'darwin' ? onGuest : describe.skip;
@@ -10,13 +10,22 @@ const onAMac = process.platform === 'darwin' ? onGuest : describe.skip;
 describe('confined', () => {
     test('a program reaches root by itself when its last name says so, by whatever path', () => {
         // Given - the programs that reach root by themselves, by name and by path, and programs that do not
-        const names = ['sudo', '/usr/bin/sudo', 'doas', 'pkexec', '/bin/su', '/usr/bin/osascript', 'sudoedit', 'apt-get', '/usr/bin/sudo/'];
+        const names = [
+            'sudo',
+            '/usr/bin/sudo',
+            'doas',
+            'pkexec',
+            '/bin/su',
+            '/usr/bin/osascript',
+            'sudoedit',
+            'apt-get',
+            '/usr/bin/sudo/',
+        ];
 
         // When - each is judged
         const judged = names.map((name) => escalates(name));
 
-        // Then - the five by their last name reach root, a path ending in a slash by the name before it, and the others do
-        // not
+        // Then - the five reach root by their last name, a path ending in a slash by the name before it, the others not
         expect(judged).toStrictEqual([true, true, true, true, true, true, false, false, true]);
     });
 
@@ -40,7 +49,7 @@ describe('confined', () => {
 onAMac('confined on a Mac', () => {
     test('testAConfinedScriptCannotStartOsascriptNorSudo', async () => {
         // Given - the programs of a real Mac, and scripts that reach root, a dialog, or out of the sandbox
-        const programs = createSystem(realKernel(ending)).programs;
+        const { programs } = createSystem(realKernel(ending));
         const run = async (script: string): Promise<Ran> => {
             const [program = '', ...args] = confined(['sh', '-c', script]);
             return await programs.run(context, { args, env: ['PATH=/usr/bin:/bin'], program });
@@ -59,8 +68,8 @@ onAMac('confined on a Mac', () => {
 
         // Then - the plain one ran, and the kernel refused every other before it started
         expect([plain.exit, plain.output]).toStrictEqual([0, 'confined\n']);
-        expect(refused.map((ran) => ran.exit !== 0 && ran.errors.includes('Operation not permitted'))).toStrictEqual(
-            scripts.map(() => true),
-        );
+        expect(
+            refused.map((ran) => ran.exit !== 0 && ran.errors.includes('Operation not permitted')),
+        ).toStrictEqual(scripts.map(() => true));
     });
 });

@@ -30,7 +30,7 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
                 now: () => kernel.clock.now(),
                 peer: async (connection) => await door.peercred(connection),
                 pid: kernel.self.pid,
-                signalled: (handler) => kernel.self.signalled(handler),
+                signalled: (handler) => kernel.self.signalled(['SIGTERM', 'SIGINT'], handler),
                 uid: kernel.self.uid,
                 wait: async (ms, cancelled) => {
                     await kernel.clock.timer(kernel.clock.now() + ms, cancelled);

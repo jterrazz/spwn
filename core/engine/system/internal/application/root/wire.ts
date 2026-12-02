@@ -1,0 +1,177 @@
+import { marshal } from '../../../../../kernel/call/json.ts';
+import type { Admin, Reader, Writer } from '../../../contract/root.ts';
+
+// value: one step of a plan as the engine writes it to the child: its words, and the program and the words it runs.
+type Step = { readonly does: string; readonly run: readonly string[] };
+
+// value: one line the engine writes to the child of a plan: first the plan's admin steps and the program that asks,
+// then one admin step to run.
+export type Request = {
+    readonly askpass?: string;
+    readonly run?: readonly string[];
+    readonly steps?: readonly Step[];
+};
+
+// value: one line the child answers.
+export type Answer = {
+    readonly error?: string;
+    readonly errors?: string;
+    readonly exit?: number;
+    readonly output?: string;
+    readonly refused?: boolean;
+};
+
+export function wire(steps: readonly Admin[]): readonly Step[] {
+    return steps.map((admin) => ({
+        does: admin.does,
+        run: [admin.command.program, ...(admin.command.args ?? [])],
+    }));
+}
+
+export function unwire(read: readonly Step[]): readonly Admin[] {
+    return read.map((one) => {
+        const [program, ...args] = one.run;
+        return program === undefined
+            ? { command: { program: '' }, does: one.does }
+            : { command: { args, program }, does: one.does };
+    });
+}
+
+const encoder = new TextEncoder();
+
+// value: a line written as Go's encoder writes the value, then its new line.
+async function written(to: Writer, ordered: object): Promise<void> {
+    await to.write(encoder.encode(`${marshal(ordered)}\n`));
+}
+
+// invariant: each line is written with its fields in Go's order and those empty left out, as Go's `omitempty` leaves
+// them, so the two ends read each other's lines byte for byte.
+export async function asked(to: Writer, line: Request): Promise<void> {
+    await written(to, {
+        ...(line.askpass === undefined || line.askpass === '' ? {} : { askpass: line.askpass }),
+        ...(line.steps === undefined || line.steps.length === 0 ? {} : { steps: line.steps }),
+        ...(line.run === undefined || line.run.length === 0 ? {} : { run: line.run }),
+    });
+}
+
+export async function answered(to: Writer, line: Answer): Promise<void> {
+    await written(to, {
+        ...(line.refused === true ? { refused: true } : {}),
+        ...(line.error === undefined || line.error === '' ? {} : { error: line.error }),
+        ...(line.output === undefined || line.output === '' ? {} : { output: line.output }),
+        ...(line.errors === undefined || line.errors === '' ? {} : { errors: line.errors }),
+        ...(line.exit === undefined || line.exit === 0 ? {} : { exit: line.exit }),
+    });
+}
+
+// value: the lines a reader is read by, one value at a time: what follows the last new line is a line at the end.
+export class Lines {
+    readonly #decoder = new TextDecoder();
+    readonly #from: Reader;
+    #kept = '';
+    #ended = false;
+
+    constructor(from: Reader) {
+        this.#from = from;
+    }
+
+    // invariant: the next line holding anything but space, nothing once the reader ended; a value spread over more
+    // than one line, or two on one line, is no value of this wire.
+    async next(): Promise<unknown> {
+        for (;;) {
+            const at = this.#kept.indexOf('\n');
+            if (at !== -1) {
+                const line = this.#kept.slice(0, at);
+                this.#kept = this.#kept.slice(at + 1);
+                if (line.trim() !== '') {
+                    return JSON.parse(line) as unknown;
+                }
+            } else if (this.#ended) {
+                const last = this.#kept;
+                this.#kept = '';
+                return last.trim() === '' ? undefined : (JSON.parse(last) as unknown);
+            } else {
+                const bytes = await this.#from.read();
+                if (bytes === undefined) {
+                    this.#ended = true;
+                    this.#kept += this.#decoder.decode();
+                } else {
+                    this.#kept += this.#decoder.decode(bytes, { stream: true });
+                }
+            }
+        }
+    }
+}
+
+function record(value: unknown): Readonly<Record<string, unknown>> {
+    if (value === null) {
+        return {};
+    }
+    if (typeof value !== 'object' || Array.isArray(value)) {
+        throw new TypeError('a line of the plan is no object');
+    }
+    return Object.fromEntries(Object.entries(value));
+}
+
+function words(value: unknown, field: string): readonly string[] | undefined {
+    if (value === undefined || value === null) {
+        return undefined;
+    }
+    if (!Array.isArray(value)) {
+        throw new TypeError(`${field} is no list of words`);
+    }
+    return value.map((one: unknown) => {
+        if (typeof one !== 'string') {
+            throw new TypeError(`${field} is no list of words`);
+        }
+        return one;
+    });
+}
+
+function text(value: unknown, field: string): string | undefined {
+    if (value === undefined || value === null) {
+        return undefined;
+    }
+    if (typeof value !== 'string') {
+        throw new TypeError(`${field} is no text`);
+    }
+    return value;
+}
+
+// invariant: a line is read as Go's decoder reads it into its value: a field it does not know is passed over, a field
+// absent or null is empty, and a field of another kind refuses the line.
+export function request(value: unknown): Request {
+    const read = record(value);
+    const { steps } = read;
+    if (steps !== undefined && steps !== null && !Array.isArray(steps)) {
+        throw new TypeError('steps is no list');
+    }
+    const askpass = text(read.askpass, 'askpass');
+    const run = words(read.run, 'run');
+    return {
+        ...(askpass === undefined ? {} : { askpass }),
+        ...(run === undefined ? {} : { run }),
+        steps: (Array.isArray(steps) ? (steps as readonly unknown[]) : []).map((one) => {
+            const step = record(one);
+            return { does: text(step.does, 'does') ?? '', run: words(step.run, 'run') ?? [] };
+        }),
+    };
+}
+
+export function answer(value: unknown): Answer {
+    const read = record(value);
+    const { exit, refused } = read;
+    if (exit !== undefined && exit !== null && !Number.isInteger(exit)) {
+        throw new TypeError('exit is no whole number');
+    }
+    if (refused !== undefined && refused !== null && typeof refused !== 'boolean') {
+        throw new TypeError('refused is no yes or no');
+    }
+    return {
+        error: text(read.error, 'error') ?? '',
+        errors: text(read.errors, 'errors') ?? '',
+        exit: typeof exit === 'number' ? exit : 0,
+        output: text(read.output, 'output') ?? '',
+        refused: refused === true,
+    };
+}

@@ -43,32 +43,11 @@ export const notMade = new Mode({
     when: "the machine's record does not say Spwn made it, so nothing runs as root there and nothing was asked",
 });
 
-export const noDoor = new Mode({
-    code: 'system.no-door',
-    repair: 'run it on the machine itself, with its own Spwn',
-    type: refused,
-    when: 'the engine holds no door to the files of this machine: only the files of the Mac it runs on are reached',
-});
-
 export const rootRefused = new Mode({
     code: 'system.root-refused',
     repair: 'plan again, and give the rights when the plan asks for them',
     type: refused,
     when: 'the rights of an administrator were not given for the plan, so none of its steps ran',
-});
-
-export const notAdmin = new Mode({
-    code: 'system.not-admin',
-    repair: 'plan the step as the user, or install it through a plugin whose manifest says it needs the rights of an administrator',
-    type: refused,
-    when: 'a step claims to run as root, and no manifest of a plugin that says `needs: sudo` vouches for it, so nothing of its plan runs',
-});
-
-export const escalates = new Mode({
-    code: 'system.escalates',
-    repair: 'plan the step as an admin step of a plugin that says it needs the rights of an administrator, which runs it through the one port of root',
-    type: refused,
-    when: 'a step that is no admin step runs a program that reaches root by itself, so nothing of its plan runs',
 });
 
 export const rootKept = new Mode({

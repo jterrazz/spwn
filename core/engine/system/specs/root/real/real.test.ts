@@ -1,28 +1,26 @@
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { createRoot, realKernel, startOf } from '../../../composition.ts';
 import { rootRefused } from '../../../contract/errors.ts';
-import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { code } from '../../__setup__/recorded.ts';
-import { admin, command, context } from '../__setup__/plan.ts';
+import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import { Places } from '../../__setup__/installed.ts';
+import { admin, command, context } from '../../__setup__/plan.ts';
+import { code } from '../../__setup__/runner.adapter.ts';
 
-const fixture = join(import.meta.dir, '__fixtures__', 'plan.ts');
-const made: string[] = [];
+const fixture = fileURLToPath(new URL('__fixtures__/plan.ts', import.meta.url));
+const places = new Places();
 
 afterEach(() => {
-    for (const place of made.splice(0)) {
-        rmSync(place, { force: true, recursive: true });
-    }
+    places.end();
 });
 
 // value: a folder of the test's own, and in it the program sudo would ask the owner through, which keeps a file when it
 // is asked and gives no password.
 function askpassIn(): { readonly asked: string; readonly askpass: string } {
-    const place = realpathSync(mkdtempSync(join(tmpdir(), 'spwn-root-')));
-    made.push(place);
+    const place = places.place();
     const asked = join(place, 'asked');
     const askpass = join(place, 'askpass');
     writeFileSync(askpass, `#!/bin/sh\n: > '${asked}'\nexit 1\n`, { mode: 0o755 });
@@ -57,11 +55,18 @@ onGuest('real', () => {
             .hostOf(start, askpass)
             .authorize(context, [admin('say who runs it', '/usr/bin/id', '-u')]);
         const ran = await authorized.run(context, command('/usr/bin/id', '-u'));
-        const other = await code(async () => await authorized.run(context, command('/usr/bin/id', '-g')));
+        const other = await code(
+            async () => await authorized.run(context, command('/usr/bin/id', '-g')),
+        );
         await authorized.end(context);
 
         // Then - the step ran as root, the other was refused, and the owner was never asked
-        expect([ran.output, ran.exit, other, existsSync(asked)]).toStrictEqual(['0\n', 0, rootRefused.code, false]);
+        expect([ran.output, ran.exit, other, existsSync(asked)]).toStrictEqual([
+            '0\n',
+            0,
+            rootRefused.code,
+            false,
+        ]);
     });
 
     test('a hang-up ends the child of a plan its own way: it gives the rights back and says it was ended', async () => {

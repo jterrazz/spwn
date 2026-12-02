@@ -1,8 +1,8 @@
-import { codesign } from '../../composition.ts';
-import { unsigned } from '../../contract/errors.ts';
-import type { Command, Ran } from '../../contract/local.ts';
-import { code, Recorded, thrown, words } from '../__setup__/recorded.ts';
-import { context } from '../root/__setup__/plan.ts';
+import { codesign } from '../../../composition.ts';
+import { unsigned } from '../../../contract/errors.ts';
+import type { Command, Ran } from '../../../contract/local.ts';
+import { context } from '../../__setup__/plan.ts';
+import { code, Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
 
 const at = '/usr/bin/codesign';
 
@@ -36,13 +36,14 @@ function signed(teams: Readonly<Record<string, string>>): (command: Command) => 
 describe('signatures', () => {
     test('testSignedCodeAnswersItsTeam', async () => {
         // Given - code signed by a team
-        const runner = new Recorded({ [at]: signed({ '/Applications/Spwn Next.app': 'ABCDE12345' }) });
+        const runner = new Recorded({
+            [at]: signed({ '/Applications/Spwn Next.app': 'ABCDE12345' }),
+        });
 
         // When - its team is read
         const team = await codesign(runner).team(context, '/Applications/Spwn Next.app');
 
-        // Then - it is the team, read by a strict verification then the display, at codesign's one path with nothing
-        // of an environment
+        // Then - it is the team, read by a strict verification then the display, at one path, with no environment
         expect(team).toBe('ABCDE12345');
         expect(words(runner.asked())).toStrictEqual([
             [at, '--verify', '--strict', '/Applications/Spwn Next.app'],
@@ -55,17 +56,19 @@ describe('signatures', () => {
         // Given - code not signed, code signed with no team, and paths that are not from the root and clean
         const runner = new Recorded({ [at]: signed({ '/Applications/Adhoc.app': '' }) });
         const signatures = codesign(runner);
+        const teamOf = async (path: string): Promise<string> =>
+            await signatures.team(context, path);
 
         // When - the team of each is read
         const none = await Promise.all(
             ['/Applications/Plain.app', '/Applications/Adhoc.app'].map(
-                async (path) => await code(async () => await signatures.team(context, path)),
+                async (path) => await code(async () => await teamOf(path)),
             ),
         );
         const ran = runner.asked().length;
         const refused = await Promise.all(
             ['Spwn Next.app', '-v', '/Applications/../Spwn Next.app', '', '/Applications/'].map(
-                async (path) => await thrown(async () => await signatures.team(context, path)),
+                async (path) => await thrown(async () => await teamOf(path)),
             ),
         );
 
@@ -79,6 +82,6 @@ describe('signatures', () => {
                     error.message.includes('not an absolute and clean path'),
             ),
         ).toStrictEqual([true, true, true, true, true]);
-        expect(runner.asked().length).toBe(ran);
+        expect(runner.asked()).toHaveLength(ran);
     });
 });

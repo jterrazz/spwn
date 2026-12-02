@@ -1,9 +1,9 @@
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { serveRoot } from '../../../composition.ts';
-import type { Command, Ran } from '../../../contract/local.ts';
-import type { Admin, Child, Reader, Writer } from '../../../contract/root.ts';
-import { Recorded } from '../../__setup__/recorded.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { serveRoot } from '../../composition.ts';
+import type { Command, Ran } from '../../contract/local.ts';
+import type { Admin, Child, Reader, Writer } from '../../contract/root.ts';
+import { Recorded } from './runner.adapter.ts';
 
 export const context = background();
 
@@ -87,7 +87,10 @@ export function text(written: string): Reader {
 
 // value: a host whose sudo answers the authorization with `given`, the giving back with `kept`, and every other run as
 // done; and the start of the child of a plan, served in this process over it.
-export function host(given: number, kept: number): { readonly mac: Recorded; readonly start: () => Promise<Child> } {
+export function host(
+    given: number,
+    kept: number,
+): { readonly mac: Recorded; readonly start: () => Promise<Child> } {
     const mac = new Recorded({
         '/usr/bin/sudo': (asked): Ran => {
             const args = asked.args ?? [];
@@ -105,20 +108,26 @@ export function host(given: number, kept: number): { readonly mac: Recorded; rea
         start: async () => {
             const toChild = pipe();
             const toEngine = pipe();
-            const served = (async (): Promise<void> => {
+            const pipes = { input: toChild.reader, output: toEngine.writer };
+            const served = (async (): Promise<undefined | { readonly error: unknown }> => {
                 try {
-                    await serveRoot(context, mac, toChild.reader, toEngine.writer, undefined);
+                    await serveRoot(context, mac, pipes, undefined);
+                    return undefined;
+                } catch (error) {
+                    return { error };
                 } finally {
                     await toEngine.writer.close();
                     await toChild.writer.close();
                 }
             })();
-            served.catch(() => undefined);
             return await Promise.resolve({
                 in: toChild.writer,
                 out: toEngine.reader,
                 wait: async () => {
-                    await served;
+                    const ended = await served;
+                    if (ended !== undefined) {
+                        throw ended.error;
+                    }
                 },
             });
         },

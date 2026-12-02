@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { context, install, Places, realSystem } from '../__setup__/installed.ts';
+import { context, install, Places, realSystem } from '../../__setup__/installed.ts';
 
 const places = new Places();
 const escaped: number[] = [];

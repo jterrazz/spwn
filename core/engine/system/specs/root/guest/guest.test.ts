@@ -1,8 +1,8 @@
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { guest } from '../../../composition.ts';
 import { notMade, rootRefused } from '../../../contract/errors.ts';
-import { code, thrown } from '../../__setup__/recorded.ts';
-import { admin, command, context, GuestRun } from '../__setup__/plan.ts';
+import { admin, command, context, GuestRun } from '../../__setup__/plan.ts';
+import { code, thrown } from '../../__setup__/runner.adapter.ts';
 
 describe('guest', () => {
     test('testAGuestSpwnMadeRunsAsRootBySudoNAskingNothing', async () => {
@@ -15,14 +15,21 @@ describe('guest', () => {
         ]);
         const asked = run.ran.length;
         const ran = await authorized.run(context, command('apt-get', 'install', '-y', 'git'));
-        const other = await code(async () => await authorized.run(context, command('apt-get', 'remove', '-y', 'git')));
+        const other = await code(
+            async () => await authorized.run(context, command('apt-get', 'remove', '-y', 'git')),
+        );
         await authorized.end(context);
         const afterEnd = await code(
             async () => await authorized.run(context, command('apt-get', 'install', '-y', 'git')),
         );
 
         // Then - nothing ran to authorize it, its step ran behind `sudo -n --`, and the rest was refused
-        expect([asked, ran.output, other, afterEnd]).toStrictEqual([0, 'done', rootRefused.code, rootRefused.code]);
+        expect([asked, ran.output, other, afterEnd]).toStrictEqual([
+            0,
+            'done',
+            rootRefused.code,
+            rootRefused.code,
+        ]);
         expect(run.ran).toStrictEqual([['sudo', '-n', '--', 'apt-get', 'install', '-y', 'git']]);
     });
 
