@@ -192,7 +192,8 @@ function replaceable(way: Doorway, moved: number, replaced: number): void {
     }
 }
 
-// invariant: on Darwin a rename onto the file the name already leads to needs leave to write its folder; a swap given
+// invariant: on Darwin a rename onto the file the name leads to needs leave to write its folder first; onto another
+// name of that file it is then any rename between two names of it, and onto the very entry, in any case; a swap given
 // one text twice changes nothing, and two cases of one name is ENOENT; otherwise it needs leave to write a folder it
 // names, and changes nothing but the case of that name, exclusive or not, to the one asked unless one text was given
 // twice.
@@ -205,16 +206,17 @@ function renamedOnDarwin(
         readonly fromName: string;
         readonly moved: number;
         readonly replaced: number | undefined;
+        readonly same: boolean;
         readonly to: string;
     },
 ): void {
     const { files } = way;
-    const { flags, folder, fromName, moved, replaced, to } = rename;
-    if (replaced !== moved) {
-        return;
-    }
-    if (!files.may(folder, way.actor, 2)) {
+    const { flags, folder, fromName, moved, replaced, same, to } = rename;
+    if (replaced === moved && !files.may(folder, way.actor, 2)) {
         refuse('EACCES');
+    }
+    if (!same) {
+        return;
     }
     if (flags === way.numbers.RENAME_SWAP) {
         if (to === rename.from) {
@@ -254,8 +256,9 @@ export function renameat(
     const fromName = files.held(held, from) ?? from;
     const toName = files.held(held, to);
     if (files.caseless) {
-        renamedOnDarwin(way, { flags, folder, from, fromName, moved, replaced, to });
-        if (replaced === moved) {
+        const same = toName === fromName;
+        renamedOnDarwin(way, { flags, folder, from, fromName, moved, replaced, same, to });
+        if (same) {
             return;
         }
     }
