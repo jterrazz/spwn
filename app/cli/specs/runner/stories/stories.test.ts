@@ -7,8 +7,8 @@ import { describe, expect, test } from 'vitest';
 const runner = 'cli.specification.ts';
 const runnerHome = "HOME: '$WORKDIR/.home'";
 
-const stories = fileURLToPath(new URL('../stories', import.meta.url));
-const extensions = fileURLToPath(new URL('../../../../extensions', import.meta.url));
+const stories = fileURLToPath(new URL('../../stories', import.meta.url));
+const extensions = fileURLToPath(new URL('../../../../../extensions', import.meta.url));
 
 const escapes = 'which wins over the runner\'s, so its runs escape the home the runner hands';
 const builds =
@@ -77,7 +77,7 @@ function sound(): Map<string, string | undefined> {
     ]);
 }
 
-describe('runner', () => {
+describe('stories', () => {
     test('testEveryStoryRunsThroughTheOneRunner: the stories of the face and of every extension', () => {
         // Given - the stories of the command line, and those of each extension that has some
         const folders = readdirSync(extensions)

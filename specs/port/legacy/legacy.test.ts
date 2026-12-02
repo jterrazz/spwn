@@ -51,8 +51,9 @@ function cleaned(lines: readonly string[]): readonly (readonly string[])[] {
 }
 
 describe('legacy', () => {
-    test('the differential cleans the paths it shares under __legacy__/go alone, whichever ORACLE it is given', () => {
-        for (const word of ['frozen', 'built', 'record']) {
+    test.each(['frozen', 'built', 'record'])(
+        'the differential given ORACLE=%s cleans the paths it shares under __legacy__/go alone',
+        (word) => {
             // Given - the recipe of make port-differential, printed and not run, with the word that says how the oracle is had
             const run = printed('port-differential', `ORACLE=${word}`);
             const paths = cleaned(run.lines);
@@ -62,8 +63,8 @@ describe('legacy', () => {
             expect(paths).toHaveLength(1);
             expect(paths[0]?.length ?? 0).toBeGreaterThan(0);
             expect(paths[0]?.filter((path) => !path.startsWith(legacy) || path.includes('..'))).toStrictEqual([]);
-        }
-    });
+        },
+    );
 
     test('the path of the oracle given to make moves nothing it cleans', () => {
         // Given - the recipe of make oracle-shared, printed with the root given as the oracle's module
@@ -97,8 +98,7 @@ describe('legacy', () => {
     });
 
     test('what a real run left under __legacy__/go is the root again, the files it removed removed', () => {
-        // Given - a root whose copy under the oracle a run changed: one row rewritten, one written, one removed, a case
-        // removed, and the program's Go beside the cases
+        // Given - a root whose copy under the oracle a run changed: rows rewritten, written and removed, a case removed
         const root = folder({
             '__legacy__/go/specs/systems/attested/kept.json': 'after\n',
             '__legacy__/go/specs/systems/attested/written.json': 'new\n',
@@ -119,13 +119,25 @@ describe('legacy', () => {
 
         // Then - the root holds what the run left, and nothing it removed, and still no Go
         expect(run.code).toBe(0);
-        expect(at('specs/systems/attested/kept.json')).toBe('after\n');
-        expect(at('specs/systems/attested/written.json')).toBe('new\n');
-        expect(at('specs/systems/attested/removed.json')).toBeUndefined();
-        expect(at('specs/systems/pending.txt')).toBe('one\n');
-        expect(at('specs/systems/programs/ssh/case.yaml')).toBe('kept\n');
-        expect(at('specs/systems/programs/ssh/gone.yaml')).toBeUndefined();
-        expect(at('specs/systems/programs/ssh/ssh.go')).toBeUndefined();
+        expect(
+            [
+                'specs/systems/attested/kept.json',
+                'specs/systems/attested/written.json',
+                'specs/systems/attested/removed.json',
+                'specs/systems/pending.txt',
+                'specs/systems/programs/ssh/case.yaml',
+                'specs/systems/programs/ssh/gone.yaml',
+                'specs/systems/programs/ssh/ssh.go',
+            ].map((path) => [path, at(path)]),
+        ).toStrictEqual([
+            ['specs/systems/attested/kept.json', 'after\n'],
+            ['specs/systems/attested/written.json', 'new\n'],
+            ['specs/systems/attested/removed.json', undefined],
+            ['specs/systems/pending.txt', 'one\n'],
+            ['specs/systems/programs/ssh/case.yaml', 'kept\n'],
+            ['specs/systems/programs/ssh/gone.yaml', undefined],
+            ['specs/systems/programs/ssh/ssh.go', undefined],
+        ]);
     });
 
     test('a copy under __legacy__/go that holds no rows is refused before the root loses anything', () => {
