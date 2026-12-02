@@ -5,7 +5,7 @@ The emulator: the systems a machine runs, in memory and on a PATH, every answer 
 ## Owns
 
 - The machine and its slices, the systems (`ubuntu`, `macos`), the strictness and the ledgers, the two faces, and the 33 programs every system has.
-- Its public API, which its member exports: `.` (the primitives and the types of its slices), `./cases` (an extension's ledgers read and checked), `./data` (`packageData()`, the one loader of the package's data) and `./shim`, the shim face of `src/face.ts` (the PATH face: `world(system, { data, declared, ground, scripted })`, `guest`, `guestMarker`, `pinned`, `unclosed`).
+- Its public API, which its member exports: `.` (the primitives and the types of its slices), `./cases` (an extension's ledgers read and checked), `./data` (`packageData()`, the one loader of the package's data), `loadExtensionFolder` of `.`, which reads an extension's folder at a path and `./shim`, the shim face of `src/face.ts` (the PATH face: `world(system, { data, declared, ground, scripted })`, `guest`, `guestMarker`, `pinned`, `unclosed`).
 - Imports nothing of the product and no extension: the runtime's own modules alone.
 
 ## Never
@@ -27,7 +27,7 @@ emulate/
                                the Go oracle built as it ships on a world, which `make oracle-world` alone runs
 ```
 
-Its data stays where the Go oracle reads it too: the cases, the attested rows and the ledgers of the package's programs are [`specs/systems/`](../specs/systems/README.md), which says what each program answers. The package reads no file of the repository: its one loader, `packageData()` of `specs/__setup__/data.ts`, reads that folder and a proof hands the value in, a `Folder` (its path and its files). A proof builds no folder of its own from that data (I-28), and the package refuses a folder whose `unattested.txt` or `pending.txt` is not what its cases say, so a row or a line added by hand is refused.
+Its data stays where the Go oracle reads it too: the cases, the attested rows and the ledgers of the package's programs are [`specs/systems/`](../specs/systems/README.md), which says what each program answers. The package names no file of the repository: it reads the files at a path its caller names, and nothing it exports seals a value handed in. Its one loader of that data, `packageData()` of `specs/__setup__/data.ts`, has the package read that folder (`loadPackageData`) and a proof hands the value in, a frozen `Folder` (its path and its files) the package knows. A machine, a world and each face take that folder alone and refuse a copy, a spread, an assigned copy, a literal or an extension's folder; `defineExtension` takes alone a folder `loadExtensionFolder(path, label)` read, and refuses a literal or the package's data. A forged folder must then be written on disk, where a diff shows it, and a proof names neither `loadPackageData` nor the function the package's own tests write data in memory with (I-28, the second line). The package also refuses a folder whose `unattested.txt` or `pending.txt` is not what its cases say, so a row or a line added by hand is refused.
 
 ## The API, and what an extension adds to it
 

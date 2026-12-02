@@ -53,6 +53,7 @@ describe('api', () => {
                 'defineSeed',
                 'defineState',
                 'defineSystem',
+                'loadExtensionFolder',
                 'macos',
                 'settled',
                 'slices',
@@ -60,6 +61,23 @@ describe('api', () => {
             ],
             ['accounts', 'clock', 'hardware', 'network', 'random', 'services'],
         ]);
+    });
+
+    test('nothing exported seals a value handed in: the package reads files at a path, and the loader exports one name', async () => {
+        // Given - every name the package, its faces and its loader export
+        const faces = await Promise.all([
+            import('@spwn/emulate'),
+            import('@spwn/emulate/shim'),
+            import('@spwn/emulate/cases'),
+        ]);
+        const loader = await import('../../__setup__/data.ts');
+        const names = [...faces, loader].flatMap((face) => Object.keys(face));
+
+        // Then - the only one that makes a folder is the extension's reader, and the loader exports the package's data alone
+        expect(names.filter((name) => /seal|memory|load|read|folder/iu.test(name))).toStrictEqual([
+            'loadExtensionFolder',
+        ]);
+        expect(Object.keys(loader)).toStrictEqual(['packageData']);
     });
 
     test('a machine is made from a system and its options, and named a Machine', () => {

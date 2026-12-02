@@ -81,6 +81,14 @@ export const throughItsApi: Rule = {
 // value: the one file that reads the package's data into a folder, and where that data stays, which the Go oracle reads
 // too.
 export const dataLoader = 'emulate/specs/__setup__/data.ts';
+// value: where the package reads its data (`emulate/src/data.ts`), the two functions that make the package's data and
+// the files that may name each: the loader reads the folder at a path, and the package's own tests of its strictness
+// write one in memory. A machine takes a folder the package made alone, so no other file makes the package's data.
+const reader = 'emulate/src/data.ts';
+const confined: ReadonlyMap<string, (file: string) => boolean> = new Map([
+    ['loadPackageData', (file) => file === dataLoader || file === reader],
+    ['memoryPackageData', (file) => file.startsWith('emulate/specs/emulator/') || file === reader],
+]);
 const dataSteps = ['specs', 'systems'] as const;
 const dataFolder = dataSteps.join('/');
 
@@ -135,6 +143,17 @@ function joined(call: ts.CallExpression): boolean {
     return texts.some((text, index) => text === dataSteps[0] && texts[index + 1] === dataSteps[1]);
 }
 
+// value: the name a node says, as an identifier or a text.
+function said(node: ts.Node): string | undefined {
+    return ts.isIdentifier(node) || isText(node) ? node.text : undefined;
+}
+
+// value: the function that makes the package's data a node names where its file may not name it.
+function lawless(file: string, node: ts.Node): string | undefined {
+    const name = said(node);
+    return name !== undefined && confined.get(name)?.(file) === false ? name : undefined;
+}
+
 function builds(file: string, source: ts.SourceFile): readonly string[] {
     const names = handed(source);
     return nodesOf(source).flatMap((node) => {
@@ -144,6 +163,10 @@ function builds(file: string, source: ts.SourceFile): readonly string[] {
         }
         if (ts.isCallExpression(node) && joined(node)) {
             return [`${at} joins ${dataFolder}: ${one}`];
+        }
+        const naming = lawless(file, node);
+        if (naming !== undefined) {
+            return [`${at} names ${naming}: ${one}`];
         }
         if (
             (ts.isSpreadAssignment(node) || ts.isSpreadElement(node)) &&
@@ -161,12 +184,15 @@ const one =
 // invariant: the package's data, the cases, rows and ledgers of `specs/systems/`, is read into a folder by one loader
 // alone: no other file of a proof or of the emulator names that folder, joins its path, or copies what the loader
 // handed it into a folder of its own. An extension reads its own folder with its own loader, and a folder a proof
-// writes in memory names none of the package's. What no syntax holds: a path built from parts that are not texts, and
-// data copied through a function.
+// writes in memory names none of the package's. This is the second line: the first is the runtime's, which a machine
+// takes only a folder the package read from a path (`loadPackageData`) or, in its own strictness tests, wrote in
+// memory (`memoryPackageData`), and no name of either is said but in the places that may, by an import, an alias, a
+// namespace's property or a call. The rules' own folder is the judge, and said none. What no syntax holds: a path built
+// from parts that are not texts, and data copied through a function.
 export const loadedOnce: Rule = {
     check(tree) {
         return [...new Set([...outside(tree), ...walk(tree, emulatorFolder, isScript)])]
-            .filter((file) => file !== dataLoader)
+            .filter((file) => file !== dataLoader && !file.startsWith('specs/architecture/'))
             .flatMap((file) => builds(file, sourceOf(tree, file)));
     },
     id: 'I-28',
