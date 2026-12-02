@@ -7,7 +7,7 @@ import { damaged } from '../../../../../../kernel/record/record.ts';
 import { stepFailed } from '../../../../contract/memory.ts';
 import type { Place, Rows } from '../../../../contract/memory.ts';
 import { file, open } from '../sqlite.ts';
-import { held, shapeOf } from './__setup__/held.ts';
+import { held, outside, shapeOf } from './__setup__/held.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -74,9 +74,9 @@ describe('rows', () => {
         // When - a chain whose step lists the store and writes each row again opens it
         const step = { change: duplicated, number: 1, says: 'writes every row again', shapes: {} };
         const chained = await answered(async () => await open(place, [step]));
-        const rows = new Database(join(dir, file), { readonly: true });
-        const counted = rows.query<{ rows: number }, []>('SELECT count(*) AS rows FROM row').get();
-        rows.close(false);
+        const counted = outside(join(dir, file), (rows) =>
+            rows.query<{ rows: number }, []>('SELECT count(*) AS rows FROM row').get(),
+        );
 
         // Then - the chain fails, the memory keeps its two rows alone, and its shape is as it was
         expect([
