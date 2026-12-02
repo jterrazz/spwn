@@ -53,11 +53,13 @@ export function confined(words: readonly string[]): readonly string[] {
 }
 
 // invariant: the program an admin step runs is a name by ADR-003's one rule: never empty, never opening with `-`, never
-// holding a NUL; and the words of sudo end their options with `--` before it, so whatever it says is read as the
-// program and its words, never as an option of sudo.
+// holding a NUL; a path to it starts at the root, never at the folder it would be run from as root; and the words of
+// sudo end their options with `--` before it, so whatever it says is read as the program and its words, never as an
+// option of sudo.
 export function argv(command: Command, ...options: readonly string[]): readonly string[] {
     const named = command.program;
-    if (named === '' || named.startsWith('-') || named.includes('\0')) {
+    const relative = named.includes('/') && !named.startsWith('/');
+    if (named === '' || named.startsWith('-') || named.includes('\0') || relative) {
         throw rootRefused.of(named);
     }
     return [...options, '--', named, ...(command.args ?? [])];

@@ -27,6 +27,7 @@ export class HostRoot implements Authorized {
     readonly #held: Held;
     readonly #reads: Lines;
     readonly #steps: readonly Admin[];
+    #asking: Promise<undefined> = Promise.resolve(undefined);
     #ended = false;
 
     constructor(child: Child, held: Held, steps: readonly Admin[]) {
@@ -36,8 +37,22 @@ export class HostRoot implements Authorized {
         this.#steps = steps;
     }
 
-    // invariant: one line written, one line read: an answer that says an error is that error.
+    // invariant: one ask at a time: an ask made while another waits for its answer is written once that answer was
+    // read, so each reads the answer to its own line.
     async ask(line: Request): Promise<Answer> {
+        const before = this.#asking;
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        this.#asking = promise;
+        try {
+            await before;
+            return await this.#asked(line);
+        } finally {
+            resolve(undefined);
+        }
+    }
+
+    // invariant: one line written, one line read: an answer that says an error is that error.
+    async #asked(line: Request): Promise<Answer> {
         await asked(this.#child.in, line);
         const read = await this.#reads.next();
         if (read === undefined) {

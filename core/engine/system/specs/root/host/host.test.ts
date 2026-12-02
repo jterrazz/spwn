@@ -152,6 +152,79 @@ describe('host', () => {
         expect(apart).toBe('');
     });
 
+    test('two runs of one plan at once each read the answer to their own step, however long the first one is', async () => {
+        // Given - a child that answers the plan, then the step `a` with 400 KB in two writes, and the step `b` with `b`
+        const encoder = new TextEncoder();
+        const long = 'a'.repeat(400_000);
+        const answering = async (): Promise<Child> => {
+            const toChild = pipe();
+            const toEngine = pipe();
+            const done = (async (): Promise<void> => {
+                const decoder = new TextDecoder();
+                for (
+                    let bytes = await toChild.reader.read();
+                    bytes !== undefined;
+                    bytes = await toChild.reader.read()
+                ) {
+                    const line = decoder.decode(bytes);
+                    if (line.includes('askpass')) {
+                        await toEngine.writer.write(encoder.encode('{}\n'));
+                    } else if (line.includes('"a"]')) {
+                        await toEngine.writer.write(encoder.encode(`{"output":"${long}`));
+                        await Bun.sleep(20);
+                        await toEngine.writer.write(encoder.encode('"}\n'));
+                    } else {
+                        await toEngine.writer.write(encoder.encode('{"output":"b"}\n'));
+                    }
+                }
+                await toEngine.writer.close();
+            })();
+            return await Promise.resolve({
+                in: toChild.writer,
+                out: toEngine.reader,
+                wait: async () => {
+                    await done;
+                },
+            });
+        };
+        const authorized = await roots()
+            .hostOf(answering, '/opt/spwn/ask')
+            .authorize(context, [admin('say a', 'printf', 'a'), admin('say b', 'printf', 'b')]);
+
+        // When - both steps are run at once
+        const [a, b] = await Promise.all([
+            authorized.run(context, command('printf', 'a')),
+            authorized.run(context, command('printf', 'b')),
+        ]);
+        await authorized.end(context);
+
+        // Then - each read its own answer
+        expect([a.output.length, b.output]).toStrictEqual([long.length, 'b']);
+    });
+
+    test('a program named by a path that does not start at the root is refused before anything is asked', async () => {
+        // Given - a plan whose step runs `./id`, which root would run from the folder the engine runs in
+        const steps = [admin('say who runs it', './id', '-u')];
+        const { mac, start } = host(0, 0);
+        const run = new GuestRun();
+
+        // When - a host and a guest Spwn made authorize it
+        const onHost = await code(
+            async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps),
+        );
+        const inGuest = await code(
+            async () => await guest('dev', true, run.run).authorize(context, steps),
+        );
+
+        // Then - both refuse it, and nothing was asked or run
+        expect([onHost, mac.asked().length, inGuest, run.ran.length]).toStrictEqual([
+            rootRefused.code,
+            0,
+            rootRefused.code,
+            0,
+        ]);
+    });
+
     test('testAHostRunsOnlyTheStepsOfItsPlan', async () => {
         // Given - a child that answers every line as done, counting the lines it is written
         let written = 0;
