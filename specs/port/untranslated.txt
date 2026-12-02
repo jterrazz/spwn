@@ -11,3 +11,5 @@ specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBefor
 specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder: as above, owed by T2-HYPERVISOR
 specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment: as above, owed by T2-HYPERVISOR
 specs/systems/real/real_test.go::TestARunNamesWhatItNeeds: as above, owed by T2-HYPERVISOR
+core/kernel/generator/reference_test.go::TestTheReferenceIsBuiltFromTheSectionsAndShowsNoSecret: `Reference` reads `configuration.Section`, a brick T0-RECORDS ports and T0-PAGE does not have; owed by T0-GEN, once T0-RECORDS is merged
+core/kernel/generator/types_test.go::TestTheDocumentsOfABrickAreWrittenForTheOtherLanguage: `Types` reflects on the answer type of a call (`call.Meta.Answers`), which the TypeScript `Meta` does not carry, since a page imports the type (PLAN-TS 2.5); whether it is dropped or rewritten over the declared `wire` shapes is a call the Go does not settle; owed by T0-GEN
