@@ -1,26 +1,28 @@
 // value: the word a withheld secret reads as, on every surface.
 export const marker = 'withheld';
 
-// invariant: the clear bytes and the name of a value live in these maps, keyed by the value, never on it: a value
-// has no field a printer, an inspector or a serialiser can walk, at any depth.
-const clear = new WeakMap<Value, Uint8Array>();
-const names = new WeakMap<Value, string>();
-
 // invariant: a secret prints, formats and marshals as the name it was held under, or as the marker with none, never
-// in clear; it opens through `reveal` alone, and it is never read from a document.
+// in clear; it opens through `reveal` alone, and it is never read from a document. The clear bytes and the name live
+// in private fields: a value has no field a printer, an inspector or a serialiser can walk, at any depth.
 export class Value {
+    #clear: Uint8Array | undefined;
+    #name: string;
+
+    constructor(name = '', plain: Uint8Array | undefined = undefined) {
+        this.#name = name;
+        this.#clear = plain?.slice();
+    }
+
     reveal(): Uint8Array | undefined {
-        const held = clear.get(this);
-        return held === undefined ? undefined : held.slice();
+        return this.#clear?.slice();
     }
 
     empty(): boolean {
-        return (clear.get(this)?.length ?? 0) === 0;
+        return (this.#clear?.length ?? 0) === 0;
     }
 
     toString(): string {
-        const name = names.get(this) ?? '';
-        return name === '' ? marker : name;
+        return this.#name === '' ? marker : this.#name;
     }
 
     goString(): string {
@@ -42,21 +44,19 @@ export class Value {
     // invariant: a document that crossed holds the place of a secret, never one: whatever it says there is read as a
     // value that holds nothing and says the marker, so no byte sent is ever held.
     unmarshalJSON(_raw: string): void {
-        clear.delete(this);
-        names.delete(this);
+        this.#forgotten();
     }
 
     unmarshalText(_raw: string): void {
-        clear.delete(this);
-        names.delete(this);
+        this.#forgotten();
+    }
+
+    #forgotten(): void {
+        this.#clear = undefined;
+        this.#name = '';
     }
 }
 
 export function hold(name: string, plain: Uint8Array | undefined): Value {
-    const value = new Value();
-    names.set(value, name);
-    if (plain !== undefined) {
-        clear.set(value, plain.slice());
-    }
-    return value;
+    return new Value(name, plain);
 }

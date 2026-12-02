@@ -104,17 +104,49 @@ async function answered(
     }
 }
 
-async function ended(reading: Lines, gone: () => void): Promise<void> {
-    await reading.drain();
-    gone();
+async function aborted(context: Context): Promise<void> {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    if (context.signal.aborted) {
+        resolve(undefined);
+    } else {
+        context.signal.addEventListener(
+            'abort',
+            () => {
+                resolve(undefined);
+            },
+            { once: true },
+        );
+    }
+    await promise;
+}
+
+// value: the watch ended by its reader going, or by its context ending first; a read that fails is a reader gone.
+async function ended(reading: Lines, watching: Context, gone: () => void): Promise<void> {
+    try {
+        await Promise.race([reading.drain(), aborted(watching)]);
+    } catch {
+        return;
+    } finally {
+        gone();
+    }
 }
 
 // value: the context a watch or a follow answers in: it ends when its reader goes, the end of what the connection
-// reads after the call.
-function watched(context: Context, reading: Lines): readonly [Context, () => void] {
+// reads after the call; and its end, which ends it and waits for the watch of its reader to settle.
+function watched(context: Context, reading: Lines): readonly [Context, () => Promise<void>] {
     const [watching, gone] = withCancel(context);
-    void ended(reading, gone);
-    return [watching, gone];
+    const ending = ended(reading, watching, gone);
+    return [
+        watching,
+        async () => {
+            gone();
+            await ending;
+        },
+    ];
+}
+
+async function unwatched(): Promise<void> {
+    await Promise.resolve();
 }
 
 // invariant: one connection answers one call. The call is found among the handlers by its name, asked with the word
@@ -150,14 +182,14 @@ export async function serve(
     }
     const meta = handler.meta();
     const [asking, gone] =
-        meta.watch || meta.follows ? watched(context, reading) : [context, (): void => undefined];
+        meta.watch || meta.follows ? watched(context, reading) : [context, unwatched];
     try {
         const each = (document: unknown): void => {
             send(connection, toldLine({ each: document, kind: 'each' }));
         };
         send(connection, toldLine(await answered(asking, handler, asked, each)));
     } finally {
-        gone();
+        await gone();
     }
 }
 
