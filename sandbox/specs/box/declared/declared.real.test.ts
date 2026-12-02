@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
 
 import { real } from '../../../src/index.ts';
 
@@ -10,17 +11,18 @@ real.describe('declared', { on: ['linux'], users: [{ name: 'alice' }] }, (box) =
         const first = readFileSync('/proc/1/comm', 'utf8');
         const folder = box.folder('held');
 
-        // Then - the init stands first, the folder is under the box's /tmp, and alice is known
+        // Then - the init stands first, the folder is the box's own, and alice is known
         expect(first).toBe('init\n');
-        expect(folder.startsWith('/tmp/held-')).toBe(true);
+        expect(basename(folder)).toMatch(/^held-/u);
         expect(Bun.spawnSync(['id', '-un', 'alice']).stdout.toString()).toBe('alice\n');
     });
 
     test('a second declared test of the same file runs in a box of its own too', () => {
-        // Given - the folders the box's /tmp holds
-        const held = readdirSync('/tmp');
+        // Given - a folder taken from the box, and what the folder it stands in holds
+        const folder = box.folder('probe');
+        const held = readdirSync(dirname(folder)).toSorted();
 
-        // Then - nothing of the first test's box is there, only the homes of the declared users
-        expect(held).toStrictEqual(['home']);
+        // Then - nothing of the first test's box is there: only the homes of the declared users and this folder
+        expect(held).toStrictEqual(['home', basename(folder)].toSorted());
     });
 });
