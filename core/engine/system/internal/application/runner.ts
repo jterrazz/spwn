@@ -21,8 +21,7 @@ const stopDelay: Readonly<Record<Sessions, number>> = { own: 2000, shared: 5000 
 const killedGuard = 137;
 
 // invariant: a sudo stopped in this process's session that ended killed, by this runner at its bound or by 137, left
-// its guard's sweep unproved: what the step started may still run as root; any other stop is an interrupt. A sudo
-// there that ended by SIGKILL unasked, killed or killing itself as its guard was, is unproved the same way.
+// its guard's sweep unproved; any other stop is an interrupt.
 function stoppedBy(sessions: Sessions, exit: Exit, program: string): Error {
     const killed = 'signal' in exit ? exit.signal === 'SIGKILL' : exit.code === killedGuard;
     return sessions === 'shared' && killed ? rootUnsupervised.of(program) : interrupted.of(program);
@@ -86,21 +85,28 @@ export class Runner implements Runs {
         }
         const most = command.most !== undefined && command.most > 0 ? command.most : defaultMost;
         const { exit, said } = await this.#ended(context, started.value, command, most);
+        return this.#answered(context, command.program, exit, said);
+    }
+
+    // invariant: a program too loud or stopped answers its error; in this process's session, a sudo that ended by
+    // SIGKILL unasked, killed or killing itself as its guard was, is unproved the same way as one stopped and killed;
+    // any other signal is an interrupt or a failure; a program that ended by itself answers what it said.
+    #answered(context: Context, program: string, exit: Exit, said: Said): Ran {
         if (said.over) {
-            throw tooLoud.of(command.program);
+            throw tooLoud.of(program);
         }
         if (context.signal.aborted) {
-            throw stoppedBy(this.#sessions, exit, command.program);
+            throw stoppedBy(this.#sessions, exit, program);
         }
-        if ('signal' in exit && this.#sessions === 'shared' && exit.signal === 'SIGKILL') {
-            throw rootUnsupervised.of(command.program);
+        if (!('signal' in exit)) {
+            return { errors: said.text('errors'), exit: exit.code, output: said.text('output') };
         }
-        if ('signal' in exit) {
-            throw exit.signal === 'SIGINT'
-                ? interrupted.of(command.program)
-                : failed.because(command.program, exit.signal);
+        if (this.#sessions === 'shared' && exit.signal === 'SIGKILL') {
+            throw rootUnsupervised.of(program);
         }
-        return { errors: said.text('errors'), exit: exit.code, output: said.text('output') };
+        throw exit.signal === 'SIGINT'
+            ? interrupted.of(program)
+            : failed.because(program, exit.signal);
     }
 
     // invariant: once its context ends, or once it says past its bound, the child is asked to stop with SIGTERM, which

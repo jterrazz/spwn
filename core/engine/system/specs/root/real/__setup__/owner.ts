@@ -1,8 +1,7 @@
+import type { Box } from '@spwn/test/cell';
 import { chmodSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
-
-import type { Box } from '@spwn/test/cell';
 
 const mac = process.platform === 'darwin';
 
@@ -66,8 +65,7 @@ export class Owner {
         return program;
     }
 
-    // value: the words that run a program as the plan's account: by root's sudo, which asks nothing, on Linux; as
-    // the suite's own user on the macOS VM.
+    // value: the words that run a program as the plan's account: by root's sudo on Linux, as the suite's user on macOS.
     as(...argv: readonly string[]): readonly string[] {
         return mac ? argv : ['/usr/bin/sudo', '-n', '-u', this.name, '--', ...argv];
     }

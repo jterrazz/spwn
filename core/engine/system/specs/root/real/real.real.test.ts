@@ -1,121 +1,30 @@
+import { real } from '@spwn/test/cell';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { real } from '@spwn/test/cell';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { createRoot, realKernel, startOf } from '../../../composition.ts';
 import { rootKept, rootRefused } from '../../../contract/errors.ts';
-import type { Command } from '../../../contract/local.ts';
-import type { Admin, Child } from '../../../contract/root.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 import { code } from '../../__setup__/runner.adapter.ts';
 import { declaredOwner, Owner } from './__setup__/owner.ts';
+import {
+    admin,
+    command,
+    firstLine,
+    forked,
+    gone,
+    holding,
+    interrupted,
+    lateWrite,
+    planOf,
+    ran,
+    saidBy,
+    stubborn,
+    terminated,
+} from './__setup__/plan.ts';
 
 const mac = process.platform === 'darwin';
-
-function command(...run: readonly string[]): Command {
-    const [program = '', ...args] = run;
-    return { args, program };
-}
-
-function admin(does: string, ...run: readonly string[]): Admin {
-    return { command: command(...run), does };
-}
-
-// value: the child of one plan as the shipped program runs it, the fixture compiled beside the guard.
-function planOf(owner: Owner): string {
-    return owner.compiled(fileURLToPath(new URL('__fixtures__/plan.ts', import.meta.url)), 'plan');
-}
-
-// value: the first line a process said on a stream, read to its new line.
-async function firstLine(stream: ReadableStream<Uint8Array>): Promise<string> {
-    const reader = stream.getReader();
-    const decoder = new TextDecoder();
-    let said = '';
-    while (!said.includes('\n')) {
-        const next = await reader.read();
-        if (next.done) {
-            break;
-        }
-        said += decoder.decode(next.value, { stream: true });
-    }
-    reader.releaseLock();
-    return said;
-}
-
-// value: what a child of a plan said on its output, its input closed, read to its end.
-async function saidBy(child: Child): Promise<string> {
-    await child.in.close();
-    const decoder = new TextDecoder();
-    let said = '';
-    for (let bytes = await child.out.read(); bytes !== undefined; bytes = await child.out.read()) {
-        said += decoder.decode(bytes, { stream: true });
-    }
-    return said;
-}
-
-type Held = {
-    readonly child: Bun.Subprocess<'pipe', 'pipe', 'pipe'>;
-    readonly given: string;
-    readonly owner: Owner;
-};
-
-// value: the child of a plan compiled beside the guard, run as the plan's account, holding the rights for the steps
-// given: what it said once asked is the first line of its output.
-async function holding(owner: Owner, steps: readonly (readonly string[])[]): Promise<Held> {
-    const child = Bun.spawn([...owner.as(planOf(owner))], {
-        detached: true,
-        env: {},
-        stderr: 'pipe',
-        stdin: 'pipe',
-        stdout: 'pipe',
-    });
-    const asked = steps.map((run) => ({ does: 'run it', run }));
-    await child.stdin.write(`${JSON.stringify({ askpass: owner.askpass, steps: asked })}\n`);
-    await child.stdin.flush();
-    return { child, given: await firstLine(child.stdout), owner };
-}
-
-async function ran(held: Held, run: readonly string[]): Promise<void> {
-    await held.child.stdin.write(`${JSON.stringify({ run })}\n`);
-    await held.child.stdin.flush();
-}
-
-// value: whether no process of this computer names the word in its command line.
-function gone(word: string): boolean {
-    return Bun.spawnSync(['/usr/bin/pgrep', '-f', word]).exitCode === 1;
-}
-
-// value: a script that ignores SIGTERM and writes the file its one word names four seconds in, whatever it is told.
-function stubborn(owner: Owner): string {
-    return owner.script('stubborn', `trap '' TERM\nsleep 4\necho written late > "$1"\n`);
-}
-
-// value: a perl step whose descendant ignores SIGTERM and writes the file its one word names four seconds in: the
-// form of perl given starts it.
-function forked(owner: Owner, name: string, starts: string): string {
-    return owner.script(
-        name,
-        `exec /usr/bin/perl -e 'use POSIX; ${starts}' "$1"\n`,
-    );
-}
-
-const lateWrite = '$SIG{TERM} = "IGNORE"; sleep 4; open my $f, ">", $ARGV[0]; print $f "late"; exit 0;';
-
-// value: what is left of a plan once it was terminated a second into a step and the step's four seconds passed: its
-// exit, what it said, whether the step's file was written, and whether a process names the word that marks it.
-async function terminated(held: Held, marker: string, word = marker): Promise<readonly unknown[]> {
-    await Bun.sleep(1000);
-    held.child.kill('SIGTERM');
-    const exit = await held.child.exited;
-    const said = await new Response(held.child.stderr).text();
-    await Bun.sleep(4500);
-    return [held.given, exit, said, existsSync(marker), gone(word)];
-}
-
-const interrupted = ['{}\n', 1, 'error: system.interrupted: terminated\n', false, true];
 
 real.describe('real', { on: ['linux', 'macos'] }, (box) => {
     const context = background();
@@ -173,44 +82,40 @@ real.describe('real', { on: ['linux', 'macos'] }, (box) => {
     });
 });
 
-real.describe(
-    'real root asked',
-    { as: 'root', on: ['linux'], users: [declaredOwner] },
-    (box) => {
-        test('a plan of two admin steps, on a host whose sudo asks a password, asks the owner once and runs each as root', async () => {
-            // Given - the child of a plan run as an account whose sudo asks its password, and a plan of two steps
-            const kernel = realKernel(ending);
-            const owner = new Owner(box);
-            const start = startOf(kernel, owner.as(planOf(owner)));
-            const context = background();
-            const steps = [
-                admin('say who runs it', '/usr/bin/id', '-u'),
-                admin('say its group', '/usr/bin/id', '-g'),
-            ];
+real.describe('real root asked', { as: 'root', on: ['linux'], users: [declaredOwner] }, (box) => {
+    test('a plan of two admin steps, on a host whose sudo asks a password, asks the owner once and runs each as root', async () => {
+        // Given - the child of a plan run as an account whose sudo asks its password, and a plan of two steps
+        const kernel = realKernel(ending);
+        const owner = new Owner(box);
+        const start = startOf(kernel, owner.as(planOf(owner)));
+        const context = background();
+        const steps = [
+            admin('say who runs it', '/usr/bin/id', '-u'),
+            admin('say its group', '/usr/bin/id', '-g'),
+        ];
 
-            // When - the plan is authorized, each step runs, another command is tried, and it ends
-            const authorized = await createRoot(kernel)
-                .hostOf(start, owner.askpass)
-                .authorize(context, steps);
-            const first = await authorized.run(context, command('/usr/bin/id', '-u'));
-            const second = await authorized.run(context, command('/usr/bin/id', '-g'));
-            const other = await code(
-                async () => await authorized.run(context, command('/usr/bin/id', '-n')),
-            );
-            await authorized.end(context);
+        // When - the plan is authorized, each step runs, another command is tried, and it ends
+        const authorized = await createRoot(kernel)
+            .hostOf(start, owner.askpass)
+            .authorize(context, steps);
+        const first = await authorized.run(context, command('/usr/bin/id', '-u'));
+        const second = await authorized.run(context, command('/usr/bin/id', '-g'));
+        const other = await code(
+            async () => await authorized.run(context, command('/usr/bin/id', '-n')),
+        );
+        await authorized.end(context);
 
-            // Then - the owner was asked once, both steps ran as root, and the other was refused
-            expect([
-                owner.asks(),
-                first.output,
-                first.exit,
-                second.output,
-                second.exit,
-                other,
-            ]).toStrictEqual([1, '0\n', 0, '0\n', 0, rootRefused.code]);
-        }, 30_000);
-    },
-);
+        // Then - the owner was asked once, both steps ran as root, and the other was refused
+        expect([
+            owner.asks(),
+            first.output,
+            first.exit,
+            second.output,
+            second.exit,
+            other,
+        ]).toStrictEqual([1, '0\n', 0, '0\n', 0, rootRefused.code]);
+    }, 30_000);
+});
 
 real.describe(
     'real root',
@@ -268,13 +173,17 @@ real.describe(
             // Given - the child of a plan that holds the rights, and a step that starts a stubborn process and ends at once
             const owner = new Owner(box);
             const marker = join(owner.folder, 'left-marker');
-            const leaving = ['/bin/sh', '-c', `${stubborn(owner)} ${marker} >/dev/null 2>&1 & exit 0`];
+            const leaving = [
+                '/bin/sh',
+                '-c',
+                `${stubborn(owner)} ${marker} >/dev/null 2>&1 & exit 0`,
+            ];
             const held = await holding(owner, [leaving]);
 
             // When - the step runs to its end, and the stubborn process's four seconds pass
             await ran(held, leaving);
             const answer = await firstLine(held.child.stdout);
-            held.child.stdin.end();
+            await held.child.stdin.end();
             await held.child.exited;
             await Bun.sleep(4500);
 
@@ -290,7 +199,11 @@ real.describe(
         test("a step's grandchild that called setsid and ignores SIGTERM is ended with its plan", async () => {
             // Given - a step whose child leaves its session and ignores SIGTERM, while the step waits
             const owner = new Owner(box);
-            const step = forked(owner, 'setsid', `if (fork == 0) { POSIX::setsid(); ${lateWrite} } sleep 60;`);
+            const step = forked(
+                owner,
+                'setsid',
+                `if (fork == 0) { POSIX::setsid(); ${lateWrite} } sleep 60;`,
+            );
             const marker = join(owner.folder, 'setsid-marker');
             const held = await holding(owner, [[step, marker]]);
             await ran(held, [step, marker]);
@@ -331,7 +244,7 @@ real.describe(
 
             // When - the engine's end of the input closes one second into the step, and the four seconds pass
             await Bun.sleep(1000);
-            held.child.stdin.end();
+            await held.child.stdin.end();
             const exit = await held.child.exited;
             const said = await new Response(held.child.stderr).text();
             await Bun.sleep(4500);
@@ -364,7 +277,7 @@ real.describe(
                 `^/usr/bin/sudo -n -- ${join(owner.folder, 'spwn-supervise')} `,
             ]);
             const answer = await firstLine(held.child.stdout);
-            held.child.stdin.end();
+            await held.child.stdin.end();
             await held.child.exited;
             await Bun.sleep(4500);
 
@@ -385,14 +298,14 @@ real.describe(
             // When - the step runs
             await ran(held, [step]);
             const answer = await firstLine(held.child.stdout);
-            held.child.stdin.end();
+            await held.child.stdin.end();
             await held.child.exited;
 
             // Then - its answer says its processes may remain
             expect(answer).toBe('{"exit":137,"unsupervised":true}\n');
         }, 30_000);
 
-        test('SIGUSR1 to the sudo of a step is an interrupt: the guard ends the step and exits 128 plus the signal', async () => {
+        test('a SIGUSR1 to the sudo of a step is an interrupt: the guard ends the step and exits 128 plus the signal', async () => {
             // Given - the child of a plan running a step that ignores SIGTERM
             const owner = new Owner(box);
             const step = stubborn(owner);
@@ -411,7 +324,7 @@ real.describe(
                 `^/usr/bin/sudo -n -- ${join(owner.folder, 'spwn-supervise')} `,
             ]);
             const answer = await firstLine(held.child.stdout);
-            held.child.stdin.end();
+            await held.child.stdin.end();
             await held.child.exited;
             await Bun.sleep(4500);
 
