@@ -35,23 +35,20 @@ describe('scripts', () => {
         systems.flatMap((system) =>
             Object.keys(unproven).map((form) => [form, system.name, system] as const),
         ),
-    )(
-        '%s is refused on %s',
-        async (form, _name, at) => {
-            // Given - the script laid, mode 0755
-            const { kernel, machine } = await grounded(at);
-            machine.lay(`${at.root}-s`, { script: { file: unproven[form] ?? '', mode: 0o755 } }, owner);
+    )('%s is refused on %s', async (form, _name, at) => {
+        // Given - the script laid, mode 0755
+        const { kernel, machine } = await grounded(at);
+        machine.lay(`${at.root}-s`, { script: { file: unproven[form] ?? '', mode: 0o755 } }, owner);
 
-            // When - it is started
-            const told = await ending(
-                async () =>
-                    await kernel.spawn({ ...cat, program: `${at.root}-s/script`, session: true }),
-            );
+        // When - it is started
+        const told = await ending(
+            async () =>
+                await kernel.spawn({ ...cat, program: `${at.root}-s/script`, session: true }),
+        );
 
-            // Then - it is refused as no model
-            expect(told).toMatch(/^refused: nobody has proven what a start of .*script/u);
-        },
-    );
+        // Then - it is refused as no model
+        expect(told).toMatch(/^refused: nobody has proven what a start of .*script/u);
+    });
 
     test.each(systems)('$name: a script its user may run and not read is refused', async (at) => {
         // Given - a script of the proven forms, laid at mode 0311
@@ -64,7 +61,8 @@ describe('scripts', () => {
 
         // When - it is started
         const told = await ending(
-            async () => await kernel.spawn({ ...cat, program: `${at.root}-s/script`, session: true }),
+            async () =>
+                await kernel.spawn({ ...cat, program: `${at.root}-s/script`, session: true }),
         );
 
         // Then - it is refused
@@ -74,10 +72,18 @@ describe('scripts', () => {
     test.each(systems)('$name: a script that ends with 255 ends so', async (at) => {
         // Given - a script whose last line is `exit 255`
         const { kernel, machine } = await grounded(at);
-        machine.lay(`${at.root}-s`, { script: { file: '#!/bin/sh\nexit 255\n', mode: 0o755 } }, owner);
+        machine.lay(
+            `${at.root}-s`,
+            { script: { file: '#!/bin/sh\nexit 255\n', mode: 0o755 } },
+            owner,
+        );
 
         // When - it is started and waited for
-        const child = await started(kernel, { ...cat, program: `${at.root}-s/script`, session: true });
+        const child = await started(kernel, {
+            ...cat,
+            program: `${at.root}-s/script`,
+            session: true,
+        });
         const [output, exit] = await Promise.all([drained(child.output), child.exited]);
 
         // Then - it said nothing and ended with 255

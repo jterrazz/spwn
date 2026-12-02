@@ -95,7 +95,7 @@ function absentFrom(starter: Starter, program: string): 'absent' {
 // invariant: a walk that finds nothing is absent under a folder the machine holds; any other refusal of the walk, a
 // file on its way (ENOTDIR) or a folder its user may not search (EACCES) among them, no case proves (PLAN-TS
 // amendment 61 freezes the processes: it is refused, never lifted here).
-function walkedTo(starter: Starter, program: string): number | 'absent' {
+function walkedTo(starter: Starter, program: string): 'absent' | number {
     try {
         return starter.files.walk(starter.files.state.root, program, true, starter.actor).inode;
     } catch (error) {

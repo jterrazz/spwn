@@ -133,7 +133,8 @@ export const hostAwaited: Rule = {
         return all
             .filter(
                 (file) =>
-                    composing.has(file) || [...reach(tree, [file])].some((each) => composing.has(each)),
+                    composing.has(file) ||
+                    [...reach(tree, [file])].some((each) => composing.has(each)),
             )
             .flatMap((file) => judgedFile(tree, file));
     },

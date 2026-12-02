@@ -49,7 +49,11 @@ function emulated(name: 'darwin' | 'linux'): World {
             const machine = machineOf(name);
             const base = name === 'darwin' ? '/private/tmp/spwn-k' : '/tmp/spwn-k';
             machine.lay(base, {}, owner);
-            const another = (): ReturnType<typeof machine.process> => machine.process(owner);
+            let pid = 4242;
+            const another = (): ReturnType<typeof machine.process> => {
+                pid += 1;
+                return machine.process({ ...owner, pid });
+            };
             return await ground(another(), base, false, another);
         },
     };

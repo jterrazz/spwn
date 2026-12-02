@@ -1,7 +1,10 @@
 import type { EmulatedKernel } from '@spwn/emulate';
 
 type Spawn = Parameters<EmulatedKernel['spawn']>[0];
-export type Child = Extract<Awaited<ReturnType<EmulatedKernel['spawn']>>, { value: unknown }>['value'];
+export type Child = Extract<
+    Awaited<ReturnType<EmulatedKernel['spawn']>>,
+    { value: unknown }
+>['value'];
 
 // value: the programs the process tests start: `/bin/cat`, the pair of sleeps whose script says it forked, and
 // `/bin/sleep` of thirty seconds; each piped.

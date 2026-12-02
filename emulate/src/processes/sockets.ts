@@ -107,8 +107,8 @@ export function listened(
     }
     const taken = files.entry(folder, name);
     if (taken !== undefined) {
-        if (files.inode(taken).kind !== 'socket') {
-            unproven('a listen at a name a file other than a socket holds');
+        if (files.inode(taken).kind !== 'socket' && files.inode(taken).kind !== 'file') {
+            unproven('a listen at a name a folder, a link or a pipe holds');
         }
         processes.took('listen/EADDRINUSE');
         refuse('EADDRINUSE');

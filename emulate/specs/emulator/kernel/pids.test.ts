@@ -10,23 +10,30 @@ import { cat, started } from './__setup__/started.ts';
 describe('pids', () => {
     afterEach(settled);
 
-    test.each(systems)('$name: a second process asking a number already given is refused', async (at) => {
-        // Given - a machine whose first process took the default number, and one that took 5000
-        const { machine } = await grounded(at);
-        machine.process({ ...owner, pid: 5000 });
+    test.each(systems)(
+        '$name: a second process asking a number already given is refused',
+        async (at) => {
+            // Given - a machine whose first process took the default number, and one that took 5000
+            const { machine } = await grounded(at);
+            machine.process({ ...owner, pid: 5000 });
 
-        // When - a second process asks the default number, and a third 5000
-        const told = [
-            await ending(() => machine.process(owner)),
-            await ending(() => machine.process({ ...owner, pid: 5000 })),
-        ];
+            // When - a second process asks the default number, and a third 5000
+            const told = [
+                await ending(() => machine.process(owner)),
+                await ending(() => machine.process({ ...owner, pid: 5000 })),
+            ];
 
-        // Then - each is refused
-        expect(told).toStrictEqual([
-            expect.stringMatching(/^refused: nobody has proven what a second process numbered 4242/u),
-            expect.stringMatching(/^refused: nobody has proven what a second process numbered 5000/u),
-        ]);
-    });
+            // Then - each is refused
+            expect(told).toStrictEqual([
+                expect.stringMatching(
+                    /^refused: nobody has proven what a second process numbered 4242/u,
+                ),
+                expect.stringMatching(
+                    /^refused: nobody has proven what a second process numbered 5000/u,
+                ),
+            ]);
+        },
+    );
 
     test.each(systems)(
         '$name: another process of the machine, and a program it started, are refused, never answered as gone',

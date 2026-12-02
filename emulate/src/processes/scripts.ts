@@ -5,7 +5,10 @@ type Step = (running: Running) => Promise<'on' | number>;
 
 // value: one line a laid script may hold, the way it is written, whether it ends the script, and what it does when the
 // script reaches it; `undefined` when what it holds is outside what a case proves.
-type Form = readonly [RegExp, (found: RegExpExecArray, before: readonly Line[]) => Line | undefined];
+type Form = readonly [
+    RegExp,
+    (found: RegExpExecArray, before: readonly Line[]) => Line | undefined,
+];
 
 // value: a line of a script read: what it does, and whether it is the read loop or the script's last word.
 interface Line {
@@ -81,14 +84,20 @@ function said(text: string, step: Step): Line | undefined {
 }
 
 function named(name: string, before: readonly Line[]): Line | undefined {
-    if (shellNames.has(name) || name.startsWith('BASH') || (name === 'line' && before.some((each) => each.kind === 'loop'))) {
+    if (
+        shellNames.has(name) ||
+        name.startsWith('BASH') ||
+        (name === 'line' && before.some((each) => each.kind === 'loop'))
+    ) {
         return undefined;
     }
     return {
         kind: 'on',
         step: async (running) => {
             await running.say(
-                Object.hasOwn(running.environment, name) ? (running.environment[name] ?? '') : 'unset',
+                Object.hasOwn(running.environment, name)
+                    ? (running.environment[name] ?? '')
+                    : 'unset',
             );
             return 'on';
         },
@@ -147,7 +156,11 @@ const forms: readonly Form[] = [
 
 const shebang = '#!/bin/sh\n';
 
-function lineAt(text: string, at: number, before: readonly Line[]): readonly [Line, number] | undefined {
+function lineAt(
+    text: string,
+    at: number,
+    before: readonly Line[],
+): readonly [Line, number] | undefined {
     for (const [pattern, line] of forms) {
         pattern.lastIndex = at;
         const found = pattern.exec(text);

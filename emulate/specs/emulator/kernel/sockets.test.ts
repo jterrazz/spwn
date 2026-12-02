@@ -3,26 +3,26 @@ import { settled } from '@spwn/emulate';
 import { ending, grounded, systems } from './__setup__/grounded.ts';
 
 // invariant: a socket answers only where a kernel case proves it on both kernels: a listen at a mode past the nine
-// permission bits, at a name a file other than a socket holds, or at a path past 100 bytes, and a dial of a path under
+// permission bits, at a name a folder, a link or a pipe holds (a file and a socket are the case's), or at a path past 100 bytes, and a dial of a path under
 // a folder whose files the machine does not hold, are refused.
 describe('sockets', () => {
     afterEach(settled);
 
     test.each(systems)('$name: a listen no case proves is refused', async (at) => {
-        // Given - a machine whose folder holds a file named `file`
+        // Given - a machine whose folder holds a pipe named `pipe`
         const { held, kernel } = await grounded(at);
 
-        // When - a socket is listened on at a setuid mode, at the file's name, and at a name past 100 bytes
+        // When - a socket is listened on at a setuid mode, at the pipe's name, and at a name past 100 bytes
         const told = [
             await ending(async () => await kernel.listen(held, 'high', 0o4600)),
-            await ending(async () => await kernel.listen(held, 'file', 0o600)),
+            await ending(async () => await kernel.listen(held, 'pipe', 0o600)),
             await ending(async () => await kernel.listen(held, 'n'.repeat(100), 0o600)),
         ];
 
         // Then - each is refused
-        expect(told.every((each) => each.startsWith('refused: nobody has proven what a listen'))).toBe(
-            true,
-        );
+        expect(
+            told.every((each) => each.startsWith('refused: nobody has proven what a listen')),
+        ).toBe(true);
     });
 
     test.each(systems)(

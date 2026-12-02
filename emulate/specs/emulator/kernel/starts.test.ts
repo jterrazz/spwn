@@ -12,19 +12,23 @@ const encoder = new TextEncoder();
 describe('starts', () => {
     afterEach(settled);
 
-    test.each(systems)('$name: a start in a folder its user may not search is refused', async (at) => {
-        // Given - a folder at mode 0600
-        const { kernel, machine } = await grounded(at);
-        machine.lay(`${at.root}-s`, { shut: { folder: {}, mode: 0o600 } }, owner);
+    test.each(systems)(
+        '$name: a start in a folder its user may not search is refused',
+        async (at) => {
+            // Given - a folder at mode 0600
+            const { kernel, machine } = await grounded(at);
+            machine.lay(`${at.root}-s`, { shut: { folder: {}, mode: 0o600 } }, owner);
 
-        // When - a program is started in it
-        const told = await ending(
-            async () => await kernel.spawn({ ...cat, folder: `${at.root}-s/shut`, session: true }),
-        );
+            // When - a program is started in it
+            const told = await ending(
+                async () =>
+                    await kernel.spawn({ ...cat, folder: `${at.root}-s/shut`, session: true }),
+            );
 
-        // Then - it is refused
-        expect(told).toMatch(/^refused: nobody has proven what a start in .*shut/u);
-    });
+            // Then - it is refused
+            expect(told).toMatch(/^refused: nobody has proven what a start in .*shut/u);
+        },
+    );
 
     test.each(systems)(
         '$name: a program absent where the machine holds no files is refused, never answered absent',
@@ -35,9 +39,17 @@ describe('starts', () => {
             // When - a program there is started, and one absent from the machine's own folder
             const told = await ending(
                 async () =>
-                    await kernel.spawn({ ...cat, program: '/usr/local/bin/spwn-absent', session: true }),
+                    await kernel.spawn({
+                        ...cat,
+                        program: '/usr/local/bin/spwn-absent',
+                        session: true,
+                    }),
             );
-            const absent = await kernel.spawn({ ...cat, program: `${at.root}/absent`, session: true });
+            const absent = await kernel.spawn({
+                ...cat,
+                program: `${at.root}/absent`,
+                session: true,
+            });
 
             // Then - the first is refused, the second is absent
             expect(told).toMatch(/^refused: nobody has proven what a start of \/usr\/local\/bin/u);
@@ -56,11 +68,19 @@ describe('starts', () => {
             const told = [
                 await ending(
                     async () =>
-                        await kernel.spawn({ ...cat, program: `${at.root}/file/program`, session: true }),
+                        await kernel.spawn({
+                            ...cat,
+                            program: `${at.root}/file/program`,
+                            session: true,
+                        }),
                 ),
                 await ending(
                     async () =>
-                        await kernel.spawn({ ...cat, program: `${at.root}-s/shut/program`, session: true }),
+                        await kernel.spawn({
+                            ...cat,
+                            program: `${at.root}-s/shut/program`,
+                            session: true,
+                        }),
                 ),
             ];
 
@@ -79,7 +99,9 @@ describe('starts', () => {
 
         // When - cat is handed a NUL in a word, and in a value of its environment
         const told = [
-            await ending(async () => await kernel.spawn({ ...cat, args: ['a\u0000b'], session: true })),
+            await ending(
+                async () => await kernel.spawn({ ...cat, args: ['a\u0000b'], session: true }),
+            ),
             await ending(
                 async () =>
                     await kernel.spawn({ ...cat, environment: { A: 'a\u0000b' }, session: true }),
@@ -87,22 +109,29 @@ describe('starts', () => {
         ];
 
         // Then - each is refused
-        expect(told.every((each) => /^refused: nobody has proven what a start handed a NUL/u.test(each))).toBe(
-            true,
-        );
+        expect(
+            told.every((each) =>
+                each.startsWith('refused: nobody has proven what a start handed a NUL'),
+            ),
+        ).toBe(true);
     });
 
-    test.each(systems)('$name: a write past 64 KiB its program has not read is refused', async (at) => {
-        // Given - a cat in a session
-        const { kernel } = await grounded(at);
-        const child = await started(kernel, { ...cat, session: true });
+    test.each(systems)(
+        '$name: a write past 64 KiB its program has not read is refused',
+        async (at) => {
+            // Given - a cat in a session
+            const { kernel } = await grounded(at);
+            const child = await started(kernel, { ...cat, session: true });
 
-        // When - it is written one byte past 64 KiB at once
-        const told = await ending(async () => await child.write(encoder.encode('x'.repeat(65_537))));
+            // When - it is written one byte past 64 KiB at once
+            const told = await ending(
+                async () => await child.write(encoder.encode('x'.repeat(65_537))),
+            );
 
-        // Then - it is refused, and the cat still ends with its input
-        expect(told).toMatch(/^refused: nobody has proven what a write past 64 KiB/u);
-        await child.end();
-        expect(await child.exited).toStrictEqual({ code: 0 });
-    });
+            // Then - it is refused, and the cat still ends with its input
+            expect(told).toMatch(/^refused: nobody has proven what a write past 64 KiB/u);
+            await child.end();
+            await expect(child.exited).resolves.toStrictEqual({ code: 0 });
+        },
+    );
 });

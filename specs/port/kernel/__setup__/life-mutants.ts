@@ -61,13 +61,15 @@ function nameLeft(kernel: Kernel): Kernel {
 }
 
 // value: a group of several members, a shell that started a sleep beside the one it runs, sent a signal that reaches
-// its leader alone.
+// its leader alone; it reaches it as SIGKILL, the one signal a case proves ends the pair's leader named alone.
 function leaderAlone(kernel: Kernel): Kernel {
     const shells = new Set<number>();
     return {
         ...kernel,
         kill: async (pid, signal) =>
-            await kernel.kill(shells.has(-pid) && signal !== 0 ? -pid : pid, signal),
+            shells.has(-pid) && signal !== 0
+                ? await kernel.kill(-pid, 'SIGKILL')
+                : await kernel.kill(pid, signal),
         spawn: async (spawn) => {
             const told = await kernel.spawn(spawn);
             if ('value' in told && spawn.program === '/bin/sh') {

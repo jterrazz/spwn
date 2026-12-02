@@ -29,7 +29,10 @@ function provenEnd(signal: Ending, alone: boolean, label: string): boolean {
     if (signal === 'SIGKILL') {
         return true;
     }
-    return signal === 'SIGTERM' && (label === '/bin/cat' || label === slept || (!alone && label === pair));
+    return (
+        signal === 'SIGTERM' &&
+        (label === '/bin/cat' || label === slept || (!alone && label === pair))
+    );
 }
 
 // invariant: as the real kernel's `killed`: 0, -1, what is no whole number, and a signal to 1 are refused before the
@@ -54,7 +57,7 @@ function refusedBefore(processes: Processes, actor: Actor, pid: number, signal: 
 // invariant: a number this process may name is one of a program it started, or one past every system's highest pid,
 // which names nothing; another process of the machine, a program another one started, a program a program started,
 // or any other number below the highest pid, is refused: the real kernel may hold it alive.
-function named(processes: Processes, own: Own, number: number): Proc | 'none' {
+function named(processes: Processes, own: Own, number: number): 'none' | Proc {
     if (processes.isKernel(number)) {
         unproven('a signal or a question to another process of the machine');
     }
@@ -62,13 +65,19 @@ function named(processes: Processes, own: Own, number: number): Proc | 'none' {
     if (proc === undefined) {
         return number > highestPid
             ? 'none'
-            : unproven(`a signal or a question to ${String(number)}, no program this process started`);
+            : unproven(
+                  `a signal or a question to ${String(number)}, no program this process started`,
+              );
     }
     if (proc.starter !== own.pid) {
-        unproven(`a signal or a question to ${String(number)}, a program this process did not start`);
+        unproven(
+            `a signal or a question to ${String(number)}, a program this process did not start`,
+        );
     }
     if (!proc.alive && !proc.reaped) {
-        unproven(`a signal or a question to ${String(number)}, a program that ended before its end was read`);
+        unproven(
+            `a signal or a question to ${String(number)}, a program that ended before its end was read`,
+        );
     }
     return proc;
 }

@@ -27,8 +27,10 @@ describe('read', () => {
 
             // Then - the time did not jump, and the sleep is still there to be killed
             expect(kernel.clock.now()).toBe(start);
-            expect(await kernel.kill(child.pid, 'SIGKILL')).toStrictEqual({ value: undefined });
-            expect(await pending).toStrictEqual({ signal: 'SIGKILL' });
+            await expect(kernel.kill(child.pid, 'SIGKILL')).resolves.toStrictEqual({
+                value: undefined,
+            });
+            await expect(pending).resolves.toStrictEqual({ signal: 'SIGKILL' });
         },
     );
 });
