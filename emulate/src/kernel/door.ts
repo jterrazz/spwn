@@ -87,12 +87,8 @@ export function openat(way: Doorway, dir: number, name: string, flags: number, m
     if (files.inode(existing).kind === 'link') {
         refuse('ELOOP');
     }
-    if (files.inode(existing).kind === 'folder') {
-        const mode = flags % 4;
-        const denied =
-            ((mode === 0 || mode === 2) && !files.may(existing, actor, 4)) ||
-            (mode !== 0 && !files.may(existing, actor, 2));
-        refuse(files.caseless && denied ? 'EACCES' : 'EISDIR');
+    if (files.inode(existing).kind === 'folder' && !files.caseless) {
+        refuse('EISDIR');
     }
     return descriptors.opened(existing, flags, actor);
 }
@@ -188,6 +184,9 @@ function renamedOnDarwin(
     if (replaced !== moved) {
         return;
     }
+    if (!files.may(folder, way.actor, 2)) {
+        refuse('EACCES');
+    }
     if (flags === way.numbers.RENAME_SWAP) {
         refuse('ENOENT');
     }
@@ -196,9 +195,6 @@ function renamedOnDarwin(
     }
     if (to === fromName) {
         return;
-    }
-    if (!files.may(folder, way.actor, 2)) {
-        refuse('EACCES');
     }
     files.drop(folder, fromName);
     files.add(folder, to, moved);
@@ -234,6 +230,9 @@ export function renameat(way: Doorway, dir: number, written: readonly [string, s
     }
     if (replaced === moved) {
         return;
+    }
+    if (files.caseless && flags !== numbers.RENAME_SWAP && replaced !== undefined) {
+        replaceable(way, moved, replaced);
     }
     if (!files.may(folder, way.actor, 2)) {
         refuse('EACCES');
