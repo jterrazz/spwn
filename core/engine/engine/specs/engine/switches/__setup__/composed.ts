@@ -1,3 +1,4 @@
+import { example } from '@spwn/extensions/example';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +12,6 @@ import { Program } from '../../../../../../kernel/command/command.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../../kernel/schema/schema.ts';
 import { noMachine, notGranted } from '../../../../../host/host.ts';
-import { example } from '../../../../../specs/extensiontest/__fixtures__/example.ts';
 import { createSystem, realKernel } from '../../../../../system/composition.ts';
 import { over } from '../../../../composition.ts';
 import type { Spaces } from '../../../../composition.ts';

@@ -7,7 +7,6 @@ import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type { Shelf } from '../../kernel/record/record.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
 import type {
     Device,
@@ -21,7 +20,7 @@ import {
     store as findingsStore,
 } from '../findings/composition.ts';
 import type { Findings } from '../findings/composition.ts';
-import { refused, section, unanswered } from '../host/host.ts';
+import { refused, unanswered } from '../host/host.ts';
 import { compose as composeLink } from '../link/composition.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
@@ -41,7 +40,7 @@ import { configurationOf } from './contract/configuration.ts';
 import { preferencesOf } from './contract/preferences.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
-import { resolved, shown } from './internal/application/configuration.ts';
+import { shown } from './internal/application/configuration.ts';
 import type { Resolved } from './internal/application/configuration.ts';
 import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
@@ -192,7 +191,14 @@ export function over(
 ): Core {
     const clock = world.clock ?? processClock;
     const remembered = composeMemory({ driver: disk, stores });
-    const [held, settled] = partsOf(world, spaces, extensions, () => remembered.shelf);
+    const held = composeParts({
+        extensions,
+        faces: world.faces ?? [],
+        file: world.configuration,
+        process: world.started.pid,
+        shelf: () => remembered.shelf,
+        spaces,
+    });
     const peers = new Router();
     let families: readonly string[] = [];
     const devices = composeDevice({
@@ -214,7 +220,7 @@ export function over(
         shelf: () => remembered.shelf,
     });
     const program: readonly Handler[] = [
-        ...own(world, spaces, settled),
+        ...own(world, spaces, held.configuration),
         ...composePermissions(world.programs),
         ...held.calls,
         ...needs.calls,
@@ -232,44 +238,6 @@ export function over(
         calls: program,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
-}
-
-// invariant: the configuration is resolved once, from the sections every part declares, then the spaces', then the
-// faces', each name declared once; a section named twice refuses the engine, so no unit is ever handed the values of
-// another that shares its name.
-function configured(
-    parts: readonly Extension[],
-    spaces: Spaces | undefined,
-    world: World,
-): Resolved {
-    const sections = [
-        ...parts
-            .filter((part) => (part.configuration?.keys ?? []).length > 0)
-            .map((part) => section(part)),
-        ...(spaces?.sections ?? []),
-        ...(world.faces ?? []),
-    ];
-    return resolved(sections, world.configuration);
-}
-
-// value: the parts the engine holds, and the configuration resolved over their sections, which each part's handle
-// reads its own section of once it is opened.
-function partsOf(
-    world: World,
-    spaces: Spaces | undefined,
-    extensions: readonly Extension[],
-    shelf: () => Shelf,
-): readonly [ReturnType<typeof composeParts>, Resolved] {
-    const settled: { configuration?: Resolved } = {};
-    const held = composeParts({
-        extensions,
-        process: world.started.pid,
-        shelf,
-        spaces,
-        values: (name) => settled.configuration?.values(name) ?? new Map(),
-    });
-    settled.configuration = configured(held.parts, spaces, world);
-    return [held, settled.configuration];
 }
 
 // invariant: the preferences file is read through the one door on the home the engine is handed, by its name at each

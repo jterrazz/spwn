@@ -1,5 +1,6 @@
+import { example } from '@spwn/extensions/example';
+
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { example } from '../../../../specs/extensiontest/__fixtures__/example.ts';
 import { composeParts } from '../parts.ts';
 
 // value: whether each page the parts give says when its part is on, by the page's id.
@@ -13,12 +14,16 @@ describe('parts', () => {
         const shelf = inProcess();
         const ofSpace = composeParts({
             extensions: [],
+            faces: [],
+            file: undefined,
             process: 0,
             shelf: () => shelf,
             spaces: { parts: () => [example()] },
         });
         const listed = composeParts({
             extensions: [example()],
+            faces: [],
+            file: undefined,
             process: 0,
             shelf: () => shelf,
             spaces: {},

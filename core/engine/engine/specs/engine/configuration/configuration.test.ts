@@ -1,3 +1,5 @@
+import { example } from '@spwn/extensions/example';
+
 import { bind, configured } from '../../../../../extension/bind.ts';
 import { onMachine } from '../../../../../extension/command.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
@@ -7,7 +9,6 @@ import { declare } from '../../../../../kernel/configuration/configuration.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine } from '../../../../host/host.ts';
-import { example } from '../../../../specs/extensiontest/__fixtures__/example.ts';
 import { over } from '../../../composition.ts';
 import type { Sections, Spaces, World } from '../../../composition.ts';
 
