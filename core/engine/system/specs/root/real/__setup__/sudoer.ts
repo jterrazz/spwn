@@ -1,5 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    copyFileSync,
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 // value: a program of the system run for the premise, by its path from the root, the words shown when it fails
@@ -131,6 +138,17 @@ export class Sudoer {
         ]);
         chmodSync(program, 0o755);
         return program;
+    }
+
+    // value: the guard `make door` built for this system, laid beside the programs of the folder as the child of a
+    // plan finds it, whose digest a program compiled from the same tree carries.
+    guarded(): string {
+        const system = mac ? 'darwin-arm64' : 'linux-arm64';
+        const built = join(import.meta.dir, '../../../../../../../.artifacts/door', `${system}.supervise`);
+        const guard = join(this.folder, 'spwn-supervise');
+        copyFileSync(built, guard);
+        chmodSync(guard, 0o755);
+        return guard;
     }
 
     // value: the words that run a program as this account, by sudo of the suite's user, which asks nothing.

@@ -113,6 +113,7 @@ afterAll(() => {
 function laid(): { readonly account: Sudoer; readonly plan: string } {
     const account = new Sudoer();
     accounts.push(account);
+    account.guarded();
     return { account, plan: account.compiled(fixture('plan'), 'plan') };
 }
 
@@ -217,7 +218,7 @@ onGuest('real root', () => {
         ]);
     }, 30_000);
 
-    test('a confirmed step that ignores SIGTERM finishes as root after its plan is interrupted, and the engine is told the plan was interrupted', async () => {
+    test('a confirmed step that ignores SIGTERM is ended within its grace once its plan is interrupted: it writes nothing, pgrep -U 0 finds none of it, and the engine is told system.interrupted: terminated', async () => {
         // Given - the child of a plan that holds the rights, running a step that ignores SIGTERM and writes late
         const { account, plan } = laid();
         const stubborn = account.compiled(fixture('stubborn'), 'stubborn');
@@ -243,13 +244,53 @@ onGuest('real root', () => {
         const exit = await child.exited;
         const said = await new Response(child.stderr).text();
         await Bun.sleep(4000);
+        const left = Bun.spawnSync(['/usr/bin/pgrep', '-U', '0', '-f', stubborn]).exitCode;
 
-        // Then - the engine was told the plan was interrupted, and the step, out of its reach as root, still wrote
-        expect([given, exit, said, existsSync(marker)]).toStrictEqual([
+        // Then - the engine was told the plan was interrupted, the step was ended by its guard, wrote nothing, and
+        // nothing of it is left as root
+        expect([given, exit, said, existsSync(marker), left]).toStrictEqual([
             '{}\n',
             1,
             'error: system.interrupted: terminated\n',
-            true,
+            false,
+            1,
+        ]);
+    }, 30_000);
+
+    test('a step that leaves a process at its normal end answers with none of it left, and says how many it ended', async () => {
+        // Given - the child of a plan that holds the rights, and a step that starts a stubborn process and ends at once
+        const { account, plan } = laid();
+        const stubborn = account.compiled(fixture('stubborn'), 'stubborn');
+        const marker = join(account.folder, 'left-marker');
+        const leaving = ['/bin/sh', '-c', `${stubborn} ${marker} >/dev/null 2>&1 & exit 0`];
+        const child = Bun.spawn([...account.as(plan)], {
+            detached: true,
+            env: {},
+            stderr: 'pipe',
+            stdin: 'pipe',
+            stdout: 'pipe',
+        });
+        await child.stdin.write(
+            `${JSON.stringify({ askpass: account.askpass, steps: [{ does: 'leave one', run: leaving }] })}\n`,
+        );
+        await child.stdin.flush();
+        const given = await firstLine(child.stdout);
+
+        // When - the step runs to its end, and the stubborn process's four seconds pass
+        await child.stdin.write(`${JSON.stringify({ run: leaving })}\n`);
+        await child.stdin.flush();
+        const answer = await firstLine(child.stdout);
+        await child.stdin.end();
+        await child.exited;
+        await Bun.sleep(4500);
+        const left = Bun.spawnSync(['/usr/bin/pgrep', '-f', stubborn]).exitCode;
+
+        // Then - the step answered with the count of what its guard ended, and nothing of it is left or wrote
+        expect([given, answer, existsSync(marker), left]).toStrictEqual([
+            '{}\n',
+            '{"errors":"spwn-supervise: ended 1 processes the step left\\n"}\n',
+            false,
+            1,
         ]);
     }, 30_000);
 });

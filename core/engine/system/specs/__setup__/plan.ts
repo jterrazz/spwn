@@ -2,10 +2,26 @@ import { background } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { serveRoot } from '../../composition.ts';
 import type { Command, Ran } from '../../contract/local.ts';
-import type { Admin, Child, Reader, Writer } from '../../contract/root.ts';
+import type { Admin, Child, Guard, Reader, Writer } from '../../contract/root.ts';
 import { Recorded } from './runner.adapter.ts';
 
 export const context = background();
+
+// value: the guard of a plan's steps as a child resolves it beside its program, its bytes the build's or not, and a
+// bare name found in the system's own folders it is handed, as `/usr/bin/<name>`.
+export function guarded(whole = true): Guard {
+    return {
+        checked: async () => await Promise.resolve(whole),
+        path: '/opt/spwn/spwn-supervise',
+        resolved: async (command) => {
+            const searched = (command.env ?? []).some((line) => line.startsWith('PATH=/usr/sbin:'));
+            if (command.program.startsWith('/') || !searched) {
+                return await Promise.resolve(command.program);
+            }
+            return await Promise.resolve(`/usr/bin/${command.program}`);
+        },
+    };
+}
 
 export function admin(does: string, ...run: readonly string[]): Admin {
     const [program = '', ...args] = run;
@@ -86,10 +102,11 @@ export function text(written: string): Reader {
 }
 
 // value: a host whose sudo answers the authorization with `given`, the giving back with `kept`, and every other run as
-// done; and the start of the child of a plan, served in this process over it.
+// done with `stepped`; and the start of the child of a plan, served in this process over it.
 export function host(
     given: number,
     kept: number,
+    stepped = 0,
 ): { readonly mac: Recorded; readonly start: () => Promise<Child> } {
     const mac = new Recorded({
         '/usr/bin/sudo': (asked): Ran => {
@@ -100,7 +117,7 @@ export function host(
             if (args.length === 1 && args[0] === '-k') {
                 return { errors: '', exit: kept, output: '' };
             }
-            return { errors: '', exit: 0, output: 'done' };
+            return { errors: '', exit: stepped, output: 'done' };
         },
     });
     return {
@@ -111,7 +128,7 @@ export function host(
             const pipes = { input: toChild.reader, output: toEngine.writer };
             const served = (async (): Promise<undefined | { readonly error: unknown }> => {
                 try {
-                    await serveRoot(context, mac, pipes, undefined);
+                    await serveRoot(context, mac, guarded(), pipes, undefined);
                     return undefined;
                 } catch (error) {
                     return { error };

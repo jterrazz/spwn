@@ -1,11 +1,15 @@
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { createRoot, guest, realKernel } from '../../../composition.ts';
-import { rootKept, rootRefused } from '../../../contract/errors.ts';
+import { rootKept, rootRefused, rootUnsupervised } from '../../../contract/errors.ts';
 import type { Child } from '../../../contract/root.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 import { admin, command, context, GuestRun, host, pipe } from '../../__setup__/plan.ts';
 import { code, lines, thrown } from '../../__setup__/runner.adapter.ts';
+
+// value: the sentence the question says of the guard the steps run under, by its absolute path.
+const guardSentence =
+    " Each step runs under Spwn's guard /opt/spwn/spwn-supervise, which ends the processes a step started and left, at its end or when the plan is interrupted; a service handed to the system is not ended.";
 
 // value: the roots of the hosts of one engine, whose plans hold root one at a time.
 function roots(): ReturnType<typeof createRoot> {
@@ -32,11 +36,12 @@ describe('host', () => {
             async () => await authorized.run(context, steps[0]?.command ?? command('')),
         );
 
-        // Then - it asked once naming both steps, ran each behind `sudo -n --`, gave the rights back, and refuses a run
+        // Then - it asked once naming both steps, ran each behind `sudo -n --` and the guard, gave the rights back, and
+        // refuses a run
         expect(lines(mac.asked())).toStrictEqual([
-            '/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to run install git (apt-get install git); fill 100%% of the disk (pmset -a disablesleep "1 2"). Password:  -v',
-            '/usr/bin/sudo -n -- apt-get install git',
-            '/usr/bin/sudo -n -- pmset -a disablesleep 1 2',
+            `/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to run install git (apt-get install git); fill 100%% of the disk (pmset -a disablesleep "1 2").${guardSentence} Password:  -v`,
+            '/usr/bin/sudo -n -- /opt/spwn/spwn-supervise -- /usr/bin/apt-get install git',
+            '/usr/bin/sudo -n -- /opt/spwn/spwn-supervise -- /usr/bin/pmset -a disablesleep 1 2',
             '/usr/bin/sudo -k',
         ]);
         expect(mac.asked()[0]?.env).toStrictEqual(['SUDO_ASKPASS=/opt/spwn/ask']);
@@ -88,7 +93,7 @@ describe('host', () => {
         // Then - the first asked once and gave back, the second started no child, and both refused
         expect(refused).toBe(rootRefused.code);
         expect(lines(mac.asked())).toStrictEqual([
-            '/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to run install git (apt-get install git). Password:  -v',
+            `/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to run install git (apt-get install git).${guardSentence} Password:  -v`,
             '/usr/bin/sudo -k',
         ]);
         expect([withNoFace, started]).toStrictEqual([rootRefused.code, false]);
@@ -262,5 +267,61 @@ describe('host', () => {
 
         // Then - it was refused before the child was asked
         expect([told, written]).toStrictEqual([rootRefused.code, 1]);
+    });
+
+    test("a plan's question names the guard by its absolute path exactly once, whatever the number of steps", async () => {
+        // Given - a host and a plan of three admin steps
+        const { mac, start } = host(0, 0);
+        const steps = [
+            admin('say who runs it', '/usr/bin/id', '-u'),
+            admin('say its group', '/usr/bin/id', '-g'),
+            admin('install git', 'apt-get', 'install', 'git'),
+        ];
+
+        // When - the plan is authorized and ends
+        const authorized = await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps);
+        await authorized.end(context);
+        const asked = mac.asked()[0]?.args?.[2] ?? '';
+
+        // Then - the guard's path is said once, in the guard's sentence, before the password is asked
+        expect([asked.split('/opt/spwn/spwn-supervise').length - 1, asked.endsWith(`${guardSentence} Password: `)]).toStrictEqual([1, true]);
+    });
+
+    test('a request whose words name another guard is no step of the plan: it is refused and nothing runs', async () => {
+        // Given - a plan of one admin step, authorized
+        const { mac, start } = host(0, 0);
+        const authorized = await roots()
+            .hostOf(start, '/opt/spwn/ask')
+            .authorize(context, [admin('install git', 'apt-get', 'install', 'git')]);
+
+        // When - a run names another guard before the step's own words
+        const told = await code(
+            async () =>
+                await authorized.run(
+                    context,
+                    command('/tmp/spwn-supervise', '--', 'apt-get', 'install', 'git'),
+                ),
+        );
+        await authorized.end(context);
+
+        // Then - it was refused, and only the rights were asked and given back
+        expect([told, lines(mac.asked()).length]).toStrictEqual([rootRefused.code, 2]);
+    });
+
+    test('a step whose sudo ends 137 had its guard killed: it fails as unsupervised, never as a step that ran', async () => {
+        // Given - a host whose sudo answers each step 137, as it does when the guard was killed
+        const { start } = host(0, 0, 137);
+        const authorized = await roots()
+            .hostOf(start, '/opt/spwn/ask')
+            .authorize(context, [admin('install git', 'apt-get', 'install', 'git')]);
+
+        // When - the step runs
+        const told = await code(
+            async () => await authorized.run(context, command('apt-get', 'install', 'git')),
+        );
+        await authorized.end(context);
+
+        // Then - it failed as a step whose processes may still run as root
+        expect(told).toBe(rootUnsupervised.code);
     });
 });
