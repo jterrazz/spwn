@@ -1,0 +1,236 @@
+import { createHash } from 'node:crypto';
+
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import {
+    changed,
+    interrupted,
+    noFile,
+    notAFile,
+    notOwner,
+    openFolder,
+    tooLarge,
+    twoNames,
+} from '../../contract/errors.ts';
+import type { Seen } from '../../contract/files.ts';
+import type { Described } from '../../contract/kernel.ts';
+import type { Reach } from './reach.ts';
+
+// value: the most bytes of a file a write reads again to hold it against what was seen.
+export const mostHeld = 64 * 1_048_576;
+
+// value: how often a folder another holds is tried again, in milliseconds.
+const retried = 10;
+
+// value: what is seen of the bytes of a file there.
+export function saw(data: Uint8Array): Seen {
+    return { sum: createHash('sha256').update(data).digest('hex'), there: true };
+}
+
+// invariant: what is there is what was seen: both absent, or both there with the same bytes.
+export function same(seen: Seen, there: boolean, data: Uint8Array): boolean {
+    if (!there || !seen.there) {
+        return there === seen.there;
+    }
+    return saw(data).sum === seen.sum;
+}
+
+// value: a file opened under its folder for reading, never through a link and never waiting on a pipe, and what it
+// is; nothing when no file is there.
+export type Opened = { readonly fd: number; readonly stat: Described };
+
+export async function openedFile(reach: Reach, dir: number, base: string, name: string): Promise<Opened | undefined> {
+    const numbers = reach.door.constants;
+    const told = await reach.door.openat(dir, base, reach.fileFlags, 0);
+    if ('errno' in told) {
+        if (told.errno === numbers.ENOENT) {
+            return undefined;
+        }
+        throw await reach.refusal(dir, base, name, told.errno, noFile);
+    }
+    const fd = told.value;
+    try {
+        const stat = await reach.fstat(fd, name);
+        if (stat.kind !== 'file') {
+            throw notAFile.of(name);
+        }
+        if (!(await reach.exact(dir, base, name))) {
+            await reach.close(fd);
+            return undefined;
+        }
+        return { fd, stat };
+    } catch (error) {
+        await reach.close(fd);
+        throw error;
+    }
+}
+
+// value: the bytes of a descriptor from where its last read left, at most `most`.
+export async function readAll(reach: Reach, fd: number, most: number, name: string): Promise<Uint8Array> {
+    const parts: Uint8Array[] = [];
+    let held = 0;
+    while (held < most) {
+        const chunk = reach.sure(name, await reach.kernel.boot.read(fd, Math.min(most - held, 1_048_576)));
+        if (chunk.length === 0) {
+            break;
+        }
+        parts.push(chunk);
+        held += chunk.length;
+    }
+    const whole = new Uint8Array(held);
+    let at = 0;
+    for (const part of parts) {
+        whole.set(part, at);
+        at += part.length;
+    }
+    return whole;
+}
+
+// value: bytes written whole through a descriptor from its start.
+export async function writeAll(reach: Reach, fd: number, data: Uint8Array, name: string): Promise<void> {
+    for (let at = 0; at < data.length;) {
+        at += reach.sure(name, await reach.kernel.boot.write(fd, data.subarray(at), at));
+    }
+}
+
+// invariant: a folder another holds is waited on until it is let go or the context is done, never past it.
+export async function hold(reach: Reach, context: Context, dir: number, name: string): Promise<void> {
+    const numbers = reach.door.constants;
+    for (;;) {
+        const told = await reach.door.flock(dir, numbers.LOCK_EX + numbers.LOCK_NB);
+        if ('value' in told) {
+            return;
+        }
+        if (told.errno !== numbers.EWOULDBLOCK) {
+            throw reach.failed(name, told.errno);
+        }
+        if (context.signal.aborted) {
+            throw interrupted.because(name, 'the context is done');
+        }
+        await reach.kernel.clock.timer(reach.kernel.clock.now() + retried, context.signal);
+        if (context.signal.aborted) {
+            throw interrupted.because(name, 'the context is done');
+        }
+    }
+}
+
+// invariant: a folder written in is the owner's and closed to others.
+export function ownFolder(reach: Reach, folder: Described, name: string): void {
+    if (folder.uid !== reach.kernel.self.uid) {
+        throw notOwner.of(name);
+    }
+    if (Math.floor(folder.mode / 0o2) % 2 === 1) {
+        throw openFolder.of(name);
+    }
+}
+
+// value: what was found at a name a write or a removal holds: whether a file was there, what it was, and its bytes.
+export type Found = { readonly data: Uint8Array; readonly stat: Described | undefined; readonly there: boolean };
+
+// invariant: a write or a removal holds its folder, by a lock on the folder itself that leaves no file, from the read
+// that holds what is there against what was seen to the rename; the folder must be the owner's and closed to others,
+// and what is there a plain file of one name, the owner's.
+export async function held(
+    reach: Reach,
+    context: Context,
+    name: string,
+    seen: Seen,
+    act: (dir: number, base: string, found: Found) => Promise<void>,
+): Promise<void> {
+    const [dir, base] = await reach.folder(name);
+    try {
+        ownFolder(reach, await reach.fstat(dir, name), name);
+        await hold(reach, context, dir, name);
+        try {
+            const file = await openedFile(reach, dir, base, name);
+            let data = new Uint8Array();
+            if (file !== undefined) {
+                try {
+                    data = await readAll(reach, file.fd, mostHeld + 1, name);
+                } finally {
+                    await reach.close(file.fd);
+                }
+                if (file.stat.nlink > 1) {
+                    throw twoNames.of(name);
+                }
+                if (file.stat.uid !== reach.kernel.self.uid) {
+                    throw notOwner.of(name);
+                }
+            }
+            if (!same(seen, file !== undefined, data)) {
+                throw changed.of(name);
+            }
+            await act(dir, base, { data, stat: file?.stat, there: file !== undefined });
+        } finally {
+            await reach.door.flock(dir, reach.door.constants.LOCK_UN);
+        }
+    } finally {
+        await reach.close(dir);
+    }
+}
+
+// invariant: what is at the name when the write lands is the file that was held: the same file, or still nothing.
+export async function still(reach: Reach, dir: number, base: string, name: string, found: Found): Promise<void> {
+    const now = await reach.door.fstatat(dir, base, reach.door.constants.AT_SYMLINK_NOFOLLOW);
+    if (!found.there && 'errno' in now && now.errno === reach.door.constants.ENOENT) {
+        return;
+    }
+    if (
+        !found.there ||
+        'errno' in now ||
+        now.value.dev !== found.stat?.dev ||
+        now.value.ino !== found.stat.ino
+    ) {
+        throw changed.of(name);
+    }
+}
+
+// invariant: the bytes are written whole to a new file of its own beside the name, at its mode, flushed; it answers
+// the name of that file, which nothing else can hold, and a file written in part is taken away.
+export async function land(reach: Reach, dir: number, base: string, name: string, data: Uint8Array, mode: number): Promise<string> {
+    const numbers = reach.door.constants;
+    const temporary = `.${base}.spwn-${reach.token()}`;
+    const flags = numbers.O_WRONLY + numbers.O_CREAT + numbers.O_EXCL + numbers.O_NOFOLLOW;
+    const fd = reach.sure(name, await reach.door.openat(dir, temporary, flags, mode));
+    try {
+        await writeAll(reach, fd, data, name);
+        reach.sure(name, await reach.kernel.boot.fchmod(fd, mode));
+        reach.sure(name, await reach.kernel.boot.fsync(fd));
+    } catch (error) {
+        await reach.close(fd);
+        await reach.door.unlinkat(dir, temporary, 0);
+        throw error;
+    }
+    const closed = await reach.door.close(fd);
+    if ('errno' in closed) {
+        await reach.door.unlinkat(dir, temporary, 0);
+        throw reach.failed(name, closed.errno);
+    }
+    return temporary;
+}
+
+export async function readFile(reach: Reach, name: string, most: number): Promise<{ readonly bytes: Uint8Array; readonly seen: Seen }> {
+    const [dir, base] = await reach.folder(name);
+    try {
+        const file = await openedFile(reach, dir, base, name);
+        if (file === undefined) {
+            throw noFile.of(name);
+        }
+        try {
+            if (file.stat.nlink > 1) {
+                throw twoNames.of(name);
+            }
+            if (file.stat.size > most) {
+                throw tooLarge.of(name);
+            }
+            const data = await readAll(reach, file.fd, most + 1, name);
+            if (data.length > most) {
+                throw tooLarge.of(name);
+            }
+            return { bytes: data, seen: saw(data) };
+        } finally {
+            await reach.close(file.fd);
+        }
+    } finally {
+        await reach.close(dir);
+    }
+}

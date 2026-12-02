@@ -1,0 +1,120 @@
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { changed, notOwner, otherDisk } from '../../contract/errors.ts';
+import type { Answer } from '../../contract/kernel.ts';
+import { hold, ownFolder } from './named.ts';
+import type { Reach } from './reach.ts';
+
+// invariant: everything under a folder held open is the owner's and on the folder's own file system, walked with no
+// link followed, before anything of it goes.
+async function judged(reach: Reach, fd: number, device: bigint, name: string): Promise<void> {
+    for (const each of await reach.entries(fd, name)) {
+        const said = `${name}/${each.name}`;
+        const stat = reach.sure(name, await reach.door.fstatat(fd, each.name, reach.door.constants.AT_SYMLINK_NOFOLLOW));
+        if (stat.uid !== reach.kernel.self.uid) {
+            throw notOwner.of(said);
+        }
+        if (stat.dev !== device) {
+            throw otherDisk.of(said);
+        }
+        if (!each.folder) {
+            continue;
+        }
+        const child = reach.sure(said, await reach.door.openat(fd, each.name, reach.folderFlags, 0));
+        try {
+            await judged(reach, child, device, said);
+        } finally {
+            await reach.close(child);
+        }
+    }
+}
+
+// invariant: a folder held open is emptied through its descriptor: a folder under it is opened with no link followed
+// and emptied in turn, anything else, a link included, is unlinked and never followed. The first refusal is answered.
+async function emptied(reach: Reach, fd: number, name: string): Promise<Answer<undefined>> {
+    const numbers = reach.door.constants;
+    for (const each of await reach.entries(fd, name)) {
+        if (!each.folder) {
+            const gone = await reach.door.unlinkat(fd, each.name, 0);
+            if ('errno' in gone) {
+                return gone;
+            }
+            continue;
+        }
+        const child = await reach.door.openat(fd, each.name, reach.folderFlags, 0);
+        if ('errno' in child) {
+            return child;
+        }
+        const inner = await emptied(reach, child.value, `${name}/${each.name}`);
+        await reach.close(child.value);
+        if ('errno' in inner) {
+            return inner;
+        }
+        const gone = await reach.door.unlinkat(fd, each.name, numbers.AT_REMOVEDIR);
+        if ('errno' in gone) {
+            return gone;
+        }
+    }
+    return { value: undefined };
+}
+
+// invariant: a folder the brick made is taken away from the folder held open, name by name, and no link is followed:
+// a name that is not a folder is unlinked, never walked into.
+export async function removeAt(reach: Reach, dir: number, name: string): Promise<void> {
+    const numbers = reach.door.constants;
+    const opened = await reach.door.openat(dir, name, numbers.O_RDONLY + numbers.O_DIRECTORY + numbers.O_NOFOLLOW, 0);
+    if ('errno' in opened) {
+        await reach.door.unlinkat(dir, name, 0);
+        return;
+    }
+    try {
+        for (const each of await reach.entries(opened.value, name)) {
+            if (each.folder) {
+                await removeAt(reach, opened.value, each.name);
+            } else {
+                await reach.door.unlinkat(opened.value, each.name, 0);
+            }
+        }
+    } finally {
+        await reach.close(opened.value);
+    }
+    await reach.door.unlinkat(dir, name, numbers.AT_REMOVEDIR);
+}
+
+// invariant: a folder goes in two steps once judged whole: it is renamed away under its own folder, which frees its
+// name at once, then emptied through the descriptor that was judged, so nothing swapped in at its name is reached.
+export async function discarded(reach: Reach, context: Context, folder: string): Promise<void> {
+    const { base, dir, fd, stat } = await reach.entered(folder);
+    const numbers = reach.door.constants;
+    try {
+        const parent = await reach.fstat(dir, folder);
+        if (stat.uid !== reach.kernel.self.uid) {
+            throw notOwner.of(folder);
+        }
+        ownFolder(reach, parent, folder);
+        await judged(reach, fd, stat.dev, folder);
+        await hold(reach, context, dir, folder);
+        try {
+            const away = `.${base}.spwn-${reach.token()}`;
+            const renamed = await reach.door.renameat(dir, base, away, numbers.RENAME_EXCLUSIVE);
+            if ('errno' in renamed) {
+                throw changed.because(folder, reach.named(renamed.errno));
+            }
+            const moved = await reach.door.fstatat(dir, away, numbers.AT_SYMLINK_NOFOLLOW);
+            if ('errno' in moved || moved.value.dev !== stat.dev || moved.value.ino !== stat.ino) {
+                await reach.door.renameat(dir, away, base, numbers.RENAME_EXCLUSIVE);
+                throw changed.of(folder);
+            }
+            const empty = await emptied(reach, fd, folder);
+            if ('errno' in empty) {
+                throw reach.failed(folder, empty.errno);
+            }
+            reach.sure(folder, await reach.door.unlinkat(dir, away, numbers.AT_REMOVEDIR));
+            await reach.kernel.boot.fsync(dir);
+        } finally {
+            await reach.door.flock(dir, numbers.LOCK_UN);
+        }
+    } finally {
+        await reach.close(fd);
+        await reach.close(dir);
+    }
+}

@@ -1,5 +1,8 @@
-import type { Kernel } from '../../../contract/kernel.ts';
+import { noFolder } from '../../../contract/errors.ts';
+import type { Files as Door } from '../../../contract/files.ts';
+import type { Door as Verbs, Kernel } from '../../../contract/kernel.ts';
 import type { Opened } from '../../../contract/local.ts';
+import { Files } from '../../application/files.ts';
 import { held, trusted } from './held.ts';
 import { opened as loaded } from './placed.ts';
 
@@ -26,6 +29,7 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
                         : dialled.value;
                 },
                 exit: (code) => kernel.self.exit(code),
+                files: async (root) => await folder(kernel, door, root),
                 held: async (at) => await held(kernel, door, at),
                 now: () => kernel.clock.now(),
                 peer: async (connection) => await door.peercred(connection),
@@ -40,6 +44,20 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
     } catch (error) {
         return { refused: `refused: the system could not be opened: ${described(error)}` };
     }
+}
+
+// invariant: the root is resolved once, its links followed, then opened as a folder with no link at its end and held
+// by its descriptor from then on; what cannot be resolved or opened is no folder.
+async function folder(kernel: Kernel, door: Verbs, root: string): Promise<Door> {
+    const resolved = await kernel.boot.realpath(root);
+    if ('errno' in resolved) {
+        throw noFolder.because(root, kernel.named(resolved.errno));
+    }
+    const opened = await kernel.boot.openFolder(resolved.value);
+    if ('errno' in opened) {
+        throw noFolder.because(root, kernel.named(opened.errno));
+    }
+    return new Files(kernel, door, opened.value);
 }
 
 function described(thrown: unknown): string {
