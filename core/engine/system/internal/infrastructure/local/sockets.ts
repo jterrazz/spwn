@@ -67,7 +67,10 @@ function inside<Value>(
 // invariant: the mask is set to the socket's mode, the process enters the held folder, the socket is bound there by a
 // bare name, and the folder and the mask are set back, with no `await` between, so no other code of the process ever
 // runs while either is changed.
-function boundIn(standing: Standing, dir: number, name: string, mode: number): Answer<Listener> {
+// value: a listener the runtime answered, which may also be let go with its name left where it is.
+type Leavable = Listener & { readonly left: () => void };
+
+function boundIn(standing: Standing, dir: number, name: string, mode: number): Answer<Leavable> {
     const before = process.umask(0o777 - (mode % 0o1000));
     try {
         return inside(
@@ -87,9 +90,10 @@ function boundIn(standing: Standing, dir: number, name: string, mode: number): A
 }
 
 // invariant: a listener is always let go, and the runtime takes its bare name away in the folder the process stands
-// in: in the held folder, or, when the process cannot enter it, in `/`, where no name of its user's is, or, when it
-// cannot enter `/` either, where it stands.
-export function kept(standing: Standing, dir: number, inner: Listener): Listener {
+// in: in the held folder, or, when the process cannot enter it, in `/`, where no name of its user's is. When it can
+// enter neither, the listener is let go with every name left where it is, never where the process stands: it accepts
+// nothing more, and its socket is closed by the process's end.
+export function kept(standing: Standing, dir: number, inner: Leavable): Listener {
     const stopped = (): Answer<undefined> => {
         inner.stop();
         return { value: undefined };
@@ -99,7 +103,7 @@ export function kept(standing: Standing, dir: number, inner: Listener): Listener
         stop: () => {
             const told = inside(standing, () => standing.native.fchdir(dir), stopped);
             if ('errno' in told && 'errno' in inside(standing, standing.root, stopped)) {
-                stopped();
+                inner.left();
             }
         },
     };

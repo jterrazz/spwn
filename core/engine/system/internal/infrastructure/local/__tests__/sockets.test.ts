@@ -22,8 +22,7 @@ afterEach(() => {
 
 describe('sockets', () => {
     test('a listener let go where neither its folder nor `/` can be entered stops, and leaves every name alone', async () => {
-        // Given - a socket listened on in its folder, then the process standing in another that holds a file of the
-        // socket's bare name, and neither the socket's folder nor `/` to enter at its letting go
+        // Given - a socket in its folder, the process where a file has its name, and no folder to enter at its end
         const { door, state } = loadedDoor();
         const held = join(state, 'held');
         const standing = join(state, 'standing');
@@ -53,8 +52,7 @@ describe('sockets', () => {
         closeSync(dir);
         rmSync(state, { force: true, recursive: true });
 
-        // Then - it accepts nothing more, its own name is left in its folder, and the file where the process stood
-        // is untouched
+        // Then - it accepts nothing more, its name stays in its folder, and the file where the process stood is kept
         expect([accepted, ...left]).toStrictEqual([undefined, ['s.sock'], 'theirs']);
     });
 });
