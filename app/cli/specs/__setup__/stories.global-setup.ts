@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { renameSync } from 'node:fs';
+import { existsSync, renameSync } from 'node:fs';
 
-import { BINARY, LOST, MEMBER, OPENED } from './built.js';
+import { BINARY, LOST, MEMBER, OPENED, ROOT, TYPESCRIPT } from './built.js';
 import { placed } from './placed.js';
 import { standIn } from './stand-in.js';
 
@@ -18,21 +18,32 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 // engine are placed, so two runs side by side each hand their stories a whole program. It is told this computer is
 // no Mac, whatever system the stories run on, so what it lists is the same on Linux and on macOS, and that the `ssh`
 // a login runs is the one a ground lays at `.local/bin/ssh` in the run's home, so a story never runs the system's.
+// invariant: while `make port-stories` holds its marker the program is the TypeScript one, built from
+// `app/cli/spwn.bin.ts` at the root of the repository, whatever the stories then say of it; the stories themselves are
+// the same files, unchanged.
 export default function setup(): void {
-    execFileSync(
-        'go',
-        [
-            'build',
-            '-ldflags=-X spwn.sh/app.computer=no-mac -X spwn.sh/app.ssh=home',
-            '-o',
-            `${BINARY}.${process.pid}`,
-            '.',
-        ],
-        {
-            cwd: MEMBER,
-            stdio: 'inherit',
-        },
-    );
+    if (existsSync(TYPESCRIPT)) {
+        execFileSync(
+            'bun',
+            ['build', '--compile', `--outfile=${BINARY}.${process.pid}`, 'app/cli/spwn.bin.ts'],
+            { cwd: ROOT, stdio: 'inherit' },
+        );
+    } else {
+        execFileSync(
+            'go',
+            [
+                'build',
+                '-ldflags=-X spwn.sh/app.computer=no-mac -X spwn.sh/app.ssh=home',
+                '-o',
+                `${BINARY}.${process.pid}`,
+                '.',
+            ],
+            {
+                cwd: MEMBER,
+                stdio: 'inherit',
+            },
+        );
+    }
     renameSync(`${BINARY}.${process.pid}`, BINARY);
     placed(LOST, LOST_ENGINE);
     placed(OPENED, standIn(BINARY, process.execPath, LOST), 0o755);

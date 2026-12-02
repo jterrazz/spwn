@@ -1,0 +1,137 @@
+import { differs, lines, listed, passingFiles, read, tells } from '../__setup__/stories.ts';
+
+const root = '/work/spwn';
+
+function report(): string {
+    return JSON.stringify({
+        testResults: [
+            {
+                assertionResults: [
+                    { failureMessages: [], status: 'passed', title: 'a bare spwn says what it is' },
+                    {
+                        failureMessages: [
+                            'AssertionError: expected 3 to be 0\n    at run (x.ts:1)',
+                        ],
+                        status: 'failed',
+                        title: 'status asks the engine',
+                    },
+                ],
+                name: `${root}/app/cli/specs/stories/bare/configuration.spec.yaml`,
+                status: 'failed',
+            },
+            {
+                assertionResults: [],
+                message: 'Error: spawn bun ENOENT\n    at spawn',
+                name: `${root}/extensions/notes/specs/stories/list.spec.yaml`,
+                status: 'failed',
+            },
+            {
+                assertionResults: [
+                    { failureMessages: [], status: 'passed', title: 'ends when the command ends' },
+                ],
+                name: `${root}/app/cli/specs/stand-in/ended/ended.test.ts`,
+                status: 'passed',
+            },
+        ],
+    });
+}
+
+describe('stories', () => {
+    test('a report of the runner tells each story, passed or failed with the first line of its reason, and a file that ran none', () => {
+        // Given - one story passed, one failed, and one file that failed before any story ran
+        const found = read(report(), root);
+        if (typeof found === 'string') {
+            throw new TypeError(found);
+        }
+
+        // Then - each is a line, the passing ones counted
+        expect(found).toStrictEqual({
+            passing: 1,
+            stories: [
+                {
+                    file: 'app/cli/specs/stories/bare/configuration.spec.yaml',
+                    reason: '',
+                    title: 'a bare spwn says what it is',
+                },
+                {
+                    file: 'app/cli/specs/stories/bare/configuration.spec.yaml',
+                    reason: 'AssertionError: expected 3 to be 0',
+                    title: 'status asks the engine',
+                },
+                {
+                    file: 'extensions/notes/specs/stories/list.spec.yaml',
+                    reason: 'Error: spawn bun ENOENT',
+                    title: '',
+                },
+            ],
+        });
+        expect(lines(found)).toStrictEqual([
+            'pass app/cli/specs/stories/bare/configuration.spec.yaml › a bare spwn says what it is',
+            'fail app/cli/specs/stories/bare/configuration.spec.yaml › status asks the engine: AssertionError: expected 3 to be 0',
+            'fail extensions/notes/specs/stories/list.spec.yaml: Error: spawn bun ENOENT',
+        ]);
+    });
+
+    test('a report that is no JSON is refused, naming it', () => {
+        // Given - the runner died before it wrote its report
+        const found = read('Error: go not found', root);
+
+        // Then - a refusal, never a count of zero
+        expect(found).toBe(
+            'refused: the runner wrote no report of stories, it said `Error: go not found`',
+        );
+    });
+
+    test('a story file passes when each of its stories passed and it tells more than not-open', () => {
+        // Given - the report, and a file that tells nothing but not-open
+        const found = read(report(), root);
+        if (typeof found === 'string') {
+            throw new TypeError(found);
+        }
+
+        // Then - the file of a failed story is out, and the file that tells nothing is out when it passes
+        expect(passingFiles(found, () => true)).toStrictEqual([]);
+        expect(
+            passingFiles(
+                {
+                    passing: 2,
+                    stories: [
+                        { file: 'b.spec.yaml', reason: '', title: 'b' },
+                        { file: 'a.spec.yaml', reason: '', title: 'a' },
+                        { file: 'closed.spec.yaml', reason: '', title: 'closed' },
+                    ],
+                },
+                (file) => file !== 'closed.spec.yaml',
+            ),
+        ).toStrictEqual(['a.spec.yaml', 'b.spec.yaml']);
+    });
+
+    test('a story whose every run answers not-open tells nothing, and one with a run that answers other tells', () => {
+        // Given - the sentence of the message, and three stories as the command line writes them
+        const sentence = /Spwn is not open\. Open it: spwn-next open/u;
+        const closed =
+            'runs:\n  - command: status\n    exit: 3\n    stdout: ""\n    stderr: |\n      Spwn is not open. Open it: spwn-next open\n';
+        const mixed = `${closed}  - command: bare\n    exit: 0\n    stdout: |\n      spwn is the command line\n`;
+
+        // Then - the closed one counts for nothing, the mixed one tells, and a story with no run tells nothing
+        expect([
+            tells('app/cli/specs/stories/status/not-open.spec.yaml', closed, sentence),
+            tells('app/cli/specs/stories/bare/configuration.spec.yaml', mixed, sentence),
+            tells('app/cli/specs/stories/none.spec.yaml', 'description: x\n', sentence),
+        ]).toStrictEqual([false, true, false]);
+    });
+
+    test('the committed list is the run: a story listed that fails and a story passing that is not listed are each named', () => {
+        // Given - a list of two, and a run that passes one of them and another
+        const list = listed('a.spec.yaml\n\nb.spec.yaml\n');
+
+        // Then - the one that fails and the one not listed are named, and equal ones are not
+        expect(list).toStrictEqual(['a.spec.yaml', 'b.spec.yaml']);
+        expect(differs(list, ['a.spec.yaml', 'c.spec.yaml'])).toStrictEqual([
+            'b.spec.yaml is listed and does not pass on the TypeScript program',
+            'c.spec.yaml passes on the TypeScript program and is not listed',
+        ]);
+        expect(differs(list, list)).toStrictEqual([]);
+        expect(listed('')).toStrictEqual([]);
+    });
+});

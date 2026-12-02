@@ -58,7 +58,7 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 GUEST_TESTS := ./specs/systems/oracle
 PORT_GUEST  := ./specs/port/differential
 
-.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential port-lots
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -100,10 +100,12 @@ lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs bui
 	pnpm run lint
 
 test: bun door door-test ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
+	rm -f .artifacts/port/stories-build
 	bun test $(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
 stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
+	rm -f .artifacts/port/stories-build
 	pnpm --filter @spwn/desktop run test:stories
 
 check: lint test stories ## Everything of the TypeScript
@@ -163,6 +165,29 @@ port-differential: bun door ## In tmp-bench3 or tmp-desktop1-build alone: the po
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
 	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran
 
+# invariant: the stories of the command line, unchanged, run against the TypeScript program: a marker under
+# .artifacts/port tells the stories' global setup to build `app/cli/spwn.bin.ts` for the length of the run, and is
+# removed by a trap when the run ends, however it ends; the targets that run the stories as the Go ships them remove
+# it first, so a run that was killed leaves no marker to build the TypeScript program under them. The runner's failures
+# are the stories' own and never this target's; the report names each story, and `specs/port/stories-passing.txt` lists
+# the story files that pass and tell more than `not-open`, which the target fails to find different from the run. The
+# list's line count is a floor of `specs/architecture/ceilings.txt`.
+port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the list of the passing story files
+	mkdir -p .artifacts/port
+	rm -f .artifacts/port/stories.json
+	trap 'rm -f .artifacts/port/stories-build' EXIT INT TERM; echo typescript > .artifacts/port/stories-build; pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
+	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/stories-passing.txt $(CURDIR)
+
+# invariant: a zone meets the gate of a layer when each of its Go tests has a twin that ran, passed and asserted in a test
+# file of its brick (read from the JUnit report of `bun test` of the zone, never from the text of a test), or a line of
+# untranslated.txt, or a row of divergences.md; its bun test is green, each of its calls is declared by the port or owed,
+# the differential is green for the calls it compares and no ceiling is raised. The replay of recorded lines is not held
+# and is printed as such. It answers `matches` and exits 0, or `does not match` naming what is missing and exits 1 (make
+# reports it as 2).
+port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel
+	@test -n "$(LAYER)" || { echo "refused: LAYER is the zone to judge, as make port-layer LAYER=core/kernel" >&2; exit 2; }
+	bun specs/port/__setup__/layer-run.ts $(LAYER) $(VITEST_ONLY)
+
 port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
 	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }
 	bun specs/port/__setup__/plan.ts "$(PLAN)" "$(MERGED)"
@@ -173,6 +198,7 @@ kit-fuzz-long: bun ## On demand: the fake systems kit against the Go kit over 30
 	bun test ./specs/systems/fuzz; status=$$?; rm -rf .artifacts/kit-fuzz; exit $$status
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
+	rm -f .artifacts/port/stories-build
 	pnpm --filter @spwn/cli run test
 
 mac-native: mac-host door-test ## On a Mac: cargo test of the door, then of the desktop's native part, the menu bar's Swift built with it
