@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Door, Kernel } from './ground.ts';
 import type { LifeStep, Program, Sent, Target } from './lives.ts';
 import { ended, patience, spawnOf, waited, wrote } from './streams.ts';
-import type { Child } from './streams.ts';
+import type { Child, Within } from './streams.ts';
 
 type Listener = Extract<Awaited<ReturnType<Kernel['listen']>>, { value: unknown }>['value'];
 
@@ -35,6 +35,10 @@ interface Run extends Living {
     readonly patience: number;
     readonly signalled: Set<number>;
     readonly waited: Set<number>;
+}
+
+function within(run: Run): Within {
+    return { clock: run.kernel.clock, ms: run.patience };
 }
 
 // value: a number the kernel answered, said as the process it names: a child by its rank, or the group or session of
@@ -84,10 +88,10 @@ async function onChild(
         }
         case 'wait': {
             run.waited.add(step.child);
-            return await waited(child, run.patience);
+            return await waited(child, within(run));
         }
         case 'write': {
-            const told = await wrote(child, step.text, run.patience);
+            const told = await wrote(child, step.text, within(run));
             return typeof told === 'string' ? told : refused(run, told);
         }
     }
@@ -229,7 +233,7 @@ async function letGo(run: Run): Promise<readonly string[]> {
         } else if (!run.ended.has(rank) && !run.signalled.has(rank)) {
             await ended(child);
         }
-        lines.push(`child ${String(rank)}: ${await waited(child, run.patience)}`);
+        lines.push(`child ${String(rank)}: ${await waited(child, within(run))}`);
     }
     for (const listener of run.listeners) {
         listener.stop();

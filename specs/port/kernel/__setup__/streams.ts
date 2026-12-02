@@ -37,17 +37,23 @@ export const patience = 10_000;
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
-async function bounded<T>(work: Promise<T>, ms: number): Promise<'late' | T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<'late'>((resolve) => {
-        timer = setTimeout(() => {
-            resolve('late');
-        }, ms);
-    });
+// value: how long a run waits, on the kernel's own clock: the host's time on the real kernel, the machine's on the
+// emulated one, which moves only once nothing it runs can.
+export interface Within {
+    readonly clock: Kernel['clock'];
+    readonly ms: number;
+}
+
+async function bounded<T>(work: Promise<T>, within: Within): Promise<'late' | T> {
+    const answered = new AbortController();
+    const late = async (): Promise<'late'> => {
+        await within.clock.timer(within.clock.now() + within.ms, answered.signal);
+        return 'late';
+    };
     try {
-        return await Promise.race([work, late]);
+        return await Promise.race([work, late()]);
     } finally {
-        clearTimeout(timer);
+        answered.abort();
     }
 }
 
@@ -60,10 +66,10 @@ async function drained(next: () => Promise<Uint8Array | undefined>): Promise<str
 }
 
 // value: a child waited for: its two streams read to their end and how it ended, or that it did not within the bound.
-export async function waited(child: Child, ms: number): Promise<string> {
+export async function waited(child: Child, within: Within): Promise<string> {
     const told = await bounded(
         Promise.all([drained(child.output), drained(child.errors), child.exited]),
-        ms,
+        within,
     );
     if (told === 'late') {
         return 'no end within the bound';
@@ -74,10 +80,10 @@ export async function waited(child: Child, ms: number): Promise<string> {
 }
 
 // value: what is written is read back whole before the next step, so no answer after it races the program's copy.
-async function readBack(child: Child, length: number, ms: number): Promise<string> {
+async function readBack(child: Child, length: number, within: Within): Promise<string> {
     let text = '';
     while (encoder.encode(text).length < length) {
-        const chunk = await bounded(child.output(), ms);
+        const chunk = await bounded(child.output(), within);
         if (chunk === 'late' || chunk === undefined) {
             return `${JSON.stringify(text)} then ${chunk === 'late' ? 'nothing within the bound' : 'its end'}`;
         }
@@ -90,14 +96,15 @@ async function readBack(child: Child, length: number, ms: number): Promise<strin
 export async function wrote(
     child: Child,
     text: string,
-    ms: number,
+    within: Within,
 ): Promise<string | { readonly errno: number }> {
     const bytes = encoder.encode(text);
     const told = await child.write(bytes);
     if ('errno' in told) {
         return told;
     }
-    const back = bytes.length === 0 ? '' : `, read back ${await readBack(child, bytes.length, ms)}`;
+    const back =
+        bytes.length === 0 ? '' : `, read back ${await readBack(child, bytes.length, within)}`;
     return `wrote ${String(told.value)}${back}`;
 }
 

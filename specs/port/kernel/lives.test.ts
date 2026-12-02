@@ -10,8 +10,8 @@ const systems = ['linux', 'darwin'] as const;
 
 const gateSeeds = Array.from({ length: livesGate.count }, (_each, at) => livesGate.first + at);
 
-// value: how long a mutant's child is waited for before it is said never to end: no unmutated emulated child waits
-// on the host's time, so a short bound costs nothing but a hung mutant.
+// value: how long a child is waited for, on the machine's clock, before it is said never to end: shorter than the
+// sleep a mutant leaves alive, so the bound fires first once nothing else can run.
 const patience = 200;
 
 // value: the first gate seed that catches each mutant, the same on both systems.
