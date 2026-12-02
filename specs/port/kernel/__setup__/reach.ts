@@ -23,6 +23,35 @@ export const policyStates = {
 
 export type PolicyState = keyof typeof policyStates;
 
+// value: the branches of the emulated kernel the system brick's policy goes through, by the names of
+// emulate/src/kernel/branches.ts, each with the lines of the policy that take it: the gate's seeds must reach every one,
+// on both emulated systems.
+export const policyBranches = {
+    'boot.fstat/done': 'held.ts:97 (opened), held.ts:176 (locked)',
+    'boot.lstat/done':
+        'held.ts:12 (described), held.ts:121 (identified), placed.ts:23, placed.ts:90',
+    'boot.lstat/ENOENT': 'held.ts:17 (described), placed.ts:92 (aged)',
+    'boot.mkdir/done': 'held.ts:43 (made), placed.ts:66 (made)',
+    'boot.mkdir/EEXIST': 'held.ts:44 (made), placed.ts:68 (made)',
+    'boot.openFolder/done': 'held.ts:89 (opened)',
+    'boot.openFolder/ENOTDIR': 'held.ts:92 (opened)',
+    'boot.readdir/done': 'placed.ts:103 (swept)',
+    'boot.rm/done': 'placed.ts:78 (removed)',
+    'boot.write/done': 'placed.ts:154 (written)',
+    'flock/done': 'held.ts:186, held.ts:197 (locked)',
+    'flock/EWOULDBLOCK': 'held.ts:189 (busy)',
+    'fstatat/done': 'held.ts:127 (still), held.ts:233 (socket)',
+    'openat/created': 'held.ts:143 (lockOpened)',
+    'openat/ELOOP': 'held.ts:170 (a link)',
+    'openat/ENOENT': 'held.ts:146 (lockOpened, asked again)',
+    'openat/opened-existing': 'held.ts:143 (lockOpened)',
+    'readdir/removed': 'held.ts:209 (held)',
+    'renameat/ENOTEMPTY': 'door.ts:70 (numbered)',
+    'renameat/replaced': 'held.ts:200 (swapped while taken)',
+    'unlinkat/ENOTEMPTY': 'door.ts:70 (numbered)',
+    'unlinkat/file': 'held.ts:230 (remove)',
+} as const;
+
 // value: a descriptor the run holds, by the name it was opened by: whether that name was since taken away or given
 // another file, whether the descriptor holds a lock, and whether, when it was opened, the name's file before it was
 // held locked.
@@ -204,12 +233,14 @@ export function tally(counts: Map<string, number>, told: Told): void {
     }
 }
 
-// value: the states of the policy reached fewer times than `enough`, with how many times each was.
+// value: what the policy depends on (its states, or the branches of `wanted`) reached fewer times than `enough`, with
+// how many times each was.
 export function short(
     counts: ReadonlyMap<string, number>,
     enough: number,
+    wanted: readonly string[] = Object.keys(policyStates),
 ): readonly (readonly [string, number])[] {
-    return Object.keys(policyStates)
+    return wanted
         .map((state) => [state, counts.get(state) ?? 0] as const)
         .filter(([, count]) => count < enough);
 }

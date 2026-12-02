@@ -19,12 +19,13 @@ export function drawn(seed: number): Plan {
 }
 
 // value: a plan run on the emulated kernel of a system, in a fresh machine at the case's folder, as the account the
-// cases run as; a mutant, when one is given, plays the kernel wrong in its one way.
+// cases run as, with the branches of the emulated kernel the run went through, the door's loading left out; a mutant,
+// when one is given, plays the kernel wrong in its one way.
 export async function fuzzedOn(
     system: KernelSystem,
     plan: Plan,
     mutant: (played: Played) => Played = (played) => played,
-): Promise<Told> {
+): Promise<Told & { readonly branches: readonly string[] }> {
     const machine = machineOf(system);
     const root = caseRoot(system);
     const owner = { gid: 20, uid: 501, umask: 0o022 };
@@ -32,5 +33,7 @@ export async function fuzzedOn(
     machine.lay(`${root}-door`, {}, owner);
     const kernel = processOf(machine);
     const door = await loaded(kernel, `${root}-door`);
-    return await replayed(mutant({ door, kernel }), root, plan);
+    const before = kernel.branches.taken.length;
+    const told = await replayed(mutant({ door, kernel }), root, plan);
+    return { ...told, branches: kernel.branches.taken.slice(before) };
 }
