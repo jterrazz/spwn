@@ -25,7 +25,7 @@ function said(path: string, what: string): string {
     return `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${path} ${what}`;
 }
 
-function judged(path: string, stat: BigIntStats): string | undefined {
+export function judged(path: string, stat: BigIntStats): string | undefined {
     const mode = Number(stat.mode % 0o1000n);
     const owner = Number(stat.uid);
     if (stat.isSymbolicLink()) {

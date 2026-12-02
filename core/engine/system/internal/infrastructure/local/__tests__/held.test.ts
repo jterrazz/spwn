@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { held, made, trusted } from '../held.ts';
+import { held, judged, made, trusted } from '../held.ts';
 import { loadedDoor } from './__setup__/door.ts';
 
 const { door, state: doorState } = loadedDoor();
@@ -114,6 +114,19 @@ describe('held', () => {
         ]).toStrictEqual([
             [true, user],
             `refused: ${join(home, 'gone', 'state')} could not be made: ENOENT`,
+        ]);
+    });
+
+    test("a folder on the way owned by another user refuses the start, and root's is accepted", () => {
+        // Given - one folder of this user's, read as owned by user 4242, then as owned by root
+        const { home } = homed();
+        const as = (uid: bigint): string | undefined =>
+            judged(home, Object.assign(lstatSync(home, { bigint: true }), { uid }));
+
+        // Then - another user's folder is refused by its owner, named; root's is judged like the user's own
+        expect([as(4242n), as(0n)]).toStrictEqual([
+            `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home} is owned by user 4242`,
+            undefined,
         ]);
     });
 
