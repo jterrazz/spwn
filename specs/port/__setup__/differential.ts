@@ -48,13 +48,6 @@ export function called(line: string): string {
     return typeof name === 'string' ? name : '';
 }
 
-// value: the code of the failure an answer tells, or the empty code for an answer.
-export function failed(told: string): string {
-    const failure = field(document(told.trim()), 'failure');
-    const code = field(failure, 'code');
-    return typeof code === 'string' ? code : '';
-}
-
 // value: the shape each field two engines never share must have before it is set aside: a process is a positive
 // integer, a moment is RFC 3339 to the second.
 const shapes: Readonly<Record<string, (value: unknown) => boolean>> = {
