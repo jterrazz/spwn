@@ -1,0 +1,153 @@
+// value: the surface of `ssh2` 1.17.0 the link uses, with what `ssh2@1.17.0.patch` adds: a client's `channel(type)`,
+// a connection's `channel` event, and a server host key whose `sign` answers by a Promise (plan amendment 52).
+declare module 'ssh2' {
+    import type { Duplex, Readable } from 'node:stream';
+
+    export interface Algorithms {
+        cipher: string[];
+        compress: string[];
+        hmac: string[];
+        kex: string[];
+        serverHostKey: string[];
+    }
+
+    export interface Negotiated {
+        cs: { cipher: string; compress: string; mac: string };
+        kex: string;
+        sc: { cipher: string; compress: string; mac: string };
+        serverHostKey: string;
+    }
+
+    export interface ParsedKey {
+        getPrivatePEM: () => null | string;
+        getPublicSSH: () => Buffer;
+        sign: (data: Buffer, algorithm?: string) => Buffer | Error | Promise<Buffer>;
+        type: string;
+        verify: (data: Buffer, signature: Buffer, algorithm?: string) => boolean | Error;
+    }
+
+    export interface Signer {
+        getIdentities: (callback: (error: Error | null, keys?: ParsedKey[]) => void) => void;
+        sign: (
+            key: ParsedKey,
+            data: Buffer,
+            options: { hash?: string },
+            callback: (error: Error | null, signature?: Buffer) => void,
+        ) => void;
+    }
+    export const BaseAgent: new () => Signer;
+
+    export interface Channel extends Duplex {
+        close: () => void;
+        signal: (name: string) => void;
+        stderr: Readable;
+    }
+
+    export type ChannelError = Error & { reason?: number };
+
+    export type AuthStep = { agent: Signer; type: 'agent'; username: string };
+
+    export interface ClientConfig {
+        algorithms: Algorithms;
+        authHandler: AuthStep[];
+        debug?: (line: string) => void;
+        hostVerifier: (key: Buffer) => boolean;
+        readyTimeout: number;
+        sock: Duplex;
+        username: string;
+    }
+
+    export interface ClientEvents {
+        close: () => void;
+        error: (error: Error & { level?: string }) => void;
+        handshake: (negotiated: Negotiated) => void;
+        ready: () => void;
+    }
+
+    export interface Dialer {
+        channel: (
+            type: string,
+            callback: (error: ChannelError | undefined, channel: Channel) => void,
+        ) => Dialer;
+        connect: (config: ClientConfig) => Dialer;
+        end: () => Dialer;
+        exec: (
+            command: string,
+            callback: (error: Error | undefined, channel: Channel) => void,
+        ) => Dialer;
+        forwardIn: (
+            ...asked: [
+                address: string,
+                port: number,
+                callback: (error: Error | undefined, port: number) => void,
+            ]
+        ) => Dialer;
+        forwardOut: (
+            ...asked: [
+                source: string,
+                sourcePort: number,
+                destination: string,
+                destinationPort: number,
+                callback: (error: ChannelError | undefined, channel: Channel) => void,
+            ]
+        ) => Dialer;
+        on: <Event extends keyof ClientEvents>(
+            event: Event,
+            listener: ClientEvents[Event],
+        ) => Dialer;
+    }
+    export const Client: new () => Dialer;
+
+    export interface PublicKeyContext {
+        accept: () => void;
+        blob?: Buffer;
+        hashAlgo?: string;
+        key: { algo: string; data: Buffer };
+        method: 'publickey';
+        reject: (methods?: string[], partial?: boolean) => void;
+        signature?: Buffer;
+        username: string;
+    }
+
+    export interface OtherContext {
+        accept: () => void;
+        method: 'hostbased' | 'keyboard-interactive' | 'none' | 'password';
+        reject: (methods?: string[], partial?: boolean) => void;
+        username: string;
+    }
+
+    export interface ConnectionEvents {
+        authentication: (context: OtherContext | PublicKeyContext) => void;
+        channel: (type: string, accept: () => Channel, refuse: (code?: number) => void) => void;
+        close: () => void;
+        error: (error: Error) => void;
+        handshake: (negotiated: Negotiated) => void;
+        ready: () => void;
+        request: (accept: unknown, reject: (() => void) | undefined, name: string) => void;
+    }
+
+    export interface Connection {
+        end: () => Connection;
+        on: <Event extends keyof ConnectionEvents>(
+            event: Event,
+            listener: ConnectionEvents[Event],
+        ) => Connection;
+    }
+
+    export interface ServerConfig {
+        algorithms: Algorithms;
+        debug?: (line: string) => void;
+        hostKeys: { key: ParsedKey }[];
+        ident: string;
+    }
+
+    export interface Listener {
+        injectSocket: (socket: Duplex) => void;
+        on: (event: 'connection', listener: (connection: Connection) => void) => Listener;
+    }
+    export const Server: new (config: ServerConfig) => Listener;
+
+    export const utils: {
+        parseKey: (data: Buffer | string) => Error | ParsedKey | ParsedKey[];
+    };
+}

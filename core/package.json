@@ -13,6 +13,9 @@
         "./engine/system/contract": "./engine/system/contract/local.ts",
         "./engine/vault": "./engine/vault/composition.ts"
     },
+    "dependencies": {
+        "ssh2": "1.17.0"
+    },
     "devDependencies": {
         "@spwn/emulate": "workspace:*",
         "@types/bun": "1.4.5",

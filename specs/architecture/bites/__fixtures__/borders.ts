@@ -224,6 +224,21 @@ export const fixturesI10: readonly Fixture[] = [
     },
     {
         rule: 'I-10',
+        breaks: 'the transport library imported by the link brick outside the folder of its transport',
+        patch: {
+            'core/engine/link/internal/application/gateway/transport.ts':
+                "import type { Server } from 'ssh2';\n",
+        },
+        says: [`core/engine/link/internal/application/gateway/transport.ts: imports ssh2, ${notListed}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the transport library imported by another brick',
+        patch: { 'core/engine/host/host.ts': "import { Client } from 'ssh2';\n" },
+        says: [`core/engine/host/host.ts: imports ssh2, ${notListed}`],
+    },
+    {
+        rule: 'I-10',
         breaks: 'a part of the command line beside the adapter that reads its messages, that imports the reader',
         patch: { 'app/cli/presentation/ui/table.ts': "import { parse } from 'yaml';\n" },
         says: [`app/cli/presentation/ui/table.ts: imports yaml, ${notListed}`],
