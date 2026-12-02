@@ -64,7 +64,7 @@ VITEST_ONLY := --path-ignore-patterns='**/*.real.test.ts' --path-ignore-patterns
 #
 # invariant: the crate's one program, the guard each confirmed step runs under as root, is built beside the door for
 # the same systems, `<system>.supervise` with its sha256, which the program carries and holds the guard's bytes to
-# before each step (`core/engine/system`'s `guarded.ts`); where it ships is T5-LIFE's.
+# before each step (`core/engine/system`'s real `kernel.ts`); where it ships is T5-LIFE's.
 DOOR        := native/door
 DOOR_SUM    := $(if $(filter Darwin,$(shell uname -s)),shasum -a 256,sha256sum)
 door-sum     = $(DOOR_SUM) $(1) | cut -c1-64 > $(1).sha256

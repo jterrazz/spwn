@@ -23,7 +23,7 @@ import {
 import { Runner } from './internal/application/runner.ts';
 import { Sessions } from './internal/application/sessions.ts';
 import { Codesign } from './internal/application/signatures.ts';
-import { guardDigest } from './internal/infrastructure/local/guarded.ts';
+import { guardDigest } from './internal/infrastructure/local/kernel.ts';
 import { opened } from './internal/infrastructure/local/local.ts';
 
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
@@ -96,7 +96,7 @@ export function createRoot(kernel: Kernel): Root {
 // answering on its output, each step under the guard beside this program held to the digest the build fixed, which
 // gives the rights back however it ends, a signal included.
 export async function rootPlan(kernel: Kernel): Promise<void> {
-    await served(kernel, guardDigest);
+    await served(kernel, guardDigest());
 }
 
 // value: the child of one plan over the programs and the guard it is handed, ended by the signal `signals` settles
