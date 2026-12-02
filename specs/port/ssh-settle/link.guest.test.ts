@@ -1,3 +1,5 @@
+import { settled } from '@spwn/specs/systems';
+
 import { arranged } from './__setup__/arranged.ts';
 import { linkRuns } from './__setup__/oracle-link.ts';
 
@@ -7,6 +9,8 @@ const { oracle } = arranged();
 // TypeScript door and reads its refusal word for word; the TypeScript dial proves the Go door, gets a challenge and a
 // frame back, sees six other channel types refused as unknown, and is refused before signing when pinned to another print.
 describe('link.guest', () => {
+    afterEach(settled);
+
     test.each(linkRuns(oracle).map((each) => [each.name, each] as const))(
         '%s',
         async (_, each) => {

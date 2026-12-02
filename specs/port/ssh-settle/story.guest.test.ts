@@ -1,3 +1,5 @@
+import { settled } from '@spwn/specs/systems';
+
 import { arranged } from './__setup__/arranged.ts';
 import { story, storyNames } from './__setup__/story.ts';
 
@@ -9,6 +11,8 @@ const checks = await story(sshd);
 // through unchanged, a command cut ends with what it printed, a MiB and more crosses stdin, and the owner's own
 // `/usr/bin/ssh` is let in through the link's agent to the pinned host alone.
 describe('story.guest', () => {
+    afterEach(settled);
+
     test('it tells the story it was written to tell', () => {
         // Given - the story told to the guest's real sshd
 

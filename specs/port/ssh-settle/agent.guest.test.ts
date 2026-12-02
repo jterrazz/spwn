@@ -1,3 +1,5 @@
+import { settled } from '@spwn/specs/systems';
+
 import { agentCaseNames, askedAgent, expectedFor } from './__setup__/agent-cases.ts';
 import type { Kind } from './__setup__/agent-cases.ts';
 import { arranged } from './__setup__/arranged.ts';
@@ -16,6 +18,8 @@ const rows = (['wire', 'protocol'] as const).flatMap((kind) =>
 // that need `session-bind@openssh.com`, since it answers every extension with a failure its caller never sees, and
 // signs nothing. That failure is the finding that makes the link's agent its own code.
 describe('agent.guest', () => {
+    afterEach(settled);
+
     test.each(rows)('%s', (_, kind: Kind, name) => {
         // Given - the Go agent's case, asked by x/crypto's client of the agent of that kind
 

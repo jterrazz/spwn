@@ -1,3 +1,5 @@
+import { settled } from '@spwn/specs/systems';
+
 import { arranged } from './__setup__/arranged.ts';
 import { doorRuns, openDoor } from './__setup__/door-cases.ts';
 
@@ -13,6 +15,8 @@ afterAll(() => {
 // names: `chacha20-poly1305@openssh.com` no peer made of ssh2 can offer, and `curve25519-sha256@libssh.org`, which the
 // Go door accepts beside the exchange it names and this one refuses.
 describe('door.guest', () => {
+    afterEach(settled);
+
     test.each(doorRuns(door, oracle).map((each) => [each.name, each] as const))(
         '%s',
         async (_, each) => {

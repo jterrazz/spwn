@@ -1,3 +1,4 @@
+import { settled } from '@spwn/specs/systems';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -43,6 +44,8 @@ const built = async (name: string, flags: string[]): Promise<{ exit: number; sai
 // is a finding the Makefile's build bodies carry; marked, the program builds and tells the same capabilities, the same
 // story against the real sshd, and the same link with the Go oracle as the harness does.
 describe('compiled.guest', () => {
+    afterEach(settled);
+
     test('a build that does not mark cpu-features external fails on its native require', async () => {
         // Given - the harness built as the engine is, with no flag
 

@@ -1,3 +1,5 @@
+import { settled } from '@spwn/specs/systems';
+
 import { arranged } from './__setup__/arranged.ts';
 import { dialRuns } from './__setup__/dial-cases.ts';
 
@@ -7,6 +9,8 @@ const { oracle } = arranged();
 // lists and the pinned key is proved; a door with one list outside the Go's, another host key type, or another key than
 // the one pinned is refused before this Mac's key signs.
 describe('dial.guest', () => {
+    afterEach(settled);
+
     test.each(dialRuns(oracle).map((each) => [each.name, each] as const))(
         '%s',
         async (_, each) => {
