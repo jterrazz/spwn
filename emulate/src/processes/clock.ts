@@ -1,3 +1,5 @@
+import { RefusedError } from '../refused.ts';
+
 // value: one who may wait on the machine: parked the moment it truly waits, woken the moment what it waits for comes.
 export interface Waiter {
     readonly parked: () => void;
@@ -17,17 +19,19 @@ interface Timer {
     readonly owner: number | undefined;
 }
 
-// invariant: amendment 50: the machine's time moves only when the machine is quiescent: no emulated process runnable,
-// and the program that drives the machine waiting on it with no answer of the machine left for it to take. Then the
-// time jumps to the earliest timer, the first set of those at one time, and fires it, and the machine is read again.
-// Quiescence is read from the machine's own state at each wait that begins and each process that ends, never from the
-// host's loop, so a run answers the same on every host.
+// invariant: amendments 50 and 53: the machine's time moves only when the machine is quiescent: no emulated process
+// runnable, and the program that drives the machine waiting on it with nothing left to do, which the end of the job
+// queue tells (`setImmediate` runs once every job before it ran). Then the time jumps to the earliest timer, the first
+// set of those at one time, fires it, and the machine is read again at the next end of the queue. The end of the job
+// queue is the one host signal read: no host timer, no host I/O; host I/O the machine was handed and still in flight
+// then refuses the jump with a sentence the proof must read, and the time never moves again for that machine.
 export class Scheduler {
     readonly #runnable: () => boolean;
     readonly #time: Time;
     readonly #timers: Timer[] = [];
-    #answered = false;
-    #settling = false;
+    #checking = false;
+    #hosted = 0;
+    #refused: RefusedError | undefined;
     #waits = 0;
 
     constructor(time: Time, runnable: () => boolean) {
@@ -35,25 +39,32 @@ export class Scheduler {
         this.#runnable = runnable;
     }
 
-    // value: a wait of the program that drives the machine: while it waits and took every answer it was handed, the
-    // machine may be quiescent; an answer handed makes it runnable until it waits again.
+    // value: a wait of the program that drives the machine, counted while it lasts.
     driver(): Waiter {
         let waiting = false;
         return {
             parked: () => {
                 waiting = true;
                 this.#waits += 1;
-                this.#answered = false;
                 this.settle();
             },
             woken: () => {
                 if (waiting) {
                     waiting = false;
                     this.#waits -= 1;
-                    this.#answered = true;
                 }
             },
         };
+    }
+
+    // value: host I/O a run hands the machine: counted while it is in flight, so the time refuses to jump meanwhile.
+    async hosted<Value>(work: Promise<Value>): Promise<Value> {
+        this.#hosted += 1;
+        try {
+            return await work;
+        } finally {
+            this.#hosted -= 1;
+        }
     }
 
     // invariant: a timer whose time came, or whose signal is aborted, resolves at once; any other waits for the time
@@ -98,24 +109,37 @@ export class Scheduler {
         }
     }
 
+    // value: the machine read for quiescence at the next end of the job queue, once however often it is asked.
     settle(): void {
-        if (this.#settling) {
+        if (this.#checking || this.#refused !== undefined) {
             return;
         }
-        this.#settling = true;
-        try {
-            for (let next = this.#due(); next !== undefined; next = this.#due()) {
-                this.#drop(next);
-                this.#time.move(next.at);
-                next.fire();
-            }
-        } finally {
-            this.#settling = false;
+        this.#checking = true;
+        setImmediate(() => {
+            this.#checking = false;
+            this.#check();
+        });
+    }
+
+    #check(): void {
+        const next = this.#due();
+        if (next === undefined) {
+            return;
         }
+        if (this.#hosted > 0) {
+            this.#refused = new RefusedError(
+                `the machine's time may not jump while host I/O it was handed is in flight (${String(this.#hosted)}): a run mixes real I/O with virtual time`,
+            );
+            return;
+        }
+        this.#drop(next);
+        this.#time.move(next.at);
+        next.fire();
+        this.settle();
     }
 
     #due(): Timer | undefined {
-        if (this.#waits === 0 || this.#answered || this.#runnable()) {
+        if (this.#waits === 0 || this.#runnable()) {
             return undefined;
         }
         let earliest: Timer | undefined;
