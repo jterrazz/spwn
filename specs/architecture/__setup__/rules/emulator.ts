@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import ts from 'typescript';
 
 import { factsOf } from '../graph.ts';
@@ -152,9 +153,40 @@ function handed(source: ts.SourceFile): ReadonlySet<string> {
     return names;
 }
 
-function joined(call: ts.CallExpression): boolean {
+// value: the folder a file stands in, as `import.meta.dir`, `import.meta.dirname` or `__dirname` says it.
+function here(node: ts.Node): boolean {
+    return (
+        (ts.isPropertyAccessExpression(node) &&
+            ts.isMetaProperty(node.expression) &&
+            (node.name.text === 'dir' || node.name.text === 'dirname')) ||
+        (ts.isIdentifier(node) && node.text === '__dirname')
+    );
+}
+
+// invariant: a path built from the file's own folder and texts alone is resolved against that folder, so `..` steps
+// that land on the package's data are caught as the literal path is.
+function landed(call: ts.CallExpression, file: string): boolean {
+    const [first, ...rest] = call.arguments;
+    if (first === undefined || !here(first)) {
+        return false;
+    }
+    const steps = [];
+    for (const argument of rest) {
+        if (!isText(argument)) {
+            break;
+        }
+        steps.push(argument.text);
+    }
+    const reached = posix.join(posix.dirname(file), ...steps);
+    return reached === dataFolder || reached.startsWith(`${dataFolder}/`);
+}
+
+function joined(call: ts.CallExpression, file: string): boolean {
     const texts = call.arguments.map((argument) => (isText(argument) ? argument.text : undefined));
-    return texts.some((_, index) => dataSteps.every((step, at) => texts[index + at] === step));
+    return (
+        texts.some((_, index) => dataSteps.every((step, at) => texts[index + at] === step)) ||
+        landed(call, file)
+    );
 }
 
 // value: the name a node says, as an identifier or a text.
@@ -175,7 +207,7 @@ function builds(file: string, source: ts.SourceFile): readonly string[] {
         if (isText(node) && node.text === dataFolder) {
             return [`${at} names ${dataFolder}: ${one}`];
         }
-        if (ts.isCallExpression(node) && joined(node)) {
+        if (ts.isCallExpression(node) && joined(node, file)) {
             return [`${at} joins ${dataFolder}: ${one}`];
         }
         const naming = lawless(file, node);

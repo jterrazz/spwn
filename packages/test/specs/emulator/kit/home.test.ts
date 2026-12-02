@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { packageData } from '../../../case/own.ts';
+import { settled } from '../../../double/src/settle.ts';
 
 const { files } = packageData();
 
@@ -11,13 +12,11 @@ function rowsOf(): readonly Row[] {
         const text = files[`attested/${system}.yaml`] ?? '';
         return [
             ...text.matchAll(/^- case: (?<path>\S+)\n {2}hash: (?<hash>sha256:[0-9a-f]{64})$/gmu),
-        ].map(
-            (found): Row => ({
-                case: found.groups?.path ?? '',
-                hash: found.groups?.hash ?? '',
-                system,
-            }),
-        );
+        ].map((found): Row => ({
+            case: found.groups?.path ?? '',
+            hash: found.groups?.hash ?? '',
+            system,
+        }));
     });
 }
 
@@ -36,6 +35,8 @@ function stale(read: (path: string) => string): readonly string[] {
 }
 
 describe('home', () => {
+    afterEach(settled);
+
     test('every attested row holds the bytes of the case file at the data home of the package', () => {
         // Given - every row of both attested files, and the case file each names under the package's data
 
