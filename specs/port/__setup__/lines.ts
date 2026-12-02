@@ -73,20 +73,45 @@ export function built(
 
 // value: what a line asks of a compared call: a line of the recording, `recorded` once the oracle answered it and
 // `recorded-refusal` once it refused it; an input written in `accepted.txt`; the input built to be accepted, `accepted`
-// once the oracle answered it and `unaccepted` once it refused it; or the input built to be refused.
+// once the oracle answered it and `unaccepted` once it refused it, or `refusal` for a call compared on its refusal; or
+// the input built to be refused.
 export type Kind =
     | 'accepted'
     | 'recorded'
     | 'recorded-refusal'
+    | 'refusal'
     | 'refused'
     | 'unaccepted'
     | 'written';
 
-// value: the kinds of a line the oracle answered, on which a call is compared.
-const answeredKinds: ReadonlySet<Kind> = new Set(['accepted', 'recorded', 'written']);
+// value: the kinds of a line on which a call is compared: one the oracle answered, or the refusal of a call no empty
+// home accepts.
+const comparedKinds: ReadonlySet<Kind> = new Set(['accepted', 'recorded', 'refusal', 'written']);
 
 // value: the repair when a call has no line the oracle answered.
-const repair = 'write an accepted input in `specs/port/accepted.txt`';
+const repair =
+    'write an accepted input in `specs/port/accepted.txt`, or the call in `specs/port/refused.txt` when no empty home accepts it';
+
+// value: the file of the calls no empty home accepts, compared on their refusal, one `<call> <why>` a line.
+export const refusedFile = 'specs/port/refused.txt';
+
+// invariant: `refused.txt` is read whole or refused: each line a call, one space, and why no empty home accepts it.
+export function refusedCalls(text: string): {
+    readonly calls: ReadonlySet<string>;
+    readonly refused: readonly string[];
+} {
+    const calls = new Set<string>();
+    const refused: string[] = [];
+    for (const [index, line] of text.split('\n').entries()) {
+        const [call = '', ...why] = line.split(' ');
+        if (line !== '' && (!/^[a-z-]+\.[a-z-]+$/u.test(call) || why.join(' ').trim() === '')) {
+            refused.push(`refused.txt:${String(index + 1)}: \`${line}\` is no \`<call> <why>\``);
+        } else if (line !== '') {
+            calls.add(call);
+        }
+    }
+    return { calls, refused };
+}
 
 export type Asking = { readonly kind: Kind; readonly line: string };
 
@@ -153,9 +178,9 @@ export function answered(told: string): boolean {
     return isDocument(read) && 'answer' in read && !('failure' in read);
 }
 
-function judgedKind(one: Asking, oracle: (line: string) => string): Kind {
+function judgedKind(one: Asking, oracle: (line: string) => string, byRefusal: boolean): Kind {
     if (one.kind === 'accepted' && !answered(oracle(one.line))) {
-        return 'unaccepted';
+        return byRefusal ? 'refusal' : 'unaccepted';
     }
     return one.kind === 'recorded' && !answered(oracle(one.line)) ? 'recorded-refusal' : one.kind;
 }
@@ -164,17 +189,26 @@ function judgedKind(one: Asking, oracle: (line: string) => string): Kind {
 // must be refused, the input built to be accepted is `accepted` when the oracle answers it, and a recorded line is
 // `recorded` when it answers it; when it refuses the built input, the call is compared only once a recorded line or an
 // input written in `accepted.txt` is answered, never on its built input: the rule `askedUnanswered` holds at the layer.
+// A call no empty home accepts, listed in `refused.txt`, is compared on its refusal: its built input is a `refusal`,
+// which both engines must answer with the same failure, code and sentence; the oracle answering any of its lines makes
+// its listing stale.
 export function judgedAskings(
     call: string,
     asked: readonly Asking[],
     oracle: (line: string) => string,
+    byRefusal = false,
 ): { readonly asked: readonly Asking[]; readonly differences: readonly string[] } {
-    const judged = asked.map((one): Asking => ({ ...one, kind: judgedKind(one, oracle) }));
+    const judged = asked.map((one): Asking => ({ ...one, kind: judgedKind(one, oracle, byRefusal) }));
     const otherwise = judged.some((one) => one.kind === 'recorded' || one.kind === 'written');
     return {
         asked: judged,
         differences: judged.flatMap((one) => {
             const told = oracle(one.line).trim();
+            if (byRefusal && one.kind !== 'refused' && answered(told)) {
+                return [
+                    `refused.txt lists ${call} as no empty home accepts it, and the oracle answers ${one.line}: ${told}`,
+                ];
+            }
             if (one.kind === 'written' && !answered(told)) {
                 return [
                     `the oracle refuses the input written for ${call} in accepted.txt, ${one.line}: ${told}`,
@@ -196,7 +230,8 @@ export function judgedAskings(
 
 // invariant: a call the differential compares is compared on a line the oracle answered: `compared.txt` lists it with
 // the lines it was asked, and one of them is a recorded line, its built input `accepted` or an input `written` for it,
-// each answered; a refusal alone, `{}` refused among them, compares a refusal's wording and no behaviour.
+// each answered, or the `refusal` of a call `refused.txt` lists; any other refusal alone, `{}` refused among them,
+// compares a refusal's wording and no behaviour.
 export function askedUnanswered(
     compared: readonly string[],
     asked: ReadonlyMap<string, readonly Asking[]>,
@@ -208,7 +243,7 @@ export function askedUnanswered(
                 `compared.txt does not list ${call} as compared with the lines it was asked: run make port-differential ORACLE=record`,
             ];
         }
-        return lines.some((one) => answeredKinds.has(one.kind))
+        return lines.some((one) => comparedKinds.has(one.kind))
             ? []
             : [`the differential compares ${call} on no line the oracle answered: ${repair}`];
     });
@@ -218,6 +253,7 @@ const kinds: Readonly<Record<string, Kind>> = {
     accepted: 'accepted',
     recorded: 'recorded',
     'recorded-refusal': 'recorded-refusal',
+    refusal: 'refusal',
     refused: 'refused',
     unaccepted: 'unaccepted',
     written: 'written',

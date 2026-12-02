@@ -1,0 +1,12 @@
+devices.forget no device is paired on an empty home: a pair needs the device key, which no build of the oracle holds (device.no-key)
+devices.pair no build of the oracle holds the device key that seals the book (device.no-key), so no pair is accepted
+devices.show no device is paired on an empty home (device.unknown)
+memory.reset its word travels in the line's `typed`, beside its input, which accepted.txt does not write
+needs.clear nothing needs the owner on an empty home, so no id names a need (findings.no-need)
+needs.fix nothing needs the owner on an empty home, so no id names a need (findings.no-need)
+needs.show nothing needs the owner on an empty home, so no id names a need (findings.no-need)
+permissions.ask the pane of a permission opens only on a Mac, and the differential runs on Linux (permissions.not-opened)
+vault.add a value is typed in a field this Mac shows, which an engine asked on its socket has none of (vault.no-field)
+vault.grant the vault keeps no secret on an empty home, and none can be added there (vault.unknown)
+vault.remove the vault keeps no secret on an empty home, and none can be added there
+vault.revoke the vault keeps no secret on an empty home, and none can be added there

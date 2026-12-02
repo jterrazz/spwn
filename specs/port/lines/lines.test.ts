@@ -9,6 +9,7 @@ import {
     built,
     comparedOf,
     judgedAskings,
+    refusedCalls,
     writtenAskings,
     writtenInputs,
 } from '../__setup__/lines.ts';
@@ -76,6 +77,10 @@ const stopped: Recorded = {
     call: 'machines.stop',
     told: `{"failure":{"code":"confirmation.needed","says":"a ${lt}word${gt}, ${quote}quoted${quote}"}}`,
 };
+
+// value: the repair the differential and the layer say of a call compared on no line the oracle answered.
+const repair =
+    'write an accepted input in `specs/port/accepted.txt`, or the call in `specs/port/refused.txt` when no empty home accepts it';
 
 // value: what the layer says of `machines.show` compared on the lines given.
 function unanswered(judged: readonly Asking[]): readonly string[] {
@@ -147,12 +152,12 @@ describe('lines', () => {
 
         // Then - the first is a difference and compared on no answered input; the written input carries the call; a refusal answered is named
         expect(refusing.differences).toStrictEqual([
-            `the oracle refuses the input built for machines.show, {"call":"machines.show","input":{"machine":"spwn"}}: ${noMachine.trim()}; write an accepted input in \`specs/port/accepted.txt\``,
+            `the oracle refuses the input built for machines.show, {"call":"machines.show","input":{"machine":"spwn"}}: ${noMachine.trim()}; ${repair}`,
         ]);
         expect(
             askedUnanswered(['machines.show'], new Map([['machines.show', refusing.asked]])),
         ).toStrictEqual([
-            'the differential compares machines.show on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
+            `the differential compares machines.show on no line the oracle answered: ${repair}`,
         ]);
         expect([
             rescued.differences,
@@ -160,6 +165,50 @@ describe('lines', () => {
         ]).toStrictEqual([[], []]);
         expect(lax.differences).toStrictEqual([
             'the oracle answers the input built for machines.show to be refused, {"call":"machines.show","input":{"machine":"spwn","undeclared":true}}: {"answer":{}}',
+        ]);
+    });
+
+    test('a call refused.txt lists is compared on its refusal, and a listing the oracle answers is stale', () => {
+        // Given - a call no empty home accepts, its built input refused by the oracle, then the same call answered
+        const { asked } = askings('needs.show', wire.document('', { id: wire.text() }), {
+            lines: [],
+            written: [],
+        });
+        const noNeed = '{"failure":{"code":"findings.no-need","subject":"spwn"}}\n';
+        const refusing = judgedAskings('needs.show', asked, () => noNeed, true);
+        const answering = judgedAskings('needs.show', asked, (line) =>
+            line.includes('undeclared') ? noNeed : '{"answer":{"id":"spwn"}}\n',
+        );
+        const stale = judgedAskings(
+            'needs.show',
+            asked,
+            (line) => (line.includes('undeclared') ? noNeed : '{"answer":{"id":"spwn"}}\n'),
+            true,
+        );
+
+        // Then - the refusal is the line it is compared on, and the layer holds it compared; answered, it compares as ever, and its listing is stale
+        expect([
+            refusing.differences,
+            refusing.asked.map((one) => one.kind),
+            askedUnanswered(['needs.show'], new Map([['needs.show', refusing.asked]])),
+            answering.differences,
+        ]).toStrictEqual([[], ['refusal', 'refused'], [], []]);
+        expect(stale.differences).toStrictEqual([
+            'refused.txt lists needs.show as no empty home accepts it, and the oracle answers {"call":"needs.show","input":{"id":"spwn"}}: {"answer":{"id":"spwn"}}',
+        ]);
+    });
+
+    test('refused.txt is read whole: a call and why, or the line is refused', () => {
+        // Given - a sound listing, a call with no reason, and a line that names no call
+        const read = refusedCalls('needs.show nothing needs the owner\nneeds.fix\nnot a call why\n');
+
+        // Then - the one sound call listed, the two others refused by their line
+        expect([[...read.calls], read.refused]).toStrictEqual([
+            ['needs.show'],
+            [
+                'refused.txt:2: `needs.fix` is no `<call> <why>`',
+                'refused.txt:3: `not a call why` is no `<call> <why>`',
+            ],
         ]);
     });
 

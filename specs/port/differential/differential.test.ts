@@ -21,11 +21,14 @@ import {
     acceptedFile,
     askings,
     judgedAskings,
+    refusedCalls,
+    refusedFile,
     writtenAskings,
     writtenInputs,
 } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy } from '../__setup__/owing.ts';
+import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
@@ -97,13 +100,21 @@ function judgedOf(
     readonly differences: readonly string[];
 } {
     const oracle = (line: string): string => told.find((one) => one.line === line)?.oracle ?? '';
+    const byRefusal = refusedCalls(readFileSync(join(root, refusedFile), 'utf8'));
     const judged = [...asked].map(([call, lines]): [string, ReturnType<typeof judgedAskings>] => [
         call,
-        judgedAskings(call, lines, oracle),
+        judgedAskings(call, lines, oracle, byRefusal.calls.has(call)),
     ]);
+    const unknown = [...byRefusal.calls]
+        .filter((call) => !asked.has(call))
+        .map((call) => `refused.txt lists ${call}, a call the differential does not compare`);
     return {
         asked: new Map(judged.map(([call, one]) => [call, one.asked])),
-        differences: judged.flatMap(([, one]) => one.differences),
+        differences: [
+            ...byRefusal.refused,
+            ...unknown,
+            ...judged.flatMap(([, one]) => one.differences),
+        ],
     };
 }
 
@@ -281,6 +292,11 @@ describe('differential', () => {
             portSide,
             lets,
         );
+        const differing = differingOf(readFileSync(join(root, bytesFile), 'utf8'));
+        const differences = [
+            ...differing.refused,
+            ...differingBytes(found.differences, differing.listed),
+        ];
         const unused = stale(lets.left, oracleSide.left(), portSide.left());
         const judged = judgedOf(perCall.asked, found.told);
         const written = composed
@@ -302,7 +318,7 @@ describe('differential', () => {
                 ...perCall.refused,
                 ...judged.differences,
                 ...lists.differences,
-                ...found.differences,
+                ...differences,
                 ...unused,
                 ...worlds,
             ].length === 0;
@@ -318,7 +334,7 @@ describe('differential', () => {
             perCall.refused,
             judged.differences,
             lists.differences,
-            found.differences,
+            differences,
             unused,
             worlds,
         ]).toStrictEqual([[], [], [], [], [], [], []]);
