@@ -65,6 +65,42 @@ describe('strict', () => {
         ]).toStrictEqual([described(forms.float), described(forms.float), whole]);
     });
 
+    test('an instant is one RFC 3339 gives, each part in its range, as time.Time reads it', () => {
+        // Given - a document that holds an instant, and the instants Go's time.Time answered (go 1.27.3)
+        const stamped = wire.document('', { at: wire.instant() });
+        const refusing = 'json: at holds a text that is no instant of RFC 3339';
+        const given = [
+            '2026-13-45T99:99:99Z',
+            '2026-02-30T10:00:00Z',
+            '2025-02-29T00:00:00Z',
+            '1900-02-29T00:00:00Z',
+            '2026-02-28T24:00:00Z',
+            '2026-02-28T10:60:00Z',
+            '2026-02-28T23:59:60Z',
+            '2026-02-28T10:00:00+25:00',
+            '2026-02-28T10:00:00+00:61',
+            '2026-02-28T10:00:00z',
+            '2026-02-28T10:00:00+0100',
+            '2026-1-01T00:00:00Z',
+            '2026-02-28T10:00:00.Z',
+            ' 2026-02-28T10:00:00Z',
+        ];
+        const read = [
+            '2024-02-29T00:00:00Z',
+            '2000-02-29T00:00:00Z',
+            '2026-02-28T1:00:00Z',
+            '2026-02-28T10:00:00+24:01',
+            '2026-02-28T10:00:00-00:00',
+            '2026-02-28T10:00:00,5Z',
+            '2026-02-28T10:00:00.1234567890123456789Z',
+        ];
+        const hold = (at: string): string => answered(JSON.stringify({ at }), stamped);
+
+        // Then - each instant out of its range or written otherwise is refused, and each one Go reads is read
+        expect(given.map((one) => hold(one))).toStrictEqual(given.map(() => refusing));
+        expect(read.map((one) => hold(one))).toStrictEqual(read.map((one) => JSON.stringify({ at: one })));
+    });
+
     test('a closed list of words reads one of its words alone', () => {
         // Given - a document whose mark is one of two words, and a union written under the word of its variant
         const marked = wire.document('', { mark: wire.words('confirm', 'warn') });
