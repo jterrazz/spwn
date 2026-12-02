@@ -50,17 +50,24 @@ export type Numbers = {
     readonly S_IFSOCK: number;
 };
 
-// value: what the system says of a file: where it is, what it is, how many names it has, how long it is, whose, and
-// when its bytes last changed, in milliseconds since the epoch.
+// value: the kind of a file, as its mode says it.
+export type Kind = 'file' | 'folder' | 'link' | 'other' | 'socket';
+
+// value: what the system says of a file: where it is, its kind, its mode, how many names it has, how long it is and
+// whose.
 export type Stat = {
     readonly dev: bigint;
     readonly ino: bigint;
+    readonly kind: Kind;
     readonly mode: number;
-    readonly mtime: number;
     readonly nlink: number;
     readonly size: number;
     readonly uid: number;
 };
+
+// value: a file described before the door: what a stat says, and when its bytes last changed, in milliseconds since
+// the epoch.
+export type Described = Stat & { readonly mtime: number };
 
 // value: the verbs of the door once it is loaded, each relative to a folder held by its descriptor, none following a
 // link it is not asked to, and the numbers of the system they speak in.
@@ -107,9 +114,9 @@ export type Boot = {
     readonly carried: () => Promise<Answer<Carried>>;
     readonly chmod: (path: string, mode: number) => Promise<Answer<undefined>>;
     readonly close: (fd: number) => Promise<Answer<undefined>>;
-    readonly fstat: (fd: number) => Promise<Answer<Stat>>;
+    readonly fstat: (fd: number) => Promise<Answer<Described>>;
     readonly load: (fd: number, path: string) => Promise<Load>;
-    readonly lstat: (path: string) => Promise<Answer<Stat | undefined>>;
+    readonly lstat: (path: string) => Promise<Answer<Described>>;
     readonly mkdir: (path: string, mode: number) => Promise<Answer<undefined>>;
     readonly openExclusive: (path: string, mode: number) => Promise<Answer<number>>;
     readonly openFolder: (path: string) => Promise<Answer<number>>;
@@ -151,15 +158,17 @@ export type Signal = 'SIGINT' | 'SIGTERM';
 // value: what is let go when the process ends: the descriptor of a lock, or a listener.
 export type Releasable = { readonly fd: number } | { readonly listener: Listener };
 
-// value: the process the kernel runs as: its numbers, the signals it is sent, and its end. What is handed to `releaseAtExit` is let go synchronously by `exit`, in reverse order of handing, then the
-// process ends; `forget` drops a handle its owner let go by its normal path.
+// value: the process the kernel runs as: its numbers, the signals it is sent, and its end. What is handed to
+// `releaseAtExit` is let go synchronously by `exit`, in reverse order of handing, then the process ends; a handle its
+// owner lets go by its normal path, a listener stopped or a descriptor closed through the kernel, leaves the list at
+// that moment. A signal is told to a handler that returns nothing, so it can await nothing before it ends the
+// process; `signalled` answers the handler's removal.
 export type KernelSelf = {
     readonly exit: (code: number) => never;
-    readonly forget: (handle: Releasable) => void;
     readonly gid: number;
     readonly pid: number;
     readonly releaseAtExit: (handle: Releasable) => void;
-    readonly signals: () => AsyncIterable<Signal>;
+    readonly signalled: (handler: (signal: Signal) => void) => () => void;
     readonly uid: number;
 };
 

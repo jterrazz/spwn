@@ -1,15 +1,6 @@
-import type { Connection } from '@spwn/core/kernel/command/lines';
 import type { Socket as Raw, SocketHandler } from 'bun';
 
-// value: one connection the engine accepted: what the wire reads and writes on it, its closing, and the socket the
-// runtime handed, whose peer the kernel is asked.
-export type Accepted = Connection & { readonly close: () => void; readonly raw: object };
-
-// value: a local socket listened on: the next connection it accepted, nothing once it is let go, and its letting go.
-export type Listening = {
-    readonly accept: () => Promise<Accepted | undefined>;
-    readonly stop: () => void;
-};
+import type { Connection as Accepted, Listener as Listening } from '../../../contract/kernel.ts';
 
 type Socket = Raw<unknown>;
 
@@ -131,9 +122,9 @@ function handlers(opened: (socket: Socket, connection: Accepted) => void): Socke
 }
 
 // invariant: the socket is listened on at the name it is handed, as the system resolves it from the folder the process
-// stands in; the runtime removes it by that name when it is let go, so the engine binds a bare name in the folder it
-// holds and never leaves it while it listens. Connections are accepted in the order they came; one that came once the
-// socket is let go, or that was never accepted, is closed.
+// stands in; the runtime removes it by that name when it is let go, so the kernel binds and lets go of a bare name
+// only while the process stands in the folder that holds it (`kernel.ts`). Connections are accepted in the order they
+// came; one that came once the socket is let go, or that was never accepted, is closed.
 export function listened(name: string): Listening {
     const queue: Accepted[] = [];
     let taking: ((connection: Accepted | undefined) => void) | undefined;

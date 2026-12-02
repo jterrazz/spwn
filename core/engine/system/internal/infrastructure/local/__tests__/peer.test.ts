@@ -2,14 +2,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { peer as asked } from '../peer.ts';
-import { loadedDoor } from './__setup__/door.ts';
+import { realKernel } from '../kernel.ts';
+import { kernelDoor } from './__setup__/door.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'door-peer-'));
 const user = process.getuid?.() ?? -1;
-const { door, state } = loadedDoor();
-const { constants } = door;
-const peer = (connection: object): ReturnType<typeof asked> => asked(door, connection);
+const { door, state } = await kernelDoor(realKernel());
+const { constants, peercred: peer } = door;
 
 afterAll(() => {
     rmSync(folder, { force: true, recursive: true });
@@ -40,7 +39,7 @@ describe('peer', () => {
             socket: accepting(() => undefined),
             unix: join(folder, 'own.sock'),
         });
-        const told = { far: peer(await far.promise), near: peer(near) };
+        const told = { far: await peer(await far.promise), near: await peer(near) };
         near.end();
         listener.stop(true);
 
@@ -48,13 +47,13 @@ describe('peer', () => {
         expect(told).toStrictEqual({ far: { value: user }, near: { value: user } });
     });
 
-    test('a socket that listens has no peer', () => {
+    test('a socket that listens has no peer', async () => {
         // Given - a local socket this process listens on, which no one has connected to
         const listener = Bun.listen({
             socket: accepting(() => undefined),
             unix: join(folder, 'listening.sock'),
         });
-        const told = peer(listener);
+        const told = await peer(listener);
         listener.stop(true);
 
         // Then - no user is answered for it, the one who listens least of all
@@ -74,7 +73,7 @@ describe('peer', () => {
             port: listener.port,
             socket: accepting(() => undefined),
         });
-        const told = { far: peer(await far.promise), near: peer(near) };
+        const told = { far: await peer(await far.promise), near: await peer(near) };
         near.end();
         listener.stop(true);
 
@@ -85,7 +84,7 @@ describe('peer', () => {
         });
     });
 
-    test('a connection that holds no descriptor has no peer', () => {
+    test('a connection that holds no descriptor has no peer', async () => {
         // Given - connections whose descriptor is missing, no number, a fraction, below zero or past every descriptor
         const given = [
             {},
@@ -97,7 +96,7 @@ describe('peer', () => {
         ];
 
         // Then - none is asked of the kernel as a descriptor it was never given
-        expect(given.map((connection) => peer(connection))).toStrictEqual([
+        expect(await Promise.all(given.map(async (connection) => await peer(connection)))).toStrictEqual([
             { errno: constants.EBADF },
             { errno: constants.EBADF },
             { errno: constants.EINVAL },

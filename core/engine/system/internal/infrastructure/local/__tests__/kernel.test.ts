@@ -73,12 +73,12 @@ describe('kernel', () => {
         expect(answers.every((answer) => answer instanceof Promise)).toBe(true);
         const [absent, made, again, unopened, listed] = await Promise.all(answers);
         expect([
-            absent,
+            'errno' in absent ? kernel.named(absent.errno) : 'found',
             made,
             'errno' in again ? kernel.named(again.errno) : 'made',
             'errno' in unopened ? kernel.named(unopened.errno) : 'opened',
             listed,
-        ]).toStrictEqual([{ value: undefined }, { value: undefined }, 'EEXIST', 'ENOENT', { value: ['made'] }]);
+        ]).toStrictEqual(['ENOENT', { value: undefined }, 'EEXIST', 'ENOENT', { value: ['made'] }]);
     });
 
     test('a file made with no name before it is written whole, read back, and said with its mtime', async () => {
@@ -153,6 +153,7 @@ describe('kernel', () => {
         mkdirSync(join(root, 'held'), { mode: 0o700 });
         const held = await kernel.boot.openFolder(join(root, 'held'));
         const fd = 'value' in held ? held.value : -1;
+        process.chdir(root);
         const came = process.cwd();
         const mask = process.umask();
         const listened = await kernel.listen(fd, 's.sock', 0o600);
@@ -174,6 +175,7 @@ describe('kernel', () => {
         }
         expect([readdirSync(join(root, 'held')), process.cwd()]).toStrictEqual([[], came]);
         await kernel.boot.close(fd);
+        process.chdir(import.meta.dir);
     });
 
     test('a dial where no socket is answers the system number for why not', async () => {

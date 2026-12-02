@@ -33,9 +33,9 @@ async function served(
     peer: ((local: Peer) => Peer) | undefined,
     lines: readonly string[],
 ): Promise<readonly [readonly string[], string]> {
-    const g = grounded();
+    const g = await grounded();
     process.chdir(g.p.state);
-    const bound = g.p.bound(g.folder);
+    const bound = await g.p.bound(g.folder);
     if ('refused' in bound) {
         throw bound.refused;
     }
@@ -48,8 +48,8 @@ async function served(
     }
     cancel();
     await serving;
-    unbound(g.folder, bound.listener, bound.made);
-    g.folder.close();
+    await unbound(g.folder, bound.listener, bound.made);
+    await g.folder.close();
     return [read, log.lines()];
 }
 
@@ -63,7 +63,7 @@ async function status(
 describe('serve', () => {
     test('testTheEngineAnswersAPeerOfItsOwnUser', async () => {
         // Given - a connection whose peer is read as the engine's own user
-        const [read, log] = await status(() => () => ({ value: user }));
+        const [read, log] = await status(() => async () => await Promise.resolve({ value: user }));
 
         // Then - it reads the status, and the log says no refusal
         expect([read.includes('"open":true'), log.includes(unanswered)]).toStrictEqual([
@@ -85,7 +85,7 @@ describe('serve', () => {
 
     test('testTheEngineClosesAPeerOfAnotherUserUnansweredAndSaysSo', async () => {
         // Given - a connection whose peer is read as another user
-        const [read, log] = await status(() => () => ({ value: user + 1 }));
+        const [read, log] = await status(() => async () => await Promise.resolve({ value: user + 1 }));
 
         // Then - it reads nothing, and the log says so in one line
         expect([read, log.includes(`\tengine\t${unanswered}\n`)]).toStrictEqual(['', true]);
@@ -93,7 +93,7 @@ describe('serve', () => {
 
     test('testTheEngineClosesAPeerWhoseUserCannotBeReadUnanswered', async () => {
         // Given - a connection whose peer the kernel cannot read
-        const [read, log] = await status(() => () => ({ errno: 1 }));
+        const [read, log] = await status(() => async () => await Promise.resolve({ errno: 1 }));
 
         // Then - it reads nothing, and the log says so
         expect([read, log.includes(unanswered)]).toStrictEqual(['', true]);
@@ -109,7 +109,7 @@ describe('serve', () => {
 
     test('a socket that listens and a connection over the network are never the engine own user', async () => {
         // Given - the kernel's reader of a peer, asked of a TCP socket that listens and of both ends of a connection
-        const g = grounded();
+        const g = await grounded();
         const far = Promise.withResolvers<object>();
         const tcp = Bun.listen({
             hostname: '127.0.0.1',
@@ -127,11 +127,15 @@ describe('serve', () => {
             socket: { data: () => undefined },
         });
         const { peer } = g.local;
-        const told = [owned(peer, tcp), owned(peer, near), owned(peer, await far.promise)];
-        const said = [peer(tcp), peer(near)].map((one) => 'errno' in one);
+        const told = [
+            await owned(peer, tcp),
+            await owned(peer, near),
+            await owned(peer, await far.promise),
+        ];
+        const said = [await peer(tcp), await peer(near)].map((one) => 'errno' in one);
         near.end();
         tcp.stop(true);
-        g.folder.close();
+        await g.folder.close();
 
         // Then - none is owned, as the door says none is a connection of a local socket
         expect([told, said]).toStrictEqual([

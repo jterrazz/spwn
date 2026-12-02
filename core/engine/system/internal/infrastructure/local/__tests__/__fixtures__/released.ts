@@ -28,7 +28,12 @@ const folder = await kernel.boot.openFolder(join(root, 'place'));
 if ('errno' in folder) {
     throw new Error('the place could not be opened');
 }
-const lock = await door.openat(folder.value, 'lock', constants.O_RDWR + constants.O_CREAT, 0o600);
+const lock = await door.openat(
+    folder.value,
+    'lock',
+    constants.O_RDWR + constants.O_CREAT + constants.O_NOFOLLOW,
+    0o600,
+);
 if ('errno' in lock) {
     throw new Error('the lock could not be opened');
 }
@@ -45,7 +50,6 @@ if (mode === 'probe') {
     kernel.self.releaseAtExit({ fd: lock.value });
     if (mode === 'forget') {
         listened.value.stop();
-        kernel.self.forget(handle);
         await kernel.listen(folder.value, 's.sock', 0o600);
     }
     writeSync(1, 'taken\n');

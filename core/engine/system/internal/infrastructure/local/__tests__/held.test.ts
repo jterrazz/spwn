@@ -9,10 +9,15 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { held, trusted } from '../held.ts';
-import { loadedDoor } from './__setup__/door.ts';
+import { held as heldBy, trusted as trustedBy } from '../held.ts';
+import { realKernel } from '../kernel.ts';
+import { kernelDoor } from './__setup__/door.ts';
 
-const { door, state: doorState } = loadedDoor();
+const kernel = realKernel();
+const { door, state: doorState } = await kernelDoor(kernel);
+const trusted = async (state: string, home: string): ReturnType<typeof trustedBy> =>
+    await trustedBy(kernel, state, home);
+const held = async (state: string): ReturnType<typeof heldBy> => await heldBy(kernel, door, state);
 const user = process.getuid?.() ?? -1;
 const homes: string[] = [];
 
@@ -36,11 +41,11 @@ function modeOf(path: string): string {
     return (lstatSync(path).mode % 0o1000).toString(8);
 }
 
-describe('held', () => {
-    test('the folder of the state is made closed to others, under a home whose folders are its user alone', () => {
+describe('held', async () => {
+    test('the folder of the state is made closed to others, under a home whose folders are its user alone', async () => {
         // Given - a home with no folder of state yet
         const { home, state } = homed();
-        const refused = trusted(state, home);
+        const refused = await trusted(state, home);
 
         // Then - nothing refuses it, and each folder made on the way is its user's alone
         expect([
@@ -52,12 +57,12 @@ describe('held', () => {
         ]).toStrictEqual([undefined, '700', '700', '700', user]);
     });
 
-    test('a folder above the state that others may write refuses the start, and nothing is made below it', () => {
+    test('a folder above the state that others may write refuses the start, and nothing is made below it', async () => {
         // Given - a home whose `.local` the group may write
         const { home, state } = homed();
         mkdirSync(join(home, '.local'), { mode: 0o700 });
         chmodSync(join(home, '.local'), 0o770);
-        const refused = trusted(state, home);
+        const refused = await trusted(state, home);
 
         // Then - the start is refused by that folder, named, and no folder of state is made
         expect([
@@ -69,11 +74,11 @@ describe('held', () => {
         ]);
     });
 
-    test('a home that others may write refuses the start', () => {
+    test('a home that others may write refuses the start', async () => {
         // Given - a home every user may write
         const { home, state } = homed();
         chmodSync(home, 0o777);
-        const refused = trusted(state, home);
+        const refused = await trusted(state, home);
 
         // Then - the home itself is named
         expect(refused).toBe(
@@ -81,13 +86,13 @@ describe('held', () => {
         );
     });
 
-    test('a folder above the state that is a link refuses the start', () => {
+    test('a folder above the state that is a link refuses the start', async () => {
         // Given - a home whose `.local` is a link to a folder elsewhere
         const { home, state } = homed();
         const elsewhere = join(home, 'elsewhere');
         mkdirSync(elsewhere, { mode: 0o700 });
         symlinkSync(elsewhere, join(home, '.local'));
-        const refused = trusted(state, home);
+        const refused = await trusted(state, home);
 
         // Then - the link is named, and nothing is made where it leads
         expect([
@@ -99,10 +104,10 @@ describe('held', () => {
         ]);
     });
 
-    test('a folder of state that is not under its home refuses the start', () => {
+    test('a folder of state that is not under its home refuses the start', async () => {
         // Given - a state folder placed beside the home, not in it
         const { home } = homed();
-        const refused = trusted('/tmp/spwn-next', home);
+        const refused = await trusted('/tmp/spwn-next', home);
 
         // Then - it is refused as no folder of that home
         expect(refused).toBe(
@@ -110,33 +115,33 @@ describe('held', () => {
         );
     });
 
-    test('the folder of the state is held by its descriptor, and a socket in it read by its identity', () => {
+    test('the folder of the state is held by its descriptor, and a socket in it read by its identity', async () => {
         // Given - a folder of state made, held, and a socket name that holds no socket
         const { home, state } = homed();
-        trusted(state, home);
-        const folder = held(door, state);
+        await trusted(state, home);
+        const folder = await held(state);
         const told =
             typeof folder === 'string'
                 ? [folder]
-                : [folder.socket('engine.sock'), folder.at(join(state, 'engine.sock'))];
+                : [await folder.socket('engine.sock'), await folder.at(join(state, 'engine.sock'))];
         if (typeof folder !== 'string') {
-            folder.close();
+            await folder.close();
         }
 
         // Then - it is held, and no socket is told where there is none
         expect(told).toStrictEqual([undefined, undefined]);
     });
 
-    test('a folder of state open to others, or a link, is not held', () => {
+    test('a folder of state open to others, or a link, is not held', async () => {
         // Given - a folder of state the group may read, and one that is a link to a folder of its own
         const { home, state } = homed();
-        trusted(state, home);
+        await trusted(state, home);
         chmodSync(state, 0o750);
-        const open = held(door, state);
+        const open = await held(state);
         chmodSync(state, 0o700);
         const linked = join(home, 'linked');
         symlinkSync(state, linked);
-        const link = held(door, linked);
+        const link = await held(linked);
 
         // Then - each is refused, by what it is
         expect([open, link]).toStrictEqual([

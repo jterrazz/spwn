@@ -1,12 +1,11 @@
 import { statusOf } from '@spwn/core/engine/engine/contract';
-import { opened } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { lstatSync, readdirSync, readFileSync, readlinkSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { foreign, held, Process, unbound, unplaced } from '../engine.ts';
-import { asked, cleared, grounded, short, swapped } from './__setup__/ground.ts';
+import { asked, cleared, grounded, real as opened, short, swapped } from './__setup__/ground.ts';
 import type { Ground } from './__setup__/ground.ts';
 
 const came = import.meta.dir;
@@ -71,9 +70,9 @@ const status = (state: string) =>
     );
 
 describe('engine', () => {
-    test('testASocketWhosePathIsSwappedAfterItsBindIsRefusedAndRemoved', () => {
+    test('testASocketWhosePathIsSwappedAfterItsBindIsRefusedAndRemoved', async () => {
         // Given - a socket bound at the engine's place, then its folder moved aside and a link swapped in
-        const g = grounded();
+        const g = await grounded();
         const listening = Bun.listen({ socket: { data: () => undefined }, unix: g.p.socket() });
         let closed = false;
         const listener = {
@@ -83,22 +82,21 @@ describe('engine', () => {
             },
         };
         swapped(g);
-        const refused = g.p.kept(g.folder, listener);
-        g.folder.close();
+        const refused = await g.p.kept(g.folder, listener);
+        await g.folder.close();
 
         // Then - it is refused as foreign, closed, removed, and nothing lands where the link leads
         expect(refusedAndLeft(g, refused)).toStrictEqual(left(g));
         expect(closed).toBe(true);
     });
 
-    test('testALinkSwappedInBeforeTheBindLandsNothingInAnothersFolder', () => {
-        // Given - an engine moved into its folder by its descriptor, then a link swapped in at the folder's path
-        const g = grounded();
+    test('testALinkSwappedInBeforeTheBindLandsNothingInAnothersFolder', async () => {
+        // Given - an engine holding its folder by its descriptor, then a link swapped in at the folder's path
+        const g = await grounded();
         process.chdir(g.p.home);
-        expect(g.folder.enter()).toBeUndefined();
         swapped(g);
-        const bound = g.p.bound(g.folder);
-        g.folder.close();
+        const bound = await g.p.bound(g.folder);
+        await g.folder.close();
 
         // Then - the bind is refused as foreign, and nothing lands in the other's folder
         expect('refused' in bound ? refusedAndLeft(g, bound.refused) : ['bound']).toStrictEqual(
@@ -106,17 +104,16 @@ describe('engine', () => {
         );
     });
 
-    test('the socket is bound at its bare name in the folder of the state, its owner alone at mode 0600', () => {
-        // Given - an engine moved into its folder, its socket bound
-        const g = grounded();
-        expect(g.folder.enter()).toBeUndefined();
-        const bound = g.p.bound(g.folder);
+    test('the socket is bound at its bare name in the folder of the state, its owner alone at mode 0600', async () => {
+        // Given - an engine holding its folder, its socket bound
+        const g = await grounded();
+        const bound = await g.p.bound(g.folder);
         const stat = lstatSync(g.p.socket());
         if (!('refused' in bound)) {
-            unbound(g.folder, bound.listener, bound.made);
+            await unbound(g.folder, bound.listener, bound.made);
         }
         const after = lstatSync(g.p.socket(), { throwIfNoEntry: false });
-        g.folder.close();
+        await g.folder.close();
 
         // Then - a socket of its own at 0600, removed once unbound
         expect([stat.isSocket(), (stat.mode % 0o1000).toString(8), stat.uid, after]).toStrictEqual([
@@ -135,7 +132,10 @@ describe('engine', () => {
             calls: [],
             home,
             state,
-            system: () => ({ refused: 'refused: the door of the system did not load' }),
+            system: {
+                opened: async () =>
+                    await Promise.resolve({ refused: 'refused: the door of the system did not load' }),
+            },
         });
         const refused = await p.run(background());
 

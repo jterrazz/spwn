@@ -1,14 +1,15 @@
 import { closeSync, openSync } from 'node:fs';
 
-import { opened } from '../../door.ts';
+import { realKernel } from '../../kernel.ts';
+import { opened } from '../../placed.ts';
 
-const told = opened(process.argv[3] ?? '');
+const told = await opened(realKernel(), process.argv[3] ?? '');
 
 if ('door' in told) {
     const { constants, openat, readdir } = told.door;
     const dir = openSync(process.argv[2] ?? '', constants.O_RDONLY + constants.O_DIRECTORY);
-    const listed = readdir(dir);
-    const link = openat(dir, 'link', constants.O_RDONLY + constants.O_NOFOLLOW, 0);
+    const listed = await readdir(dir);
+    const link = await openat(dir, 'link', constants.O_RDONLY + constants.O_NOFOLLOW, 0);
     const names = 'value' in listed ? listed.value.toSorted().join(',') : `refused ${listed.errno}`;
     const refused =
         'errno' in link && link.errno === constants.ELOOP ? 'refused as a link' : 'opened';

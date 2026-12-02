@@ -1,4 +1,4 @@
-import { opened } from '@spwn/core/engine/system';
+import { createSystem, realKernel } from '@spwn/core/engine/system';
 import type { Held, Local } from '@spwn/core/engine/system/contract';
 import {
     mkdirSync,
@@ -40,23 +40,26 @@ export function cleared(): void {
     }
 }
 
+// value: the system over the real kernel, as the shipped engine composes it.
+export const real = createSystem(realKernel());
+
 // value: the system opened as the engine's start opens it, for a state folder in a home of the proof's own.
-export function local(home: string, state: string): Local {
-    const told = opened(state, home);
+export async function local(home: string, state: string): Promise<Local> {
+    const told = await real.opened(state, home);
     if ('refused' in told) {
         throw new Error(told.refused);
     }
     return told.local;
 }
 
-export function grounded(): Ground {
+export async function grounded(): Promise<Ground> {
     const home = short();
     const state = join(home, 's');
     const theirs = join(home, 't');
     mkdirSync(theirs, { mode: 0o700 });
     writeFileSync(join(theirs, 'log'), 'theirs', { mode: 0o600 });
-    const system = local(home, state);
-    const folder = system.held(state);
+    const system = await local(home, state);
+    const folder = await system.held(state);
     if (typeof folder === 'string') {
         throw new TypeError(folder);
     }
