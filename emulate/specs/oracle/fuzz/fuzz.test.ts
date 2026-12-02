@@ -73,13 +73,14 @@ function parsed(line: string): Sequence {
 // ground, held to no attestation as the Go kit is; each step's exit, streams and refusal, and what the machine reads
 // at the end, are the Go's, byte for byte. A difference is said with its seed and its step.
 
-function replay(file: string): string[] {
+function replay(file: string): { readonly differences: string[]; readonly sequences: number } {
     const all = grounds(packageData());
     const differences: string[] = [];
-    for (const said of readFileSync(file, 'utf8')
+    const read = readFileSync(file, 'utf8')
         .split('\n')
         .filter((each) => each !== '')
-        .map(parsed)) {
+        .map(parsed);
+    for (const said of read) {
         const system = said.system === 'macos' ? macOS() : ubuntu();
         const machine = new Fake(system, system.laid(all[said.ground] ?? {}), false);
         for (const [at, step] of said.steps.entries()) {
@@ -102,7 +103,7 @@ function replay(file: string): string[] {
             );
         }
     }
-    return differences;
+    return { differences, sequences: read.length };
 }
 
 // value: where `make kit-fuzz-long` leaves the sequences of a long run, replayed by the second test; none outside it.
@@ -117,9 +118,15 @@ describe('fuzz', () => {
         const files = existsSync(long)
             ? readdirSync(long).filter((name) => name.endsWith('.jsonl'))
             : [];
-        const differences = files.flatMap((name) => replay(join(long, name)));
+        const replayed = files.map((name) => replay(join(long, name)));
+        const differences = replayed.flatMap((each) => each.differences);
+        const sequences = replayed.reduce((sum, each) => sum + each.sequences, 0);
 
-        // Then - the TypeScript kit says the same, step by step
+        // Then - a long run replayed at least one file of at least one sequence, and the TypeScript kit says the same, step by step
+        expect(existsSync(long) ? [files.length > 0, sequences > 0] : [true, true]).toStrictEqual([
+            true,
+            true,
+        ]);
         expect(differences.slice(0, 10)).toStrictEqual([]);
     }, 3_600_000);
 
@@ -149,7 +156,7 @@ describe('fuzz', () => {
         );
         const differences =
             shared.exitCode === 0 && driven.exitCode === 0
-                ? replay(out)
+                ? replay(out).differences
                 : [shared.stderr.toString() + driven.stderr.toString()];
         rmSync(folder, { force: true, recursive: true });
 
