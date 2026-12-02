@@ -48,6 +48,9 @@ export function stat(way: Doorway, path: string): Described {
 export function realpath(way: Doorway, path: string): string {
     const { files } = way;
     const found = files.walk(files.state.root, rooted(path), true, way.actor);
+    if (files.state.system === 'darwin' && !files.may(found.inode, way.actor, 4)) {
+        refuse('EACCES');
+    }
     if (files.inode(found.inode).kind === 'folder') {
         return placeOf(files, found.inode);
     }

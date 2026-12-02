@@ -260,6 +260,10 @@ export function linkat(way: Doorway, dir: number, written: readonly [string, str
     const { files } = way;
     const folder = searched(way, dir);
     const inode = files.entry(folder, from) ?? refuse('ENOENT');
+    const darwin = files.state.system === 'darwin';
+    if (darwin && files.inode(inode).kind === 'folder') {
+        refuse('EPERM');
+    }
     absent(way, folder, to);
     if (files.inode(inode).kind === 'folder') {
         refuse('EPERM');
