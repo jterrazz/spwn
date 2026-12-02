@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
-import type { Answer, Described, Door, Kernel } from '../../../contract/kernel.ts';
+import type { Carried, Described, Door, Kernel } from '../../../contract/kernel.ts';
+import { stayed, written } from './written.ts';
 
 // invariant: the door is loaded from a file this process wrote, never from one it finds. The system's temporary folder
 // is not this program's alone: Bun writes an embedded addon there and loads a file of the same name and size it finds,
@@ -73,12 +74,6 @@ async function made(kernel: Kernel, folder: string): Promise<string | undefined>
         : undefined;
 }
 
-// value: why a name could not be taken away, the system's word, or nothing when it is gone.
-export async function stayed(kernel: Kernel, path: string): Promise<string | undefined> {
-    const told = await kernel.boot.rm(path);
-    return 'errno' in told ? kernel.named(told.errno) : undefined;
-}
-
 async function removed(kernel: Kernel, path: string): Promise<string | undefined> {
     const why = await stayed(kernel, path);
     return why === undefined ? undefined : `refused: ${path} could not be taken away: ${why}`;
@@ -121,34 +116,6 @@ async function swept(kernel: Kernel, folder: string, now: number): Promise<strin
     return undefined;
 }
 
-// invariant: a door is written only where no name is, through no link, readable and writable by this user alone, and
-// a door written in part is taken away, so that no file but a whole door is ever left to be loaded. A door written
-// whole answers the descriptor it was written through, still open: what is at its name when it is loaded is held to
-// that file, whose number the system gives no other file while it is open.
-export async function written(
-    kernel: Kernel,
-    path: string,
-    bytes: Uint8Array,
-): Promise<number | string> {
-    const opened = await kernel.boot.openExclusive(path, 0o600);
-    if ('errno' in opened) {
-        return `refused: the door could not be written at ${path}: ${kernel.named(opened.errno)}`;
-    }
-    const fd = opened.value;
-    let told: Answer<number> = { value: 0 };
-    for (let at = 0; at < bytes.length && 'value' in told; ) {
-        told = await kernel.boot.write(fd, bytes, at);
-        at += 'value' in told ? told.value : 0;
-    }
-    if ('value' in told) {
-        return fd;
-    }
-    await kernel.boot.close(fd);
-    const why = await stayed(kernel, path);
-    const refused = `refused: the door could not be written at ${path}: ${kernel.named(told.errno)}`;
-    return why === undefined ? refused : `${refused}, and the part written could not be taken away: ${why}`;
-}
-
 function hex(bytes: Uint8Array): string {
     return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -159,14 +126,14 @@ function hex(bytes: Uint8Array): string {
 export async function placed(
     kernel: Kernel,
     state: string,
-    bytes: Uint8Array,
-    digest: string,
+    door: Carried,
     now: number = kernel.clock.now(),
 ): Promise<Placed> {
-    const carried = createHash('sha256').update(bytes).digest('hex');
-    if (carried !== digest.trim()) {
+    const { bytes, digest } = door;
+    const sum = createHash('sha256').update(bytes).digest('hex');
+    if (sum !== digest.trim()) {
         return {
-            refused: `refused: the door this program carries is not the one its build made: its sha256 is ${carried}, and the build fixed ${digest.trim()}`,
+            refused: `refused: the door this program carries is not the one its build made: its sha256 is ${sum}, and the build fixed ${digest.trim()}`,
         };
     }
     const folder = join(state, held);
@@ -226,6 +193,6 @@ export async function opened(kernel: Kernel, state: string): Promise<Opened> {
             refused: `refused: the door this program carries cannot be read: ${kernel.named(carried.errno)}`,
         };
     }
-    const where = await placed(kernel, state, carried.value.bytes, carried.value.digest);
+    const where = await placed(kernel, state, carried.value);
     return 'path' in where ? await loaded(kernel, where) : where;
 }

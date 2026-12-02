@@ -235,7 +235,8 @@ export class Process {
     async bound(
         folder: Held,
     ): Promise<
-        { readonly listener: Listener; readonly made: Identity } | { readonly refused: FailureError }
+        | { readonly listener: Listener; readonly made: Identity }
+        | { readonly refused: FailureError }
     > {
         const listener = await folder.listen(socketName);
         if (typeof listener === 'string') {

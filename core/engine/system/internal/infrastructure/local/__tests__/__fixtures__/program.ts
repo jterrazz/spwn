@@ -3,7 +3,12 @@ import { closeSync, openSync } from 'node:fs';
 import { realKernel } from '../../kernel.ts';
 import { opened } from '../../placed.ts';
 
-const told = await opened(realKernel(), process.argv[3] ?? '');
+const told = await opened(
+    realKernel((code) => {
+        throw new Error('the process was asked to end', { cause: code });
+    }),
+    process.argv[3] ?? '',
+);
 
 if ('door' in told) {
     const { constants, openat, readdir } = told.door;

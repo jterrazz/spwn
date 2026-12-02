@@ -4,10 +4,11 @@ import { join } from 'node:path';
 
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
+import { ending } from './__setup__/ending.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'door-peer-'));
 const user = process.getuid?.() ?? -1;
-const { door, state } = await kernelDoor(realKernel());
+const { door, state } = await kernelDoor(realKernel(ending));
 const { constants, peercred: peer } = door;
 
 afterAll(() => {
@@ -27,7 +28,7 @@ function accepting(accepted: (connection: object) => void): {
     };
 }
 
-describe('peer', () => {
+describe('promised', () => {
     test('the peer of a local socket is the user it runs as', async () => {
         // Given - a local socket in a folder of its own, listened on and connected to by this process
         const far = Promise.withResolvers<object>();
@@ -96,7 +97,8 @@ describe('peer', () => {
         ];
 
         // Then - none is asked of the kernel as a descriptor it was never given
-        expect(await Promise.all(given.map(async (connection) => await peer(connection)))).toStrictEqual([
+        const told = await Promise.all(given.map(async (connection) => await peer(connection)));
+        expect(told).toStrictEqual([
             { errno: constants.EBADF },
             { errno: constants.EBADF },
             { errno: constants.EINVAL },

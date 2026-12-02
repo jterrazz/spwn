@@ -40,8 +40,13 @@ export function cleared(): void {
     }
 }
 
-// value: the system over the real kernel, as the shipped engine composes it.
-export const real = createSystem(realKernel());
+// value: the system over the real kernel, as the shipped engine composes it, but for the process's end: a proof's
+// process is not ended, it throws what its end was asked with.
+export const real = createSystem(
+    realKernel((code) => {
+        throw new Error('the process was asked to end', { cause: code });
+    }),
+);
 
 // value: the system opened as the engine's start opens it, for a state folder in a home of the proof's own.
 export async function local(home: string, state: string): Promise<Local> {

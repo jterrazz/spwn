@@ -2,13 +2,14 @@ import { closeSync, mkdtempSync, openSync, realpathSync, rmSync, writeSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Door as Promised, Kernel } from '../../../../../contract/kernel.ts';
+import type { Kernel, Door as Promised } from '../../../../../contract/kernel.ts';
 import { carried, loaded } from '../../door.ts';
 import type { Door } from '../../door.ts';
 import { opened } from '../../placed.ts';
 
 function grounded(): string {
-    return realpathSync(mkdtempSync(join(tmpdir(), 'door-state-')));
+    const made = mkdtempSync(join(tmpdir(), 'door-state-'));
+    return realpathSync(made);
 }
 
 // value: the door as the addon answers it, loaded from a file of the test's own written in a state folder made under

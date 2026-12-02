@@ -14,8 +14,9 @@ import { join } from 'node:path';
 import { held as heldBy, judged, made as madeBy, trusted as trustedBy } from '../held.ts';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
+import { ending } from './__setup__/ending.ts';
 
-const kernel = realKernel();
+const kernel = realKernel(ending);
 const { door, state: doorState } = await kernelDoor(kernel);
 const trusted = async (state: string, home: string): ReturnType<typeof trustedBy> =>
     await trustedBy(kernel, state, home);
@@ -44,7 +45,7 @@ function modeOf(path: string): string {
     return (lstatSync(path).mode % 0o1000).toString(8);
 }
 
-describe('held', async () => {
+describe('held', () => {
     test('the folder of the state is made closed to others, under a home whose folders are its user alone', async () => {
         // Given - a home with no folder of state yet
         const { home, state } = homed();
@@ -116,10 +117,7 @@ describe('held', async () => {
         const orphan = await made(join(home, 'gone', 'state'));
 
         // Then - the folder made beside is read as a folder of this user's, and a make that cannot be is still said
-        expect([
-            typeof told === 'string' ? told : [told.kind, told.uid],
-            orphan,
-        ]).toStrictEqual([
+        expect([typeof told === 'string' ? told : [told.kind, told.uid], orphan]).toStrictEqual([
             ['folder', user],
             `refused: ${join(home, 'gone', 'state')} could not be made: ENOENT`,
         ]);

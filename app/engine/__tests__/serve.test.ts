@@ -85,7 +85,9 @@ describe('serve', () => {
 
     test('testTheEngineClosesAPeerOfAnotherUserUnansweredAndSaysSo', async () => {
         // Given - a connection whose peer is read as another user
-        const [read, log] = await status(() => async () => await Promise.resolve({ value: user + 1 }));
+        const [read, log] = await status(
+            () => async () => await Promise.resolve({ value: user + 1 }),
+        );
 
         // Then - it reads nothing, and the log says so in one line
         expect([read, log.includes(`\tengine\t${unanswered}\n`)]).toStrictEqual(['', true]);

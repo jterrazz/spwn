@@ -1,4 +1,4 @@
-import { closeSync, fstatSync, lstatSync, readFileSync } from 'node:fs';
+import { fstatSync, lstatSync, readFileSync } from 'node:fs';
 
 import type { Answer, Numbers, Refused } from '../../../contract/kernel.ts';
 import { fixed } from './digest.ts' with { type: 'macro' };
@@ -134,8 +134,8 @@ export type Door = {
 // value: what loading the door answers at once: the door, or why not: the file at the name is no longer the one
 // written, it could not be read, the system refused to load it, or it loaded without every verb and number.
 export type NativeLoad =
-    | { readonly door: Door }
     | { readonly code: string }
+    | { readonly door: Door }
     | { readonly moved: true }
     | { readonly partial: true }
     | { readonly unloaded: true };
@@ -163,8 +163,7 @@ function named(imported: unknown): string {
     return typeof told === 'string' ? told : '';
 }
 
-// value: the bytes of the door this program carries and the digest its build fixed; the read throws the system's
-// error when they cannot be read.
+// value: the bytes of the door this program carries, and the digest its build fixed.
 export function carried(): { readonly bytes: Uint8Array; readonly digest: string } {
     return { bytes: readFileSync(named(embedded)), digest };
 }
@@ -241,13 +240,4 @@ export function loaded(fd: number, path: string): NativeLoad {
     return isNative(exported) && isNumbers(held)
         ? { door: faced(exported, held) }
         : { partial: true };
-}
-
-// value: a descriptor let go, whatever the system says of it.
-export function shut(fd: number): void {
-    try {
-        closeSync(fd);
-    } catch {
-        return;
-    }
 }

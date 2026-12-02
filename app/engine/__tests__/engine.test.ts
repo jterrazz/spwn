@@ -134,7 +134,9 @@ describe('engine', () => {
             state,
             system: {
                 opened: async () =>
-                    await Promise.resolve({ refused: 'refused: the door of the system did not load' }),
+                    await Promise.resolve({
+                        refused: 'refused: the door of the system did not load',
+                    }),
             },
         });
         const refused = await p.run(background());

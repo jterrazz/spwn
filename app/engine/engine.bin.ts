@@ -28,7 +28,7 @@ const engine = new Process({
         },
     },
     state: place,
-    system: createSystem(realKernel()),
+    system: createSystem(realKernel((code) => process.exit(code))),
 });
 const refused = await engine.run(background());
 if (refused !== undefined) {

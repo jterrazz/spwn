@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 
-import type { Held, Identity, Locked } from '../../../contract/local.ts';
 import type { Described, Door, Kernel } from '../../../contract/kernel.ts';
+import type { Held, Identity, Locked } from '../../../contract/local.ts';
 
 // invariant: the folder of the engine's state is judged from the home down before anything is made or loaded in it:
 // each folder on the way is the user's or root's, no link, and no one else may write in it, so that no other user
@@ -136,10 +136,9 @@ async function still(door: Door, folder: number, name: string, stat: Identity): 
 async function locked(
     kernel: Kernel,
     door: Door,
-    folder: number,
-    state: string,
-    name: string,
+    where: { readonly folder: number; readonly name: string; readonly state: string },
 ): Promise<Locked> {
+    const { folder, name, state } = where;
     const { constants: numbers } = door;
     const told = await door.openat(
         folder,
@@ -208,7 +207,7 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
             kernel.self.releaseAtExit({ listener: told.value });
             return told.value;
         },
-        lock: async (name) => await locked(kernel, door, fd, state, name),
+        lock: async (name) => await locked(kernel, door, { folder: fd, name, state }),
         remove: async (name) => {
             await door.unlinkat(fd, name, 0);
         },
