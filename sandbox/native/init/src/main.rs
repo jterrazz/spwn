@@ -5,8 +5,9 @@ use std::ptr;
 // invariant: the first process of a box's pid namespace, so the subject never is: a first process ignores every
 // signal it has no handler for. It starts the subject in a session of its own with every disposition at its default,
 // SIGPIPE included (Rust's start ignores it), an empty mask and no descriptor above 2; it hands the subject alone the
-// signals a terminal or a timeout sends, reaps every child the namespace leaves it, and ends with the subject's code,
-// or 128 and the signal that ended it.
+// signals a terminal or a timeout sends from outside the namespace, which the kernel says by a sender pid of 0, and
+// drops those a process of the box sends it, as a first process with no handler does; it reaps every child the
+// namespace leaves it, and ends with the subject's code, or 128 and the signal that ended it.
 
 const FORWARDED: [libc::c_int; 4] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP, libc::SIGQUIT];
 
@@ -69,7 +70,9 @@ fn main() {
                 continue;
             }
             if signal != libc::SIGCHLD {
-                libc::kill(subject, signal);
+                if info.si_pid() == 0 {
+                    libc::kill(subject, signal);
+                }
                 continue;
             }
             loop {
