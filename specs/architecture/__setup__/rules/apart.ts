@@ -3,6 +3,7 @@ import { factsOf } from '../graph.ts';
 import type { Edge } from '../graph.ts';
 import {
     coreFile,
+    emulatorFolder,
     isScript,
     marker,
     proof,
@@ -57,7 +58,9 @@ function judgedEdge(tree: Tree, file: string, edge: Edge): string | undefined {
             target.path !== coreFile &&
             !native(target.path) &&
             !bridged(file, target.path);
-        const proofs = proof(tree, file) && within(target.path, marker);
+        const proofs =
+            proof(tree, file) &&
+            (within(target.path, marker) || within(target.path, emulatorFolder));
         return outside && !proofs
             ? `${file}: imports ${target.path}, which is not the skeleton`
             : undefined;

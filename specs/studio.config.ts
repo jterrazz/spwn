@@ -15,10 +15,6 @@ export default defineConfig({
                     'the first thing run.sh runs: whether the guest is marked, before any container or sshd; deleted when T1-LINK lands',
                 'port/ssh-settle/__setup__/settle.ts':
                     'the harness of lot T0-SSH as a program, which compiled.guest.test.ts builds with bun build --compile and runs; deleted when T1-LINK lands',
-                'systems/__setup__/shim.ts':
-                    'the program every name of a world of fake programs on the PATH runs, by its path',
-                'systems/oracle/__setup__/own-tart.ts':
-                    "the engine's own tart in a fleet a story owns, built as a program and run by the engine at its place",
                 'port/__setup__/stories-run.ts':
                     'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
                 'port/__setup__/layer-run.ts':
@@ -36,7 +32,8 @@ export default defineConfig({
             port: 'the proofs of the port to TypeScript against its Go oracle, deleted with the Go',
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
-            systems: 'the fake systems and what real systems attested',
+            systems:
+                "the emulator's data the Go oracle reads too: the cases of its programs, what real systems attested, and its ledgers",
             workspace: 'the proofs of the workspace itself: the one Bun every target runs',
         },
     },

@@ -1,0 +1,192 @@
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+
+import { hostNames } from './hosts.ts';
+import { modelled } from './modelled.ts';
+import type { Model } from './program.ts';
+import { RefusedError } from './refused.ts';
+import type { System } from './systems.ts';
+
+const shim = join(import.meta.dir, 'shim.ts');
+export const saved = 'world.json';
+
+// value: the mark a throwaway guest carries, which the real runner writes and no machine of the owner holds; a world
+// handed to a built engine runs only where it is.
+
+export const guestMarker = '/var/tmp/spwn-proof-guest';
+
+// value: what the marker of a throwaway guest says, as P/toolkit/t0/BENCHES.md writes it: the guest's name, one of
+// the two the owner's rulings name, and the lot that marked it.
+
+const marked =
+    /^(?:tmp-bench3|tmp-desktop1-build) throwaway guest, marked for T0-KIT by amendment 10, \d{4}-\d{2}-\d{2}\n?$/u;
+
+export function guest(marker: string): boolean {
+    return existsSync(marker) && marked.test(readFileSync(marker, 'utf8'));
+}
+
+// value: where a world's folder is made: a short folder, since a Mac's own temporary folder is so long that the socket
+// an engine opens under a home there passes the 104 bytes a Unix socket's path may hold.
+
+const shortTemporary = '/tmp';
+
+// value: the programs the Go oracle runs by a path of its own, which never meet a world's PATH, read from its code:
+// `/usr/bin/ssh` (core/machine/machine/internal/infrastructure/replaced, app/cli reach), `/usr/bin/security` (vault's
+// keychain), `/usr/bin/sudo` and `/bin/sh` (the root plan seam), `/usr/bin/sandbox-exec` (sandboxes), `/usr/bin/codesign`
+// and `/usr/bin/open` (the app and its upgrade). A proof of a built engine on a world says nothing of their runs.
+
+export const pinned = [
+    '/usr/bin/ssh',
+    '/usr/bin/security',
+    '/usr/bin/sudo',
+    '/usr/bin/sandbox-exec',
+    '/usr/bin/codesign',
+    '/usr/bin/open',
+    '/bin/sh',
+];
+
+export interface Settled {
+    readonly declared: string[];
+    readonly ran: string[];
+    readonly unattested: string[];
+}
+
+// value: one world of fake programs on the PATH, a folder of its own: `path` is the only PATH an engine under proof is
+// handed, `home` the folder it runs from and is handed as its home, and `close` settles it.
+
+export interface World {
+    readonly close: () => Settled;
+    readonly folder: string;
+    readonly home: string;
+    readonly path: string;
+}
+
+const open = new Set<string>();
+
+// value: the worlds a proof opened and never closed, each taken away as it is read.
+
+export function unclosed(): string[] {
+    const left = [...open];
+    for (const folder of left) {
+        rmSync(folder, { force: true, recursive: true });
+        open.delete(folder);
+    }
+    return left;
+}
+
+function lines(folder: string, log: string): string[] {
+    try {
+        return readFileSync(join(folder, log), 'utf8')
+            .split('\n')
+            .filter((line) => line !== '');
+    } catch {
+        return [];
+    }
+}
+
+// value: the models a module of stand-ins declares, as its `models` export.
+
+export async function declaredBy(module: string): Promise<readonly Model[]> {
+    const loaded: unknown = await import(module);
+    const said: unknown =
+        typeof loaded === 'object' && loaded !== null
+            ? Object.getOwnPropertyDescriptor(loaded, 'models')?.value
+            : undefined;
+    if (!Array.isArray(said)) {
+        throw new RefusedError(`${module} declares no models`);
+    }
+    return said.filter(
+        (model): model is Model =>
+            typeof model === 'object' && model !== null && 'program' in model && 'claims' in model,
+    );
+}
+
+function settle(folder: string): Settled {
+    const settled = {
+        declared: lines(folder, 'declared'),
+        ran: lines(folder, 'ran'),
+        unattested: lines(folder, 'unattested'),
+    };
+    const refused = lines(folder, 'refused');
+    rmSync(folder, { force: true, recursive: true });
+    open.delete(folder);
+    if (refused.length > 0) {
+        const runs = refused.length === 1 ? 'run' : 'runs';
+        throw new RefusedError(
+            `a fake system refused ${refused.length} ${runs}: ${refused.join('; ')}`,
+        );
+    }
+    return settled;
+}
+
+// value: the variables a model finds its files by, each named once: the script of a world hands each to the shim.
+
+const variables = [
+    ...new Set(
+        modelled.flatMap((model) => (model.env ?? []).map((pair) => pair.split('=')[0] ?? '')),
+    ),
+];
+
+function script(folder: string): string {
+    const handed = ['HOME', ...variables].map((name) => `"${name}=\${${name}-}"`).join(' ');
+    return `#!/bin/sh\nexec '${process.execPath}' '${shim}' '${folder}' "\${0##*/}" "$PWD" ${handed} -- "$@"\n`;
+}
+
+// invariant: a world is one implementation of the fake programs, whatever engine runs them: each name a host keeps,
+// each program modelled for any system, and each stand-in the proof declares, is one script that hands the run, its
+// folder, its stdin and its model's variables to the kit's machine, from the state the run before it left; a run no
+// model answers fails the proof at `close`, or at the end of its test if it is never closed. A program the engine runs
+// by a pinned path (`pinned`) never meets it, so a world opens only in a marked throwaway guest, but for a proof that
+// says it hands the world to scripts of its own alone (`scripted`).
+
+export async function world(
+    system: System,
+    options: {
+        readonly declared?: string;
+        readonly ground?: Readonly<Record<string, string>>;
+        readonly scripted?: boolean;
+    } = {},
+): Promise<World> {
+    if (options.scripted !== true && !guest(guestMarker)) {
+        throw new RefusedError(
+            `a world handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench3 or tmp-desktop1-build, by make oracle-world`,
+        );
+    }
+    const declared = options.declared === undefined ? [] : await declaredBy(options.declared);
+    const machine = system.with(...declared).boot(options.ground ?? {});
+    const folder = realpathSync(mkdtempSync(join(shortTemporary, 'spwn-world-')));
+    open.add(folder);
+    const bin = join(folder, 'bin');
+    const home = join(folder, 'home');
+    mkdirSync(bin);
+    mkdirSync(home);
+    const kept = {
+        capabilities: system.capabilities,
+        declared: options.declared ?? '',
+        home,
+        kit: { declared: system.declared, ledger: system.attestation },
+        state: machine.state,
+        system: system.name,
+    };
+    writeFileSync(join(folder, saved), JSON.stringify(kept));
+    writeFileSync(join(bin, '.shim'), script(folder), { mode: 0o755 });
+    const names = [
+        ...hostNames(),
+        ...modelled.map((model) => model.program),
+        'sudo',
+        ...declared.map((model) => model.program),
+    ];
+    for (const name of new Set(names)) {
+        symlinkSync('.shim', join(bin, name));
+    }
+    return { close: () => settle(folder), folder, home, path: bin };
+}
