@@ -203,7 +203,7 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 	@test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR))" >&2; exit 2; }
 	@! cmp -s $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib || { echo "refused: the door in $(DOOR_SHIPPED)/ is the one this Mac linked, not the one a Linux bench did" >&2; exit 2; }
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
-	bun test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
+	$(ROUTE) test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
 
 oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a bin of emulated programs, and the device's fingerprints against the real ssh-keygen
 	bun test $(GUEST_TESTS)

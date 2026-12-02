@@ -1,5 +1,6 @@
 import { markerForm, openCell } from '../linux/cell.ts';
 import { mounted } from '../linux/folder.ts';
+import { markedMacos } from '../macos/contract.ts';
 import { cell, contract } from '../service.ts';
 
 const told = async (act: () => Promise<unknown>): Promise<string> =>
@@ -13,16 +14,22 @@ const told = async (act: () => Promise<unknown>): Promise<string> =>
 // any host: the marker's words, the ceilings it is declared under, and the mount that holds a folder it hands.
 describe('service', () => {
     test('a cell chain started outside a cell, and a contract chain started off the macOS VM, are refused with the target that runs each', async () => {
-        // Given - a cell and a contract, each started on this host, which is neither a cell nor the marked VM
+        // Given - a cell and a contract, each started on this host, which stands in no cell, and is the marked VM or not
+        const onTheVm = markedMacos();
         const started = [
             await told(async () => await cell().start({})),
-            await told(async () => await contract().start({})),
+            await told(async () => {
+                const held = await contract().start({});
+                held.reset();
+            }),
         ];
 
-        // Then - each start is refused, naming the target that routes it
+        // Then - the cell is refused, naming the target that routes it; the contract too, but on the VM that holds it
         expect(started).toStrictEqual([
             'refused: a chain of a cell specification runs in a cell the router entered, and this process stands in none: run it by `make real` on a marked Linux guest; `make test` names it',
-            'refused: a chain of a contract specification runs in the marked macOS VM, and this host is not it: run it by `make mac-real` there; `make test` names it',
+            onTheVm
+                ? 'started'
+                : 'refused: a chain of a contract specification runs in the marked macOS VM, and this host is not it: run it by `make mac-real` there; `make test` names it',
         ]);
     });
 
