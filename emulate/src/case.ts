@@ -42,7 +42,7 @@ export const cases = 'programs/*/cases/*.spec.yaml';
 
 export const emulated = 'programs/*/emulated/*.spec.yaml';
 
-const droppedLine = /^(?<path>\S+): dropped by (?<by>.+)$/u;
+const droppedLine = /^(?<path>\S+\.spec\.yaml): dropped by amendment \d+$/u;
 
 // invariant: a case a line of `dropped.txt` names is no case of the emulator: the Go kit reads it still, unchanged,
 // and the emulator holds a case of its own for the behaviour (plan amendments 42 and 44).
@@ -173,6 +173,9 @@ function parsed(path: string, raw: string): Case {
             .basename(path)
             .endsWith(`-on-${system.ground.hardware.kernel.toLowerCase()}.spec.yaml`),
     );
+    if (list(document.runs).length === 0) {
+        throw new RefusedError(`${path}: a case has no run: it says nothing`);
+    }
     return {
         description: text(document.description),
         env: list(document.env).map(text),

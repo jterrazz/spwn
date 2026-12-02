@@ -300,13 +300,34 @@ describe('cases', () => {
         ]);
     });
 
+    test('a line that cites no amendment drops nothing, and a case with no run is refused', () => {
+        // Given - a case named by a line that cites "the vision", and a case whose runs list is empty
+        const old =
+            'description: old\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: -u\n      exit: 0\n      stdout: |\n          999\n';
+        const loose = mapTree({
+            'dropped.txt': 'programs/id/cases/user.spec.yaml: dropped by the vision\n',
+            'programs/id/cases/user.spec.yaml': old,
+        });
+        const bare = verify(
+            mapTree({
+                'programs/true/cases/none.spec.yaml':
+                    'description: none\nenv:\n    - HOME=$WORKDIR\nruns: []\n',
+            }),
+        );
+
+        // Then - the case is still read, and the empty one is a finding
+        expect([Object.keys(read(loose)), bare.findings]).toStrictEqual([
+            ['programs/id/cases/user.spec.yaml'],
+            ['programs/true/cases/none.spec.yaml: a case has no run: it says nothing'],
+        ]);
+    });
+
     test('a case a line of dropped.txt names is no case of the emulator, and its rows no longer pend', () => {
         // Given - a case of the shared folder that a Mac contradicts, and the line that drops it by an amendment
         const old =
             'description: old\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: -u\n      exit: 0\n      stdout: |\n          999\n';
         const tree = mapTree({
-            'dropped.txt':
-                'programs/id/cases/user.spec.yaml: dropped by PLAN-TS-2026-12-01.md amendment 42\n',
+            'dropped.txt': 'programs/id/cases/user.spec.yaml: dropped by amendment 42\n',
             'programs/id/cases/user.spec.yaml': old,
         });
         const kept = mapTree({ 'programs/id/cases/user.spec.yaml': old });
