@@ -1,20 +1,13 @@
 macos: brew list --cask
 macos: curl -fsS -o /dev/null --max-time 5 -- <url>
 macos: defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser
-macos: df -Pk /
-macos: df -Pk /System/Volumes/Data
 macos: gh api user --jq .login
-macos: id -u
 macos: ioreg -r -c IOBlockStorageDriver -k Statistics
-macos: launchctl bootout <target>
 macos: launchctl list
 macos: lsof -nP -iTCP -sTCP:LISTEN -Fn
 macos: netstat -ib
 macos: npm config get cache
 macos: npm whoami --logs-max=0
-macos: sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count
-macos: sysctl -n hw.ncpu
-macos: sysctl -n vm.loadavg
 macos: tailscale funnel --bg --https <port> <target>
 macos: tailscale funnel --https <port> off
 macos: tailscale funnel status --json

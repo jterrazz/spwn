@@ -1,0 +1,23 @@
+description: a Mac says its processors, its load, and its memory, as far as its counters go
+env:
+    - HOME=$WORKDIR
+serve:
+    - given: { hardware: '{"hardware":{"data":{"size":79475671040,"used":40476139520},"kernel":"Darwin","load":[0.34,0.61,0.65],"memory":{"available":613629952,"total":8589934592},"processors":6,"received":19880624792,"root":{"size":79475671040,"used":12639047680},"written":648314198016},"power":{"battery":false,"onBattery":false,"percent":0}}' }
+runs:
+    - command: -n hw.ncpu
+      exit: 0
+      stdout: |
+          6
+    - command: -n vm.loadavg
+      exit: 0
+      stdout: |
+          { {{decimal:4-5}} {{decimal:4-5}} {{decimal:4-5}} }
+    - command: -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count
+      exit: 0
+      stdout: |
+          8589934592
+          16384
+          {{integer:1-10}}
+          {{integer:1-10}}
+          {{integer:1-10}}
+          {{integer:1-10}}

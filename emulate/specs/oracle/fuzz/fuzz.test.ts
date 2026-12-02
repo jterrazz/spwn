@@ -69,13 +69,51 @@ function parsed(line: string): Sequence {
     return written(read) ? read : { ground: '', observe: null, seed: -1, steps: [], system: '' };
 }
 
+// value: the steps whose answer the TypeScript kit gives otherwise than the Go kit on purpose, each a row of
+// `specs/port/divergences.md` under "The emulator's macOS model" (plan amendment 42): what a Mac answers is what a real
+// Mac answered, and the Go kit's model is not.
+
+const goHead = 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n';
+
+const divergent: readonly {
+    readonly applies: (system: string, step: Pick<Step, 'argv' | 'error' | 'stdout'>) => boolean;
+    readonly row: string;
+}[] = [
+    {
+        applies: (system, step) =>
+            system === 'macos' && step.argv?.[0] === 'df' && step.stdout.startsWith(goHead),
+        row: 'df on a Mac',
+    },
+    {
+        applies: (system, step) =>
+            system === 'macos' &&
+            step.argv?.[0] === 'launchctl' &&
+            step.argv[1] === 'bootout' &&
+            step.error !== '',
+        row: 'launchctl bootout on a Mac',
+    },
+];
+
+function excusedBy(
+    system: string,
+    step: Pick<Step, 'argv' | 'error' | 'stdout'>,
+): string | undefined {
+    return divergent.find((each) => each.applies(system, step))?.row;
+}
+
 // invariant: every sequence the Go kit answered is asked again of the TypeScript kit, from the same system and
 // ground, held to no attestation as the Go kit is; each step's exit, streams and refusal, and what the machine reads
-// at the end, are the Go's, byte for byte. A difference is said with its seed and its step.
+// at the end, are the Go's, byte for byte, but for the steps a row of divergences.md names, which are counted by row.
+// A difference is said with its seed and its step.
 
-function replay(file: string): { readonly differences: string[]; readonly sequences: number } {
+function replay(file: string): {
+    readonly differences: string[];
+    readonly divergences: Record<string, number>;
+    readonly sequences: number;
+} {
     const all = grounds(packageData());
     const differences: string[] = [];
+    const divergences: Record<string, number> = {};
     const read = readFileSync(file, 'utf8')
         .split('\n')
         .filter((each) => each !== '')
@@ -91,7 +129,10 @@ function replay(file: string): { readonly differences: string[]; readonly sequen
                 stderr: step.stderr,
                 stdout: step.stdout,
             });
-            if (got !== want) {
+            const row = excusedBy(said.system, step);
+            if (got !== want && row !== undefined) {
+                divergences[row] = (divergences[row] ?? 0) + 1;
+            } else if (got !== want) {
                 differences.push(
                     `seed ${said.seed} step ${at + 1} ${JSON.stringify(step.argv ?? step.serve)}: Go ${want}, TypeScript ${got}`,
                 );
@@ -103,7 +144,7 @@ function replay(file: string): { readonly differences: string[]; readonly sequen
             );
         }
     }
-    return { differences, sequences: read.length };
+    return { differences, divergences, sequences: read.length };
 }
 
 // value: where `make kit-fuzz-long` leaves the sequences of a long run, replayed by the second test; none outside it.
@@ -130,6 +171,33 @@ describe('fuzz', () => {
         expect(differences.slice(0, 10)).toStrictEqual([]);
     }, 3_600_000);
 
+    test('only a Mac df the Go kit printed in its GNU head, and a bootout it left unproven, are excused', () => {
+        // Given - a Mac df the Go kit printed otherwise, one it printed in its head, and a bootout it answered
+        const gnu = {
+            argv: ['df', '-Pk', '/'],
+            error: '',
+            stdout: `${goHead}/dev/root 1 1 1 1% /\n`,
+        };
+        const other = { argv: ['df', '-Pk', '/'], error: '', stdout: 'Filesystem Size\n' };
+        const answered = { argv: ['launchctl', 'bootout', 'gui/501/x'], error: '', stdout: '' };
+        const refused = { ...answered, error: 'unproven' };
+
+        // Then - only the GNU head on a Mac, and the refused bootout, are rows
+        expect([
+            excusedBy('macos', gnu),
+            excusedBy('macos', other),
+            excusedBy('ubuntu-24.04', gnu),
+            excusedBy('macos', answered),
+            excusedBy('macos', refused),
+        ]).toStrictEqual([
+            'df on a Mac',
+            undefined,
+            undefined,
+            undefined,
+            'launchctl bootout on a Mac',
+        ]);
+    });
+
     test('the TypeScript kit answers 2,000 seeded sequences exactly as the Go kit does', () => {
         // Given - the Go driver's sequences from seed 1, hostile words among their words, and the Go kit's answers
         const folder = mkdtempSync(join(tmpdir(), 'kit-fuzz-'));
@@ -154,13 +222,17 @@ describe('fuzz', () => {
             ],
             { cwd: driver },
         );
-        const differences =
+        const replayed =
             shared.exitCode === 0 && driven.exitCode === 0
-                ? replay(out).differences
-                : [shared.stderr.toString() + driven.stderr.toString()];
+                ? replay(out)
+                : {
+                      differences: [shared.stderr.toString() + driven.stderr.toString()],
+                      divergences: {},
+                  };
         rmSync(folder, { force: true, recursive: true });
 
-        // Then - the TypeScript kit says the same, step by step
-        expect(differences.slice(0, 10)).toStrictEqual([]);
+        // Then - the TypeScript kit says the same, step by step, and differs by the rows of divergences.md alone
+        expect(replayed.differences.slice(0, 10)).toStrictEqual([]);
+        expect(replayed.divergences).toStrictEqual({ 'df on a Mac': 55 });
     }, 300_000);
 });
