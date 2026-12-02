@@ -60,7 +60,7 @@ export const suites: readonly Suite[] = [
         seconds: 170,
     },
     {
-        class: 'linux-any',
+        class: 'linux-marked',
         command: [
             'corepack',
             'pnpm',
