@@ -1,10 +1,10 @@
 import { released } from '../../../internal/application/move.ts';
 import { Reach } from '../../../internal/application/reach.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 describe('released', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a file of the source whose copy has no sum, and which cannot be read, is kept and named (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

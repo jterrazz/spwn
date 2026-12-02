@@ -2,13 +2,13 @@ import { zip } from '../__setup__/archives.ts';
 import { bytes, code, context } from '../__setup__/disk.ts';
 import { asLaid, hazardous, link, untouched } from '../__setup__/hazardous.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 const none = { sum: '', there: false };
 
 describe('hazards', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a folder discarded removes a link under it as a name, and never what it points to (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -30,7 +30,7 @@ describe('hazards', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a link is neither discarded as a folder nor traded (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -62,7 +62,7 @@ describe('hazards', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a link is unlinked only when it holds the target said, and what it points to stays (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -87,7 +87,7 @@ describe('hazards', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a link at the file is neither read nor replaced (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -124,7 +124,7 @@ describe('hazards', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a link anywhere on the way to the file is refused, and what it names is untouched (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -167,7 +167,7 @@ describe('hazards', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a folder that is a link, or behind one, is neither listed nor made through (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -202,7 +202,7 @@ describe('hazards', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a dangling link is refused, and nothing is made through it (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -228,7 +228,7 @@ describe('hazards', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file of two names is neither read nor written, and both are left on their bytes (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -272,7 +272,7 @@ describe('hazards', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a folder others can write is refused for a write and a removal (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

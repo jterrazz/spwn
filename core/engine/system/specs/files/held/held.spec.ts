@@ -1,10 +1,10 @@
 import { judged, made as madeBy } from '../../../internal/infrastructure/local/held.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 import { held, homed, modeOf, trusted } from './__setup__/held.ts';
 
 describe('held', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: the folder of the state is made closed to others, under a home whose folders are its user alone',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -36,7 +36,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a folder above the state that others may write refuses the start, and nothing is made below it',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -58,7 +58,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a home that others may write refuses the start',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -78,7 +78,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a folder above the state that is a link refuses the start',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -101,7 +101,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a folder on the way that a start beside has just made is read and judged, never refused for being there',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -127,7 +127,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         "%s: a folder on the way owned by another user refuses the start, and root's is accepted",
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -149,7 +149,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a folder of state that is not under its home refuses the start',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -168,7 +168,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: the folder of the state is held by its descriptor, and a socket in it read by its identity',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -195,7 +195,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a socket that cannot be bound is refused in the system brick sentence, naming the system number',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

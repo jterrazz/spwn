@@ -5,7 +5,7 @@ import type { Door, Kernel } from '../../../contract/kernel.ts';
 import { bytes, code, context, Disk } from '../__setup__/disk.ts';
 import type { Ground } from '../__setup__/disk.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 // value: what another does on the ground the moment the door is asked a verb: told the verb, the name it is handed and
 // its flags, before the verb runs.
@@ -78,7 +78,7 @@ const none = { sum: '', there: false };
 const later: { act: (name: string) => Promise<void> } = { act: async () => undefined };
 
 describe('races', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a folder swapped in at the name a discard moved it to is put back, and nothing of either goes (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -112,7 +112,7 @@ describe('races', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a folder swapped between the sight of its name and its opening is not discarded (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -152,7 +152,7 @@ describe('races', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a file put at the name once it was held, while the write lands, is not replaced (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -191,7 +191,7 @@ describe('races', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a file put at a name nothing held, just before the new file lands there, is not replaced (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -227,7 +227,7 @@ describe('races', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a file of the source changed once its copy was summed stays where it was, and is named (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -260,7 +260,7 @@ describe('races', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a file of the source given a second name after the folder was walked is not copied (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -293,7 +293,7 @@ describe('races', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a copy that does not read back as its source does not land, and the source stays whole (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -334,7 +334,7 @@ describe('races', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a folder whose own folder another holds is not discarded, and a done context ends the wait (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

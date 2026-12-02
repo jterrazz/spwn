@@ -3,11 +3,11 @@ import {
     trusted as trustedBy,
 } from '../../../internal/infrastructure/local/held.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 import { held, homed, trusted } from './__setup__/held.ts';
 
 describe('locks', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a lock whose making the system answers ENOENT a few times, as macOS does to two starts at once, is still taken',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -43,7 +43,7 @@ describe('locks', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a lock file with a second name is not a lock of its own, and is refused',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -70,7 +70,7 @@ describe('locks', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a lock whose name is swapped while it is taken is refused, and let go',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -110,7 +110,7 @@ describe('locks', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: the lock and the socket taken in a held folder are let go by the end of the process, with nothing awaited',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -155,7 +155,7 @@ describe('locks', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a folder of state open to others, or a link, is not held',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -181,7 +181,7 @@ describe('locks', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a file of the held folder is made at 0600 through its descriptor, read again with no link followed, and a link at its name is never followed',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -228,7 +228,7 @@ describe('locks', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: the held folder is here while its path leads to it, and no longer once another folder stands at its path',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

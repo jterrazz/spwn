@@ -2,13 +2,13 @@ import { zip } from '../__setup__/archives.ts';
 import { bytes, code, context, Disk, filesOf, localOf, textOf } from '../__setup__/disk.ts';
 import { asLaid, hazardous, untouched } from '../__setup__/hazardous.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 const none = { sum: '', there: false };
 
 describe('roots', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a root that is a link holds the folder it names (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -30,7 +30,7 @@ describe('roots', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a root swapped for a link after it was opened is still the folder that was opened (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -86,7 +86,7 @@ describe('roots', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a root replaced by another folder of its name is still the folder that was opened (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -107,7 +107,7 @@ describe('roots', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'a root asked again, by its name or a link to it, is the files already held, and a folder put at its name since is other files (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

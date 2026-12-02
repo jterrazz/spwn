@@ -2,7 +2,7 @@ import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Disk } from '../__setup__/disk.ts';
 import { code, context, fresh } from '../__setup__/disk.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const contract = 'testTheDoorHoldsFilesAsTheContractSays';
 
@@ -24,7 +24,7 @@ async function whole(disk: Disk): Promise<readonly unknown[]> {
 const wholeAsLaid = ['index', 'content', true];
 
 describe('trees', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${contract}: an erase takes a folder with everything under it, and nothing beside it (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -46,7 +46,7 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${contract}: an erase of a folder not there, or of a file, is said so, and a name that leaves is refused (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -81,7 +81,7 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${contract}: a name is under a folder that holds it, made or not yet, and under no folder that is not there or beside it (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -120,7 +120,7 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${contract}: a folder has one device and number, read again the same, which no other folder has, and a file has none (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -154,7 +154,7 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${contract}: a move lands every file at its bytes and its mode, and takes the source (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -186,7 +186,7 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${contract}: a move never lands over a name taken, and leaves both as they were (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -211,7 +211,7 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${contract}: a move whose destination has no folder, or whose source is none, is refused and changes nothing (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -240,7 +240,7 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${contract}: a move interrupted before it lands leaves the source whole and nothing at its destination (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

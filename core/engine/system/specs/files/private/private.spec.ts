@@ -1,9 +1,9 @@
 import { context, fresh } from '../__setup__/disk.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 describe('private', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'testTheDoorMakesAPrivateFolderForTheOwnerAlone: a private folder is made at mode 0700 with each folder on its way that was not there, one there keeps its mode, and Make still makes 0755 (%s)',
         async (kernelName) => {
             // Given - a folder there already, at 0755

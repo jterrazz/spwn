@@ -1,12 +1,12 @@
 import { bytes, code, context } from '../__setup__/disk.ts';
 import { asLaid, hazardous, link, untouched } from '../__setup__/hazardous.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 
 describe('links', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a link at a folder is neither listed nor discarded, and what it names is untouched (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -36,7 +36,7 @@ describe('links', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a link on the way to a folder is refused for a list and a discard (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -61,7 +61,7 @@ describe('links', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a link under a discarded folder is taken itself, and what it names is untouched (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -83,7 +83,7 @@ describe('links', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a folder in a folder others can write is not discarded (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -104,7 +104,7 @@ describe('links', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a write and a removal leave no lock and no file of their own behind (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

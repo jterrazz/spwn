@@ -4,7 +4,7 @@ import { bytes, code, context, fresh } from '../__setup__/disk.ts';
 import type { Ground } from '../__setup__/disk.ts';
 import type { Machines, Name } from '../__setup__/kernels.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const bounds = { entries: 64, most: 1_048_576, mostEach: 65_536 };
@@ -44,7 +44,7 @@ async function inForms(
 }
 
 describe('unpack', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a zip and a tar.gz of plain files land whole where nothing is (%s)`,
         async (kernelName) => {
             const result = await integration.call(
@@ -80,7 +80,7 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a zip and a tar.gz entry asked setuid and setgid land at the bits they run with alone (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -111,7 +111,7 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a zip and a tar.gz never land over a name taken (%s)`,
         async (kernelName) => {
             const result = await integration.call(
@@ -140,7 +140,7 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a zip and a tar.gz with an entry that climbs, is absolute, climbs from inside, is a link, is written twice, holds a backslash or is under a file are refused, and nothing of them lands (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -177,7 +177,7 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a zip and a tar.gz past their bound in all are refused, though each entry is within its own (%s)`,
         async (kernelName) => {
             // Given - five entries each within its own bound, and the five past the bound in all, for each form
@@ -210,7 +210,7 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a zip and a tar.gz with one entry past its own bound are refused (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -240,7 +240,7 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a zip and a tar.gz past their count of entries are refused (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -268,7 +268,7 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a tar with an entry that is a second name of a file before it is refused, and nothing of it lands (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -289,7 +289,7 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: bytes that are no archive are refused (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

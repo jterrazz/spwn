@@ -13,8 +13,8 @@ import {
 } from '../../../internal/infrastructure/local/__tests__/__setup__/programs.ts';
 import { loaded, opened, placed } from '../../../internal/infrastructure/local/placed.ts';
 import type { Ground } from '../__setup__/disk.ts';
-import { kernels, marked, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { kernels, open } from '../__setup__/kernels.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const folders = foldersOfTest();
 const guests = marked ? ['real'] : [];
@@ -110,7 +110,7 @@ describe('placed', () => {
         30_000,
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a door whose bytes are not the ones its build fixed is refused, and nothing is written',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -142,7 +142,7 @@ describe('placed', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a door is written whole, for this user alone, under a name of its own each time',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -179,7 +179,7 @@ describe('placed', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a state folder that is not this user alone is refused, and nothing is written',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -259,7 +259,7 @@ describe('placed', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: the door is loaded from a file of its own, made in a folder of this user alone, and gone once loaded',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -286,7 +286,7 @@ describe('placed', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a door swapped at its name after it was written is never loaded',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -311,7 +311,7 @@ describe('placed', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a door left over a minute ago is taken away before a door is placed; a younger one, maybe being loaded, is not',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

@@ -1,12 +1,12 @@
 import { bytes, code, context, fresh, text, textOf } from '../__setup__/disk.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const none = { sum: '', there: false };
 
 describe('contract', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file is read with what was seen of it (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -24,7 +24,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a name that leaves its folder by its letters is refused, before anything is opened (%s)`,
         async (kernelName) => {
             // Given - a file kept, and names that leave their folder
@@ -68,7 +68,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file that is not there is said so (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -85,7 +85,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file past its bound is refused, and one at its bound is read (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -104,7 +104,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file named as a folder is not read through (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -124,7 +124,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(`${title}: a folder is no file to read (%s)`, async (kernelName) => {
+    test.each(kernels(marked))(`${title}: a folder is no file to read (%s)`, async (kernelName) => {
         const result = await integration.call(async (machines) => {
             // Given - a folder
             const [files, disk] = await fresh(await open(kernelName, machines));
@@ -139,7 +139,7 @@ describe('contract', () => {
         expect(result.value).toBe('system.not-a-file');
     });
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a write replaces a file seen whole, and keeps its mode, a strict one never widened (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -163,7 +163,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a new file seen absent is made at its mode (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -186,7 +186,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a new file asked setuid, setgid and sticky is made at its nine bits alone (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -209,7 +209,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a write over a file changed since its read is refused, and the change kept (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -235,7 +235,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file seen absent lands only where no name is (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -259,7 +259,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file seen that has gone is not made again (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -285,7 +285,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a write makes no folder, and leaves none (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -308,7 +308,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a removal takes a file seen, refuses a file changed, and never takes a folder (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

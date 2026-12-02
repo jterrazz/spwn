@@ -1,7 +1,7 @@
 import type { Kernel } from '../../../contract/kernel.ts';
 import { written } from '../../../internal/infrastructure/local/written.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const enospc = 28;
 const tenBytes = 10;
@@ -40,7 +40,7 @@ function fullAfterTen(kernel: Kernel): Kernel {
 }
 
 describe('written', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a door is never written where a name is, nor through a link',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -77,7 +77,7 @@ describe('written', () => {
         },
     );
 
-    test.each(kernels())('%s: a door written in part is taken away', async (kernelName) => {
+    test.each(kernels(marked))('%s: a door written in part is taken away', async (kernelName) => {
         const result = await integration.call(async (machines) => {
             // Given - a write that stops after ten bytes with the disk full
             const ground = await open(kernelName, machines);
@@ -95,7 +95,7 @@ describe('written', () => {
         ]);
     });
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a door written in more than one write is whole, each part at the place it follows',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -125,7 +125,7 @@ describe('written', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         '%s: a part written that cannot be taken away is said, never thrown',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

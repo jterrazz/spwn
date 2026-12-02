@@ -1,12 +1,12 @@
 import { code, context, fresh } from '../__setup__/disk.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const target = '/Applications/Spwn.app/spwn';
 
 describe('exchange', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a folder is discarded whole, and what is beside it is kept (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -26,7 +26,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         'two names of a folder others can write do not trade places (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -48,7 +48,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file is never discarded, and both it and nothing are no folder (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -73,7 +73,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a folder named to leave its folder by its letters is neither listed nor discarded (%s)`,
         async (kernelName) => {
             // Given - a folder kept, and names that leave their folder
@@ -113,7 +113,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: two folders of one folder trade places, and trade back (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -137,7 +137,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a name that is not there trades with nothing, and nothing moves (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -157,7 +157,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: two names of two folders do not trade (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -178,7 +178,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a name that leaves its folder by its letters trades with nothing (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -198,7 +198,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a folder discarded leaves nothing under its name, and its neighbours stay (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -218,7 +218,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file is never discarded, nor a name that is not there (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -243,7 +243,7 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${title}: a file or a folder at the name of a link is kept, and a name that is not there is said absent (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

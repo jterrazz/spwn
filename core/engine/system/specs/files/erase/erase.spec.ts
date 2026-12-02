@@ -4,7 +4,7 @@ import type { Files } from '../../../contract/files.ts';
 import { code, context, Disk, fresh } from '../__setup__/disk.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
 import type { Machines, Name } from '../__setup__/kernels.ts';
-import { integration } from '../files.specification.ts';
+import { integration, marked } from '../files.specification.ts';
 
 const hazards = 'testTheDoorErasesAndMovesAFolderAsOnlyARealFolderHoldsIt';
 
@@ -50,7 +50,7 @@ async function homeWhole(home: Disk): Promise<readonly unknown[]> {
 const homeAsLaid = ['index', 'content', 'more', []];
 
 describe('erase', () => {
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${hazards}: an erase takes a link under the folder as a name, and what it names is untouched (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -68,7 +68,7 @@ describe('erase', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${hazards}: a folder that is a link, or behind one, is neither erased nor moved, and what it names is untouched (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -101,7 +101,7 @@ describe('erase', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${hazards}: an erase that fails halfway leaves the folder whole or gone, never a part of it at its name (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -128,7 +128,7 @@ describe('erase', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${hazards}: a folder is known by what it is: a name under it is under a link to it, and never under a folder it only names (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -156,7 +156,7 @@ describe('erase', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${hazards}: a move of a folder that holds a link is refused before anything is copied (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -176,7 +176,7 @@ describe('erase', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${hazards}: a move of a folder that holds a file of two names is refused before anything is copied (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
@@ -199,7 +199,7 @@ describe('erase', () => {
         },
     );
 
-    test.each(kernels())(
+    test.each(kernels(marked))(
         `${hazards}: a move interrupted between two files leaves the source whole and nothing of its own behind (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
