@@ -4,7 +4,7 @@ import type { Socket } from 'node:net';
 import { BaseAgent, Client, Server } from 'ssh2';
 import type { Algorithms, ParsedKey } from 'ssh2';
 
-import { messageOf } from './checks.ts';
+import { messageOf, unsupported } from './checks.ts';
 import { dial } from './dial.ts';
 import { deviceKey } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
@@ -92,7 +92,7 @@ export const peerDial = async (
     override: Partial<Algorithms>,
     peer: Peer,
 ): Promise<Attempt> =>
-    await new Promise((resolve) => {
+    await new Promise((resolve, reject) => {
         const client = new Client();
         let offered = 0;
         let negotiated = '';
@@ -129,6 +129,10 @@ export const peerDial = async (
                 username: 'spwn',
             });
         } catch (error) {
+            if (!unsupported(error)) {
+                reject(error instanceof Error ? error : new Error(messageOf(error)));
+                return;
+            }
             resolve({
                 offered,
                 outcome: 'unoffered',

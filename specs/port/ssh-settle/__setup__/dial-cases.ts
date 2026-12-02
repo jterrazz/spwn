@@ -1,5 +1,6 @@
 import { algorithmCases } from './cases.ts';
 import type { Case, Ran, Run } from './cases.ts';
+import { unsupported } from './checks.ts';
 import { deviceKey } from './enclave.ts';
 import { goDial, heldHostKey, peerDoor, tsDial } from './peers.ts';
 import type { Dialed, Listening, Outcome } from './peers.ts';
@@ -51,7 +52,10 @@ const dialed = async (
     let door: Listening;
     try {
         door = await peerDoor(each.override, host);
-    } catch {
+    } catch (error) {
+        if (!unsupported(error)) {
+            throw error;
+        }
         return { go: undefined, ts: undefined };
     }
     const fingerprint = each.pinned ? fingerprintOf(host.getPublicSSH()) : deviceKey().fingerprint;
