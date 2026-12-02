@@ -51,6 +51,10 @@ const kernel = [
     'step',
 ];
 
+function text(...points: readonly number[]): string {
+    return String.fromCodePoint(...points);
+}
+
 describe('extension', () => {
     test('the port says the number of the API its api.txt says, and loads every file of the zone', () => {
         // Given - the number api.txt is written with
@@ -183,11 +187,11 @@ describe('extension', () => {
     test('a label is lowered one character at a time, as Go lowers it, whatever follows the character', () => {
         // Given - labels JavaScript lowers otherwise than strings.ToLower (go 1.27.3): a dotted I, a final sigma, Kelvin
         const cases: readonly (readonly [string, string])[] = [
-            ['İx', 'ix'],
-            ['ΑΣ', 'ασ'],
-            ['K.job', 'k.'],
-            ['ẞ', 'ß'],
-            ['İx', 'ix'],
+            [text(0x1_30, 0x78), 'ix'],
+            [text(0x3_91, 0x3_a3), text(0x3_b1, 0x3_c3)],
+            [text(0x21_2a, 0x2e, 0x6a, 0x6f, 0x62), 'k.'],
+            [text(0x1e_9e), text(0xdf)],
+            [text(0x49, 0x3_07, 0x78), 'ix'],
         ];
 
         // Then - the first four are the openings' own, and the last is not
