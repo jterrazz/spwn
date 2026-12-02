@@ -14,7 +14,8 @@ describe('guest', () => {
         ['no print pinned', async () => await Promise.resolve(''), 'no host key is pinned'],
         [
             'a print of another form',
-            async () => await Promise.resolve('MD5:16:27:ac:a5:76:28:2d:36:63:1b:56:4d:eb:df:a6:48'),
+            async () =>
+                await Promise.resolve('MD5:16:27:ac:a5:76:28:2d:36:63:1b:56:4d:eb:df:a6:48'),
             'no host key is pinned',
         ],
         [

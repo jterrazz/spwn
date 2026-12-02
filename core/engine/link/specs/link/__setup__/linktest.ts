@@ -5,8 +5,8 @@ import type { Handler, Reads } from '../../../../../kernel/call/call.ts';
 import {
     Answer,
     Frame,
-    Greeting,
     greet,
+    Greeting,
     of,
     proved,
     readAnswer,
@@ -18,8 +18,8 @@ import { background, withCancel } from '../../../../../kernel/confirmation/conte
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import type { Wired } from '../../../../../kernel/schema/schema.ts';
-import { admittedFor } from '../../../../device/contract/presented.ts';
 import type { Row } from '../../../../device/contract/device.ts';
+import { admittedFor } from '../../../../device/contract/presented.ts';
 import type { Key } from '../../../../device/specs/device/__setup__/key.ts';
 import { ask as asked, newMac } from '../../../../device/specs/device/__setup__/mac.ts';
 import type { Mac as Device } from '../../../../device/specs/device/__setup__/mac.ts';
@@ -152,7 +152,9 @@ export function calls(
     const build = (answering: boolean): readonly Handler[] => {
         const out: Handler[] = [];
         if (!says('lacks', 'notes')) {
-            out.push(...notes(ran, says('alters', 'notes') || (answering && says('lies', 'notes'))));
+            out.push(
+                ...notes(ran, says('alters', 'notes') || (answering && says('lies', 'notes'))),
+            );
         }
         if (!says('lacks', 'weather')) {
             out.push(
@@ -287,7 +289,7 @@ export class Wire implements Transport {
     readonly to: Mac;
     readonly #reword: ((greeting: string) => string) | undefined;
     readonly #sent: string[] = [];
-    #challenge = new Uint8Array(32);
+    #challenge: Uint8Array = new Uint8Array(32);
 
     constructor(from: string, to: Mac, reword?: (greeting: string) => string) {
         this.from = from;
@@ -372,7 +374,10 @@ export async function served(
     } catch (error) {
         return new Answer({
             document: '',
-            failure: { code: 'unread', says: error instanceof Error ? error.message : String(error) },
+            failure: {
+                code: 'unread',
+                says: error instanceof Error ? error.message : String(error),
+            },
         });
     }
 }
@@ -418,7 +423,7 @@ export async function askFar(mac: Mac, dialed: Dialed, name: string): Promise<un
     if (dialed.peer === undefined) {
         throw new Error('no peer was dialed');
     }
-    return await mac.link.ask(background(), dialed.peer, name, noInput, anything);
+    return await mac.link.ask(background(), dialed.peer, { answers: anything, name }, noInput);
 }
 
 // value: what a promise ended with: none when it was kept, its reason when it was not.

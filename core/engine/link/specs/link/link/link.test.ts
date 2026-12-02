@@ -106,7 +106,7 @@ describe('link', () => {
         for (const family of ['notes', 'shelves', 'weather', 'vault', 'whoami']) {
             expect([family, state(ab, family), state(ba, family)]).toStrictEqual([family, on, on]);
         }
-        expect(await document(a, ab, 'notes.read')).toBe('{"text":"milk"}');
+        await expect(document(a, ab, 'notes.read')).resolves.toBe('{"text":"milk"}');
     });
 
     // invariant: a plain channel that differs is off both ways, and so is every channel that needs it; a call on one is
@@ -209,9 +209,12 @@ describe('link', () => {
             expect(said(refusal)).toContain('`vault.read` answers `granted` as');
         }
         expect(descriptions).toStrictEqual(['vault', 'weather', undescribed.code]);
-        expect([...a.ran.names(), ...b.ran.names(), ...g.ran.names(), ...h.ran.names()]).toStrictEqual(
-            [],
-        );
+        expect([
+            ...a.ran.names(),
+            ...b.ran.names(),
+            ...g.ran.names(),
+            ...h.ran.names(),
+        ]).toStrictEqual([]);
     });
 
     // invariant: a channel one build lacks is off, "not in that build", and the rest stays on.
@@ -224,8 +227,11 @@ describe('link', () => {
 
         // Then - the weather is absent there from a and absent here from b, and the notes answer
         expect([ab.refused, ba.refused]).toStrictEqual([undefined, undefined]);
-        expect([state(ab, 'weather'), state(ba, 'weather')]).toStrictEqual([absentThere, absentHere]);
-        expect(await asked(a, ab, 'notes.read')).toBeUndefined();
+        expect([state(ab, 'weather'), state(ba, 'weather')]).toStrictEqual([
+            absentThere,
+            absentHere,
+        ]);
+        await expect(asked(a, ab, 'notes.read')).resolves.toBeUndefined();
     });
 
     // invariant: a build that announces A's mark and answers another shape is caught by the strict reading of its first
@@ -237,7 +243,9 @@ describe('link', () => {
         const before = state(ab, 'notes');
 
         // When - a asks the notes as its own build reads them, then the notes and the weather again
-        const lied = await outcome(a.link.ask(background(), peerOf(ab), 'notes.read', {}, note));
+        const lied = await outcome(
+            a.link.ask(background(), peerOf(ab), { answers: note, name: 'notes.read' }, {}),
+        );
         const tripping = [state(ab, 'notes'), state(ab, 'shelves')];
         const again = code(await asked(a, ab, 'notes.read'));
         const rest = await asked(a, ab, 'weather.read');
@@ -269,7 +277,7 @@ describe('link', () => {
         expect(before).toBe(differs);
         expect(updated.refused).toBeUndefined();
         expect(state(updated, 'notes')).toBe(on);
-        expect(await asked(a, updated, 'notes.read')).toBeUndefined();
+        await expect(asked(a, updated, 'notes.read')).resolves.toBeUndefined();
     });
 
     // invariant: three builds, A and B differing and A and C equal: C's channel stays on, and nothing of B reaches C
@@ -346,7 +354,9 @@ describe('link', () => {
         // When - a local call and two calls of the book are written by hand at b
         const codes: string[] = [];
         for (const name of ['notes.reset', 'devices.forget', 'devices.list']) {
-            codes.push((await forge(a, b, a.line, name, '{"device":"studio"}')).failure?.code ?? '');
+            codes.push(
+                (await forge(a, b, a.line, name, '{"device":"studio"}')).failure?.code ?? '',
+            );
         }
         const shown = await askHere(b.devices, 'devices.show', { device: 'studio' });
 
@@ -388,7 +398,7 @@ describe('link', () => {
         const [ab] = await join(a, b);
 
         // When - a fetches a note, then writes four inputs by hand, then one with the word given at the door
-        const out = await a.link.ask(background(), peerOf(ab), 'files.fetch', { from: 'shelf:milk' }, note);
+        const out = await a.link.ask(background(), peerOf(ab), declared, { from: 'shelf:milk' });
         const codes: string[] = [];
         for (const input of [
             '{"from":"/proof/someone/Documents/report.pdf"}',
@@ -430,7 +440,12 @@ describe('link', () => {
         await pairOf(b, a, 'weather');
         const [ab] = await join(a, b);
         const weatherRead = await asked(a, ab, 'weather.read');
-        const serve = async (line: string, name: string, input: string, extra = ''): Promise<void> => {
+        const serve = async (
+            line: string,
+            name: string,
+            input: string,
+            extra = '',
+        ): Promise<void> => {
             const frame = counted(a, b, name, input);
             await served(b, line, extra === '' ? frame : `{${extra},${frame.slice(1)}`);
         };
@@ -545,27 +560,43 @@ describe('link', () => {
         );
         const forged: [string, string, boolean][] = [];
         for (const [name, made] of [
-            ["a hello that names laptop's key", async (one: Uint8Array) => await signed(c.line, a.key, one)],
-            ["a hello signed by laptop's key", async (one: Uint8Array) => await signed(a.line, c.key, one)],
+            [
+                "a hello that names laptop's key",
+                async (one: Uint8Array) => await signed(c.line, a.key, one),
+            ],
+            [
+                "a hello signed by laptop's key",
+                async (one: Uint8Array) => await signed(a.line, c.key, one),
+            ],
             [
                 'a hello signed for another challenge',
                 async () => await signed(a.line, a.key, new Uint8Array(challengeSize)),
             ],
             [
                 "a hello signed for laptop's door",
-                async (one: Uint8Array) => await greeting(format, a.hello, a.line, a.key, c.line, one),
+                async (one: Uint8Array) =>
+                    await greeting(format, a.hello, a.line, a.key, c.line, one),
             ],
             [
                 'a hello signed for the format before',
-                async (one: Uint8Array) => await greeting(format - 1, a.hello, a.line, a.key, b.line, one),
+                async (one: Uint8Array) =>
+                    await greeting(format - 1, a.hello, a.line, a.key, b.line, one),
             ],
         ] as const) {
             const greeted = await b.link.greet(background(), a.line, await made(await drawn(b, a)));
             forged.push([name, code(greeted.refused), greeted.hello === undefined]);
         }
         const challenge = await drawn(b, a);
-        const proved = await b.link.greet(background(), a.line, await signed(a.line, a.key, challenge));
-        const twice = await b.link.greet(background(), a.line, await signed(a.line, a.key, challenge));
+        const proved = await b.link.greet(
+            background(),
+            a.line,
+            await signed(a.line, a.key, challenge),
+        );
+        const twice = await b.link.greet(
+            background(),
+            a.line,
+            await signed(a.line, a.key, challenge),
+        );
         const after = await forge(a, b, a.line, 'whoami.read', '{}');
 
         // Then - the stranger was drawn nothing, every forged hello was unproved and answered nothing, the proved one
@@ -608,7 +639,9 @@ describe('link', () => {
         expect(code(downgraded.refused)).toBe(refused.code);
         expect(said(downgraded.refused)).toContain('link.unproved');
         expect(code(whole.refused)).toBe(refused.code);
-        expect(said(whole.refused)).toContain('its hello is format 2, and this build reads format 3');
+        expect(said(whole.refused)).toContain(
+            'its hello is format 2, and this build reads format 3',
+        );
         expect(frame.failure?.code).toBe(refused.code);
         expect(uncounted.failure?.code).toBe(refused.code);
         expect(b.ran.names()).toStrictEqual([]);

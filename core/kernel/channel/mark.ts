@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { byBytes, marshal } from '../call/json.ts';
 import { label } from '../schema/schema.ts';
 import type { Shape } from '../schema/schema.ts';
+import { wireShape } from '../schema/shape.ts';
 import type { Call, Description } from './of.ts';
 import { shapeOf } from './read.ts';
 import { fieldsOf, flag, list, parsed, text } from './strict.ts';
@@ -91,10 +92,30 @@ export function mark(d: Description): string {
     return sum(canonical(d));
 }
 
+// value: a description as this build hands it to another, every word that describes it kept, as Go's `encoding/json`
+// writes the oracle's `Description`: what `link.describe` answers.
+export function writeDescription(d: Description): string {
+    return marshal({
+        channel: d.channel,
+        guard: d.guard,
+        needs: d.needs,
+        calls: d.calls.map((one) => ({
+            name: one.name,
+            reads: wireShape(one.reads, 'null'),
+            answers: wireShape(one.answers, 'null'),
+            fails: one.fails,
+            confirms: one.confirms,
+            watches: one.watches,
+        })),
+    });
+}
+
 const callNames = ['name', 'reads', 'answers', 'fails', 'confirms', 'watches'];
 const descriptionNames = ['channel', 'guard', 'needs', 'calls'];
 
-function described(written: string): Description {
+// invariant: a description another build sends is read strictly, every key of it and of each shape a word this format
+// holds, and nothing after it: the oracle's `channel.Strict` of a `Description`.
+export function readDescription(written: string): Description {
     const fields = fieldsOf(parsed(written), descriptionNames, 'the description');
     return {
         calls: list(fields.get('calls'), 'calls', (item, at) => {
@@ -125,7 +146,7 @@ export function verify(channel: string, announced: string, written: string): Des
     }
     let d: Description;
     try {
-        d = described(written);
+        d = readDescription(written);
     } catch (error) {
         throw new Error(
             `the description of ${channel} is not a description: ${error instanceof Error ? error.message : String(error)}`,

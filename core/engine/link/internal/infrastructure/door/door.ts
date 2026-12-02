@@ -31,8 +31,7 @@ export type Door = Serving & {
 
 // value: the protocol line the door answers with, `SSH-2.0-spwn`, naming no version a scanner could match.
 const version = 'spwn';
-// value: ssh's reasons a channel is refused: prohibited, and a type unknown.
-const prohibited = 1;
+// value: ssh's reason a channel is refused for a type unknown.
 const unknownChannelType = 3;
 
 function late(door: Door, cut: () => void): () => void {
@@ -48,15 +47,15 @@ function late(door: Door, cut: () => void): () => void {
 type Ended = (error: Error | undefined) => void;
 
 // value: one connection the door answers: the door, its context, the stream under it, and who is told how it ended;
-// `judged` counts its tries, `recognition` is the book's second answer about the key proved, and `proved` is the line
-// of that key once the book recognized it again, none before.
+// `connection` is ssh2's once it is made, `judged` counts its tries, and `recognition` is the book's second answer
+// about the key proved: the line of that key once the book recognized it again, none before or when it did not.
 type Answering = {
+    connection: Connection | undefined;
     readonly context: Context;
     readonly door: Door;
     readonly ended: Ended;
     readonly judged: Judged;
-    proved: string;
-    recognition: Promise<void>;
+    recognition: Promise<string | undefined>;
     readonly socket: Duplex;
     readonly started: Started;
 };
@@ -80,43 +79,52 @@ async function authenticate(
     }
 }
 
-async function recognized(answering: Answering): Promise<void> {
+async function recognized(answering: Answering): Promise<string | undefined> {
     const { context, door, ended, judged, socket } = answering;
     try {
         await door.recognize(context, judged.line);
     } catch (error) {
         ended(error instanceof Error ? error : new Error(String(error)));
         socket.destroy();
-        return;
+        return undefined;
     }
-    answering.proved = judged.line;
+    return judged.line;
 }
 
 // invariant: a channel asked of the link waits for the book's second answer, as the Go door recognizes before it opens
-// anything, then is accepted to the key proved, or refused as prohibited when the book did not prove it.
-async function opening(
-    answering: Answering,
-    accept: () => Channel,
-    refuse: (reason: number) => void,
-): Promise<void> {
-    await answering.recognition;
-    if (answering.socket.destroyed) {
+// anything, then is accepted to the key the book recognized again, the one line that answer gives; a book that did not
+// recognize it gives none, has ended the connection, and nothing is opened.
+async function opening(answering: Answering, accept: () => Channel): Promise<void> {
+    const proved = await answering.recognition;
+    if (proved === undefined) {
         return;
     }
-    if (answering.proved === '') {
-        refuse(prohibited);
-        return;
-    }
-    await carry(answering.door, answering.context, answering.proved, accept());
+    await carry(answering.door, answering.context, proved, accept());
 }
 
-function answeringOf(parts: Omit<Answering, 'judged' | 'proved' | 'recognition'>): Answering {
+function answeringOf(
+    parts: Omit<Answering, 'connection' | 'judged' | 'recognition'>,
+): Answering {
     const judged = { failures: 0, line: '', nones: 0, queries: 0, seen: 0 };
-    return { ...parts, judged, proved: '', recognition: Promise.resolve() };
+    return { ...parts, connection: undefined, judged, recognition: Promise.resolve(undefined) };
+}
+
+// invariant: the door's key signs the key exchange only for a peer whose KEXINIT asked for the strict key exchange
+// (plan amendment 60): a peer that did not is refused before the device key is asked anything, and told.
+function judgedBeforeSigning(answering: Answering): () => void {
+    return () => {
+        const { connection } = answering;
+        if (connection === undefined || !strict(connection)) {
+            const cause = new Error('the peer did not ask for the strict key exchange');
+            answering.ended(cause);
+            throw cause;
+        }
+    };
 }
 
 function welcome(answering: Answering, connection: Connection): void {
     const { ended, socket } = answering;
+    answering.connection = connection;
     connection.on('handshake', (negotiated) => {
         if (!agreed(negotiated, signing())) {
             ended(
@@ -125,26 +133,26 @@ function welcome(answering: Answering, connection: Connection): void {
                 ),
             );
             socket.destroy();
-            return;
-        }
-        if (!strict(connection)) {
-            ended(new Error('the peer did not ask for the strict key exchange'));
-            socket.destroy();
         }
     });
     connection.on('authentication', (asked) => {
         answering.started.hold(authenticate(answering, connection, asked));
     });
     connection.on('ready', () => {
-        answering.recognition = recognized(answering);
-        answering.started.hold(answering.recognition);
+        const recognition = recognized(answering);
+        answering.recognition = recognition;
+        answering.started.hold(
+            (async (): Promise<void> => {
+                await recognition;
+            })(),
+        );
     });
     connection.on('channel', (type, accept, refuse) => {
         if (type !== channelType) {
             refuse(unknownChannelType);
             return;
         }
-        answering.started.hold(opening(answering, accept, refuse));
+        answering.started.hold(opening(answering, accept));
     });
     connection.on('request', (_accept, reject) => {
         reject?.();
@@ -168,7 +176,8 @@ function serverOf(answering: Answering, host: ParsedKey, ready: () => void): Lis
     return server;
 }
 
-// invariant: one connection is answered: both keys are proved within the handshake's time or it is closed; then the
+// invariant: one connection is answered: both keys are proved within the handshake's time or it is closed, and the
+// device key signs the exchange only for a peer that asked for the strict one; then the
 // one channel `link@spwn` is opened to the key proved and the book recognized again, every other channel is refused as
 // unknown, a `link@spwn` asked while the book answers waits for it, every request answered no, and each ask on it is
 // handed to the link under the key ssh proved. The connection ends with the context. What breaks while the door answers
@@ -177,7 +186,6 @@ function serverOf(answering: Answering, host: ParsedKey, ready: () => void): Lis
 // connection settled.
 export async function answer(door: Door, context: Context, stream: Duplex): Promise<void> {
     const own = await signer(context, door.key, door.broke);
-    const host = hostKeyOf(own);
     const started = new Started();
     const failure = await new Promise<Error | undefined>((resolve) => {
         let ready = false;
@@ -194,6 +202,7 @@ export async function answer(door: Door, context: Context, stream: Duplex): Prom
             cut();
         });
         const answering = answeringOf({ context, door, ended, socket: stream, started });
+        const host = hostKeyOf(own, judgedBeforeSigning(answering));
         const server = serverOf(answering, host, () => {
             ready = true;
             disarm();
