@@ -1,0 +1,149 @@
+import { Program } from '../../../../../kernel/command/command.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { over } from '../../../composition.ts';
+import type { Reaching } from '../../../composition.ts';
+import { unreached } from '../../../contract/modes.ts';
+import { programPath } from '../../../internal/domain/program.ts';
+import { Guest, Guests, built } from '../__setup__/guest.adapter.ts';
+import { Host } from '../__setup__/host.adapter.ts';
+
+const context = background();
+
+// value: a way into the machines of the proofs: every pin read, every spell of Spwn's own ssh files, by name.
+function reaching(asked: string[]): Reaching {
+    return {
+        address: async () => await Promise.resolve('192.168.64.9'),
+        config: '/state/ssh/config',
+        pinned: async (_context, name) => {
+            asked.push(`pinned ${name}`);
+            return await Promise.resolve(`SHA256:${name}`);
+        },
+        spell: async () => {
+            asked.push('spell');
+            await Promise.resolve();
+        },
+    };
+}
+
+describe('reach', () => {
+    test('testAFleetTheEngineDidNotMakeIsNeverDialed', async () => {
+        // Given - a fleet composed with no way into its machines
+        const guests = over(new Host({ name: 'dev', state: 'running' }), []).guests;
+
+        // When - a machine's pin is read and it is dialed
+        const pinned = await guests.pinned(context, 'dev');
+        let dialed = 'none';
+        try {
+            await guests.dial(context, 'dev', `SHA256:${'A'.repeat(43)}`);
+        } catch (error) {
+            dialed = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - none is pinned, and the dial is refused
+        expect([pinned, dialed]).toStrictEqual(['', 'this engine dials no machine it did not make']);
+    });
+
+    test('a start whose program cannot be kept stops the machine, and says so after its name', async () => {
+        // Given - a machine whose keep fails unreached
+        const host = new Host({ name: 'dev', state: 'stopped', system: 'linux' });
+        const program = new Program({
+            calls: over(host, [], {
+                keep: async () => await Promise.reject(unreached.of('dev')),
+            }).calls,
+            name: 'spwn',
+        });
+
+        // When - it is started
+        const told = await program.told(context, ['machines', 'start', 'dev']);
+
+        // Then - it is stopped again, never left running half kept
+        expect([told, await host.machines()]).toStrictEqual([
+            [1, '', 'machine.unreached: dev, so it was stopped'],
+            [{ name: 'dev', state: 'stopped' }],
+        ]);
+    });
+
+    test('a start keeps the program this build ships for the system of the machine, and no other', async () => {
+        // Given - a Linux machine and a macOS one, each on an older program, a build that ships one for Linux alone
+        const host = new Host(
+            { name: 'dev', state: 'stopped', system: 'linux' },
+            { name: 'mac', state: 'stopped', system: 'macos' },
+        );
+        const linux = new Guest('SHA256:dev').lay(programPath, built('0.1.0'));
+        const mac = new Guest('SHA256:mac').lay(programPath, built('0.1.0'));
+        const guests = new Guests(
+            new Map([
+                ['dev', 'SHA256:dev'],
+                ['mac', 'SHA256:mac'],
+            ]),
+            new Map([
+                ['dev', linux],
+                ['mac', mac],
+            ]),
+        );
+        const program = new Program({
+            calls: over(host, [], {
+                guests: guests.port(),
+                made: async () => await Promise.resolve(true),
+                programs: new Map([['linux', { bytes: built('0.2.0'), version: '0.2.0' }]]),
+            }).calls,
+            name: 'spwn',
+        });
+
+        // When - both are started
+        const told = [
+            await program.told(context, ['machines', 'start', 'dev']),
+            await program.told(context, ['machines', 'start', 'mac']),
+        ];
+
+        // Then - each runs; the Linux machine holds this build's program, the macOS one is left as it is
+        expect([told, linux.files()[programPath], mac.files()[programPath], mac.asked]).toStrictEqual([
+            [
+                [0, '{"name":"dev","state":"running"}\n', ''],
+                [0, '{"name":"mac","state":"running"}\n', ''],
+            ],
+            'spwn-next 0.2.0\n',
+            'spwn-next 0.1.0\n',
+            [],
+        ]);
+    });
+
+    test("a delete writes Spwn's own ssh files again, so no block is left for a machine gone", async () => {
+        // Given - a stopped machine of a fleet the engine reaches
+        const asked: string[] = [];
+        const program = new Program({
+            calls: over(new Host({ name: 'dev', state: 'stopped' }), [], { reaching: reaching(asked) }).calls,
+            name: 'spwn',
+        });
+
+        // When - it is deleted
+        const told = await program.told(context, ['machines', 'delete', 'dev', '--confirm', 'dev']);
+
+        // Then - it is gone, and the files were written again once
+        expect([told, asked]).toStrictEqual([[0, '{"name":"dev"}\n', ''], ['spell']]);
+    });
+
+    test('a machine named as an option of ssh is refused by its name before any pin is read', async () => {
+        // Given - a fleet the engine reaches, which holds a machine
+        const asked: string[] = [];
+        const calls = over(new Host({ name: 'box', state: 'running' }), [], { reaching: reaching(asked) }).calls;
+        const program = new Program({ calls, name: 'spwn' });
+
+        // When - ssh and exec are asked of names ssh would read as its options, and of commands no shell carries
+        const told = [
+            await program.told(context, ['machines', 'ssh', '--', '-oProxyCommand=touch']),
+            await program.told(context, ['machines', 'exec', '--', '-oProxyCommand=touch', 'uname']),
+            await program.told(context, ['machines', 'exec', 'box', '--', 'a\0b']),
+        ];
+
+        // Then - each is refused, and nothing of the machines was read
+        expect([told.map(([exit, , refused]) => [exit, refused.split(':')[0]]), asked]).toStrictEqual([
+            [
+                [2, 'machine.bad-name'],
+                [2, 'machine.bad-name'],
+                [2, 'machine.bad-command'],
+            ],
+            [],
+        ]);
+    });
+});

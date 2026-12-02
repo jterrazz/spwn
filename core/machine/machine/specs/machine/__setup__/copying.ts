@@ -1,0 +1,167 @@
+import {
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { createSystem, realKernel } from '../../../../../engine/system/composition.ts';
+import type { Files } from '../../../../../engine/system/contract/files.ts';
+import type { Local } from '../../../../../engine/system/contract/local.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { Copier } from '../../../internal/application/copy.ts';
+import type { Home } from '../../../internal/application/copy.ts';
+import type { Guests, Shell } from '../../../internal/application/gateway/guest.ts';
+import { Machines } from '../../../internal/application/machines.ts';
+import { unshared } from '../../../internal/domain/machine.ts';
+import { Host } from './host.adapter.ts';
+import { Sshd } from './sshd.adapter.ts';
+
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+
+let scratch: string | undefined;
+let opening: Promise<Local> | undefined;
+
+// invariant: every folder of the proofs lies under one folder of the system's temporary files, made once for the
+// process and taken away with it; never the owner's home.
+function scratchFolder(): string {
+    if (scratch === undefined) {
+        const made = mkdtempSync(join(realpathSync(tmpdir()), 'machine-copy-'));
+        process.once('exit', () => {
+            rmSync(made, { force: true, recursive: true });
+        });
+        scratch = made;
+    }
+    return scratch;
+}
+
+async function opened(): Promise<Local> {
+    const told = await createSystem(kernel).opened(join(scratchFolder(), 'state'), scratchFolder());
+    if ('refused' in told) {
+        throw new Error(told.refused);
+    }
+    return told.local;
+}
+
+// value: bytes of every value, a zero and a line's end among them, that end on no line's end.
+export function spread(size: number): Uint8Array {
+    return Uint8Array.from({ length: size }, (_, at) => (at * 7) % 256);
+}
+
+function lay(root: string, name: string, data: string | Uint8Array): void {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), data, { mode: 0o600 });
+}
+
+// value: the files of the program's own tree and the owner's keys a home of the proofs holds beside his files: none
+// may be read or written by a copy.
+export const ownTree: Readonly<Record<string, string>> = {
+    '.config/spwn-next/preferences.json': '{"theme":"dark"}\n',
+    '.local/state/spwn-next/vault.json': '{"secrets":[]}\n',
+    '.ssh/config': 'Host *\n',
+    '.tart/vms/dev/config.json': '{"os":"linux"}\n',
+    'Library/x': 'the Mac\'s own\n',
+};
+
+// value: two running machines Spwn made and pinned, each with its own home, a stopped one, one never pinned, and one
+// with no route to it; the home of this Mac holds the program's own tree beside the owner's files, a folder of a
+// project among them, and a link to his keys.
+export type Copying = {
+    copier: Copier;
+    readonly dialed: string[];
+    readonly files: Files;
+    readonly guests: Guests;
+    readonly homes: ReadonlyMap<string, string>;
+    readonly mac: string;
+    readonly machines: Machines;
+    readonly shells: Sshd[];
+};
+
+export async function copying(): Promise<Copying> {
+    const root = mkdtempSync(join(scratchFolder(), 'proof-'));
+    const mac = join(root, 'someone');
+    const homes = new Map<string, string>();
+    for (const name of ['build', 'lab', 'raw']) {
+        homes.set(name, join(root, name));
+        mkdirSync(join(root, name), { recursive: true });
+    }
+    homes.set('far', join(root, 'lab'));
+    for (const [name, content] of Object.entries(ownTree)) {
+        lay(mac, name, content);
+    }
+    lay(mac, 'Documents/report.pdf', 'the report\n');
+    lay(mac, 'Projects/site/index.html', '<p>site</p>\n');
+    lay(mac, 'Projects/site/assets/logo.bin', spread(3000));
+    mkdirSync(join(mac, 'Projects/site/empty'), { recursive: true });
+    mkdirSync(join(mac, 'Downloads'), { recursive: true });
+    symlinkSync('../.ssh', join(mac, 'Documents/keys'));
+    opening ??= opened();
+    const files = await (await opening).files(mac);
+    const host = new Host(
+        { name: 'build', state: 'running' },
+        { name: 'lab', state: 'running' },
+        { name: 'raw', state: 'running' },
+        { name: 'far', state: 'running' },
+        { name: 'off', state: 'stopped' },
+    );
+    const dialed: string[] = [];
+    const shells: Sshd[] = [];
+    const guests: Guests = {
+        dial: async (_context: Context, name: string, fingerprint: string): Promise<Shell> => {
+            if (fingerprint !== `SHA256:pinned-${name}`) {
+                throw new Error('dialed under another print');
+            }
+            if (name === 'far') {
+                throw new Error('no route to it');
+            }
+            dialed.push(name);
+            const shell = new Sshd(homes.get(name) ?? '', scratchFolder());
+            shells.push(shell);
+            return await Promise.resolve(shell);
+        },
+        pinned: async (_context: Context, name: string) =>
+            await Promise.resolve(name === 'raw' ? '' : `SHA256:pinned-${name}`),
+    };
+    const machines = new Machines({ host, pages: [], unshared });
+    const home = async (): Promise<Home> => await Promise.resolve({ files, path: mac });
+    return {
+        copier: new Copier({ guests, home, machines, project: `${mac}/Documents` }),
+        dialed,
+        files,
+        guests,
+        homes,
+        mac,
+        machines,
+        shells,
+    };
+}
+
+// value: the names right under a folder, sorted; none when it is not there.
+export function names(folder: string): readonly string[] {
+    try {
+        return readdirSync(folder).toSorted();
+    } catch {
+        return [];
+    }
+}
+
+// value: the bytes a file holds; none when it is not there.
+export function bytesOf(file: string): Uint8Array {
+    try {
+        return new Uint8Array(readFileSync(file));
+    } catch {
+        return new Uint8Array();
+    }
+}
+
+export function text(file: string): string {
+    return new TextDecoder().decode(bytesOf(file));
+}
