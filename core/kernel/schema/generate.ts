@@ -5,21 +5,17 @@ import type { Shape } from './shape.ts';
 import { fitting } from './spelled.ts';
 
 // value: a seeded draw, the same numbers for the same seed on any machine: Go's PCG stream is not reproduced, only
-// its promise, one seed one document.
-export class Random {
-    state: number;
+// its promise, one seed one document. The generator is Lehmer's, 48271 modulo 2^31 - 1: a product stays under 2^47, exact in a double, and the
+// draw is the fractional part of the state times the golden ratio so that nearby seeds are scattered.
+const modulus = 2_147_483_647;
+const golden = (Math.sqrt(5) - 1) / 2;
 
-    constructor(seed: number) {
-        this.state = (seed * 0x9e_37_79_b9 + 0x5b_e7) >>> 0;
-    }
-
-    intN(count: number): number {
-        this.state = (this.state + 0x6d_2b_79_f5) >>> 0;
-        let mixed = this.state;
-        mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
-        mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-        return Math.floor((((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296) * count);
-    }
+function seeded(seed: number): (count: number) => number {
+    let state = ((seed * 1_103_515_245 + 12_345) % (modulus - 1)) + 1;
+    return (count) => {
+        state = (state * 48_271) % modulus;
+        return Math.floor(((state * golden) % 1) * count);
+    };
 }
 
 function word(at: string): Node {
@@ -27,10 +23,10 @@ function word(at: string): Node {
 }
 
 class Generator {
-    readonly random: Random;
+    readonly intN: (count: number) => number;
 
-    constructor(random: Random) {
-        this.random = random;
+    constructor(seed: number) {
+        this.intN = seeded(seed);
     }
 
     node(shape: Shape, variant: number): Node {
@@ -44,7 +40,7 @@ class Generator {
                 );
             }
             case 'yes-or-no': {
-                return new Node(yesNo, 0, 0, ['true', 'false'][this.random.intN(2)]);
+                return new Node(yesNo, 0, 0, ['true', 'false'][this.intN(2)]);
             }
             case 'number': {
                 return new Node(number, 0, 0, String(variant + 1));
@@ -67,12 +63,12 @@ class Generator {
     list(shape: Shape): Node {
         const least = Math.max(0, ...shape.limits.map((one) => one.min));
         const unique = shape.limits.some((one) => one.rule === 'twice');
-        let count = Math.max(least, this.random.intN(3));
+        let count = Math.max(least, this.intN(3));
         if (unique && shape.of?.form === 'word') {
             count = Math.min(count, shape.of.words.length);
         }
         const n = new Node(sequence, 0, 0);
-        const start = this.random.intN(8);
+        const start = this.intN(8);
         for (let i = 0; i < count && shape.of !== null; i++) {
             n.items.push(this.node(shape.of, start + i));
         }
@@ -82,20 +78,17 @@ class Generator {
     object(shape: Shape): Node {
         const n = new Node(mapping, 0, 0);
         const chosen = new Map(
-            shape.groups.map((group) => [
-                group.id,
-                group.arms[this.random.intN(group.arms.length)],
-            ]),
+            shape.groups.map((group) => [group.id, group.arms[this.intN(group.arms.length)]]),
         );
         for (const field of shape.fields) {
             if (field.group !== '' && chosen.get(field.group) !== field.key) {
                 continue;
             }
-            if (field.presence !== always && field.group === '' && this.random.intN(4) === 0) {
+            if (field.presence !== always && field.group === '' && this.intN(4) === 0) {
                 continue;
             }
             n.keys.push(word(field.key));
-            n.items.push(this.node(field.shape, this.random.intN(8)));
+            n.items.push(this.node(field.shape, this.intN(8)));
         }
         return n;
     }
@@ -105,7 +98,7 @@ class Generator {
 // each optional key or not, one arm of each group, a word of each closed list, a text of each pattern. A rule across
 // keys is not read here: whoever needs a document a rule accepts filters by the reading.
 export function generate(d: Described, seed: number): Node {
-    const root = new Generator(new Random(seed)).node(d.describe(), 0);
+    const root = new Generator(seed).node(d.describe(), 0);
     if (root.form === mapping) {
         root.keys.unshift(word('kind'));
         root.items.unshift(word(d.named()));
@@ -116,7 +109,7 @@ export function generate(d: Described, seed: number): Node {
 export function generator(seed: number): {
     readonly node: (shape: Shape, variant: number) => Node;
 } {
-    const made = new Generator(new Random(seed));
+    const made = new Generator(seed);
     return { node: (shape, variant) => made.node(shape, variant) };
 }
 
@@ -179,12 +172,19 @@ function flat(n: Node): string {
     return scalar(n);
 }
 
+function leadOf(n: Node, i: number, indent: string): string {
+    return n.form === sequence ? `${indent}- ` : `${indent}${keyed(n.keys[i] ?? word(''))}:`;
+}
+
+function holds(item: Node): boolean {
+    return (item.form === mapping || item.form === sequence) && item.items.length > 0;
+}
+
 function block(lines: string[], n: Node, indent: string): void {
     for (const [i, item] of n.items.entries()) {
-        const lead =
-            n.form === sequence ? `${indent}- ` : `${indent}${keyed(n.keys[i] ?? word(''))}:`;
-        const opens = (item.form === mapping || item.form === sequence) && item.items.length > 0;
-        if (n.form === sequence && item.form === mapping && item.items.length > 0) {
+        const lead = leadOf(n, i, indent);
+        const opens = holds(item);
+        if (n.form === sequence && item.form === mapping && opens) {
             const inner: string[] = [];
             block(inner, item, `${indent}  `);
             lines.push(lead + inner.join('').slice(indent.length + 2));
