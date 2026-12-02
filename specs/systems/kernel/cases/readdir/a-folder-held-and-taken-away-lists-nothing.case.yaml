@@ -1,0 +1,11 @@
+description: a folder a descriptor holds, once taken away, is listed through it as holding nothing, never as missing
+given: { tree: {} }
+calls:
+    - { verb: mkdirat, name: a, mode: 493, answer: { value: null } }
+    - { verb: openFolder, path: a, as: held }
+    - { verb: readdir, fd: held, answer: { value: [] } }
+    - { verb: unlinkat, name: a, flags: [AT_REMOVEDIR], answer: { value: null } }
+    - { verb: readdir, fd: held, answer: { value: [] } }
+    - { verb: close, fd: held, answer: { value: null } }
+then:
+    names: []

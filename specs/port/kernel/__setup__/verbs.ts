@@ -10,6 +10,7 @@ export const fileVerbs = [
     'linkat',
     'open-file',
     'read',
+    'readdir',
     'realpath',
     'renameat',
     'stat',
