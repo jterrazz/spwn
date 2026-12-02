@@ -319,6 +319,8 @@ describe('copy', () => {
             'build:a/../../x',
             'build:..',
             'build://x',
+            'build:',
+            'build:a\0b',
         ];
 
         // When - a file of the home is copied to each
@@ -338,8 +340,45 @@ describe('copy', () => {
             'machine.bad-path',
             'machine.bad-path',
             'machine.bad-path',
+            'machine.bad-path',
+            'machine.bad-path',
         ]);
         expect(c.dialed).toStrictEqual([]);
+    });
+
+    test('a path of this Mac whose colon follows a slash is a path of this Mac, never a machine', async () => {
+        // Given - a file of the home whose name holds a colon
+        const c = await copying();
+        writeFileSync(join(c.mac, 'Documents', 'a:b'), 'colon\n');
+
+        // When - it is copied to a machine
+        const done = await copied(c, `${c.mac}/Documents/a:b`, 'build:~/');
+
+        // Then - it lands under its own name
+        expect([done.destination, text(join(homeOf(c, 'build'), 'a:b'))]).toStrictEqual([
+            'build:~/a:b',
+            'colon\n',
+        ]);
+    });
+
+    test('the scripts, run by a real shell, read each path of a machine from its home, a dash-led one never as an option', async () => {
+        // Given - machines answered by the system's own sh, working in a folder other than the home, and a file of the
+        // home and a folder of the machine whose names start with a dash
+        const c = await copying('real');
+        writeFileSync(join(c.mac, 'Documents', '-zz'), 'dash\n');
+        mkdirSync(join(homeOf(c, 'build'), '-oo'));
+
+        // When - the file goes into the folder, comes back alone, then the folder comes back whole
+        await copied(c, `${c.mac}/Documents/-zz`, 'build:-oo');
+        await copied(c, 'build:-oo/-zz', `${c.mac}/Downloads`);
+        await copied(c, 'build:-oo', `${c.mac}/Projects`);
+
+        // Then - each landed under its own name, read from the machine's home
+        expect([
+            text(join(homeOf(c, 'build'), '-oo/-zz')),
+            text(join(c.mac, 'Downloads/-zz')),
+            text(join(c.mac, 'Projects/-oo/-zz')),
+        ]).toStrictEqual(['dash\n', 'dash\n', 'dash\n']);
     });
 
     test('machines cp report.pdf Dev:. is refused by the name of the machine', async () => {

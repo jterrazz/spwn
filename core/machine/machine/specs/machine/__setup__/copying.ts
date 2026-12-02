@@ -21,6 +21,7 @@ import type { Guests, Shell } from '../../../internal/application/gateway/guest.
 import { Machines } from '../../../internal/application/machines.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { Host } from './host.adapter.ts';
+import { Sh } from './sh.adapter.ts';
 import { Sshd } from './shell.adapter.ts';
 
 let scratch: string | undefined;
@@ -87,10 +88,12 @@ export type Copying = {
     readonly homes: ReadonlyMap<string, string>;
     readonly mac: string;
     readonly machines: Machines;
-    readonly shells: Sshd[];
+    readonly shells: (Sh | Sshd)[];
 };
 
-export async function copying(): Promise<Copying> {
+// value: the copy of the proofs, its machines answered by the proofs' sshd, or by the system's own `sh` running the
+// scripts as they are written.
+export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copying> {
     const root = mkdtempSync(join(scratchFolder(), 'proof-'));
     const mac = join(root, 'someone');
     const homes = new Map<string, string>();
@@ -119,7 +122,8 @@ export async function copying(): Promise<Copying> {
         { name: 'off', state: 'stopped' },
     );
     const dialed: string[] = [];
-    const shells: Sshd[] = [];
+    const shells: (Sh | Sshd)[] = [];
+    const working = mkdtempSync(join(root, 'working-'));
     const guests: Guests = {
         dial: async (_context: Context, name: string, fingerprint: string): Promise<Shell> => {
             if (fingerprint !== `SHA256:pinned-${name}`) {
@@ -129,7 +133,10 @@ export async function copying(): Promise<Copying> {
                 throw new Error('no route to it');
             }
             dialed.push(name);
-            const shell = new Sshd(homes.get(name) ?? '', scratchFolder());
+            const shell =
+                answered === 'real'
+                    ? new Sh(homes.get(name) ?? '', working)
+                    : new Sshd(homes.get(name) ?? '', scratchFolder());
             shells.push(shell);
             return await Promise.resolve(shell);
         },
