@@ -1,4 +1,3 @@
-import { debtsOf } from '../../__setup__/bites.ts';
 import type { Files } from '../../../__setup__/files.ts';
 import {
     commandsOf,
@@ -7,6 +6,8 @@ import {
     runsOf,
     standsFor,
 } from '../../../__setup__/told.ts';
+import { debtsOf } from '../../__setup__/bites.ts';
+import { lines, portFloors, untranslated } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
 export type Direction = 'ceiling' | 'floor';
@@ -186,15 +187,6 @@ function found(files: Files, folder: string): readonly string[] {
         });
 }
 
-function lines(text: string): readonly string[] {
-    return text.split('\n').filter((line) => line.trim() !== '');
-}
-
-// value: the files of the port, deleted with the Go: the calls the differential compares, and the oracle's tests with
-// no twin yet.
-const compared = 'specs/port/compared.txt';
-const untranslated = 'specs/port/untranslated.txt';
-
 const commandsPage = 'docs/reference/commands.md';
 const messagesFile = 'app/cli/messages.yaml';
 
@@ -250,25 +242,10 @@ function apiNumber(files: Files, path: string): number {
     return Number(number);
 }
 
-// invariant: the floor of compared calls leaves only with the port: while `untranslated.txt` is in the tree,
-// `compared.txt` is too, or the count of what the port compares is refused rather than read as gone.
-function comparedCount(files: Files): readonly Measured[] {
-    const text = files.read(compared);
-    if (text === undefined) {
-        if (files.read(untranslated) !== undefined) {
-            throw new Error(
-                `${compared} is not in the tree while ${untranslated} is: the floor of compared calls leaves only with the port`,
-            );
-        }
-        return [];
-    }
-    const gained = lines(text).filter((line) => line.endsWith(' compared'));
-    return [{ count: gained.length, direction: 'floor', name: 'compared' }];
-}
-
 // invariant: the counts of the tree: the lines of every pending or debt list, a stories list's with the lines a
 // not-open run alone stands for; the crossings each rules' baseline owes; the number of each API; and, while the
-// port lives, its untranslated tests (a ceiling) and its compared calls (a floor).
+// port lives, its untranslated tests (a ceiling), its compared calls (a floor) and the story files that pass on the
+// TypeScript program (a floor).
 export function measure(files: Files): readonly Measured[] {
     const owing = files.read(untranslated) === undefined ? [] : [untranslated];
     const listed = [...found(files, ''), ...owing].map((path) => listCount(files, path));
@@ -277,8 +254,7 @@ export function measure(files: Files): readonly Measured[] {
         direction: 'ceiling',
         name: one.name,
     }));
-    const floors = comparedCount(files);
-    return [...listed, ...numbered, ...floors].toSorted((left, right) =>
+    return [...listed, ...numbered, ...portFloors(files)].toSorted((left, right) =>
         left.name < right.name ? -1 : 1,
     );
 }

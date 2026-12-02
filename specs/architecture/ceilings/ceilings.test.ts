@@ -157,6 +157,27 @@ describe('ceilings', () => {
         expect(measure(both).map((one) => one.name)).not.toContain('compared');
     });
 
+    test('the floor of the stories that pass counts the lines of their list, and cannot leave while the port lives', () => {
+        // Given - the list gone with the port's untranslated tests still there; the list emptied; the floor lowered
+        const alone = filesOf(without('specs/port/stories-passing.txt'));
+        const emptied = measure(filesOf(tree({ 'specs/port/stories-passing.txt': '' })));
+        const lowered = countsOf(
+            written.replace('stories-passing.txt floor 1', 'stories-passing.txt floor 0'),
+        ).counts;
+
+        // Then - the first is refused, a story lost is below its floor, and a story gained is a floor to raise
+        expect(() => measure(alone)).toThrow(
+            'specs/port/stories-passing.txt is not in the tree while',
+        );
+        expect(held(countsOf(written).counts, emptied)).toStrictEqual([
+            'specs/port/stories-passing.txt counts 0, below its floor of 1',
+        ]);
+        const standing = measure(filesOf(tree()));
+        expect(held(lowered, standing)).toStrictEqual([
+            'specs/port/stories-passing.txt counts 1: raise its floor of 0 to it',
+        ]);
+    });
+
     test('a folder named target, dist or testdata is skipped at a build root alone', () => {
         // Given - a list in an extension's `dist`, `target` and `testdata`, and one in the door's build folder
         const files = filesOf(
