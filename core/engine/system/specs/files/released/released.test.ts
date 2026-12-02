@@ -1,8 +1,8 @@
-import { kernels, settled } from '../../infrastructure/local/__tests__/__setup__/kernels.ts';
-import { released } from '../move.ts';
-import { Reach } from '../reach.ts';
+import { released } from '../../../internal/application/move.ts';
+import { Reach } from '../../../internal/application/reach.ts';
+import { kernels, settled } from '../__setup__/disk.ts';
 
-describe('move', () => {
+describe('released', () => {
     afterEach(settled);
 
     test.each(kernels())(
