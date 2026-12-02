@@ -372,13 +372,14 @@ describe('placed', () => {
     });
 
     test('a door left over a minute ago is taken away before a door is placed; a younger one, maybe being loaded, is not', () => {
-        // Given - doors last written 61 s and 59 s before the instant the door is placed at, and a file of another name
+        // Given - doors written 61 s and 59 s before the door is placed, one 120 s after, and a file of another name
         const state = ground();
         mkdirSync(join(state, 'door'), { mode: 0o700 });
         writeFileSync(join(state, 'door/other'), 'other');
         for (const [name, seconds] of [
             ['door-61', 61],
             ['door-59', 59],
+            ['door-ahead', -120],
         ] as const) {
             writeFileSync(join(state, 'door', name), planted());
             utimesSync(join(state, 'door', name), instant - seconds, instant - seconds);
@@ -386,7 +387,7 @@ describe('placed', () => {
         const where = placed(state, bytes, digest, instant * 1000);
         const mine = 'path' in where ? basename(where.path) : where.refused;
 
-        // Then - the door is placed, the 61 s door is gone, the 59 s door and the other file are left
+        // Then - the door is placed, the 61 s door and the one from the future are gone, the 59 s door and the file left
         expect(readdirSync(join(state, 'door')).toSorted()).toStrictEqual(
             ['door-59', mine, 'other'].toSorted(),
         );

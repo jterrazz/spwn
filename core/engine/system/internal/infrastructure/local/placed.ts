@@ -106,11 +106,12 @@ function removed(path: string): string | undefined {
 // and its unlink; a door younger than this may be another start's, being loaded.
 const lifetime = 60_000;
 
-// value: whether a door at this path was last written over a minute ago, or the sentence that says why it cannot be
-// told. A door gone meanwhile is not old: another start took it away.
+// value: whether a door at this path was last written over a minute from now, before or after (a time ahead is a clock
+// set back, or a time planted), or the sentence that says why it cannot be told. A door gone meanwhile is not old:
+// another start took it away.
 function aged(path: string, now: number): boolean | string {
     try {
-        return now - lstatSync(path).mtimeMs > lifetime;
+        return Math.abs(now - lstatSync(path).mtimeMs) > lifetime;
     } catch (error) {
         return code(error) === 'ENOENT' ? false : `refused: ${path} cannot be read: ${code(error)}`;
     }
