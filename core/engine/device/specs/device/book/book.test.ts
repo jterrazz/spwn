@@ -160,6 +160,26 @@ describe('book', () => {
         ]);
     });
 
+    test('a book edited outside Spwn is trusted nowhere though it stands at the generation of its head', async () => {
+        // Given - a Mac that paired a phone, and its book edited in place, the generation untouched
+        const mac = newMac();
+        const phone = device();
+        await paired(mac, 'phone', phone);
+        const edited = decoder
+            .decode(await written(mac))
+            .replace('"name":"phone"', '"name":"mini"');
+        mac.shelf.plant('device.book', 'book', encoder.encode(edited));
+
+        // When - the book is listed, and the phone asks
+        const listing = await list(mac);
+        const admitted = await thrownBy(
+            async () => await mac.brick.admit(context, phone, 'machines'),
+        );
+
+        // Then - its digest is not the head's, so it trusts nobody
+        expect([brief(listing), admitted]).toStrictEqual([[0, 1, true, false], unpaired.code]);
+    });
+
     test('testALockedKeychainChecksNothingAndWritesNothing', async () => {
         // Given - a Mac that paired a phone, and its keychain locked
         const mac = newMac();
