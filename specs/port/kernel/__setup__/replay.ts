@@ -2,6 +2,7 @@ import { isRecord } from '@spwn/specs/systems/kernel';
 
 import { called } from './call.ts';
 import type { Use } from './call.ts';
+import type { Drawer, Seen } from './draw.ts';
 import type { Door, Kernel } from './ground.ts';
 import { Said, told, unopened } from './said.ts';
 import type { Told } from './said.ts';
@@ -50,14 +51,39 @@ function tracked(step: Step, answer: unknown, said: Said, handles: number[]): vo
     }
 }
 
-// value: a sequence run on a kernel whose door is loaded, from the folder of the run held by its descriptor: every
-// answer, made comparable, and the tree after them; every descriptor it opened is closed at the end.
+// value: what a run plays: steps given whole, or a seed's drawer asked for each step from what the run has seen, up to a
+// length.
+export type Plan =
+    | { readonly drawer: Drawer; readonly length: number }
+    | { readonly steps: readonly Step[] };
+
+// value: how long the real kernel is let go before a write whose change of time may be compared: longer than a tick of
+// the coarse clock Linux stamps a file's time from, so a write is never stamped with the time it was last stamped.
+const tick = 12;
+
+function nextOf(plan: Plan, at: number, seen: Seen): Step | undefined {
+    if ('steps' in plan) {
+        return plan.steps[at];
+    }
+    return at < plan.length ? plan.drawer(seen) : undefined;
+}
+
+function seenBy(said: Said, held: number, handles: readonly number[]): Seen {
+    const live = handles
+        .map((_fd, at) => at + 1)
+        .filter((at) => said.handleOf(at, held) !== unopened);
+    return { live, opened: handles.length };
+}
+
+// value: a sequence run on a kernel whose door is loaded, from the folder of the run held by its descriptor: the steps
+// played, every answer made comparable, and the tree after them; every descriptor it opened is closed at the end. On a
+// real kernel (`clocked`), a write that a time compared could see waits a tick first.
 export async function replayed(
-    kernel: Kernel,
-    door: Door,
+    run: { readonly clocked?: boolean; readonly door: Door; readonly kernel: Kernel },
     root: string,
-    steps: readonly Step[],
+    plan: Plan,
 ): Promise<Told> {
+    const { door, kernel } = run;
     const said = new Said(kernel.self.uid);
     const opened = await kernel.boot.openFolder(root);
     if ('errno' in opened) {
@@ -66,13 +92,20 @@ export async function replayed(
     const use: Use = { door, held: opened.value, kernel, root, said };
     const answers: string[] = [];
     const handles: number[] = [];
-    for (const step of steps) {
+    const steps: Step[] = [];
+    let step = nextOf(plan, 0, seenBy(said, opened.value, handles));
+    while (step !== undefined) {
+        if (run.clocked === true && step.verb === 'write' && said.remembers()) {
+            await Bun.sleep(tick);
+        }
         const answer = await called(use, step);
         tracked(step, answer, said, handles);
         answers.push(told(kernel, said, step, answer));
+        steps.push(step);
         if (freeing.has(step.verb) && succeeded(answer)) {
             said.forget();
         }
+        step = nextOf(plan, steps.length, seenBy(said, opened.value, handles));
     }
     said.forget();
     const tree = await treeOf(kernel, root, said);
@@ -81,14 +114,14 @@ export async function replayed(
             await kernel.boot.close(fd);
         }
     }
-    return { answers, tree };
+    return { answers, steps, tree };
 }
 
 // value: where two runs of one sequence first part: the step and both answers, or the tree; nothing when they agree.
-export function parted(real: Told, emulated: Told, steps: readonly Step[]): string | undefined {
+export function parted(real: Told, emulated: Told): string | undefined {
     for (const [at, answer] of real.answers.entries()) {
         if (emulated.answers[at] !== answer) {
-            return `step ${String(at + 1)} ${JSON.stringify(steps[at])}: the real kernel answered ${answer}, the emulated one ${String(emulated.answers[at])}`;
+            return `step ${String(at + 1)} ${JSON.stringify(real.steps[at])}: the real kernel answered ${answer}, the emulated one ${String(emulated.answers[at])}`;
         }
     }
     const tree = real.tree.join('\n');
