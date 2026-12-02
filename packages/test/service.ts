@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 // value: what is real in a test: an emulated machine, a cell of the Linux kernel, or a program of the macOS VM under
 // the contract convention.
 export type Tier = 'cell' | 'contract' | 'emulated';
@@ -28,6 +30,14 @@ export type Handles<Services> = {
         ? Handle
         : never;
 };
+
+// value: the file the opener of a cell writes for its subject, at a path of the cell alone: its presence says this
+// process stands in a cell, whatever a service says of its own tier.
+const cellMark = '/run/spwn-box/box.json';
+
+export function inCell(): boolean {
+    return existsSync(cellMark);
+}
 
 // value: the form every refusal of a service takes: a sentence naming what was asked and what would lift it.
 export function refused(sentence: string): Error {

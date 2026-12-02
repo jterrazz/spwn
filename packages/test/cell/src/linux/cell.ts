@@ -187,11 +187,3 @@ export async function openCell(argv: readonly string[], declared: Declared = {})
     rmSync(cell, { force: true, recursive: true });
     return { cell, code, junit, ms, stderr, stdout };
 }
-
-// value: inside a cell, what the opener wrote for it, which only this member reads: its presence says the process is
-// in a cell.
-const inside = '/run/spwn-box/box.json';
-
-export function inCell(): boolean {
-    return existsSync(inside);
-}

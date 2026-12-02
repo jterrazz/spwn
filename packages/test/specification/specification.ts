@@ -1,4 +1,4 @@
-import { refused } from '../service.ts';
+import { inCell, refused } from '../service.ts';
 import type { Handles, Service, Tier } from '../service.ts';
 
 type Services = Readonly<Record<string, Service<unknown>>>;
@@ -160,6 +160,11 @@ export const specification = {
                     if (!celled) {
                         throw refused(
                             `cli.exec runs the built program inside a cell alone, and this specification declares no cell(): declare one beside its machines, and run it by \`make real\` on a marked Linux guest (${built} ${line})`,
+                        );
+                    }
+                    if (!inCell()) {
+                        throw refused(
+                            `cli.exec runs the built program inside a cell alone, and this process stands in none, whatever its services say: run it by \`make real\` on a marked Linux guest (${built} ${line})`,
                         );
                     }
                     return await chained(services, async (_, given) => {

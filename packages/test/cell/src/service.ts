@@ -1,9 +1,9 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { refused } from '../../service.ts';
+import { inCell, refused } from '../../service.ts';
 import type { Service } from '../../service.ts';
-import { inCell, listingRun } from './linux/cell.ts';
+import { listingRun } from './linux/cell.ts';
 import type { Declared } from './linux/cell.ts';
 import { realFolder } from './linux/folder.ts';
 import { contracted, markedMacos } from './macos/contract.ts';
