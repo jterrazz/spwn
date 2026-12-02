@@ -89,6 +89,12 @@ const scripts: Readonly<Record<string, Modelled>> = {
         void running.start('/bin/sleep', ['30']);
         return await running.start('/bin/sleep', ['30']);
     },
+    'sleep 30 & sleep 30 & echo forked; wait': async (running) => {
+        const sleeps = [running.start('/bin/sleep', ['30']), running.start('/bin/sleep', ['30'])];
+        await running.say('forked\n');
+        await Promise.all(sleeps);
+        return 0;
+    },
     'test "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" && echo leads || echo follows': async (
         running,
     ) => {

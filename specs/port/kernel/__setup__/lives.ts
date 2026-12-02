@@ -7,7 +7,8 @@ export type Target =
     | { readonly child: number; readonly group: boolean }
     | { readonly of: 'first' | 'me' | 'mine' };
 
-// value: what a drawn program is: `/bin/cat`, a shell that starts two sleeps in the group it leads, a program at a name
+// value: what a drawn program is: `/bin/cat`, a shell that starts two sleeps in the group it leads and says so, a word
+// read back at its start so that no signal races its forks, a program at a name
 // nothing holds, or `/bin/cat` handed an environment with a name that is empty.
 export type Program = 'cat' | 'missing' | 'pair' | 'unnamed';
 
