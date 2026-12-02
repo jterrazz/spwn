@@ -1,15 +1,20 @@
 import { noFolder, noFile as noSystemFile } from '../../../../../engine/system/contract/errors.ts';
 import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
-import { marshalPlain } from '../../../../../kernel/call/json.ts';
+import { marshalPlain } from '../../../../../kernel/call/plain.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { plain } from '../../../../../kernel/schema/schema.ts';
+import type { Plain } from '../../../../../kernel/schema/schema.ts';
 import { libraryName } from '../../../contract/machinefile.ts';
 import { unreadable } from '../../../contract/modes.ts';
 import type { Files } from '../../application/gateway/files.ts';
 
 // value: the most bytes of a Machinefile that is read.
 const most = 1_048_576;
+
+function isKeyed(document: Plain): document is ReadonlyMap<string, Plain> {
+    return document instanceof Map;
+}
 
 // invariant: a Machinefile is one YAML document of keys, read by the strict tree every file of the program is read by:
 // each key's document is written as JSON as Go writes what go-yaml decoded; a file that holds nothing declares nothing,
@@ -19,7 +24,7 @@ function keyed(read: Uint8Array): ReadonlyMap<string, string> {
     if (document === null) {
         return new Map();
     }
-    if (!(document instanceof Map)) {
+    if (!isKeyed(document)) {
         throw new TypeError(
             'it is no document of keys: a Machinefile holds one key per thing the machine should have',
         );
@@ -33,7 +38,8 @@ export function projectOf(door: Door): Files {
         read: async (context, name) => {
             let bytes: Uint8Array;
             try {
-                bytes = (await door.read(context, name, most)).bytes;
+                const read = await door.read(context, name, most);
+                ({ bytes } = read);
             } catch (error) {
                 const code = held(error)?.mode.code;
                 if (code === noSystemFile.code || code === noFolder.code) {

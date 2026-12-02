@@ -1,6 +1,7 @@
 import type { Kind } from '../../extension/concepts.ts';
 import type { Entry } from '../../extension/machine.ts';
-import { byBytes, marshalPlain } from '../../kernel/call/json.ts';
+import { byBytes } from '../../kernel/call/json.ts';
+import { marshalPlain } from '../../kernel/call/plain.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held } from '../../kernel/failure/failure.ts';
 import { plain } from '../../kernel/schema/schema.ts';

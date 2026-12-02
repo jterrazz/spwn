@@ -1,5 +1,3 @@
-import type { Plain } from '../schema/schema.ts';
-
 // value: a document already written as JSON, which `marshal` writes as it is, compacted, as Go writes a
 // `json.RawMessage`.
 export class Raw {
@@ -154,29 +152,6 @@ export function marshalMap(entries: Iterable<readonly [string, string]>): string
         .toSorted(([one], [other]) => byBytes(one, other))
         .map(([key, raw]) => `${quote(key)}:${compact(raw)}`);
     return `{${written.join(',')}}`;
-}
-
-// value: a plain value as Go's `json.Marshal` writes what go-yaml decoded: a map's keys sorted by their bytes, a text
-// quoted with HTML escaped, an integer whole, and a float as Go writes it; a float that is no number is an error.
-export function marshalPlain(value: Plain): string {
-    if (value === null || typeof value === 'boolean' || typeof value === 'bigint') {
-        return String(value);
-    }
-    if (typeof value === 'string') {
-        return quote(value);
-    }
-    if (typeof value === 'number') {
-        if (!Number.isFinite(value)) {
-            const said = Number.isNaN(value) ? 'NaN' : value > 0 ? '+Inf' : '-Inf';
-            throw new Error(`json: unsupported value: ${said}`);
-        }
-        return Object.is(value, -0) ? '-0' : String(value);
-    }
-    if (value instanceof Map) {
-        const keys = [...value.keys()].toSorted(byBytes);
-        return `{${keys.map((key) => `${quote(key)}:${marshalPlain(value.get(key) ?? null)}`).join(',')}}`;
-    }
-    return `[${value.map((one) => marshalPlain(one)).join(',')}]`;
 }
 
 // value: one key of a document as it is written, and its value as it is written.
