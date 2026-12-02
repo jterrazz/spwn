@@ -10,9 +10,9 @@ async function drained(next: () => Promise<Uint8Array | undefined>): Promise<voi
 }
 
 // invariant: the child of one plan is the program named by its words, from the root, started with nothing of the
-// engine's environment, in the engine's own group, its question and its answers on its two pipes; what it says on
-// its stream of errors is read and let go. Its end is its exit: anything but 0, or a signal, says it could not give
-// the rights back.
+// engine's environment, in a session of its own, so with no terminal, where every sudo it runs shares the one ticket
+// the owner's answer gave; its question and its answers are on its two pipes; what it says on its stream of errors is
+// read and let go. Its end is its exit: anything but 0, or a signal, says it could not give the rights back.
 export function startOf(kernel: Kernel, argv: readonly string[]): Start {
     return async () => {
         const [program = '', ...args] = argv;
@@ -20,7 +20,7 @@ export function startOf(kernel: Kernel, argv: readonly string[]): Start {
             args,
             environment: {},
             program,
-            session: false,
+            session: true,
             streams: 'piped',
         });
         if ('errno' in started) {

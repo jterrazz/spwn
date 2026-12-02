@@ -1,6 +1,7 @@
 import { serveRoot } from '../../../composition.ts';
 import { interrupted } from '../../../contract/errors.ts';
 import type { Signal as Ending } from '../../../contract/kernel.ts';
+import type { Runner } from '../../../contract/local.ts';
 import { collected, context, host, pipe, text } from '../../__setup__/plan.ts';
 import { code, lines, thrown } from '../../__setup__/runner.adapter.ts';
 
@@ -99,6 +100,85 @@ describe('child', () => {
             true,
             '',
             ['/usr/bin/sudo -k'],
+        ]);
+    });
+
+    test.each([
+        [
+            'a step that is no sound name',
+            '{"askpass":"/opt/spwn/ask","steps":[{"does":"edit the rules","run":["-e"]}]}\n',
+        ],
+        ['a plan of no step', '{"askpass":"/opt/spwn/ask"}\n'],
+        [
+            'a plan with no program to ask the owner through',
+            '{"steps":[{"does":"install git","run":["apt-get","install","git"]}]}\n',
+        ],
+    ])(
+        'the child refuses %s before it asks anything, and gives the rights back',
+        async (_, written) => {
+            // Given - a child handed a plan it cannot ask for
+            const { mac } = host(0, 0);
+            const answered = collected();
+
+            // When - it reads the plan
+            await serveRoot(
+                context,
+                mac,
+                { input: text(written), output: answered.writer },
+                undefined,
+            );
+
+            // Then - it refused it, asked nothing, and only gave the rights back
+            expect([answered.said(), lines(mac.asked())]).toStrictEqual([
+                '{"refused":true}\n',
+                ['/usr/bin/sudo -k'],
+            ]);
+        },
+    );
+
+    test('a signal during a step ends that step, and waits for its end before the rights are given back', async () => {
+        // Given - a child whose step runs until its context ends, then takes a while to end
+        const said: string[] = [];
+        const { promise: running, resolve: started } = Promise.withResolvers<undefined>();
+        const programs: Runner = {
+            run: async (asked, command) => {
+                const args = command.args ?? [];
+                if (args.includes('-v') || args.includes('-k')) {
+                    said.push(args.includes('-v') ? 'asked' : 'given back');
+                    return await Promise.resolve({ errors: '', exit: 0, output: '' });
+                }
+                said.push('step');
+                started(undefined);
+                const { promise: aborted, resolve } = Promise.withResolvers<undefined>();
+                asked.signal.addEventListener('abort', () => {
+                    resolve(undefined);
+                });
+                await aborted;
+                await Bun.sleep(50);
+                said.push('step ended');
+                throw new Error('ended');
+            },
+        };
+        const toChild = pipe();
+        const { promise: signals, resolve: signal } = Promise.withResolvers<Ending>();
+        const pipes = { input: toChild.reader, output: collected().writer };
+        const ended = code(async () => {
+            await serveRoot(context, programs, pipes, signals);
+        });
+        await toChild.writer.write(
+            new TextEncoder().encode(`${plan}{"run":["apt-get","install","git"]}\n`),
+        );
+
+        // When - it is terminated while its step runs
+        await running;
+        signal('SIGTERM');
+        const told = await ended;
+        await toChild.writer.close();
+
+        // Then - the step ended before the rights were first given back
+        expect([told, said.slice(0, 4)]).toStrictEqual([
+            interrupted.code,
+            ['asked', 'step', 'step ended', 'given back'],
         ]);
     });
 

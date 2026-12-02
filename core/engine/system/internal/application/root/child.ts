@@ -134,15 +134,42 @@ export async function serve(context: Context, programs: Runner, pipes: Pipes): P
     }
 }
 
+// value: the programs a child runs, and the end of every run still going, which settles once each has answered or
+// failed.
+function tracked(programs: Runner): {
+    readonly programs: Runner;
+    readonly settled: () => Promise<void>;
+} {
+    const running = new Set<Promise<void>>();
+    return {
+        programs: {
+            run: async (context, command) => {
+                const { promise, resolve } = Promise.withResolvers<undefined>();
+                running.add(promise);
+                try {
+                    return await programs.run(context, command);
+                } finally {
+                    running.delete(promise);
+                    resolve(undefined);
+                }
+            },
+        },
+        settled: async () => {
+            await Promise.all(running);
+        },
+    };
+}
+
 // invariant: a signal that ends the child gives the ticket back before it ends, as its end does; what it was running is
-// ended with the context it was run in.
+// ended with the context it was run in, and waited for before the ticket is given back and the child exits.
 export async function childProcess(
     context: Context,
-    programs: Runner,
+    given: Runner,
     pipes: Pipes,
     signals: Promise<Signal> | undefined,
 ): Promise<void> {
     const [inner, cancel] = withCancel(context);
+    const { programs, settled } = tracked(given);
     const serving = (async (): Promise<undefined | { readonly error: unknown }> => {
         try {
             await serve(inner, programs, pipes);
@@ -155,6 +182,7 @@ export async function childProcess(
         const first = await Promise.race([serving, ...(signals === undefined ? [] : [signals])]);
         if (typeof first === 'string') {
             cancel();
+            await settled();
             try {
                 await forget(programs);
             } catch (error) {
@@ -171,8 +199,9 @@ export async function childProcess(
 }
 
 // value: the process `internal root-plan` of this computer: the child of one plan, reading the engine on its input and
-// answering on its output, the programs of the computer run over the kernel, ended by an interrupt, a termination or
-// the hang-up of what started it, each of which gives the rights back before it ends.
+// answering on its output, the programs of the computer run over the kernel in its own session, so that every sudo it
+// runs is served by the one ticket the owner's answer gave; ended by an interrupt, a termination or the hang-up of what
+// started it, each of which gives the rights back before it ends.
 export async function rootPlan(kernel: Kernel): Promise<void> {
     const standard = kernel.self.standard();
     const { promise, resolve } = Promise.withResolvers<Signal>();
@@ -190,7 +219,7 @@ export async function rootPlan(kernel: Kernel): Promise<void> {
             },
         };
         const pipes = { input: { read: standard.read }, output };
-        await childProcess(background(), new Programs(kernel), pipes, promise);
+        await childProcess(background(), new Programs(kernel, 'shared'), pipes, promise);
     } finally {
         unsignalled();
     }
