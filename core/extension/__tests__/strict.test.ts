@@ -98,7 +98,9 @@ describe('strict', () => {
 
         // Then - each instant out of its range or written otherwise is refused, and each one Go reads is read
         expect(given.map((one) => hold(one))).toStrictEqual(given.map(() => refusing));
-        expect(read.map((one) => hold(one))).toStrictEqual(read.map((one) => JSON.stringify({ at: one })));
+        expect(read.map((one) => hold(one))).toStrictEqual(
+            read.map((one) => JSON.stringify({ at: one })),
+        );
     });
 
     test('a closed list of words reads one of its words alone', () => {

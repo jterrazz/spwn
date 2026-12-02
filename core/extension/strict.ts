@@ -39,7 +39,37 @@ function joined(path: string, key: string): string {
 }
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u;
-const instant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u;
+const instant =
+    /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<hour>\d{1,2}):(?<minute>\d{2}):(?<second>\d{2})(?:[.,]\d+)?(?:Z|[+-](?<zoneHour>\d{2}):(?<zoneMinute>\d{2}))$/u;
+
+function daysIn(year: number, month: number): number {
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    return month === 2 ? (leap ? 29 : 28) : [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+// invariant: an instant is written as RFC 3339 writes one and each part is in its range, as `time.Time` reads it: a
+// month 1 to 12, a day of that month in that year, an hour 0 to 23 of one digit or two, a minute and a second 0 to 59,
+// a fraction after a point or a comma, and `Z` or an offset of at most 24 hours and 60 minutes.
+function isInstant(read: string): boolean {
+    const parts = instant.exec(read)?.groups;
+    if (parts === undefined) {
+        return false;
+    }
+    const part = (name: string): number => Number(parts[name] ?? 0);
+    const month = part('month');
+    const day = part('day');
+    return (
+        month >= 1 &&
+        month <= 12 &&
+        day >= 1 &&
+        day <= daysIn(part('year'), month) &&
+        part('hour') <= 23 &&
+        part('minute') <= 59 &&
+        part('second') <= 59 &&
+        part('zoneHour') <= 24 &&
+        part('zoneMinute') <= 60
+    );
+}
 
 // value: what a key holds when its document does not give it, as Go leaves a field it does not read: an empty text,
 // 0, no, an empty list or map, nothing, and a document whose every key a document must write is empty.
@@ -85,7 +115,7 @@ function text(value: Value, shape: Shape, path: string): string {
     if (limits.has('bytes') && !base64.test(read)) {
         throw new Error(`json: ${at(path)} holds a text that is no bytes in base64`);
     }
-    if (limits.has('instant') && !instant.test(read)) {
+    if (limits.has('instant') && !isInstant(read)) {
         throw new Error(`json: ${at(path)} holds a text that is no instant of RFC 3339`);
     }
     return read;
