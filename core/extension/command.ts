@@ -14,7 +14,7 @@ export const nameGrammar: Grammar = 'name';
 export const addressGrammar: Grammar = 'address';
 // value: the words of a command, run as they are given.
 export const commandGrammar: Grammar = 'command';
-// value: what a person writes for a person or an agent to read.
+// value: what a person writes for another to read.
 export const wordsGrammar: Grammar = 'words';
 // value: no grammar is written for it yet: it is read as it is given. The list of these only shrinks.
 export const freeGrammar: Grammar = 'free';
@@ -52,17 +52,13 @@ export const takesJSON: Value = 'json';
 // value: a value asked for and never shown, given as an option alone.
 export const takesSecret: Value = 'secret';
 
-// value: what a call acts on, one of four.
-export type Target = 'agent' | 'device' | 'machine' | 'project';
+// value: what a call acts on, one of two while beta 1.0 is the Machine space alone.
+export type Target = 'device' | 'machine';
 
 // value: one machine, the one the handler is called for.
 export const onMachine: Target = 'machine';
 // value: this Mac itself, and never one it is paired with.
 export const onDevice: Target = 'device';
-// value: one agent.
-export const onAgent: Target = 'agent';
-// value: one project.
-export const onProject: Target = 'project';
 
 // value: what a call that asks says before it runs: its question, what the call does in one sentence, and what is lost
 // once it ran. Every face reads it from here: a document of a page says only that its button asks.

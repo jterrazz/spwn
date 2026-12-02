@@ -1,5 +1,11 @@
-import type { Ask, CodedPage, NavigationEntry, Page, PageDocument } from '@spwn/extension';
-import { escaped, isDocument } from '@spwn/extension';
+import type {
+    Ask,
+    CodedPage,
+    NavigationEntry,
+    Page,
+    PageDocument,
+} from '@spwn/core/extension/display';
+import { escaped, isDocument } from '@spwn/core/extension/display';
 
 import { pages } from '../../../composition/pages.generated.ts';
 

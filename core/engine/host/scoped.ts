@@ -1,7 +1,11 @@
 import type { Extension, Grant } from '../../extension/extension.ts';
 import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../extension/extension.ts';
-import type { Machine } from '../../extension/machine.ts';
+import type { Home, Machine } from '../../extension/machine.ts';
+import { thisMac } from '../../extension/machine.ts';
+import type { Values } from '../../extension/vocabulary.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../kernel/failure/failure.ts';
+import { homeless } from './home.ts';
 import { notGranted } from './modes.ts';
 import { plan } from './root.ts';
 
@@ -51,10 +55,29 @@ function rootRefusal(e: Extension, name: string): FailureError | undefined {
     );
 }
 
+// invariant: the configuration an extension is handed holds the keys of the section it declares alone, whatever the
+// machine resolved beside them.
+function configurationOf(e: Extension, machine: Machine): Values {
+    const keys = new Set((e.configuration?.keys ?? []).map((one) => one.name));
+    return new Map([...machine.configuration()].filter(([key]) => keys.has(key)));
+}
+
+// invariant: only This Mac has a home an extension reaches: every other machine is refused before it is asked.
+async function homeOf(e: Extension, machine: Machine, context: Context): Promise<Home> {
+    const refusal = granted(e, hostFiles);
+    if (refusal !== undefined) {
+        throw refusal;
+    }
+    if (machine.name() !== thisMac) {
+        throw homeless.of(machine.name());
+    }
+    return await machine.home(context);
+}
+
 // invariant: the handle an extension is given reaches what its grants declare, and nothing else.
 export function scoped(e: Extension, machine: Machine): Machine {
     return {
-        configuration: () => machine.configuration(),
+        configuration: () => configurationOf(e, machine),
         engine: () => machine.engine(),
         guest: () => machine.guest(),
         name: () => machine.name(),
@@ -71,8 +94,7 @@ export function scoped(e: Extension, machine: Machine): Machine {
             keeps(e, history);
             return await machine.history(context, history);
         },
-        home: async (context) =>
-            await after(granted(e, hostFiles), async () => await machine.home(context)),
+        home: async (context) => await homeOf(e, machine, context),
         installed: async (context, path) =>
             await after(granted(e, homeFiles), async () => await machine.installed(context, path)),
         read: async (context, folder, name) =>

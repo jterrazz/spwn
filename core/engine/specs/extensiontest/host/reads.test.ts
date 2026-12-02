@@ -8,7 +8,7 @@ import type { Document } from '../../../../kernel/page/document.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { reads } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
-import { newMachine } from './__setup__/machine.adapter.ts';
+import { newMachine } from '../__setup__/machine.adapter.ts';
 
 const spanned = {
     answers: wire.document('', { machine: wire.text(), span: wire.text() }),

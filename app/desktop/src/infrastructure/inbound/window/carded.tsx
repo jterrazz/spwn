@@ -1,4 +1,4 @@
-import type { Card, Preview } from '@spwn/extension';
+import type { Card, Preview } from '@spwn/core/extension/display';
 import type { ReactElement } from 'react';
 
 import {

@@ -1,5 +1,5 @@
 import { button, content, dialog, disabled, field, heading, table, within } from '@jterrazz/test';
-import { api } from '@spwn/extension';
+import { api } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';

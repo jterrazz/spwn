@@ -1,11 +1,12 @@
+import { example } from '@spwn/extensions/example';
+
 import type { Extension } from '../../../../extension/extension.ts';
 import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../../extension/extension.ts';
 import type { AdminPlan } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { keeps, scoped } from '../../../host/host.ts';
-import { example } from '../__fixtures__/example.ts';
-import { newMachine } from './__setup__/machine.adapter.ts';
+import { newMachine } from '../__setup__/machine.adapter.ts';
 
 async function said(promise: Promise<unknown>): Promise<string> {
     try {

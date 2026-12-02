@@ -1,5 +1,6 @@
-import type { Space, Written } from '@spwn/extension';
+import type { Written } from '@spwn/core/extension/display';
 
+import type { Space } from '../../../application/gateway/engine.ts';
 import { lines } from './cells.ts';
 
 /** Where a file of a Library comes from: the owner's folder, a source he follows, or what ships with Spwn. */

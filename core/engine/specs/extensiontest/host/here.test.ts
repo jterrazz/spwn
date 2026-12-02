@@ -1,7 +1,8 @@
+import { example } from '@spwn/extensions/example';
+
 import { bind } from '../../../../extension/bind.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { calls } from '../../../host/host.ts';
-import { example } from '../__fixtures__/example.ts';
 
 const fetched = {
     answers: wire.document('', {}),

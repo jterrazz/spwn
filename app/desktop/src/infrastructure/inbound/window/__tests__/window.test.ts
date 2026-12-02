@@ -1,4 +1,4 @@
-import { definePage, escaped, isDocument } from '@spwn/extension';
+import { definePage, escaped, isDocument } from '@spwn/core/extension/display';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 

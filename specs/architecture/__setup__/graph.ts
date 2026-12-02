@@ -120,11 +120,27 @@ function declared(reading: Reading, node: ts.Node): boolean {
     return false;
 }
 
+// value: the loaders a call is read as by the name it is reached through: `require`, Bun's `import.meta.require` and the
+// runtime's `process.getBuiltinModule`, each of which loads a module no import names.
+function hidden(callee: ts.Expression): boolean {
+    if (!ts.isPropertyAccessExpression(callee)) {
+        return false;
+    }
+    const on = callee.expression;
+    const meta = ts.isMetaProperty(on) && on.keywordToken === ts.SyntaxKind.ImportKeyword;
+    return (
+        (meta && callee.name.text === 'require') ||
+        (ts.isIdentifier(on) && on.text === 'process' && callee.name.text === 'getBuiltinModule')
+    );
+}
+
 function loader(callee: ts.Expression): Edge['kind'] | undefined {
     if (callee.kind === ts.SyntaxKind.ImportKeyword) {
         return 'dynamic';
     }
-    return ts.isIdentifier(callee) && callee.text === 'require' ? 'require' : undefined;
+    return (ts.isIdentifier(callee) && callee.text === 'require') || hidden(callee)
+        ? 'require'
+        : undefined;
 }
 
 function called(reading: Reading, node: ts.CallExpression): void {

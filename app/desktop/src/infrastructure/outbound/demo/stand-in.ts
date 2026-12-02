@@ -1,4 +1,4 @@
-import type { Asked, PageDocument, PageLine } from '@spwn/extension';
+import type { Asked, PageDocument, PageLine } from '@spwn/core/extension/display';
 
 /**
  * What the demo reads of the page of one extension the program lists: the line it says in the card of every

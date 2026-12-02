@@ -1,5 +1,5 @@
 import { content } from '@jterrazz/test';
-import type { Asked, PageDocument, PageRead } from '@spwn/extension';
+import type { Asked, PageDocument, PageRead } from '@spwn/core/extension/display';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 

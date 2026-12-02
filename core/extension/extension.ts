@@ -6,18 +6,15 @@ import type { AdminPlan, Machine } from './machine.ts';
 import type { Icon, Page } from './page.ts';
 import type { Section } from './vocabulary.ts';
 
-// value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-export const api = 31;
+// value: the number every manifest carries, said once for both faces, in `display.ts`, which imports nothing.
+export { api } from './display.ts';
 
-// value: one of the three spaces of the product, which the core holds as `core/machine`, `core/agent` and `core/os`.
-export type Space = 'agent' | 'machine' | 'os';
+// value: the space an extension adds a capability to. Beta 1.0 is the Machine space alone; the two others return to
+// the API with their spaces.
+export type Space = 'machine';
 
 // value: the computers Spwn knows, and what each one is made of.
 export const machineSpace: Space = 'machine';
-// value: the agents that work on a machine, with their projects, their skills and their teams.
-export const agentSpace: Space = 'agent';
-// value: what composes primitives, machines and agents.
-export const osSpace: Space = 'os';
 
 // value: what an extension reaches beyond the documents it is handed. What it does not declare is refused.
 export type Grant = 'home-files' | 'host-files' | 'run-as-root' | 'run-on-machine';

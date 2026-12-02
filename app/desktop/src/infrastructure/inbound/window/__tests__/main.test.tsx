@@ -1,17 +1,17 @@
 import { component } from '@jterrazz/test';
-import type { Navigation, PageRead } from '@spwn/extension';
+import type { Navigation, PageRead } from '@spwn/core/extension/display';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { EngineLine } from '../../../../application/gateway/engine.ts';
+import type { EngineLine, Space } from '../../../../application/gateway/engine.ts';
 import { opened, START, switched } from '../../../../application/navigation/state.ts';
 import type { Navigated } from '../../../../application/navigation/state.ts';
 import { Page, Top } from '../main.tsx';
 import { dated as said } from '../page.tsx';
 import { DECLARED, FORMED, READ } from './declared.ts';
 
-const NAVIGATION: Navigation = {
+const NAVIGATION: Navigation<Space> = {
     agent: [
         {
             entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'agent/overview' }],

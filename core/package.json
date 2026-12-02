@@ -16,12 +16,15 @@
         "./engine/permissions": "./engine/permissions/composition.ts",
         "./engine/system": "./engine/system/composition.ts",
         "./engine/system/contract": "./engine/system/contract/local.ts",
-        "./engine/vault": "./engine/vault/composition.ts"
+        "./engine/vault": "./engine/vault/composition.ts",
+        "./extension": "./extension/index.ts",
+        "./extension/display": "./extension/display.ts"
     },
     "dependencies": {
         "ssh2": "1.17.0"
     },
     "devDependencies": {
+        "@spwn/extensions": "workspace:*",
         "@spwn/test": "workspace:*",
         "@types/bun": "1.4.5",
         "@types/ssh2": "workspace:*",

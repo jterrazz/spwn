@@ -1,7 +1,5 @@
-import { describe, expect, test } from 'vitest';
-
-import { api, definePage, escaped, isDocument } from '../index.ts';
-import type { Block, Call, PageDocument } from '../index.ts';
+import { api, definePage, escaped, isDocument } from '../display.ts';
+import type { Block, CallLine, PageDocument } from '../display.ts';
 
 interface Note {
     says: string;
@@ -23,7 +21,7 @@ function pageOf(written: string): PageDocument {
     return read;
 }
 
-describe('index', () => {
+describe('display', () => {
     test('a coded page draws the document that is its own', () => {
         // Given - a body declared for a note
         const note = definePage('note', isNote, (document) => `<p>${escaped(document.says)}</p>`);
@@ -55,7 +53,7 @@ describe('index', () => {
         // When - it is read as the document of a page
         const document = pageOf(written);
         const kinds = document.blocks.map((block: Block) => block.kind);
-        const asked: Call = { arguments: {}, call: 'example.free', target: 'dev' };
+        const asked: CallLine = { arguments: {}, call: 'example.free', target: 'dev' };
 
         // Then - its blocks say their kind, and its button names the call a typed action makes
         expect(api).toBe(31);
