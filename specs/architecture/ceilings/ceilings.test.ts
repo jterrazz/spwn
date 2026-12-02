@@ -151,9 +151,7 @@ describe('ceilings', () => {
         // Given - patched.txt with one line kept; then the same file with two lines; then a debt raised beside it
         const kept = `${written}specs/architecture/patched.txt ceiling 1\n`;
         const base = countsOf(kept).counts;
-        const risen = countsOf(
-            `${written}specs/architecture/patched.txt ceiling 2\n`,
-        ).counts;
+        const risen = countsOf(`${written}specs/architecture/patched.txt ceiling 2\n`).counts;
         const raised = countsOf(
             `${written.replace('pending.txt ceiling 2', 'pending.txt ceiling 3')}specs/architecture/patched.txt ceiling 1\n`,
         ).counts;

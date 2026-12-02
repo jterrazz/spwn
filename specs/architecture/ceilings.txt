@@ -14,6 +14,7 @@ extensions/storage/specs/stories/pending.txt ceiling 24
 plugin-api ceiling 7
 specs/acceptance/pending.txt ceiling 17
 specs/architecture/baseline.txt ceiling 24
+specs/architecture/patched.txt ceiling 1
 specs/architecture/skeleton/baseline.txt ceiling 76
 specs/port/stories-passing.txt floor 0
 specs/port/untranslated.txt ceiling 188

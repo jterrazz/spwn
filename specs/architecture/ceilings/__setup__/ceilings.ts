@@ -7,6 +7,7 @@ import {
     standsFor,
 } from '../../../__setup__/told.ts';
 import { debtsOf } from '../../__setup__/bites.ts';
+import { patchedFile } from '../../__setup__/rules/patched.ts';
 import { lines, portFloors, untranslated } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
@@ -111,6 +112,10 @@ const apis = [
 ];
 const numbers = new Set(apis.map((one) => one.name));
 
+// value: the patched dependencies, a count of a kind of its own: no debt, so outside the sum, and it rises, by a line of
+// `patched.txt` that rule I-10 reads whole (name, version, sha256 of its patch, record, amendment) and by nothing else.
+const divergent = new Set([patchedFile]);
+
 // invariant: a ceiling never rises, a floor never falls, a count keeps its direction, and a count leaves the file only
 // with what it counted.
 function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>): readonly string[] {
@@ -123,7 +128,7 @@ function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>):
     if (is.direction !== was.direction) {
         return [`${was.name} turned from a ${was.direction} into a ${is.direction}`];
     }
-    if (was.direction === 'ceiling' && is.count > was.count) {
+    if (was.direction === 'ceiling' && is.count > was.count && !divergent.has(was.name)) {
         return [`the ceiling of ${was.name} rose from ${said(was.count)} to ${said(is.count)}`];
     }
     return was.direction === 'floor' && is.count < was.count
@@ -133,7 +138,10 @@ function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>):
 
 function debtOf(counts: readonly Count[]): number {
     return counts
-        .filter((one) => one.direction === 'ceiling' && !numbers.has(one.name))
+        .filter(
+            (one) =>
+                one.direction === 'ceiling' && !numbers.has(one.name) && !divergent.has(one.name),
+        )
         .reduce((sum, one) => sum + one.count, 0);
 }
 
@@ -254,7 +262,12 @@ export function measure(files: Files): readonly Measured[] {
         direction: 'ceiling',
         name: one.name,
     }));
-    return [...listed, ...numbered, ...portFloors(files)].toSorted((left, right) =>
+    const patched = files.read(patchedFile);
+    const divergences: Measured[] =
+        patched === undefined
+            ? []
+            : [{ count: lines(patched).length, direction: 'ceiling', name: patchedFile }];
+    return [...listed, ...numbered, ...divergences, ...portFloors(files)].toSorted((left, right) =>
         left.name < right.name ? -1 : 1,
     );
 }
