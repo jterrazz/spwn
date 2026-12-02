@@ -7,7 +7,7 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/.artifacts/desktop/target}"
 trap 'rm -rf native/gen' EXIT
 
 engine="$root/.artifacts/desktop/engine/spwn-next"
-(cd "$root" && go build -o "$engine" ./app/cli)
+(cd "$root" && make -s oracle-shared && cd __legacy__/go && GOWORK=off go build -o "$engine" ./app/cli)
 sh specs/bench/unproved.sh "$engine"
 
 pnpm install --frozen-lockfile

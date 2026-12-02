@@ -22,7 +22,7 @@ import {
 import { buildA, described, hello, meta, named, refusal, told } from './__setup__/build.ts';
 
 // value: what the oracle wrote of build A, its moods, its hello and its frames, printed by a Go test made once on a
-// bench beside `core/kernel/channel/channel_test.go` and never committed: `toolkit/t0/t0-channel-zz_print_test.go` of
+// bench beside `__legacy__/go/core/kernel/channel/channel_test.go` and never committed: `toolkit/t0/t0-channel-zz_print_test.go` of
 // the programme folder, run as `t0-channel-proof.txt` says.
 type Oracle = {
     readonly answer: string;

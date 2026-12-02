@@ -26,7 +26,7 @@ app/ ── extensions.go ── the only file that names an extension
 
 ## The engine, under the three spaces
 
-The core is four parts: the kernel, the two APIs, the engine, and the three spaces. The engine, `core/engine`, is what belongs to the Mac the program runs on, whatever the space: the holding of every part, the permissions, the devices it paired with, its secrets, its memory, what needs its owner, and the one door to each real system. It names no brick of a space and no extension, and it composes whole with none. The spaces stand on it, and one file hands it their bricks, `core/core.go`, which is what a program composes.
+The core is four parts: the kernel, the two APIs, the engine, and the three spaces. The engine, `core/engine`, is what belongs to the Mac the program runs on, whatever the space: the holding of every part, the permissions, the devices it paired with, its secrets, its memory, what needs its owner, and the one door to each real system. It names no brick of a space and no extension, and it composes whole with none. The spaces stand on it, and one file hands it their bricks, `__legacy__/go/core/core.go`, which is what a program composes.
 
 ## The three spaces
 
@@ -36,7 +36,7 @@ An extension says which space it adds a capability to, by `Space` in its value, 
 
 ## Extension or plugin
 
-Does it add a capability to spwn? It is an extension: `accounts`, `storage`, `ports`. Is it something a machine can have? It is a plugin of the store: `git`, `zed`, `agent-browser`, `git-signing`. The table of the border is in [the map](../reference/map.md) and in `specs/architecture/skeleton/borders.md`, and two rules hold it: an extension never has the name of a plugin, and a plugin never imports the API of extensions.
+Does it add a capability to spwn? It is an extension: `accounts`, `storage`, `ports`. Is it something a machine can have? It is a plugin of the store: `git`, `zed`, `agent-browser`, `git-signing`. The table of the border is in [the map](../reference/map.md) and in `__legacy__/go/specs/architecture/skeleton/borders.md`, and two rules hold it: an extension never has the name of a plugin, and a plugin never imports the API of extensions.
 
 Each has one API, and each API is read as one page generated from its code. An extension is a value, `extension.Extension`, each field a concept: [the API of extensions](../reference/extension-api.md). A plugin is a manifest, described once by `plugin.Document`, each key a contribution point: [the manifest of a plugin](../reference/plugin-manifest.md). Nothing else can be given or declared: an extension imports `core/extension` alone, the code of a plugin `core/plugin` alone, and a manifest holds no key its API does not have.
 
@@ -53,27 +53,27 @@ Two things stand on it and are outlines. Between two devices, `core/kernel/chann
 
 ## To understand X, open Y
 
-| To understand                             | Open                                                |
-| ----------------------------------------- | --------------------------------------------------- |
-| the whole API                             | `core/extension/extension.go`                       |
-| the whole manifest of a plugin            | `core/plugin/manifest.go`                           |
-| how a document is described and refused   | `core/kernel/schema/README.md`                      |
-| what the program asks of its Mac          | `core/engine/permissions/composition.go`            |
-| what an extension looks like              | `extensions/accounts/extension.go`                  |
-| the same form on another shape            | `extensions/storage/extension.go`                   |
-| an extension on the clock, with a history | `extensions/activity/extension.go`                  |
-| which extension uses which concept        | `docs/reference/api-coverage.md`, generated         |
-| a plugin of the store with an effect      | `store/plugins/git-signing/`, then `store/store.go` |
-| where the core honours the API            | `core/engine/engine/composition.go`                 |
-| where the spaces are handed to the engine | `core/core.go`                                      |
-| the core using its own API                | `core/machine/overview/composition.go`              |
-| what the core refuses, and when           | `core/engine/host/host.go`                          |
-| what every extension must pass            | `core/engine/specs/extensiontest/conforms.go`       |
-| what the program is                       | `app/extensions.go`, then `app/program.go`          |
-| a face that names nothing                 | `app/desktop/src/infrastructure/inbound/window/`    |
-| what only the assembly can prove          | `app/specs/`                                        |
-| how the program is configured             | `docs/reference/configuration.md`, generated        |
-| every border and what crossing it prints  | `specs/architecture/skeleton/borders.md`, generated |
+| To understand                             | Open                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------- |
+| the whole API                             | `__legacy__/go/core/extension/extension.go`                            |
+| the whole manifest of a plugin            | `__legacy__/go/core/plugin/manifest.go`                                |
+| how a document is described and refused   | `core/kernel/schema/README.md`                                         |
+| what the program asks of its Mac          | `__legacy__/go/core/engine/permissions/composition.go`                 |
+| what an extension looks like              | `__legacy__/go/extensions/accounts/extension.go`                       |
+| the same form on another shape            | `__legacy__/go/extensions/storage/extension.go`                        |
+| an extension on the clock, with a history | `__legacy__/go/extensions/activity/extension.go`                       |
+| which extension uses which concept        | `docs/reference/api-coverage.md`, generated                            |
+| a plugin of the store with an effect      | `store/plugins/git-signing/`, then `__legacy__/go/store/store.go`      |
+| where the core honours the API            | `__legacy__/go/core/engine/engine/composition.go`                      |
+| where the spaces are handed to the engine | `__legacy__/go/core/core.go`                                           |
+| the core using its own API                | `__legacy__/go/core/machine/overview/composition.go`                   |
+| what the core refuses, and when           | `__legacy__/go/core/engine/host/host.go`                               |
+| what every extension must pass            | `__legacy__/go/core/engine/specs/extensiontest/conforms.go`            |
+| what the program is                       | `__legacy__/go/app/extensions.go`, then `__legacy__/go/app/program.go` |
+| a face that names nothing                 | `app/desktop/src/infrastructure/inbound/window/`                       |
+| what only the assembly can prove          | `__legacy__/go/app/specs/`                                             |
+| how the program is configured             | `docs/reference/configuration.md`, generated                           |
+| every border and what crossing it prints  | `__legacy__/go/specs/architecture/skeleton/borders.md`, generated      |
 
 ## The API
 
@@ -122,7 +122,7 @@ The value is what the tree holds: it can be read, compared, validated whole befo
 
 - **Core**: the program composes and passes its proofs with no extension. `TestTheCoreComposesWithNoExtension`.
 - **Extension**: its folder and its line can be deleted, and nothing written by hand in the core, the primitives, ui or the hosts changes. `TestEveryExtensionCanBeDeleted`, once per living extension and once for all.
-- **Plugin**: its folder can be deleted, and with an effect its line of `store/store.go`, with the same empty diff. `TestEveryEffectOfAPluginCanBeDeleted`.
+- **Plugin**: its folder can be deleted, and with an effect its line of `__legacy__/go/store/store.go`, with the same empty diff. `TestEveryEffectOfAPluginCanBeDeleted`.
 - **Primitive**: it needs the kernel and no other brick. The rule "a primitive needs no brick".
 
 ## Configuration, setting, key
@@ -135,7 +135,7 @@ A configuration key that takes the name of a setting or a key is refused.
 
 ## What breaks if you cross a border
 
-`specs/architecture/skeleton/borders.md` prints, from the real rules run on a tree with one thing wrong, what each crossing says. `make oracle-skeleton-borders` gives the verdict of every rule and every proof on the repository.
+`__legacy__/go/specs/architecture/skeleton/borders.md` prints, from the real rules run on a tree with one thing wrong, what each crossing says. Those rules are the frozen Go's and are retired with it in `__legacy__/go`; the TypeScript rules of `specs/architecture/` hold the root.
 
 ## For the owner to judge
 

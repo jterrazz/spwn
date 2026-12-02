@@ -1,0 +1,291 @@
+import { calls } from '@spwn/core/engine/engine';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+import { called, document, field, shapes, unshared } from '../__setup__/differential.ts';
+import type { Told } from '../__setup__/differential.ts';
+import { divergences, recordedRows, untranslated } from '../__setup__/ledger.ts';
+import { callBy } from '../__setup__/owing.ts';
+import { compact, recordings } from '../__setup__/recordings.ts';
+import type { Recorded } from '../__setup__/recordings.ts';
+import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
+
+const root = resolve(import.meta.dir, '../../..');
+const port = join(root, 'specs/port');
+const entry = join(root, 'app/engine/engine.bin.ts');
+const homes: string[] = [];
+
+// value: the home of the proof as the recording writes it in an answer, its angle brackets escaped as Go's encoder
+// escapes them.
+const backslash = String.fromCodePoint(92);
+const recordedHome = `${backslash}u003chome of the proof${backslash}u003e`;
+
+// invariant: the port's answer is written as the recording writes the oracle's: its home as the recording's home, and
+// each field no two engines share, once it has its shape, as the recording sets it, in place in the text; every other
+// byte is the port's own.
+function placed(line: string, told: string, home: string): string {
+    let text = home === '' ? told.trim() : told.trim().replaceAll(home, recordedHome);
+    const answer = field(document(text), 'answer');
+    for (const [name, value] of Object.entries(unshared[called(line)] ?? {})) {
+        const now = field(answer, name);
+        if (shapes[name]?.(now) ?? false) {
+            text = text.replace(
+                `"${name}":${JSON.stringify(now)}`,
+                `"${name}":${JSON.stringify(value)}`,
+            );
+        }
+    }
+    return text;
+}
+
+// invariant: a recorded line of a call the port declares is asked of the port's engine and passes when its answer,
+// placed, is the recording's to the byte, or when a row of "The recordings" writes that very line with the recording's
+// answer and the port's as told; a row whose line now matches, or is no line the engine was asked, is stale. A recorded
+// line of a call the port does not declare passes only when a line of `untranslated.txt` owes its call or drops it by a
+// decision, and is counted as owed or as dropped, apart.
+function replayed(given: {
+    readonly answers: ReadonlyMap<string, string>;
+    readonly declared: ReadonlySet<string>;
+    readonly dropped?: ReadonlySet<string>;
+    readonly lines: readonly Recorded[];
+    readonly owed: ReadonlySet<string>;
+    readonly rows: ReadonlyMap<string, Told>;
+}): {
+    readonly differences: readonly string[];
+    readonly dropped: number;
+    readonly owed: number;
+    readonly replayed: number;
+} {
+    const dropped = given.dropped ?? new Set<string>();
+    const asked = given.lines.filter((one) => given.declared.has(one.call));
+    const unasked = given.lines.filter((one) => !given.declared.has(one.call));
+    const differences = [
+        ...unasked
+            .filter((one) => !given.owed.has(one.call) && !dropped.has(one.call))
+            .map(
+                (one) =>
+                    `the recording asks ${one.asked}, a call the port neither declares, owes nor drops`,
+            ),
+        ...asked.flatMap((one) => {
+            const told = given.answers.get(one.asked) ?? '';
+            const oracle = compact(one.told);
+            const row = given.rows.get(one.asked);
+            if (told === oracle) {
+                return row === undefined
+                    ? []
+                    : [
+                          `${one.asked}: a row lets it differ, and the port told ${told}: the row is stale`,
+                      ];
+            }
+            if (row?.oracle === oracle && row.now === told) {
+                return [];
+            }
+            return [`${one.asked}: the recording holds ${oracle}, the port's engine told ${told}`];
+        }),
+        ...[...given.rows.keys()]
+            .filter((line) => !asked.some((one) => one.asked === line))
+            .map(
+                (line) =>
+                    `a row of the recordings lets ${line} differ, a line the replay never asked`,
+            ),
+    ];
+    return {
+        differences,
+        dropped: unasked.filter((one) => dropped.has(one.call)).length,
+        owed: unasked.filter((one) => given.owed.has(one.call)).length,
+        replayed: asked.length,
+    };
+}
+
+afterAll(() => {
+    for (const home of homes) {
+        rmSync(home, { force: true, recursive: true });
+    }
+});
+
+const status: Recorded = {
+    asked: opening,
+    call: 'engine.status',
+    told: `{"answer":{"open":true,"pid":0,"since":"0001-01-01T00:00:00Z","socket":"${recordedHome}/s"}}`,
+};
+const stop: Recorded = {
+    asked: '{"call":"machines.stop","input":{},"target":"dev"}',
+    call: 'machines.stop',
+    told: '{"failure":{"code":"confirmation.needed"}}',
+};
+
+// value: what the port's engine of this tree, run from its entry by the Bun of the proof in a home of its own, answers
+// to each line, each asked on a connection of its own once its socket answers; the engine ends with its stdin.
+async function engineAnswers(lines: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    const home = realpathSync(mkdtempSync('/tmp/r'));
+    homes.push(home);
+    chmodSync(home, 0o700);
+    const engine = Bun.spawn([process.execPath, entry], {
+        env: { HOME: home },
+        stderr: 'pipe',
+        stdin: 'pipe',
+        stdout: 'ignore',
+    });
+    const socket = join(home, socketIn);
+    let open = false;
+    for (let tries = 0; tries < 200 && !open && engine.exitCode === null; tries += 1) {
+        open = (await answerOn(socket, opening)) !== '';
+        await Bun.sleep(open ? 0 : 50);
+    }
+    if (!open) {
+        engine.kill();
+        throw new Error(`the engine never answered: ${await new Response(engine.stderr).text()}`);
+    }
+    const answers = new Map<string, string>();
+    for (const line of lines) {
+        answers.set(line, placed(line, await answerOn(socket, line), home));
+    }
+    await engine.stdin.end();
+    await engine.exited;
+    return answers;
+}
+
+function ledgerText(name: string): string {
+    return readFileSync(join(port, name), 'utf8');
+}
+
+function rowsOf(text: string): ReadonlyMap<string, Told> {
+    return new Map(
+        divergences(text)
+            .rows.filter((one) => one.section === recordedRows)
+            .map((one) => [one.asked, { now: one.now, oracle: one.oracle }]),
+    );
+}
+
+describe('replay', () => {
+    test('a recorded line the port answers as the recording holds passes, and one it answers otherwise is named', () => {
+        // Given - the status told as recorded, then told with another socket
+        const given = {
+            declared: new Set(['engine.status']),
+            lines: [status],
+            owed: new Set<string>(),
+            rows: new Map<string, Told>(),
+        };
+        const alike = replayed({ ...given, answers: new Map([[opening, status.told]]) });
+        const other = `{"answer":{"open":true,"pid":0,"since":"0001-01-01T00:00:00Z","socket":"${recordedHome}/t"}}`;
+        const unlike = replayed({ ...given, answers: new Map([[opening, other]]) });
+
+        // Then - the first passes, the second names both answers
+        expect([alike, unlike]).toStrictEqual([
+            { differences: [], dropped: 0, owed: 0, replayed: 1 },
+            {
+                differences: [
+                    `${opening}: the recording holds ${status.told}, the port's engine told ${other}`,
+                ],
+                dropped: 0,
+                owed: 0,
+                replayed: 1,
+            },
+        ]);
+    });
+
+    test('a row of the recordings lets through only the answers it writes, and is stale once they agree or its line goes unasked', () => {
+        // Given - a row writing the port's other answer, then the same row with the answers alike, then a row of a line never asked
+        const other = '{"answer":{"open":false}}';
+        const given = {
+            declared: new Set(['engine.status']),
+            lines: [status],
+            owed: new Set<string>(),
+        };
+        const lets = replayed({
+            ...given,
+            answers: new Map([[opening, other]]),
+            rows: new Map([[opening, { now: other, oracle: status.told }]]),
+        });
+        const stale = replayed({
+            ...given,
+            answers: new Map([[opening, status.told]]),
+            rows: new Map([[opening, { now: other, oracle: status.told }]]),
+        });
+        const unasked = replayed({
+            ...given,
+            answers: new Map([[opening, status.told]]),
+            rows: new Map([[stop.asked, { now: other, oracle: stop.told }]]),
+        });
+
+        // Then - the first passes, the two others are named
+        expect([lets.differences, stale.differences, unasked.differences]).toStrictEqual([
+            [],
+            [
+                `${opening}: a row lets it differ, and the port told ${status.told}: the row is stale`,
+            ],
+            [`a row of the recordings lets ${stop.asked} differ, a line the replay never asked`],
+        ]);
+    });
+
+    test('a recorded line of a call the port does not declare passes only when its call is owed or dropped, each counted apart', () => {
+        // Given - a line of machines.stop, owed, then dropped by a decision, then neither
+        const given = {
+            answers: new Map<string, string>(),
+            declared: new Set(['engine.status']),
+            lines: [stop],
+            rows: new Map<string, Told>(),
+        };
+
+        // Then - owed, it is counted as owed; dropped, as dropped; neither, it is named
+        expect([
+            replayed({ ...given, owed: new Set(['machines.stop']) }),
+            replayed({ ...given, dropped: new Set(['machines.stop']), owed: new Set() }),
+            replayed({ ...given, owed: new Set() }),
+        ]).toStrictEqual([
+            { differences: [], dropped: 0, owed: 1, replayed: 0 },
+            { differences: [], dropped: 1, owed: 0, replayed: 0 },
+            {
+                differences: [
+                    `the recording asks ${stop.asked}, a call the port neither declares, owes nor drops`,
+                ],
+                dropped: 0,
+                owed: 0,
+                replayed: 0,
+            },
+        ]);
+    });
+
+    test('an answer is placed in the recording home, its process and moment set as the recording sets them, and nothing else moved', () => {
+        // Given - a status told by an engine in its own home, and one whose process has no shape of its own
+        const told =
+            '{"answer":{"open":true,"pid":4242,"since":"2026-12-02T07:00:00Z","socket":"/tmp/rX/.local/state/spwn-next/engine.sock"}}\n';
+        const shapeless = told.replace('4242', '-1');
+
+        // Then - the first is the recording's form to the byte, the second keeps its process as told
+        expect([
+            placed(opening, told, '/tmp/rX'),
+            placed(opening, shapeless, '/tmp/rX'),
+        ]).toStrictEqual([
+            `{"answer":{"open":true,"pid":0,"since":"0001-01-01T00:00:00Z","socket":"${recordedHome}/.local/state/spwn-next/engine.sock"}}`,
+            `{"answer":{"open":true,"pid":-1,"since":"0001-01-01T00:00:00Z","socket":"${recordedHome}/.local/state/spwn-next/engine.sock"}}`,
+        ]);
+    });
+
+    test('the recordings of the oracle are replayed against the port engine itself, byte for byte or by a row of the recordings', async () => {
+        // Given - the recording the oracle's test writes, every line of a call the port declares asked of the engine of this tree
+        const kept = recordings(root);
+        const declared = new Set(
+            calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta().name),
+        );
+        const callLines = untranslated(ledgerText('untranslated.txt')).lines.filter(
+            (one) => one.path === callBy,
+        );
+        const answers = await engineAnswers(
+            kept.lines.filter((one) => declared.has(one.call)).map((one) => one.asked),
+        );
+        const found = replayed({
+            answers,
+            declared,
+            dropped: new Set(callLines.filter((one) => one.dropped !== '').map((one) => one.name)),
+            lines: kept.lines,
+            owed: new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
+            rows: rowsOf(ledgerText('divergences.md')),
+        });
+
+        // Then - the recording is read whole, every line is replayed, owed or dropped, and none differs that no row lets through
+        expect([kept.refused, found.differences]).toStrictEqual([[], []]);
+        expect(found.replayed + found.owed + found.dropped).toBe(kept.lines.length);
+        expect(found.replayed).toBeGreaterThan(0);
+    }, 60_000);
+});

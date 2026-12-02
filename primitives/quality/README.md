@@ -2,14 +2,14 @@
 
 The rule engine a repository is judged by: a rule as a row of a catalogue, its fixtures held to their exact reports, and the page of the catalogue.
 
-A repository writes its own rules over its own tree; the engine knows no tree. This one's rules are in `specs/architecture/skeleton/`.
+A repository writes its own rules over its own tree; the engine knows no tree. This one's rules are in `__legacy__/go/specs/architecture/skeleton/`.
 
 ## Read it in five minutes
 
 1. `contract/rule.go`: a rule (its id, its name, what it protects, its check), a family, and the report of one fixture.
 2. `internal/domain/catalogue.go`: a catalogue held sound, judged on a tree, written as a page; the reports written and read as one text.
 3. `composition.go`: all a repository knows of the engine.
-4. `specs/qualitytest/`: the harness a repository's proofs run, which holds every rule to its fixtures and their reports.
+4. `__legacy__/go/primitives/quality/specs/qualitytest/`: the harness a repository's proofs run, which holds every rule to its fixtures and their reports.
 
 ## Owns
 

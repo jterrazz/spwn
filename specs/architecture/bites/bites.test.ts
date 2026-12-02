@@ -25,6 +25,7 @@ import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI19, fixturesI20, fixturesI21 } from './__fixtures__/emulator.ts';
 import { fixturesI22 } from './__fixtures__/kernel.ts';
+import { fixturesI27 } from './__fixtures__/oracle.ts';
 
 const fixtures: readonly Fixture[] = [
     ...fixturesI01,
@@ -50,6 +51,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI24,
     ...fixturesI25,
     ...fixturesI26,
+    ...fixturesI27,
     ...fixturesV01,
 ];
 
@@ -136,13 +138,25 @@ describe('bites', () => {
         expect(said(rules, files, { ...none, rule: 'I-26' })).toStrictEqual([]);
     });
 
-    test('a file of Go is the oracle to judge', () => {
+    test('a file of Go under __legacy__ is the oracle or the old product, which no rule judges', () => {
+        // Given - the sound tree with a file of Go in the oracle's module and one in a folder of the old product
+        const files = {
+            ...sound(),
+            '__legacy__/go/primitives/board/helpers/x.go': 'package helpers\n',
+            '__legacy__/machines/main.go': 'package main\n',
+        };
+
+        // Then - no rule says anything of either
+        expect(judged(rules, files)).toStrictEqual({});
+    });
+
+    test('a file of Go in a brick is no longer left to the oracle by the anatomy', () => {
         // Given - the sound tree with a Go file where the anatomy knows no folder
         const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };
 
-        // Then - the anatomy of the TypeScript leaves it to the oracle
+        // Then - the anatomy of the TypeScript judges it as any other name
         expect(
             said(rules, files, { breaks: '', patch: {}, rule: anatomy.id, says: [] }),
-        ).toStrictEqual([]);
+        ).toStrictEqual(['primitives/board/helpers: not a name of the anatomy']);
     });
 });

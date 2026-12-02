@@ -6,7 +6,7 @@ Show a service of the host inside the closed place an agent works in, as an ordi
 
 - Owns: the crossing: which services of the host a machine is shown, the relay of each call to the host and of its answer back, and the supervision of a service, started, watched and started again.
 - Imports: `core/extension`, the standard library, itself.
-- Imported by: nothing; one line of `app/extensions.go` lists it.
+- Imported by: nothing; one line of `__legacy__/go/app/extensions.go` lists it.
 
 Experimental: what it gives and how a service is declared may change.
 

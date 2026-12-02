@@ -15,10 +15,10 @@ make skeleton-build
 1. `contract/post.go`, `read.go`, `errors.go`: the two calls, their documents, each way they fail and its repair.
 2. `internal/domain/board.go`: the rules, with nothing running: a channel's name, a message's text, its number.
 3. `internal/application/board.go`, then `internal/application/gateway/messages.go`: one use case per call, and the one thing it needs from outside.
-4. `internal/infrastructure/files/` and `specs/fake/`: the adapter, and the fake of proofs; `specs/gatewaytest/` is the one suite both pass.
+4. `internal/infrastructure/files/` and `__legacy__/go/primitives/board/specs/fake/`: the adapter, and the fake of proofs; `__legacy__/go/primitives/board/specs/gatewaytest/` is the one suite both pass.
 5. `contract/folder.go`: what the adapter needs of the folder of a project, which the program opens through its one door to the files of the computer, `core/engine/system`, and hands the brick.
 6. `composition.go`: where the adapter meets the contract, and all a program knows of the brick.
-7. `specs/board_test.go`: every declared outcome, once, through the derived command, the streams exact.
+7. `__legacy__/go/primitives/board/specs/board_test.go`: every declared outcome, once, through the derived command, the streams exact.
 
 `skill/SKILL.md` is generated from the declarations by `make skeleton-generate`.
 

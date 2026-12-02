@@ -10,7 +10,7 @@ name="Spwn Next Release"
 identifier="com.jterrazz.spwn.next.release"
 
 engine="$root/.artifacts/desktop/engine/spwn-next"
-(cd "$root" && go build -o "$engine" ./app/cli)
+(cd "$root" && make -s oracle-shared && cd __legacy__/go && GOWORK=off go build -o "$engine" ./app/cli)
 sh specs/bench/unproved.sh "$engine"
 
 pnpm install --frozen-lockfile

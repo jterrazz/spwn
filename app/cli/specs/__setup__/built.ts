@@ -5,6 +5,9 @@ import { resolve } from 'node:path';
 export const MEMBER = resolve(import.meta.dirname, '../..');
 export const ROOT = resolve(MEMBER, '../..');
 
+// value: the folder of the Go program the stories run on, the oracle's `app/cli` under `__legacy__/go`.
+export const ORACLE = resolve(ROOT, '__legacy__/go/app/cli');
+
 // value: the file `make port-stories` lays for the length of its run: where it stands, the stories run on the program
 // built from `app/cli/spwn.bin.ts` and no longer on the Go one.
 export const TYPESCRIPT = resolve(ROOT, '.artifacts/port/stories-build');

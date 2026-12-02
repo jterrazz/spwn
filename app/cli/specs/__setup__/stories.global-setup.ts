@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, renameSync } from 'node:fs';
 
-import { BINARY, LOST, MEMBER, OPENED, ROOT, TYPESCRIPT } from './built.js';
+import { BINARY, LOST, OPENED, ORACLE, ROOT, TYPESCRIPT } from './built.js';
 import { placed } from './placed.js';
 import { standIn } from './stand-in.js';
 
@@ -29,9 +29,12 @@ export default function setup(): void {
             { cwd: ROOT, stdio: 'inherit' },
         );
     } else {
+        execFileSync('make', ['-s', 'oracle-shared'], { cwd: ROOT, stdio: 'inherit' });
         execFileSync(
-            'go',
+            'env',
             [
+                'GOWORK=off',
+                'go',
                 'build',
                 '-ldflags=-X spwn.sh/app.computer=no-mac -X spwn.sh/app.ssh=home',
                 '-o',
@@ -39,7 +42,7 @@ export default function setup(): void {
                 '.',
             ],
             {
-                cwd: MEMBER,
+                cwd: ORACLE,
                 stdio: 'inherit',
             },
         );
