@@ -8,8 +8,8 @@ import { settled } from '../../../src/settle.ts';
 import { guest, guestMarker } from '../../../src/world.ts';
 import { packageData } from '../../__setup__/data.ts';
 
-// value: where a run on a guest is asked for and answered: `ask.txt` holds the runner's commit, the moment of the run
-// and then a case a line, `rows.yaml` and `transcript.txt` are what the real run said; none outside a guest asked.
+// value: where a run on a guest is asked for and answered: `ask.txt` holds a case a line, `rows.yaml` and
+// `transcript.txt` are what the real run said; none outside a guest asked.
 
 const folder = join(import.meta.dir, '..', '..', '..', '..', '.artifacts', 'attest');
 
@@ -18,6 +18,21 @@ const paths = {
     rows: join(folder, 'rows.yaml'),
     said: join(folder, 'transcript.txt'),
 };
+
+// value: the run's own moment, UTC to the second, as the guest's clock says it, and the commit of the checkout the run
+// is made from, which `git` of the guest reads; a run is stamped by what it was, never by what it was told.
+
+function moment(): string {
+    return Bun.spawnSync(['/bin/date', '-u', '+%Y-%m-%dT%H:%M:%SZ']).stdout.toString().trim();
+}
+
+function commit(): string {
+    return Bun.spawnSync(['git', 'rev-parse', 'HEAD'], {
+        cwd: join(folder, '..', '..'),
+    })
+        .stdout.toString()
+        .trim();
+}
 
 function release(): string {
     const said = Bun.spawnSync(['/usr/bin/sw_vers', '-productVersion']);
@@ -55,16 +70,16 @@ describe('guest', () => {
                   .split('\n')
                   .filter((line) => line !== '')
             : [];
-        const [runner = '', at = '', ...cases] = lines;
+        const cases = lines;
         const home = mkdtempSync(join(tmpdir(), 'attest-'));
         const marks = {
-            at,
+            at: asked ? moment() : '',
             host: hostname(),
             image: asked
                 ? `base-macos ${readFileSync(guestMarker, 'utf8').split(' ')[0] ?? ''}`
                 : '',
             release: asked ? release() : '',
-            runner,
+            runner: asked ? commit() : '',
         };
         const done = cases.map((path) => attest(packageData(), path, asking(home), marks));
         rmSync(home, { force: true, recursive: true });
