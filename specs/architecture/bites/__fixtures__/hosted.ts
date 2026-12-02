@@ -54,7 +54,17 @@ export const fixturesI31: readonly Fixture[] = [
         rule: 'I-31',
         says: [`${chained}: line 5 hands on act, which waits on what the machine does not hand: ${why}`],
     },
-    awaiting('a proof that composes a machine and sleeps on the host', 'await Bun.sleep(10);\n', [
+    {
+        breaks: 'a spec whose chain is handed an act that is a member of a record, and sleeps on the host',
+        patch: {
+            [chained]:
+                "import { integration } from '../held.specification.ts';\nconst acts = {\n    async act() {\n        await Bun.sleep(1);\n    },\n};\nexport const slept = await integration.call(acts.act);\n",
+            [declared]: declaring,
+        },
+        rule: 'I-31',
+        says: [`${chained}: line 7 hands on acts.act, which waits on what the machine does not hand: ${why}`],
+    },
+    awaiting('a proof that composes a machine and sleeps on the host','await Bun.sleep(10);\n', [
         [3, 'awaits Bun.sleep(10)'],
     ]),
     {
