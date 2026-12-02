@@ -36,8 +36,7 @@ describe('host', () => {
             async () => await authorized.run(context, steps[0]?.command ?? command('')),
         );
 
-        // Then - it asked once naming both steps, ran each behind `sudo -n --` and the guard, gave the rights back, and
-        // refuses a run
+        // Then - it asked once naming both steps, ran each under the guard, gave the rights back, and refuses a run
         expect(lines(mac.asked())).toStrictEqual([
             `/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to run install git (apt-get install git); fill 100%% of the disk (pmset -a disablesleep "1 2").${guardSentence} Password:  -v`,
             '/usr/bin/sudo -n -- /opt/spwn/spwn-supervise -- /usr/bin/apt-get install git',
@@ -284,7 +283,10 @@ describe('host', () => {
         const asked = mac.asked()[0]?.args?.[2] ?? '';
 
         // Then - the guard's path is said once, in the guard's sentence, before the password is asked
-        expect([asked.split('/opt/spwn/spwn-supervise').length - 1, asked.endsWith(`${guardSentence} Password: `)]).toStrictEqual([1, true]);
+        expect([
+            asked.split('/opt/spwn/spwn-supervise').length - 1,
+            asked.endsWith(`${guardSentence} Password: `),
+        ]).toStrictEqual([1, true]);
     });
 
     test('a request whose words name another guard is no step of the plan: it is refused and nothing runs', async () => {

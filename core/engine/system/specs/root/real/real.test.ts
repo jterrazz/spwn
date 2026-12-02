@@ -246,8 +246,7 @@ onGuest('real root', () => {
         await Bun.sleep(4000);
         const left = Bun.spawnSync(['/usr/bin/pgrep', '-U', '0', '-f', stubborn]).exitCode;
 
-        // Then - the engine was told the plan was interrupted, the step was ended by its guard, wrote nothing, and
-        // nothing of it is left as root
+        // Then - the engine was told the plan was interrupted, and the guard ended the step: it wrote and left nothing
         expect([given, exit, said, existsSync(marker), left]).toStrictEqual([
             '{}\n',
             1,

@@ -102,13 +102,11 @@ export async function rootPlan(kernel: Kernel): Promise<void> {
 // value: the child of one plan over the programs and the guard it is handed, ended by the signal `signals` settles
 // with, if any.
 export async function serveRoot(
-    context: Context,
-    programs: Runs,
-    guard: Guard,
+    child: { readonly context: Context; readonly guard: Guard; readonly programs: Runs },
     pipes: Pipes,
     signals: Promise<Signal> | undefined,
 ): Promise<void> {
-    await childProcess(context, programs, guard, pipes, signals);
+    await childProcess(child, pipes, signals);
 }
 
 // value: gives back whatever rights of an administrator the user holds on this computer, which the engine does once

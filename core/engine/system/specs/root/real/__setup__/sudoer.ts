@@ -144,7 +144,11 @@ export class Sudoer {
     // plan finds it, whose digest a program compiled from the same tree carries.
     guarded(): string {
         const system = mac ? 'darwin-arm64' : 'linux-arm64';
-        const built = join(import.meta.dir, '../../../../../../../.artifacts/door', `${system}.supervise`);
+        const built = join(
+            import.meta.dir,
+            '../../../../../../../.artifacts/door',
+            `${system}.supervise`,
+        );
         const guard = join(this.folder, 'spwn-supervise');
         copyFileSync(built, guard);
         chmodSync(guard, 0o755);

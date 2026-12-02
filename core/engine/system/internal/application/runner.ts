@@ -21,9 +21,10 @@ const stopDelay: Readonly<Record<Sessions, number>> = { own: 2000, shared: 5000 
 const killedGuard = 137;
 
 // invariant: a sudo stopped in this process's session that ended killed, by this runner at its bound or by 137, left
-// its guard's sweep unproved: what the step started may still run as root.
-function killed(exit: Exit): boolean {
-    return 'signal' in exit ? exit.signal === 'SIGKILL' : exit.code === killedGuard;
+// its guard's sweep unproved: what the step started may still run as root; any other stop is an interrupt.
+function stoppedBy(sessions: Sessions, exit: Exit, program: string): Error {
+    const killed = 'signal' in exit ? exit.signal === 'SIGKILL' : exit.code === killedGuard;
+    return sessions === 'shared' && killed ? rootUnsupervised.of(program) : interrupted.of(program);
 }
 
 // value: where a program runs: in a session of its own, whose group it leads, or in this process's session and group.
@@ -88,9 +89,7 @@ export class Runner implements Runs {
             throw tooLoud.of(command.program);
         }
         if (context.signal.aborted) {
-            throw this.#sessions === 'shared' && killed(exit)
-                ? rootUnsupervised.of(command.program)
-                : interrupted.of(command.program);
+            throw stoppedBy(this.#sessions, exit, command.program);
         }
         if ('signal' in exit) {
             throw exit.signal === 'SIGINT'

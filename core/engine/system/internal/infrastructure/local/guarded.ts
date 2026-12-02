@@ -4,4 +4,6 @@ import { fixed } from './digest.ts' with { type: 'macro' };
 // other: the bundler takes the branch of its target alone. The child of a plan holds the guard's bytes to it before
 // each step it runs as root.
 export const guardDigest =
-    process.platform === 'darwin' ? fixed('darwin-arm64', 'supervise') : fixed('linux-arm64', 'supervise');
+    process.platform === 'darwin'
+        ? fixed('darwin-arm64', 'supervise')
+        : fixed('linux-arm64', 'supervise');

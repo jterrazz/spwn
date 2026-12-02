@@ -167,11 +167,11 @@ export function answer(value: unknown): Answer {
     if (exit !== undefined && exit !== null && !Number.isInteger(exit)) {
         throw new TypeError('exit is no whole number');
     }
-    for (const [field, value] of [
+    for (const [field, told] of [
         ['refused', refused],
         ['unsupervised', unsupervised],
     ] as const) {
-        if (value !== undefined && value !== null && typeof value !== 'boolean') {
+        if (told !== undefined && told !== null && typeof told !== 'boolean') {
             throw new TypeError(`${field} is no yes or no`);
         }
     }

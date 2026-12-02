@@ -69,7 +69,7 @@ export function argv(command: Command, ...options: readonly string[]): readonly 
 // child of a plan: the one place of the program that names it.
 const guardName = 'spwn-supervise';
 
-// value: the guard's path in the folder given, which the child resolves from its own program, never from the engine.
+// value: the guard's path in a folder the child resolved from its own program.
 export function guardIn(folder: string): string {
     return `${folder.replace(/\/+$/u, '')}/${guardName}`;
 }
@@ -78,15 +78,9 @@ export function guardIn(folder: string): string {
 // the owner hands.
 export const rootPath = 'PATH=/usr/sbin:/usr/bin:/sbin:/bin';
 
-// invariant: a confirmed step runs under its guard: sudo's options, `--`, the guard, `--`, then the program the child
-// resolved, named from the root, and the step's own words; the guard runs that program by `execv` alone.
-export function supervised(
-    guard: string,
-    program: string,
-    command: Command,
-    ...options: readonly string[]
-): readonly string[] {
-    return [...options, '--', guard, '--', program, ...(command.args ?? [])];
+// invariant: sudo's words, `--`, the guard, `--`, the program resolved from the root, then the step's own words.
+export function supervised(guard: string, named: string, command: Command): readonly string[] {
+    return ['-n', '--', guard, '--', named, ...(command.args ?? [])];
 }
 
 // invariant: every admin step of a plan is a sound name before any is asked for: one that is not refuses the plan.

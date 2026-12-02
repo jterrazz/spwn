@@ -3,7 +3,7 @@ import { serveRoot } from '../../../composition.ts';
 import { interrupted } from '../../../contract/errors.ts';
 import type { Signal as Ending } from '../../../contract/kernel.ts';
 import type { Runner } from '../../../contract/local.ts';
-import { collected, context, guarded, host, pipe, text } from '../../__setup__/plan.ts';
+import { collected, context, guarded, heldOpen, host, pipe, text } from '../../__setup__/plan.ts';
 import { code, lines, thrown } from '../../__setup__/runner.adapter.ts';
 
 const plan =
@@ -18,7 +18,7 @@ async function signalled(
     const { promise, resolve } = Promise.withResolvers<Ending>();
     const pipes = { input: toChild.reader, output: collected().writer };
     const ended = code(async () => {
-        await serveRoot(context, mac, guarded(), pipes, promise);
+        await serveRoot({ context, guard: guarded(), programs: mac }, pipes, promise);
     });
     await toChild.writer.write(new TextEncoder().encode(plan));
     resolve(signal);
@@ -41,10 +41,8 @@ describe('child', () => {
 
         // When - the child reads them to their end
         await serveRoot(
-            context,
-            mac,
-            guarded(),
-            { input: text(written), output: answered.writer },
+            { context, guard: guarded(), programs: mac },
+            { input: heldOpen(written, answered), output: answered.writer },
             undefined,
         );
 
@@ -78,7 +76,7 @@ describe('child', () => {
         const pipes = { input: text(`${JSON.stringify(asked)}\n`), output: collected().writer };
 
         // When - the child asks for the rights
-        await serveRoot(context, mac, guarded(), pipes, undefined);
+        await serveRoot({ context, guard: guarded(), programs: mac }, pipes, undefined);
 
         // Then - the question shows the word as Go does, every `%` doubled, then the guard the step runs under
         expect(mac.asked()[0]?.args?.[2]).toBe(
@@ -95,9 +93,7 @@ describe('child', () => {
         // When - the child reads them
         const told = await thrown(async () => {
             await serveRoot(
-                context,
-                mac,
-                guarded(),
+                { context, guard: guarded(), programs: mac },
                 { input: text(written), output: answered.writer },
                 undefined,
             );
@@ -130,9 +126,7 @@ describe('child', () => {
 
             // When - it reads the plan
             await serveRoot(
-                context,
-                mac,
-                guarded(),
+                { context, guard: guarded(), programs: mac },
                 { input: text(written), output: answered.writer },
                 undefined,
             );
@@ -172,7 +166,7 @@ describe('child', () => {
         const { promise: signals, resolve: signal } = Promise.withResolvers<Ending>();
         const pipes = { input: toChild.reader, output: collected().writer };
         const ended = code(async () => {
-            await serveRoot(context, programs, guarded(), pipes, signals);
+            await serveRoot({ context, guard: guarded(), programs }, pipes, signals);
         });
         await toChild.writer.write(
             new TextEncoder().encode(`${plan}{"run":["apt-get","install","git"]}\n`),
@@ -217,9 +211,7 @@ describe('child', () => {
         const answered = collected();
         const ended = thrown(async () => {
             await serveRoot(
-                context,
-                programs,
-                guarded(),
+                { context, guard: guarded(), programs },
                 { input: toChild.reader, output: answered.writer },
                 undefined,
             );
@@ -233,8 +225,7 @@ describe('child', () => {
         await toChild.writer.close();
         const told = held(await ended);
 
-        // Then - the plan was interrupted by a hang-up, the step ended before the rights were given back, and the
-        // step was never answered
+        // Then - a hang-up interrupted the plan, the step ended before the rights went back, and was never answered
         expect([told?.mode.code, told?.message, said.slice(0, 4), answered.said()]).toStrictEqual([
             interrupted.code,
             interrupted.of('hangup').message,
@@ -251,10 +242,8 @@ describe('child', () => {
 
         // When - the child reads the plan and the step
         await serveRoot(
-            context,
-            mac,
-            guarded(false),
-            { input: text(written), output: answered.writer },
+            { context, guard: guarded(false), programs: mac },
+            { input: heldOpen(written, answered), output: answered.writer },
             undefined,
         );
 
@@ -272,11 +261,10 @@ describe('child', () => {
         const answered = collected();
 
         // When - the child runs the step
+        const written = `${plan}{"run":["apt-get","install","git"]}\n`;
         await serveRoot(
-            context,
-            mac,
-            guarded(),
-            { input: text(`${plan}{"run":["apt-get","install","git"]}\n`), output: answered.writer },
+            { context, guard: guarded(), programs: mac },
+            { input: heldOpen(written, answered), output: answered.writer },
             undefined,
         );
 

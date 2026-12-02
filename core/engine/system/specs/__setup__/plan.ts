@@ -13,12 +13,12 @@ export function guarded(whole = true): Guard {
     return {
         checked: async () => await Promise.resolve(whole),
         path: '/opt/spwn/spwn-supervise',
-        resolved: async (command) => {
-            const searched = (command.env ?? []).some((line) => line.startsWith('PATH=/usr/sbin:'));
-            if (command.program.startsWith('/') || !searched) {
-                return await Promise.resolve(command.program);
+        resolved: async (asked) => {
+            const searched = (asked.env ?? []).some((line) => line.startsWith('PATH=/usr/sbin:'));
+            if (asked.program.startsWith('/') || !searched) {
+                return await Promise.resolve(asked.program);
             }
-            return await Promise.resolve(`/usr/bin/${command.program}`);
+            return await Promise.resolve(`/usr/bin/${asked.program}`);
         },
     };
 }
@@ -101,6 +101,29 @@ export function text(written: string): Reader {
     return { read: async () => await Promise.resolve(chunks.shift()) };
 }
 
+// value: how many lines a text holds that hold anything.
+function count(said: string): number {
+    return said.split('\n').filter((line) => line !== '').length;
+}
+
+// value: a text read whole, then nothing once as many lines were answered as it holds, as the engine closes the
+// child's input only after its last answer.
+export function heldOpen(written: string, answers: { readonly said: () => string }): Reader {
+    const chunks = [encoder.encode(written)];
+    return {
+        read: async () => {
+            for (
+                let waited = chunks.length > 0;
+                !waited;
+                waited = count(answers.said()) >= count(written)
+            ) {
+                await Bun.sleep(1);
+            }
+            return chunks.shift();
+        },
+    };
+}
+
 // value: a host whose sudo answers the authorization with `given`, the giving back with `kept`, and every other run as
 // done with `stepped`; and the start of the child of a plan, served in this process over it.
 export function host(
@@ -128,7 +151,7 @@ export function host(
             const pipes = { input: toChild.reader, output: toEngine.writer };
             const served = (async (): Promise<undefined | { readonly error: unknown }> => {
                 try {
-                    await serveRoot(context, mac, guarded(), pipes, undefined);
+                    await serveRoot({ context, guard: guarded(), programs: mac }, pipes, undefined);
                     return undefined;
                 } catch (error) {
                     return { error };
