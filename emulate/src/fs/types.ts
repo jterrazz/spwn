@@ -1,7 +1,7 @@
 import type { KernelName } from '../kernel/numbers.ts';
 
 // value: the kind of a file the machine holds.
-export type FileKind = 'fifo' | 'file' | 'folder' | 'link';
+export type FileKind = 'fifo' | 'file' | 'folder' | 'link' | 'socket';
 
 // value: one file of the machine, whatever names lead to it: its kind, its twelve bits of mode, its owner and group,
 // how many names it has, what it holds (its bytes, its names, or the text a link names), the folder above a folder, when

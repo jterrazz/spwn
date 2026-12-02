@@ -23,11 +23,13 @@ export const fileVerbs = [
     'write',
 ] as const satisfies readonly string[];
 
-// value: the folders of cases on processes: they run on the real kernel alone until the emulated kernel holds
-// processes (EMULATE-PROCESS).
+// value: the folders of cases on processes and sockets: they run on both kernels as the files' do, and on the real
+// one in a process of its own when a case says its environment.
 export const processVerbs = [
+    'dial',
     'getpgid',
     'getsid',
     'kill',
+    'listen',
     'spawn',
 ] as const satisfies readonly string[];

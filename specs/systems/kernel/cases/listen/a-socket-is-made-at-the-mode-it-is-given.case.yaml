@@ -1,0 +1,21 @@
+description: a socket listened on is a socket file of one name at the mode it is given, whatever the mask of the process, and the folder holds it until its listener lets it go
+given: { tree: {} }
+calls:
+    - { verb: listen, name: s.sock, mode: 384, as: owned, answer: { value: {} } }
+    - {
+          verb: fstatat,
+          name: s.sock,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: socket, mode: 49536, nlink: 1 } },
+      }
+    - { verb: listen, name: open.sock, mode: 438, as: open, answer: { value: {} } }
+    - {
+          verb: fstatat,
+          name: open.sock,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: socket, mode: 49590 } },
+      }
+    - { verb: stop, listener: owned }
+    - { verb: stop, listener: open }
+then: { names: [] }
+branches: [fstatat/done]

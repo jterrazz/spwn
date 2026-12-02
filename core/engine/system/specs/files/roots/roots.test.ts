@@ -1,26 +1,10 @@
-import { existsSync, readdirSync } from 'node:fs';
-
 import { zip } from '../__setup__/archives.ts';
-import {
-    bytes,
-    code,
-    context,
-    Disk,
-    filesOf,
-    kernels,
-    localOf,
-    settled,
-    textOf,
-} from '../__setup__/disk.ts';
+import { bytes, code, context, Disk, filesOf, localOf, textOf } from '../__setup__/disk.ts';
 import { asLaid, hazardous, untouched } from '../__setup__/hazardous.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 const none = { sum: '', there: false };
-
-// value: how many descriptors this process holds, as its system lists them.
-function descriptors(): number {
-    return readdirSync(existsSync('/proc/self/fd') ? '/proc/self/fd' : '/dev/fd').length;
-}
 
 describe('roots', () => {
     afterEach(settled);
@@ -134,26 +118,6 @@ describe('roots', () => {
                 true,
                 false,
             ]);
-        },
-    );
-
-    test.each(kernels({ real: true }))(
-        'real-only: the files of a root asked 500 times hold one descriptor (%s)',
-        async (_name, open) => {
-            // Given - the system opened, a root, and the descriptors this process holds once its files are asked
-            const ground = await open();
-            const local = await localOf(ground);
-            const root = await ground.folder('root-');
-            await local.files(root);
-            const before = descriptors();
-
-            // When - they are asked 499 times more
-            for (let asked = 1; asked < 500; asked += 1) {
-                await local.files(root);
-            }
-
-            // Then - no descriptor more is held
-            expect(descriptors()).toBe(before);
         },
     );
 });

@@ -30,6 +30,7 @@ export function stated(files: Files, numbers: Numbers, inode: number): Described
         file: { kind: 'file', type: numbers.S_IFREG },
         folder: { kind: 'folder', type: numbers.S_IFDIR },
         link: { kind: 'link', type: numbers.S_IFLNK },
+        socket: { kind: 'socket', type: numbers.S_IFSOCK },
     } as const;
     const { kind, type } = kinds[node.kind];
     const size =

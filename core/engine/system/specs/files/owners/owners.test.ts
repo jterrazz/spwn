@@ -1,9 +1,10 @@
-import { code, context, fresh, kernels, settled, strangers } from '../__setup__/disk.ts';
+import { code, context, fresh } from '../__setup__/disk.ts';
+import { realKernels, settled, strangers } from '../__setup__/real.ts';
 
 describe('owners', () => {
     afterEach(settled);
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         "real-only: a folder that holds a file of another's is not discarded, and nothing of it goes (%s)",
         async (_name, open) => {
             // Given - a folder of the owner's, one file deep in it another's
@@ -26,7 +27,7 @@ describe('owners', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         "real-only: a folder of another's in the owner's home is not discarded, and keeps its name (%s)",
         async (_name, open) => {
             // Given - a folder that is another's, the files in it the owner's
@@ -48,7 +49,7 @@ describe('owners', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         "real-only: a file of another's is not traded for one of the owner's (%s)",
         async (_name, open) => {
             // Given - two files of one folder, the second another's
@@ -71,7 +72,7 @@ describe('owners', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         "real-only: a link of another's is not unlinked, even holding the target said (%s)",
         async (_name, open) => {
             // Given - a link to the target said, the link itself another's

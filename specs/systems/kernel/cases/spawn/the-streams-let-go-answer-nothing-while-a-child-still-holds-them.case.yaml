@@ -1,0 +1,17 @@
+description: once this process lets go of its ends of a program's two streams, a read answers nothing at once, even while a program it started still holds them open
+real-only: TIER-R
+given: { tree: {} }
+calls:
+    - {
+          verb: spawn,
+          program: /bin/sh,
+          args: ['-c', 'sleep 30 & echo forked; exec sleep 30'],
+          environment: { PATH: '/usr/bin:/bin' },
+          session: true,
+          as: started,
+      }
+    - { verb: heard, child: started, text: "forked\n", answer: { value: "forked\n" } }
+    - { verb: hush, child: started }
+    - { verb: said, child: started, answer: { value: { output: '', errors: '' } } }
+    - { verb: kill, pid: started, group: true, signal: SIGKILL, answer: { value: null } }
+    - { verb: wait, child: started, answer: { value: { exit: { signal: SIGKILL } } } }

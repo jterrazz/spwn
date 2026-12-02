@@ -20,7 +20,7 @@ export type Laid =
 // value: one behaviour of the kernel: what it says, the tree it is given, the environment its process runs in when it
 // says one, the calls made in order, the branches of the emulated kernel its calls go through on each system when it
 // names them, the names the folder holds after them, the names each folder below it named holds, and the text each file
-// named holds.
+// named holds; and, for a case that starts a shell or a script, the lot it waits for on the real kernel alone.
 export type KernelCase = {
     readonly after: readonly string[] | undefined;
     readonly branches: Readonly<Record<KernelSystem, readonly string[]>> | undefined;
@@ -29,6 +29,7 @@ export type KernelCase = {
     readonly environment: Readonly<Record<string, string>> | undefined;
     readonly folders: Readonly<Record<string, readonly string[]>>;
     readonly path: string;
+    readonly realOnly: 'TIER-R' | undefined;
     readonly texts: Readonly<Record<string, string>>;
     readonly tree: Readonly<Record<string, Laid>>;
 };
@@ -96,6 +97,23 @@ export function refusedName(name: string): string | undefined {
     return undefined;
 }
 
+// value: the folder a start is given, if any: a name below the case's own folder, joined to it, or the name a case
+// writes as `bare-folder`, handed to the kernel as written so that it is the kernel that refuses it.
+export function folderGiven(call: Call, root: string): { readonly folder?: string } {
+    const { 'bare-folder': bare, folder } = call;
+    if (typeof bare === 'string') {
+        return { folder: bare };
+    }
+    if (typeof folder !== 'string') {
+        return {};
+    }
+    const refused = refusedName(folder);
+    if (refused !== undefined) {
+        throw new Error(refused);
+    }
+    return { folder: join(root, folder) };
+}
+
 function isEnvironment(value: unknown): value is Readonly<Record<string, string>> | undefined {
     return (
         value === undefined ||
@@ -156,11 +174,13 @@ function branchesOf(
 function read(path: string): KernelCase {
     const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
     const { branches, calls, description, given, then } = isRecord(parsed) ? parsed : {};
+    const realOnly = isRecord(parsed) ? parsed['real-only'] : undefined;
     if (
         typeof description !== 'string' ||
         description === '' ||
         !Array.isArray(calls) ||
-        !calls.every(isCall)
+        !calls.every(isCall) ||
+        (realOnly !== undefined && realOnly !== 'TIER-R')
     ) {
         throw malformed(path);
     }
@@ -169,6 +189,7 @@ function read(path: string): KernelCase {
         calls,
         description,
         path,
+        realOnly,
         ...givenOf(given, path),
         ...thenOf(then, path),
     };

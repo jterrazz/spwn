@@ -25,6 +25,7 @@ import {
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
+import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 
@@ -56,6 +57,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI28,
     ...fixturesI29,
     ...fixturesI30,
+    ...fixturesI31,
     ...fixturesV01,
 ];
 
@@ -156,6 +158,16 @@ describe('bites', () => {
 
         // Then - the rule says nothing of either
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-30', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a proof that hands its host I/O to the machine, and one that composes no machine, may await the host', () => {
+        // Given - the sound tree with a proof that wraps its host I/O and timer in machine.hosted, and one with no machine
+        const files = { ...sound(), ...hostedKept };
+
+        // Then - the rule of the host's waits says nothing of either
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-31', says: [] })).toStrictEqual(
             [],
         );
     });

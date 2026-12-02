@@ -164,7 +164,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels({ processes: true }))(
+    test.each(kernels())(
         '%s: a socket that cannot be bound is refused in the system brick sentence, naming the system number',
         async (_name, open) => {
             // Given - a held folder whose socket name a file already holds
@@ -276,7 +276,7 @@ describe('held', () => {
         },
     );
 
-    test.each(kernels({ processes: true }))(
+    test.each(kernels())(
         '%s: the lock and the socket taken in a held folder are let go by the end of the process, with nothing awaited',
         async (_name, open) => {
             // Given - a kernel of its own, a folder held under it, its lock taken and its socket listened on

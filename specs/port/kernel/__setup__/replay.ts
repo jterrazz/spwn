@@ -77,7 +77,7 @@ function seenBy(said: Said, held: number, handles: readonly number[]): Seen {
 
 // value: a sequence run on a kernel whose door is loaded, from the folder of the run held by its descriptor: the steps
 // played, every answer made comparable, and the tree after them; every descriptor it opened is closed at the end. On a
-// real kernel (`clocked`), a write that a time compared could see waits a tick first.
+// real kernel (`clocked`), a write that a time compared could see waits a tick of the kernel's own clock first.
 export async function replayed(
     run: { readonly clocked?: boolean; readonly door: Door; readonly kernel: Kernel },
     root: string,
@@ -96,7 +96,7 @@ export async function replayed(
     let step = nextOf(plan, 0, seenBy(said, opened.value, handles));
     while (step !== undefined) {
         if (run.clocked === true && step.verb === 'write' && said.remembers()) {
-            await Bun.sleep(tick);
+            await kernel.clock.timer(kernel.clock.now() + tick);
         }
         const answer = await called(use, step);
         tracked(step, answer, said, handles);
