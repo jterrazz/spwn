@@ -779,6 +779,9 @@ func sound() map[string]string {
 		"core/kernel/page/brick.yaml":    brick("page", "living", "ring: vocabulary\n"),
 		"core/kernel/page/icon.go":       soundIcons,
 
+		"core/kernel/call/call.ts":                "export {};\n",
+		"core/kernel/call/__tests__/call.test.ts": "export {};\n",
+
 		"core/extension/README.md":                           bordered("core/extension", "It is core/extension."),
 		"core/extension/zone.yaml":                           zone("core/extension", "imports: [core/kernel]\n", "api: true\n", "holds:\n    - package\n"),
 		"core/extension/extension.go":                        "package extension\n\nimport _ \"spwn.sh/core/kernel/call\"\n",

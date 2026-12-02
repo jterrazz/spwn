@@ -39,6 +39,10 @@ importers:
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5)
 
   app/cli:
+    dependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../../core
     devDependencies:
       '@types/bun':
         specifier: 1.4.5
@@ -82,14 +86,24 @@ importers:
         version: 8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1)
 
   app/engine:
+    dependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../../core
     devDependencies:
       '@types/bun':
+        specifier: 1.4.5
+        version: 1.4.5
+      bun-types:
         specifier: 1.4.5
         version: 1.4.5
 
   core:
     devDependencies:
       '@types/bun':
+        specifier: 1.4.5
+        version: 1.4.5
+      bun-types:
         specifier: 1.4.5
         version: 1.4.5
 
@@ -104,10 +118,16 @@ importers:
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
+      bun-types:
+        specifier: 1.4.5
+        version: 1.4.5
 
   primitives:
     devDependencies:
       '@types/bun':
+        specifier: 1.4.5
+        version: 1.4.5
+      bun-types:
         specifier: 1.4.5
         version: 1.4.5
 
@@ -119,12 +139,21 @@ importers:
 
   specs:
     devDependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/bun':
+        specifier: 1.4.5
+        version: 1.4.5
+      bun-types:
         specifier: 1.4.5
         version: 1.4.5
       ssh2:
         specifier: 1.17.0
         version: 1.17.0(patch_hash=361e0cab08205b306bf7a2a6043236b079cd98fed208cdb3d0dd298048a2ac00)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
 
   ui/components/package:
     dependencies:
@@ -647,7 +676,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@jterrazz/test@file:.artifacts/packages/jterrazz-test-19.2.0.tgz':
-    resolution: {integrity: sha512-FLadHp+hv71ZgVZcSjWlGBWVkFDf2P3fXWd4O/Dr2V//v1TCGlI56leWk7U94HC9o9rIQXFvCnahiTjaWtb12A==, tarball: file:.artifacts/packages/jterrazz-test-19.2.0.tgz}
+    resolution: {integrity: sha512-yW4PJuKD3g8/xrNbvwgOszH1bf+F0o4ob+DMBO2Jt9MCHJh4NRuPjXmxl5D5qAWDcuWFZvsBE9Y/cJCZ8QW48w==, tarball: file:.artifacts/packages/jterrazz-test-19.2.0.tgz}
     version: 19.2.0
     engines: {node: '>=24'}
     peerDependencies:
@@ -695,7 +724,7 @@ packages:
         optional: true
 
   '@jterrazz/typescript@file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz':
-    resolution: {integrity: sha512-aDs3kZi1xMO98WjFNczAN79AUKWKmp3roMvrfpSxPHgF+XDp1noVYvfvCQNyTl5eAiK3+WFCMStGDIN7e2BIcA==, tarball: file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz}
+    resolution: {integrity: sha512-KlusgXLcesA6SnnQFjPrcDENE8sdxHnoDffBES46vyB6C+KV1QEPlkvYPHH14AvjrOwcUdUbPd9u03uiYLbAig==, tarball: file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz}
     version: 12.4.0
     engines: {node: '>=24.0.0'}
     hasBin: true

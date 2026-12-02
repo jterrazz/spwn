@@ -1,0 +1,188 @@
+specs/systems/real/real_test.go::TestACaseTheGuestAgreedWithKeepsItsBytesAndLeavesThePendingListOnceEachSystemAttestedIt owed by T2-HYPERVISOR: the attestation runner (specs/systems/real, 856 lines) stays the Go one while ATTEST-MACOS and CLAIMS-ARGV run it on the frozen tree (PLAN-TS section 4, interleaved), and a port of it is proved only by a run in a throwaway guest, which T2-HYPERVISOR's tart adapter makes
+specs/systems/real/real_test.go::TestACaseTheGuestDisagreedWithSaysWhatTheGuestSaidAndIsAttestedAsItNowIs owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestACaseOfAProgramBothSystemsHaveWaitsUntilEachAttestedIt owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestACaseEditedAfterItsRunWaitsAgain owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestTheGuestIsDeletedWhenItWasNotMadeAndWhenItsCasesDidNotRun owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestAGuestIsMadeNATOnlyOfTheSystemsImage owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestTheGuestIsHandedEveryCaseWithItsFixturesAndTheRunnerWholly owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestTheGuestHalfStartedOutsideAGuestTheRunnerMadeRefusesBeforeAnyCaseRuns owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestTheHostRefusesACaseRunAsRootAndNeverCallsSudo owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBeforeAnyRun owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T2-HYPERVISOR: the attestation runner, as above
+specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T2-HYPERVISOR: the attestation runner, as above
+app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T5-LIFE: the TypeScript engine of T0-WIRE takes the lock of its place before the socket, but writes no pid in it, which is what this test reads; the pid in the lock is the engine's process life
+app/engine/ended_test.go::TestEveryActThatEndedIsHandedWithTheTimeItRanAlone owed by T1-ENGINE-1: the guarded calls (alone, watched, timed, journaled) are not in the socket T0-WIRE landed, which answers engine.status alone
+app/engine/forget_test.go::TestTheEngineGivesBackTheRightsOnceWhenItStarts owed by T5-LIFE: the engine's trust at its start is its process life
+app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded owed by T5-GUESTS: the guest programs and their sums
+app/engine/log_test.go::TestTheLogOfTheEnginesFolderKeepsThePort owed by T5-LIFE: the TypeScript engine writes no log file yet; the log is its process life
+app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing owed by T5-LIFE: a recall reads the memory with Spwn closed, under the engine's lock; T0-WIRE takes that lock but has no recall and no memory to read
+app/engine/recall_test.go::TestARecallBesideAnEngineIsRefusedAndReadsNothing owed by T5-LIFE: a recall, as above
+app/engine/recall_test.go::TestARecallReadsInTheFolderUnderTheLockAndLeavesBoth owed by T5-LIFE: a recall, as above
+app/engine/secret_test.go::TestNoSecretHeldAsAValueCrossesTheEngine owed by T1-ENGINE-1: it walks every call of the composed engine, and the TypeScript engine composes none but engine.status
+app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack owed by T5-LIFE: the upgrade trial is the engine's process life
+app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack owed by T5-LIFE: the upgrade trial, as above
+app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure owed by T5-LIFE: the upgrade trial, as above
+app/engine/trial_test.go::TestANewEngineThatAnswersIsKept owed by T5-LIFE: the upgrade trial, as above
+app/specs/engine_test.go::TestASecondEngineIsRefusedTheSocket owed by T5-BESIDE: a story of the built program, ported with app/specs; meanwhile the TypeScript engine refusing a second engine is app/engine/__tests__/engine.test.ts, "the engine opened on the real system answers its socket, refuses a second engine, and ends with its stream"
+app/specs/engine_test.go::TestASocketThatAnswersIsNeverTaken owed by T5-BESIDE: a story of the built program; meanwhile held by the same test
+app/specs/engine_test.go::TestWhatIsNoSocketIsLeft owed by T5-BESIDE: a story of the built program; the leftover socket removed before the bind is the engine's process life, T5-LIFE
+app/specs/engine_test.go::TestAFolderOfAnothers owed by T5-BESIDE: a story of the built program; meanwhile core/engine/system/internal/infrastructure/local/__tests__/held.test.ts, "a folder of state open to others, or a link, is not held"
+app/specs/engine_test.go::TestNoPlaceComesFromOutside owed by T5-BESIDE: a story of the built program; meanwhile core/kernel/configuration/__tests__/place.test.ts
+app/specs/engine_test.go::TestAnUncleanHomeIsRefused owed by T5-BESIDE: a story of the built program; meanwhile app/engine/__tests__/engine.bin.test.ts, "with no home the engine has no place to answer on", and place.test.ts
+app/specs/engine_test.go::TestAHomeTooLongForTheSocketIsRefused owed by T5-BESIDE: a story of the built program; meanwhile engine.test.ts, "a start with no state, or whose socket would pass the bytes of its path, is unplaced"
+app/specs/engine_test.go::TestTheSocketIsTheOwnersAlone owed by T5-BESIDE: a story of the built program; meanwhile engine.test.ts, "the socket is bound at its bare name in the folder of the state, its owner alone at mode 0600", and the peer tests of serve.test.ts and agent.test.ts
+app/specs/engine_test.go::TestTheEngineEndsWithItsStdin owed by T5-BESIDE: a story of the built program; meanwhile engine.bin.test.ts, "a call asked of the engine is answered through its socket, and the engine ends when its stdin closes"
+app/specs/engine_test.go::TestTheEngineEndsOnTerm owed by T5-LIFE: the engine's end on a signal is its process life
+app/specs/engine_test.go::TestTheEngineDiesWithItsParent owed by T5-LIFE: death with its parent is the engine's process life
+differential::.local/share owed by T1-ENGINE-1: the folder of the program's data, which the oracle's engine makes as it composes (`app/program.go`, `Composed.Data`) and the port's engine of T0-WIRE composes no part that needs
+differential::.local/share/spwn-next owed by T1-ENGINE-1: the folder of the program's data, as above
+differential::.local/share/spwn-next/vms owed by T1-ENGINE-1: the folder the engine makes its machines in, under the folder of its data, as above
+differential::.local/state/spwn-next/logs owed by T5-LIFE: the folder of the engine's log, which the port's engine writes on its stderr alone; the log is its process life
+differential::.local/state/spwn-next/logs/engine.log owed by T5-LIFE: the engine's log, as above
+differential::.local/state/spwn-next/engine.lock owed by T5-LIFE: the oracle writes its pid in the lock of its place (`app/engine/engine.go`), the port's engine of T0-WIRE takes the lock and writes nothing in it, as `app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock` above says; this line excuses that one difference, a pid against nothing, and no other content of the lock
+differential::.local/state/spwn-next/memory.db owed by T1-MEMORY: the engine's memory, which the port's engine does not open yet
+app/desktop/specs/pages/engine.json::automations.remove owed by T4-AUTOMATIONS: the recorded line of an extension's call, which the trial replayed beside the machines' lines; the engine of T0-WIRE composes no extension and the core never names one, so serve.test.ts replays the machines' six lines alone
+call::accounts.list owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
+call::accounts.sign-in owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
+call::accounts.sign-out owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
+call::activity.show owed by T4-ACTIVITY: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACTIVITY
+call::agents.create owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::agents.delete owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::agents.edit owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::agents.export owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::agents.fork owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::agents.import owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::agents.list owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::agents.show owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::agents.start owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::automations.list owed by T4-AUTOMATIONS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-AUTOMATIONS
+call::automations.remove owed by T4-AUTOMATIONS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-AUTOMATIONS
+call::awake.keep owed by T4-AUTOMATIONS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-AUTOMATIONS
+call::awake.off owed by T4-AUTOMATIONS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-AUTOMATIONS
+call::awake.show owed by T4-AUTOMATIONS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-AUTOMATIONS
+call::board.post owed by T3-PRIM-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
+call::board.read owed by T3-PRIM-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
+call::configuration.show owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::devices.forget owed by T1-DEVICE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-DEVICE
+call::devices.list owed by T1-DEVICE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-DEVICE
+call::devices.pair owed by T1-DEVICE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-DEVICE
+call::devices.show owed by T1-DEVICE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-DEVICE
+call::engine.beat owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::engine.doctor owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::engine.judge owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::engine.logs owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::engine.notices owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::engine.quit owed by T5-LIFE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T5-LIFE
+call::engine.restart owed by T5-LIFE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T5-LIFE
+call::engine.uninstall owed by T1-ENGINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-2
+call::engine.upgrade owed by T1-ENGINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-2
+call::extensions.list owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::extensions.off owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::extensions.on owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::extensions.show owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::images.build owed by T2-IMAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-IMAGE
+call::images.delete owed by T2-IMAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-IMAGE
+call::images.list owed by T2-IMAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-IMAGE
+call::images.show owed by T2-IMAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-IMAGE
+call::images.update owed by T2-IMAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-IMAGE
+call::journal.kept owed by T3-PRIM-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
+call::journal.show owed by T3-PRIM-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
+call::library.copy owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::library.edit owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::library.list owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::library.new owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::library.show owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::library.validate owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::machinefile.apply owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.diff owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.explain owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.follow owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.list owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.plan owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.unfollow owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.update owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.validate owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machines.cleanup owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.cp owed by T2-MACHINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-2
+call::machines.create owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.delete owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.edit owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.exec owed by T2-MACHINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-2
+call::machines.list owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.logs owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.restart owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.show owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.ssh owed by T2-MACHINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-2
+call::machines.start owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.stop owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.unlock owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.wake owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::machines.watch owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
+call::memory.dump owed by T1-MEMORY: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-MEMORY
+call::memory.reset owed by T1-MEMORY: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-MEMORY
+call::navigation.read owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::needs.clear owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::needs.fix owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::needs.list owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::needs.show owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::overview.brief owed by T2-SETTING: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-SETTING
+call::overview.read owed by T2-SETTING: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-SETTING
+call::pages.list owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::pages.read owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::permissions.ask owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::permissions.list owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
+call::plugins.install owed by T2-PLUGIN: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-PLUGIN
+call::plugins.list owed by T2-PLUGIN: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-PLUGIN
+call::plugins.move owed by T2-PLUGIN: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-PLUGIN
+call::plugins.remove owed by T2-PLUGIN: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-PLUGIN
+call::plugins.show owed by T2-PLUGIN: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-PLUGIN
+call::plugins.update owed by T2-PLUGIN: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-PLUGIN
+call::ports.declare owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
+call::ports.https owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
+call::ports.list owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
+call::ports.share owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
+call::ports.undeclare owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
+call::ports.unshare owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
+call::preferences.show owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::projects.apply owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
+call::projects.create owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
+call::projects.diff owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
+call::projects.list owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
+call::projects.plan owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
+call::projects.show owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
+call::sandboxes.create owed by T3-AGENT-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-2
+call::sandboxes.delete owed by T3-AGENT-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-2
+call::sandboxes.edit owed by T3-AGENT-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-2
+call::sandboxes.enter owed by T3-AGENT-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-2
+call::sandboxes.list owed by T3-AGENT-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-2
+call::sandboxes.logs owed by T3-AGENT-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-2
+call::sandboxes.show owed by T3-AGENT-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-2
+call::servers.disable owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
+call::servers.enable owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
+call::servers.list owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
+call::settings.set owed by T2-SETTING: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-SETTING
+call::settings.show owed by T2-SETTING: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-SETTING
+call::settings.unset owed by T2-SETTING: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-SETTING
+call::setup.init owed by T2-SETTING: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-SETTING
+call::skills.create owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::skills.delete owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::skills.list owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::skills.show owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::sources.add owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::sources.list owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::sources.remove owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::sources.update owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::storage.erase owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE
+call::storage.free owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE
+call::storage.move owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE
+call::storage.show owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE
+call::teams.list owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::teams.show owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
+call::vault.add owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.grant owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.list owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.remove owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.revoke owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::workflows.list owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
+call::workflows.run owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS

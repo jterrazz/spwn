@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 
 import type { Engine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
+import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { Blocks } from './body.tsx';
@@ -181,15 +182,18 @@ export function Desktop({
 /**
  * The desktop, opened in the element it is given, over one engine and one shell, with the `question` each call that
  * asks says. A press, a key or a drag of the edge moves the navigation, and what it keeps is handed to the shell at
- * each move.
+ * each move. What it begins with no code to await it is begun in the `work` the composition holds.
  */
 export function open(
     root: HTMLElement,
-    engine: Engine,
-    shell: Shell,
+    {
+        engine,
+        shell,
+        work,
+    }: { readonly engine: Engine; readonly shell: Shell; readonly work: Work },
     question: (call: string) => Question | undefined,
 ): () => void {
-    const held = desk(engine, shell);
+    const held = desk(engine, shell, work);
     const listening = new AbortController();
     root.ownerDocument.addEventListener(
         'keydown',

@@ -1,0 +1,55 @@
+# door
+
+The calls of the system Bun has no stable way to make: the one native code the engine loads.
+
+It is a Rust library built into an addon of Node-API, one per system, which a program built by Bun embeds for its target alone. It holds no rule of the product: each verb is one call of the system, answered by its value or by the system's own number for why not. What a held folder is, and what is refused in it, is decided in TypeScript by the brick that loads it, `core/engine/system`, whose file `internal/infrastructure/local/door.ts` is the only one that does.
+
+## Read it in five minutes
+
+1. `src/verbs.rs`: every verb, as plain Rust over `libc`. This is the whole of what the door can do.
+2. `src/verbs_test.rs`: what each verb owes, on real sockets and real folders of a temporary one; `make door-test` runs it.
+3. `src/napi.rs`: the verbs handed to JavaScript, and how an argument is read: a number is taken only when it is a whole one that fits.
+4. `src/runtime.rs`: the door is built without the standard library, on the system's own memory, and ends the program rather than go on from a state it does not know.
+5. `build.rs` and `darwin/libSystem.tbd`: how the addon for macOS is linked on a Linux bench.
+
+## The verbs
+
+| Verb         | Answers                                                                                                                                    | The call of the system                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `peercred`   | the user the peer of a connected local socket runs as                                                                                      | `getsockname`, `getpeername`, then `getsockopt`, `SO_PEERCRED` or `LOCAL_PEERCRED` |
+| `openat`     | a descriptor of a name one step from a folder held open                                                                                    | `openat`                                                                           |
+| `fstatat`    | what a path below a folder held open is: its device, its number, its mode, its names, its owner, its size, a link followed only when asked | `fstatat`                                                                          |
+| `mkdirat`    | nothing: a folder is made right under a folder held open                                                                                   | `mkdirat`                                                                          |
+| `unlinkat`   | nothing: a name right under a folder held open is taken away                                                                               | `unlinkat`                                                                         |
+| `renameat`   | nothing: one name of a folder held open becomes another, plainly, never replacing, or traded                                               | `renameat`, `renameat2` or `renameatx_np`                                          |
+| `fchmodat`   | nothing: the mode of a name right under a folder held open is set, through no link                                                         | `openat` then `fchmod`                                                             |
+| `readlinkat` | what a link right under a folder held open names                                                                                           | `readlinkat`                                                                       |
+| `readdir`    | the names a folder held open holds                                                                                                         | `openat`, `fdopendir`, `readdir`                                                   |
+| `flock`      | nothing: a lock on a descriptor is taken or let go                                                                                         | `flock`                                                                            |
+| `fchdir`     | nothing: the process works in a folder held open                                                                                           | `fchdir`                                                                           |
+| `getsid`     | the session of a process                                                                                                                   | `getsid`                                                                           |
+
+Beside them it hands `constants`: every number the program names a flag, a kind of file or a refusal by, as the system it runs on numbers it. What a descriptor then reads, writes, flushes or closes goes through `node:fs`, which takes a descriptor as it is.
+
+A path is opened, and a descriptor described, by `node:fs` too: the door holds no `open` and no `fstat`, since Bun's `openSync` with flags given as a number passes `O_NOFOLLOW` and `O_DIRECTORY` as they are and closes the descriptor to a program started, and its `fstatSync` with `bigint` hands the device and the number of a file whole, on both systems.
+
+## Owns
+
+- **No descriptor it opens is left to a program this process starts**: `openat` adds `O_CLOEXEC`.
+- **A name is one step from the folder held open.** `openat` takes a name with no separator, so that folder, the one above it, or something right under it. What makes, renames, changes, unlinks or reads a link takes a name right under it alone, never `.` or `..`. `fstatat` alone takes a path, never one from the root.
+- **A file is made through no link.** The system makes a file where a link at its name points, outside the folder held open if the link says so; `openat` asked to make one without `O_NOFOLLOW` answers `EINVAL` before the system is asked.
+- **A rename never leaves its folder**: `renameat` takes one folder and two names of it.
+- **The door never waits**: `flock` takes a lock that answers at once, or lets one go.
+- **The peer is asked of a local socket that has one**: a descriptor that is no socket, a socket of the network, an answer of another size, and a socket with no peer answer no user. A socket that listens has none: Linux would answer the user who listens, and the door answers `ENOTCONN` on both systems.
+- **A number is taken only whole**: an argument that is no number, has a fraction, or does not fit is refused, never rounded to a descriptor or a flag nobody gave.
+- **A name that is no text is no name**, both ways, and answers `EILSEQ`: a folder holding one lists nothing, and a string of JavaScript that holds half a character is refused, never read as the character that stands for what could not be read, which is another file's name.
+
+## Never
+
+- A rule of the product: no path is judged, no owner compared, no folder called held.
+- A call that is not in `src/verbs.rs`. For macOS the linker holds it: the addon binds the names `darwin/libSystem.tbd` lists, and a call it does not list fails the build.
+- The standard library, a second crate, or a thread.
+
+## How it is built
+
+`make door` builds it into `.artifacts/door/`, as `linux-arm64.door` and `darwin-arm64.door`, each beside its `sha256`, which a program that imports `door.ts` embeds with it. That file's `opened(state)` never hands Bun the door it carries, since Bun would write it into the system's temporary folder and load a file of that name and size it finds there: it holds the bytes to their `sha256`, writes them under a fresh name into the folder `door` of the state folder it is given, which the user alone may enter, loads that file and removes it. No program calls it yet: the engine's entry does not load the door. A Linux bench builds both: the one for macOS is linked by the `rust-lld` rustup ships, with no SDK of macOS, against `darwin/libSystem.tbd`. A Mac builds its own with the system's linker. The crate is `libc` alone, at one exact version.

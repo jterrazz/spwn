@@ -1,11 +1,18 @@
 import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
 
+import { brickLayers } from '../specs/architecture/__setup__/layers.ts';
+
 export default defineConfig({
     kind: 'library',
     platform: 'bun',
     presets: [test({ runner: 'bun' })],
     typescript: {
+        architecture: { layers: brickLayers('[^/]+') },
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: "the primitives' tests run on bun test, whose globals it declares, as app/engine does",
+        },
         roots: {
             board: 'a primitive: channels of messages kept in a project folder, posted and read by people and agents alike',
             'design-system':

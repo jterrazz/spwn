@@ -21,6 +21,8 @@ A channel of security is the exception: when a guard differs (the hello itself, 
 5. `sentence.go`: `Sentence`, what the owner reads of a link.
 6. `page.go`: `Page`, every channel of a program with its mark, and `Raised`, which refuses a hello whose shape changed under the same format.
 
+The TypeScript port reads in the same order, one file for each of those: `of.ts`, `mark.ts`, `hello.ts` (its documents are `frame.ts`, `challenge.ts`, `greeting.ts`, `answer.ts`, `link.ts` and `proved.ts`), `compare.ts`, `sentence.ts` and `page.ts`; `strict.ts` and `read.ts` read what a peer sends, strictly.
+
 ## Contract
 
 - Owns: what a channel is, one family of calls with the documents it carries; the mark of a channel, taken from the descriptions of those documents and never written by hand; the hello and its format; the comparison of two hellos when two computers meet; the sentence that says what differs.

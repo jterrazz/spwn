@@ -1,0 +1,144 @@
+import type { Files } from '../../__setup__/files.ts';
+import { listOf, parsed, textOf } from './fields.ts';
+import type { Fields } from './fields.ts';
+import { membersOf } from './members.ts';
+import type { Member } from './members.ts';
+
+// value: one zone as its `zone.yaml` declares it, or the program as its `program.yaml` does.
+export type Zone = {
+    readonly api: boolean;
+    readonly effects: boolean;
+    readonly extensions: boolean;
+    readonly holds: readonly string[];
+    readonly imports: readonly string[];
+    readonly kinds: readonly string[];
+    readonly path: string;
+    readonly program: boolean;
+    readonly space: string;
+    readonly specimen: string;
+    readonly standalone: boolean;
+};
+
+// value: one brick as its `brick.yaml` declares it; an extension, a folder of the zone of extensions; the program,
+// the zone that is its own one brick.
+export type Brick = {
+    readonly composes: boolean;
+    readonly declaration: string;
+    readonly extension: boolean;
+    readonly faces: readonly string[];
+    readonly needs: readonly string[];
+    readonly path: string;
+    readonly ring: string;
+    readonly status: string;
+    readonly zone: string;
+};
+
+export type Tree = {
+    readonly bricks: ReadonlyMap<string, Brick>;
+    readonly files: Files;
+    readonly laws: string;
+    readonly members: readonly Member[];
+    readonly origins: readonly string[];
+    readonly zones: ReadonlyMap<string, Zone>;
+};
+
+function kindsOf(value: unknown): readonly string[] {
+    return Array.isArray(value)
+        ? value.map((kind: unknown) =>
+              textOf(typeof kind === 'object' && kind !== null ? Reflect.get(kind, 'kind') : kind),
+          )
+        : [];
+}
+
+function zoneOf(path: string, fields: Fields, program: boolean): Zone {
+    return {
+        api: fields.api === true,
+        effects: typeof fields.effects === 'object' && fields.effects !== null,
+        extensions: fields.extensions === true,
+        holds: listOf(fields.holds),
+        imports: listOf(fields.imports),
+        kinds: kindsOf(fields.kinds),
+        path,
+        program,
+        space: textOf(fields.space),
+        specimen: textOf(fields.specimen),
+        standalone: fields.standalone === true,
+    };
+}
+
+function brickOf(path: string, zone: string, fields: Fields, declaration: string): Brick {
+    return {
+        composes: fields.composes === true,
+        declaration,
+        extension: declaration === 'extension.yaml',
+        faces: listOf(fields.faces),
+        needs: listOf(fields.needs),
+        path,
+        ring: textOf(fields.ring),
+        status: textOf(fields.status),
+        zone,
+    };
+}
+
+const row = /^\| `(?<path>[^`]+)` +\| `[^`]+` +\|/gmu;
+
+// value: the paths the migration map gives a row: what the skeleton replaces.
+function originsOf(files: Files): readonly string[] {
+    return [...(files.read('__legacy__/MIGRATION.md') ?? '').matchAll(row)].map(
+        (cells) => cells.groups?.path ?? '',
+    );
+}
+
+export function replaced(origins: readonly string[], path: string): boolean {
+    return origins.some((origin) => `${path}/`.startsWith(`${origin}/`));
+}
+
+// value: a folder is artefact of a run, never judged: a dot name, a `node_modules`, a build's `dist`.
+export function artefact(name: string): boolean {
+    const base = name.slice(name.lastIndexOf('/') + 1);
+    return base.startsWith('.') || base === 'node_modules' || base === 'dist';
+}
+
+function bricksOfZone(files: Files, zone: Zone, origins: readonly string[]): readonly Brick[] {
+    const bricks: Brick[] = [];
+    for (const entry of files.list(zone.path)) {
+        const path = `${zone.path}/${entry.name}`;
+        if (!entry.folder || artefact(entry.name) || replaced(origins, path)) {
+            continue;
+        }
+        const declaration = zone.extensions ? 'extension.yaml' : 'brick.yaml';
+        const fields = parsed(files.read(`${path}/${declaration}`));
+        if (fields !== undefined || zone.extensions) {
+            bricks.push(brickOf(path, zone.path, fields ?? {}, declaration));
+        }
+    }
+    return bricks;
+}
+
+// invariant: the tree is read from its declarations alone, as the oracle reads it: `product.yaml` lists the zones, a
+// zone's `zone.yaml` declares it, a folder of a zone is a brick when it holds a `brick.yaml`, and every folder of the
+// zone of extensions is one. The one program is a zone and its only brick at once: its folder holds a `program.yaml`.
+// What the skeleton replaces is known from the migration map alone.
+export function load(files: Files): Tree {
+    const product = parsed(files.read('product.yaml')) ?? {};
+    const origins = originsOf(files);
+    const zones = new Map<string, Zone>();
+    const bricks = new Map<string, Brick>();
+    for (const path of listOf(product.zones)) {
+        const declared = parsed(files.read(`${path}/zone.yaml`));
+        if (declared !== undefined) {
+            const zone = zoneOf(path, declared, false);
+            zones.set(path, zone);
+            for (const brick of bricksOfZone(files, zone, origins)) {
+                bricks.set(brick.path, brick);
+            }
+            continue;
+        }
+        const program = parsed(files.read(`${path}/program.yaml`));
+        if (program !== undefined) {
+            zones.set(path, zoneOf(path, program, true));
+            bricks.set(path, brickOf(path, path, program, 'program.yaml'));
+        }
+    }
+    return { bricks, files, laws: textOf(product.laws), members: membersOf(files), origins, zones };
+}

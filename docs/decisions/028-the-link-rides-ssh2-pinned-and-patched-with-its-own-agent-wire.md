@@ -1,4 +1,4 @@
-# ADR-027: The link rides ssh2, pinned and patched, with its own agent wire
+# ADR-028: The link rides ssh2, pinned and patched, with its own agent wire
 
 **Status:** Proposed
 **Date:** 2026-12-02

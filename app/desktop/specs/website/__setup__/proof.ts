@@ -1,5 +1,6 @@
 import type { Engine } from '../../../src/application/gateway/engine.ts';
-import { compose } from '../../../src/composition/compose.ts';
+import { working } from '../../../src/application/gateway/work.ts';
+import { compose, failed } from '../../../src/composition/compose.ts';
 import { chosen, launched, starting } from '../../../src/composition/launch.ts';
 import type { Launch } from '../../../src/composition/launch.ts';
 import { nextEngine } from '../../../src/infrastructure/outbound/engine/engine.ts';
@@ -11,7 +12,7 @@ import {
     unlistedEngine,
     unsummedEngine,
 } from '../../../src/infrastructure/outbound/replaced-engine/replayed.ts';
-import { shell } from '../../../src/infrastructure/outbound/shell/macos.ts';
+import { macosShell } from '../../../src/infrastructure/outbound/shell/macos.ts';
 import { demoed } from './demoed.ts';
 import { lostTransport, olderTransport, recordedTransport, recordingEngine } from './recorded.ts';
 
@@ -23,11 +24,14 @@ import { lostTransport, olderTransport, recordedTransport, recordingEngine } fro
 // invariant: any other source is a recording of the replaced engine: `?source=none` is no engine answering, `?unlisted`
 // invariant: an engine that has not read its machines, `?unsummed` one that has not read what it says of this Mac,
 // invariant: `?dropped` one that stops answering after a second and a half, `?fit=` the verdict its engine opens
-// invariant: with. The build of the application never holds this file.
+// invariant: with. The build of the application never holds this file. The proof holds one work, as the entry does.
+const work = working(failed);
+const shell = macosShell(work);
+
 async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     const source = asked.get('source') ?? 'demo';
     if (source === 'demo') {
-        return chosen(launch, demoed, shell);
+        return chosen(launch, demoed, { shell, work });
     }
     if (source === 'recording') {
         return recordingEngine();
@@ -39,18 +43,18 @@ async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
         return nextEngine(asked.has('older') ? olderTransport : recordedTransport, windowTimer);
     }
     if (source === 'none') {
-        return unansweredEngine('/Users/you/engine.sock');
+        return unansweredEngine('/Users/you/engine.sock', work);
     }
     if (asked.has('unlisted')) {
-        return await unlistedEngine(source);
+        return await unlistedEngine(source, work);
     }
     if (asked.has('unsummed')) {
-        return await unsummedEngine(source);
+        return await unsummedEngine(source, work);
     }
     if (asked.has('dropped')) {
-        return await droppedEngine(source, '/Users/you/engine.sock', 1500);
+        return await droppedEngine(source, { after: 1500, at: '/Users/you/engine.sock' }, work);
     }
-    return await replayedEngine(source, asked.get('fit') ?? undefined);
+    return await replayedEngine(source, work, asked.get('fit') ?? undefined);
 }
 
 // invariant: what a proof's page asks is read as the words of a launch: `?variant=empty&page=machine/overview
@@ -64,7 +68,7 @@ function worded(asked: URLSearchParams): string[] {
 /** The desktop of a proof: the same composition, over the source its page asks for. */
 export async function proof(asked: URLSearchParams, page: Document): Promise<() => void> {
     const launch = launched('dev', worded(asked));
-    return compose(starting(shell, launch), await asking(asked, launch)).open(page);
+    return compose(starting(shell, launch), work, await asking(asked, launch)).open(page);
 }
 
 void proof(new URLSearchParams(globalThis.location.search), globalThis.document);

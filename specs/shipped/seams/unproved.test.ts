@@ -1,4 +1,3 @@
-import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,7 +50,7 @@ describe('unproved', () => {
         const meta = metafile(['app/engine/engine.bin.ts']);
 
         // Then - nothing is refused
-        expect(unproved(engine, meta)).toEqual([]);
+        expect(unproved(engine, meta)).toStrictEqual([]);
     });
 
     test('refuses a fake under a brick of the specs', () => {
@@ -62,7 +61,7 @@ describe('unproved', () => {
         ]);
 
         // Then - the fake is named as a seam of a proof
-        expect(unproved(engine, meta)).toEqual([
+        expect(unproved(engine, meta)).toStrictEqual([
             `refused: ${engine} was built from core/engine/system/specs/fake/system.ts, a seam of a proof, which no shipped program carries`,
         ]);
     });
@@ -72,7 +71,7 @@ describe('unproved', () => {
         const meta = metafile(['core/kernel/fake/clock.ts']);
 
         // Then - it is refused all the same
-        expect(unproved(engine, meta)).toEqual([
+        expect(unproved(engine, meta)).toStrictEqual([
             `refused: ${engine} was built from core/kernel/fake/clock.ts, a seam of a proof, which no shipped program carries`,
         ]);
     });
@@ -82,7 +81,7 @@ describe('unproved', () => {
         const meta = metafile(['specs/port/differential/engine.ts']);
 
         // Then - the harness is refused
-        expect(unproved(engine, meta)).toEqual([
+        expect(unproved(engine, meta)).toStrictEqual([
             `refused: ${engine} was built from specs/port/differential/engine.ts, a seam of a proof, which no shipped program carries`,
         ]);
     });
@@ -92,7 +91,7 @@ describe('unproved', () => {
         const meta = metafile(['core/kernel/specsheet/fakery.ts']);
 
         // Then - nothing is refused
-        expect(unproved(engine, meta)).toEqual([]);
+        expect(unproved(engine, meta)).toStrictEqual([]);
     });
 
     test('refuses an empty metafile', () => {
@@ -100,7 +99,7 @@ describe('unproved', () => {
         const meta = '';
 
         // Then - what the build took is unknown, so it is refused
-        expect(unproved(engine, meta)).toEqual(unknown);
+        expect(unproved(engine, meta)).toStrictEqual(unknown);
     });
 
     test('refuses a metafile that holds no inputs and outputs', () => {
@@ -108,7 +107,7 @@ describe('unproved', () => {
         const meta = '{"inputs":[]}';
 
         // Then - it is refused as unreadable
-        expect(unproved(engine, meta)).toEqual(unknown);
+        expect(unproved(engine, meta)).toStrictEqual(unknown);
     });
 
     test('refuses a metafile with no input', () => {
@@ -116,7 +115,7 @@ describe('unproved', () => {
         const meta = metafile([]);
 
         // Then - a build from nothing is refused as unreadable
-        expect(unproved(engine, meta)).toEqual(unknown);
+        expect(unproved(engine, meta)).toStrictEqual(unknown);
     });
 
     test('refuses the metafile of another program', () => {
@@ -124,7 +123,7 @@ describe('unproved', () => {
         const meta = metafile(['app/engine/engine.bin.ts'], './spwn');
 
         // Then - it is refused as unreadable
-        expect(unproved(engine, meta)).toEqual(unknown);
+        expect(unproved(engine, meta)).toStrictEqual(unknown);
     });
 
     test('passes the engine as bun really built it', () => {
@@ -132,7 +131,7 @@ describe('unproved', () => {
         const program = build('app/engine/engine.bin.ts', 'engine');
 
         // Then - nothing is refused
-        expect(unproved(program.program, program.metafile)).toEqual([]);
+        expect(unproved(program.program, program.metafile)).toStrictEqual([]);
     });
 
     test('refuses a program bun really built from a file of the specs', () => {
@@ -140,7 +139,7 @@ describe('unproved', () => {
         const program = build('specs/shipped/__setup__/unproved.ts', 'seamed');
 
         // Then - that file is named as a seam of a proof
-        expect(unproved(program.program, program.metafile)).toEqual([
+        expect(unproved(program.program, program.metafile)).toStrictEqual([
             `refused: ${program.program} was built from specs/shipped/__setup__/unproved.ts, a seam of a proof, which no shipped program carries`,
         ]);
     });

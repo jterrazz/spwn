@@ -1,0 +1,137 @@
+import { sound } from '../__fixtures__/sound.ts';
+import { anatomy } from '../__setup__/anatomy.ts';
+import { judged, said } from '../__setup__/bites.ts';
+import type { Fixture } from '../__setup__/bites.ts';
+import { rules } from '../__setup__/catalogue.ts';
+import { fixturesV01 } from './__fixtures__/anatomy.ts';
+import {
+    fixturesI04,
+    fixturesI05,
+    fixturesI07,
+    fixturesI09,
+    fixturesI10,
+    fixturesI15,
+    fixturesI18,
+} from './__fixtures__/borders.ts';
+import {
+    fixturesI01,
+    fixturesI02,
+    fixturesI03,
+    fixturesI13,
+    fixturesI14,
+} from './__fixtures__/declarations.ts';
+import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
+import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
+import { fixturesI19, fixturesI20, fixturesI21 } from './__fixtures__/emulator.ts';
+import { fixturesI22 } from './__fixtures__/kernel.ts';
+
+const fixtures: readonly Fixture[] = [
+    ...fixturesI01,
+    ...fixturesI02,
+    ...fixturesI03,
+    ...fixturesI04,
+    ...fixturesI05,
+    ...fixturesI06,
+    ...fixturesI07,
+    ...fixturesI09,
+    ...fixturesI10,
+    ...fixturesI13,
+    ...fixturesI14,
+    ...fixturesI15,
+    ...fixturesI16,
+    ...fixturesI17,
+    ...fixturesI18,
+    ...fixturesI19,
+    ...fixturesI20,
+    ...fixturesI21,
+    ...fixturesI22,
+    ...fixturesI23,
+    ...fixturesI24,
+    ...fixturesI25,
+    ...fixturesI26,
+    ...fixturesV01,
+];
+
+describe('bites', () => {
+    test('the sound tree is refused by no rule', () => {
+        // Given - the smallest tree that keeps every rule
+        const files = sound();
+
+        // Then - no rule says anything of it
+        expect(judged(rules, files)).toStrictEqual({});
+    });
+
+    test('every rule has a fixture, and every fixture a rule', () => {
+        // Given - the ids the catalogue holds and the ids the fixtures name
+        const held = rules.map((rule) => rule.id);
+        const named = [...new Set(fixtures.map((fixture) => fixture.rule))];
+
+        // Then - each id is on both sides, and no rule is crossed twice the same way
+        expect(named.toSorted()).toStrictEqual(held.toSorted());
+        expect(new Set(fixtures.map((fixture) => `${fixture.rule} ${fixture.breaks}`)).size).toBe(
+            fixtures.length,
+        );
+    });
+
+    test.each(fixtures.map((fixture) => [`${fixture.rule}, ${fixture.breaks}`, fixture] as const))(
+        '%s',
+        (_, fixture) => {
+            // Given - the sound tree with the one thing the fixture breaks
+
+            // Then - the rule it crosses says exactly what the fixture keeps
+            expect(said(rules, sound(), fixture)).toStrictEqual(fixture.says);
+        },
+    );
+
+    test('a brick of the kernel declares a document of the kernel', () => {
+        // Given - the sound tree with a file of the kernel that declares one
+        const files = {
+            ...sound(),
+            'core/kernel/call/limit.ts':
+                "import { wire } from '../schema/schema.ts';\nexport const limit = wire.vocabulary('Limit', {});\n",
+        };
+
+        // Then - the rule that keeps it to the kernel says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-22', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a module keeps constants, and a function its own names', () => {
+        // Given - a frozen table, a map no code changes, and a parameter named as the module's map
+        const files = {
+            ...sound(),
+            'core/machine/machine/composition.ts':
+                "const table = { a: 1 } as const;\nconst seen = new Map([['a', 1]]);\nexport function list(seen: Map<string, number>): number {\n    seen.set('b', table.a);\n    return seen.size;\n}\nexport const known = seen.get('a');\n",
+        };
+
+        // Then - the rule of a module's state says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-24', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a type of the module bun reaches nothing', () => {
+        // Given - the engine that imports a type of bun alone
+        const files = {
+            ...sound(),
+            'app/engine/engine.ts':
+                "import type { Socket } from 'bun';\nexport function open(socket: Socket): Socket {\n    return socket;\n}\n",
+        };
+
+        // Then - neither the rule of the runtime's schedule nor the rule of the kernel says anything of it
+        const none = { breaks: '', patch: {}, says: [] };
+        expect(said(rules, files, { ...none, rule: 'I-25' })).toStrictEqual([]);
+        expect(said(rules, files, { ...none, rule: 'I-26' })).toStrictEqual([]);
+    });
+
+    test('a file of Go is the oracle to judge', () => {
+        // Given - the sound tree with a Go file where the anatomy knows no folder
+        const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };
+
+        // Then - the anatomy of the TypeScript leaves it to the oracle
+        expect(
+            said(rules, files, { breaks: '', patch: {}, rule: anatomy.id, says: [] }),
+        ).toStrictEqual([]);
+    });
+});

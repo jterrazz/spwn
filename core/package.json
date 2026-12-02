@@ -4,8 +4,15 @@
     "private": true,
     "description": "What the product is with nothing added: the kernel, the engine, the three spaces, the API of extensions and the plugin API, on Bun.",
     "type": "module",
-    "exports": {},
+    "exports": {
+        "./kernel/*": "./kernel/*.ts",
+        "./engine/engine": "./engine/engine/composition.ts",
+        "./engine/engine/contract": "./engine/engine/contract/status.ts",
+        "./engine/system": "./engine/system/composition.ts",
+        "./engine/system/contract": "./engine/system/contract/local.ts"
+    },
     "devDependencies": {
-        "@types/bun": "1.4.5"
+        "@types/bun": "1.4.5",
+        "bun-types": "1.4.5"
     }
 }

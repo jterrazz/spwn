@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type { Shell } from '../../../application/gateway/shell.ts';
+import type { Work } from '../../../application/gateway/work.ts';
 
 // value: the one key the desktop writes in what its own webview keeps.
 const KEPT = 'spwn.desktop';
@@ -65,16 +66,19 @@ function kept(): string | undefined {
 
 /**
  * The shell of macOS: the process of the desktop shows its window once the page has drawn, and what the desktop
- * keeps is one text its own webview holds; `allow` reaches the process's one ask of the notifications.
+ * keeps is one text its own webview holds; `allow` reaches the process's one ask of the notifications. What it asks
+ * of the process is begun in the `work` the desktop holds.
  */
-export const shell: Shell = {
-    allow: () => {
-        void allow();
-    },
-    drawn: () => {
-        void ready();
-    },
-    keep,
-    kept,
-    system: 'macos',
-};
+export function macosShell(work: Work): Shell {
+    return {
+        allow: () => {
+            work.begin(allow);
+        },
+        drawn: () => {
+            work.begin(ready);
+        },
+        keep,
+        kept,
+        system: 'macos',
+    };
+}

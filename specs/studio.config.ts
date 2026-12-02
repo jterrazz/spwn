@@ -5,10 +5,24 @@ export default defineConfig({
     platform: 'bun',
     presets: [test({ runner: 'bun' })],
     typescript: {
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+        },
         knip: {
             entry: {
                 'port/ssh-settle/__setup__/settle.ts':
                     'the throwaway harness of lot T0-SSH, which run.sh runs on a bench; deleted when T1-LINK lands',
+                'systems/__setup__/shim.ts':
+                    'the program every name of a world of fake programs on the PATH runs, by its path',
+                'systems/oracle/__setup__/own-tart.ts':
+                    "the engine's own tart in a fleet a story owns, built as a program and run by the engine at its place",
+                'port/__setup__/stories-run.ts':
+                    'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
+                'port/__setup__/layer-run.ts':
+                    'the answer to whether a zone meets the gate of a layer, which `make port-layer` runs',
+                'port/__setup__/plan.ts':
+                    'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },
@@ -21,6 +35,7 @@ export default defineConfig({
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
             systems: 'the fake systems and what real systems attested',
+            workspace: 'the proofs of the workspace itself: the one Bun every target runs',
         },
     },
 });

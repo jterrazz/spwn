@@ -1,15 +1,256 @@
-import { describe, expect, test } from 'bun:test';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    realpathSync,
+    rmSync,
+} from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const entry = fileURLToPath(new URL('../engine.bin.ts', import.meta.url));
+const cli = fileURLToPath(new URL('../../cli/spwn.bin.ts', import.meta.url));
+const homes: string[] = [];
+
+afterAll(() => {
+    for (const home of homes) {
+        if (existsSync(join(home, 'blind'))) {
+            chmodSync(join(home, 'blind'), 0o700);
+        }
+        rmSync(home, { force: true, recursive: true });
+    }
+});
+
+// invariant: a home of the proof's own under `/tmp` resolved, so the engine's socket path stays under 104 bytes.
+function homed(): string {
+    const home = realpathSync(mkdtempSync('/tmp/c'));
+    homes.push(home);
+    return home;
+}
+
+function told(
+    home: string,
+    args: readonly string[],
+): { exit: number; stderr: string; stdout: string } {
+    const done = Bun.spawnSync([process.execPath, cli, ...args], { env: { HOME: home } });
+    return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
+}
+
+// value: the status the command line tells once an engine answers in this home, asked again for up to five seconds.
+async function answered(home: string): Promise<{ exit: number; stderr: string; stdout: string }> {
+    let said = told(home, ['status']);
+    for (let tries = 0; tries < 100 && said.exit !== 0; tries += 1) {
+        await Bun.sleep(50);
+        said = told(home, ['status']);
+    }
+    return said;
+}
+
+function stateOf(home: string): string {
+    return join(home, '.local', 'state', 'spwn-next');
+}
+
+// value: the names in the engine's folder of state, sorted: the order a folder lists them in is its file system's.
+function listed(home: string): readonly string[] {
+    return readdirSync(stateOf(home)).toSorted();
+}
+
+// value: the engine's entry started in a home from the folder `cwd`, its stdin held.
+function startedIn(home: string, cwd: string): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
+    return Bun.spawn([process.execPath, entry], {
+        cwd,
+        env: { HOME: home },
+        stderr: 'pipe',
+        stdin: 'pipe',
+        stdout: 'ignore',
+    });
+}
+
+// value: the code an engine ended with within five seconds, or `hung`; one still running then is killed.
+async function endedWithin(engine: Bun.Subprocess): Promise<'hung' | number> {
+    const ended = await Promise.race([engine.exited, Bun.sleep(5000).then(() => 'hung' as const)]);
+    engine.kill();
+    return ended;
+}
+
+function fields(line: string): readonly unknown[] {
+    const read: unknown = JSON.parse(line);
+    return ['open', 'pid', 'since', 'socket'].map((name): unknown =>
+        typeof read === 'object' && read !== null ? Reflect.get(read, name) : undefined,
+    );
+}
 
 describe('engine.bin', () => {
-    test('runs on the pinned Bun and says so', () => {
+    test('with no home the engine has no place to answer on, says so with its repair, and ends', () => {
         // Given - the entry of the engine, run by the Bun that runs this test, with an empty environment
-        const run = Bun.spawnSync([process.execPath, entry], { env: {} });
+        const run = Bun.spawnSync([process.execPath, entry], { env: {}, stdin: 'ignore' });
 
-        // Then - it ends well and names that Bun
-        expect(run.exitCode).toBe(0);
-        expect(run.stdout.toString()).toBe(`spwn engine on Bun ${Bun.version}\n`);
+        // Then - it is unplaced, said with its repair, and it exits as a failure, having written nothing on stdout
+        expect([run.exitCode, run.stdout.toString(), run.stderr.toString()]).toStrictEqual([
+            1,
+            '',
+            "the engine has no place to answer on: \n  repair: set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again\n",
+        ]);
+    });
+
+    test('a home whose folder on the way others may write refuses the start, said with its repair, and binds nothing', () => {
+        // Given - a home whose `.local` its group may write
+        const home = homed();
+        mkdirSync(join(home, '.local'), { mode: 0o700 });
+        chmodSync(join(home, '.local'), 0o770);
+        const run = Bun.spawnSync([process.execPath, entry], {
+            env: { HOME: home },
+            stdin: 'ignore',
+            timeout: 10_000,
+        });
+        const state = `${home}/.local/state/spwn-next`;
+
+        // Then - it is refused as foreign, the folder named with its mode, and no folder of state was made
+        expect([
+            run.exitCode,
+            run.stdout.toString(),
+            run.stderr.toString(),
+            existsSync(join(home, '.local', 'state')),
+        ]).toStrictEqual([
+            2,
+            '',
+            `a folder the engine works in is not spwn-next's own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            false,
+        ]);
+    });
+
+    test('a call asked with Spwn closed says it is not open, and exits 3', () => {
+        // Given - a home where no engine answers
+        const said = told(homed(), ['status']);
+
+        // Then - the Go's sentence, and its exit
+        expect(said).toStrictEqual({
+            exit: 3,
+            stderr: 'Spwn is not open. Open it: spwn-next open\n',
+            stdout: '',
+        });
+    });
+
+    test('a call asked of the engine is answered through its socket, and the engine ends when its stdin closes', async () => {
+        // Given - the engine's entry started in a home, its stdin held, then the status asked by the command line
+        const home = homed();
+        const opened = Bun.spawn([process.execPath, entry], {
+            env: { HOME: home },
+            stderr: 'pipe',
+            stdin: 'pipe',
+            stdout: 'ignore',
+        });
+        const said = await answered(home);
+        await opened.stdin.end();
+        const ended = await opened.exited;
+        const [open, pid, since, socket] = fields(said.stdout);
+
+        // Then - the status of the engine that answered, since a moment written to the second in UTC, and an engine that ended well
+        expect([said.exit, said.stderr, ended, open, pid, socket]).toStrictEqual([
+            0,
+            '',
+            0,
+            true,
+            opened.pid,
+            `${home}/.local/state/spwn-next/engine.sock`,
+        ]);
+        expect(since).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u);
+    });
+
+    test('an engine started from a folder its user may enter but not list answers, and ends well', async () => {
+        // Given - the engine's entry started from a folder at mode 0300, its stdin held, then the status asked
+        const home = homed();
+        const blind = join(home, 'blind');
+        mkdirSync(blind, { mode: 0o300 });
+        const opened = startedIn(home, blind);
+        const said = await answered(home);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+
+        // Then - it answered, ended well, and let go of its socket
+        expect([said.exit, ended, listed(home)]).toStrictEqual([0, 0, ['door', 'engine.lock']]);
+    }, 20_000);
+
+    test('an engine whose folder becomes one its user may enter but not list still lets go of its place and ends', async () => {
+        // Given - the engine's entry started from a folder of its own, which is set to mode 0300 once it answers
+        const home = homed();
+        const blind = join(home, 'blind');
+        mkdirSync(blind, { mode: 0o700 });
+        const opened = startedIn(home, blind);
+        const said = await answered(home);
+        chmodSync(blind, 0o300);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+
+        // Then - it ended well, its socket gone, and its place free: no engine answers there
+        expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
+            0,
+            0,
+            ['door', 'engine.lock'],
+            3,
+        ]);
+    }, 20_000);
+
+    test('an engine sent SIGTERM ends well at once, its socket and its lock let go', async () => {
+        // Given - the engine's entry started in a home, its stdin held, answering
+        const home = homed();
+        const opened = startedIn(home, home);
+        const said = await answered(home);
+
+        // When - it is sent SIGTERM, its stdin still held
+        opened.kill('SIGTERM');
+        const ended = await endedWithin(opened);
+        const left = listed(home);
+
+        // Then - it ended with 0, its socket is gone, and its lock is free: a new engine answers in the home
+        const next = startedIn(home, home);
+        const again = await answered(home);
+        await next.stdin.end();
+        const last = await endedWithin(next);
+        expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
+            0,
+            0,
+            ['door', 'engine.lock'],
+            0,
+            0,
+        ]);
+    }, 20_000);
+
+    test('two engines started at once in one home: one answers, the other is refused as held and ends', async () => {
+        // Given - two engines' entries started together in one fresh home, their stdins held
+        const home = homed();
+        const engines = [0, 1].map(() =>
+            Bun.spawn([process.execPath, entry], {
+                env: { HOME: home },
+                stderr: 'pipe',
+                stdin: 'pipe',
+                stdout: 'ignore',
+            }),
+        );
+        const [first, second] = engines;
+        if (first === undefined || second === undefined) {
+            throw new Error('two engines were started');
+        }
+        const ended = await Promise.race([
+            first.exited.then(() => first),
+            second.exited.then(() => second),
+        ]);
+        const left = ended === first ? second : first;
+        const said = await answered(home);
+        await left.stdin.end();
+        const exits = [await ended.exited, await left.exited];
+        const refusal = await new Response(ended.stderr).text();
+        const [open, pid] = fields(said.stdout);
+
+        // Then - the first to end was refused as held, the other answered with its own pid and ended well
+        expect([exits, refusal.split('\n')[0], said.exit, open, pid]).toStrictEqual([
+            [2, 0],
+            `another engine answers on this socket: ${home}/.local/state/spwn-next/engine.sock`,
+            0,
+            true,
+            left.pid,
+        ]);
     });
 });

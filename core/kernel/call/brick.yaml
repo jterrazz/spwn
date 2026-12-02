@@ -6,3 +6,4 @@ ring: vocabulary
 needs:
     - core/kernel/confirmation
     - core/kernel/failure
+    - core/kernel/schema
