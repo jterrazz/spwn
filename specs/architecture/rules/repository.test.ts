@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import core from '../../../core/studio.config.ts';
+import extensions from '../../../extensions/studio.config.ts';
+import primitives from '../../../primitives/studio.config.ts';
+import { debtsOf, judged, owed } from '../__setup__/bites.ts';
+import { rules } from '../__setup__/catalogue.ts';
+import { fieldOf } from '../__setup__/fields.ts';
+import { filesOnDisk } from '../__setup__/files.ts';
+import { measured } from '../__setup__/graph.ts';
+import { brickLayers } from '../__setup__/layers.ts';
+import { doorFace } from '../__setup__/rules/doors.ts';
+import { load } from '../__setup__/tree.ts';
+
+function declared(config: unknown): unknown {
+    return fieldOf(fieldOf(fieldOf(config, 'typescript'), 'architecture'), 'layers');
+}
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const tree = load(filesOnDisk(root));
+const debts = readFileSync(fileURLToPath(new URL('../baseline.txt', import.meta.url)), 'utf8');
+const baseline = debtsOf(debts);
+
+describe('repository', () => {
+    test('no rule refuses the tree as it stands, but for the debts the baseline owes', () => {
+        // Given - the repository, read from its declarations and its files
+        const verdict = judged(rules, tree);
+
+        // Then - every crossing is a debt of the baseline, and every debt is still a crossing
+        expect(owed(verdict, baseline)).toStrictEqual([]);
+    });
+
+    test("the face of the door the doors' rule names is a file of the tree", () => {
+        // Given - the one file the native door is loaded through
+
+        // Then - it is there and loads the addon, so the rule judges the real face
+        expect(tree.files.read(doorFace)?.includes('process.dlopen(')).toBe(true);
+    });
+
+    test('each zone on Bun hands the toolchain the layers of its bricks', () => {
+        // Given - the layer maps the three zones declare
+        const maps = [declared(core), declared(extensions), declared(primitives)];
+
+        // Then - each is the layers of a brick at its depth
+        expect(maps).toStrictEqual([
+            brickLayers('[^/]+/[^/]+'),
+            brickLayers('[^/]+'),
+            brickLayers('[^/]+'),
+        ]);
+    });
+
+    test('the graph reads the files of the zones and the imports between them', () => {
+        // Given - the import graph of the repository
+        const read = measured(tree);
+
+        // Then - it read files, and edges among them
+        expect(read.files).toBeGreaterThan(0);
+        expect(read.edges).toBeGreaterThan(0);
+    });
+});

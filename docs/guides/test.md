@@ -36,9 +36,15 @@ make skeleton                  # the TypeScript: its toolchain's gates, the prog
 make test                      # the door built and its cargo test, bun test of the members on Bun, then each member vitest runs
 make sshd-story                # the sshd story, in a throwaway container: a Linux bench with docker
 make -k mac                    # what only a Mac runs: on the throwaway macOS build VM
+make oracle-world              # the Go oracle's engine on a world of fake programs: on tmp-bench3 or tmp-desktop1-build alone
+make kit-fuzz-long SEED=100001 # on demand: the TypeScript fake systems against the Go ones, 300,000 seeded sequences
 ```
 
+`make oracle-world` runs where `/var/tmp/spwn-proof-guest` holds a throwaway guest's own words (`specs/systems/__setup__/world.ts`): a world handed to a built engine refuses to open anywhere else, since the Go oracle runs `/usr/bin/ssh`, `security`, `sudo`, `sandbox-exec`, `codesign`, `open` and `/bin/sh` by their paths, which no world shadows. Every other target leaves its tests out.
+
 The proofs above are the Go oracle's. A TypeScript member keeps its tests in `__tests__/` beside the module, run by `bun test` on the Bun `.bun-version` pins; the members vitest still runs, the desktop among them, are run by `pnpm -r run test`. `specs/shipped/` is the check every Bun build to ship goes through: it reads the bundler's metafile, and refuses the program when a file of a `specs/` folder or a `fake/` is among its inputs, or when the metafile cannot be read.
+
+The rules of the TypeScript tree are `specs/architecture/` beside the oracle's, run by `bun test` in `make skeleton`: the I rules and V-01 on the import graph the TypeScript compiler's parser reads, each fixture the sound tree with one thing wrong and the exact lines its rule says, and the repository judged against `specs/architecture/baseline.txt`. The direction of a brick's layers is the toolchain's layer map instead, declared in the `studio.config.ts` of `core`, `extensions` and `primitives`. Its [README](../../specs/architecture/README.md) maps the folder.
 
 The door, `native/door`, is proved twice on each system, on real sockets and real folders of a temporary one: `make door-test` is its `cargo test`, the verbs alone, and the tests beside the file that loads it, `core/engine/system/internal/infrastructure/local/__tests__/`, go through the addon `make door` built, one of them from inside a program compiled there. A bare `bun test` of that folder needs `make door` first.
 
