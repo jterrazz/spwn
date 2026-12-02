@@ -29,6 +29,7 @@ interface Sleeper {
 
 // value: the branches a process verb answers by, each the name of the kernel case that proves it.
 export const processBranches = [
+    'child/closed',
     'dial/accepted',
     'dial/ENOENT',
     'getpgid/ESRCH',

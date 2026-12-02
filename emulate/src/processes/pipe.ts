@@ -63,7 +63,7 @@ export class Pipe {
             this.#release();
             return chunk;
         }
-        if (this.#writers === 0) {
+        if (this.#writers === 0 || this.#unread) {
             return undefined;
         }
         return await new Promise((resolve) => {
@@ -76,6 +76,7 @@ export class Pipe {
         this.#chunks.length = 0;
         this.#held = 0;
         this.#release();
+        this.#hand(undefined);
     }
 
     #hand(chunk: Uint8Array | undefined): void {

@@ -20,6 +20,7 @@ export interface Spawn {
 
 // value: a program started, as the kernel's contract says it.
 export interface Child {
+    readonly close: () => Promise<void>;
     readonly end: () => Promise<void>;
     readonly errors: () => Promise<Uint8Array | undefined>;
     readonly exited: Promise<Exit>;
@@ -202,6 +203,12 @@ export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
     });
     let ended = false;
     return {
+        close: async () => {
+            starter.processes.took('child/closed');
+            streams.output.unread();
+            streams.errors.unread();
+            await Promise.resolve();
+        },
         end: async () => {
             if (!ended) {
                 ended = true;
