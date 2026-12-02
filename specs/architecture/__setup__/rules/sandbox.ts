@@ -30,6 +30,11 @@ export function withinSandbox(path: string): boolean {
     return sandboxFolders.some((folder) => within(path, folder));
 }
 
+// value: beyond its folders, the harness imports the service port and the builder alone.
+function portOrBuilder(path: string): boolean {
+    return path === 'packages/test/service.ts' || within(path, 'packages/test/specification');
+}
+
 export const laws = 'specs/architecture';
 
 // value: every TypeScript file outside the harness: the zones', the emulator's and the proofs of the root.
@@ -77,7 +82,9 @@ export const harnessAlone: Rule = {
                     .edges.filter(
                         (edge) =>
                             edge.target.kind === 'unexported' ||
-                            (edge.target.kind === 'local' && !withinSandbox(edge.target.path)),
+                            (edge.target.kind === 'local' &&
+                                !withinSandbox(edge.target.path) &&
+                                !portOrBuilder(edge.target.path)),
                     )
                     .map(
                         (edge) =>

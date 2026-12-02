@@ -124,9 +124,12 @@ function checked(
 
 const said = (argv: readonly string[]): Buffer => Buffer.from(Bun.spawnSync([...argv]).stdout);
 
-// value: the folder a listing run is started in, which is how it knows it lists: bun test hands a test file neither
-// the words it was started with nor, by the rule of the port, an environment it may read.
-export const listingFolder = 'spwn-sandbox-listing';
+// value: the folder the router starts a listing run in, which is how a specification knows its names are being
+// listed: bun test hands a test file neither the words it was started with nor an environment it may read.
+export const listingFolder = 'spwn-cell-listing';
+
+// value: where a cell's subject writes its JUnit report, which the opener reads back from the cell's `meta`.
+export const boxReport = '/run/spwn-box/junit.xml';
 
 // invariant: by realpath, since Bun keeps process.cwd() once read, stale for a test that later fchdirs.
 export const listingRun = (): boolean => basename(realpathSync('.')) === listingFolder;

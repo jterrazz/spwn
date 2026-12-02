@@ -1,0 +1,67 @@
+const special = /[$()*+.?[\\\]^{|}]/gu;
+
+// value: the whole name of one test, every sign escaped, which a cell hands bun test.
+export function pattern(name: string): string {
+    return `^${name.replaceAll(special, String.raw`\$&`)}$`;
+}
+
+const entities: Readonly<Record<string, string>> = {
+    amp: '&',
+    apos: "'",
+    gt: '>',
+    lt: '<',
+    quot: '"',
+};
+const unescaped = (text: string): string =>
+    text.replaceAll(
+        /&(?:(?<entity>amp|apos|gt|lt|quot)|#(?<code>\d+));/gu,
+        (_all: string, entity: string | undefined, code: string | undefined) =>
+            entity === undefined ? String.fromCodePoint(Number(code)) : (entities[entity] ?? ''),
+    );
+
+// value: a sign a name may not hold: a tab or a line ends the lines the router counts names and cells by, and no
+// other control sign reads in a report.
+const control = /\p{Cc}/u;
+
+// invariant: the names a suite declares, read from the JUnit report of a listing run: each test's name with the
+// describes it stands in, as bun test joins them; a name that holds a control sign, and two names alike, are refused,
+// since a cell asked for one name could not tell which it ran.
+export function collected(file: string, report: string): readonly string[] {
+    const names: string[] = [];
+    const suites: string[] = [];
+    for (const tag of report.matchAll(
+        /<(?<close>\/?)(?<kind>testsuite|testcase) name="(?<name>[^"]*)"|<\/testsuite>/gu,
+    )) {
+        const { close, kind, name } = tag.groups ?? {};
+        if (kind === undefined) {
+            suites.pop();
+        } else if (kind === 'testsuite' && close === '') {
+            suites.push(unescaped(name ?? ''));
+        } else if (kind === 'testcase') {
+            const title = [...suites.slice(1), unescaped(name ?? '')].join(' ');
+            if (control.test(title)) {
+                throw new Error(
+                    `refused: ${file} names ${JSON.stringify(title)}, which holds a tab, a line break or another control sign: a name a cell runs is one line`,
+                );
+            }
+            if (names.includes(title)) {
+                throw new Error(`refused: ${file} declares "${title}" twice`);
+            }
+            names.push(title);
+        }
+    }
+    return names;
+}
+
+// value: what a cell that did not run exactly one test says: its code, its count and its output, and when the output
+// says a disk was full, that the run's one image is shared by every cell of the run.
+export function failure(
+    title: string,
+    opened: { readonly code: number; readonly stderr: string; readonly stdout: string },
+    ran: number,
+): string {
+    const full = /ENOSPC|no space left on device/iu.test(`${opened.stdout}${opened.stderr}`)
+        ? ": a disk was full, and the cell's /tmp is a folder of the run's one image, shared by every cell of the run, so a neighbour may have filled it"
+        : '';
+    return `the cell of "${title}" ended ${String(opened.code)} with ${String(ran)} test run, never exactly one${full}:\n${opened.stdout}${opened.stderr}`;
+}

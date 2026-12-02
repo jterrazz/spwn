@@ -92,6 +92,8 @@ PORT_GUEST  := ./specs/port/differential
 # the same cases on the emulated kernels of both systems. It runs the system brick's own tests too: those on the real
 # kernel are skipped outside a marked guest, so this run is the one that holds them.
 KERNEL_CASES := ./specs/port/kernel ./core/engine/system
+# value: the router: it runs the emulated suites with bun test and names each other suite with the target that runs it.
+ROUTE        := bun packages/test/route/route.ts
 
 # value: the Go driver of the ssh harness, a module of its own that drives the frozen link as a door, a dial and an
 # agent's client: the one place its folder is named.
@@ -143,7 +145,7 @@ lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs bui
 
 test: bun door door-test ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
 	rm -f .artifacts/port/stories-build
-	bun test $(VITEST_ONLY) $(BUN_TESTS)
+	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
 stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
@@ -154,7 +156,7 @@ check: lint test stories ## Everything of the TypeScript
 
 skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the door's cargo test, the rules with their fixtures, every bun test
 	pnpm run lint
-	bun test $(VITEST_ONLY) $(BUN_TESTS)
+	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 
 # value: one program built for a target and checked at the line after, given the target, the folder and `<name>:<entry>`.
 define shipped
@@ -183,7 +185,7 @@ mac-host:
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
 mac-test: mac-host bun door ## On a Mac: bun test of the members on Bun, through the door built there
-	bun test $(VITEST_ONLY) $(BUN_TESTS)
+	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 
 mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the door that ships, linked on a Linux bench and copied to .artifacts/door/shipped
 	@test -f $(DOOR_SHIPPED)/darwin-arm64.door && test -f $(DOOR_SHIPPED)/darwin-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no door: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }

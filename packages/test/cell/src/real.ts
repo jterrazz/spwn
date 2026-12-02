@@ -13,6 +13,7 @@ import {
 } from './linux/cell.ts';
 import { realFolder } from './linux/folder.ts';
 import { contracted, markedMacos } from './macos/contract.ts';
+import type { Contracted } from './macos/contract.ts';
 
 export type Host = 'linux' | 'macos';
 
@@ -126,6 +127,29 @@ const inLinuxCell: Cell = {
     },
 };
 
+// invariant: on the macOS VM, each test of a body on macos runs under a contract of its own, swept after it.
+function contractedPerTest(): Cell {
+    let held: Contracted | undefined;
+    beforeEach(() => {
+        held = contracted();
+    });
+    afterEach(() => {
+        held?.sweep();
+        held = undefined;
+    });
+    const current = (): Contracted => {
+        if (held === undefined) {
+            throw new Error('refused: a contract is taken inside a test, never as its file loads');
+        }
+        return held;
+    };
+    return {
+        folder: (name) => current().folder(name),
+        keychain: () => current().keychain(),
+        label: () => current().label(),
+    };
+}
+
 // value: the file a test of tier R was declared in, read from the stack of the call that declared it.
 function declaringFile(): string {
     const stack = new Error('where').stack ?? '';
@@ -237,7 +261,7 @@ export const real = {
         }
         if (declaration.on.includes('macos') && markedMacos()) {
             describe(described, () => {
-                body(contracted());
+                body(contractedPerTest());
             });
             return;
         }

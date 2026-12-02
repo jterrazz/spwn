@@ -38,10 +38,10 @@ const packaged =
 
 // invariant: a file reaches the system when it imports @spwn/test/double by its name, statically or at run time, or a file of
 // packages/test/double/src/, or imports a file of the repository that does, however far down; a file outside the repository's own
-// sources ends the walk.
+// sources ends the walk, and so does a specification, whose chain settles the machines it composed.
 
 function reaches(root: string, file: string, seen = new Set<string>()): boolean {
-    if (seen.has(file) || !existsSync(file)) {
+    if (seen.has(file) || !existsSync(file) || file.endsWith('.specification.ts')) {
         return false;
     }
     seen.add(file);

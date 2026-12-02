@@ -1,0 +1,104 @@
+import { specificationsOf, tierOf } from '../../tiers.ts';
+import { collected, failure, pattern } from '../names.ts';
+
+// value: the JUnit report of a listing run of a suite `runner`, an inner describe in it, its last test named as given.
+const report = (last: string): string =>
+    [
+        '<testsuite name="runner.spec.ts" file="runner.spec.ts">',
+        '<testsuite name="runner">',
+        '<testcase name="exit &quot;300&quot; &lt;is&gt; refused"><skipped /></testcase>',
+        '<testsuite name="groups">',
+        '<testcase name="a signal ends them"><skipped /></testcase>',
+        '</testsuite>',
+        `<testcase name="${last}"><skipped /></testcase>`,
+        '</testsuite>',
+        '</testsuite>',
+    ].join('\n');
+
+const head = (names: string): string => `import { ${names} } from '@spwn/test/cell';\n`;
+
+// invariant: what the router decides is pure and holds on any host: the tier a specification declares, the
+// specification a test imports, the names a suite declares, and the name a cell is asked to run.
+describe('route', () => {
+    test('the tier of a specification is read from the services it declares, and a cell beside a contract is refused', () => {
+        // Given - a specification of each tier, and one that declares both
+        const emulated =
+            'export const { cleanup, integration } = specification.integration({ services: { mac: macos.compose() } });\n';
+        const celled = `${head('cell')}export const { cleanup, cli } = specification.cli(built, { services: { cell: cell({ as: 'alice' }) } });\n`;
+        const contracted = `${head('contract')}export const { cleanup, integration } = specification.integration({ services: { vm: contract() } });\n`;
+        const both = `${head('cell, contract')}specification.integration({ services: { box: cell(), vm: contract() } });\n`;
+
+        // Then - each is named by its tier, and the last is refused
+        expect([
+            tierOf('a.specification.ts', emulated),
+            tierOf('b.specification.ts', celled),
+            tierOf('c.specification.ts', contracted),
+        ]).toStrictEqual(['emulated', 'cell', 'contract']);
+        expect(() => tierOf('d.specification.ts', both)).toThrow(
+            'refused: d.specification.ts declares a cell() and a contract()',
+        );
+    });
+
+    test('the specifications a test imports are read by the paths it names them with', () => {
+        // Given - a test that imports a specification beside a helper
+
+        // Then - the specification alone is read
+        expect(
+            specificationsOf(
+                "import { ground } from '../__setup__/grounds.ts';\nimport { cli } from '../../fleet.specification.ts';\n",
+            ),
+        ).toStrictEqual(['../../fleet.specification.ts']);
+    });
+
+    test('a test is asked for by its whole name, every sign of a pattern escaped', () => {
+        // Given - a name that holds the signs of a pattern
+        const asked = pattern('runner (bounded) exit 300 is refused? [yes] $HOME ^ |');
+
+        // Then - the pattern matches that name alone
+        expect(
+            new RegExp(asked, 'u').test('runner (bounded) exit 300 is refused? [yes] $HOME ^ |'),
+        ).toBe(true);
+        expect(
+            new RegExp(asked, 'u').test(
+                'runner (bounded) exit 300 is refused? [yes] $HOME ^ | too',
+            ),
+        ).toBe(false);
+    });
+
+    test('the names of a suite are read from a listing run, and two alike or one with a control sign are refused', () => {
+        // Given - the report of a listing run, with an inner describe, a sign escaped, a name declared twice, a tab
+
+        // Then - each name is said as bun test joins it, and the others are refused
+        expect(collected('runner.spec.ts', report('a child'))).toStrictEqual([
+            'runner exit "300" <is> refused',
+            'runner groups a signal ends them',
+            'runner a child',
+        ]);
+        expect(() =>
+            collected('runner.spec.ts', report('exit &quot;300&quot; &lt;is&gt; refused')),
+        ).toThrow('refused: runner.spec.ts declares "runner exit "300" <is> refused" twice');
+        expect(() => collected('runner.spec.ts', report('a&#9;tab'))).toThrow(
+            String.raw`refused: runner.spec.ts names "runner a\ttab"`,
+        );
+    });
+
+    test('a cell that failed on a full disk says the run shares one image, and a cell that failed otherwise does not', () => {
+        // Given - a cell whose output says its disk was full, and one that failed an assertion
+        const full = failure(
+            'floods',
+            { code: 1, stderr: 'ENOSPC: no space left on device, write', stdout: '' },
+            0,
+        );
+        const plain = failure(
+            'asserts',
+            { code: 1, stderr: 'expect(received).toBe(expected)', stdout: '' },
+            0,
+        );
+
+        // Then - only the first names the neighbour that may have filled the image
+        expect([
+            full.includes('a neighbour may have filled it'),
+            plain.includes('neighbour'),
+        ]).toStrictEqual([true, false]);
+    });
+});
