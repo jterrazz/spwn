@@ -2,9 +2,12 @@ import { closeSync, constants as files, openSync } from 'node:fs';
 import { constants as system } from 'node:os';
 
 import type { Answer, Dialled, Listener } from '../../../contract/kernel.ts';
-import { errnoOf } from './answered.ts';
+import type { Numbering } from './answered.ts';
 import type { Door as Native } from './door.ts';
 import { listened } from './listened.ts';
+
+// value: what the sockets stand on: the door loaded, and how a thrown error is numbered.
+type Standing = { readonly native: Native; readonly numbered: Numbering['numbered'] };
 
 // value: the folder the process stands in, held by a descriptor, so that it can come back to it by that descriptor;
 // nothing when it cannot be opened, as a folder its user may enter but not list cannot.
@@ -16,12 +19,12 @@ function here(): number | undefined {
     }
 }
 
-function rooted(): Answer<undefined> {
+function rooted(numbered: Numbering['numbered']): Answer<undefined> {
     try {
         process.chdir('/');
         return { value: undefined };
     } catch (error) {
-        return { errno: errnoOf(error) };
+        return { errno: numbered(error) };
     }
 }
 
@@ -30,7 +33,7 @@ function rooted(): Answer<undefined> {
 // so it comes back to `/` instead, and acts all the same. `act` runs synchronously, so nothing else of the process
 // sees it moved.
 function inside<Value>(
-    native: Native,
+    standing: Standing,
     enter: () => Answer<undefined>,
     act: () => Answer<Value>,
 ): Answer<Value> {
@@ -44,9 +47,9 @@ function inside<Value>(
             return act();
         } finally {
             if (came === undefined) {
-                rooted();
+                rooted(standing.numbered);
             } else {
-                native.fchdir(came);
+                standing.native.fchdir(came);
             }
         }
     } finally {
@@ -59,17 +62,17 @@ function inside<Value>(
 // invariant: the mask is set to the socket's mode, the process enters the held folder, the socket is bound there by a
 // bare name, and the folder and the mask are set back, with no `await` between, so no other code of the process ever
 // runs while either is changed.
-function boundIn(native: Native, dir: number, name: string, mode: number): Answer<Listener> {
+function boundIn(standing: Standing, dir: number, name: string, mode: number): Answer<Listener> {
     const before = process.umask(0o777 - (mode % 0o1000));
     try {
         return inside(
-            native,
-            () => native.fchdir(dir),
+            standing,
+            () => standing.native.fchdir(dir),
             () => {
                 try {
                     return { value: listened(name) };
                 } catch (error) {
-                    return { errno: errnoOf(error) };
+                    return { errno: standing.numbered(error) };
                 }
             },
         );
@@ -81,7 +84,7 @@ function boundIn(native: Native, dir: number, name: string, mode: number): Answe
 // invariant: a listener is always let go, and the runtime takes its bare name away in the folder the process stands
 // in: in the held folder, or, when the process cannot enter it, in `/`, where no name of its user's is, or, when it
 // cannot enter `/` either, where it stands.
-function kept(native: Native, dir: number, inner: Listener): Listener {
+function kept(standing: Standing, dir: number, inner: Listener): Listener {
     const stopped = (): Answer<undefined> => {
         inner.stop();
         return { value: undefined };
@@ -89,8 +92,11 @@ function kept(native: Native, dir: number, inner: Listener): Listener {
     return {
         accept: async () => await inner.accept(),
         stop: () => {
-            const told = inside(native, () => native.fchdir(dir), stopped);
-            if ('errno' in told && 'errno' in inside(native, rooted, stopped)) {
+            const told = inside(standing, () => standing.native.fchdir(dir), stopped);
+            if (
+                'errno' in told &&
+                'errno' in inside(standing, () => rooted(standing.numbered), stopped)
+            ) {
                 stopped();
             }
         },
@@ -101,19 +107,24 @@ function kept(native: Native, dir: number, inner: Listener): Listener {
 // letting go takes the name away in that folder.
 export async function listening(
     native: Native | undefined,
+    numbered: Numbering['numbered'],
     where: { readonly dir: number; readonly mode: number; readonly name: string },
 ): Promise<Answer<Listener>> {
     if (native === undefined) {
         return await Promise.resolve({ errno: system.errno.EBADF });
     }
-    const told = boundIn(native, where.dir, where.name, where.mode);
+    const standing = { native, numbered };
+    const told = boundIn(standing, where.dir, where.name, where.mode);
     return await Promise.resolve(
-        'errno' in told ? told : { value: kept(native, where.dir, told.value) },
+        'errno' in told ? told : { value: kept(standing, where.dir, told.value) },
     );
 }
 
-// value: a socket dialled: a connection its dialler ends, or the system's number for why not.
-export async function dialled(path: string): Promise<Answer<Dialled>> {
+// value: a socket dialled: a connection its dialler ends, or the number for why not.
+export async function dialled(
+    numbered: Numbering['numbered'],
+    path: string,
+): Promise<Answer<Dialled>> {
     try {
         const connection = await Bun.connect({ socket: { data: () => undefined }, unix: path });
         return {
@@ -124,6 +135,6 @@ export async function dialled(path: string): Promise<Answer<Dialled>> {
             },
         };
     } catch (error) {
-        return { errno: errnoOf(error) };
+        return { errno: numbered(error) };
     }
 }

@@ -10,7 +10,8 @@ import type {
     Releasable,
     Signal,
 } from '../../../contract/kernel.ts';
-import { errnoOf, named, settled } from './answered.ts';
+import { numbering, settled } from './answered.ts';
+import type { Numbering } from './answered.ts';
 import { carried, loaded } from './door.ts';
 import type { Door as Native } from './door.ts';
 import { filed } from './filed.ts';
@@ -59,20 +60,22 @@ function forgotten(releasing: Releasable[], inner: Listener): Listener {
     return listener;
 }
 
-type Loading = { native: Native | undefined };
+// value: the door once it is loaded, and how a thrown error is numbered, for every verb of this kernel.
+type Loading = { native: Native | undefined; readonly numbered: Numbering['numbered'] };
 
 function booted(loading: Loading, closed: (fd: number) => void): Boot {
+    const { numbered } = loading;
     return {
-        ...filed(closed),
-        carried: async () => await settled(carried),
+        ...filed(closed, numbered),
+        carried: async () => await settled(numbered, carried),
         load: async (fd, path) => {
             const told = loaded(fd, path);
             if ('door' in told) {
                 loading.native = told.door;
-                return await Promise.resolve({ door: promised(told.door, closed) });
+                return await Promise.resolve({ door: promised(told.door, closed, numbered) });
             }
             return await Promise.resolve(
-                'code' in told ? { errno: errnoOf({ code: told.code }) } : told,
+                'thrown' in told ? { errno: numbered(told.thrown) } : told,
             );
         },
     };
@@ -119,15 +122,16 @@ function processed(releasing: Releasable[], ending: Ending): KernelSelf {
 
 export function realKernel(ending: Ending): Kernel {
     const releasing: Releasable[] = [];
-    const loading: Loading = { native: undefined };
+    const { named, numbered } = numbering();
+    const loading: Loading = { native: undefined, numbered };
     return {
         boot: booted(loading, (fd) => {
             dropped(releasing, (each) => 'fd' in each && each.fd === fd);
         }),
         clock,
-        dial: dialled,
+        dial: async (path) => await dialled(numbered, path),
         listen: async (dir, name, mode) => {
-            const told = await listening(loading.native, { dir, mode, name });
+            const told = await listening(loading.native, numbered, { dir, mode, name });
             return 'errno' in told ? told : { value: forgotten(releasing, told.value) };
         },
         named,

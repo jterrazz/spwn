@@ -6,17 +6,41 @@ import type { Answer, Described, Kind } from '../../../contract/kernel.ts';
 
 const unnamed = 'an error the system did not name';
 
-// value: the system's number for why a call threw, as the error names it, or the number of an input or output error.
-export function errnoOf(thrown: unknown): number {
-    const told: unknown =
-        typeof thrown === 'object' && thrown !== null ? Reflect.get(thrown, 'code') : undefined;
-    const known: unknown = typeof told === 'string' ? Reflect.get(system.errno, told) : undefined;
-    return typeof known === 'number' ? known : system.errno.EIO;
-}
+// value: how a thrown error becomes the number a verb answers, and that number the error's word again.
+export type Numbering = {
+    readonly named: (errno: number) => string;
+    readonly numbered: (thrown: unknown) => number;
+};
 
-// value: the system's word for a number, as the system the program runs on numbers it.
-export function named(errno: number): string {
-    return Object.entries(system.errno).find(([, number]) => number === errno)?.[0] ?? unnamed;
+// invariant: a code the system numbers is its number; any other code a call throws is given a number below zero the
+// first time it is met, so a sentence names the code as it was thrown, never an error it was not; an error with no
+// code is numbered 0, which the system gives no error, and named as one the system did not name.
+export function numbering(): Numbering {
+    const others: string[] = [];
+    return {
+        named: (errno) =>
+            errno < 0
+                ? (others[-errno - 1] ?? unnamed)
+                : (Object.entries(system.errno).find(([, number]) => number === errno)?.[0] ??
+                  unnamed),
+        numbered: (thrown) => {
+            const told: unknown =
+                typeof thrown === 'object' && thrown !== null
+                    ? Reflect.get(thrown, 'code')
+                    : undefined;
+            if (typeof told !== 'string') {
+                return 0;
+            }
+            const known: unknown = Reflect.get(system.errno, told);
+            if (typeof known === 'number') {
+                return known;
+            }
+            if (!others.includes(told)) {
+                others.push(told);
+            }
+            return -(others.indexOf(told) + 1);
+        },
+    };
 }
 
 const fileKinds: Readonly<Record<number, Kind>> = {
@@ -45,17 +69,23 @@ export function described(stat: BigIntStats): Described {
     };
 }
 
-// value: a call of `node:fs` answered: its value, or the system's number for why it threw.
-export async function settled<Value>(call: () => Value): Promise<Answer<Value>> {
+// value: a call of `node:fs` answered: its value, or the number for why it threw.
+export async function settled<Value>(
+    numbered: Numbering['numbered'],
+    call: () => Value,
+): Promise<Answer<Value>> {
     try {
         return await Promise.resolve({ value: call() });
     } catch (error) {
-        return await Promise.resolve({ errno: errnoOf(error) });
+        return await Promise.resolve({ errno: numbered(error) });
     }
 }
 
-// value: a call of `node:fs` that answers nothing, answered: nothing, or the system's number for why it threw.
-export async function done(call: () => unknown): Promise<Answer<undefined>> {
-    const told = await settled(call);
+// value: a call of `node:fs` that answers nothing, answered: nothing, or the number for why it threw.
+export async function done(
+    numbered: Numbering['numbered'],
+    call: () => unknown,
+): Promise<Answer<undefined>> {
+    const told = await settled(numbered, call);
     return 'errno' in told ? told : { value: undefined };
 }

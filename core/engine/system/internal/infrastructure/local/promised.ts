@@ -2,16 +2,21 @@ import { closeSync } from 'node:fs';
 
 import type { Door, Stat } from '../../../contract/kernel.ts';
 import { done, kindOf } from './answered.ts';
+import type { Numbering } from './answered.ts';
 import type { Door as Native } from './door.ts';
 
 // value: the door handed as promises, each verb run at once; a descriptor closed through it is told to `closed` first,
 // so that the process does not let it go again at its end.
-export function promised(native: Native, closed: (fd: number) => void): Door {
+export function promised(
+    native: Native,
+    closed: (fd: number) => void,
+    numbered: Numbering['numbered'],
+): Door {
     const { constants } = native;
     return {
         close: async (fd) => {
             closed(fd);
-            return await done(() => {
+            return await done(numbered, () => {
                 closeSync(fd);
             });
         },

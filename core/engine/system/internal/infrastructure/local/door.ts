@@ -134,10 +134,10 @@ export type Door = {
 // value: what loading the door answers at once: the door, or why not: the file at the name is no longer the one
 // written, it could not be read, the system refused to load it, or it loaded without every verb and number.
 export type NativeLoad =
-    | { readonly code: string }
     | { readonly door: Door }
     | { readonly moved: true }
     | { readonly partial: true }
+    | { readonly thrown: unknown }
     | { readonly unloaded: true };
 
 // invariant: the program carries the door of the system it was built for and no other, with the digest its build
@@ -207,12 +207,6 @@ function faced(native: Native, constants: Numbers): Door {
     };
 }
 
-function codeOf(thrown: unknown): string {
-    const told: unknown =
-        typeof thrown === 'object' && thrown !== null ? Reflect.get(thrown, 'code') : undefined;
-    return typeof told === 'string' ? told : 'EIO';
-}
-
 // invariant: what is at the door's name when it is loaded is the file this program wrote, by its device and its
 // number, compared right before the system loads it by that name, with nothing between the two; a door that is not
 // whole, a verb or a number missing, is refused.
@@ -224,7 +218,7 @@ export function loaded(fd: number, path: string): NativeLoad {
             return { moved: true };
         }
     } catch (error) {
-        return { code: codeOf(error) };
+        return { thrown: error };
     }
     const addon: { exports: unknown } = { exports: {} };
     try {
