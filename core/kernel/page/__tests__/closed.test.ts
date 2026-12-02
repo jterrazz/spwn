@@ -74,6 +74,15 @@ describe('closed', () => {
         expect(unionsListed).toStrictEqual(unionsDeclared);
     });
 
+    test('testEveryClosedListIsDeclaredWhole: the scan finds the thirteen lists', () => {
+        // Given - every text and union the scan found in the source
+
+        // Then - they are the thirteen lists the brick declares, so a form the scan misses is red
+        const found = [...Object.keys(textsDeclared), ...Object.keys(unionsDeclared)].toSorted();
+        expect(found).toHaveLength(13);
+        expect(found).toStrictEqual(closed.map((list) => list.type).toSorted());
+    });
+
     test('testEveryClosedListIsDeclaredWhole: the blocks write the kinds the brick says', () => {
         // Given - the blocks the closed lists hold
 
