@@ -2,8 +2,9 @@ import { calls } from '@spwn/core/engine/engine';
 import { mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { compares, facts, judged, owedIn, passed } from './layer.ts';
+import { compares, facts, judged, owedIn, withMac } from './layer.ts';
 import type { Level } from './layer.ts';
+import { passed, passedElsewhere } from './report.ts';
 import { listed } from './stories.ts';
 
 // value: the commit the branch was cut from, which the two counts that only move one way are read at.
@@ -14,7 +15,10 @@ const declared = new Set(
 const untranslatedFile = 'specs/port/untranslated.txt';
 const passingFile = 'specs/port/stories-passing.txt';
 
-const [zone, ...flags] = process.argv.slice(2);
+const [zone, ...given] = process.argv.slice(2);
+const macOption = '--macos=';
+const macReport = given.find((one) => one.startsWith(macOption))?.slice(macOption.length);
+const flags = given.filter((one) => !one.startsWith(macOption));
 const root = join(import.meta.dirname, '../../..');
 
 async function run(command: readonly string[]): Promise<number> {
@@ -95,11 +99,15 @@ async function answer(): Promise<number> {
         '--reporter=junit',
         `--reporter-outfile=${report}`,
     ]);
-    const found = facts(root, zone, declared, passed(await now('.artifacts/port/layer.xml'), root));
-    if (typeof found === 'string') {
-        process.stderr.write(`${found}\n`);
+    const here = facts(root, zone, declared, passed(await now('.artifacts/port/layer.xml'), root));
+    if (typeof here === 'string') {
+        process.stderr.write(`${here}\n`);
         return 2;
     }
+    const found =
+        macReport === undefined || macReport === ''
+            ? here
+            : withMac(here, passedElsewhere(await Bun.file(macReport).text(), zone));
     const compared = compares(found).length > 0;
     const differential = compared ? await run(['make', 'port-differential']) : undefined;
     const replay = compared ? await run(['bun', 'test', './specs/port/replay']) : undefined;

@@ -21,6 +21,6 @@ export type { Describe } from './link.ts';
 export { proved } from './proved.ts';
 export { greet, Hello, linkMark, readHello } from './hello.ts';
 export type { Build } from './hello.ts';
-export { canonical, mark, verify } from './mark.ts';
+export { canonical, mark, readDescription, verify, writeDescription } from './mark.ts';
 export { page, raised } from './page.ts';
 export { sentence } from './sentence.ts';

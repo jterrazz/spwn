@@ -3,7 +3,14 @@ import { join } from 'node:path';
 
 import { failed, noProgram } from '../../../contract/errors.ts';
 import type { Command } from '../../../contract/local.ts';
-import { code, context, install, installed, Places, realSystem } from '../__setup__/installed.ts';
+import {
+    code,
+    context,
+    install,
+    installed,
+    Places,
+    realSystem,
+} from '../../__setup__/installed.ts';
 
 const places = new Places();
 

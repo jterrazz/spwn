@@ -7,4 +7,5 @@ needs:
     - core/kernel/channel
     - core/kernel/confirmation
     - core/kernel/failure
+    - core/kernel/schema
     - core/engine/device
