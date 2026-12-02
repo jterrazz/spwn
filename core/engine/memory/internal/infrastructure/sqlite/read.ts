@@ -31,7 +31,7 @@ async function readable(
     const shape = judged(database);
     await unmoved(place, opened);
     refusedUnless(shape, stamp);
-    if (shape.tables === 0) {
+    if (shape.objects === 0) {
         return false;
     }
     for (const name of companions) {

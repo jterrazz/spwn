@@ -6,18 +6,24 @@ import { file } from './checks.ts';
 import type { Driver } from './driver.ts';
 import { shapeOf } from './rows.ts';
 
-// value: what a memory says of its shape: the stamp it carries, and how many tables of rows it holds.
-export type Shape = { readonly number: number; readonly tables: number };
+// value: what a memory says of its shape: the stamp it carries, how many objects its schema holds, and whether they are
+// the table of rows alone, as this build makes it.
+export type Shape = { readonly formed: boolean; readonly number: number; readonly objects: number };
 
-// invariant: a memory is read only when it carries the stamp of this build, or when it is a file made and never given
-// its table, which carries none: every other memory, of a build before or after this one, is refused, and nothing of
-// it is read or written.
+// invariant: a memory is read only when it carries the stamp of this build over the table of rows alone, or when it is
+// a file made and never given anything, which carries no stamp: every other file, a memory of a build before or after
+// this one, or a file another program made, is refused, and nothing of it is read or written.
 export function refusedUnless(shape: Shape, stamp: number): void {
-    if (shape.number === stamp || (shape.number === 0 && shape.tables === 0)) {
+    if (shape.number === stamp && shape.formed) {
+        return;
+    }
+    if (shape.number === 0 && shape.objects === 0) {
         return;
     }
     throw otherShape.of(
-        `${file}: shape ${String(shape.number)}, and this build reads ${String(stamp)}`,
+        shape.number === stamp || shape.number === 0
+            ? `${file}: it holds ${String(shape.objects)} objects of its own that are no table of rows of this build`
+            : `${file}: shape ${String(shape.number)}, and this build reads ${String(stamp)}`,
     );
 }
 

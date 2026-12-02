@@ -124,7 +124,7 @@ function made(shelf: Shelf, stamp: number): void {
     const { database } = shelf;
     shelf.step(() => {
         const shape = shapeOf(database);
-        if (shape.tables > 0) {
+        if (shape.objects > 0) {
             refusedUnless(shape, stamp);
             return;
         }
@@ -146,7 +146,7 @@ async function ready(shelf: Shelf, place: Place, stamp: number, opened: Found): 
     for (const name of companions) {
         await owned(place, name, true);
     }
-    if (shape.tables === 0) {
+    if (shape.objects === 0) {
         try {
             made(shelf, stamp);
         } catch (error) {

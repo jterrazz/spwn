@@ -18,7 +18,7 @@ export const statements = {
     get: 'SELECT document FROM row WHERE store = ? AND key = ?',
     list: 'SELECT CAST(store AS BLOB) AS store, CAST(key AS BLOB) AS key, document FROM row WHERE store = ? ORDER BY key',
     table: 'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
-    tables: "SELECT count(*) AS tables FROM sqlite_schema WHERE name = 'row'",
+    objects: 'SELECT count(*) AS objects FROM sqlite_schema',
     upsert: 'INSERT INTO row (store, key, document) VALUES (?, ?, ?) ON CONFLICT (store, key) DO UPDATE SET document = excluded.document',
 } as const;
 
@@ -66,10 +66,32 @@ export function rowsOf(database: Database): Rows {
     };
 }
 
-// value: the stamp of the shape a memory holds, and how many tables of rows it has: none for a file made and never
-// given its table.
-export function shapeOf(database: Database): { readonly number: number; readonly tables: number } {
+// value: the columns of the one table of rows, as the database lists them: name, type, whether it may be null, and its
+// place in the primary key.
+const columns = [
+    { name: 'store', notnull: 1, pk: 1, type: 'TEXT' },
+    { name: 'key', notnull: 1, pk: 2, type: 'TEXT' },
+    { name: 'document', notnull: 1, pk: 0, type: 'BLOB' },
+];
+
+// value: the stamp of the shape a memory holds, how many objects its schema holds, a table, an index, a view or a
+// trigger, none for a file made and never given its table, and whether those objects are the one table of rows and
+// nothing else.
+export function shapeOf(database: Database): {
+    readonly formed: boolean;
+    readonly number: number;
+    readonly objects: number;
+} {
     const shape = database.query<{ user_version: number }, []>('PRAGMA user_version').get();
-    const counted = database.query<{ tables: number }, []>(statements.tables).get();
-    return { number: shape?.user_version ?? 0, tables: counted?.tables ?? 0 };
+    const objects = database.query<{ objects: number }, []>(statements.objects).get()?.objects ?? 0;
+    const listed = database
+        .query<{ name: string; notnull: number; pk: number; type: string }, []>(
+            'SELECT name, "notnull", pk, type FROM pragma_table_info(\'row\')',
+        )
+        .all();
+    return {
+        formed: objects === 1 && JSON.stringify(listed) === JSON.stringify(columns),
+        number: shape?.user_version ?? 0,
+        objects,
+    };
 }

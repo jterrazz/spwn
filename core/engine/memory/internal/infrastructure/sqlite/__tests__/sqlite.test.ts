@@ -257,6 +257,43 @@ describe('sqlite', () => {
         expect(stamped(dir, [file, `${file}-wal`])).toStrictEqual(kept);
     });
 
+    // invariant: a file that holds anything of its own, whatever stamp it carries, is no memory of this build: it is
+    // refused with the one sentence of another shape, by the opening and by the read with no engine, and never
+    // adopted, written to or answered with a raw error of the database.
+    test.each([
+        ['a table of its own and no stamp', 'CREATE TABLE notes (said TEXT)', 0],
+        ['a table named row of other columns and no stamp', 'CREATE TABLE row (a TEXT)', 0],
+        [
+            'a table named row of other columns and the stamp of this build',
+            'CREATE TABLE row (a TEXT)',
+            ours,
+        ],
+        [
+            'an index beside the table of rows, with the stamp of this build',
+            'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID; CREATE INDEX beside ON row (document)',
+            ours,
+        ],
+    ])('a foreign file is refused, never adopted: %s', async (_, schema, stamp) => {
+        // Given - a file another program made, at the memory's name and at 0600
+        const { dir, place } = held();
+        const foreigner = new Database(join(dir, file), { create: true });
+        foreigner.run(schema);
+        foreigner.run(`PRAGMA user_version = ${String(stamp)}`);
+        foreigner.close(false);
+        chmodSync(join(dir, file), 0o600);
+        const kept = readFileSync(join(dir, file));
+
+        // When - this build opens it, and its command line reads it
+        const refused = [
+            await code(async () => await opened(place)),
+            await code(async () => await read(place, ours)),
+        ];
+
+        // Then - both refuse it as of another shape, and its file is as it was
+        expect(refused).toStrictEqual([otherShape.code, otherShape.code]);
+        expect(readFileSync(join(dir, file)).equals(kept)).toBe(true);
+    });
+
     test('two openers of a fresh file with two stamps: one makes the memory, the other is refused, and the file carries the stamp of the first', async () => {
         // Given - a folder with no memory in it
         const { dir, place } = held();
