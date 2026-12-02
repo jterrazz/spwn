@@ -3,7 +3,19 @@
 **Status:** Proposed
 **Date:** 2026-12-02
 
-An agent leaves the status `Proposed`; only the owner writes `Accepted`.
+An agent leaves the status `Proposed`; only the owner writes `Accepted`. The owner accepted it on 2026-12-02, in amendment 12 of `PLAN-TS-2026-12-01.md`, with the seven conditions below, and writing the word is his.
+
+## Conditions
+
+T1-LINK carries these seven, from amendment 12:
+
+1. `ssh2` is pinned at 1.17.0 with its patch, and an install where the patch does not apply fails.
+2. The harness becomes a permanent, lint-clean gate on every change of `ssh2` or of Bun: 17 door cases, 17 dial cases and 18 agent cases on the production agent, and the Go oracle while it lives. `specs/port/ssh-settle/` stays as evidence until T1-LINK-1 lands, and `make port-ssh` runs it.
+3. `link@spwn` opened before login is refused, and `judged.line` is never empty when carried.
+4. The link ships `curve25519-sha256` alone, or `curve25519-sha256@libssh.org` is tested first.
+5. A throwing or slow enclave signature closes that connection, never the engine, within a bound.
+6. Every link asserts its negotiated tuple.
+7. The lost exchange `mlkem768x25519-sha256` is a row of `specs/port/divergences.md`, with a dated lot PQ-KEX to try ML-KEM on Bun.
 
 ## Context
 
@@ -23,7 +35,7 @@ Lot T0-SSH ran a harness for it, `specs/port/ssh-settle/`, on bench 2 (Linux arm
 
 The link's ssh transport is `ssh2` at exactly 1.17.0, with these terms:
 
-- Every list is set and none is left to the library: key exchange `curve25519-sha256` and `curve25519-sha256@libssh.org`, as the oracle speaks it (the harness ran without the second name); ciphers `aes256-gcm@openssh.com`, `aes128-gcm@openssh.com`; MACs `hmac-sha2-256-etm@openssh.com`, `hmac-sha2-512-etm@openssh.com`; compression `none`; host key `ecdsa-sha2-nistp256` for a door, `ssh-ed25519` for a guest. The door's identification is `ident: 'spwn'`.
+- Every list is set and none is left to the library: key exchange `curve25519-sha256` alone, which is what the harness ran, and `curve25519-sha256@libssh.org`, which the oracle also speaks, only once a test of it is written (condition 4); ciphers `aes256-gcm@openssh.com`, `aes128-gcm@openssh.com`; MACs `hmac-sha2-256-etm@openssh.com`, `hmac-sha2-512-etm@openssh.com`; compression `none`; host key `ecdsa-sha2-nistp256` for a door, `ssh-ed25519` for a guest. The door's identification is `ident: 'spwn'`.
 - The door and both dials give the handshake ten seconds: the dial by `readyTimeout: 10000`, the door by a timer armed when the socket is handed to `injectSocket` and cleared at `ready`. The door counts the tries as x/crypto does and accepts a login by `ecdsa-sha2-nistp256` alone, judging the key when it is offered, when its signature verifies and at `ready`.
 - A dial verifies the host key in `hostVerifier` against the print the book holds, its type included, and logs in through an agent object of one key (`BaseAgent`), so the enclave signs through a callback. The door's host key is the public key with `sign` replaced by the enclave's and a placeholder for `getPrivatePEM`, since ssh2 signs the exchange synchronously with a key it believes it holds (`lib/protocol/kex.js:731`).
 - `ssh2@1.17.0.patch` is kept, under `patchedDependencies`, for the channel `link@spwn`; every other channel type is refused as unknown and every global request is refused.
