@@ -8,13 +8,13 @@ import { bin } from './face.ts';
 import { settled } from './settle.ts';
 
 // value: what a machine of a specification is composed with beside its system: the extensions whose doubles it has,
-// the stand-ins a proof declared, the seeds it lays, and whether it hands a bin of its doubles for the PATH of a
+// the stand-ins a proof declared, the ground it lays, and whether it hands a bin of its doubles for the PATH of a
 // program the chain runs.
 export interface Composition {
     readonly bin?: boolean;
     readonly declared?: readonly Program[];
     readonly doubles?: readonly Extension[];
-    readonly seeds?: readonly Seed[];
+    readonly ground?: readonly Seed[];
 }
 
 // invariant: a system's service composes a fresh machine for every chain, from the system, the package's own data and
@@ -34,7 +34,7 @@ function serviceOf(definition: SystemDefinition): {
                     data,
                     extensions: composition.doubles ?? [],
                     programs: composition.declared ?? [],
-                    seeds: composition.seeds ?? [],
+                    seeds: composition.ground ?? [],
                 });
                 if (composition.bin !== true) {
                     return { handle, reset: settled };
