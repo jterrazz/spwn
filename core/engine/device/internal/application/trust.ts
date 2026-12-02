@@ -1,0 +1,163 @@
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { damaged } from '../../../../kernel/record/record.ts';
+import type { Book as Stored } from '../../../../kernel/record/record.ts';
+import type { BookDocument, Entry, Row } from '../../contract/device.ts';
+import { noKey, rolledBack } from '../../contract/modes.ts';
+import { Book, fromDocument, maxGeneration, sealed } from '../domain/book.ts';
+import type { Head } from '../domain/book.ts';
+import { publicOf } from '../domain/key.ts';
+import type { Crypto, Fingerprint } from '../domain/key.ts';
+import type { Anchor, Clock, Key, Presence } from './gateway/gateway.ts';
+
+// value: what the brick is made of: its book, the cipher its key is judged by, its doors to this Mac, its clock, and
+// the families of the calls the program answers, each a channel a device may be paired for.
+export type Given = {
+    readonly anchor: Anchor;
+    readonly book: Stored<BookDocument>;
+    readonly clock: Clock;
+    readonly crypto: Crypto;
+    readonly families: () => readonly string[];
+    readonly key: Key;
+    readonly presence: Presence;
+};
+
+// value: the book as this Mac stands with it: the book read, the head it is anchored by, whether the keychain
+// answered, and whether the book changed outside Spwn.
+export type Standing = {
+    readonly book: Book;
+    readonly changed: boolean;
+    readonly head: Head;
+    readonly unchecked: boolean;
+};
+
+// value: the book's entries as this Mac trusts them, and this Mac's own fingerprint.
+export type Trusted = {
+    readonly broken: readonly Entry[];
+    readonly own: Fingerprint;
+    readonly standing: Standing;
+    readonly trusted: readonly Entry[];
+};
+
+export const bookKey = 'book';
+
+const none: Head = { digest: '', generation: 0n };
+
+function is(error: unknown, mode: Mode): boolean {
+    return held(error)?.mode.code === mode.code;
+}
+
+export function rowOf(entry: Entry): Row {
+    return {
+        name: entry.name,
+        fingerprint: entry.fingerprint,
+        channels: [...entry.channels],
+        paired: entry.added,
+    };
+}
+
+export function rows(entries: readonly Entry[]): Row[] {
+    return entries.map((one) => rowOf(one));
+}
+
+export class Trust {
+    readonly given: Given;
+    // value: the highest generation of a book this engine found anchored or wrote whole, kept for the life of the
+    // process: a head or a book below it was put back.
+    #seen = 0n;
+
+    constructor(given: Given) {
+        this.given = given;
+    }
+
+    raise(generation: bigint): void {
+        if (generation > this.#seen) {
+            this.#seen = generation;
+        }
+    }
+
+    async own(context: Context): Promise<string> {
+        let line: string;
+        try {
+            line = await this.given.key.public(context);
+        } catch (error) {
+            throw is(error, noKey) ? error : noKey.because('this Mac', error);
+        }
+        if (publicOf(this.given.crypto, line) === undefined) {
+            throw noKey.of('this Mac');
+        }
+        return line;
+    }
+
+    async ownOrNone(context: Context): Promise<string | undefined> {
+        try {
+            return await this.own(context);
+        } catch {
+            return undefined;
+        }
+    }
+
+    async #read(context: Context): Promise<Book> {
+        try {
+            const [document, found] = await this.given.book.get(context, bookKey);
+            return found && document !== undefined
+                ? fromDocument(this.given.crypto, document)
+                : new Book(this.given.crypto);
+        } catch (error) {
+            if (is(error, damaged)) {
+                return new Book(this.given.crypto, maxGeneration + 1n);
+            }
+            throw error;
+        }
+    }
+
+    // invariant: a book is trusted only when the keychain answers with the head this Mac wrote for it; a book that is
+    // damaged reads as one written outside Spwn, which nothing anchors. A head or a book whose generation is below the
+    // highest this engine saw was put back, alone or with the other, and is refused whole, so a copy from before a
+    // forgetting, written back with its own head, lets no device in again while the engine runs.
+    async stand(context: Context): Promise<Standing> {
+        let head = none;
+        let anchored = false;
+        let answered = true;
+        try {
+            [head, anchored] = await this.given.anchor.read(context);
+        } catch {
+            answered = false;
+        }
+        const book = await this.#read(context);
+        const floor = this.#seen;
+        if (book.generation < floor) {
+            throw rolledBack.of(
+                `the book at generation ${book.generation.toString()}, below ${floor.toString()}`,
+            );
+        }
+        if (answered && head.generation < floor) {
+            throw rolledBack.of(
+                `the head at generation ${head.generation.toString()}, below ${floor.toString()}`,
+            );
+        }
+        const changed = answered && !book.anchored(head, anchored);
+        if (answered && !changed) {
+            this.raise(book.generation);
+        }
+        return { book, changed, head, unchecked: !answered };
+    }
+
+    async trusted(context: Context): Promise<Trusted> {
+        const standing = await this.stand(context);
+        const line = await this.ownOrNone(context);
+        const found = line === undefined ? undefined : publicOf(this.given.crypto, line);
+        const trusts = found !== undefined && !standing.unchecked && !standing.changed;
+        const trusted: Entry[] = [];
+        const broken: Entry[] = [];
+        for (const entry of standing.book.devices) {
+            if (trusts && sealed(this.given.crypto, entry, found.point)) {
+                trusted.push(entry);
+            } else {
+                broken.push(entry);
+            }
+        }
+        return { broken, own: found?.fingerprint ?? '', standing, trusted };
+    }
+}
