@@ -1,0 +1,76 @@
+T0-WORKSPACE: PLAN-TS-2026-12-01.md section 5, T0
+T0-TOOLCHAIN: section 5, T0
+T0-NATIVE: section 5, T0
+T0-SSH: section 5, T0
+T0-GRAPH: section 5, T0
+T0-CALL: section 5, T0
+T0-SCHEMA: section 5, T0
+T0-RECORDS: section 5, T0
+T0-PAGE: section 5, T0
+T0-CHANNEL: section 5, T0
+T0-CHANNEL-1: section 10, amendment 29
+T0-CHANNEL-2: section 10, amendment 29
+T0-KIT: section 5, T0
+T0-WIRE: section 5, T0
+T0-ORACLE: section 5, T0
+T0-RATCHET: section 5, T0
+T0-GEN: section 5, T0
+DOOR-LOAD: section 10, amendment 9
+T1-KERNEL: section 10, amendment 24
+T1-SYSTEM-1: section 5, T1
+T1-SYSTEM-2: section 5, T1
+T1-SYSTEM-3: section 5, T1
+T1-MEMORY: section 5, T1
+T1-HOST: section 5, T1
+T1-ENGINE-1: section 5, T1
+T1-ENGINE-2: section 5, T1
+T1-DEVICE: section 5, T1
+T1-VAULT: section 5, T1
+T1-LINK-1: section 5, T1
+T1-LINK-2: section 5, T1
+T1-SMALL: section 5, T1
+SYSTEM-EMULATE: section 10, amendment 17
+EMULATE-KIT: section 10, amendment 24
+EMULATE-KERNEL: section 10, amendment 24
+EMULATE-PROCESS: section 10, amendment 24
+EMULATE-SIMULATE: section 10, amendment 24
+EMULATE-MACOS: section 10, amendment 24
+EMULATE-DOCS: section 10, amendment 24
+TEST-RUNNER: section 10, amendment 24
+PQ-KEX: section 10, amendment 12
+YAML-STRUCTS: section 10, amendment 25
+FREEZE-ORACLE: section 10, amendment 25
+PLUGIN-CONFINE: section 10, amendment 16
+T2-MACHINE-1: section 5, T2
+T2-REPLACED: section 5, T2
+T2-MACHINE-2: section 5, T2
+T2-HYPERVISOR: section 5, T2
+T2-IMAGE: section 5, T2
+T2-MACHINEFILE: section 5, T2
+T2-PLUGIN: section 5, T2
+T2-SETTING: section 5, T2
+T3-API: section 5, T3
+T3-AGENT-1: section 5, T3
+T3-AGENT-2: section 5, T3
+T3-OS: section 5, T3
+T3-PRIM-1: section 5, T3
+T3-PRIM-2: section 5, T3
+T4-PORTS: section 5, T4
+T4-STORAGE: section 5, T4
+T4-ACCOUNTS: section 5, T4
+T4-AUTOMATIONS: section 5, T4
+T4-ACTIVITY: section 5, T4
+T4-EXAMPLE: section 5, T4
+T5-CLI-1: section 5, T5
+T5-CLI-2: section 5, T5
+T5-LIFE: section 5, T5
+T5-RULES-1: section 5, T5
+T5-RULES-2: section 5, T5
+T5-STORIES: section 5, T5
+T5-BESIDE: section 5, T5
+T5-GUESTS: section 5, T5
+T5-DESKTOP: section 5, T5
+T5-MEASURE: section 5, T5
+T5-PARITY: section 5, T5
+GO-DELETE: section 5, T6
+LK-RETARGET: section 5, T6
