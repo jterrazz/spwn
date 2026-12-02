@@ -162,6 +162,13 @@ export const badWake = new Mode({
     when: '--no-packet sends nothing, so without --tell the command would do nothing at all',
 });
 
+export const unmarked = new Mode({
+    code: 'machine.unmarked',
+    repair: 'make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own, or set machines.hypervisor back to released',
+    type: refused,
+    when: 'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
+});
+
 export const hostFailed = new Mode({
     code: 'machine.host-failed',
     repair: 'check that `machines list` answers, then run it again',
