@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import type { Entry } from '../../../../contract/device.ts';
 import type { Crypto } from '../../key.ts';
 
@@ -12,7 +10,7 @@ export class Counting {
 
     readonly cipher: Crypto = {
         decode: (bytes) => decoder.decode(bytes),
-        digest: (data) => Uint8Array.from(createHash('sha256').update(data).digest()),
+        digest: () => new Uint8Array(32),
         encode: (text) => encoder.encode(text),
         equal: (a, b) => {
             this.compared += 1;

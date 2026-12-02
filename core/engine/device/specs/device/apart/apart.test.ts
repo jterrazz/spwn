@@ -31,7 +31,7 @@ const reaching = [
     /\brequire\s*\(/u,
     /\bfetch\s*\(/u,
     /\bimport\s*\(/u,
-    /=\s*(?:process|Bun)\b/u,
+    /[=]\s*(?:process|Bun)\b/u,
     /\bimport\s*\.\s*meta\s*\.\s*env\b/u,
     /\bnew\s+Worker\b/u,
     /SSH_AUTH_SOCK/u,
