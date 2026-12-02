@@ -1,0 +1,14 @@
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+
+// value: one answer the engine gave a command: the document a call answered, under the name of that call; or the
+// words of the machinery, the help of a command or the list of every command, which no call answers.
+export type Answer = { readonly call: string; readonly document: unknown; readonly words: string };
+
+// value: what the engine answers when it is not there to answer: the program is closed.
+export const closed = new Error('closed');
+
+// value: the engine, as the command line asks it: the words typed, each answer handed back as it comes, a watch once
+// per change, then the failure the call refused with, or `closed`.
+export type Engine = {
+    readonly ask: (context: Context, words: readonly string[], each: (answer: Answer) => void) => Promise<void>;
+};

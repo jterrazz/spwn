@@ -1,16 +1,17 @@
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const entry = fileURLToPath(new URL('../engine.bin.ts', import.meta.url));
-const pinned = readFileSync(new URL('../../../.bun-version', import.meta.url), 'utf8').trim();
 
 describe('engine.bin', () => {
-    test('runs on the pinned Bun and says so', () => {
+    test('with no home the engine has no place to answer on, says so with its repair, and ends', () => {
         // Given - the entry of the engine, run by the Bun that runs this test, with an empty environment
-        const run = Bun.spawnSync([process.execPath, entry], { env: {} });
+        const run = Bun.spawnSync([process.execPath, entry], { env: {}, stdin: 'ignore' });
 
-        // Then - it ends well and names the Bun .bun-version pins
-        expect(run.exitCode).toBe(0);
-        expect(run.stdout.toString()).toBe(`spwn engine on Bun ${pinned}\n`);
+        // Then - it is unplaced, said with its repair, and it exits as a failure, having written nothing on stdout
+        expect([run.exitCode, run.stdout.toString(), run.stderr.toString()]).toStrictEqual([
+            1,
+            '',
+            "the engine has no place to answer on: \n  repair: set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again\n",
+        ]);
     });
 });

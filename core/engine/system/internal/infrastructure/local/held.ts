@@ -1,0 +1,160 @@
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync } from 'node:fs';
+import type { BigIntStats } from 'node:fs';
+import { dirname } from 'node:path';
+
+import type { Held, Identity } from '../../../contract/local.ts';
+import type { Door } from './door.ts';
+import { code } from './placed.ts';
+
+// invariant: the folder of the engine's state is judged from the home down before anything is made or loaded in it:
+// each folder on the way is the user's or root's, no link, and no one else may write in it, so that no other user
+// can move the folder of the state, or the door loaded from it, while the engine holds it. The home is judged too;
+// what is above the home is the system's.
+
+const user = process.getuid?.() ?? -1;
+
+function described(path: string): BigIntStats | string | undefined {
+    try {
+        return lstatSync(path, { bigint: true, throwIfNoEntry: false });
+    } catch (error) {
+        return `refused: ${path} cannot be read: ${code(error)}`;
+    }
+}
+
+function said(path: string, what: string): string {
+    return `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${path} ${what}`;
+}
+
+function judged(path: string, stat: BigIntStats): string | undefined {
+    const mode = Number(stat.mode % 0o1000n);
+    const owner = Number(stat.uid);
+    if (stat.isSymbolicLink()) {
+        return said(path, 'is a link');
+    }
+    if (!stat.isDirectory()) {
+        return said(path, 'is no folder');
+    }
+    if (owner !== user && owner !== 0) {
+        return said(path, `is owned by user ${String(owner)}`);
+    }
+    return Math.floor(mode / 0o20) % 2 === 0 && Math.floor(mode / 0o2) % 2 === 0
+        ? undefined
+        : said(path, `may be written by others, mode ${mode.toString(8).padStart(4, '0')}`);
+}
+
+function made(path: string): string | undefined {
+    try {
+        mkdirSync(path, { mode: 0o700 });
+    } catch (error) {
+        return `refused: ${path} could not be made: ${code(error)}`;
+    }
+    return undefined;
+}
+
+// value: the folders from the home down to the folder of the state, the home first.
+function steps(state: string, home: string): readonly string[] | undefined {
+    if (!state.startsWith(`${home}/`) || home === '' || !home.startsWith('/')) {
+        return undefined;
+    }
+    const below: string[] = [];
+    for (let at = state; at !== home; at = dirname(at)) {
+        below.unshift(at);
+    }
+    return [home, ...below];
+}
+
+// value: nothing once every folder from the home to the folder of the state is judged and the ones missing are made,
+// each at 0700; else the sentence that refuses the start, and nothing is made below the folder it names.
+export function trusted(state: string, home: string): string | undefined {
+    const path = steps(state, home);
+    if (path === undefined) {
+        return `refused: the engine's state is held in its home, and ${state} is not under ${home}`;
+    }
+    for (const at of path) {
+        const stat = described(at);
+        if (typeof stat === 'string') {
+            return stat;
+        }
+        const refused = stat === undefined ? made(at) : at === state ? undefined : judged(at, stat);
+        if (refused !== undefined) {
+            return refused;
+        }
+    }
+    return undefined;
+}
+
+function opened(state: string): number | string {
+    const refused = (what: string): string =>
+        `refused: the engine works in a folder of its user's alone, at mode 0700, and ${state} ${what}`;
+    let fd = -1;
+    try {
+        fd = openSync(state, constants.O_RDONLY + constants.O_DIRECTORY + constants.O_NOFOLLOW);
+        const stat = fstatSync(fd, { bigint: true });
+        const mode = Number(stat.mode % 0o1000n);
+        if (Number(stat.uid) !== user) {
+            closeSync(fd);
+            return refused(`is owned by user ${String(stat.uid)}`);
+        }
+        if (mode !== 0o700) {
+            closeSync(fd);
+            return refused(`is open to others, mode ${mode.toString(8).padStart(4, '0')}`);
+        }
+        return fd;
+    } catch (error) {
+        const why = code(error);
+        return why === 'ELOOP' || why === 'ENOTDIR'
+            ? refused('is a link, or no folder')
+            : refused(`cannot be opened: ${why}`);
+    }
+}
+
+// value: the kind of a file, its mode with the bits of its permissions and of its special bits taken away.
+function kind(mode: number): number {
+    return mode - (mode % 0o10000);
+}
+
+function identity(stat:{ readonly dev: bigint; readonly ino: bigint }): Identity {
+    return { dev: stat.dev, ino: stat.ino };
+}
+
+// value: the folder of the state opened with no link followed, its user's alone at 0700, and held by its descriptor
+// for every verb the socket needs; or the sentence that refuses it.
+export function held(door: Door, state: string): Held | string {
+    const fd = opened(state);
+    if (typeof fd === 'string') {
+        return fd;
+    }
+    const { constants: numbers } = door;
+    return {
+        at: (path) => {
+            try {
+                const stat = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+                return stat === undefined ? undefined : identity(stat);
+            } catch {
+                return undefined;
+            }
+        },
+        close: () => {
+            try {
+                closeSync(fd);
+            } catch {
+                return;
+            }
+        },
+        enter: () => {
+            const told = door.fchdir(fd);
+            return 'errno' in told
+                ? `refused: the engine could not move into ${state}: errno ${String(told.errno)}`
+                : undefined;
+        },
+        remove: (name) => {
+            door.unlinkat(fd, name, 0);
+        },
+        socket: (name) => {
+            const told = door.fstatat(fd, name, numbers.AT_SYMLINK_NOFOLLOW);
+            return 'value' in told && kind(told.value.mode) === numbers.S_IFSOCK
+                ? identity(told.value)
+                : undefined;
+        },
+    };
+}
