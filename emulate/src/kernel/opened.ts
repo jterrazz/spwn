@@ -143,12 +143,6 @@ export class Descriptors {
         }
     }
 
-    closeAll(): void {
-        for (const fd of this.#held.keys()) {
-            this.close(fd);
-        }
-    }
-
     // invariant: a lock is held by a file opened, never by a process: a second file opened on the same file is refused
     // a lock the first holds as it would be in another process, and is told at once, the door never waiting.
     flock(fd: number, operation: number): void {

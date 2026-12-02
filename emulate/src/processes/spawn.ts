@@ -203,6 +203,9 @@ export function spawned(starter: Starter, spawn: Spawn): Child | 'absent' {
         output: async () => await streams.output.read(),
         pid: proc.pid,
         write: async (bytes) => {
+            if (bytes.length === 0) {
+                return await Promise.resolve({ value: 0 });
+            }
             if (ended || !proc.alive) {
                 unproven('a write to a program whose input ended, or that ended');
             }

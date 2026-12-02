@@ -27,8 +27,8 @@ export function actorOf(given: ProcessOptions): Actor {
 }
 
 // value: what a process says of itself: who it is, what it lets go of when it ends, and the streams that are not held.
-// Its end lets go of what it was handed, the last first, closes every descriptor, and throws, its code the cause, as
-// a proof's process ends.
+// Its end lets go of what it was handed, the last first, then throws, its code the cause, as the real kernel's end
+// does in a proof's process: what it was not handed stays as it was.
 export function selfOf(
     actor: Actor,
     pid: number,
@@ -45,7 +45,6 @@ export function selfOf(
                     handle.listener.stop();
                 }
             }
-            descriptors.closeAll();
             throw new Error(`the emulated process ended with ${String(code)}`, { cause: code });
         },
         gid: actor.gid,
