@@ -11,9 +11,9 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { createSystem, realKernel } from '../../../../../engine/system/composition.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Local } from '../../../../../engine/system/contract/local.ts';
+import { realSystem } from '../../../../../engine/system/specs/__setup__/installed.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import type { Home } from '../../../internal/application/copy.ts';
@@ -22,10 +22,6 @@ import { Machines } from '../../../internal/application/machines.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { Host } from './host.adapter.ts';
 import { Sshd } from './sshd.adapter.ts';
-
-const kernel = realKernel((code) => {
-    throw new Error('the process was asked to end', { cause: code });
-});
 
 let scratch: string | undefined;
 let opening: Promise<Local> | undefined;
@@ -44,11 +40,18 @@ function scratchFolder(): string {
 }
 
 async function opened(): Promise<Local> {
-    const told = await createSystem(kernel).opened(join(scratchFolder(), 'state'), scratchFolder());
+    const told = await realSystem().opened(join(scratchFolder(), 'state'), scratchFolder());
     if ('refused' in told) {
         throw new Error(told.refused);
     }
     return told.local;
+}
+
+// value: a fresh folder of the proofs, its path and the engine's own door to its files.
+export async function fresh(): Promise<readonly [Files, string]> {
+    const at = mkdtempSync(join(scratchFolder(), 'home-'));
+    opening ??= opened();
+    return [await (await opening).files(at), at];
 }
 
 // value: bytes of every value, a zero and a line's end among them, that end on no line's end.

@@ -1,4 +1,4 @@
-import { place } from '../../../page/place.ts';
+import { place } from '../../../composition.ts';
 
 const deleting =
     '{"kind":"call","asks":{"kind":"name","input":"name"},"call":"machines.delete","label":"Delete","target":"lab","weight":"danger"}';

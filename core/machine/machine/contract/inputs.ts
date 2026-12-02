@@ -79,3 +79,5 @@ export type CreateInput = InputOf<typeof createInput>;
 export type EditInput = InputOf<typeof editInput>;
 export type CleanupInput = InputOf<typeof cleanupInput>;
 export type LogsInput = InputOf<typeof logsInput>;
+export type CopyInput = InputOf<typeof copyInput>;
+export type ExecInput = InputOf<typeof execInput>;

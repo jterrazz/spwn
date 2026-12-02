@@ -59,7 +59,7 @@ describe('reach', () => {
         // Then - it is stopped again, never left running half kept
         expect([told, await host.machines()]).toStrictEqual([
             [1, '', 'machine.unreached: dev, so it was stopped'],
-            [{ name: 'dev', state: 'stopped' }],
+            [{ name: 'dev', state: 'stopped', system: 'linux' }],
         ]);
     });
 

@@ -1,0 +1,92 @@
+// value: a machine of this Mac as the owner's ssh reaches it: its name, the host it is written as, and its host key
+// as its record pins it, `ssh-ed25519` then its key.
+export type Reachable = { readonly hostKey: string; readonly name: string };
+
+// value: where the files the owner's ssh reads lie, by their whole paths: the program that carries a session, the
+// agent's socket, the device key's public file, and Spwn's own known hosts.
+export type Places = {
+    readonly agent: string;
+    readonly device: string;
+    readonly known: string;
+    readonly program: string;
+};
+
+const plainName = /^[a-z0-9][a-z0-9-]{0,62}$/u;
+const plainKey = /^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$/u;
+
+// invariant: ssh hands a ProxyCommand to a shell, and reads an option's value whole only in double quotes, so a path
+// with a space is one word only once quoted; a quote, a backslash, a dollar or a backtick in it is escaped.
+function quoted(text: string): string {
+    return `"${text.replaceAll(/[\\"$`]/gu, (one) => `\\${one}`)}"`;
+}
+
+// invariant: a machine is pinned when its record holds a host key; only a name of the machines' grammar and a key
+// `ssh-ed25519` then its base64 alone are ever written, so a record cannot write a line of its own into the files ssh
+// reads, nor a name ssh reads as an option. The machines come by their names.
+function pinned(machines: readonly Reachable[]): readonly Reachable[] {
+    return machines
+        .filter((one) => plainName.test(one.name) && plainKey.test(one.hostKey))
+        .toSorted((one, other) => (one.name < other.name ? -1 : one.name > other.name ? 1 : 0));
+}
+
+// invariant: each machine pinned of those handed gets one block, by its bare name, which ssh reaches only through the
+// program's `internal pipe`, offering the device key through Spwn's agent alone, no password and no forwarding, and
+// holding the host key to the pin: Spwn's own known hosts and no other, the key checked strictly, never updated. The
+// file ends with `Host *`, so the lines after the `Include` of the owner's file read as they did before it.
+export function config(machines: readonly Reachable[], at: Places): string {
+    const blocks = pinned(machines).map((one) =>
+        [
+            `Host ${one.name}`,
+            ...[
+                ['HostName', one.name],
+                ['HostKeyAlias', one.name],
+                ['User', 'admin'],
+                ['ProxyCommand', `${quoted(at.program)} internal pipe %h`],
+                ['IdentityAgent', quoted(at.agent)],
+                ['IdentityFile', quoted(at.device)],
+                ['IdentitiesOnly', 'yes'],
+                ['PasswordAuthentication', 'no'],
+                ['KbdInteractiveAuthentication', 'no'],
+                ['ForwardAgent', 'no'],
+                ['UserKnownHostsFile', quoted(at.known)],
+                ['GlobalKnownHostsFile', 'none'],
+                ['StrictHostKeyChecking', 'yes'],
+                ['UpdateHostKeys', 'no'],
+                ['CheckHostIP', 'no'],
+                ['HostKeyAlgorithms', 'ssh-ed25519'],
+            ].map(([key = '', value = '']) => `  ${key} ${value}`),
+            '',
+        ].join('\n'),
+    );
+    return `${blocks.join('')}Host *\n`;
+}
+
+// value: the line of Spwn's known hosts for each machine pinned.
+export function knownHosts(machines: readonly Reachable[]): string {
+    return pinned(machines)
+        .map((one) => `${one.name} ${one.hostKey}\n`)
+        .join('');
+}
+
+// value: the machines whose name the owner's file does not declare: those the file his `Include` reads holds a block
+// of, so a name he declares keeps his settings for his own ssh.
+export function undeclared(machines: readonly Reachable[], his: readonly string[]): readonly Reachable[] {
+    return machines.filter((one) => !his.includes(one.name));
+}
+
+// value: every name a `Host` line of the owner's file declares, a pattern included, whatever case its keyword is
+// written in; Spwn's own block in it declares none, since it holds an `Include` alone.
+export function declared(his: string): readonly string[] {
+    return his.split('\n').flatMap((line) => {
+        const fields = line.replaceAll('=', ' ').trim().split(/\s+/u);
+        if (fields.length < 2 || fields[0]?.toLowerCase() !== 'host') {
+            return [];
+        }
+        return fields.slice(1).map((name) => name.replaceAll(/^"+|"+$/gu, ''));
+    });
+}
+
+// value: the one line of the block led in the owner's file: the `Include` of the file Spwn writes for it.
+export function include(path: string): string {
+    return `Include ${quoted(path)}`;
+}

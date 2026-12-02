@@ -6,7 +6,7 @@ import { Machines } from '../../../internal/application/machines.ts';
 import { Keeper } from '../../../internal/application/program.ts';
 import { macOS, unshared } from '../../../internal/domain/machine.ts';
 import { before, hello, programPath, sum, swap } from '../../../internal/domain/program.ts';
-import { Host } from '../../__setup__/host.adapter.ts';
+import { Host } from '../__setup__/host.adapter.ts';
 import { Guest, Guests, built } from '../__setup__/guest.adapter.ts';
 
 const pin = 'SHA256:Zm9yLXRoZS1ndWVzdC1kZXYtb25seS10aGlzLXByaW50';

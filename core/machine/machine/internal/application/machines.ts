@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
@@ -25,6 +26,8 @@ import { hostFailed, running } from '../../contract/modes.ts';
 import { clean, disk, find, lines, mounts, named, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
 import type { Host } from './gateway/host.ts';
+import { unreachable } from './reaching.ts';
+import type { Reaching } from './reaching.ts';
 import { hosting, ordered, shown, sized, sizes } from './shown.ts';
 
 export class Machines {
@@ -34,14 +37,23 @@ export class Machines {
     readonly pages: readonly Page[];
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
+    // value: the guest's own program brought to this build's in a machine that just started, by the name and system
+    // of the machine; none on a host whose machines Spwn did not make.
+    readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
+    // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
+    readonly reaching: Reaching;
 
     constructor(given: {
         readonly host: Host;
+        readonly keep?: (context: Context, name: string, system: string) => Promise<void>;
         readonly pages: readonly Page[];
+        readonly reaching?: Reaching;
         readonly unshared: readonly string[];
     }) {
         this.host = given.host;
+        this.keep = given.keep;
         this.pages = given.pages;
+        this.reaching = given.reaching ?? unreachable;
         this.unshared = given.unshared;
     }
 
@@ -122,7 +134,28 @@ export class Machines {
         const started = start(machine);
         room(fleet, machine);
         await hosting(started.name, this.host.start(context, started.name));
+        if (this.keep !== undefined) {
+            try {
+                await this.keep(context, started.name, started.system ?? '');
+            } catch (error) {
+                throw await this.unkept(context, started.name, error);
+            }
+        }
         return { name: started.name, state: started.state };
+    }
+
+    // invariant: a machine whose start could not keep its program is stopped, never left running half kept, and its
+    // failure says so after the machine's name, beside why.
+    private async unkept(context: Context, name: string, why: unknown): Promise<unknown> {
+        try {
+            await this.host.stop({ signal: new AbortController().signal, values: context.values }, name);
+        } catch (error) {
+            return new AggregateError([why, hostFailed.because(name, error)], `${String(why)}; ${String(error)}`);
+        }
+        const known = held(why);
+        return known === undefined
+            ? hostFailed.because(`${name}, so it was stopped`, why)
+            : known.mode.because(`${known.subject}, so it was stopped`, known.unwrap());
     }
 
     // invariant: a machine that runs is stopped, its disk kept; one that does not run is left as it is, and says so.
@@ -177,6 +210,7 @@ export class Machines {
     async delete(context: Context, input: NameInput): Promise<Deleted> {
         const machine = await this.machine(context, input.name);
         await hosting(machine.name, this.host.delete(context, machine.name));
+        await this.reaching.spell(context).catch(() => undefined);
         return { name: machine.name };
     }
 
