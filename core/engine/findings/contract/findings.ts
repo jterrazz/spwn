@@ -6,7 +6,6 @@ import {
     label,
     nonEmpty,
     object,
-    optional,
     pattern,
     required,
     string,
@@ -88,27 +87,19 @@ const framesCounted = string(pattern('^[1-9][0-9]{0,17}$', 'a whole number, one 
 
 // value: a clear as the memory keeps it, under the id of the need: what the need said when the owner cleared it, and
 // the Mac that read it, the machine it is about and the check that found it, which its id is drawn from with what it
-// says; a clear kept before a clear named them names none.
+// says.
 export const clearanceDocument = new Document({
     address: 'core/engine/findings/README.md',
     kind: 'clearance',
     root: object('a clear', 'One need the owner cleared at this Mac, kept under its id.', {
         says: required(sentence, 'what the need said when it was cleared', label),
-        from: optional(
+        from: required(labelled, 'the Mac that read the need', label),
+        machine: required(
             labelled,
-            'the Mac that read the need; none in a clear kept before a clear named it',
+            'the machine the need is about, which a rename of it carries the clear to',
             label,
         ),
-        machine: optional(
-            labelled,
-            'the machine the need is about, which a rename of it carries the clear to; none in a clear kept before a clear named it',
-            label,
-        ),
-        check: optional(
-            labelled,
-            'the check that found the need; none in a clear kept before a clear named it',
-            label,
-        ),
+        check: required(labelled, 'the check that found the need', label),
     }),
 });
 

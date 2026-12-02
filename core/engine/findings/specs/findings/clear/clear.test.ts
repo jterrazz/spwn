@@ -4,6 +4,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { carried, clearedStore, compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
+import { clearanceDocument } from '../../../contract/findings.ts';
 import {
     book,
     checks,
@@ -135,6 +136,23 @@ describe('clear', () => {
             fresh: fresh.needs.map((one) => [one.id, one.cleared]),
             left: [found, decoder.decode(kept)],
         }).toStrictEqual({ box: [], fresh: [[first.id, false]], left: [true, far] });
+    });
+
+    test('a clear names the Mac, the machine and the check of its need, or it is no clear', () => {
+        // Given - a clear whole, and the same clear with the Mac, the machine or the check left out
+        const lacking = [
+            '{"kind":"clearance","says":"the disk is full","machine":"dev","check":"disk"}',
+            '{"kind":"clearance","says":"the disk is full","from":"mini","check":"disk"}',
+            '{"kind":"clearance","says":"the disk is full","from":"mini","machine":"dev"}',
+        ];
+
+        // When - each is judged as the memory reads it
+        const judged = [far, ...lacking].map(
+            (raw) => clearanceDocument.judge('findings.cleared', raw)[1].length > 0,
+        );
+
+        // Then - the whole clear is read, and each that lacks one is refused
+        expect(judged).toStrictEqual([false, true, true, true]);
     });
 
     test('a need another Mac steered onto the id of an intrusion never clears it, and that id names no need', async () => {

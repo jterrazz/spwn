@@ -7,9 +7,9 @@ import type { Need } from '../../contract/findings.ts';
 import type { Identify } from './identity.ts';
 
 type Clearance = {
-    readonly check?: string;
-    readonly from?: string;
-    readonly machine?: string;
+    readonly check: string;
+    readonly from: string;
+    readonly machine: string;
     readonly says: string;
 };
 
@@ -25,15 +25,9 @@ function clearedOf(clearance: Clearance): Uint8Array {
         JSON.stringify({
             kind: clearanceDocument.kind,
             says: clearance.says,
-            ...(clearance.from === undefined || clearance.from === ''
-                ? {}
-                : { from: clearance.from }),
-            ...(clearance.machine === undefined || clearance.machine === ''
-                ? {}
-                : { machine: clearance.machine }),
-            ...(clearance.check === undefined || clearance.check === ''
-                ? {}
-                : { check: clearance.check }),
+            from: clearance.from,
+            machine: clearance.machine,
+            check: clearance.check,
         }),
     );
 }
@@ -61,7 +55,7 @@ function clearanceOf(document: Uint8Array): Clearance | undefined {
 
 // invariant: a machine of this Mac renamed takes every clear of a need this Mac read of it, each under the id the
 // same need has under the new name, so a need cleared stays cleared, and a machine that takes the old name later
-// finds none of them cleared. A clear of another Mac's need, or one kept before a clear named its machine, is left.
+// finds none of them cleared. A clear of another Mac's need, or one that cannot be read, is left.
 export function carriedBy(identify: Identify, from: string, to: string): Move {
     return {
         row: (key, document) => {
@@ -74,7 +68,7 @@ export function carriedBy(identify: Identify, from: string, to: string): Move {
                 return [key, document, false];
             }
             const need = identify({
-                check: clearance.check ?? '',
+                check: clearance.check,
                 cleared: false,
                 from: thisMac,
                 machine: to,
