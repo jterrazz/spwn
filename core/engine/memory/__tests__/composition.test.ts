@@ -48,7 +48,11 @@ const stores = [
     declare('probe.mirror', refillable, probe),
 ];
 
-const memory = compose({ driver: disk, stores });
+// value: the shape of this proof's memory: its one kept store with the print of its description, in place of the
+// value: table of the program, whose stores are the bricks' and are no part of this proof.
+const table = new Map([['journal.lines', print(probe)]]);
+
+const memory = compose({ driver: disk, shapes: table, stores });
 
 // value: the code of the failure an act threw, empty when it threw none.
 async function refusal(act: () => Promise<unknown>): Promise<string> {
@@ -104,6 +108,26 @@ describe('composition', () => {
         expect(checked).toStrictEqual(['', unshaped.code, unshaped.code]);
     });
 
+    test('a memory is composed for the stores it is handed alone: a kept store whose description moved with its table unchanged refuses the composition', () => {
+        // Given - the stores of the shape, then a kept store of the same name whose description moved, then one the table does not name
+        const sound = [declare('journal.lines', kept, probe)];
+        const moving = [declare('journal.lines', kept, moved)];
+        const unnamed = [declare('probe.kept', kept, probe)];
+
+        // When - each is composed over the table
+        const composed = [sound, moving, unnamed].map((handed) => {
+            try {
+                compose({ driver: disk, shapes: table, stores: handed });
+            } catch (error) {
+                return failure(error)?.mode.code ?? `not a failure: ${String(error)}`;
+            }
+            return '';
+        });
+
+        // Then - the first is composed, and the two others are refused as of no shape of the memory
+        expect(composed).toStrictEqual(['', unshaped.code, unshaped.code]);
+    });
+
     test('a memory the engine opens takes the stamp of this build, dumps what it keeps, and resets what is filled again', async () => {
         // Given - a memory the engine opened in a fresh folder, holding a kept row and a row filled again
         const { dir, place } = held();
@@ -122,7 +146,7 @@ describe('composition', () => {
         await closed();
 
         // Then - it carries the stamp, the reset emptied the stores filled again alone, and the read sees the kept row
-        expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp());
+        expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp(table));
         expect(marshal(reset)).toBe('{"emptied":["probe.mirror","probe.seen"]}');
         expect(marshal(recalled)).toBe(
             '{"rows":[{"store":"journal.lines","key":"a","document":"kept"}]}',
@@ -132,7 +156,8 @@ describe('composition', () => {
     test('a memory of another shape is refused by the opening and by the read with no engine, every byte as it was', async () => {
         // Given - a memory a build of another stamp made and wrote
         const { dir, place } = held();
-        const other = await open(place, stamp() % 2 === 0 ? stamp() + 1 : stamp() - 1);
+        const mine = stamp(table);
+        const other = await open(place, mine % 2 === 0 ? mine + 1 : mine - 1);
         await other.put(context, 'journal.lines', 'a', encoder.encode('theirs'));
         await other.close();
         const bytes = readFileSync(join(dir, 'memory.db'));

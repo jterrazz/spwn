@@ -35,15 +35,17 @@ export function stamp(table: ReadonlyMap<string, string> = shapes): number {
     return (digest.readUInt32BE(0) % 0x7f_ff_ff_ff) + 1;
 }
 
-// invariant: a kept store the shape of the memory does not name refuses the program as it is composed.
-export function check(stores: readonly Store[]): void {
-    owed(stores, shapes, print);
+// invariant: a kept store the table does not name, or whose print moved, refuses the program as it is composed.
+export function check(stores: readonly Store[], table: ReadonlyMap<string, string> = shapes): void {
+    owed(stores, table, print);
 }
 
 // value: what the engine hands the memory: every store a brick declared, and the driver that reaches its database,
-// which a shipped program names at its composition root as `disk`.
+// which a shipped program names at its composition root as `disk`; and the shape those stores are held to, the one of
+// the program unless a proof hands its own.
 export type Given = {
     readonly driver: Driver;
+    readonly shapes?: ReadonlyMap<string, string>;
     readonly stores: readonly Store[];
 };
 
@@ -65,9 +67,11 @@ export type Memory = {
 // folder and its lock: until then each call is refused as closed. With no engine, the command line reads it alone,
 // holding that lock itself, and answers its dump. Both open a memory of the stamp of this build alone.
 export function compose(given: Given): Memory {
+    const table = given.shapes ?? shapes;
+    check(given.stores, table);
     const held = new Held();
     const memory = new Answers(given.stores, held);
-    const stamped = stamp();
+    const stamped = stamp(table);
     return {
         calls: [
             bind(dumped, async (context, input) => await memory.dump(context, input)),
