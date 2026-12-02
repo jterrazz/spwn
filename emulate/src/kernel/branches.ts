@@ -8,14 +8,16 @@ export interface Branching {
     readonly taken: string[];
 }
 
-const both: readonly KernelName[] = ['darwin', 'linux'];
-const darwin: readonly KernelName[] = ['darwin'];
-const linux: readonly KernelName[] = ['linux'];
+const both: readonly KernelName[] = Object.freeze(['darwin', 'linux']);
+const darwin: readonly KernelName[] = Object.freeze(['darwin']);
+const linux: readonly KernelName[] = Object.freeze(['linux']);
 
 // value: every branch an emulated verb answers through, `<verb>/<errno>` for a refusal and `<verb>/<tag>` for a value,
 // with the systems a kernel case names it on. A branch is added here only with the case that names it, run on both
 // kernels; `specs/port/kernel/branches.test.ts` holds the two to each other, and a branch left out is refused.
-export const proven: Readonly<Record<string, readonly KernelName[]>> = {
+// invariant: the table and every list of systems in it are frozen, so no code handed the table can add or widen a
+// branch at run time.
+export const proven: Readonly<Record<string, readonly KernelName[]>> = Object.freeze({
     'boot.chmod/done': both,
     'boot.chmod/EACCES': both,
     'boot.chmod/ELOOP': both,
@@ -57,6 +59,7 @@ export const proven: Readonly<Record<string, readonly KernelName[]>> = {
     'boot.openFolder/ENOENT': both,
     'boot.openFolder/ENOTDIR': both,
     'boot.read/done': both,
+    'boot.read/EAGAIN': both,
     'boot.read/EBADF': both,
     'boot.read/EISDIR': both,
     'boot.readdir/done': both,
@@ -82,6 +85,7 @@ export const proven: Readonly<Record<string, readonly KernelName[]>> = {
     'boot.write/done': both,
     'boot.write/EBADF': both,
     'boot.write/EINVAL': both,
+    'boot.write/ESPIPE': linux,
     'close/done': both,
     'close/EBADF': both,
     'dup/done': both,
@@ -96,6 +100,7 @@ export const proven: Readonly<Record<string, readonly KernelName[]>> = {
     'flock/done': both,
     'flock/EBADF': both,
     'flock/EINVAL': both,
+    'flock/ENOTSUP': darwin,
     'flock/EWOULDBLOCK': both,
     'fstatat/done': both,
     'fstatat/EACCES': both,
@@ -173,4 +178,4 @@ export const proven: Readonly<Record<string, readonly KernelName[]>> = {
     'unlinkat/EPERM': darwin,
     'unlinkat/file': both,
     'unlinkat/folder': both,
-};
+});
