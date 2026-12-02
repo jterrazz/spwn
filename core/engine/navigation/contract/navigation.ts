@@ -3,69 +3,91 @@ import { failed } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import type { Listed } from '../../../kernel/page/navigation.ts';
 import type { Navigation, Read } from '../../../kernel/page/page.ts';
-import {
-    buttonWire,
-    documentWire,
-    quantityWire,
-    stampWire,
-} from '../../../kernel/page/page.ts';
+import { buttonWire, documentWire, quantityWire, stampWire } from '../../../kernel/page/page.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
+const text = wire.text();
+
+const said = wire.sometimes(text);
+
+const flag = wire.bool();
+
+const whole = wire.integer();
+
+const note = wire.vocabulary('Note', { amount: quantityWire, urgent: flag });
+
 const entry = wire.vocabulary('Entry', {
-    label: wire.text(),
-    mark: wire.text(),
-    nested: wire.bool(),
-    note: wire.sometimes(wire.vocabulary('Note', { amount: quantityWire, urgent: wire.bool() })),
-    page: wire.text(),
+    label: text,
+    mark: text,
+    nested: flag,
+    note: wire.sometimes(note),
+    page: text,
 });
+
+const entries = wire.list(entry);
+
+const unreadWhy = wire.vocabulary('Unread', { why: said });
 
 const group = wire.vocabulary('Group', {
-    entries: wire.list(entry),
-    title: wire.sometimes(wire.text()),
-    unread: wire.sometimes(wire.vocabulary('Unread', { why: wire.sometimes(wire.text()) })),
+    entries,
+    title: said,
+    unread: wire.sometimes(unreadWhy),
 });
 
+const groups = wire.list(group);
+
+const back = wire.vocabulary('Back', { label: text, page: text });
+
 const place = wire.vocabulary('Place', {
-    back: wire.vocabulary('Back', { label: wire.text(), page: wire.text() }),
+    back,
     badge: wire.sometimes(stampWire),
     entry,
-    groups: wire.list(group),
+    groups,
 });
+
+const inbox = wire.vocabulary('Inbox', { needs: entries, waits: entries });
+
+const waiting = wire.vocabulary('Waiting', { inbox: whole, settings: whole });
 
 // value: the navigation as the wire carries it: the tree of each of the three spaces, the inbox, the places, and what
 // waits outside them.
 const navigation = wire.vocabulary('Navigation', {
-    agent: wire.list(group),
-    inbox: wire.sometimes(wire.vocabulary('Inbox', { needs: wire.list(entry), waits: wire.list(entry) })),
-    machine: wire.list(group),
-    os: wire.list(group),
+    agent: groups,
+    inbox: wire.sometimes(inbox),
+    machine: groups,
+    os: groups,
     places: wire.sometimes(wire.list(place)),
-    waiting: wire.sometimes(wire.vocabulary('Waiting', { inbox: wire.integer(), settings: wire.integer() })),
+    waiting: wire.sometimes(waiting),
 });
+
+const line = wire.vocabulary('Line', { says: text, state: wire.sometimes(stampWire) });
 
 const listed = wire.vocabulary('Listed', {
-    page: wire.text(),
-    reading: wire.sometimes(wire.vocabulary('Line', { says: wire.text(), state: wire.sometimes(stampWire) })),
-    title: wire.text(),
+    page: text,
+    reading: wire.sometimes(line),
+    title: text,
 });
 
+const absent = wire.vocabulary('Absent', {});
+
+const loading = wire.vocabulary('Loading', {});
+
+const answered = wire.vocabulary('Answered', { at: said, document: documentWire, kept: flag });
+
+const unanswered = wire.vocabulary('Unanswered', {
+    after: whole,
+    document: wire.sometimes(documentWire),
+    remedy: wire.sometimes(buttonWire),
+});
+
+const refusal = wire.vocabulary('Refusal', { marked: said, why: said });
+
 const reading = wire.variants('state', {
-    absent: wire.vocabulary('Absent', {}),
-    loading: wire.vocabulary('Loading', {}),
-    read: wire.vocabulary('Answered', {
-        at: wire.sometimes(wire.text()),
-        document: documentWire,
-        kept: wire.bool(),
-    }),
-    unanswered: wire.vocabulary('Unanswered', {
-        after: wire.integer(),
-        document: wire.sometimes(documentWire),
-        remedy: wire.sometimes(buttonWire),
-    }),
-    unread: wire.vocabulary('Refusal', {
-        marked: wire.sometimes(wire.text()),
-        why: wire.sometimes(wire.text()),
-    }),
+    absent,
+    loading,
+    read: answered,
+    unanswered,
+    unread: refusal,
 });
 
 // value: every page this build can read, by the name an entry of the tree opens.
@@ -113,7 +135,8 @@ export const read: Reads<typeof noInput, Navigation> = {
     inputs: noInput,
     mark: 'reads',
     name: 'navigation.read',
-    summary: 'Read the tree of each space and of each machine, built from what every part of the program gave.',
+    summary:
+        'Read the tree of each space and of each machine, built from what every part of the program gave.',
 };
 
 export const list: Reads<typeof noInput, Pages> = {
