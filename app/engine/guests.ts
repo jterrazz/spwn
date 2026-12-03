@@ -10,11 +10,11 @@ const decoder = new TextDecoder();
 export type Embedded = { readonly bytes: () => Promise<Uint8Array>; readonly name: string };
 
 // value: `<os>-<arch>`, a name with one dash between two words that are not empty.
-function systemOf(name: string): { readonly arch: string; readonly os: string } | undefined {
+function systemOf(name: string): undefined | { readonly arch: string; readonly os: string } {
     const at = name.indexOf('-');
     const os = name.slice(0, at);
     const arch = name.slice(at + 1);
-    return at < 0 || os === '' || arch === '' || arch.includes('-') ? undefined : { arch, os };
+    return at === -1 || os === '' || arch === '' || arch.includes('-') ? undefined : { arch, os };
 }
 
 // invariant: a guest's program is shipped only beside the sum the build recorded for it, and only when its bytes
@@ -26,7 +26,12 @@ export function guests(folder: ReadonlyMap<string, Uint8Array>): readonly Guest[
         const system = systemOf(name);
         const bytes = folder.get(name);
         const recorded = folder.get(`${name}${summed}`);
-        if (system === undefined || name.endsWith(summed) || bytes === undefined || recorded === undefined) {
+        if (
+            system === undefined ||
+            name.endsWith(summed) ||
+            bytes === undefined ||
+            recorded === undefined
+        ) {
             continue;
         }
         const first = decoder.decode(recorded).trim().split(/\s+/u)[0] ?? '';
@@ -38,17 +43,22 @@ export function guests(folder: ReadonlyMap<string, Uint8Array>): readonly Guest[
     return shippedOnes;
 }
 
-// invariant: a program is embedded compressed, `<os>-<arch>.program.zst`, beside its sum, `<os>-<arch>.sha256`, the sum of the
-// program unpacked: each is unpacked to the name the sum is recorded beside, and one that does not unpack is left out,
-// as one with no sum is; a file of another kind the build embedded is no guest's.
-export async function unpacked(files: readonly Embedded[]): Promise<ReadonlyMap<string, Uint8Array>> {
+// invariant: a program is embedded compressed, `<os>-<arch>.program.zst`, beside its sum, `<os>-<arch>.sha256`, the
+// sum of the program unpacked: each is unpacked to the name the sum is recorded beside, and one that does not unpack
+// is left out, as one with no sum is; a file of another kind the build embedded is no guest's.
+export async function unpacked(
+    files: readonly Embedded[],
+): Promise<ReadonlyMap<string, Uint8Array>> {
     const folder = new Map<string, Uint8Array>();
     for (const file of files) {
         if (file.name.endsWith(summed)) {
             folder.set(file.name, await file.bytes());
         } else if (file.name.endsWith(packed)) {
             try {
-                folder.set(file.name.slice(0, -packed.length), Bun.zstdDecompressSync(await file.bytes()));
+                folder.set(
+                    file.name.slice(0, -packed.length),
+                    Bun.zstdDecompressSync(await file.bytes()),
+                );
             } catch {
                 continue;
             }

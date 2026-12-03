@@ -1,7 +1,12 @@
 import { version } from '@spwn/core/kernel/configuration/place';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
+const packer = fileURLToPath(new URL('../__setup__/packed.ts', import.meta.url));
 const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
 
 // value: the recipe of a target, printed and not run, line by line, with the variables given.
@@ -56,6 +61,37 @@ describe('guests', () => {
             said: run.stderr.toString(),
             told: run.stdout.toString(),
         }).toStrictEqual({ exitCode: 0, said: '', told: `${version}\n` });
+    });
+
+    test('the pack lays the program compressed beside the sum of its own bytes, and refuses a program not there', () => {
+        // Given - a program of the proof, and where its pack is laid
+        const folder = mkdtempSync(join(tmpdir(), 'packed-'));
+        const program = join(folder, 'spwn');
+        writeFileSync(program, 'a guest program');
+
+        // When - it is packed, then a program not there is
+        const packing = (from: string): number =>
+            Bun.spawnSync([process.execPath, packer, from, join(folder, 'linux-arm64')], {
+                env: {},
+            }).exitCode;
+        const [packedOne, missing] = [packing(program), packing(join(folder, 'gone'))];
+
+        // Then - the compressed program unpacks to its bytes, the sum is theirs, and the missing one is refused
+        const unpackedOne = Bun.zstdDecompressSync(
+            readFileSync(join(folder, 'linux-arm64.program.zst')),
+        );
+        expect({
+            missing,
+            packedOne,
+            sum: readFileSync(join(folder, 'linux-arm64.sha256'), 'utf8'),
+            unpackedOne: new TextDecoder().decode(unpackedOne),
+        }).toStrictEqual({
+            missing: 1,
+            packedOne: 0,
+            sum: `${createHash('sha256').update('a guest program').digest('hex')}\n`,
+            unpackedOne: 'a guest program',
+        });
+        rmSync(folder, { force: true, recursive: true });
     });
 
     test('the engine make darwin builds embeds the guest programs packed beside their sums, and the command line none', () => {

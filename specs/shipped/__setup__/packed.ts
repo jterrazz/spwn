@@ -17,7 +17,7 @@ async function packing(): Promise<readonly string[]> {
         return [`refused: ${program} is not there, so it cannot be packed`];
     }
     const bytes = new Uint8Array(await Bun.file(program).arrayBuffer());
-    await Bun.write(`${packed}.program.zst`,Bun.zstdCompressSync(bytes, { level }));
+    await Bun.write(`${packed}.program.zst`, Bun.zstdCompressSync(bytes, { level }));
     await Bun.write(`${packed}.sha256`, `${createHash('sha256').update(bytes).digest('hex')}\n`);
     return [];
 }

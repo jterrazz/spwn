@@ -18,6 +18,7 @@ describe('grounded', () => {
         const opened = await local(home, state);
         const grounds = grounded(opened, {
             data: join(home, '.local', 'share', 'spwn-next'),
+            guests: [],
             home: { files: async () => await opened.files(home), path: home },
             kernel: realKernel((code) => {
                 throw new Error('the process was asked to end', { cause: code });

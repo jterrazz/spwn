@@ -15,7 +15,10 @@ function bytesOf(text: string): Uint8Array {
 }
 
 // value: a file the build embedded, as the program lists it: its name and its bytes.
-function embedded(name: string, bytes: Uint8Array): { readonly bytes: () => Promise<Uint8Array>; readonly name: string } {
+function embedded(
+    name: string,
+    bytes: Uint8Array,
+): { readonly bytes: () => Promise<Uint8Array>; readonly name: string } {
     return { bytes: async () => await Promise.resolve(bytes), name };
 }
 
@@ -51,7 +54,7 @@ describe('guests', () => {
         const files = [
             embedded('linux-arm64.program.zst', linux),
             embedded('linux-arm64.sha256', bytesOf(`${sumOf('linux program')}\n`)),
-            embedded('darwin-arm64.program.zst', darwin.subarray(0, darwin.length - 4)),
+            embedded('darwin-arm64.program.zst', darwin.subarray(0, -4)),
             embedded('darwin-arm64.sha256', bytesOf(`${sumOf('darwin program')}\n`)),
             embedded('darwin-arm64.door', bytesOf('a door, never a guest')),
         ];
@@ -66,7 +69,13 @@ describe('guests', () => {
     });
 
     test('a build of the sources embeds no program, and ships none', async () => {
-        // Then - the program run from its sources, which embeds nothing, ships no guest
-        expect(await shipped()).toStrictEqual([]);
+        // Given - this program, run from its sources, which embeds no file
+        const files = Bun.embeddedFiles;
+
+        // When - the programs it ships are read
+        const shippedOnes = await shipped();
+
+        // Then - it embeds nothing and ships no guest
+        expect([files, shippedOnes]).toStrictEqual([[], []]);
     });
 });

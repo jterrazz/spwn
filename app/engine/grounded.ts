@@ -19,7 +19,7 @@ export function grounded(
     local: Pick<Local, 'account' | 'files' | 'wait'>,
     given: {
         readonly data: string;
-        readonly guests?: Grounds['guests'];
+        readonly guests: NonNullable<Grounds['guests']>;
         readonly home: Home;
         readonly kernel: Kernel;
         readonly project: Grounds['project'];
@@ -31,7 +31,7 @@ export function grounded(
     return {
         data: given.data,
         folder,
-        ...(given.guests && { guests: given.guests }),
+        guests: given.guests,
         home: {
             homed: async () => ({
                 account: await local.account(),
