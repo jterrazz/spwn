@@ -1,8 +1,9 @@
-import type { Files } from '../../engine/system/contract/files.ts';
 import { bind, bindWatch } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { leaf } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Shelf } from '../../kernel/record/record.ts';
+import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import type { Program as Kept, Page, Ran } from './contract/documents.ts';
 import {
     cleanup,
@@ -33,6 +34,11 @@ import type { Program } from './internal/application/program.ts';
 import { exec, ssh } from './internal/application/reach.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
+import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
+import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
+import { Keyed } from './internal/infrastructure/own/lockdown.ts';
+import type { Shell } from './internal/infrastructure/own/lockdown.ts';
+import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 
 // value: the paired Macs as the link reaches them, and a paired Mac as it knows it, which `machines unlock` and
 // `machines wake` reach: a Mac, not a guest of this one.
@@ -51,13 +57,20 @@ export type { Reaching } from './internal/application/reaching.ts';
 // value: the page of a machine's place, folded from what `machines.show` answered.
 export { place } from './internal/application/place.ts';
 
+// value: the words the command line runs a login to a machine reached by, the system's own ssh first.
+export { login } from './internal/domain/login.ts';
+
 // value: the folders of the owner's home no machine shares, nor one above them: keys, the Mac's own data, and the
 // roots that hold this program's tree.
 export const unshared: readonly string[] = [...kept];
 
 // value: the owner's home as a machine shares a folder of it and a copy reaches it: its absolute path, the door of
 // its files, and the account's own home as the system's list of users names it.
-export type Home = { readonly account: string; readonly files: Files; readonly path: string };
+export type { Home } from './internal/infrastructure/own/host.ts';
+
+// value: a machine's sshd as it is dialed, and the files Spwn keeps for the owner's own ssh.
+export type { Shell } from './internal/application/gateway/guest.ts';
+export type { SSH } from './internal/infrastructure/own/host.ts';
 
 // value: the file the owner makes, in the folder of the program's settings in his home, in the one account whose
 // engine may run machines of its own; nothing in the program ever writes it.
@@ -224,6 +237,53 @@ export function behindTheMarker<Opened>(
         await allowed(context, home);
         return await open(context);
     };
+}
+
+// value: what the machines the engine makes itself are composed with, each named as the own host names it.
+export type Owned = {
+    readonly clock: () => Date;
+    readonly home?: (context: Context) => Promise<Home>;
+    readonly key?: (context: Context) => Promise<string>;
+    readonly locks?: (context: Context, image: string) => Promise<boolean>;
+    readonly open: (context: Context) => Promise<Hypervisor>;
+    readonly pages?: readonly Page[];
+    readonly programs?: ReadonlyMap<string, Program>;
+    readonly reach?: (context: Context, address: string, fingerprint: string) => Promise<Shell>;
+    readonly root?: Root;
+    readonly shelf: Shelf;
+    readonly ssh?: SSH;
+};
+
+// value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
+// put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; with ssh, `machines ssh`
+// and `machines exec` reach a machine through Spwn's own ssh files.
+export function own(given: Owned): Fleet {
+    const { key, reach, ssh: files } = given;
+    const host = new OwnHost(given);
+    Object.assign(host, { home: given.home, locks: given.locks, ssh: files, unshared });
+    if (key !== undefined && reach !== undefined) {
+        Object.assign(host, { keys: new Keyed({ own: key, reach }), reach });
+    }
+    const pinned = async (context: Context, name: string): Promise<string> =>
+        await host.pinned(context, name);
+    const reaching: Reaching | undefined = files && {
+        address: async (context, name) => await host.address(context, name),
+        config: sshConfig(files),
+        pinned,
+        spell: async (context) => {
+            await host.spell(context);
+        },
+    };
+    return over(host, given.pages ?? [], {
+        guests: {
+            dial: async (context, name, print) => await host.dial(context, name, print),
+            pinned,
+        },
+        made: async (context, name) => await host.made(context, name),
+        ...(given.home && { home: given.home }),
+        ...(given.programs && { programs: given.programs }),
+        ...(reaching && { reaching }),
+    });
 }
 
 // value: the calls that reach a paired Mac, on any fleet: a Mac is the link's, whatever runs the machines.

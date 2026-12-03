@@ -1,0 +1,86 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { document } from '../../../../../plugin/manifest.ts';
+import type { Manifest } from '../../../../../plugin/manifest.ts';
+import { unfit } from '../../../contract/modes.ts';
+import type { Library } from '../../application/gateway/gateway.ts';
+import { source } from '../../application/source.ts';
+import { quoted, unreached } from '../../domain/places.ts';
+
+// value: a plugin's file of the Library by its name, as the program hands it: its bytes, and whether a source holds
+// it.
+export type Read = (
+    context: Context,
+    name: string,
+) => Promise<readonly [raw: Uint8Array, found: boolean]>;
+
+export type Names = (context: Context) => Promise<readonly string[]>;
+
+// value: the bytes of one file the store keeps for a plugin, by the path the plugin's file names it by, as the
+// program hands them; none when the store holds no such file.
+export type Kept = (
+    context: Context,
+    plugin: string,
+    from: string,
+) => Promise<Uint8Array | undefined>;
+
+// value: every file the settings of a manifest take from the store, read; and one sentence for each the store does
+// not give.
+async function taken(
+    context: Context,
+    kept: Kept | undefined,
+    name: string,
+    manifest: Manifest,
+): Promise<readonly [files: readonly Uint8Array[], said: readonly string[]]> {
+    const held: Uint8Array[] = [];
+    const said: string[] = [];
+    for (const file of (manifest.settings ?? []).flatMap((setting) => setting.files ?? [])) {
+        const bytes = await kept?.(context, name, file.from).catch(() => undefined);
+        if (bytes === undefined) {
+            said.push(
+                `its file ${quoted(file.from)} is not read from the store's folder, so what it puts on a machine cannot be consented to`,
+            );
+        } else {
+            held.push(bytes);
+        }
+    }
+    return [held, said];
+}
+
+// invariant: a plugin's file is read through the one description of the plugin API: one that does not fit it is
+// refused, every sentence of its refusal said, and never read in part. One that fits and names a place no plugin may
+// reach is refused the same way, every place said, before anything of it is written, fetched or run; and so is one
+// that takes a file the store does not give, or any file when no reader of the store is handed, since the owner
+// consents to bytes that were read. A file is read from the store only by a path the places allow.
+export function files(
+    read: Read | undefined,
+    names: Names | undefined,
+    kept: Kept | undefined,
+): Library {
+    return {
+        plugin: async (context, name) => {
+            if (read === undefined) {
+                return [undefined, false, ''];
+            }
+            const [raw, found] = await read(context, name);
+            if (!found) {
+                return [undefined, false, ''];
+            }
+            const parsed = document.parse(name, raw);
+            const manifest: Manifest | undefined = parsed[0];
+            const refusals = parsed[2];
+            const said: readonly string[] =
+                refusals.length > 0 || manifest === undefined
+                    ? refusals.sentences()
+                    : unreached(manifest);
+            if (said.length > 0 || manifest === undefined) {
+                throw unfit.of(`${name}: ${said.join('; ')}`);
+            }
+            const [held, unread] = await taken(context, kept, name, manifest);
+            if (unread.length > 0) {
+                throw unfit.of(`${name}: ${unread.join('; ')}`);
+            }
+            return [manifest, true, source(raw, held)];
+        },
+        plugins: async (context) => (names === undefined ? [] : await names(context)),
+    };
+}

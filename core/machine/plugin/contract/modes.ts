@@ -1,0 +1,128 @@
+import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+
+export const unknown = new Mode({
+    code: 'plugins.unknown',
+    repair: 'name a plugin `spwn library list` shows, or add the source that holds it',
+    type: notFound,
+    when: 'a plugin to install, or one it requires, is held by no source of the Library',
+});
+
+export const cycle = new Mode({
+    code: 'plugins.cycle',
+    repair: "take one `requires` of the ring out of its plugin's file",
+    type: refused,
+    when: 'plugins require each other in a ring, so none can be installed first',
+});
+
+export const noMethod = new Mode({
+    code: 'plugins.no-method',
+    repair: 'install it on a machine of a system it names, or add a method for this one to its file',
+    type: refused,
+    when: 'the app of the plugin has no method for the system of the machine',
+});
+
+export const recordUnreadable = new Mode({
+    code: 'plugins.record-unreadable',
+    repair: 'run `spwn memory dump` to read the record, then remove the plugin again',
+    type: failed,
+    when: 'what an earlier install added could not be read, so nothing is installed or removed over it',
+});
+
+export const unknownWrites = new Mode({
+    code: 'plugins.unknown-writes',
+    repair: "read the step named above, then run it again with `--confirm` and the plugin's name to give your word",
+    type: refused,
+    when: 'a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran',
+});
+
+export const escalates = new Mode({
+    code: 'plugins.escalates',
+    repair: 'mark the plugin or its method `needs: sudo` and take the climb out of its words, so its steps run through the one port of root',
+    type: refused,
+    when: 'a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran',
+});
+
+export const sourceChanged = new Mode({
+    code: 'plugins.source-changed',
+    repair: 'run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first',
+    type: refused,
+    when: "the plugin's file in the Library, a file it takes from the store, or the body its script fetches, is no longer the one its install ran, and it was not named again, so nothing ran",
+});
+
+export const noSuchPackage = new Mode({
+    code: 'plugins.no-such-package',
+    repair: "read the name in the plugin's file against `apt-cache show`, `brew info --cask` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old",
+    type: refused,
+    when: 'a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran',
+});
+
+export const scriptTooLarge = new Mode({
+    code: 'plugins.script-too-large',
+    repair: 'install what the script installs by another method of the plugin, or run the script yourself on the machine',
+    type: refused,
+    when: "the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran",
+});
+
+export const unfit = new Mode({
+    code: 'plugins.unfit',
+    repair: 'run `spwn library validate` on the plugin, and repair what it names',
+    type: refused,
+    when: 'the file of the plugin does not fit the plugin API, so nothing of it is installed',
+});
+
+export const recordUnwritten = new Mode({
+    code: 'plugins.record-unwritten',
+    repair: 'read the reason, then install the plugin again',
+    type: failed,
+    when: 'the record of what an install adds could not be written, so its manager was not run',
+});
+
+export const rootRefused = new Mode({
+    code: 'plugins.root-refused',
+    repair: 'read the reason, then run it again and give the rights when the plan asks for them',
+    type: refused,
+    when: 'the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran',
+});
+
+export const rootKept = new Mode({
+    code: 'plugins.root-kept',
+    repair: 'give them back yourself with `sudo -k` in a terminal on the machine',
+    type: failed,
+    when: 'the steps ran, but the rights of an administrator given for the plan could not be given back at its end',
+});
+
+export const rootUnsupervised = new Mode({
+    code: 'plugins.root-unsupervised',
+    repair: 'look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then install or remove the plugin again: its record still holds all the step may have added',
+    type: failed,
+    when: 'the guard of an admin step was killed before it ended what the step started, so some of it may still run as root; no step of the plan ran after it, the rights were given back, and no record of the plan was read against the machine',
+});
+
+export const stepFailed = new Mode({
+    code: 'plugins.step-failed',
+    repair: 'read what the step answered, repair it on the machine, then run it again',
+    type: failed,
+    when: 'a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now',
+});
+
+export const widens = new Mode({
+    code: 'plugins.removal-widens',
+    repair: 'remove the programs named above yourself, if you want them gone, then remove the plugin again',
+    type: refused,
+    when: "the manager would remove more than the plugin's install added, so nothing was removed",
+});
+
+export const notInstalled = new Mode({
+    code: 'plugins.not-installed',
+    repair: 'run `spwn plugins list` to read what the machine carries',
+    type: notFound,
+    when: 'the machine holds no record of an install of that plugin',
+});
+
+export const noWay = new Mode({
+    code: 'plugins.no-way',
+    repair: 'run `spwn plugins show` on the plugin, then name a manager one of its methods installs by',
+    type: refused,
+    when: "the plugin's app has no method of that manager for the system of the machine",
+});

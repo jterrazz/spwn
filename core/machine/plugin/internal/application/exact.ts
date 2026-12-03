@@ -1,0 +1,132 @@
+import type { Machine } from '../../../../extension/machine.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { noSuchPackage } from '../../contract/modes.ts';
+import { named, quoted } from '../domain/places.ts';
+
+// value: a version as a manager prints one: letters, digits and `.+~:_-`, which a sentence of a plan may hold.
+const version = /^[\w.+~:-]+$/u;
+
+function fields(output: string, field: string): readonly string[] {
+    const head = `${field}: `;
+    return output
+        .split('\n')
+        .filter((line) => line.startsWith(head))
+        .map((line) => line.slice(head.length).trim());
+}
+
+function held(value: unknown): object | undefined {
+    return typeof value === 'object' && value !== null ? value : undefined;
+}
+
+// value: the one object of JSON a manager printed, read past what it warned of before and after; none when it
+// printed none.
+function printed(output: string): object | undefined {
+    const [from, to] = [output.indexOf('{'), output.lastIndexOf('}')];
+    if (from === -1 || to < from) {
+        return undefined;
+    }
+    try {
+        const parsed: unknown = JSON.parse(output.slice(from, to + 1));
+        return held(parsed);
+    } catch {
+        return undefined;
+    }
+}
+
+function text(of: object | undefined, key: string): string {
+    const value: unknown = of === undefined ? undefined : Reflect.get(of, key);
+    return typeof value === 'string' ? value : '';
+}
+
+// value: the version apt holds a name at, when every package `apt-cache show` answers is named that very name: a
+// pattern, apt's mark of an install, an architecture or a release answer one named otherwise, a virtual one none.
+function aptHolds(name: string, output: string): string {
+    const packages = fields(output, 'Package');
+    return packages.every((one) => one === name) ? (fields(output, 'Version')[0] ?? '') : '';
+}
+
+// value: the version Homebrew holds a cask at, when it answers exactly one cask whose full token is that very name:
+// a cask renamed answers its new token, and one of another tap the full token `owner/tap/cask`.
+function brewHolds(name: string, output: string): string {
+    const casks: unknown = Reflect.get(printed(output) ?? {}, 'casks');
+    const listed: readonly unknown[] = Array.isArray(casks) ? casks : [];
+    const one = listed.length === 1 ? held(listed[0]) : undefined;
+    return text(one, 'full_token') === name ? text(one, 'version') : '';
+}
+
+// value: the version Bun's registry holds a package at, when the package it answers is named that very name.
+function bunHolds(name: string, output: string): string {
+    const one = printed(output);
+    return text(one, 'name') === name ? text(one, 'version') : '';
+}
+
+// value: a manager a step may ask for a name: how a sentence names it and one of its packages, what it is asked, as
+// the user, to learn whether it holds a name, and how its answer is read: the version it holds that very name at, or
+// none.
+type Manager = {
+    readonly says: string;
+    readonly one: string;
+    readonly asks: (name: string) => readonly string[];
+    readonly holds: (name: string, output: string) => string;
+};
+
+const managers = new Map<string, Manager>([
+    [
+        'apt',
+        {
+            asks: (name) => ['apt-cache', 'show', '--no-all-versions', name],
+            holds: aptHolds,
+            one: 'package',
+            says: 'apt',
+        },
+    ],
+    [
+        'cask',
+        {
+            asks: (name) => ['brew', 'info', '--cask', '--json=v2', name],
+            holds: brewHolds,
+            one: 'cask',
+            says: 'Homebrew',
+        },
+    ],
+    [
+        'bun',
+        {
+            asks: (name) => ['bun', 'pm', 'view', name, '--json'],
+            holds: bunHolds,
+            one: 'package',
+            says: 'Bun',
+        },
+    ],
+]);
+
+// invariant: before any step asks a manager for a name, the manager says, asked as the user, that it holds exactly
+// one package of that very name, and at which version: the plan then names the package it installs. A name the
+// manager would read otherwise (a pattern, another package, a removal), one it does not hold, one it answers with
+// no version or a version no manager prints, or a name that is none for its way refuses the plan, before any record
+// is written and any step runs. A way with no manager confirms nothing.
+export async function exactly(
+    context: Context,
+    machine: Machine,
+    of: { readonly plugin: string; readonly way: string },
+    names: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+    const confirmed = new Map<string, string>();
+    const manager = managers.get(of.way);
+    if (manager === undefined) {
+        return confirmed;
+    }
+    for (const name of new Set(names)) {
+        const ran = named(of.way, name)
+            ? await machine.run(context, ...manager.asks(name)).catch(() => undefined)
+            : undefined;
+        const at = ran?.exit === 0 ? manager.holds(name, ran.output) : '';
+        if (!version.test(at)) {
+            throw noSuchPackage.of(
+                `${of.plugin}: ${manager.says} holds no ${manager.one} named exactly ${quoted(name)}`,
+            );
+        }
+        confirmed.set(name, at);
+    }
+    return confirmed;
+}
