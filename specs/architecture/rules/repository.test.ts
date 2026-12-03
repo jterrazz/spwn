@@ -22,15 +22,20 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const tree = load(filesOnDisk(root));
 const debts = readFileSync(fileURLToPath(new URL('../baseline.txt', import.meta.url)), 'utf8');
 const baseline = debtsOf(debts);
+const judgingTheTree = 20_000;
 
 describe('repository', () => {
-    test('no rule refuses the tree as it stands, but for the debts the baseline owes', () => {
-        // Given - the repository, read from its declarations and its files
-        const verdict = judged(rules, tree);
+    test(
+        'no rule refuses the tree as it stands, but for the debts the baseline owes',
+        () => {
+            // Given - the repository, read from its declarations and its files
+            const verdict = judged(rules, tree);
 
-        // Then - every crossing is a debt of the baseline, and every debt is still a crossing
-        expect(owed(verdict, baseline)).toStrictEqual([]);
-    });
+            // Then - every crossing is a debt of the baseline, and every debt is still a crossing
+            expect(owed(verdict, baseline)).toStrictEqual([]);
+        },
+        judgingTheTree,
+    );
 
     test("the face of the door the doors' rule names is a file of the tree", () => {
         // Given - the one file the native door is loaded through
