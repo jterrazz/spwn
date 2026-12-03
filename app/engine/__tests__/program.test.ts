@@ -5,7 +5,7 @@ import { inProcess } from '@spwn/core/kernel/record/process';
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { program } from '../program.ts';
+import { gitSearched, program } from '../program.ts';
 import type { Beside, Grounds } from '../program.ts';
 import type { Carried } from '../shelved.ts';
 import { cleared, local, real, short } from './__setup__/ground.ts';
@@ -94,6 +94,15 @@ async function causes(asked: () => Promise<unknown>): Promise<string> {
 }
 
 describe('program', () => {
+    // invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux (amendment 106).
+    test('git is searched for in /usr/bin alone, on a Mac as on Linux', () => {
+        // Given - the folders git is searched for in on each system
+        const searched = [gitSearched('darwin'), gitSearched('linux')];
+
+        // Then - each is /usr/bin, and nothing else
+        expect(searched).toStrictEqual(['/usr/bin', '/usr/bin']);
+    });
+
     test('the program adds beside the core the twelve calls of the journal, the Library and its sources, and the store of the journal', async () => {
         // Given - the program composed over its folders, beside a memory held in this process
         const { grounds } = await laidOut();
