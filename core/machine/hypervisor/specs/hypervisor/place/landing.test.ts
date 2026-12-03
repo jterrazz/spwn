@@ -8,6 +8,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { tart } from '../../../composition.ts';
 import { tartUntrusted, unplaced } from '../../../contract/modes.ts';
 import { summed } from '../../../internal/infrastructure/tart/installed.ts';
+import { owned } from '../../../internal/infrastructure/tart/owned.ts';
 import { install } from '../../../internal/infrastructure/tart/place.ts';
 import { code } from '../../__setup__/contract.ts';
 import type { Disk } from '../../__setup__/disk.ts';
@@ -37,7 +38,8 @@ function watching(body: string | Uint8Array, look: (inside: string) => void): Pr
                 return { errors: '', exit: 0, output: '' };
             }
             const into = args.indexOf('-C');
-            look(into === -1 ? dirname(args[1] ?? '') : (args[into + 1] ?? ''));
+            const listing = args.indexOf('-tzvf');
+            look(into === -1 ? dirname(args[listing + 1] ?? '') : (args[into + 1] ?? ''));
             if (args.includes('-tzvf')) {
                 return { errors: '', exit: 0, output: listed };
             }
@@ -129,14 +131,14 @@ describe('landing', () => {
         ],
         [
             'an entry of more than 128 MiB',
-            '-rw-r--r--  0 someone staff 134217729 Jan  1 00:00 big\n',
+            '-rw-r--r--  0 501 20 134217729 Jan  1 00:00 big\n',
             'entry',
         ],
         [
             'an archive of more than 256 MiB in all',
             Array.from(
                 { length: 3 },
-                () => '-rw-r--r--  0 someone staff 100000000 Jan  1 00:00 part\n',
+                () => '-rw-r--r-- 501/20 100000000 2026-01-01 00:00 part\n',
             ).join(''),
             'all',
         ],
@@ -165,13 +167,13 @@ describe('landing', () => {
                 installed,
                 runner.asked().map((asked) => asked.args?.[0]),
                 folder.names(),
-            ]).toStrictEqual([unplaced.code, ['--disable', '-tzvf'], []]);
+            ]).toStrictEqual([unplaced.code, ['--disable', '--numeric-owner'], []]);
         },
     );
 
     test('an archive of 512 entries, none of 128 MiB and 256 MiB in all, is unpacked', async () => {
         // Given - a listing exactly at each bound: 512 entries, one of 128 MiB, 256 MiB in all
-        const listing = `-rw-r--r--  0 someone staff 134217728 Jan  1 00:00 a\n-rw-r--r--  0 someone staff 134217728 Jan  1 00:00 b\n${Array.from({ length: 510 }, () => 'drwxr-xr-x  0 someone staff 0 Jan  1 00:00 d/\n').join('')}`;
+        const listing = `-rw-r--r--  0 501 20 134217728 Jan  1 00:00 a\n-rw-r--r-- 501/20 134217728 2026-01-01 00:00 b\n${Array.from({ length: 510 }, () => 'drwxr-xr-x  0 501 20 0 Jan  1  2025 d/\n').join('')}`;
         const runner = new Runner({
             '/usr/bin/curl': fetching(archive),
             '/usr/bin/tar': unpacking('a program\n', listing),
@@ -211,9 +213,9 @@ describe('landing', () => {
         });
         const installs = new OnDisk(folder);
 
-        // When - the engine's own `tart` is opened
+        // When - the engine's own `tart` is opened, from the release the proof pins
         const opened = await code(
-            tart(
+            owned(
                 context,
                 { data: folder.root, files: folder.files, hosting, installs, runner },
                 { sum: summed(archive), url: https },
