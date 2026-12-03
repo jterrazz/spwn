@@ -10,6 +10,7 @@
         "./automations": "./automations/extension.ts",
         "./awake": "./awake/extension.ts",
         "./example": "./example/extension.ts",
+        "./ports": "./ports/extension.ts",
         "./servers": "./servers/extension.ts",
         "./storage": "./storage/extension.ts"
     },
