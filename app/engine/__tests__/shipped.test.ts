@@ -39,11 +39,13 @@ const kernel = realKernel((code) => {
 
 const app = 'Spwn Next.app';
 
-// value: the pid and the moment of opening of the status the engine answered.
+// value: the pid and the moment of opening of the status the engine answered, as the command line's data.
 function opening(line: string): readonly unknown[] {
     const read: unknown = JSON.parse(line);
+    const data: unknown =
+        typeof read === 'object' && read !== null ? Reflect.get(read, 'data') : undefined;
     return ['pid', 'since'].map((name): unknown =>
-        typeof read === 'object' && read !== null ? Reflect.get(read, name) : undefined,
+        typeof data === 'object' && data !== null ? Reflect.get(data, name) : undefined,
     );
 }
 
@@ -224,7 +226,7 @@ describe('shipped', () => {
         let after = before;
         for (let tries = 0; tries < 100 && after[1] === before[1]; tries += 1) {
             await Bun.sleep(50);
-            const said = toldIn(home, ['status']);
+            const said = toldIn(home, ['status', '--json']);
             after = said.exit === 0 ? opening(said.stdout) : before;
         }
         await opened.stdin.end();
