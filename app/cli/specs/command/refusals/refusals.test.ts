@@ -9,6 +9,7 @@ import type { Engine } from '../../../application/gateway/engine.ts';
 import { Json } from '../../../infrastructure/outbound/data/json.ts';
 import { Drawn, person, pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
 import type { Reader } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import { present } from '../../../presentation/presenter/presenters.ts';
 import { drawn, refusing, sayings, Written } from '../__setup__/run.ts';
 
 // value: what the command line prints for some words, with the engine given, for a reader of its streams.
@@ -143,6 +144,7 @@ describe('refusals', () => {
                 data: new Json(out),
                 err: errors,
                 out,
+                present,
                 refusals: reader,
                 said,
             }).refuse({

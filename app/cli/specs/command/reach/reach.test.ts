@@ -65,7 +65,7 @@ function reaching(
 }
 
 async function reachedRun(
-    person: Person,
+    person: Person | undefined,
     engine: Engine,
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
@@ -80,7 +80,7 @@ async function reachedRun(
         needsTerminal: said['needs-terminal'],
         notOpen: said['not-open'],
         reaches,
-        seat: person,
+        ...(person === undefined ? {} : { seat: person }),
         ssh: '/usr/bin/ssh',
     });
     const exit = await run.do(background(), args);
@@ -161,6 +161,37 @@ describe('reach', () => {
             [3, '', 1, [], true],
             [3, '', 1, [], true],
             [2, '', 1, [], true],
+        ]);
+    });
+
+    // invariant: a command line composed with no seat runs no session: `machines ssh`, `exec` and `unlock` are
+    // refused by the sentence of `needs-terminal` before the engine is asked, exit 2, and never end in 0 having run
+    // nothing; their help needs no seat.
+    test('a reach with no seat composed is refused before anything runs', async () => {
+        // Given - a command line with no seat, over an engine that answers for `build` and `mini`
+        const ended: (readonly [number, string, number, boolean])[] = [];
+        for (const args of [
+            ['machines', 'ssh', 'build'],
+            ['machines', 'exec', 'build', '--', 'true'],
+            ['machines', 'unlock', 'mini'],
+            ['machines', 'exec', '--help'],
+        ]) {
+            const asked: string[][] = [];
+            const [exit, out, err] = await reachedRun(undefined, reaching(asked), ...args);
+            ended.push([
+                exit,
+                out === '' ? '' : 'helped',
+                asked.length,
+                err.includes('needs a person'),
+            ]);
+        }
+
+        // Then - the three are refused as needing a person, the engine never asked; the help is said
+        expect(ended).toStrictEqual([
+            [2, '', 0, true],
+            [2, '', 0, true],
+            [2, '', 0, true],
+            [0, 'helped', 0, false],
         ]);
     });
 

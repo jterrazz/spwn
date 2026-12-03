@@ -2,6 +2,7 @@ import { Program } from '@spwn/core/kernel/command/command';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
 import { remote } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { dirname } from 'node:path';
 
 import { closed } from '../../../application/gateway/engine.ts';
 import type { Answer, Engine } from '../../../application/gateway/engine.ts';
@@ -103,24 +104,68 @@ export async function reached(path: string, bound: Bound, dial: Dial = dialled):
     }
 }
 
+// value: what the system says of a file read with no link followed: its kind, its mode and its user.
+export type Looked = {
+    readonly kind: 'file' | 'folder' | 'link' | 'other' | 'socket';
+    readonly mode: number;
+    readonly uid: number;
+};
+
+// value: a file looked at with no link followed, none when nothing is at its path.
+export type Look = (path: string) => Promise<Looked | undefined>;
+
+// value: the nine bits of permission of the folder the engine keeps its socket in, its user's alone, the low nine bits
+// of a mode, read as the rest of its division by 0o1000.
+const closedToOthers = 0o700;
+
+// invariant: the engine's socket is trusted only when it is a socket, not a link, of the user the command line runs
+// as, in a folder of that user, not a link, closed to others: what any other user could have put there, or could
+// replace, is no engine of his, and is never dialled.
+export async function trusted(path: string, look: Look, uid: number): Promise<boolean> {
+    const [socket, folder] = await Promise.all([look(path), look(dirname(path))]);
+    return (
+        socket?.kind === 'socket' &&
+        socket.uid === uid &&
+        folder?.kind === 'folder' &&
+        folder.uid === uid &&
+        folder.mode % 0o1000 === closedToOthers
+    );
+}
+
 // value: the engine as the command line reaches it: the program it composed, for the declaration of each call, the
-// socket the engine answers on, and the dial that opens a connection to it.
+// socket the engine answers on, the dial that opens a connection to it, and how its socket and folder are looked at
+// for the user the command line runs as.
 export class Socket implements Engine {
     readonly bound: Bound;
     readonly dial: (path: string) => Promise<Dialled>;
+    readonly look: Look;
     readonly path: string;
     readonly program: Program;
+    readonly uid: number;
 
     constructor(socket: {
         readonly bound: Bound;
         readonly dial?: (path: string) => Promise<Dialled>;
+        readonly look: Look;
         readonly path: string;
         readonly program: Program;
+        readonly uid: number;
     }) {
         this.bound = socket.bound;
         this.dial = socket.dial ?? dialled;
+        this.look = socket.look;
         this.path = socket.path;
         this.program = socket.program;
+        this.uid = socket.uid;
+    }
+
+    // invariant: every dial of the engine's socket, the one that asks whether it is open and the one a call crosses,
+    // is made only once the socket is judged trusted; one that is not refuses as a socket nothing answers on.
+    private async guarded(path: string): Promise<Dialled> {
+        if (!(await trusted(path, this.look, this.uid))) {
+            throw closed;
+        }
+        return await this.dial(path);
     }
 
     // invariant: every call the command line asks is answered by the engine, through its socket, under the
@@ -136,12 +181,12 @@ export class Socket implements Engine {
             words.length > 0 &&
             !words.includes('--help') &&
             this.names(words) &&
-            !(await reached(this.path, this.bound, this.dial))
+            !(await reached(this.path, this.bound, async (path) => await this.guarded(path)))
         ) {
             throw closed;
         }
         const asked = this.program.calls.map((handler) =>
-            remote(handler.meta(), async () => await this.dial(this.path)),
+            remote(handler.meta(), async () => await this.guarded(this.path)),
         );
         const program = new Program({
             calls: asked,

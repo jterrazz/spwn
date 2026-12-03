@@ -2,7 +2,10 @@ import { completionOf, noShell } from '@spwn/core/engine/engine/contract/complet
 import { editOf, homeless } from '@spwn/core/engine/engine/contract/preferences';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { describe, expect, test } from 'vitest';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, test } from 'vitest';
 
 import { bound } from '../../../application/command/bound.ts';
 import { Run } from '../../../application/command/run.ts';
@@ -11,6 +14,7 @@ import { typed } from '../../../infrastructure/outbound/terminal/commands.ts';
 import { Completion } from '../../../infrastructure/outbound/terminal/completion.ts';
 import { listed } from '../../../infrastructure/outbound/terminal/listed.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import { cleared, folder, opened, permissions } from '../__setup__/files.ts';
 import { drawn, initCall, question, sayings, unnamedMac } from '../__setup__/run.ts';
 import { Person } from '../__setup__/seat.adapter.ts';
 
@@ -49,6 +53,19 @@ async function seated(
     preferences: string,
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
+    return await seatedMaking({ asked, person, preferences, prepare: undefined }, ...args);
+}
+
+async function seatedMaking(
+    seat: {
+        readonly asked: string[][];
+        readonly person: Person;
+        readonly preferences: string;
+        readonly prepare: ((context: Context) => Promise<void>) | undefined;
+    },
+    ...args: readonly string[]
+): Promise<readonly [exit: number, out: string, err: string]> {
+    const { asked, person, preferences, prepare } = seat;
     const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
     const { scripts } = listed();
@@ -78,6 +95,7 @@ async function seated(
         needsTerminal: said['needs-terminal'],
         notOpen: said['not-open'],
         preferences,
+        ...(prepare === undefined ? {} : { prepare }),
         questions: [question],
         seat: person,
         shells: new Completion({ commands: typedCommands, program: 'spwn-next', scripts }),
@@ -86,7 +104,48 @@ async function seated(
     return [exit, written.said, errors.said];
 }
 
+afterEach(cleared);
+
 describe('terminal', () => {
+    // invariant: `preferences edit` with the folder of the file missing makes that folder, and only it, closed to
+    // others (mode 0700), through the door of the home before the editor is opened, and never the file: none is there
+    // unless the editor wrote one; a folder already there is kept as it is.
+    test('testPreferencesEditMakesOnlyItsFolderClosedToOthers', async () => {
+        // Given - a home with no folder of preferences, made through the door of the home
+        const home = folder();
+        const files = await opened(home);
+        const preferences = join(home, '.config', 'spwn-next');
+        const file = join(preferences, 'preferences.yaml');
+        const prepare = async (context: Context): Promise<void> => {
+            await files.private(context, '.config/spwn-next');
+        };
+        const person = new Person({ here: true });
+
+        // When - the preferences are edited twice
+        const edits = [];
+        for (let times = 0; times < 2; times += 1) {
+            const [exit, , err] = await seatedMaking(
+                { asked: [], person, preferences: file, prepare },
+                'preferences',
+                'edit',
+            );
+            edits.push([
+                exit,
+                err,
+                statSync(preferences).isDirectory(),
+                permissions(preferences),
+                existsSync(file),
+            ]);
+        }
+
+        // Then - the folder is made closed to others, no file is, and the editor was opened each time
+        expect(edits).toStrictEqual([
+            [0, '', true, 0o700, false],
+            [0, '', true, 0o700, false],
+        ]);
+        expect(person.ran).toHaveLength(2);
+    });
+
     // invariant: `completion` prints the script of the shell named on the standard output alone, asks no engine and
     // writes no file: each shell offers the next words of the commands typed so far and, once they name a command,
     // its flags; zsh loads its completion first when the shell has not. A shell with no script is refused by its

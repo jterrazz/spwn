@@ -2,13 +2,10 @@ import type { Choice } from '@spwn/core/engine/engine/contract/use';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { describe, expect, test } from 'vitest';
 
-import { Run } from '../../../application/command/run.ts';
-import type { Engine } from '../../../application/gateway/engine.ts';
 import type { Uses } from '../../../application/gateway/uses.ts';
-import { Header } from '../../../infrastructure/outbound/terminal/header.ts';
 import { person, pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
-import type { Reader } from '../../../infrastructure/outbound/terminal/terminal.ts';
-import { drawn, echo, sayings } from '../__setup__/run.ts';
+import { choosing, hour } from '../__setup__/choosing.ts';
+import { echo } from '../__setup__/run.ts';
 
 // value: the choices of terminals, kept in memory: `t1` uses `build`, `t3` came back to This Mac from `build`.
 function kept(): Uses {
@@ -24,46 +21,6 @@ function kept(): Uses {
             chosen.set(terminal, choice);
             await Promise.resolve();
         },
-    };
-}
-
-// value: the hour of a time on this Mac's clock, as the header of a person says it.
-function hour(at: Date): string {
-    return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-}
-
-// value: a command line over an engine and the choices of terminals, its streams read as the reader given.
-async function choosing(
-    engine: Engine,
-    choices: Uses,
-    at: string,
-    reader: Reader,
-): Promise<{
-    readonly errors: { readonly said: string };
-    readonly out: { readonly said: string };
-    readonly run: Run;
-}> {
-    const said = sayings();
-    const { data, drawn: out, errors, out: written } = drawn(said, reader);
-    return {
-        errors,
-        out: written,
-        run: new Run({
-            data,
-            drawn: out,
-            engine,
-            header: new Header({ err: errors, hour, reader, said }),
-            name: 'spwn-next',
-            notOpen: said['not-open'],
-            now: () => new Date(Date.UTC(2026, 10, 30, 14, 2, 0)),
-            on: (words) => {
-                const end = words.indexOf('--');
-                const flags = end === -1 ? words : words.slice(0, end);
-                return [flags[0] === 'plugins', flags.includes('--on')];
-            },
-            terminal: at,
-            uses: choices,
-        }),
     };
 }
 
