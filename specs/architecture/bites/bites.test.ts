@@ -38,6 +38,7 @@ import {
     fixturesE07,
 } from './__fixtures__/extended.ts';
 import { fixturesD02, fixturesD04, fixturesD05 } from './__fixtures__/faced.ts';
+import { fixturesE01, fixturesE02, ownNoun } from './__fixtures__/failures.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
@@ -114,6 +115,8 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD02,
     ...fixturesD04,
     ...fixturesD05,
+    ...fixturesE01,
+    ...fixturesE02,
 ];
 
 describe('bites', () => {
@@ -159,6 +162,16 @@ describe('bites', () => {
             ).toStrictEqual([]);
         },
     );
+
+    test('a code that opens with the noun of a call its brick publishes is refused by no rule', () => {
+        // Given - the sound tree whose machine brick publishes a call of machines, and a failure of that noun
+        const files = { ...sound(), ...ownNoun };
+
+        // Then - the rule of a failure's owner says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'E-01', says: [] })).toStrictEqual(
+            [],
+        );
+    });
 
     test('a patched dependency named with its version and the sha of its patch is refused by no rule', () => {
         // Given - the sound tree with a patched dependency and the line of patched.txt that names it
