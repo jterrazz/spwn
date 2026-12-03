@@ -217,7 +217,7 @@ oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle bu
 # of its own on a marked Linux guest, by `packages/test/cell/src/linux/real.sh`, which builds the init, begins a run and
 # ends it however the run ends; PATHS narrows it to a brick, WORKERS and SOAK say how many cells at once and rounds.
 # Every other target leaves the cell's rules by their path above, and the router names the cell suites.
-real: bun door ## On a marked Linux guest alone: every test of a cell specification, each in a cell of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
+real: bun door ## On a marked Linux guest alone: every test of a cell specification, each in a cell of its own, PATHS=<paths> WORKERS=<n> SOAK=<n> REPORT=<JUnit file of the cells that passed>
 	bash packages/test/cell/src/linux/real.sh $(PATHS)
 # invariant: the contract tier on macOS: every suite of a contract specification, in a virtual Mac alone, between two
 # sweeps that remove every folder and launchd label of the contract tier, so a run killed even by kill -9 leaves nothing
@@ -272,7 +272,7 @@ port-stories: bun ## The stories of the command line run against the TypeScript 
 # the differential is green for the calls it compares, each asked an input the oracle answered, the replay of the recordings against
 # the port's engine is green, and no ceiling is raised. It answers `matches` and exits 0, or `does not match` naming
 # what is missing and exits 1 (make reports it as 2).
-port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel; MACOS=<JUnit report of bun test ./<zone> run from the root of a clone in the macOS VM> counts the twins of Go tests of macOS alone
+port-layer: bun door ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel; MACOS=<JUnit report of bun test ./<zone> run from the root of a clone in the macOS VM> counts the twins of Go tests of macOS alone
 	@test -n "$(LAYER)" || { echo "refused: LAYER is the zone to judge, as make port-layer LAYER=core/kernel" >&2; exit 2; }
 	bun specs/port/__setup__/layer-run.ts $(LAYER) $(if $(MACOS),--macos=$(MACOS)) $(VITEST_ONLY)
 

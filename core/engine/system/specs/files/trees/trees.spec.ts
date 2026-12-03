@@ -1,10 +1,8 @@
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Disk } from '../__setup__/disk.ts';
 import { code, context, fresh } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
+import { held, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
-
-const contract = 'testTheDoorHoldsFilesAsTheContractSays';
 
 async function lay(disk: Disk): Promise<void> {
     await disk.lay('.npm/_cacache/index', 'index', 0o644);
@@ -24,9 +22,9 @@ async function whole(disk: Disk): Promise<readonly unknown[]> {
 const wholeAsLaid = ['index', 'content', true];
 
 describe('trees', () => {
-    test.each(kernels(marked))(
-        `${contract}: an erase takes a folder with everything under it, and nothing beside it (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: an erase takes a folder with everything under it, and nothing beside it (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a cache folder beside a file
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -46,9 +44,9 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${contract}: an erase of a folder not there, or of a file, is said so, and a name that leaves is refused (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: an erase of a folder not there, or of a file, is said so, and a name that leaves is refused (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a cache folder and a file
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -81,9 +79,9 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${contract}: a name is under a folder that holds it, made or not yet, and under no folder that is not there or beside it (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a name is under a folder that holds it, made or not yet, and under no folder that is not there or beside it (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a cache folder and an empty one beside it
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -120,9 +118,9 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${contract}: a folder has one device and number, read again the same, which no other folder has, and a file has none (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a folder has one device and number, read again the same, which no other folder has, and a file has none (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - two folders and a file
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -154,9 +152,9 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${contract}: a move lands every file at its bytes and its mode, and takes the source (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a move lands every file at its bytes and its mode, and takes the source (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a cache folder and an empty one
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -186,9 +184,9 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${contract}: a move never lands over a name taken, and leaves both as they were (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a move never lands over a name taken, and leaves both as they were (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a cache folder and a file of another at the destination
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -211,9 +209,9 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${contract}: a move whose destination has no folder, or whose source is none, is refused and changes nothing (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a move whose destination has no folder, or whose source is none, is refused and changes nothing (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a cache folder and no folder to land it in
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -240,9 +238,9 @@ describe('trees', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${contract}: a move interrupted before it lands leaves the source whole and nothing at its destination (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a move interrupted before it lands leaves the source whole and nothing at its destination (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a cache folder, an empty one, and a context already done
                 const [files, disk] = await fresh(await open(kernelName, machines));

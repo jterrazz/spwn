@@ -1,12 +1,14 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
+import { reported } from '../../../packages/test/route/names.ts';
 import { facts, judged, withMac } from '../__setup__/layer.ts';
 import type { Facts } from '../__setup__/layer.ts';
 import { oracleFile } from '../__setup__/oracle.ts';
 import { passed, passedElsewhere } from '../__setup__/report.ts';
 import type { Case } from '../__setup__/report.ts';
+import { junit, lay } from './__setup__/junit.ts';
 
 const folders: string[] = [];
 
@@ -15,32 +17,6 @@ afterAll(() => {
         rmSync(folder, { force: true, recursive: true });
     }
 });
-
-function lay(root: string, files: Readonly<Record<string, string>>): void {
-    for (const [path, text] of Object.entries(files)) {
-        mkdirSync(dirname(join(root, path)), { recursive: true });
-        writeFileSync(join(root, path), text);
-    }
-}
-
-type Ran = {
-    readonly assertions: number;
-    readonly file: string;
-    readonly name: string;
-    readonly outcome?: 'failure' | 'skipped';
-};
-
-// value: the JUnit report of a `bun test` run as bun writes it: one case each, with its assertions, and a child when it
-// failed or was skipped (a todo is skipped).
-function junit(ran: readonly Ran[]): string {
-    const cases = ran.map((one) => {
-        const open = `<testcase name="${one.name}" classname="" time="0" file="${one.file}" line="1" assertions="${String(one.assertions)}"`;
-        return one.outcome === undefined
-            ? `${open} />`
-            : `${open}><${one.outcome} message="x" /></testcase>`;
-    });
-    return `<?xml version="1.0"?>\n<testsuites name="bun test">\n${cases.join('\n')}\n</testsuites>\n`;
-}
 
 // value: a repository of four zones: `core/one`, whose three Go tests are one twinned, one owed and one a row of
 // divergences.md drops, and whose call the port declares; `core/two`, whose Go test has no twin and whose call the port
@@ -71,6 +47,8 @@ function repository(): string {
         '__legacy__/go/core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
         '__legacy__/go/core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
         'core/one/__tests__/one.test.ts': "const stray = 'testGamma';\n",
+        'core/multi/a/brick.yaml': 'name: a\n',
+        'core/multi/b/brick.yaml': 'name: b\n',
         'specs/port/compared.txt':
             'one.read compared\n  recorded {"call":"one.read","input":{}}\n  accepted {"call":"one.read","input":{}}\n  refused {"call":"one.read","input":{"undeclared":true}}\nthree.show unknown to the port\n',
         'specs/port/divergences.md':
@@ -282,6 +260,29 @@ describe('layer', () => {
         expect(lacking).toStrictEqual([
             '__legacy__/go/core/four/four_darwin_test.go::TestMac has no twin `testMac` that ran and passed in core/four on macOS, and no line of untranslated.txt',
         ]);
+    });
+
+    test('a test the router ran in a cell and passed is a twin that passed, beside the tests of bun test', () => {
+        // Given - the zone `core/one`, its twin of TestAlpha run by the router in a cell, one cell's report beside bun's
+        const root = repository();
+        const file = 'core/one/__tests__/one.test.ts';
+        const cell = `<testsuites><testsuite name="${file}"><testsuite name="ended"><testcase name="testBeta" assertions="0"><skipped /></testcase><testcase name="testAlpha: a" assertions="2" /></testsuite></testsuite></testsuites>`;
+        const plain = junit([
+            { assertions: 1, file: `${root}/core/one/__tests__/two.test.ts`, name: 'other' },
+        ]);
+        const found = facts(
+            root,
+            'core/one',
+            new Set(['one.read']),
+            passed(`${plain}\n${reported(file, cell)}`, root),
+        );
+        if (typeof found === 'string') {
+            throw new TypeError(found);
+        }
+
+        // Then - the cell's test is counted with its assertions, and the zone matches
+        expect(found.passed).toContainEqual({ assertions: 2, file, name: 'testAlpha: a' });
+        expect(judged(found, green, level).missing).toStrictEqual([]);
     });
 
     test('a zone that is no folder of the repository is refused', () => {
