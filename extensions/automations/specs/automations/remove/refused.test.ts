@@ -1,5 +1,6 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
+import { settled } from '@spwn/test/double';
 import { existsSync, renameSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -59,6 +60,8 @@ const cases: readonly Outside[] = [
 ];
 
 describe('refused', () => {
+    afterEach(settled);
+
     afterEach(() => {
         cleared();
     });

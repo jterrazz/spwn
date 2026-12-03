@@ -1,4 +1,5 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
+import { settled } from '@spwn/test/double';
 
 import { awake } from '../../../extension.ts';
 import {
@@ -16,6 +17,8 @@ import {
 } from '../__setup__/laptop.ts';
 
 describe('held', () => {
+    afterEach(settled);
+
     test('testALidHeldClosedIsRefusedByThePortOfRootOfAHostThatCannotAsk: `--lid` is refused by the port, and what held still holds', async () => {
         // Given - a laptop whose host's port of root has no face to ask through, and one kept for an hour
         const mac = newMachine('mac', awake()).on(laptop(85, false));

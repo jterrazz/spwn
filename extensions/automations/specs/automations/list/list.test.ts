@@ -1,9 +1,12 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
+import { settled } from '@spwn/test/double';
 
 import { automations } from '../../../extension.ts';
 import { cleared, mac, runs } from '../__setup__/ground.ts';
 
 describe('list', () => {
+    afterEach(settled);
+
     afterEach(() => {
         cleared();
     });

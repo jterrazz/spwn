@@ -1,10 +1,13 @@
 import { background } from '@spwn/core/engine/extensiontest';
 import type { Context } from '@spwn/core/extension';
+import { settled } from '@spwn/test/double';
 
 import { ends } from '../../../internal/application/awake.ts';
 import { at, kept, laptop, letGo, moment, on, refusal, term } from '../__setup__/laptop.ts';
 
 describe('off', () => {
+    afterEach(settled);
+
     test('testOffLetsTheMacGoAndIsRefusedWhenNothingHolds: off ends the keep-awake, and is refused when none holds', async () => {
         // Given - a laptop nothing holds
         const a = kept();

@@ -1,9 +1,12 @@
+import { settled } from '@spwn/test/double';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { cleared, mac, removing, runs } from '../__setup__/ground.ts';
 
 describe('confirmed', () => {
+    afterEach(settled);
+
     afterEach(() => {
         cleared();
     });

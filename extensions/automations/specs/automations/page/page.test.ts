@@ -1,6 +1,10 @@
+import { settled } from '@spwn/test/double';
+
 import { cleared, drawn, mac, removals } from '../__setup__/ground.ts';
 
 describe('page', () => {
+    afterEach(settled);
+
     afterEach(() => {
         cleared();
     });

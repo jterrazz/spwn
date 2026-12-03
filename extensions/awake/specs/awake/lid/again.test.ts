@@ -1,4 +1,5 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
+import { settled } from '@spwn/test/double';
 
 import { awake } from '../../../extension.ts';
 import { Awake, holdLid, lid } from '../../../internal/application/awake.ts';
@@ -18,6 +19,8 @@ import {
 } from '../__setup__/laptop.ts';
 
 describe('again', () => {
+    afterEach(settled);
+
     test('testASecondLidHeldClosedLetsTheFirstGoBeforeItAsks: the first lid sleeps again before the second is asked', async () => {
         // Given - a laptop whose holds last until let go, and whose port of root gives its rights
         const hold = starts();

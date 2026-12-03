@@ -1,10 +1,21 @@
 import { newMachine, systemOf } from '@spwn/core/engine/extensiontest';
 import type { Machine as Held, System } from '@spwn/core/engine/extensiontest';
 import type { Context, Machine, Ran, Rooted } from '@spwn/core/extension';
-import { defineSystem, macos } from '@spwn/test/double';
+import { defineSystem, macos, settled } from '@spwn/test/double';
 
 import { awake } from '../../../extension.ts';
 import { Awake } from '../../../internal/application/awake.ts';
+
+// value: how a proof ends: the refusals of the emulated systems it left unread, `settled` when there are none; a
+// refusal the proof expects is read so, and named whole.
+export function ended(): string {
+    try {
+        settled();
+        return 'settled';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
 
 // value: the use cases with each hold run in the call that asked it, so a proof reads them in order.
 export function kept(): Awake {

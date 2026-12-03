@@ -1,6 +1,6 @@
 import { background, newMachine, systemOf } from '@spwn/core/engine/extensiontest';
 import type { System } from '@spwn/core/engine/extensiontest';
-import { ubuntu } from '@spwn/test/double';
+import { settled, ubuntu } from '@spwn/test/double';
 
 import { followsItsMac } from '../../../contract/awake.ts';
 import { awake } from '../../../extension.ts';
@@ -8,6 +8,7 @@ import {
     batt,
     clock,
     desktop,
+    ended,
     kept,
     laptop,
     on,
@@ -17,6 +18,8 @@ import {
 } from '../__setup__/laptop.ts';
 
 describe('keep', () => {
+    afterEach(settled);
+
     test('testAKeepAwakeHoldsTheMacForItsTermAndSaysWhatIsLeft: the Mac is held by `caffeinate`, and what is left read from its clock', async () => {
         // Given - a laptop on its adapter
         const a = kept();
@@ -86,9 +89,13 @@ describe('keep', () => {
 
             // When - it is kept
             const refused = await refusal(kept().keep(background(), mac, asked));
+            const left = ended();
 
-            // Then - it is refused in its words, and nothing held the Mac
-            expect([refused, mac.holds.length]).toStrictEqual([want, 0]);
+            // Then - it is refused in its words, nothing held the Mac, and a program the system lacks was refused by it
+            const lacking = want.startsWith('awake.not-a-mac: mac: ')
+                ? `a proof ended with 0 bin(s) never closed and 1 refusal(s) it never read: ${want.slice('awake.not-a-mac: mac: '.length)}`
+                : 'settled';
+            expect([refused, mac.holds.length, left]).toStrictEqual([want, 0, lacking]);
         },
     );
 
