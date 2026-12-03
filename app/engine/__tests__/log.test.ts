@@ -86,10 +86,10 @@ describe('log', () => {
         const refused = await opening(g.folder);
 
         // Then - refused as a link, and the other folder holds its own file alone
-        expect([refused?.endsWith(`${g.logs} is a link, or no folder`), existsSync(join(g.theirs, logFile))]).toStrictEqual([
-            true,
-            false,
-        ]);
+        expect([
+            refused?.endsWith(`${g.logs} is a link, or no folder`),
+            existsSync(join(g.theirs, logFile)),
+        ]).toStrictEqual([true, false]);
     });
 
     test('a folder of the log that others may read refuses the log', async () => {
@@ -124,27 +124,30 @@ describe('log', () => {
     test.each([
         ['a second name of another file', 'linked'],
         ['readable by others', 'open'],
-    ] as const)('a log that has %s is not a file of its own, and refuses the log', async (_case, how) => {
-        // Given - the log a hard link to another program's file, or a file of the log others may read
-        const g = await attacked();
-        mkdirSync(g.logs, { mode: 0o700 });
-        const file = join(g.logs, logFile);
-        if (how === 'linked') {
-            linkSync(join(g.theirs, 'kept'), file);
-        } else {
-            writeFileSync(file, '', { mode: 0o644 });
-            chmodSync(file, 0o644);
-        }
+    ] as const)(
+        'a log that has %s is not a file of its own, and refuses the log',
+        async (_case, how) => {
+            // Given - the log a hard link to another program's file, or a file of the log others may read
+            const g = await attacked();
+            mkdirSync(g.logs, { mode: 0o700 });
+            const file = join(g.logs, logFile);
+            if (how === 'linked') {
+                linkSync(join(g.theirs, 'kept'), file);
+            } else {
+                writeFileSync(file, '', { mode: 0o644 });
+                chmodSync(file, 0o644);
+            }
 
-        // When - the log is opened
-        const refused = await opening(g.folder);
+            // When - the log is opened
+            const refused = await opening(g.folder);
 
-        // Then - refused as no file of its own, and the other file holds its own bytes alone
-        expect([
-            refused?.endsWith(`${file} is not a file of its own`),
-            readFileSync(join(g.theirs, 'kept'), 'utf8'),
-        ]).toStrictEqual([true, 'theirs\n']);
-    });
+            // Then - refused as no file of its own, and the other file holds its own bytes alone
+            expect([
+                refused?.endsWith(`${file} is not a file of its own`),
+                readFileSync(join(g.theirs, 'kept'), 'utf8'),
+            ]).toStrictEqual([true, 'theirs\n']);
+        },
+    );
 
     test("a log grown past its bound that is a link is never moved aside: the link stays, and the other program's file is untouched", async () => {
         // Given - the log a link to another program's file grown past the bound
@@ -185,7 +188,10 @@ describe('log', () => {
             );
 
         // Then - refused as no log of its own, and no line read
-        expect([read.endsWith(`${g.logs}/${logFile}: not a log of its own`), seen]).toStrictEqual([true, []]);
+        expect([read.endsWith(`${g.logs}/${logFile}: not a log of its own`), seen]).toStrictEqual([
+            true,
+            [],
+        ]);
     });
 
     test('a log that grows past its bound during a long life is moved aside as it is written, the older lines kept beside it', async () => {
@@ -207,10 +213,10 @@ describe('log', () => {
         const older = readFileSync(join(g.logs, logOlder), 'utf8');
 
         // Then - the older file holds the bound and more, the log is under it and ends with the last line
-        expect([older.length > logBytes, now.length <= logBytes, now.endsWith('last\n')]).toStrictEqual([
-            true,
-            true,
-            true,
-        ]);
+        expect([
+            older.length > logBytes,
+            now.length <= logBytes,
+            now.endsWith('last\n'),
+        ]).toStrictEqual([true, true, true]);
     });
 });

@@ -1,21 +1,10 @@
 import { compose } from '@spwn/core';
-import {
-    compose as composeEngine,
-    devicesOf,
-    loginOf,
-    sheetOf,
-} from '@spwn/core/engine/engine';
+import { compose as composeEngine, devicesOf, loginOf, sheetOf } from '@spwn/core/engine/engine';
 import type { Installed } from '@spwn/core/engine/engine';
 import { createSystem } from '@spwn/core/engine/system';
 import type { realKernel } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
-import {
-    data,
-    loginKeychain,
-    program,
-    socket,
-    state,
-} from '@spwn/core/kernel/configuration/place';
+import { data, loginKeychain, program, socket, state } from '@spwn/core/kernel/configuration/place';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { basename, dirname, join } from 'node:path';
 

@@ -160,9 +160,12 @@ describe('marked', () => {
         }
 
         // When - an engine starts on that state
-        const second = await new Process({ calls: [], home: g.home, state: g.state, system: real }).run(
-            background(),
-        );
+        const second = await new Process({
+            calls: [],
+            home: g.home,
+            state: g.state,
+            system: real,
+        }).run(background());
         if ('release' in lock) {
             await lock.release();
         }
@@ -181,9 +184,12 @@ describe('marked', () => {
         }
 
         // When - an engine starts on that state
-        const second = await new Process({ calls: [], home: g.home, state: g.state, system: real }).run(
-            background(),
-        );
+        const second = await new Process({
+            calls: [],
+            home: g.home,
+            state: g.state,
+            system: real,
+        }).run(background());
         if ('release' in lock) {
             await lock.release();
         }

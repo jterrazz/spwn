@@ -96,8 +96,14 @@ async function uninstalled(
 
 describe('shipped', () => {
     test.each([
-        ['/Applications/Spwn Next.app/Contents/Resources/bin/spwn-next', { app, at: '/Applications' }],
-        ['/Users/o/Apps/S.app/Contents/Resources/bin/spwn-next', { app: 'S.app', at: '/Users/o/Apps' }],
+        [
+            '/Applications/Spwn Next.app/Contents/Resources/bin/spwn-next',
+            { app, at: '/Applications' },
+        ],
+        [
+            '/Users/o/Apps/S.app/Contents/Resources/bin/spwn-next',
+            { app: 'S.app', at: '/Users/o/Apps' },
+        ],
         ['/Applications/Spwn Next/Contents/Resources/bin/spwn-next', undefined],
         ['/Applications/Spwn Next.app/Contents/MacOS/spwn-next', undefined],
         ['/usr/local/bin/spwn-next', undefined],
@@ -142,11 +148,22 @@ describe('shipped', () => {
     test('a folder of the apps swapped for a link once the engine is composed refuses the uninstall by its path, and nothing is taken', async () => {
         // Given - Spwn installed and its engine composed, then its folder of the apps moved and a link left at its name
         const mac = installed();
-        const shipping = { cwd: mac.home, executable: mac.program, home: mac.home, kernel, mac: false };
+        const shipping = {
+            cwd: mac.home,
+            executable: mac.program,
+            home: mac.home,
+            kernel,
+            mac: false,
+        };
         const fresh = anew(shipping);
         const life = new Life({
             foreign: async () => await Promise.resolve(''),
-            senses: { dial: kernel.dial, executable: mac.program, lstat: kernel.boot.lstat, stat: kernel.boot.stat },
+            senses: {
+                dial: kernel.dial,
+                executable: mac.program,
+                lstat: kernel.boot.lstat,
+                stat: kernel.boot.stat,
+            },
             state: join(mac.home, '.local', 'state', 'spwn-next'),
         });
         const core = await composing(shipping, fresh, { ...fresh.world, process: life });
