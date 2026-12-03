@@ -16,6 +16,7 @@ import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
 import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
+import { housing } from './housing.ts';
 import { composedOr, handed, told } from './opening.ts';
 import { stamped } from './stamped.ts';
 
@@ -40,10 +41,14 @@ const world = {
     home: homed,
     programs: system.programs,
     started: { pid: kernel.self.pid, since, socket: join(place, socket) },
-    ...(mac && keychain !== '' ? { keychain: loginOf(system.programs, kernel.clock)(keychain) } : {}),
+    ...(mac && keychain !== ''
+        ? { keychain: loginOf(system.programs, kernel.clock)(keychain) }
+        : {}),
     ...(mac ? { presence: sheetOf(system.programs) } : {}),
 };
-const opened = await system.opened(place, home() ?? '');
+const looked = await housing(system.looked, data(variable), home() ?? '');
+const opened =
+    looked === undefined ? await system.opened(place, home() ?? '') : { refused: looked };
 const project =
     'refused' in opened
         ? undefined

@@ -40,7 +40,11 @@ export type Given = { readonly document: string; readonly file: string };
 
 export type Done = { readonly key: string; readonly does: string; readonly output: string };
 
-const done = wire.document('Done', { key: wire.text(), does: wire.text(), output: wire.text() });
+const done = wire.document('MachinefileDone', {
+    key: wire.text(),
+    does: wire.text(),
+    output: wire.text(),
+});
 
 // value: what an apply ran, and the digest of the plan it ran, the one `machinefile plan` answered for the same file
 // and the same machine.
@@ -81,7 +85,10 @@ const listed = wire.document('Listed', {
 
 export type Listing = { readonly machine: string; readonly files: readonly Listed[] };
 
-export const listing = wire.document('Listing', { machine: wire.text(), files: wire.list(listed) });
+export const listing = wire.document('MachinefileListing', {
+    machine: wire.text(),
+    files: wire.list(listed),
+});
 
 // value: one value a file ends up with, as it is written, and the file it comes from: the one named, or one it extends.
 export type Value = { readonly key: string; readonly value: unknown; readonly from: string };
@@ -151,7 +158,7 @@ export type Row = {
     readonly writes?: readonly Writes[];
 };
 
-const row = wire.document('Row', {
+const row = wire.document('MachinefileRow', {
     key: wire.text(),
     state: wire.text(),
     steps: wire.sometimes(wire.list(step)),
