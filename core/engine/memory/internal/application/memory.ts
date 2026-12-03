@@ -1,7 +1,8 @@
+import { keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refillable } from '../../../../kernel/record/record.ts';
 import type { Shelf, Store } from '../../../../kernel/record/record.ts';
-import { closed, noStore } from '../../contract/memory.ts';
+import { closed, fresher, keychainKept, noStore } from '../../contract/memory.ts';
 import type { Dump, Reset } from '../../contract/memory.ts';
 
 const valid = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -76,10 +77,16 @@ function byBytes(one: string, other: string): number {
 export class Memory {
     readonly stores: readonly Store[];
     readonly shelf: Shelf;
+    readonly #forget: ((context: Context) => Promise<number>) | undefined;
 
-    constructor(stores: readonly Store[], shelf: Shelf) {
+    constructor(
+        stores: readonly Store[],
+        shelf: Shelf,
+        forget?: (context: Context) => Promise<number>,
+    ) {
         this.stores = stores;
         this.shelf = shelf;
+        this.#forget = forget;
     }
 
     // invariant: the dump prints every row the memory holds, whichever brick declared its store, sorted by store then
@@ -104,13 +111,40 @@ export class Memory {
 
     // invariant: a reset empties, in one step, every store declared as filled again by the program, and reaches no
     // store that is kept and no row of a store the program does not declare.
-    async reset(context: Context, _input: Readonly<Record<never, never>>): Promise<Reset> {
+    async reset(context: Context, input: { readonly fresh: string }): Promise<Reset> {
+        if (fresher(input.fresh)) {
+            return await this.#fresh(context);
+        }
         const emptied = this.stores
             .filter((store) => store.keeping === refillable)
             .map((store) => store.name)
             .toSorted(byBytes);
         await this.shelf.empty(context, ...emptied);
         return { emptied };
+    }
+
+    // invariant: a fresh start takes the program's items from the keychain first, through the vault's forgetting it is
+    // handed, then empties every store the memory holds, declared or not, in one step; a keychain that cannot be reached
+    // or refuses empties nothing. Each step is whole and a run again does what it finds left, so a run killed between
+    // the two is finished by the next. Nothing else is reached: no file, and no disk of a machine.
+    async #fresh(context: Context): Promise<Reset> {
+        let forgotten = 0;
+        if (this.#forget !== undefined) {
+            try {
+                forgotten = await this.#forget(context);
+            } catch (error) {
+                throw keychainKept.because('', error);
+            }
+        }
+        const held = await this.shelf.all(context);
+        const emptied = [
+            ...new Set([
+                ...this.stores.map((store) => store.name),
+                ...held.map((row) => row.store),
+            ]),
+        ].toSorted(byBytes);
+        await this.shelf.empty(context, ...emptied);
+        return { emptied: forgotten > 0 ? [...emptied, `keychain: ${service}`] : emptied };
     }
 }
 

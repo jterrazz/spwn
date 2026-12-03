@@ -30,7 +30,9 @@ const core = composedOr(() =>
         home: homeOf(system, place, home() ?? ''),
         programs: system.programs,
         started: { pid: kernel.self.pid, since, socket: join(place, socket) },
-        ...(mac && keychain !== '' ? { keychain: loginOf(system.programs)(keychain) } : {}),
+        ...(mac && keychain !== ''
+            ? { keychain: loginOf(system.programs, kernel.clock)(keychain) }
+            : {}),
         ...(mac ? { presence: sheetOf(system.programs) } : {}),
     }),
 );

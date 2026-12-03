@@ -153,6 +153,42 @@ describe('composition', () => {
         );
     });
 
+    test('a reset takes the fresh input the oracle refuses, asks its word for it, and refuses any other field as unread', async () => {
+        // Given - a memory the engine opened in a fresh folder
+        const { place } = held();
+        const shut = await memory.open(place);
+        const reset = handler(memory.calls, 'memory.reset');
+        const said = async (input: string): Promise<string> =>
+            await reset.invoke(context, input).then(
+                () => 'answered',
+                (error: unknown) => {
+                    const refused = failure(error);
+                    return refused === undefined
+                        ? 'no code'
+                        : [refused.mode.code, refused.said()]
+                              .filter((one) => one !== '')
+                              .join(': ');
+                },
+            );
+
+        // When - it is asked to start fresh with no word, with a value that is no switch, and with a field it does not read
+        const told = [
+            await said('{"fresh":"true"}'),
+            await said('{"fresh":"spwn"}'),
+            await said('{"fresh":"true","undeclared":true}'),
+            await said('{"undeclared":true}'),
+        ];
+        await shut();
+
+        // Then - the fresh form waits for its word, and a value that is no switch or a field no input names is bad input, said
+        expect(told).toStrictEqual([
+            'confirmation.word-needed',
+            'call.bad-input: json: fresh is a switch, true or false',
+            'call.bad-input: json: unknown field "undeclared"',
+            'call.bad-input: json: unknown field "undeclared"',
+        ]);
+    });
+
     test('a memory of another shape is refused by the opening and by the read with no engine, every byte as it was', async () => {
         // Given - a memory a build of another stamp made and wrote
         const { dir, place } = held();
