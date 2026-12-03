@@ -79,8 +79,9 @@ function hostOf(authority: string): string | undefined {
     return /^\d*$/u.test(authority.slice(colon + 1)) ? authority.slice(0, colon) : undefined;
 }
 
-// invariant: a URL with a user in its authority is none, as is one Go would refuse; every other is written back as Go
-// writes it: its scheme and authority as typed, its path and fragment escaped as Go escapes them, its query as typed.
+// invariant: a URL Go would refuse is none, and a user in its authority stays in its host, which the check then holds to
+// no host; every other is written back as Go writes it: its scheme and authority as typed, its path and fragment escaped
+// as Go escapes them, its query as typed.
 export function written(check: string): undefined | Written {
     const scheme = check.slice(0, check.indexOf('://'));
     const rest = check.slice(scheme.length + 3);
@@ -95,12 +96,7 @@ export function written(check: string): undefined | Written {
     const hostname = hostOf(authority);
     const writtenPath = rewritten(path, 'path');
     const writtenFragment = rewritten(fragment, 'fragment');
-    if (
-        authority.includes('@') ||
-        hostname === undefined ||
-        writtenPath === undefined ||
-        writtenFragment === undefined
-    ) {
+    if (hostname === undefined || writtenPath === undefined || writtenFragment === undefined) {
         return undefined;
     }
     const query = question === -1 ? '' : beforeHash.slice(question);
