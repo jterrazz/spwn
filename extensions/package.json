@@ -6,6 +6,7 @@
     "type": "module",
     "exports": {
         "./accounts": "./accounts/extension.ts",
+        "./activity": "./activity/extension.ts",
         "./automations": "./automations/extension.ts",
         "./awake": "./awake/extension.ts",
         "./example": "./example/extension.ts",
