@@ -1,7 +1,7 @@
-import type { Machine as Handle } from '@spwn/core/extension';
 import { background, newMachine, refusal } from '@spwn/core/engine/extensiontest';
 import type { Machine, System } from '@spwn/core/engine/extensiontest';
 import { systemsOf } from '@spwn/core/engine/extensiontest/systems';
+import type { Machine as Handle } from '@spwn/core/extension';
 
 import type { Ports as Answered } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
