@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
-import { configured } from '../../../extension/bind.ts';
+import { defineConfiguration } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../extension/extension.ts';
 import { defineKey } from '../../../extension/key.ts';
@@ -240,10 +240,10 @@ describe('refusal', () => {
 
     test('a configuration whose key is no noun is refused', () => {
         // Given - the specimen with a configuration of one key named with a capital
-        const configuration = configured(
-            { word: { default: 'welcome', help: 'a word', json: 'Word', kind: 'text' } },
-            'How the specimen runs.',
-        );
+        const configuration = defineConfiguration({
+            fields: { word: { default: 'welcome', help: 'a word', json: 'Word', kind: 'text' } },
+            summary: 'How the specimen runs.',
+        });
 
         // When - the core holds it
         const failure = validate({ ...specimen, configuration });

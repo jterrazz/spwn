@@ -2,8 +2,8 @@ import { background } from '../../kernel/confirmation/context.ts';
 import { wire } from '../../kernel/schema/schema.ts';
 import {
     configurationOf,
-    configured,
     defineCall,
+    defineConfiguration,
     defineKind,
     entriesOf,
     historyOf,
@@ -206,10 +206,12 @@ describe('bind', () => {
 
     test('a section declared by its shape is named after no unit, and read back in that shape', () => {
         // Given - the section an extension declares
-        const section = configured(
-            { every: { help: 'How often it runs, in minutes.', json: 'every', kind: 'number' } },
-            'How the extension runs.',
-        );
+        const section = defineConfiguration({
+            fields: {
+                every: { help: 'How often it runs, in minutes.', json: 'every', kind: 'number' },
+            },
+            summary: 'How the extension runs.',
+        });
         const machine = machineOf({ configuration: new Map([['every', '15']]) });
 
         // Then - it is named by the core, and the machine's values are read in its shape

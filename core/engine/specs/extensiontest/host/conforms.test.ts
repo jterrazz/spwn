@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
-import { configured } from '../../../../extension/bind.ts';
+import { defineConfiguration } from '../../../../extension/bind.ts';
 import type { Call } from '../../../../extension/command.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { Key } from '../../../../extension/key.ts';
@@ -213,8 +213,8 @@ describe('conforms', () => {
         // Given - the specimen whose one key has a sentence that ends with a full stop
         const e = {
             ...example(),
-            configuration: configured(
-                {
+            configuration: defineConfiguration({
+                fields: {
                     word: {
                         default: 'welcome',
                         help: 'The word it says.',
@@ -222,8 +222,8 @@ describe('conforms', () => {
                         kind: 'text',
                     },
                 },
-                'How the specimen runs.',
-            ),
+                summary: 'How the specimen runs.',
+            }),
         };
 
         // When - the suite runs

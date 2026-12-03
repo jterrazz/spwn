@@ -32,9 +32,18 @@ export function defineCall<const I extends Inputs, Out>(definition: CallDefiniti
         : Object.assign(bound, { command: { ...command, call: declaration.name } });
 }
 
+// value: a section as it is defined: its keys, and what it is for in one sentence.
+type ConfigurationDefinition<F extends Fields> = {
+    readonly fields: F;
+    readonly summary: string;
+};
+
 // value: the section an extension declares by its keys, which the core names after the extension.
-export function configured<const F extends Fields>(fields: F, summary: string): Section<F> {
-    return declare('', summary, fields);
+export function defineConfiguration<const F extends Fields>(
+    definition: ConfigurationDefinition<F>,
+): Section<F> {
+    closed('defineConfiguration', 'a configuration', definition, ['fields', 'summary']);
+    return declare('', definition.summary, definition.fields);
 }
 
 // value: the configuration of the extension a handler is called for, in the shape that declared it.

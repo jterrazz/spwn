@@ -1,7 +1,7 @@
 import {
     configurationOf,
-    configured,
     defineCall,
+    defineConfiguration,
     defineKey,
     defineKind,
     document,
@@ -53,8 +53,8 @@ const scopedNote = wire.document('', {
 
 const scopedNotes = wire.document('', { rows: wire.list(scopedNote), scope: wire.text() });
 
-const section = configured(
-    {
+const section = defineConfiguration({
+    fields: {
         word: {
             default: 'welcome',
             help: "the word the specimen says beside the machine's own",
@@ -68,8 +68,8 @@ const section = configured(
             secret: true,
         },
     },
-    'How the specimen runs.',
-);
+    summary: 'How the specimen runs.',
+});
 
 const unanswered = new Mode({
     code: 'example.unanswered',

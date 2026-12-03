@@ -1,4 +1,5 @@
 Bind defineCall
+Configured defineConfiguration
 KeyOf defineKey
 KindOf defineKind
 PreparedOf defineKey

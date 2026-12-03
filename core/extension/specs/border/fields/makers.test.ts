@@ -1,4 +1,4 @@
-import { defineCall, defineKey, defineKind, wire } from '../../../index.ts';
+import { defineCall, defineConfiguration, defineKey, defineKind, wire } from '../../../index.ts';
 
 // value: a declaration of a call the makers are handed, which no test runs.
 const said = {
@@ -53,6 +53,16 @@ describe('makers', () => {
         // Then - the maker refuses it, saying the field and the ones it takes
         expect(() => defineKind(given)).toThrow(
             'defineKind: `entries` is no field of a kind; it takes document, name, shipped',
+        );
+    });
+
+    test('(e) defineConfiguration refuses a field it does not name, in a sentence that names the fields it takes', () => {
+        // Given - a section defined with `keys`, where its field is `fields`
+        const given = misspelt({ fields: {}, summary: 'How the example runs.' }, 'keys');
+
+        // Then - the maker refuses it, saying the field and the ones it takes
+        expect(() => defineConfiguration(given)).toThrow(
+            'defineConfiguration: `keys` is no field of a configuration; it takes fields, summary',
         );
     });
 });
