@@ -1,7 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Histories, Place } from '../../../internal/application/gateway/histories.ts';
-import { openHistories, store } from '../../../internal/infrastructure/books/histories.ts';
 
 function key(at: Place): string {
     return `${at.history}/${at.machine}`;
@@ -20,19 +18,15 @@ function heldHistories(): Histories {
     };
 }
 
-// value: the memory's histories, opened on a shelf of their own.
-function memoryHistories(): Histories {
-    return openHistories([store('part.notes', 'The notes a part took.')], inProcess());
-}
-
 // value: what a history of a machine holds, its documents a space apart, each followed by one.
 async function said(histories: Histories, machine: string): Promise<string> {
     const kept = await histories.read(background(), { history: 'part.notes', machine });
     return kept.map((one) => `${one} `).join('');
 }
 
-// invariant: every adapter of Histories passes this suite, the fake included. open answers a place that holds
-// nothing, where the history `part.notes` may be kept; the suite answers what each of its three cases read.
+// invariant: every adapter of Histories passes this suite, the fake included, and the memory's adapter runs it case for
+// case (internal/infrastructure/books/__tests__/histories.test.ts). open answers a place that holds nothing, where the
+// history `part.notes` may be kept; the suite answers what each of its three cases read.
 async function historiesSuite(open: () => Histories): Promise<readonly string[]> {
     const context = background();
     const empty = await said(open(), 'dev');
@@ -68,16 +62,6 @@ describe('histories', () => {
         const read = await historiesSuite(heldHistories);
 
         // Then - it holds nothing at first, each machine apart in order, and forgets the oldest past what it keeps
-        expect(read).toStrictEqual(keptRightly);
-    });
-
-    test('testTheMemoryKeepsHistories', async () => {
-        // Given - the memory's histories, opened on a shelf of their own for each case
-
-        // When - the suite every adapter of Histories passes reads them
-        const read = await historiesSuite(memoryHistories);
-
-        // Then - they keep what the fake keeps
         expect(read).toStrictEqual(keptRightly);
     });
 });
