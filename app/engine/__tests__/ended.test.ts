@@ -10,7 +10,16 @@ import { Process } from '../engine.ts';
 import { guarded, One } from '../guarded.ts';
 import { handed } from '../opening.ts';
 import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
-import { act, failing, joined, read, settled, stalled, watch } from './__setup__/specimens.ts';
+import {
+    act,
+    change,
+    failing,
+    joined,
+    read,
+    settled,
+    stalled,
+    watch,
+} from './__setup__/specimens.ts';
 
 afterEach(() => {
     cleared();
@@ -192,6 +201,31 @@ describe('ended', () => {
 
         // Then - the journal was asked in a context that had not ended
         expect(seen).toStrictEqual([false]);
+    });
+
+    // invariant: every act that changes something is journaled as it ended, one that asks no word, an image built or a
+    // machine made, as one that asks it (plan amendment 108 (d), SMOKE-REAL's F8); a read is never a line.
+    test('an act that asks no word is journaled as it ended, and a read is not', async () => {
+        // Given - a change that asks no word, one that fails, and a read
+        const seen: string[] = [];
+        const [made, broke, reads] = guarded(new One(), background(), {
+            ...logged,
+            calls: [
+                change('made', async () => await Promise.resolve({})),
+                change('broke', async () => await Promise.reject(stalled.of('')), [stalled]),
+                read('read', async () => await Promise.resolve({})),
+            ],
+            keep: async (_context, name, error) => {
+                seen.push(`${name} ${error === undefined ? 'done' : from(error).mode.code}`);
+                await Promise.resolve();
+            },
+        });
+        await made?.invoke(background(), '{}');
+        await settled(broke?.invoke(background(), '{}'));
+        await reads?.invoke(background(), '{}');
+
+        // Then - the two changes are lines, as they ended; the read is none
+        expect(seen).toStrictEqual(['specimen.made done', `specimen.broke ${stalled.code}`]);
     });
 
     test('an act that slips is handed nothing and journaled nothing, and what it threw passes on as it is', async () => {

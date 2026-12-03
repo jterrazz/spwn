@@ -76,6 +76,26 @@ export function failing(name: string, made: () => Error, errors?: readonly Mode[
     );
 }
 
+// value: a change of the specimen brick that asks no word, as a build or a create: an act all the same.
+export function change(
+    name: string,
+    run: () => Promise<unknown>,
+    errors: readonly Mode[] = [leaked],
+): Handler {
+    return bind(
+        {
+            answers: anything,
+            errors,
+            example: `specimen ${name}`,
+            inputs: {},
+            mark: 'acts',
+            name: `specimen.${name}`,
+            summary: `Change the specimen ${name}.`,
+        },
+        run,
+    );
+}
+
 // value: a read of the specimen brick, which asks no word, so is no act.
 export function read(name: string, run: () => Promise<unknown>): Handler {
     return bind(
