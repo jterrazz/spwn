@@ -100,6 +100,9 @@ export function kept(standing: Standing, dir: number, inner: Leavable): Listener
     };
     return {
         accept: async () => await inner.accept(),
+        drained: async () => {
+            await inner.drained();
+        },
         stop: () => {
             const told = inside(standing, () => standing.native.fchdir(dir), stopped);
             if ('errno' in told && 'errno' in inside(standing, standing.root, stopped)) {

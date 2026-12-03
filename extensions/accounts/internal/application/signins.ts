@@ -1,0 +1,167 @@
+import { entriesOf, writesUnknown } from '@spwn/core/extension';
+import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
+
+import { kind, provider } from '../../contract/provider.ts';
+import { alreadySignedIn, machineFailed, noProvider, notSignedIn } from '../../contract/signins.ts';
+import {
+    expired as expiredState,
+    read as readState,
+    signedIn,
+    signedOut,
+} from '../domain/signin.ts';
+import type { Mark, State } from '../domain/signin.ts';
+
+async function providersOf(context: Context, machine: Machine) {
+    return await entriesOf(provider, context, machine, kind);
+}
+
+type Provider = Awaited<ReturnType<typeof providersOf>>[number];
+
+type Reading = {
+    readonly provider: Provider;
+    readonly state: State;
+    readonly who: string;
+};
+
+function markOf(declared: { readonly exit: number; readonly says?: string | undefined }): Mark {
+    return { exit: declared.exit, says: declared.says ?? '' };
+}
+
+async function read(context: Context, machine: Machine): Promise<readonly Reading[]> {
+    let providers: readonly Provider[];
+    try {
+        providers = await providersOf(context, machine);
+    } catch (error) {
+        throw machineFailed.because(machine.name(), error);
+    }
+    const readings: Reading[] = [];
+    for (const one of providers) {
+        let ran;
+        try {
+            ran = await machine.run(context, ...one.who);
+        } catch (error) {
+            throw machineFailed.because(machine.name(), error);
+        }
+        const [state, who] = readState(
+            ran.exit,
+            ran.output,
+            markOf(one['signed-out']),
+            markOf(one.expired),
+        );
+        readings.push({ provider: one, state, who });
+    }
+    return readings;
+}
+
+function find(readings: readonly Reading[], name: string): Reading | undefined {
+    return readings.find((one) => one.provider.name === name);
+}
+
+async function offered(context: Context, machine: Machine, name: string): Promise<Reading> {
+    const found = find(await read(context, machine), name);
+    if (found === undefined) {
+        throw noProvider.of(name);
+    }
+    return found;
+}
+
+async function run(
+    context: Context,
+    machine: Machine,
+    command: readonly string[],
+): Promise<string> {
+    let ran;
+    try {
+        ran = await machine.run(context, ...command);
+    } catch (error) {
+        throw machineFailed.because(machine.name(), error);
+    }
+    if (ran.exit !== 0) {
+        throw machineFailed.of(
+            `${machine.name()}: \`${command.join(' ')}\` answered exit ${String(ran.exit)}`,
+        );
+    }
+    return ran.output.trim();
+}
+
+export async function list(
+    context: Context,
+    machine: Machine,
+): Promise<{
+    machine: string;
+    signins: { provider: string; label: string; state: string; who: string }[];
+}> {
+    const readings = await read(context, machine);
+    return {
+        machine: machine.name(),
+        signins: readings.map((one) => ({
+            provider: one.provider.name,
+            label: one.provider.label,
+            state: one.state,
+            who: one.who,
+        })),
+    };
+}
+
+export async function signIn(
+    context: Context,
+    machine: Machine,
+    input: { readonly service: string },
+): Promise<{ machine: string; provider: string; code: string }> {
+    const found = await offered(context, machine, input.service);
+    if (found.state === signedIn) {
+        throw alreadySignedIn.of(`${found.provider.name} as ${found.who}`);
+    }
+    const printed = await run(context, machine, found.provider['sign-in']);
+    return { machine: machine.name(), provider: found.provider.name, code: printed };
+}
+
+export async function signOut(
+    context: Context,
+    machine: Machine,
+    input: { readonly service: string },
+): Promise<{ machine: string; provider: string }> {
+    const found = await offered(context, machine, input.service);
+    if (found.state === signedOut) {
+        throw notSignedIn.of(found.provider.name);
+    }
+    await run(context, machine, found.provider['sign-out']);
+    return { machine: machine.name(), provider: found.provider.name };
+}
+
+// value: the key `signins` of a Machinefile: the providers a machine should be signed in to. The plan is one step per
+// provider it is not signed in to; the core runs them.
+export async function plan(
+    context: Context,
+    machine: Machine,
+    wanted: readonly string[],
+): Promise<readonly Step[]> {
+    const readings = await read(context, machine);
+    const steps: Step[] = [];
+    for (const name of wanted) {
+        const found = find(readings, name);
+        if (found === undefined) {
+            throw new Error(`no sign-in is offered under the name ${JSON.stringify(name)}`);
+        }
+        if (found.state !== signedIn) {
+            steps.push(
+                writesUnknown(
+                    `sign ${machine.name()} in to ${found.provider.label}`,
+                    found.provider['sign-in'],
+                    'the tool signed in to keeps its credentials where it chooses',
+                ),
+            );
+        }
+    }
+    return steps;
+}
+
+export async function expired(context: Context, machine: Machine): Promise<readonly Finding[]> {
+    const readings = await read(context, machine);
+    return readings
+        .filter((one) => one.state === expiredState)
+        .map((one) => ({
+            repair: `run \`accounts sign-in ${machine.name()} ${one.provider.name}\``,
+            says: `the sign-in to ${one.provider.label} has expired`,
+        }));
+}
