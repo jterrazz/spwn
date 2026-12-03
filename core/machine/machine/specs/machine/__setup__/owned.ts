@@ -3,8 +3,8 @@ import type { GuestRun, RootPort } from '../../../../../engine/system/contract/r
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
-import { sequenced } from '../../../../hypervisor/specs/hypervisor/__setup__/sequenced.ts';
-import type { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
+import type { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { Host } from '../../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { image } from './gateway.ts';
@@ -47,7 +47,7 @@ export function owned(technology: Technology, shelf: Process): Host {
         clock: () => made,
         grace: 50,
         look: 1,
-        open: async () => await Promise.resolve(sequenced(technology)),
+        open: async () => await Promise.resolve(fake(technology)),
         root: sudoer,
         shelf,
     });

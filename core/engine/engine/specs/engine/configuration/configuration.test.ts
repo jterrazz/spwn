@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
-import { bind, configured } from '../../../../../extension/bind.ts';
+import { defineCall, defineConfiguration } from '../../../../../extension/bind.ts';
 import { onMachine } from '../../../../../extension/command.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
@@ -54,24 +54,24 @@ const shown = {
 function other(): Extension {
     return {
         calls: [
-            bind(
-                shown,
-                async (_context, machine) =>
+            defineCall({
+                declaration: shown,
+                run: async (_context, machine) =>
                     await Promise.resolve({
                         values: [...machine.configuration()].map(
                             ([key, value]) => `${key}=${value}`,
                         ),
                     }),
-            ),
+                command: { on: onMachine, refuses: [] },
+            }),
         ],
-        commands: [{ call: shown.name, on: onMachine, refuses: [] }],
-        configuration: configured(
-            {
+        configuration: defineConfiguration({
+            fields: {
                 token: { help: 'a secret of its own', json: 'token', kind: 'text', secret: true },
                 word: { default: 'other', help: 'a word of its own', json: 'word', kind: 'text' },
             },
-            'How the other part runs.',
-        ),
+            summary: 'How the other part runs.',
+        }),
         name: 'other',
         space: machineSpace,
         summary: 'A part of the proofs that reads its configuration.',

@@ -2,7 +2,7 @@ import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { marker } from '../../../../../kernel/secret/value.ts';
-import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
 import { noMachine } from '../../../contract/modes.ts';
 import { Host } from '../__setup__/host.adapter.ts';

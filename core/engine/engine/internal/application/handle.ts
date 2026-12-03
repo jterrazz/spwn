@@ -1,12 +1,23 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
-import type { Machine, Ran } from '../../../../extension/machine.ts';
+import type { Home, Machine, Ran } from '../../../../extension/machine.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
+import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { admittedFor } from '../../../device/contract/presented.ts';
-import { entries, homeless, noMachine, plan, refused, root } from '../../../host/host.ts';
+import {
+    entries,
+    homeless,
+    home as hostHome,
+    keeps,
+    noMachine,
+    plan,
+    root,
+} from '../../../host/host.ts';
 import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
+import type { Files } from '../../../system/contract/files.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
+import type { Histories, Place } from './gateway/histories.ts';
 import type { Switches } from './switches.ts';
 
 // value: the one port of root of a machine, reached through the handle the engine opened on it.
@@ -21,13 +32,16 @@ export type Fleet = {
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
 // ship, whether it is on there, the process the engine runs as when it runs on that machine, the values of the one
-// section of the configuration that part declared, and the one port of root of the machine, none when no space hands
-// one. The histories and the files of a home are handed by the engine that holds them; this engine holds none yet, so
-// the handle refuses each in the words of what it lacks.
+// section of the configuration that part declared, the histories of the memory, the home of This Mac, as the engine
+// opened it once, none when the engine was handed no home, and the one port of root of the machine, none when no
+// space hands one. The files of a machine's disk are handed by the engine that holds them; this engine holds none
+// yet, so the handle refuses each in the words of what it lacks.
 // invariant: root is asked only by This Mac's own engine: a far call a paired device asked never reaches the port,
 // whatever plan it names, and nothing is asked or run.
 export type Handed = {
     readonly fleet: Fleet;
+    readonly histories: Histories;
+    readonly homed: (() => Promise<Home>) | undefined;
     readonly machine: string;
     readonly of: Extension;
     readonly port: Port | undefined;
@@ -36,12 +50,40 @@ export type Handed = {
     readonly values: Values;
 };
 
+// invariant: the home is This Mac's alone: every other machine answers that it has no home to hand, so a machine the
+// engine reaches by its commands is never reached through the files of this one; a home the engine cannot open is
+// refused in the same words, with why.
+async function homeOf(given: Handed): Promise<Home> {
+    if (given.machine !== thisMac || given.homed === undefined) {
+        throw homeless.of(given.machine);
+    }
+    try {
+        return await given.homed();
+    } catch (error) {
+        throw homeless.because(given.machine, error);
+    }
+}
+
+// value: the home of the account the engine is handed: its path, and the door opened on it when it is first asked.
+export type Account = { readonly files: () => Promise<Files>; readonly path: string };
+
+// invariant: the home of This Mac is opened once, through the door on the home the engine is handed, when a part
+// first asks it; with no home, or a home that is no whole path (`place.clean`), no part is handed one.
+export function homedOf(home: Account | undefined): (() => Promise<Home>) | undefined {
+    if (home === undefined || !clean(home.path)) {
+        return undefined;
+    }
+    const opening = async (): Promise<Home> => hostHome(home.path, await home.files());
+    let door: Promise<Home> | undefined;
+    return async () => {
+        door ??= opening();
+        return await door;
+    };
+}
+
 export function handle(given: Handed): Machine {
     const { fleet, machine, of, port } = given;
-    const unkept = async (name: string): Promise<never> =>
-        await Promise.reject(
-            refused.of(`${of.name}: the history ${name}: this engine keeps no history`),
-        );
+    const kept = (history: string): Place => ({ history: `${of.name}.${history}`, machine });
     const opened: Machine = {
         configuration: () => given.values,
         engine: () => (machine === thisMac ? given.process : 0),
@@ -50,13 +92,17 @@ export function handle(given: Handed): Machine {
             return declared === undefined ? [] : await entries(context, declared, undefined);
         },
         guest: () => machine !== thisMac,
-        history: async (_context, name) => await unkept(name),
-        home: async () => await Promise.reject(homeless.of(machine)),
+        history: async (context, history) => {
+            keeps(of, history);
+            return await given.histories.read(context, kept(history));
+        },
+        home: async () => await homeOf(given),
         installed: async () => await Promise.reject(noDoor.of(machine)),
         name: () => machine,
         read: async () => await Promise.reject(noDoor.of(machine)),
-        remember: async (_context, name) => {
-            await unkept(name);
+        remember: async (context, history, document) => {
+            const most = keeps(of, history);
+            await given.histories.append(context, kept(history), document, most);
         },
         remove: async () => {
             await Promise.reject(noDoor.of(machine));

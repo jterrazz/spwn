@@ -1,4 +1,4 @@
-import { bind } from '../../../../extension/bind.ts';
+import { defineCall } from '../../../../extension/bind.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
@@ -51,10 +51,17 @@ function pressing(pressed: string): Document {
 function offering(pressed: string, ...declared: readonly string[]): Extension {
     const drawn = (): Document => pressing(pressed);
     return {
-        calls: [bind(shelved, read), bind(emptied, read)],
-        commands: [
-            { call: shelved.name, on: 'machine', refuses: [] },
-            { call: emptied.name, on: 'machine', refuses: [] },
+        calls: [
+            defineCall({
+                declaration: shelved,
+                run: read,
+                command: { on: 'machine', refuses: [] },
+            }),
+            defineCall({
+                declaration: emptied,
+                run: read,
+                command: { on: 'machine', refuses: [] },
+            }),
         ],
         name: 'shelf',
         pages: [
@@ -105,7 +112,7 @@ function core(pressed: string): Extension {
         summary: 'Read the tally.',
     };
     return {
-        calls: [bind(tallied, read)],
+        calls: [defineCall({ declaration: tallied, run: read })],
         name: 'tally',
         pages: [{ ...first(part), answers: 'tally.read', id: 'tally' }],
         summary: part.summary,
@@ -174,10 +181,15 @@ describe('acts', () => {
         const part = core('needs.fix');
         const machine = newMachine('dev', part);
         const composed = (part.calls ?? []).map((bound) => bound(machine));
-        const fixing = bind(
-            { ...shelved, example: 'needs fix dev', name: 'needs.fix', summary: 'Fix it.' },
-            read,
-        )(machine);
+        const fixing = defineCall({
+            declaration: {
+                ...shelved,
+                example: 'needs fix dev',
+                name: 'needs.fix',
+                summary: 'Fix it.',
+            },
+            run: read,
+        })(machine);
 
         // When - the acts are judged against each, and an extension of a space is judged by neither
         const missing = unanswered([part], composed);

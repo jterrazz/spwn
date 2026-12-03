@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Ran } from '../../../../hypervisor/contract/hypervisor.ts';
-import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { smallDisk } from '../../../contract/modes.ts';
 import { macDisk } from '../../../internal/domain/machine.ts';
 import type { Order } from '../../../internal/domain/machine.ts';

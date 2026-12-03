@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { noImage, noMachine, taken } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { image, imageDisk, suite } from '../__setup__/gateway.ts';

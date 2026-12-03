@@ -73,10 +73,11 @@ export function built(
 
 // value: what a line asks of a compared call: a line of the recording, `recorded` once the oracle answered it and
 // `recorded-refusal` once it refused it; an input written in `accepted.txt`; the input built to be accepted, `accepted`
-// once the oracle answered it and `unaccepted` once it refused it, or `refusal` for a call compared on its refusal; or
-// the input built to be refused.
+// once the oracle answered it and `unaccepted` once it refused it, or `refusal` for a call compared on its refusal; the
+// input built to be refused; or the accepted line of a watch, `held` open with nothing told.
 export type Kind =
     | 'accepted'
+    | 'held'
     | 'recorded'
     | 'recorded-refusal'
     | 'refusal'
@@ -124,6 +125,30 @@ export function askings(
             ...made,
         ],
         refused: typeof two === 'string' ? [two] : [],
+    };
+}
+
+// invariant: a watch is compared by its refusals, the lines of `refused.txt` and the input built to be refused, since a
+// watch answers until its asker leaves, so an accepted one never closes; its accepted line is `held`, asked of both
+// engines only to see each hold it open with nothing told (`socket.ts`, `stillHeld`). A watch the port declares with no
+// line of `refused.txt` is compared on nothing, and differs.
+export function watched(
+    call: string,
+    asked: readonly Asking[],
+): { readonly asked: readonly Asking[]; readonly refused: readonly string[] } {
+    const kept = asked.flatMap((one): readonly Asking[] => {
+        if (one.kind === 'accepted') {
+            return [{ kind: 'held', line: one.line }];
+        }
+        return one.kind === 'refusal' || one.kind === 'refused' ? [one] : [];
+    });
+    return {
+        asked: kept,
+        refused: kept.some((one) => one.kind === 'refusal')
+            ? []
+            : [
+                  `${call} is a watch, compared by its refusals alone, and no line of refused.txt asks it`,
+              ],
     };
 }
 
@@ -220,6 +245,7 @@ export function askedUnanswered(
 
 const kinds: Readonly<Record<string, Kind>> = {
     accepted: 'accepted',
+    held: 'held',
     recorded: 'recorded',
     'recorded-refusal': 'recorded-refusal',
     refusal: 'refusal',

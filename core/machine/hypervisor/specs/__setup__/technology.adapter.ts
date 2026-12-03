@@ -1,14 +1,6 @@
-import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { linux } from '../../../contract/hypervisor.ts';
-import type {
-    Guest,
-    Made,
-    Network,
-    Ran,
-    Share,
-    Size,
-    System,
-} from '../../../contract/hypervisor.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { linux } from '../../contract/hypervisor.ts';
+import type { Guest, Made, Network, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
 import {
     halted,
     missing,
@@ -18,13 +10,13 @@ import {
     unlocked,
     unpinned,
     unstopped,
-} from '../../../contract/modes.ts';
+} from '../../contract/modes.ts';
 import type {
     Bridged,
     Console,
     Technology as Port,
-} from '../../../internal/application/gateway/technology.ts';
-import { pinned } from '../../../internal/domain/source.ts';
+} from '../../internal/application/gateway/technology.ts';
+import { pinned } from '../../internal/domain/source.ts';
 import { hostKey, moved, shared, sized } from './held.ts';
 import type { Held, Inside } from './held.ts';
 

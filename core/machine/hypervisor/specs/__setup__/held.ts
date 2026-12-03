@@ -1,4 +1,4 @@
-import type { Ran, Share, Size, System } from '../../../contract/hypervisor.ts';
+import type { Ran, Share, Size, System } from '../../contract/hypervisor.ts';
 
 // value: one guest of the fake: whether it runs, where, its system and its size.
 export type Held = { onto: string; running: boolean; size: Size; system: System };

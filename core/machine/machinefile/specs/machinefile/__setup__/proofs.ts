@@ -7,9 +7,8 @@ import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/hom
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Machine as Proved } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
-import { keyOf, removingOf } from '../../../../../extension/bind.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
-import { Key } from '../../../../../extension/key.ts';
+import { defineKey, Key } from '../../../../../extension/key.ts';
 import type { Removal } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
@@ -107,21 +106,16 @@ function spoken(verb: string, wanted: string, machine: Machine): readonly Step[]
 
 // value: a key of the proofs, under a name the brick has never heard of: it wants one word said on the machine.
 // Asked to update, it moves the word as far as it goes: it says it again.
-export const greeting = new Key(
-    keyOf(
-        wire.text(),
-        'greeting',
-        async (_context, machine, wanted) => await Promise.resolve(spoken('say', wanted, machine)),
-    ),
-    {
-        update: keyOf(
-            wire.text(),
-            'greeting',
-            async (_context, machine, wanted) =>
-                await Promise.resolve(spoken('move', wanted, machine)),
-        ).plan,
-    },
-);
+function greeter(verb: string): Key {
+    return defineKey({
+        name: 'greeting',
+        plan: async (_context, machine, wanted) =>
+            await Promise.resolve(spoken(verb, wanted, machine)),
+        wanted: wire.text(),
+    });
+}
+
+export const greeting = new Key(greeter('say'), { update: greeter('move').plan });
 
 function installing(program: string): readonly Step[] {
     return [
@@ -141,70 +135,83 @@ function installing(program: string): readonly Step[] {
 // value: a key of the proofs whose two steps are admin steps: it wants one program installed and held, as root.
 // Asked to update, it moves the program by the same two steps.
 export const admin = ((): Key => {
-    const planned = keyOf(
-        wire.text(),
-        'admin',
-        async (_context, _machine, wanted) => await Promise.resolve(installing(wanted)),
-    );
+    const planned = defineKey({
+        name: 'admin',
+        wanted: wire.text(),
+        plan: async (_context, _machine, wanted) => await Promise.resolve(installing(wanted)),
+    });
     return new Key(planned, { update: planned.plan });
 })();
 
 // value: a key of the proofs whose document is a list of names, a name alone or a name with what it wants: it plans
 // nothing.
-export const tools = keyOf(wire.list(wire.any()), 'tools', async () => await Promise.resolve([]));
+export const tools = defineKey({
+    name: 'tools',
+    wanted: wire.list(wire.any()),
+    plan: async () => await Promise.resolve([]),
+});
 
 // value: two keys of the proofs that wait on each other.
 export const looping = [
-    keyOf(listOfWords, 'loop', sayingEach).after('ring'),
-    keyOf(listOfWords, 'ring', sayingEach).after('loop'),
+    defineKey({ name: 'loop', wanted: listOfWords, plan: sayingEach, after: ['ring'] }),
+    defineKey({ name: 'ring', wanted: listOfWords, plan: sayingEach, after: ['loop'] }),
 ];
 
 // value: a key of the proofs that says each word it lists, and, asked to remove, takes back each word it is handed.
-export const words = removingOf(
-    listOfWords,
-    keyOf(listOfWords, 'words', sayingEach),
-    eachWord,
-    unsaying,
-);
+export const words = defineKey({
+    name: 'words',
+    wanted: listOfWords,
+    plan: sayingEach,
+    items: eachWord,
+    remove: unsaying,
+});
 
 // value: a key of the proofs that, asked to remove, also answers the removal of a word no apply of it ever said.
-export const grabby = removingOf(
-    listOfWords,
-    keyOf(listOfWords, 'grabby', sayingEach),
-    eachWord,
-    async (context, machine, items) => await unsaying(context, machine, [...items, 'stranger']),
-);
+export const grabby = defineKey({
+    name: 'grabby',
+    wanted: listOfWords,
+    plan: sayingEach,
+    items: eachWord,
+    remove: async (context, machine, items) =>
+        await unsaying(context, machine, [...items, 'stranger']),
+});
 
 // value: a key of the proofs whose two steps wait on each other: the second runs only once the first did.
-export const chores = keyOf(
-    wire.text(),
-    'chores',
-    async (_context, _machine, wanted) =>
+export const chores = defineKey({
+    name: 'chores',
+    wanted: wire.text(),
+    plan: async (_context, _machine, wanted) =>
         await Promise.resolve([
             writes(`say ${wanted}`, ['say', wanted]),
             writes('say done', ['say', 'done']),
         ]),
-);
+});
 
 // value: a key of the proofs planned in what an image bakes.
-export const imaged = keyOf(
-    wire.text(),
-    'baked',
-    async (_context, _machine, wanted) =>
+export const imaged = defineKey({
+    name: 'baked',
+    wanted: wire.text(),
+    plan: async (_context, _machine, wanted) =>
         await Promise.resolve([writes(`bake ${wanted}`, ['say', wanted])]),
-).in('image');
+    phase: 'image',
+});
 
 // value: a key of the proofs whose name comes before the key it waits on.
-export const alarm = keyOf(listOfWords, 'alarm', sayingEach).after('chores');
+export const alarm = defineKey({
+    name: 'alarm',
+    wanted: listOfWords,
+    plan: sayingEach,
+    after: ['chores'],
+});
 
 // value: a key of the proofs whose one step says each word it lists as one word of its command, a word that holds a
 // space included.
-export const argvs = keyOf(
-    listOfWords,
-    'argvs',
-    async (_context, _machine, wanted) =>
+export const argvs = defineKey({
+    name: 'argvs',
+    wanted: listOfWords,
+    plan: async (_context, _machine, wanted) =>
         await Promise.resolve([writes('say them', ['say', ...wanted])]),
-);
+});
 
 function digested(
     what: 'plan' | 'update',

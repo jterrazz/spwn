@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { login } from '../../../composition.ts';
 import { badCommand, badName } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';

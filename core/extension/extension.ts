@@ -1,4 +1,5 @@
 import type { Context } from '../kernel/confirmation/context.ts';
+import { adminFields, closed, commandFields, pageFields } from './closed.ts';
 import type { Call, Command } from './command.ts';
 import type { Check, History, Job, Kind } from './concepts.ts';
 import type { Key } from './key.ts';
@@ -73,6 +74,7 @@ export type Extension = {
     readonly home?: readonly string[];
     readonly kinds?: readonly Kind[];
     readonly calls?: readonly Call[];
+    // value: the commands of the calls the extension owes; a written call carries its own.
     readonly commands?: readonly Command[];
     readonly keys?: readonly Key[];
     readonly pages?: readonly Page[];
@@ -91,3 +93,42 @@ export type Extension = {
     // an outline: a program lists it, the core keeps its names from every other, and holds nothing else of it.
     readonly outline?: Outline;
 };
+
+// value: every field an extension is, in the order the value says them.
+const extensionFields = [
+    'name',
+    'summary',
+    'space',
+    'opt',
+    'grants',
+    'admin',
+    'home',
+    'kinds',
+    'calls',
+    'commands',
+    'keys',
+    'pages',
+    'checks',
+    'jobs',
+    'histories',
+    'opens',
+    'ends',
+    'configuration',
+    'outline',
+];
+
+// value: the one entry a program lists for an extension: the value as it is written, its literal names kept, and a
+// field it does not name refused in a sentence.
+export function defineExtension<const E extends Extension>(extension: E): E {
+    closed('defineExtension', 'an extension', extension, extensionFields);
+    for (const command of extension.commands ?? []) {
+        closed('defineExtension', 'a command', command, commandFields);
+    }
+    for (const plan of extension.admin ?? []) {
+        closed('defineExtension', 'a plan of admin', plan, adminFields);
+    }
+    for (const page of extension.pages ?? []) {
+        closed('defineExtension', 'a page', page, pageFields);
+    }
+    return extension;
+}

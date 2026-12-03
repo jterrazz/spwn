@@ -276,7 +276,7 @@ export const fixturesI26: readonly Fixture[] = [
         patch: {
             [engine]: 'export function later(): void {\n    self.setTimeout(() => undefined, 1);\n}\n',
         },
-        says: [`${engine}: says self.setTimeout: ${kernelled}`],
+        says: [`${engine}: says setTimeout: ${kernelled}`],
     },
     {
         rule: 'I-26',
@@ -284,7 +284,7 @@ export const fixturesI26: readonly Fixture[] = [
         patch: {
             [engine]: 'export function chance(): number {\n    return global.Math.random();\n}\n',
         },
-        says: [`${engine}: says global.Math: ${kernelled}`],
+        says: [`${engine}: says Math.random: ${kernelled}`],
     },
     {
         rule: 'I-26',

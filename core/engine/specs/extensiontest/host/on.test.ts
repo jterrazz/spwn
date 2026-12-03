@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
-import { bind } from '../../../../extension/bind.ts';
+import { defineCall } from '../../../../extension/bind.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { validate } from '../../../host/host.ts';
 
@@ -20,7 +20,10 @@ describe('on', () => {
         const e = example();
         const aiming = {
             ...e,
-            calls: [...(e.calls ?? []), bind(aimed, async () => await Promise.resolve({}))],
+            calls: [
+                ...(e.calls ?? []),
+                defineCall({ declaration: aimed, run: async () => await Promise.resolve({}) }),
+            ],
         };
 
         // When - it is held

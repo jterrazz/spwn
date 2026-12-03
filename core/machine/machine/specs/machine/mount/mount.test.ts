@@ -5,7 +5,7 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over, unshared } from '../../../composition.ts';
 import { badMount } from '../../../contract/modes.ts';
 import { mounts } from '../../../internal/domain/machine.ts';

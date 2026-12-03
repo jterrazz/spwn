@@ -1,18 +1,15 @@
 import { background } from '../../kernel/confirmation/context.ts';
 import { wire } from '../../kernel/schema/schema.ts';
 import {
-    bind,
     configurationOf,
-    configured,
+    defineCall,
+    defineConfiguration,
+    defineKind,
     entriesOf,
     historyOf,
-    keyOf,
-    kindOf,
-    preparedOf,
     remember,
-    removingOf,
 } from '../bind.ts';
-import { phaseImage } from '../key.ts';
+import { defineKey, phaseImage } from '../key.ts';
 import type { Key } from '../key.ts';
 import { writes } from '../vocabulary.ts';
 import type { Step } from '../vocabulary.ts';
@@ -48,9 +45,13 @@ describe('bind', () => {
     test('a wanted document that is not the key own is refused before the plan is asked', async () => {
         // Given - a key whose plan counts what it is asked
         let asked = 0;
-        const key = keyOf(wanted, 'packages', async (_context, _machine, document) => {
-            asked += 1;
-            return document.packages.map((one) => writes(`install ${one}`, ['apt', one]));
+        const key = defineKey({
+            name: 'packages',
+            wanted,
+            plan: async (_context, _machine, document) => {
+                asked += 1;
+                return document.packages.map((one) => writes(`install ${one}`, ['apt', one]));
+            },
         });
 
         // When - a document of the key is planned, one key read in any case, then one of another kind
@@ -70,9 +71,13 @@ describe('bind', () => {
     test('a document read by its declaration holds every key it declares, an absent one empty', async () => {
         // Given - a key that answers what it read
         let read: unknown;
-        const key = keyOf(wanted, 'packages', async (_context, _machine, document) => {
-            read = document;
-            return [];
+        const key = defineKey({
+            name: 'packages',
+            wanted,
+            plan: async (_context, _machine, document) => {
+                read = document;
+                return [];
+            },
         });
 
         // When - it plans a document that gives one key, and leaves one that may be left out null
@@ -83,11 +88,15 @@ describe('bind', () => {
     });
 
     test('a key planned in another part of a machine life, and after other keys, is a new key', () => {
-        // Given - a key
-        const key = keyOf(wanted, 'packages', async () => []);
-
-        // When - it is moved and made to wait, twice
-        const moved = key.in(phaseImage).after('users').after('files');
+        // Given - a key, and the same key defined in the image and after two others
+        const key = defineKey({ name: 'packages', wanted, plan: async () => [] });
+        const moved = defineKey({
+            after: ['users', 'files'],
+            name: 'packages',
+            phase: phaseImage,
+            plan: async () => [],
+            wanted,
+        });
 
         // Then - the new key says both, and the first is as it was
         expect([moved.name, moved.phase, moved.waits]).toStrictEqual([
@@ -100,13 +109,14 @@ describe('bind', () => {
 
     test('a key that removes reads the items of a document and keeps its removal', async () => {
         // Given - a key that removes its packages
-        const key = removingOf(
+        const key = defineKey({
+            name: 'packages',
             wanted,
-            keyOf(wanted, 'packages', async () => []),
-            (document) => document.packages,
-            async (_context, _machine, items) =>
+            plan: async () => [],
+            items: (document) => document.packages,
+            remove: async (_context, _machine, items) =>
                 items.map((item) => ({ item, steps: [writes(`remove ${item}`, ['apt', item])] })),
-        );
+        });
 
         // When - it is asked to take back a package
         const removals = await key.remove?.(background(), machineOf(), ['git']);
@@ -120,18 +130,18 @@ describe('bind', () => {
     test('a prepared key hands its owner no document when the file no longer holds the key', async () => {
         // Given - a key that prepares one step per package, and keeps what it was handed
         const handed: unknown[] = [];
-        const key = preparedOf(
+        const key = defineKey({
+            name: 'packages',
             wanted,
-            'packages',
-            (document) => document.packages,
-            async (_context, _machine, document, gone) => {
+            prepare: async (_context, _machine, document, gone) => {
                 handed.push([document, gone]);
                 const steps = (document?.packages ?? []).map((one) =>
                     writes(`add ${one}`, ['add']),
                 );
                 return { removes: [], steps };
             },
-        );
+            items: (document) => document.packages,
+        });
 
         // When - it is planned with a document, then prepared with none
         const steps = await planned(key, '{"packages":["git"]}');
@@ -153,7 +163,7 @@ describe('bind', () => {
 
     test('a kind accepts the documents of its declaration alone', () => {
         // Given - a kind
-        const kind = kindOf(wanted, 'recipe', new Map());
+        const kind = defineKind({ name: 'recipe', document: wanted, shipped: new Map() });
 
         // Then - its own document is accepted, another refused
         expect([kind.name, kind.accepts('{"name":"x"}')]).toStrictEqual(['recipe', undefined]);
@@ -196,10 +206,12 @@ describe('bind', () => {
 
     test('a section declared by its shape is named after no unit, and read back in that shape', () => {
         // Given - the section an extension declares
-        const section = configured(
-            { every: { help: 'How often it runs, in minutes.', json: 'every', kind: 'number' } },
-            'How the extension runs.',
-        );
+        const section = defineConfiguration({
+            fields: {
+                every: { help: 'How often it runs, in minutes.', json: 'every', kind: 'number' },
+            },
+            summary: 'How the extension runs.',
+        });
         const machine = machineOf({ configuration: new Map([['every', '15']]) });
 
         // Then - it is named by the core, and the machine's values are read in its shape
@@ -209,8 +221,8 @@ describe('bind', () => {
 
     test('a handler reads a document and the machine it is called for', async () => {
         // Given - a call bound for two machines
-        const call = bind(
-            {
+        const call = defineCall({
+            declaration: {
                 answers: wire.document('', { machine: wire.text(), said: wire.text() }),
                 errors: [],
                 example: 'example say hello',
@@ -219,8 +231,11 @@ describe('bind', () => {
                 name: 'example.say',
                 summary: 'Say words on a machine.',
             },
-            async (_context, machine, input) => ({ machine: machine.name(), said: input.words }),
-        );
+            run: async (_context, machine, input) => ({
+                machine: machine.name(),
+                said: input.words,
+            }),
+        });
 
         // When - each machine's handler is asked the same words
         const dev = await call(machineOf({ name: 'dev' })).invoke(background(), '{"words":"hi"}');

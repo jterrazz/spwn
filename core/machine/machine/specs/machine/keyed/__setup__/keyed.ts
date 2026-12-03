@@ -5,11 +5,8 @@ import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';
 import type { Ran } from '../../../../../hypervisor/contract/hypervisor.ts';
-import { sequenced } from '../../../../../hypervisor/specs/hypervisor/__setup__/sequenced.ts';
-import {
-    hostKey,
-    Technology,
-} from '../../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { fake } from '../../../../../hypervisor/specs/__setup__/fake.ts';
+import { hostKey, Technology } from '../../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { own } from '../../../../composition.ts';
 import type { Program, Shell } from '../../../../composition.ts';
 import { programPath } from '../../../../internal/domain/program.ts';
@@ -153,7 +150,7 @@ export async function started(
     const fleet = own({
         clock: () => made,
         key: device,
-        open: async () => await Promise.resolve(sequenced(technology)),
+        open: async () => await Promise.resolve(fake(technology)),
         programs,
         reach: async (_context, _address, asked) => {
             dialed += 1;

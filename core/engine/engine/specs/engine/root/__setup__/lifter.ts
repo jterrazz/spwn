@@ -1,4 +1,4 @@
-import { bind } from '../../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../../extension/extension.ts';
 import type { Extension, Grant } from '../../../../../../extension/extension.ts';
 import type { Machine } from '../../../../../../extension/machine.ts';
@@ -116,12 +116,15 @@ export function lifter(grants: readonly Grant[], plans: Plan[], lifting: Lifting
     return {
         admin: plans,
         calls: [
-            bind(lifted, async (context, machine, input) => {
-                await ask(context, machine, input.plan);
-                return {};
+            defineCall({
+                declaration: lifted,
+                run: async (context, machine, input) => {
+                    await ask(context, machine, input.plan);
+                    return {};
+                },
+                command: { far: lifting.far ?? false, on: 'machine', refuses: [] },
             }),
         ],
-        commands: [{ call: lifted.name, far: lifting.far ?? false, on: 'machine', refuses: [] }],
         grants,
         name: 'lifter',
         opens: async (context, machine) => {

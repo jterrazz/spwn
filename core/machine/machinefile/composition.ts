@@ -1,5 +1,5 @@
 import type { Files as Door } from '../../engine/system/contract/files.ts';
-import { bind } from '../../extension/bind.ts';
+import { defineCall } from '../../extension/bind.ts';
 import type { Call } from '../../extension/command.ts';
 import type { History } from '../../extension/concepts.ts';
 import type { Extension } from '../../extension/extension.ts';
@@ -56,36 +56,49 @@ const histories: readonly History[] = [
 
 function callsOf(machinefiles: Machinefiles): readonly Call[] {
     return [
-        bind(
-            planOf,
-            async (context, machine, input) => await machinefiles.plan(context, machine, input),
-        ),
-        bind(
-            apply,
-            async (context, machine, input) => await machinefiles.apply(context, machine, input),
-        ),
-        bind(
-            update,
-            async (context, machine, input) => await machinefiles.update(context, machine, input),
-        ),
-        bind(
-            diffOf,
-            async (context, machine, input) => await machinefiles.diff(context, machine, input),
-        ),
-        bind(
-            follow,
-            async (context, machine, input) => await machinefiles.follow(context, machine, input),
-        ),
-        bind(unfollow, async (context, machine) => await unfollowed(context, machine)),
-        bind(
-            validate,
-            async (context, machine, input) => await machinefiles.validate(context, machine, input),
-        ),
-        bind(
-            explain,
-            async (context, machine, input) => await machinefiles.explain(context, machine, input),
-        ),
-        bind(list, async (context, machine) => await machinefiles.list(context, machine)),
+        defineCall({
+            declaration: planOf,
+            run: async (context, machine, input) =>
+                await machinefiles.plan(context, machine, input),
+        }),
+        defineCall({
+            declaration: apply,
+            run: async (context, machine, input) =>
+                await machinefiles.apply(context, machine, input),
+        }),
+        defineCall({
+            declaration: update,
+            run: async (context, machine, input) =>
+                await machinefiles.update(context, machine, input),
+        }),
+        defineCall({
+            declaration: diffOf,
+            run: async (context, machine, input) =>
+                await machinefiles.diff(context, machine, input),
+        }),
+        defineCall({
+            declaration: follow,
+            run: async (context, machine, input) =>
+                await machinefiles.follow(context, machine, input),
+        }),
+        defineCall({
+            declaration: unfollow,
+            run: async (context, machine) => await unfollowed(context, machine),
+        }),
+        defineCall({
+            declaration: validate,
+            run: async (context, machine, input) =>
+                await machinefiles.validate(context, machine, input),
+        }),
+        defineCall({
+            declaration: explain,
+            run: async (context, machine, input) =>
+                await machinefiles.explain(context, machine, input),
+        }),
+        defineCall({
+            declaration: list,
+            run: async (context, machine) => await machinefiles.list(context, machine),
+        }),
     ];
 }
 

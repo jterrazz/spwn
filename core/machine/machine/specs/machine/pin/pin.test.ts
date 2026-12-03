@@ -2,10 +2,7 @@ import { notMade } from '../../../../../engine/system/contract/errors.ts';
 import type { Admin } from '../../../../../engine/system/contract/root.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import {
-    hostKey,
-    Technology,
-} from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
 import { code, owned, sudoer } from '../__setup__/owned.ts';

@@ -1,9 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import {
-    hostKey,
-    Technology,
-} from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Program } from '../../../composition.ts';
 import { unpinned, unreached } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';

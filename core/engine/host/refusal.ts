@@ -5,7 +5,7 @@ import { brick } from '../../kernel/call/call.ts';
 import { Section } from '../../kernel/configuration/configuration.ts';
 import { icons } from '../../kernel/page/icon.ts';
 import { holds } from '../../kernel/page/pattern.ts';
-import { nowhere } from './calls.ts';
+import { commandsOf, nowhere } from './calls.ts';
 import { shelved } from './entries.ts';
 import { admin, homeFolders } from './root.ts';
 
@@ -124,13 +124,24 @@ function headRefusal(e: Extension): string {
     if (grant !== undefined) {
         return `the grant ${JSON.stringify(grant)} is unknown, or declared twice`;
     }
-    const command = (e.commands ?? []).find((one) => {
+    return commandRefusal(e);
+}
+
+// invariant: each call is commanded once, by its own noun: the command a call carries and one in `commands` for it
+// are two commands of one call, refused.
+function commandRefusal(e: Extension): string {
+    const all = commandsOf(e);
+    const command = all.find((one) => {
         const dot = one.call.indexOf('.');
         return dot === -1 || one.call.slice(0, dot) !== e.name || one.call.slice(dot + 1) === '';
     });
-    return command === undefined
-        ? ''
-        : `the command ${JSON.stringify(command.call)} is no call named ${e.name}.<verb>: an extension commands its own noun alone`;
+    if (command !== undefined) {
+        return `the command ${JSON.stringify(command.call)} is no call named ${e.name}.<verb>: an extension commands its own noun alone`;
+    }
+    const twice = all.find((one, at) =>
+        all.slice(0, at).some((before) => before.call === one.call),
+    );
+    return twice === undefined ? '' : `the call ${JSON.stringify(twice.call)} is commanded twice`;
 }
 
 function callsRefusal(e: Extension): string {

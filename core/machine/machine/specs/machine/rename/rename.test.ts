@@ -4,11 +4,8 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import { keyed } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import { sequenced } from '../../../../hypervisor/specs/hypervisor/__setup__/sequenced.ts';
-import {
-    hostKey,
-    Technology,
-} from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
+import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
 import { badName, running, taken } from '../../../contract/modes.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
@@ -184,7 +181,7 @@ describe('rename', () => {
     test('testAnEngineThatEndsInARenameLeavesTheOldNameWhole', async () => {
         // Given - a hypervisor whose rename renames the guest, then never answers, as a Mac that loses power
         const [technology, shelf, host] = renamable();
-        const cut = dying(sequenced(technology));
+        const cut = dying(fake(technology));
         host.open = async () => await Promise.resolve(cut);
         void host.rename(context, 'dev', 'build');
         let moved = await names(technology);

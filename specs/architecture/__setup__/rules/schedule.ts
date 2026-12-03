@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-import { formOf, inType } from '../globals.ts';
+import { formOf, inType, metaNames } from '../globals.ts';
 import { factsOf } from '../graph.ts';
 import type { Facts } from '../graph.ts';
 import { literal } from '../member.ts';
@@ -116,9 +116,6 @@ export const unscheduled: Rule = {
 // value: the modules of the runtime's own a simulated world may import, none of which reaches time or the system;
 // `node:crypto` draws no chance but by the members `chance` names.
 const pureModules = new Set(['node:crypto', 'node:path']);
-
-// value: the forms of `import.meta` that name the module itself and read nothing of the world.
-const metaNames = new Set(['dir', 'dirname', 'file', 'filename', 'path', 'url']);
 
 const chance = new Set([
     'generateKey',
