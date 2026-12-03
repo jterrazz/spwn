@@ -8,12 +8,13 @@ import {
     oldInstall,
     sheetOf,
 } from '@spwn/core/engine/engine';
-import { createSystem, realKernel } from '@spwn/core/engine/system';
+import { createSystem, realKernel, rootPlan } from '@spwn/core/engine/system';
 import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
+import { configured, joined } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
@@ -71,7 +72,9 @@ function anew() {
 }
 
 // value: one run's composition: the data home looked at, then its system opened and the program grounded in the
-// folder it was started from; with neither, the engine is composed for its own calls alone.
+// folder it was started from, with the configuration.yaml of that folder read through its door (Go
+// `composition.go:507`), a file that holds no sections refusing the start; with neither, the engine is composed for
+// its own calls alone. Either way its link is joined.
 async function composing(
     made: ReturnType<typeof anew>,
     world: Parameters<typeof composeEngine>[0],
@@ -87,20 +90,27 @@ async function composing(
                   (files) => ({ files, path: process.cwd() }),
                   () => undefined,
               );
-    return composedOr(() =>
-        'refused' in opened || project === undefined
-            ? composeEngine(world)
-            : compose(
-                  world,
-                  grounded(opened.local, {
-                      data: data(variable),
-                      home: homed,
-                      kernel,
-                      project,
-                      state: place,
-                      system,
-                  }),
-              ),
+    if ('refused' in opened || project === undefined) {
+        return joined(composedOr(() => composeEngine(world)));
+    }
+    const sections = await configured(project.files);
+    if (sections instanceof FailureError) {
+        return sections;
+    }
+    return joined(
+        composedOr(() =>
+            compose(
+                { ...world, configuration: sections },
+                grounded(opened.local, {
+                    data: data(variable),
+                    home: homed,
+                    kernel,
+                    project,
+                    state: place,
+                    system,
+                }),
+            ),
+        ),
     );
 }
 
@@ -143,6 +153,20 @@ async function served(): Promise<FailureError | undefined> {
                   system,
               }).run(background());
     });
+}
+
+// invariant: started as `internal root-plan`, this program is the child of one plan the engine started for that plan
+// alone, as the oracle's is (Go `main.go:40`): it reads the engine on its input, answers on its output, opens no engine
+// and composes nothing; what it failed with is said on its stream of errors.
+const [first, second, ...rest] = process.argv.slice(2);
+if (first === 'internal' && second === 'root-plan' && rest.length === 0) {
+    try {
+        await rootPlan(kernel);
+    } catch (error) {
+        process.stderr.write(`error: ${error instanceof Error ? error.message : String(error)}\n`);
+        kernel.self.exit(1);
+    }
+    kernel.self.exit(0);
 }
 
 const old = await oldInstall(home() ?? '', async (path) => {

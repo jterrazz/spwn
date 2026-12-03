@@ -76,6 +76,7 @@ export { told } from './internal/application/notices.ts';
 export { oldInstall, oldPlaces, oldStands } from './internal/application/old-install.ts';
 export { forgetRoot, hereAlone, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
+export { fileConfiguration } from './internal/infrastructure/process/configuration.ts';
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
 // programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the sheet that asks its owner,
@@ -120,6 +121,9 @@ export type Core = {
     // it ran in milliseconds, and what it ended on, none when it answered; the engine judges which one to tell the
     // owner of, through `engine.notices`.
     readonly ended: (name: string, took: number, error: unknown) => void;
+    // value: what every part lets go as the engine ends, which the process that holds the engine runs once it took no
+    // more calls.
+    readonly end: (context: Context) => Promise<void>;
     readonly link: (
         build: Build,
         channels: readonly Description[],
@@ -200,6 +204,7 @@ export function over(
             pinned: held.pinned,
         }),
         calls: program,
+        end: held.ends,
         ended: notices.ended,
         open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),

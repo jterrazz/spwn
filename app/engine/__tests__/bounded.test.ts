@@ -109,6 +109,40 @@ describe('bounded', () => {
         expect([unbounded, inTime, over, waits]).toStrictEqual([true, true, false, [true, false]]);
     });
 
+    test('the parts let go once the engine took its last call, and the run waits for them before it answers', async () => {
+        // Given - an engine whose parts take a moment to let go, then say so, then its stream ended
+        const seen: string[] = [];
+        const one = engine({
+            end: async () => {
+                await Bun.sleep(20);
+                seen.push('let go');
+            },
+        });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '{"call":"engine.status","input":{}}');
+        one.end();
+        seen.push(String(await endedOr(running)));
+
+        // Then - the parts let go once, before the run answered
+        expect(seen).toStrictEqual(['let go', 'undefined']);
+    });
+
+    test('parts that never let go hold the engine no longer than its grace, and the log says so', async () => {
+        // Given - an engine whose parts never let go, then its stream ended
+        const one = engine({ end: deaf });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '{"call":"engine.status","input":{}}');
+        one.end();
+        const ended = await endedOr(running);
+
+        // Then - the run ended on nothing, its socket gone, and the log says the parts did not let go
+        expect([
+            ended,
+            lstatSync(one.process.socket(), { throwIfNoEntry: false }),
+            one.lines().includes('\tengine\tthe parts did not let go within 100 ms\n'),
+        ]).toStrictEqual([undefined, undefined, true]);
+    });
+
     test('an act that never ends holds the engine no longer than its grace once its stream ended, and the log counts it', async () => {
         // Given - an engine whose one act never ends, asked on its socket, then its stream ended
         const one = engine({ calls: [stuck('stuck')] });
