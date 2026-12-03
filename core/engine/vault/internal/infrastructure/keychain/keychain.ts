@@ -1,14 +1,27 @@
 import { keychain as programService } from '../../../../../kernel/configuration/place.ts';
+import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { kept } from '../../../../../kernel/secret/screen.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Command, Ran, Runner } from '../../../../system/contract/local.ts';
+import { keychainLocked } from '../../../contract/modes.ts';
 import type { Keychain } from '../../application/gateway/gateway.ts';
 import { screened, unchained } from './screened.ts';
 
 // value: the one `security` of macOS, by its absolute path, never one found on a PATH.
 const security = '/usr/bin/security';
+
+// value: the clock a run of `security` is bounded by, in milliseconds of the wall: its time now, and a timer that
+// resolves once a time is reached, or at once when the signal it is handed is aborted.
+export type Timer = {
+    readonly now: () => number;
+    readonly timer: (at: number, cancelled?: AbortSignal) => Promise<void>;
+};
+
+// value: the longest one run of `security` may take: an act on a keychain that answers takes a fraction of it, so a
+// run still going at the bound is one waiting on a person, behind a prompt to unlock or to allow, and is ended.
+export const bound = 10_000;
 
 // value: the service every item of the program is kept under, and no other.
 export const service = programService;
@@ -77,18 +90,57 @@ function same(one: Uint8Array | undefined, other: Uint8Array): boolean {
 export class File implements Keychain {
     readonly #path: string;
     readonly #runner: Runner;
+    readonly #clock: Timer;
 
-    constructor(runner: Runner, path: string) {
+    constructor(runner: Runner, path: string, clock: Timer) {
         this.#runner = runner;
         this.#path = path;
+        this.#clock = clock;
     }
 
     async #run(context: Context, command: Omit<Command, 'env' | 'program'>): Promise<Ran> {
-        try {
-            return await this.#runner.run(context, { ...command, env: [], program: security });
-        } catch (error) {
-            throw unchained(error, nothing.plain, nothing.told);
+        const ran = await this.#bounded(
+            context,
+            { ...command, env: [], program: security },
+            nothing,
+        );
+        if (ran.exit === locked) {
+            throw keychainLocked.of(this.#path);
         }
+        return ran;
+    }
+
+    // invariant: every run of `security` is bounded: one still going at the bound is ended, through the runner, which
+    // ends a program whose context is cancelled, and the act fails closed as a locked keychain, whatever the run said,
+    // so no prompt it drew is left open and no act waits on one (PLAN-TS amendment 84).
+    async #bounded(context: Context, command: Command, { plain, told }: Told): Promise<Ran> {
+        const [bounded, cancel] = withCancel(context);
+        const done = new AbortController();
+        const timed = (async (): Promise<boolean> => {
+            await this.#clock.timer(this.#clock.now() + bound, done.signal);
+            if (done.signal.aborted) {
+                return false;
+            }
+            cancel();
+            return true;
+        })();
+        let ran: Ran | undefined;
+        let failure: unknown;
+        try {
+            ran = await this.#runner.run(bounded, command);
+        } catch (error) {
+            failure = error;
+        }
+        done.abort();
+        const late = await timed;
+        cancel();
+        if (late) {
+            throw keychainLocked.of(this.#path);
+        }
+        if (ran === undefined) {
+            throw unchained(failure, plain, told);
+        }
+        return ran;
     }
 
     // invariant: a value is told to `security` on its standard input, in its interactive mode, never in its arguments,
@@ -111,17 +163,19 @@ export class File implements Keychain {
                 `the value of ${item} is too long for the keychain: ${String(plain.length)} bytes, past the ${String(room)} that one line of security holds here`,
             );
         }
-        let ran: Ran;
-        try {
-            ran = await this.#runner.run(context, {
+        const ran = await this.#bounded(
+            context,
+            {
                 args: ['-i'],
                 env: [],
                 input: hold(item, encoder.encode(line)),
                 most: said,
                 program: security,
-            });
-        } catch (error) {
-            throw unchained(error, plain, told);
+            },
+            { plain, told },
+        );
+        if (ran.exit === locked) {
+            throw keychainLocked.of(this.#path);
         }
         if (ran.exit !== 0 || ran.errors.trim() !== '') {
             throw refused('keep', item, ran, { plain, told });
@@ -194,10 +248,11 @@ export class File implements Keychain {
     // that is missing, that is no keychain, or that is a folder, so the keychain is asked whether it is one, which names
     // no item and no service. Only an answer 0, or 36 with its words, of a keychain locked, is one that is there.
     async #there(context: Context): Promise<void> {
-        const ran = await this.#run(context, {
-            args: ['show-keychain-info', this.#path],
-            most: said,
-        });
+        const ran = await this.#bounded(
+            context,
+            { args: ['show-keychain-info', this.#path], env: [], most: said, program: security },
+            nothing,
+        );
         if (ran.exit === 0 || (ran.exit === locked && ran.errors.includes(lockedSaid))) {
             return;
         }

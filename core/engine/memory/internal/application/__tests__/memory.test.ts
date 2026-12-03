@@ -72,7 +72,7 @@ describe('memory', () => {
         const memory = planted();
 
         // When - it is reset
-        const reset = await memory.reset(context, {});
+        const reset = await memory.reset(context, { fresh: '' });
         const left = await dumped(memory);
 
         // Then - it emptied the stores the program fills again, by name, and nothing else
@@ -89,7 +89,7 @@ describe('memory', () => {
         const memory = new Memory([seen], held);
         const before = [
             await code(async () => await dumped(memory)),
-            await code(async () => await memory.reset(context, {})),
+            await code(async () => await memory.reset(context, { fresh: '' })),
         ];
 
         // When - the engine holds a shelf, then lets it go

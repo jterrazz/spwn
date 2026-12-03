@@ -1,0 +1,177 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../../kernel/failure/failure.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { declare, kept as keeps, refillable } from '../../../../../kernel/record/record.ts';
+import type { Shelf } from '../../../../../kernel/record/record.ts';
+import { Document, label, object, required, string } from '../../../../../kernel/schema/schema.ts';
+import { emptiedBy, keychainKept } from '../../../contract/memory.ts';
+import { Memory } from '../../../internal/application/memory.ts';
+
+const context = background();
+const encoder = new TextEncoder();
+const text = string();
+
+const described = new Document({
+    address: 'docs/reference/probe.md',
+    kind: 'probe',
+    root: object('a probe', 'one thing it says', {
+        says: required(text, 'what it says', label),
+    }),
+});
+
+const kept = declare('probe.kept', keeps, described);
+const seen = declare('probe.seen', refillable, described);
+
+// value: the keychain as the vault forgets it: the count of the program's items it holds, which a forgetting takes
+// whole, or a keychain that refuses and lets none go.
+class Items {
+    count: number;
+    refusing = false;
+    asked = 0;
+
+    constructor(count: number) {
+        this.count = count;
+    }
+
+    readonly forget = async (_context: Context): Promise<number> => {
+        this.asked += 1;
+        if (this.refusing) {
+            throw new Error('the keychain refused');
+        }
+        const forgotten = this.count;
+        this.count = 0;
+        return await Promise.resolve(forgotten);
+    };
+}
+
+// value: a memory holding a row in a store kept, a store refilled, and a store no brick declares.
+function planted(): ReturnType<typeof inProcess> {
+    const shelf = inProcess();
+    for (const store of [kept.name, seen.name, 'probe.undeclared']) {
+        shelf.plant(store, 'a', encoder.encode(store));
+    }
+    return shelf;
+}
+
+// value: a shelf whose emptying fails once, as a run killed between the keychain and the memory.
+function cutOnce(shelf: Shelf): Shelf {
+    let cut = false;
+    return {
+        all: async (asked) => await shelf.all(asked),
+        amend: async (asked, store, key, change) => {
+            await shelf.amend(asked, store, key, change);
+        },
+        delete: async (asked, store, key) => {
+            await shelf.delete(asked, store, key);
+        },
+        get: async (asked, store, key) => await shelf.get(asked, store, key),
+        list: async (asked, store) => await shelf.list(asked, store),
+        put: async (asked, store, key, document) => {
+            await shelf.put(asked, store, key, document);
+        },
+        rekey: async (asked, moves) => {
+            await shelf.rekey(asked, moves);
+        },
+        empty: async (asked, ...stores) => {
+            if (!cut) {
+                cut = true;
+                throw new Error('killed');
+            }
+            await shelf.empty(asked, ...stores);
+        },
+    };
+}
+
+async function code(act: () => Promise<unknown>): Promise<string> {
+    try {
+        await act();
+    } catch (error) {
+        return failure(error)?.mode.code ?? `not a failure: ${String(error)}`;
+    }
+    return '';
+}
+
+describe('fresh', () => {
+    test('a fresh start takes the items of the keychain first, then empties every store the memory holds, declared or not, and says both', async () => {
+        // Given - a memory with a row in a kept, a refilled and an undeclared store, and two items in the keychain
+        const shelf = planted();
+        const items = new Items(2);
+        const memory = new Memory([kept, seen], shelf, items.forget);
+
+        // When - it starts fresh
+        const reset = await memory.reset(context, { fresh: 'true' });
+
+        // Then - every store is emptied by name, the keychain's items are taken and said, and nothing is left
+        expect(reset.emptied).toStrictEqual([
+            'probe.kept',
+            'probe.seen',
+            'probe.undeclared',
+            'keychain: sh.spwn.next',
+        ]);
+        expect([items.count, await shelf.all(context)]).toStrictEqual([0, []]);
+    });
+
+    test('a keychain that refuses to let the items go empties nothing, and says why', async () => {
+        // Given - a memory and a keychain that refuses
+        const shelf = planted();
+        const items = new Items(2);
+        items.refusing = true;
+        const memory = new Memory([kept, seen], shelf, items.forget);
+
+        // When - it starts fresh
+        const refused = await code(async () => await memory.reset(context, { fresh: 'true' }));
+
+        // Then - it is refused, and every row is still there
+        const rows = await shelf.all(context);
+        expect([refused, rows.length]).toStrictEqual([keychainKept.code, 3]);
+    });
+
+    test('a computer with no keychain starts fresh with the memory alone, and says no keychain', async () => {
+        // Given - a memory and no forgetting handed
+        const shelf = planted();
+        const memory = new Memory([kept, seen], shelf);
+
+        // When - it starts fresh
+        const reset = await memory.reset(context, { fresh: 'true' });
+
+        // Then - every store is emptied, and no keychain is said
+        const rows = await shelf.all(context);
+        expect([reset.emptied, rows]).toStrictEqual([
+            ['probe.kept', 'probe.seen', 'probe.undeclared'],
+            [],
+        ]);
+    });
+
+    test('a fresh start killed between the keychain and the memory is finished by the next run', async () => {
+        // Given - a memory whose first emptying is cut, and two items in the keychain
+        const shelf = planted();
+        const items = new Items(2);
+        const memory = new Memory([kept, seen], cutOnce(shelf), items.forget);
+
+        // When - it starts fresh, is cut, and starts fresh again
+        const first = await code(async () => await memory.reset(context, { fresh: 'true' }));
+        const between = await shelf.all(context);
+        const counted = [items.count, between.length];
+        const second = await memory.reset(context, { fresh: 'true' });
+
+        // Then - the first left the items gone and the memory whole, the second emptied it and found no item left
+        expect(first).not.toBe('');
+        expect(counted).toStrictEqual([0, 3]);
+        expect(second.emptied).toStrictEqual(['probe.kept', 'probe.seen', 'probe.undeclared']);
+        expect([items.asked, await shelf.all(context)]).toStrictEqual([2, []]);
+    });
+
+    test('the word of a fresh start says everything it takes, and that the disks and the preferences stay', () => {
+        // Given - the two forms of a reset
+
+        // When - each says what it takes
+        const said = [emptiedBy(''), emptiedBy('true')];
+
+        // Then - the plain one takes what is filled again, the fresh one everything, the keychain's items included
+        expect(said).toStrictEqual([
+            'what the program remembers and fills again by itself',
+            "everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay",
+        ]);
+    });
+});
