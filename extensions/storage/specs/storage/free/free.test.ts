@@ -3,6 +3,7 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
 
 import { rebuilt } from '../../../contract/acts.ts';
+import { free } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { mac } from '../__setup__/homes.ts';
 
@@ -102,6 +103,18 @@ describe('free', () => {
             freed,
             freed,
             { answer: '', exit: 2, ran: [], refused: 'storage.home-cache' },
+        ]);
+    });
+
+    test('a paired Mac never names the folder a free empties: a free that types one names a path of the Mac that answers', () => {
+        // Given - the declaration of a free, and the folders a free may be asked with
+        const typed = ['.cache', '.npm', ''];
+
+        // Then - a typed folder is a path of the Mac that answers, and a free that types none is not
+        expect(typed.map((folder) => free.here?.({ folder }) ?? false)).toStrictEqual([
+            true,
+            true,
+            false,
         ]);
     });
 });

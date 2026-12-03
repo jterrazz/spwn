@@ -1,4 +1,5 @@
 import { declaredRules, judgedProgram } from '../__setup__/declared/catalogue.ts';
+import { declaredFrom } from '../__setup__/declared/declared.ts';
 import type { Program } from '../__setup__/declared/declared.ts';
 import { added, call, changed, sound } from './__fixtures__/sound.ts';
 
@@ -123,6 +124,69 @@ const fixturesL21: readonly Fixture[] = [
         rule: 'L-21',
         says: [
             `${pathedFile}: exempts ports.declare, which is no far call that takes a place: remove its line`,
+        ],
+    },
+    {
+        breaks: "an extension's call made far by its command alone, whose command takes a folder",
+        program: {
+            ...sound(),
+            calls: [
+                ...sound().calls,
+                ...declaredFrom(
+                    [
+                        {
+                            exported: {
+                                sweep: {
+                                    answers: {},
+                                    errors: [],
+                                    inputs: { all: { how: 'flag' } },
+                                    mark: 'plans',
+                                    name: 'survey.sweep',
+                                },
+                            },
+                            file: 'extensions/survey/contract/survey.ts',
+                        },
+                    ],
+                    [
+                        {
+                            calls: [
+                                Object.assign(() => undefined, {
+                                    command: {
+                                        call: 'survey.sweep',
+                                        far: true,
+                                        inputs: [{ as: 'option', name: 'folder' }],
+                                    },
+                                }),
+                            ],
+                            name: 'survey',
+                        },
+                    ],
+                ),
+            ],
+        },
+        rule: 'L-21',
+        says: [
+            'extensions/survey/contract/survey.ts#sweep: survey.sweep is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+        ],
+    },
+    {
+        breaks: 'a far call whose input takes a URL, though its name is no place word',
+        program: changed('accounts.list', {
+            inputs: { address: { path: false, takes: 'url' } },
+        }),
+        rule: 'L-21',
+        says: [
+            'extensions/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
+        ],
+    },
+    {
+        breaks: 'a far call whose input names one of a list of places',
+        program: changed('accounts.list', {
+            inputs: { name: { of: 'workspaces', path: false } },
+        }),
+        rule: 'L-21',
+        says: [
+            'extensions/accounts/contract/signins.ts#list: accounts.list is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
         ],
     },
     {

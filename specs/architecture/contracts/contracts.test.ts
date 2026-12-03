@@ -6,7 +6,7 @@ import {
     notAPlace,
     readsThough,
 } from '../__setup__/declared/catalogue.ts';
-import { declaredIn } from '../__setup__/declared/declared.ts';
+import { commandsIn, declaredIn, extensionsIn } from '../__setup__/declared/declared.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -28,6 +28,31 @@ describe('contracts', () => {
             expect(judgedProgram(declaredRules, { calls, notAPlace, readsThough })).toStrictEqual(
                 {},
             );
+        },
+        loadingTheContracts,
+    );
+
+    test(
+        'the calls of every zone are read, and every command an extension carries is read with the call it commands',
+        async () => {
+            // Given - every call the contracts declare, and every command the extensions of the tree carry
+            const calls = await declaredIn(root);
+            const commanded = (await extensionsIn(root)).flatMap((one) => commandsIn(one));
+            const read = new Map(calls.map((one) => [one.name, one]));
+
+            // Then - each zone gives its calls, the extensions' commands are found, and each is its call's
+            expect([...new Set(calls.map((one) => one.at.split('/')[0]))].toSorted()).toStrictEqual([
+                'core',
+                'extensions',
+                'primitives',
+            ]);
+            expect(['machines.delete', 'storage.erase', 'library.edit'].filter((name) => !read.has(name))).toStrictEqual([]);
+            expect(commanded.map((one) => one.call)).toContain('storage.free');
+            expect(
+                commanded
+                    .filter((one) => !read.has(one.call) || (one.far && read.get(one.call)?.far !== true))
+                    .map((one) => one.call),
+            ).toStrictEqual([]);
         },
         loadingTheContracts,
     );
