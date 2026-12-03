@@ -7,6 +7,7 @@ import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/te
 import { noMachine, unlocked } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import type { Host, Keys } from '../../../internal/infrastructure/own/host.ts';
+import { lockdown } from '../../../internal/infrastructure/own/lockdown.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
 import { another, code, keep, owned, pinned, printed, sudoer } from '../__setup__/owned.ts';
 
@@ -241,6 +242,19 @@ describe('lockdown', () => {
             [],
             [],
         ]);
+    });
+
+    test("a lockdown asked of a guest with no record tells root it is not Spwn's, and nothing runs in it", async () => {
+        // Given - a guest made by hand from the image that declares a lockdown
+        const l = lockable();
+        await l.technology.create(context, 'mac-1', 'macos');
+
+        // When - its lockdown is asked directly, over the hypervisor's own opening
+        const locking = lockdown(l.host, await l.host.open(context));
+        const said = await code(locking.lock(context, 'mac-1', '192.168.64.5'));
+
+        // Then - root was told no record holds it, and refused as not made; nothing ran
+        expect([said, l.handed, l.ran]).toStrictEqual([notMade.code, [false], []]);
     });
 
     test('testTheOwnLoginOfAGuestAnImageIsMadeFromIsLocked', async () => {
