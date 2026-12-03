@@ -145,7 +145,7 @@ export async function composing(given: Shipping, made: ReturnType<typeof anew>, 
     if (project === undefined) {
         return joined(composedOr(() => composeEngine(installed)));
     }
-    const sections = await configured(project.files);
+    const sections = await configured(project.files, opened.local.uid);
     if (sections instanceof FailureError) {
         return sections;
     }

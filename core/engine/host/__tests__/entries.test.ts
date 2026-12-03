@@ -294,6 +294,7 @@ describe('entries', () => {
             read: async (_context, name) =>
                 await Promise.resolve({
                     bytes: sayingOf(name),
+                    owner: 0,
                     seen: { sum: '', there: true },
                 }),
         });
@@ -336,7 +337,11 @@ describe('entries', () => {
         const project = door({
             list: async () => await Promise.resolve(['theirs.yaml']),
             read: async () =>
-                await Promise.resolve({ bytes: sayingOf('mine'), seen: { sum: '', there: true } }),
+                await Promise.resolve({
+                    bytes: sayingOf('mine'),
+                    owner: 0,
+                    seen: { sum: '', there: true },
+                }),
         });
         const unread = door({
             list: async () => await Promise.resolve(['cut.yaml']),

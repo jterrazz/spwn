@@ -5,8 +5,9 @@ import type { Identity } from './local.ts';
 // against what is there when they act.
 export type Seen = { readonly sum: string; readonly there: boolean };
 
-// value: a file read, its bytes and what was seen of it.
-export type Read = { readonly bytes: Uint8Array; readonly seen: Seen };
+// value: a file read, its bytes, what was seen of it, and the user it belongs to, as the descriptor it was read
+// through says.
+export type Read = { readonly bytes: Uint8Array; readonly owner: number; readonly seen: Seen };
 
 // value: what a write puts at a name: the bytes, the mode a new file takes, and what was seen of the file it replaces.
 export type Put = { readonly data: Uint8Array; readonly mode: number; readonly seen: Seen };

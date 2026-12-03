@@ -56,6 +56,10 @@ export type Fields = Acts & {
     readonly system?: System | undefined;
 };
 
+// value: how many graces an end a signal asked may take, from the signal to the process's end, before the process ends
+// at once: one for the calls it took, one for its parts, one for the answers it closed, and one to spare.
+const drainGraces = 4;
+
 // value: the place the engine holds once its lock is taken: its folder, the system opened for it, and its lock.
 type Place = { readonly folder: Held; readonly local: Local; readonly lock: Marking };
 
@@ -80,7 +84,7 @@ export class Process {
 
     // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
     // whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
-    // way. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket
+    // way, its parts let go. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket
     // whose path reaches `socketBytes` refuses it before anything else, since no one could dial it. It opens
     // the system it is handed for its folder of state, which judges every folder from the home down and loads the door
     // from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence. It holds that
@@ -156,9 +160,8 @@ export class Process {
         }
     }
 
-    // invariant: a signal that ends the engine ends its process at once, the socket then the lock let go by the
-    // system with nothing awaited; the end of the stream it is handed ends it by its own path. The log is opened in
-    // its folder once the socket's place is clear, before the memory, and closed once all it was handed is written.
+    // invariant: the log is opened in its folder once the socket's place is clear, before the memory, and closed once
+    // all it was handed is written.
     private async locked(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const left = await stale(this.socket(), folder, local);
@@ -198,7 +201,10 @@ export class Process {
     // invariant: the socket is bound once the memory is open, and let go before it closes. Once the engine ends, what
     // it took is waited for no longer than its grace, then what its parts let go, within the same grace, counted on the system's own wait, and every answer it closed
     // with bytes waiting is handed whole to the system, or cut past its linger, before the run answers: the process
-    // ends at once after, so an answer still being written would be cut.
+    // ends at once after, so an answer still being written would be cut. SIGTERM and SIGINT end the run as the end of
+    // its stream does, its parts let go while the socket and the lock are still held (Go `engine.go:184`); an end that
+    // takes past `drainGraces` from the signal, or a second signal, ends the process at once, the socket then the lock
+    // let go by the system with nothing awaited.
     private async served(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const bound = await this.opened(folder, place.lock, local.pid);
@@ -210,7 +216,23 @@ export class Process {
         const { now, uid: user } = local;
         const grace = { grace: this.fields.grace ?? endGrace, wait: local.wait };
         const lived = living(this.fields.life, context, { ...bound, folder, local });
-        const unsignalled = local.signalled(() => local.exit(0));
+        const over = new AbortController();
+        let told = false;
+        const unsignalled = local.signalled(() => {
+            if (told) {
+                local.exit(0);
+            }
+            told = true;
+            lived.letGo();
+            void local
+                .wait(grace.grace * drainGraces, over.signal)
+                .then(() => {
+                    if (!over.signal.aborted) {
+                        local.exit(0);
+                    }
+                })
+                .catch(() => undefined);
+        });
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
         try {
@@ -242,6 +264,7 @@ export class Process {
             await holder.release();
             await watching;
             unsignalled();
+            over.abort();
         }
         return undefined;
     }

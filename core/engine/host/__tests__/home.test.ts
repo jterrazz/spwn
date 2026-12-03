@@ -88,6 +88,7 @@ describe('home', () => {
                 return name === 'a/b'
                     ? await Promise.resolve({
                           bytes: new TextEncoder().encode('kept'),
+                          owner: 0,
                           seen: { sum: 'abc', there: true },
                       })
                     : await Promise.reject(noFile.of(name));
