@@ -14,16 +14,24 @@ const context = background();
 const fetched = 'a'.repeat(40);
 const before = 'b'.repeat(40);
 
-// value: git that says what it is asked, lays a folder where it clones, and answers `head` with what it is handed.
+// value: git that says what it is asked, lays a folder where it clones, and answers `head` and `status` with what it is
+// handed.
 class Asked implements Git {
     readonly runs: string[] = [];
     readonly #head: string;
     readonly #fetch: string;
+    readonly #status: readonly string[];
 
-    constructor(head = fetched, fetch = fetched) {
+    constructor(head = fetched, fetch = fetched, status: readonly string[] = []) {
         this.#fetch = fetch;
         this.#head = head;
+        this.#status = status;
     }
+
+    readonly status = async (_context: unknown, copy: string): Promise<readonly string[]> => {
+        this.runs.push(`status ${copy}`);
+        return await Promise.resolve(this.#status);
+    };
 
     readonly clone = async (_context: unknown, _address: string, into: string): Promise<void> => {
         this.runs.push(`clone ${into}`);
@@ -162,6 +170,77 @@ describe('Copies', () => {
         expect([String(elsewhere), String(short), read]).toStrictEqual([
             'Error: the copy does not stand at the commit its record holds',
             'Error: the copy does not stand at the commit its record holds',
+            ['plugins/lint.yaml'],
+        ]);
+    });
+
+    // invariant: a commit is a whole hash before git is asked where the copy stands: a record that names a short one is
+    // refused even when git says the copy stands at it.
+    test('a copy whose record names a short hash is never read, whatever git answers', async () => {
+        // Given - a copy git says stands at a short hash
+        const read: string[] = [];
+        const opened = counting(read);
+        const copies = new Copies({
+            copies: { at: '/copies', open: async () => await Promise.resolve(opened) },
+            git: new Asked('abc1234'),
+            read: (folder) => ({
+                list: async () => await Promise.resolve([]),
+                read: async (asked, file) => await folder.read(asked, file, 1),
+                stat: async () => await Promise.resolve('file'),
+            }),
+        });
+
+        // When - it is read at that short hash
+        const told = await failure(copies.tree(context, 'acme', '', 'abc1234'));
+
+        // Then - it is refused, and none of its files is read
+        expect([String(told), read]).toStrictEqual([
+            'Error: the copy does not stand at the commit its record holds',
+            [],
+        ]);
+    });
+
+    // invariant: a copy is read, and a fetch answered, only while git says the copy holds its commit's files alone: a
+    // file changed, added or ignored, or a tree a run cut short left mixed, is refused before any file is read, and a
+    // fetch that leaves one is refused, nothing answered to follow.
+    test('a copy that holds a file its commit does not is never read, nor fetched', async () => {
+        // Given - copies that stand at their commit, one with a file changed, one with a file added, one with a file
+        // ignored, and one clean
+        const touched = [
+            [' M plugins/lint.yaml'],
+            ['?? plugins/evil.yaml'],
+            ['!! plugins/evil.yaml'],
+        ];
+        const read: string[] = [];
+        const reading = (status: readonly string[]): Copies =>
+            new Copies({
+                copies: {
+                    at: '/copies',
+                    open: async () => await Promise.resolve(counting(read)),
+                },
+                git: new Asked(fetched, fetched, status),
+                read: (folder) => ({
+                    list: async () => await Promise.resolve([]),
+                    read: async (asked, file) => await folder.read(asked, file, 1),
+                    stat: async () => await Promise.resolve('file'),
+                }),
+            });
+
+        // When - each is read at its commit and fetched, and the clean one read
+        const told: string[] = [];
+        for (const status of touched) {
+            told.push(String(await failure(reading(status).tree(context, 'acme', '', fetched))));
+            told.push(String(await failure(reading(status).fetch(context, 'acme', address))));
+        }
+        const clean = await reading([]).tree(context, 'acme', '', fetched);
+        await clean.read(context, 'plugins/lint.yaml');
+
+        // Then - each touched copy is refused, read and fetch alike, and the clean one alone is read
+        expect([told, read]).toStrictEqual([
+            touched.flatMap(() => [
+                'Error: the copy holds files the commit its record holds does not',
+                'Error: the copy holds files the commit its record holds does not',
+            ]),
             ['plugins/lint.yaml'],
         ]);
     });

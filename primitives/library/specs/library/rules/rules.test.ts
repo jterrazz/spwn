@@ -3,7 +3,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { read } from '../../../internal/application/layout.ts';
 import { addressed, same } from '../../../internal/domain/address.ts';
 import { references, said, summary } from '../../../internal/domain/layout.ts';
-import { named } from '../../../internal/domain/name.ts';
+import { inside, named } from '../../../internal/domain/name.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
 import { shipped } from '../__setup__/sources.ts';
 
@@ -68,9 +68,12 @@ describe('rules', () => {
             'https://github.com/acme/tools.git',
             'ssh://git@github.com/acme/tools.git',
             'git@github.com:acme/tools.git',
-            'github.com:acme/tools',
         ];
         const refused = [
+            'github.com:acme/tools',
+            'SSH://git@github.com/acme/tools.git',
+            'HTTPS://github.com/acme/tools.git',
+            '-x@host:p',
             'file:///srv/tools',
             'http://github.com/acme/tools.git',
             'git://github.com/acme/tools.git',
@@ -107,6 +110,21 @@ describe('rules', () => {
         expect(same('https://github.com/acme/tools.git', 'https://github.com/acme/other.git')).toBe(
             false,
         );
+    });
+
+    // invariant: the folder of a shared source is a path inside its repository as it is written: one that climbs is
+    // refused, never clamped to the root of the repository.
+    test('a folder of a source that climbs is refused, never clamped', () => {
+        // Given - folders that climb, and folders inside
+        const climbing = ['..', '../plugins', 'a/../../plugins', 'a/..'];
+        const kept = { '': '', plugins: 'plugins', ' library/ ': 'library' };
+
+        // When - each is read as the folder of a source
+        const taken = climbing.filter((written) => refusal(() => inside(written)) === undefined);
+        const read = Object.keys(kept).map((written) => inside(written));
+
+        // Then - each that climbs is refused, and each inside is read as its path
+        expect([taken, read]).toStrictEqual([[], Object.values(kept)]);
     });
 
     // invariant: a source is read whole, and each fault of its layout is said of its file, in the order of the files.

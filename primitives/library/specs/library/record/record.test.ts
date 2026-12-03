@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { compose } from '../../../composition.ts';
-import { errNoFolder } from '../../../contract/ports.ts';
+import { errNoFile, errNoFolder } from '../../../contract/ports.ts';
 import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
 import { tools } from '../__setup__/sources.ts';
@@ -61,6 +61,7 @@ function laying(): { readonly git: Git; readonly runs: () => number } {
             },
             fetch: async () => await ran(laid),
             head: async () => await ran(laid),
+            status: async () => await ran([]),
         },
         runs: () => runs,
     };
@@ -140,6 +141,7 @@ describe('record', () => {
             { address: tools, commit: laid, folder: '', name: '../x' },
             { address: 'ext::sh -c touch% /tmp/x', commit: laid, folder: '', name: 'acme' },
             { address: tools, commit: laid, folder: '../../x', name: 'acme' },
+            { address: tools, commit: laid, folder: 'plugins/', name: 'acme' },
         ];
 
         // When - each is read by the update of every source, of its own, and by the list of the Library
@@ -158,5 +160,71 @@ describe('record', () => {
                 runs: 0,
             })),
         );
+    });
+
+    // invariant: the list and the show of the Library check the record again themselves, whatever an update did: a
+    // source whose copy stands at the commit its record holds, whole and clean, is still refused when the record holds
+    // an address `sources add` would refuse, and none of its files is read.
+    test('a tampered record is refused by the list and the show, even over a copy that stands', async () => {
+        // Given - a copy laid at the commit its record holds, and a record of it whose address git would run as a program
+        const read: string[] = [];
+        const copy: Folder = {
+            create: async () => {
+                await Promise.reject(new Error('permission denied'));
+            },
+            list: async (_context, folder) => {
+                const names = new Map([
+                    ['.', ['plugins']],
+                    ['plugins', ['lint.yaml']],
+                ]).get(folder);
+                if (names === undefined) {
+                    throw errNoFolder;
+                }
+                return await Promise.resolve(names);
+            },
+            read: async (_context, name) => {
+                read.push(name);
+                if (name !== 'plugins/lint.yaml') {
+                    throw errNoFile;
+                }
+                return await Promise.resolve(
+                    new TextEncoder().encode('kind: plugin\nsummary: Lint.\n'),
+                );
+            },
+        };
+        const { git, runs } = laying();
+        const program = new Program({
+            calls: compose({
+                copies: {
+                    at: '/copies',
+                    open: async (path) =>
+                        path === '/copies/acme'
+                            ? await Promise.resolve(copy)
+                            : await Promise.reject(errNoFolder),
+                },
+                git,
+                open: standing,
+                project: bare,
+                root: '/yours',
+                shipped: new Mapped(),
+                sources: new Tampered([
+                    { address: 'ext::sh -c touch% /tmp/x', commit: laid, folder: '', name: 'acme' },
+                ]),
+            }),
+            name: 'spwn',
+        });
+
+        // When - the Library is listed, and a file of the source shown
+        const exits = [];
+        for (const args of [
+            ['library', 'list'],
+            ['library', 'show', '@acme/lint'],
+        ]) {
+            const [exit] = await program.told(background(), args);
+            exits.push(exit);
+        }
+
+        // Then - both are refused, git never ran, and no file of the copy was read
+        expect([exits, runs(), read]).toStrictEqual([[1, 1], 0, []]);
     });
 });
