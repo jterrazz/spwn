@@ -14,13 +14,17 @@ export type List = (
 const unwalked = new Set(['.git', 'node_modules']);
 
 // invariant: a member of the workspace on Node is one vitest runs, never `bun test`, as `make test` leaves it to
-// `pnpm -r run test`: it is the folder of a `studio.config.ts` that declares `platform: 'node'`, found under the zone or
+// `pnpm -r run test`: it is the folder of a `studio.config.ts` that declares `platform: 'node'`, in any of the three quotes
+// of TypeScript, found under the zone or
 // as the zone itself, in the order of a walk sorted by name.
 function vitestMembers(root: string, of: string): string[] {
     const found: string[] = [];
     const walk = (folder: string): void => {
         const config = join(root, folder, 'studio.config.ts');
-        if (existsSync(config) && /platform:\s*'node'/u.test(readFileSync(config, 'utf8'))) {
+        if (
+            existsSync(config) &&
+            /platform:\s*(?<quote>['"`])node\k<quote>/u.test(readFileSync(config, 'utf8'))
+        ) {
             found.push(folder);
             return;
         }

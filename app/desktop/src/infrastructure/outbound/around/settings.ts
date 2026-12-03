@@ -1,7 +1,8 @@
 import type { Asked, Cell, PageDocument, Pick, Tone } from '@spwn/core/extension/display';
+import { fetcher, technology, unpacker } from '@spwn/core/machine/hypervisor/contract/rests';
 
 import { AROUND } from '../../../application/navigation/state.ts';
-import { badge, call, opening, plain, pressed, quiet } from './cells.ts';
+import { badge, call, opening, plain, pressed, quiet } from '../demo/cells.ts';
 
 type Granted = readonly [
     name: string,
@@ -97,11 +98,12 @@ const PERMITTED: PageDocument = {
 
 type Hypervised = readonly [name: string, runs: string, version: string, state: Cell];
 
-// value: the hypervisors of Settings: Tart, the one in use, whose version and trust the demo never reads (the engine
-// value: reads them of its own copy), then the ones to come, listed with no button (the owner, 2026-12-03).
+// value: the hypervisors of Settings: the one in use, named as its brick names it, whose version and trust no read of
+// value: the window reaches yet (only the engine reads its own copy), then the ones to come, listed with no button (the
+// value: owner, 2026-12-03).
 const HYPERVISORS: readonly Hypervised[] = [
     [
-        'Tart',
+        technology,
         'macOS and Linux machines, on Apple silicon',
         'Not read',
         badge('plain', 'In use · trust not read'),
@@ -109,15 +111,19 @@ const HYPERVISORS: readonly Hypervised[] = [
     ['KVM', 'Linux machines, on a Linux computer', '', badge('plain', 'After the beta')],
 ];
 
-// value: what Tart rests on: each part, and what it does for it.
+// value: what the hypervisor in use rests on: each part, and what it does for it; the programs its copy is placed with
+// value: are the ones its brick runs.
 const RESTS: readonly (readonly [part: string, does: string])[] = [
-    ['Virtualization of macOS', 'The framework of Apple silicon that Tart runs every machine on.'],
     [
-        "Spwn's own copy of Tart",
+        'Virtualization of macOS',
+        `The framework of Apple silicon that ${technology} runs every machine on.`,
+    ],
+    [
+        `Spwn's own copy of ${technology}`,
         "Placed in Spwn's own folder and held to the sha256 its release publishes: any other copy is refused, never run.",
     ],
-    ['/usr/bin/curl', 'Fetches that release, over https alone.'],
-    ['/usr/bin/tar', 'Unpacks it.'],
+    [fetcher, 'Fetches that release, over https alone.'],
+    [unpacker, 'Unpacks it.'],
 ];
 
 const HYPERVISOR: PageDocument = {
@@ -137,9 +143,9 @@ const HYPERVISOR: PageDocument = {
         {
             columns: ['Part', 'What it does'],
             kind: 'table',
-            none: 'Tart rests on nothing that was read.',
+            none: `${technology} rests on nothing that was read.`,
             rows: RESTS.map(([part, does]): Cell[] => [plain(part), quiet(does)]),
-            title: 'What Tart rests on',
+            title: `What ${technology} rests on`,
         },
         {
             kind: 'words',
@@ -147,11 +153,31 @@ const HYPERVISOR: PageDocument = {
             title: '',
         },
     ],
-    says: 'What runs the machines of this Mac · Tart',
+    says: `What runs the machines of this Mac · ${technology}`,
     tabs: tabbed('hypervisor'),
 };
 
-/** Settings under the tab asked: Permissions as first asked, or the hypervisor. */
-export function settings(asked: Asked): PageDocument {
-    return asked.tabs === 'hypervisor' ? HYPERVISOR : PERMITTED;
+// value: Permissions where nothing read them: no row is claimed, and the page says where they are read.
+const UNPERMITTED: PageDocument = {
+    actions: [opening('Open the Guide', AROUND.guide)],
+    blocks: [
+        {
+            kind: 'words',
+            text: 'Not read: this window does not read the permissions of this Mac yet. `spwn permissions list` reads them.',
+            title: 'What macOS lets Spwn do',
+        },
+    ],
+    says: 'What macOS lets Spwn do · Not read',
+    tabs: tabbed('permissions'),
+};
+
+/**
+ * Settings under the tab asked: Permissions as first asked, the reference's or not read, as `permissions` says, or the
+ * hypervisor.
+ */
+export function settings(asked: Asked, permissions: 'reference' | 'unread'): PageDocument {
+    if (asked.tabs === 'hypervisor') {
+        return HYPERVISOR;
+    }
+    return permissions === 'reference' ? PERMITTED : UNPERMITTED;
 }
