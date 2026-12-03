@@ -5,7 +5,8 @@
     "description": "Every feature of the program that is not the core, each one a folder that gives the core one value through the API, on Bun.",
     "type": "module",
     "exports": {
-        "./example": "./example/extension.ts"
+        "./example": "./example/extension.ts",
+        "./ports": "./ports/extension.ts"
     },
     "dependencies": {
         "@spwn/core": "workspace:*"

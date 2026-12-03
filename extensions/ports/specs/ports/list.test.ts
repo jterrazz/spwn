@@ -1,0 +1,112 @@
+import { background } from '@spwn/core/extensiontest';
+
+import { audience } from '../../contract/ports.ts';
+import { Ports } from '../../internal/application/ports.ts';
+import { failure, listed, listening, share, shared, signedIn } from './__setup__/machines.ts';
+
+const heard = listening(
+    { address: '127.0.0.1', port: 3000 },
+    { address: '127.0.0.1', port: 5432 },
+    { address: '::1', port: 5432 },
+    { address: '0.0.0.0', port: 8080 },
+    { address: '127.0.0.1', port: 8081 },
+    { address: '192.168.1.20', port: 8081 },
+    { address: '100.64.0.1', port: 9000 },
+    { address: '::', port: 9100 },
+    { address: '127.0.0.1', port: 9200 },
+);
+
+describe('list', () => {
+    test.each(heard)('testTheListSaysWhoReachesEveryPortThatListens: %s', async (_system, boot) => {
+        // Given - a machine whose programs listen on many addresses, sharing 3000 and told 9200 is public
+        const p = new Ports();
+        const box = boot();
+        await share(p, box.handle, '3000', audience.private);
+        await p.declare(background(), box.handle, { port: '9200', url: '', via: 'lan' });
+
+        // When - its ports are listed, then listed with --all
+        const answered = await p.list(background(), box.handle, { all: '' });
+        const all = await p.list(background(), box.handle, { all: 'true' });
+
+        // Then - each port says who reaches it by its widest address, the machine's own only with --all
+        expect(listed(answered)).toStrictEqual([
+            '8080 needs-you *',
+            '8081 needs-you 127.0.0.1,192.168.1.20',
+            '9000 private 100.64.0.1',
+            '9100 needs-you *',
+        ]);
+        expect(shared(answered)).toStrictEqual(['3000 private https://box.tail0.ts.net:3000/']);
+        expect(listed(all)).toStrictEqual([
+            '5432 local 127.0.0.1,::1',
+            '8080 needs-you *',
+            '8081 needs-you 127.0.0.1,192.168.1.20',
+            '9000 private 100.64.0.1',
+            '9100 needs-you *',
+        ]);
+    });
+
+    test.each(listening())(
+        'testAMachineWhoseListenersCannotBeReadListsNothing: %s',
+        async (_system, boot) => {
+            // Given - a machine where nothing listens
+            const p = new Ports();
+            const box = boot();
+
+            // When - it is listed, then listed while its kernel cannot be read
+            const answered = await p.list(background(), box.handle, { all: 'true' });
+            box.down.add('uname -s');
+            const unread = await failure(p.list(background(), box.handle, { all: '' }));
+
+            // Then - the first lists no port, the second nothing and says why
+            expect(answered.listening).toStrictEqual([]);
+            expect(unread).toBe('ports.unreadable: box: tailscale does not answer');
+        },
+    );
+
+    test('testAPortDeclaredPublicIsListedUntilTakenBack', async () => {
+        // Given - a Mac told that 8080 is public over the local network
+        const p = new Ports();
+        const box = signedIn();
+        await p.declare(background(), box.handle, { port: '8080', url: '', via: 'lan' });
+
+        // When - it is declared again by another route, by a route of no name, taken back twice, and unshared
+        const declared = await p.declare(background(), box.handle, {
+            port: '8080',
+            url: 'https://example.com',
+            via: 'cloudflare-tunnel',
+        });
+        const nameless = await failure(
+            p.declare(background(), box.handle, { port: '8080', url: '', via: 'carrier-pigeon' }),
+        );
+        const undeclared = await p.undeclare(background(), box.handle, { port: '8080' });
+        const twice = await failure(p.undeclare(background(), box.handle, { port: '8080' }));
+        const unshared = await failure(p.unshare(background(), box.handle, { port: '8080' }));
+
+        // Then - the new declaration replaced the old, the rest is refused by name, and nothing ran
+        expect(declared.declared).toStrictEqual([
+            { port: 8080, url: 'https://example.com', via: 'cloudflare-tunnel' },
+        ]);
+        expect(nameless).toBe('ports.unknown-route: carrier-pigeon');
+        expect(undeclared.declared).toStrictEqual([]);
+        expect(twice).toBe('ports.not-declared: box: 8080');
+        expect(unshared).toBe('ports.not-shared: box: 8080');
+        expect(box.machine.ran).toStrictEqual([]);
+    });
+
+    test('testTheBriefCountsTheSharesAndThePublicOnes', async () => {
+        // Given - a Mac that shares nothing
+        const p = new Ports();
+        const box = signedIn();
+        const before = await p.brief(background(), box.handle);
+
+        // When - it shares a port to the internet and another to the tailnet
+        await share(p, box.handle, '3000', audience.public);
+        await share(p, box.handle, '4000', audience.private);
+
+        // Then - the line counts both, and the public one
+        expect([before, await p.brief(background(), box.handle)]).toStrictEqual([
+            'Nothing shared',
+            '2 shared · 1 public',
+        ]);
+    });
+});
