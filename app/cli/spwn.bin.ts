@@ -56,24 +56,28 @@ const err = {
     },
 };
 
+type Standard = ReturnType<typeof kernel.self.standard>;
+
 // value: one line typed at this terminal, read from the process's standard input, taken from the kernel at the first
 // question, up to its end of line, or all of it when the input ends first.
-let standard: ReturnType<typeof kernel.self.standard> | undefined;
-async function line(): Promise<string> {
-    standard ??= kernel.self.standard();
-    const decoder = new TextDecoder();
-    let read = '';
-    for (;;) {
-        const bytes = await standard.read();
-        if (bytes === undefined) {
-            return read;
+function lined(take: () => Standard): () => Promise<string> {
+    let standard: Standard | undefined;
+    return async () => {
+        standard ??= take();
+        const decoder = new TextDecoder();
+        let read = '';
+        for (;;) {
+            const bytes = await standard.read();
+            if (bytes === undefined) {
+                return read;
+            }
+            read += decoder.decode(bytes, { stream: true });
+            const end = read.indexOf('\n');
+            if (end !== -1) {
+                return read.slice(0, end);
+            }
         }
-        read += decoder.decode(bytes, { stream: true });
-        const end = read.indexOf('\n');
-        if (end !== -1) {
-            return read.slice(0, end);
-        }
-    }
+    };
 }
 
 // value: what answers a call declared here but asked of no one: Spwn is not open.
@@ -143,7 +147,7 @@ const run = new Run({
         env: owner === undefined ? [] : [`HOME=${owner}`],
         err,
         here: seated.every((answer) => 'value' in answer && answer.value),
-        line,
+        line: lined(() => kernel.self.standard()),
     }),
     shells: new Completion({
         commands: typed(lists.commands, program, []),
