@@ -49,6 +49,11 @@ const refusals: readonly (readonly [string, Partial<Extension>, string])[] = [
         },
         'is no call named example.<verb>',
     ],
+    [
+        'a second command for a call that carries its own',
+        { commands: [{ ...first(specimen.calls?.flatMap((call) => call.command ?? [])) }] },
+        'the call "example.read" is commanded twice',
+    ],
     ['a grant of root with no plan', { grants: [runAsRoot] }, 'declares no plan of `Admin`'],
     ['plans with no grant of root', { admin: [warm] }, 'need the grant run-as-root'],
     [
