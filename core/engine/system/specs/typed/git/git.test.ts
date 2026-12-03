@@ -1,8 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { createSystem, git, realKernel } from '../../../composition.ts';
-import type { Runner } from '../../../contract/local.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 import {
     onGuest,
@@ -12,9 +11,7 @@ import { temporaryFolder } from '../../../internal/infrastructure/local/__tests_
 import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
-
-// value: the folders a proof finds git in, never the PATH of the process that runs it.
-const found = '/usr/local/bin:/usr/bin:/bin';
+import { found, overFiles, plainly, unreached } from './__setup__/repository.ts';
 
 const places = new Places(temporaryFolder);
 
@@ -24,37 +21,11 @@ afterAll(() => {
     places.end();
 });
 
-// value: git run plainly in a folder, as a person would, to lay a repository for the proof.
-async function plainly(
-    programs: Runner,
-    folder: string,
-    home: string,
-    ...args: readonly string[]
-): Promise<string> {
-    const ran = await programs.run(context, {
-        args: ['-C', folder, ...args],
-        env: [
-            `PATH=${found}`,
-            `HOME=${home}`,
-            'GIT_CONFIG_NOSYSTEM=1',
-            'GIT_AUTHOR_NAME=a',
-            'GIT_AUTHOR_EMAIL=a@a',
-            'GIT_COMMITTER_NAME=a',
-            'GIT_COMMITTER_EMAIL=a@a',
-        ],
-        program: 'git',
-    });
-    if (ran.exit !== 0) {
-        throw new Error(`git ${args.join(' ')}: ${ran.output} ${ran.errors}`);
-    }
-    return ran.output.trim();
-}
-
 describe('git', () => {
     test('testGitReachesAnAddressOverHttpsOrSshAlone', async () => {
         // Given - addresses git would reach by a transport run as a program, a local file, a path, an option
         const runner = new Recorded({});
-        const copies = git(runner, found, places.place(), '/copies');
+        const copies = git(runner, found, places.place(), { at: '/copies', locks: unreached });
         const copy = join(places.place(), 'copy');
         const addresses = [
             'ext::sh -c touch% /tmp/owned',
@@ -86,20 +57,22 @@ describe('git', () => {
         // Given - a home of the proof's own
         const runner = new Recorded({});
         const home = places.place();
-        const typed = git(runner, found, home, '/copies');
+        const typed = git(runner, found, home, { at: '/copies', locks: unreached });
 
         // When - an address over https is cloned
         await thrown(async () => {
             await typed.clone(context, 'https://github.com/acme/tools.git', '/copies/tools');
         });
 
-        // Then - git ran once, led by words that turn hooks off and allow https and ssh alone, in an environment whole
+        // Then - git ran once, led by words that turn hooks and his attributes off, https and ssh alone, env whole
         const asked = runner.asked();
         expect(words(asked)).toStrictEqual([
             [
                 'git',
                 '-c',
                 'core.hooksPath=/dev/null',
+                '-c',
+                'core.attributesFile=/dev/null',
                 '-c',
                 'protocol.allow=never',
                 '-c',
@@ -134,7 +107,9 @@ onGuest('git on the real system', () => {
     test('testAHookOfAHostileCopyNeverRuns', async () => {
         // Given - a copy whose `post-checkout` hook writes a file, and a home whose configuration names that hook
         const { programs } = createSystem(realKernel(ending));
-        const [home, copy] = [places.place(), places.place()];
+        const [home, ceiling] = [places.place(), places.place()];
+        const copy = join(ceiling, 'acme');
+        mkdirSync(copy);
         const marker = join(places.place(), 'hooked');
         await plainly(programs, copy, home, 'init', '--quiet');
         writeFileSync(join(copy, 'plugins.yaml'), 'kind: plugin\n', { mode: 0o644 });
@@ -148,9 +123,10 @@ onGuest('git on the real system', () => {
         writeFileSync(join(home, '.gitconfig'), `[core]\n\thooksPath = ${hooks}\n`, {
             mode: 0o644,
         });
+        const typed = await overFiles(programs, home, ceiling);
 
         // When - the commit is checked out by the typed program
-        await git(programs, found, home, dirname(copy)).checkout(context, copy, commit);
+        await typed.checkout(context, copy, commit);
 
         // Then - no hook ran
         expect(existsSync(marker)).toBe(false);
@@ -175,7 +151,7 @@ onGuest('git on the real system', () => {
         const copies = join(above, 'sources');
         const copy = join(copies, 'acme');
         mkdirSync(copy, { recursive: true });
-        const typed = git(programs, found, home, copies);
+        const typed = git(programs, found, home, { at: copies, locks: unreached });
 
         // When - the head of the copy is read
         const told = await thrown(async () => await typed.head(context, copy));

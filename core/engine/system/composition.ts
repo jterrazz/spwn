@@ -1,5 +1,5 @@
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type { Git as Typed } from './contract/git.ts';
+import type { Copies, Git as Typed } from './contract/git.ts';
 import type { Door, Kernel, Signal } from './contract/kernel.ts';
 import type { Runner as Runs, System } from './contract/local.ts';
 import type { Guard, GuestRun, Pipes, Root, RootPort } from './contract/root.ts';
@@ -121,9 +121,10 @@ export function confined(argv: readonly string[]): readonly string[] {
 }
 
 // value: git, run by the runner it is handed as a typed program: found on path, with home as its home, never looking
-// for a repository above ceiling, the folder of its copies, and none of the owner's configuration, hooks or prompts.
-export function git(runner: Runs, path: string, home: string, ceiling: string): Typed {
-    return new Git(runner, path, home, ceiling);
+// for a repository above the folder of its copies, and none of the owner's configuration, attributes, hooks or prompts;
+// the lock a run cut short left in a copy is taken away through the files below that folder.
+export function git(runner: Runs, path: string, home: string, copies: Copies): Typed {
+    return new Git(runner, path, home, copies);
 }
 
 // value: codesign of macOS, run by the runner it is handed as a typed program: the signature of code verified strictly,

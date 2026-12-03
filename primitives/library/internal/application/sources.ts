@@ -1,0 +1,197 @@
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+
+import type {
+    Followed,
+    Sources as Listed,
+    Moved,
+    Removed,
+    Updated,
+} from '../../contract/documents.ts';
+import type { AddInput } from '../../contract/inputs.ts';
+import {
+    invalid,
+    notFollowed,
+    taken,
+    unkept,
+    unreachable,
+    unreadable,
+} from '../../contract/modes.ts';
+import type { Filesystem } from '../../contract/ports.ts';
+import { addressed, same } from '../domain/address.ts';
+import { fileOf, references, said } from '../domain/layout.ts';
+import type { Fault } from '../domain/layout.ts';
+import { inside, sourceNamed } from '../domain/name.ts';
+import { errTaken } from './gateway/gateways.ts';
+import type { Followed as Record, Source, Sources } from './gateway/gateways.ts';
+import { read } from './layout.ts';
+
+function shown(one: Source): Followed {
+    return { name: one.name, url: one.address, folder: one.folder, commit: one.commit };
+}
+
+export async function kept(followed: Record, context: Context): Promise<Listed> {
+    let every: readonly Source[];
+    try {
+        every = await followed.list(context);
+    } catch (error) {
+        throw unkept.because('', error);
+    }
+    return { sources: every.map((one) => shown(one)) };
+}
+
+// value: the failure of a source the record holds that `sources add` never writes.
+const errRecorded = new Error(
+    'the record holds a source `sources add` would refuse: its name, its address or its folder',
+);
+
+// invariant: the record is written by the brick that keeps it, and is read as anyone's: each source it answers is
+// checked again as `sources add` checked it, its name, its address and its folder, before git or a copy is reached.
+export function recorded(one: Source): void {
+    let folder: string;
+    try {
+        sourceNamed(one.name);
+        addressed(one.address);
+        folder = inside(one.folder);
+    } catch {
+        throw errRecorded;
+    }
+    if (folder !== one.folder) {
+        throw errRecorded;
+    }
+}
+
+async function held(
+    sources: Sources,
+    context: Context,
+    name: string,
+): Promise<readonly [Source, boolean]> {
+    try {
+        return await sources.followed.get(context, name);
+    } catch (error) {
+        throw unkept.because(name, error);
+    }
+}
+
+async function faultsOf(
+    name: string,
+    reading: Promise<Filesystem>,
+    context: Context,
+): Promise<readonly Fault[]> {
+    try {
+        const [, faults] = await read(context, await reading);
+        return faults;
+    } catch (error) {
+        throw unreadable.because(name, error);
+    }
+}
+
+// invariant: a source is followed only once its address is checked, its copy is whole, stands at the commit fetched
+// and its folder holds the layout of the Library; until then nothing of it is kept in the memory. One of that name at
+// another address is never written over, before git is asked or after.
+export async function added(
+    sources: Sources,
+    context: Context,
+    input: AddInput,
+): Promise<Followed> {
+    const name = sourceNamed(input.name);
+    const address = addressed(input.url);
+    const folder = inside(input.folder);
+    const [before, isFollowed] = await held(sources, context, name);
+    if (isFollowed && !same(before.address, address)) {
+        throw taken.of(name);
+    }
+    let commit: string;
+    try {
+        commit = await sources.copies.fetch(context, name, address);
+    } catch (error) {
+        throw unreachable.because(name, error);
+    }
+    const faults = await faultsOf(
+        name,
+        sources.copies.tree(context, name, folder, commit),
+        context,
+    );
+    if (faults.length > 0) {
+        throw invalid.of(`${name}\n${faults.map((fault) => said(fault)).join('\n')}`);
+    }
+    const source = { address, commit, folder, name };
+    try {
+        await sources.followed.follow(context, source);
+    } catch (error) {
+        throw error === errTaken ? taken.of(name) : unkept.because(name, error);
+    }
+    return shown(source);
+}
+
+export async function removed(sources: Sources, context: Context, name: string): Promise<Removed> {
+    const [, isFollowed] = await held(sources, context, name);
+    if (!isFollowed) {
+        throw notFollowed.of(name);
+    }
+    const pointed: string[] = [];
+    const tree = sources.yours.tree();
+    const [entries] = await read(context, tree);
+    for (const entry of entries) {
+        let raw: Uint8Array;
+        try {
+            raw = await tree.read(context, fileOf(entry));
+        } catch (error) {
+            throw unreadable.because(fileOf(entry), error);
+        }
+        if (references(raw).some((reference) => reference.startsWith(`@${name}/`))) {
+            pointed.push(entry.base);
+        }
+    }
+    try {
+        await sources.followed.forget(context, name);
+    } catch (error) {
+        throw unkept.because(name, error);
+    }
+    return { name, pointed };
+}
+
+async function moved(sources: Sources, context: Context, one: Source): Promise<Moved> {
+    let commit: string;
+    let changed: readonly string[];
+    try {
+        commit = await sources.copies.fetch(context, one.name, addressed(one.address));
+        changed = await sources.copies.changed(context, one.name, one.commit, commit);
+    } catch (error) {
+        throw unreachable.because(one.name, error);
+    }
+    try {
+        await sources.followed.follow(context, { ...one, commit });
+    } catch (error) {
+        throw unkept.because(one.name, error);
+    }
+    return { name: one.name, from: one.commit, to: commit, changed };
+}
+
+// invariant: an update moves a source only once its copy is whole: a source git cannot reach fails at once, and its
+// copy and its commit stay as they were.
+export async function updated(sources: Sources, context: Context, name: string): Promise<Updated> {
+    let followed: readonly Source[];
+    try {
+        followed = await sources.followed.list(context);
+    } catch (error) {
+        throw unkept.because('', error);
+    }
+    if (name !== '') {
+        followed = followed.filter((one) => one.name === name);
+        if (followed.length === 0) {
+            throw notFollowed.of(name);
+        }
+    }
+    for (const one of followed) {
+        try {
+            recorded(one);
+        } catch (error) {
+            throw unkept.because(one.name, error);
+        }
+    }
+    const moves: Moved[] = [];
+    for (const one of followed) {
+        moves.push(await moved(sources, context, one));
+    }
+    return { sources: moves };
+}
