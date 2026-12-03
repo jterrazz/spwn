@@ -9,7 +9,11 @@ export type Seat = {
     readonly ask: (input: Input) => Promise<string>;
     readonly edit: (context: Context, editor: string, file: string) => Promise<number>;
     readonly here: () => boolean;
-    readonly session: (context: Context, program: string, args: readonly string[]) => Promise<number>;
+    readonly session: (
+        context: Context,
+        program: string,
+        args: readonly string[],
+    ) => Promise<number>;
 };
 
 // value: one command a person may type, by its words, and the flags it takes, as Tab completes them.

@@ -1,4 +1,5 @@
 import { here } from '@spwn/core/engine/engine/contract/use';
+import type { Choice } from '@spwn/core/engine/engine/contract/use';
 import type { Input, Meta } from '@spwn/core/kernel/call/call';
 import { on as onFlag } from '@spwn/core/kernel/command/usage';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -37,12 +38,12 @@ export type Composed = {
     readonly inputs?: (call: string) => readonly Input[];
     readonly name?: string;
     readonly named?: (words: readonly string[]) => readonly [call: string, found: boolean];
-    readonly needsTerminal?: Message;
-    readonly notOpen?: Message;
-    readonly notOpened?: Message;
+    readonly needsTerminal?: Message | undefined;
+    readonly notOpen?: Message | undefined;
+    readonly notOpened?: Message | undefined;
     readonly now?: () => Date;
     readonly on?: (words: readonly string[]) => readonly [acts: boolean, given: boolean];
-    readonly opening?: Message;
+    readonly opening?: Message | undefined;
     readonly path?: string;
     readonly preferences?: string;
     readonly prepare?: (context: Context) => Promise<void>;
@@ -63,9 +64,22 @@ const interrupted = 130;
 
 // value: the words of a command before a lone `--`, where its flags are, and the rest from that `--` on, words the
 // command line never reads as a flag.
-export function flagged(args: readonly string[]): readonly [flags: readonly string[], words: readonly string[]] {
+export function flagged(
+    args: readonly string[],
+): readonly [flags: readonly string[], words: readonly string[]] {
     const at = args.indexOf('--');
     return at === -1 ? [args, []] : [args.slice(0, at), args.slice(at)];
+}
+
+// value: what refused a step, none when it ended well.
+async function attempted(step: () => Promise<void>): Promise<unknown> {
+    let refused: unknown;
+    try {
+        await step();
+    } catch (error) {
+        refused = error;
+    }
+    return refused;
 }
 
 // value: the machine `--on` names in the words, given as two words or as one.
@@ -113,36 +127,31 @@ export class Run {
     }
 
     private async asked(context: Context, out: Output, args: readonly string[]): Promise<number> {
-        const engine = this.composed.engine;
-        let error: unknown;
+        const { alone, engine } = this.composed;
         let sent = args;
         let machine = '';
         const answer = (one: Answer): void => {
             out.answer(one.call === '' ? one : { ...one, machine });
         };
-        try {
+        let error = await attempted(async () => {
             [sent, machine] = await this.used(context, args);
             await engine?.ask(context, sent, answer);
-        } catch (refused) {
-            error = refused;
-        }
+        });
         const again = error === undefined ? undefined : await asked(this, error, sent);
         if (again !== undefined && engine !== undefined) {
-            error = undefined;
-            try {
+            error = await attempted(async () => {
                 await engine.ask(context, again, answer);
-            } catch (refused) {
-                error = refused;
-            }
+            });
         }
-        if (error === closedError && this.composed.alone !== undefined && this.closed(sent)) {
-            error = undefined;
-            try {
-                await this.composed.alone.ask(context, sent, answer);
-            } catch (refused) {
-                error = refused;
-            }
+        if (error === closedError && alone !== undefined && this.closed(sent)) {
+            error = await attempted(async () => {
+                await alone.ask(context, sent, answer);
+            });
         }
+        return this.ended(context, out, error);
+    }
+
+    private ended(context: Context, out: Output, error: unknown): number {
         if (context.signal.aborted) {
             return interrupted;
         }
@@ -175,7 +184,7 @@ export class Run {
         context: Context,
         args: readonly string[],
     ): Promise<readonly [args: readonly string[], machine: string]> {
-        const { header, on, terminal = '', uses } = this.composed;
+        const { on } = this.composed;
         if (on === undefined || args.includes('--help')) {
             return [args, ''];
         }
@@ -186,18 +195,23 @@ export class Run {
         if (given) {
             return [args, machineOn(args)];
         }
-        if (uses === undefined || args.includes('--all-machines') || !terminalName.test(terminal)) {
-            return [args, ''];
-        }
-        const kept = await uses.read(context, terminal);
+        const kept = await this.kept(context, args);
         if (kept?.machine === undefined || kept.machine === '' || kept.machine === here) {
             return [args, ''];
         }
         const choice = await followed(this, context, kept);
         const machine = choice.machine ?? '';
-        header?.working(machine, chosenAt(choice));
+        this.composed.header?.working(machine, chosenAt(choice));
         const [flags, words] = flagged(args);
         return [[...flags, `--${onFlag}`, machine, ...words], machine];
+    }
+
+    // value: the choice this terminal keeps, none for words that give `--all-machines` or a terminal with no name.
+    private async kept(context: Context, args: readonly string[]): Promise<Choice | undefined> {
+        const { terminal = '', uses } = this.composed;
+        return uses === undefined || args.includes('--all-machines') || !terminalName.test(terminal)
+            ? undefined
+            : await uses.read(context, terminal);
     }
 
     // value: whether the words typed, before any flag, open with a command declared `closed`.
@@ -212,8 +226,7 @@ export class Run {
         return false;
     }
 
-    // invariant: a process of the program that ends before any command runs, its composition refused, tells why as a
-    // command tells a refusal, drawn, and exits with its status; one that ends with nothing to tell exits 0.
+    // invariant: a process refused before any command runs tells why as a refusal, drawn; with nothing to tell, 0.
     tell(error: unknown): number {
         return error === undefined ? 0 : refuse(this.composed.drawn, error);
     }

@@ -2,10 +2,13 @@ import type { Shells, Typed } from '../../../application/gateway/terminal.ts';
 
 type Offer = { readonly offered: string; readonly typed: string };
 
+function spaces(said: string): number {
+    return said.split(' ').length - 1;
+}
+
 // value: the keys of a table, the most words first, so a shell that takes the first case that matches takes the
 // longest command typed.
 function deepest(keys: Iterable<string>): readonly string[] {
-    const spaces = (said: string): number => said.split(' ').length - 1;
     return [...keys].toSorted(
         (a, b) => spaces(b) - spaces(a) || b.length - a.length || (a < b ? -1 : a > b ? 1 : 0),
     );
@@ -13,7 +16,12 @@ function deepest(keys: Iterable<string>): readonly string[] {
 
 // value: the block of a template between `{{- range .<list>}}` and its `{{- end}}`, written once per offer; a `{{-`
 // takes away the blank before it, as Go's templates do.
-function ranged(template: string, list: string, offers: readonly Offer[], each: (line: string, offer: Offer) => string): string {
+function ranged(
+    template: string,
+    list: string,
+    offers: readonly Offer[],
+    each: (line: string, offer: Offer) => string,
+): string {
     const open = `{{- range .${list}}}`;
     const start = template.indexOf(open);
     const end = template.indexOf('{{- end}}', start);
@@ -79,7 +87,12 @@ export class Completion implements Shells {
                 .replaceAll('{{.Offered}}', offer.offered)
                 .replaceAll('{{$.Program}}', this.program)
                 .replaceAll('{{$.Function}}', fn);
-        const written = ranged(ranged(template, 'Commands', commandOffers, filled), 'Nouns', nounOffers, filled);
+        const written = ranged(
+            ranged(template, 'Commands', commandOffers, filled),
+            'Nouns',
+            nounOffers,
+            filled,
+        );
         return written.replaceAll('{{.Program}}', this.program).replaceAll('{{.Function}}', fn);
     }
 }

@@ -34,7 +34,11 @@ export type Used = {
 // value: what one terminal chose with `use`, as the folder of Spwn's state keeps it, one file per terminal: the
 // machine its later commands run on, absent for This Mac, the one it used before, absent for This Mac, and when it
 // chose, written in RFC 3339. The command line writes it, and a rename of a machine rewrites it.
-export type Choice = { readonly before?: string; readonly machine?: string; readonly since?: string };
+export type Choice = {
+    readonly before?: string;
+    readonly machine?: string;
+    readonly since?: string;
+};
 
 const used = wire.document('Used', {
     terminal: wire.text(),

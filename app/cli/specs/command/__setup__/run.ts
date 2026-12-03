@@ -1,17 +1,14 @@
-import type { Input } from '@spwn/core/kernel/call/call';
-import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { refused } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
 
-import { closed } from '../../application/gateway/engine.ts';
-import type { Answer, Engine } from '../../application/gateway/engine.ts';
-import type { Message } from '../../application/gateway/output.ts';
-import type { Question, Seat } from '../../application/gateway/terminal.ts';
-import { Json } from '../../infrastructure/outbound/data/json.ts';
-import { messages } from '../../infrastructure/outbound/terminal/messages.ts';
-import { Drawn } from '../../infrastructure/outbound/terminal/terminal.ts';
-import type { Reader } from '../../infrastructure/outbound/terminal/terminal.ts';
-import { listed } from '../../infrastructure/outbound/terminal/listed.ts';
+import type { Answer, Engine } from '../../../application/gateway/engine.ts';
+import type { Message } from '../../../application/gateway/output.ts';
+import type { Question } from '../../../application/gateway/terminal.ts';
+import { Json } from '../../../infrastructure/outbound/data/json.ts';
+import { listed } from '../../../infrastructure/outbound/terminal/listed.ts';
+import { messages } from '../../../infrastructure/outbound/terminal/messages.ts';
+import { Drawn } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import type { Reader } from '../../../infrastructure/outbound/terminal/terminal.ts';
 
 // value: a stream a proof reads back whole.
 export class Written {
@@ -24,49 +21,16 @@ export class Written {
 
 // value: the sentences of the command line's own list, `messages.yaml`, for the program `spwn-next`.
 export async function sayings(): Promise<Readonly<Record<string, Message>>> {
-    return messages((await listed()).messages, 'spwn-next');
-}
-
-// value: a person at the terminal, or none: the answer they type, every input they were asked, and every file they
-// were handed to edit or every program they ran, which ends with the status given.
-export class Person implements Seat {
-    readonly asked: string[] = [];
-    readonly ran: string[] = [];
-    readonly answer: string;
-    readonly exits: number;
-    readonly present: boolean;
-
-    constructor(person: { readonly answer?: string; readonly exits?: number; readonly here?: boolean }) {
-        this.answer = person.answer ?? '';
-        this.exits = person.exits ?? 0;
-        this.present = person.here ?? false;
-    }
-
-    here(): boolean {
-        return this.present;
-    }
-
-    async ask(input: Input): Promise<string> {
-        this.asked.push(`${input.name}: ${input.help}`);
-        return await Promise.resolve(this.answer);
-    }
-
-    async edit(_context: Context, editor: string, file: string): Promise<number> {
-        this.ran.push(`${editor} ${file}`);
-        return await Promise.resolve(this.exits);
-    }
-
-    async session(_context: Context, program: string, args: readonly string[]): Promise<number> {
-        this.ran.push(`${program} ${args.join('|')}`);
-        return await Promise.resolve(this.exits);
-    }
+    const { messages: list } = await listed();
+    return messages(list, 'spwn-next');
 }
 
 // value: an engine that answers every question with one error.
-export function refusing(error: unknown): Engine {
+export function refusing(refusal: Error): Engine {
     return {
         ask: async () => {
-            await Promise.reject(error);
+            await Promise.resolve();
+            throw refusal;
         },
     };
 }
@@ -83,16 +47,6 @@ export function echo(asked: string[][], call = ''): Engine {
                     : { call, document: words.join(' '), words: '' },
             );
             await Promise.resolve();
-        },
-    };
-}
-
-// value: an engine that keeps what it is asked, then says it is closed.
-export function closedKeeping(asked: string[][]): Engine {
-    return {
-        ask: async (_context, words) => {
-            asked.push([...words]);
-            await Promise.reject(closed);
         },
     };
 }

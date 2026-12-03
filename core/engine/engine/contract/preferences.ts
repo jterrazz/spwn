@@ -57,7 +57,7 @@ export const editOf: Acts<Readonly<Record<never, never>>, Readonly<Record<never,
         'Open your preferences file in your editor; Spwn never writes it for you (it only makes its folder, 0700, when it is missing, so the editor can save).',
 };
 
-export const preferencesOf:Reads<Readonly<Record<never, never>>, Preferences> = {
+export const preferencesOf: Reads<Readonly<Record<never, never>>, Preferences> = {
     answers: preferences,
     errors: [badPreferences, unreadablePreferences],
     example: 'preferences show',

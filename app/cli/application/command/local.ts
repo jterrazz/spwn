@@ -27,7 +27,7 @@ export async function answeredHere(
     context: Context,
     out: Output,
     args: readonly string[],
-): Promise<number | 'helped' | undefined> {
+): Promise<'helped' | number | undefined> {
     let helped = false;
     try {
         await program.answer(context, args, (one) => {
@@ -57,7 +57,15 @@ export async function local(
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { editor = '', name = '', needsTerminal, preferences = '', prepare, seat, shells } = run.composed;
+    const {
+        editor = '',
+        name = '',
+        needsTerminal,
+        preferences = '',
+        prepare,
+        seat,
+        shells,
+    } = run.composed;
     let script = '';
     let edited = 0;
     const program = new Program({
@@ -115,7 +123,7 @@ export async function asked(
     if (!found) {
         return undefined;
     }
-    const code = from(error).mode.code;
+    const { code } = from(error).mode;
     const question = questions.find((one) => one.call === call && one.refused.code === code);
     if (question === undefined || given(args, question.input) || !seat.here()) {
         return undefined;

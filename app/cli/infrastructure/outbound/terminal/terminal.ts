@@ -73,6 +73,8 @@ export class Drawn implements Output {
         const says = sentence(refusal);
         const head = this.refusals === person ? `${error}${says}${reset}` : says;
         const leads = this.said.repair?.says ?? 'repair';
-        this.err.write(refusal.repair === '' ? `${head}\n` : `${head}\n  ${leads}: ${refusal.repair}\n`);
+        this.err.write(
+            refusal.repair === '' ? `${head}\n` : `${head}\n  ${leads}: ${refusal.repair}\n`,
+        );
     }
 }

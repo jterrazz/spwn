@@ -3,7 +3,8 @@
 // Nothing of them is copied into the code, so the oracle and the port read the same lists.
 async function read(imported: Promise<unknown>): Promise<string> {
     const held: unknown = await imported;
-    const path: unknown = typeof held === 'object' && held !== null ? Reflect.get(held, 'default') : undefined;
+    const path: unknown =
+        typeof held === 'object' && held !== null ? Reflect.get(held, 'default') : undefined;
     return typeof path === 'string' ? await Bun.file(path).text() : '';
 }
 

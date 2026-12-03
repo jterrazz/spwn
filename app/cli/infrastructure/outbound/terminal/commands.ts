@@ -58,7 +58,11 @@ function flagsOf(program: Program, name: string): readonly string[] {
 // its call. The flags of a command are the ones its call reads, as its usage writes them, or, for a command no call
 // answers, the options `commands.yaml` gives it; then `--json` and `--help`. Nothing is written by hand, so nothing
 // drifts from the calls.
-export function typed(declared: unknown, program: Program, parts: readonly string[]): readonly Typed[] {
+export function typed(
+    declared: unknown,
+    program: Program,
+    parts: readonly string[],
+): readonly Typed[] {
     const given = new Map<string, readonly string[]>();
     for (const command of entries(declared, 'commands')) {
         if (text(command, 'group') === 'internal') {

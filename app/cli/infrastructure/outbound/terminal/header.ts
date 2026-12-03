@@ -33,7 +33,9 @@ export class Header implements Said {
             this.err.write(`${accent}${said}${reset}\n\n`);
             return;
         }
-        this.err.write(`${(this.said['working-on-plain']?.says ?? '').replaceAll('{machine}', machine)}\n`);
+        this.err.write(
+            `${(this.said['working-on-plain']?.says ?? '').replaceAll('{machine}', machine)}\n`,
+        );
     }
 
     // invariant: the rename is said in one line before the header, in the accent for a person, plain for a pipe.

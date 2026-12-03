@@ -43,10 +43,16 @@ export class Alone implements Engine {
     // answers is closed, as it is with no engine. The words are routed first by every call of the program, and a
     // command that reaches no call it recalls is closed before anything is recalled, so before the lock of the engine
     // is taken.
-    async ask(context: Context, words: readonly string[], each: (answer: Answer) => void): Promise<void> {
-        const [named, found] = new Program({ calls: this.calls, excepted: this.excepted, name: this.name }).named(
-            words,
-        );
+    async ask(
+        context: Context,
+        words: readonly string[],
+        each: (answer: Answer) => void,
+    ): Promise<void> {
+        const [named, found] = new Program({
+            calls: this.calls,
+            excepted: this.excepted,
+            name: this.name,
+        }).named(words);
         if (found && this.unheld.includes(named)) {
             await this.answered(context, this.calls, words, each);
             return;
@@ -69,7 +75,11 @@ export class Alone implements Engine {
         each: (answer: Answer) => void,
     ): Promise<void> {
         try {
-            await new Program({ calls, excepted: this.excepted, name: this.name }).answer(context, words, each);
+            await new Program({ calls, excepted: this.excepted, name: this.name }).answer(
+                context,
+                words,
+                each,
+            );
         } catch (error) {
             if (from(error).mode.code === unknown.code) {
                 throw closed;

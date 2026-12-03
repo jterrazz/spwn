@@ -12,12 +12,14 @@ function entries(declared: unknown, key: string): readonly unknown[] {
 }
 
 function text(entry: unknown, key: string): string {
-    const held: unknown = typeof entry === 'object' && entry !== null ? Reflect.get(entry, key) : undefined;
+    const held: unknown =
+        typeof entry === 'object' && entry !== null ? Reflect.get(entry, key) : undefined;
     return typeof held === 'string' ? held : '';
 }
 
 function whole(entry: unknown, key: string): number {
-    const held: unknown = typeof entry === 'object' && entry !== null ? Reflect.get(entry, key) : undefined;
+    const held: unknown =
+        typeof entry === 'object' && entry !== null ? Reflect.get(entry, key) : undefined;
     return typeof held === 'number' ? held : 0;
 }
 

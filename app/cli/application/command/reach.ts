@@ -6,6 +6,7 @@ import type { Reached } from '@spwn/core/machine/machine/contract/documents';
 
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
+import type { Seat } from '../gateway/terminal.ts';
 import { answeredHere, helps } from './local.ts';
 import { say } from './refused.ts';
 import type { Run } from './run.ts';
@@ -21,12 +22,14 @@ const unlockCall = 'machines.unlock';
 type Unlocking = { readonly address: string; readonly known: string };
 
 function field(document: unknown, key: string): string {
-    const held: unknown = typeof document === 'object' && document !== null ? Reflect.get(document, key) : undefined;
+    const held: unknown =
+        typeof document === 'object' && document !== null ? Reflect.get(document, key) : undefined;
     return typeof held === 'string' ? held : '';
 }
 
 function words(document: unknown, key: string): readonly string[] {
-    const held: unknown = typeof document === 'object' && document !== null ? Reflect.get(document, key) : undefined;
+    const held: unknown =
+        typeof document === 'object' && document !== null ? Reflect.get(document, key) : undefined;
     return Array.isArray(held) ? held.filter((one): one is string => typeof one === 'string') : [];
 }
 
@@ -61,7 +64,7 @@ function preboot(got: Unlocking): readonly string[] {
 async function read(run: Run, context: Context, asked: readonly string[]): Promise<unknown> {
     let document: unknown;
     await run.composed.engine?.ask(context, asked, (answer) => {
-        document = answer.document;
+        ({ document } = answer);
     });
     return document;
 }
@@ -73,6 +76,81 @@ async function reachedOf(run: Run, context: Context, asked: readonly string[]): 
         config: field(document, 'config'),
         machine: field(document, 'machine'),
     };
+}
+
+// value: a run of ssh at this terminal, from its argv, whose exit is kept as the command's.
+type Session = (asking: Context, argv: readonly string[]) => Promise<void>;
+
+// value: a call answered here by one step, handed the input the words typed; it answers no document.
+function stepped(meta: Meta, step: (asking: Context, input: unknown) => Promise<void>): Handler {
+    return {
+        invoke: async (asking, raw) => {
+            await step(asking, raw === '' ? {} : JSON.parse(raw));
+            return {};
+        },
+        meta: () => meta,
+    };
+}
+
+// value: the call of a declaration the command line answers by running ssh, none for any other declaration.
+function reachOf(run: Run, meta: Meta, session: Session): readonly Handler[] {
+    const { ssh = '' } = run.composed;
+    switch (meta.name) {
+        case sshCall: {
+            return [
+                stepped(meta, async (asking, input) => {
+                    const got = await reachedOf(run, asking, [
+                        'machines',
+                        'ssh',
+                        field(input, 'machine'),
+                    ]);
+                    await session(asking, login(got, undefined));
+                }),
+            ];
+        }
+        case execCall: {
+            return [
+                stepped(meta, async (asking, input) => {
+                    const command = words(input, 'command');
+                    const machine = field(input, 'machine');
+                    const got = await reachedOf(run, asking, [
+                        'machines',
+                        'exec',
+                        machine,
+                        '--',
+                        ...command,
+                    ]);
+                    await session(asking, login(got, command));
+                }),
+            ];
+        }
+        case unlockCall: {
+            return [
+                stepped(meta, async (asking, input) => {
+                    const document = await read(run, asking, [
+                        'machines',
+                        'unlock',
+                        field(input, 'mac'),
+                    ]);
+                    const got = {
+                        address: field(document, 'address'),
+                        known: field(document, 'known'),
+                    };
+                    await session(asking, [ssh, ...preboot(got)]);
+                }),
+            ];
+        }
+        default: {
+            return [];
+        }
+    }
+}
+
+// value: whether the words open a session a person types in, ask no help, and no person is at this terminal.
+function personless(named: string, args: readonly string[], seat: Seat | undefined): boolean {
+    return (
+        (named === sshCall || named === unlockCall) && !args.some(helps) && seat?.here() !== true
+    );
 }
 
 // invariant: `machines ssh` and `machines exec` ask the engine the same call, which refuses what it declares, then run
@@ -92,61 +170,22 @@ export async function reached(
 ): Promise<number | undefined> {
     const { name = '', needsTerminal, notOpen, reaches = [], seat, ssh = '' } = run.composed;
     let exit = 0;
-    const session = async (asking: Context, argv: readonly string[]): Promise<void> => {
+    const session: Session = async (asking, argv) => {
         const [program = '', ...rest] = argv;
         exit = (await seat?.session(asking, program, rest)) ?? 0;
     };
-    const handlers = reaches.flatMap((meta: Meta): Handler[] => {
-        const answered = (run: (asking: Context, input: unknown) => Promise<void>): Handler[] => [
-            {
-                invoke: async (asking, raw) => {
-                    await run(asking, raw === '' ? {} : JSON.parse(raw));
-                    return undefined;
-                },
-                meta: () => meta,
-            },
-        ];
-        switch (meta.name) {
-            case sshCall: {
-                return answered(async (asking, input) => {
-                    const got = await reachedOf(run, asking, ['machines', 'ssh', field(input, 'machine')]);
-                    await session(asking, login(got, undefined));
-                });
-            }
-            case execCall: {
-                return answered(async (asking, input) => {
-                    const command = words(input, 'command');
-                    const got = await reachedOf(run, asking, [
-                        'machines',
-                        'exec',
-                        field(input, 'machine'),
-                        '--',
-                        ...command,
-                    ]);
-                    await session(asking, login(got, command));
-                });
-            }
-            case unlockCall: {
-                return answered(async (asking, input) => {
-                    const document = await read(run, asking, ['machines', 'unlock', field(input, 'mac')]);
-                    const got = { address: field(document, 'address'), known: field(document, 'known') };
-                    await session(asking, [ssh, ...preboot(got)]);
-                });
-            }
-            default: {
-                return [];
-            }
-        }
+    const program = new Program({
+        calls: reaches.flatMap((meta) => reachOf(run, meta, session)),
+        name,
     });
-    const program = new Program({ calls: handlers, name });
     const [named, found] = program.named(args);
     if (!found || ssh === '') {
         return undefined;
     }
-    if ((named === sshCall || named === unlockCall) && !args.some(helps) && seat?.here() !== true) {
+    if (personless(named, args, seat)) {
         return say(out, needsTerminal, 'refused');
     }
-    let answered: number | 'helped' | undefined;
+    let answered: 'helped' | number | undefined;
     try {
         answered = await answeredHere(program, context, out, args);
     } catch (error) {

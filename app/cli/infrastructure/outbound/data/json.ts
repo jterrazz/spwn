@@ -18,7 +18,8 @@ export class Json implements Output {
             this.out.write(answer.words);
             return;
         }
-        const machine = answer.machine === undefined || answer.machine === '' ? null : answer.machine;
+        const machine =
+            answer.machine === undefined || answer.machine === '' ? null : answer.machine;
         this.out.write(`${JSON.stringify({ data: answer.document, citation: null, machine })}\n`);
     }
 

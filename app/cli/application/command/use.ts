@@ -59,23 +59,32 @@ async function chose(run: Run, context: Context, typed: string): Promise<Used> {
     if (typed === '') {
         return said(terminal, kept);
     }
-    let machine = typed;
-    if (machine === back) {
-        if (kept === undefined || ((kept.machine ?? '') === '' && (kept.before ?? '') === '')) {
-            throw noneBefore.of(terminal);
-        }
-        machine = kept.before ?? '';
-    }
-    if (machine === here) {
-        machine = '';
-    }
-    const next: Choice = {
-        ...(machine === '' ? {} : { machine }),
-        ...((kept?.machine ?? '') === '' ? {} : { before: kept?.machine }),
-        since: rfc3339(now()),
-    };
+    const next = choiceOf(machineFor(typed, kept, terminal), kept, now());
     await uses.write(context, terminal, next);
     return said(terminal, next);
+}
+
+// value: the machine `use` keeps for the word typed, none for This Mac: `-` takes the one used before, and is refused
+// when the terminal used no other.
+function machineFor(typed: string, kept: Choice | undefined, terminal: string): string {
+    if (typed !== back) {
+        return typed === here ? '' : typed;
+    }
+    const before = kept?.before ?? '';
+    if ((kept?.machine ?? '') === '' && before === '') {
+        throw noneBefore.of(terminal);
+    }
+    return before === here ? '' : before;
+}
+
+// value: the choice kept for a machine, the one it leaves becoming the one used before, dated by the clock.
+function choiceOf(machine: string, kept: Choice | undefined, at: Date): Choice {
+    const left = kept?.machine ?? '';
+    return {
+        ...(machine === '' ? {} : { machine }),
+        ...(left === '' ? {} : { before: left }),
+        since: rfc3339(at),
+    };
 }
 
 // invariant: `use` is answered here and by no engine, open or not: it is the state of the terminal that types it,
@@ -123,6 +132,14 @@ export async function followed(run: Run, context: Context, choice: Choice): Prom
     return next;
 }
 
+// value: the words of what refused the desktop app's start: an error's message, or the words thrown.
+function causeOf(refused: unknown): string {
+    if (refused instanceof Error) {
+        return refused.message;
+    }
+    return typeof refused === 'string' ? refused : '';
+}
+
 // invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
 // app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
 // screened, when it could not be started. Words that name no `open` are not asked here.
@@ -156,8 +173,7 @@ export async function opened(
         return answered === 'helped' ? 0 : answered;
     }
     if (refused !== undefined) {
-        const cause = refused instanceof Error ? refused.message : String(refused);
-        return say(out, notOpened, 'failed', cause);
+        return say(out, notOpened, 'failed', causeOf(refused));
     }
     out.answer({ call: '', document: undefined, words: `${opening?.says ?? ''}\n` });
     return opening?.exit ?? 0;

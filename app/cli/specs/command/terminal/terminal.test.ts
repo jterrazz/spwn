@@ -1,0 +1,242 @@
+import { completionOf, noShell } from '@spwn/core/engine/engine/contract/completion';
+import { editOf, homeless } from '@spwn/core/engine/engine/contract/preferences';
+import { Program } from '@spwn/core/kernel/command/command';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { describe, expect, test } from 'vitest';
+
+import { Run } from '../../../application/command/run.ts';
+import type { Typed } from '../../../application/gateway/terminal.ts';
+import { typed } from '../../../infrastructure/outbound/terminal/commands.ts';
+import { Completion } from '../../../infrastructure/outbound/terminal/completion.ts';
+import { listed } from '../../../infrastructure/outbound/terminal/listed.ts';
+import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import { drawn, initCall, question, sayings, unnamedMac } from '../__setup__/run.ts';
+import { Person } from '../__setup__/seat.adapter.ts';
+
+// value: the commands of a small program, as `completion` is handed them.
+const typedCommands: readonly Typed[] = [
+    { flags: ['--on', '--json', '--help'], words: 'machines list' },
+    { flags: ['--json', '--help'], words: 'machines start' },
+    { flags: ['--background', '--json', '--help'], words: 'open' },
+];
+
+// value: the lines each shell's script holds among others, for the program above.
+const scripted: Readonly<Record<string, readonly string[]>> = {
+    bash: [
+        "    'machines list'|'machines list '*) offered='--on --json --help' ;;",
+        "    'machines') offered='list start' ;;",
+        "    '') offered='machines open' ;;",
+        'complete -o default -F _spwn_next spwn-next',
+    ],
+    fish: [
+        'complete -c spwn-next -f',
+        `complete -c spwn-next -n 'test "$(_spwn_next)" = "machines"' -a 'list start'`,
+        String.raw`complete -c spwn-next -n 'string match -q -r -- "^machines list( |\$)" "$(_spwn_next)"' -a '--on --json --help'`,
+    ],
+    zsh: [
+        '#compdef spwn-next',
+        `(( \${+functions[compdef]} )) || { autoload -Uz compinit && compinit }`,
+        "    'open'|'open '*) offered='--background --json --help' ;;",
+        "    'machines') offered='list start' ;;",
+        'compdef _spwn_next spwn-next',
+    ],
+};
+
+async function seated(
+    person: Person,
+    asked: string[][],
+    preferences: string,
+    ...args: readonly string[]
+): Promise<readonly [exit: number, out: string, err: string]> {
+    const said = await sayings();
+    const { data, drawn: out, errors, out: written } = drawn(said, pipe);
+    const { scripts } = await listed();
+    const run = new Run({
+        data,
+        drawn: out,
+        editor: 'nano -w',
+        engine: unnamedMac(asked),
+        inputs: (name) =>
+            name === initCall
+                ? [
+                      {
+                          argument: false,
+                          help: 'the name of this Mac, as other devices will see it',
+                          many: false,
+                          name: 'name',
+                          on: false,
+                          optional: false,
+                          rest: false,
+                          short: '',
+                          switch: false,
+                      },
+                  ]
+                : [],
+        name: 'spwn-next',
+        named: (words) => [initCall, words[0] === 'init'],
+        needsTerminal: said['needs-terminal'],
+        notOpen: said['not-open'],
+        preferences,
+        questions: [question],
+        seat: person,
+        shells: new Completion({ commands: typedCommands, program: 'spwn-next', scripts }),
+    });
+    const exit = await run.do(background(), args);
+    return [exit, written.said, errors.said];
+}
+
+describe('terminal', () => {
+    // invariant: `completion` prints the script of the shell named on the standard output alone, asks no engine and
+    // writes no file: each shell offers the next words of the commands typed so far and, once they name a command,
+    // its flags; zsh loads its completion first when the shell has not. A shell with no script is refused by its
+    // sentence, exit 2.
+    test('testCompletionPrintsTheScriptOfItsShellAndAsksNoEngine', async () => {
+        // Given - a program of three commands, and an engine that keeps what it is asked
+        const asked: string[][] = [];
+        const ended: (readonly [string, number, string])[] = [];
+        const absent: string[] = [];
+        for (const [shell, lines] of Object.entries(scripted)) {
+            const [exit, out, err] = await seated(new Person({}), asked, '', 'completion', shell);
+            ended.push([shell, exit, err]);
+            absent.push(
+                ...lines
+                    .filter((line) => !out.split('\n').includes(line))
+                    .map((line) => `${shell}: ${line}`),
+            );
+        }
+        const [refusedExit, , refusedErr] = await seated(
+            new Person({}),
+            asked,
+            '',
+            'completion',
+            'tcsh',
+        );
+        const [, data] = await seated(new Person({}), asked, '', 'completion', 'tcsh', '--json');
+
+        // Then - each shell has its script, tcsh is refused by its sentence, and no engine was asked
+        expect(ended).toStrictEqual([
+            ['bash', 0, ''],
+            ['fish', 0, ''],
+            ['zsh', 0, ''],
+        ]);
+        expect(absent).toStrictEqual([]);
+        expect([refusedExit, refusedErr]).toStrictEqual([
+            2,
+            `${noShell.when}: tcsh\n  repair: ${noShell.repair}\n`,
+        ]);
+        expect(data).toContain('"code":"engine.no-shell"');
+        expect(asked).toStrictEqual([]);
+    });
+
+    // invariant: what a shell completes is every command but the hidden ones, and the options `commands.yaml` gives a
+    // command no call answers, then `--json` and `--help`.
+    test('testTheCommandsTypedAreTheDeclaredOnesButTheHidden', () => {
+        // Given - a list of three commands, one of them hidden
+        const declared = Bun.YAML.parse(`commands:
+    - { name: open, group: spwn, inputs: [{ name: background, as: switch }] }
+    - { name: completion, group: spwn, inputs: [{ name: shell, as: argument }] }
+    - { name: internal engine, group: internal }
+`);
+
+        // Then - the two shown are typed, each with its flags
+        expect(typed(declared, new Program({ calls: [], name: 'spwn-next' }), [])).toStrictEqual([
+            { flags: ['--json', '--help'], words: 'completion' },
+            { flags: ['--background', '--json', '--help'], words: 'open' },
+        ]);
+    });
+
+    // invariant: `preferences edit` opens the owner's file in his editor only with a person at this terminal, and asks
+    // no engine; with none it is refused by the sentence of `needs-terminal`, exit 2, and opens nothing; its help needs
+    // no person. An editor that ended in a failure ends the command in one, exit 1.
+    test('testPreferencesEditOpensHisFileOnlyAtATerminal', async () => {
+        // Given - the owner's preferences file, and persons whose editor ends well or not, or no person
+        const asked: string[][] = [];
+        const file = '/home/ada/.config/spwn-next/preferences.yaml';
+        const said = await sayings();
+        const edited: (readonly [number, readonly string[], string])[] = [];
+        for (const [exits, here] of [
+            [0, true],
+            [1, true],
+            [0, false],
+        ] as const) {
+            const person = new Person({ exits, here });
+            const [exit, , err] = await seated(person, asked, file, 'preferences', 'edit');
+            edited.push([exit, person.ran, err]);
+        }
+        const [helped, help] = await seated(
+            new Person({}),
+            asked,
+            file,
+            'preferences',
+            'edit',
+            '--help',
+        );
+        const homed = new Person({ here: true });
+        const [homelessExit, , homelessErr] = await seated(homed, asked, '', 'preferences', 'edit');
+        const [, data] = await seated(
+            new Person({ here: true }),
+            asked,
+            '',
+            'preferences',
+            'edit',
+            '--json',
+        );
+
+        // Then - the editor runs only for a person, its failure is the command's, and a home with no file is refused
+        expect(edited).toStrictEqual([
+            [0, [`nano -w ${file}`], ''],
+            [1, [`nano -w ${file}`], ''],
+            [2, [], `${said['needs-terminal']?.says ?? ''}\n`],
+        ]);
+        expect([helped, help.includes(editOf.summary)]).toStrictEqual([0, true]);
+        expect([homelessExit, homelessErr, homed.ran]).toStrictEqual([
+            2,
+            `${homeless.when}\n  repair: ${homeless.repair}\n`,
+            [],
+        ]);
+        expect(data).toContain(`"code":"${homeless.code}"`);
+        expect(asked).toStrictEqual([]);
+    });
+
+    // invariant: `init` with no name on a Mac that has none asks the person at this terminal the name, once, by the
+    // help of its input, and is asked again with it; with no person here, or nothing typed, the refusal stands, naming
+    // `--name`, and nothing is asked again.
+    test('testInitAsksTheNameOnlyAtATerminal', async () => {
+        // Given - a Mac with no name, and a person who types a name, one who types nothing, or no person
+        const ended: (readonly [number, string, readonly string[], number, boolean])[] = [];
+        for (const [answer, here] of [
+            ['macbook', true],
+            ['', true],
+            ['', false],
+        ] as const) {
+            const asked: string[][] = [];
+            const person = new Person({ answer, here });
+            const [exit, out, err] = await seated(person, asked, '', 'init');
+            ended.push([
+                exit,
+                out,
+                person.asked,
+                asked.length,
+                err.includes('give it one with --name'),
+            ]);
+        }
+
+        // Then - the name typed is asked again, and otherwise the refusal stands, naming --name
+        const named = ['name: the name of this Mac, as other devices will see it'];
+        expect(ended).toStrictEqual([
+            [0, 'init --name macbook\n', named, 2, false],
+            [2, '', named, 1, true],
+            [2, '', [], 1, true],
+        ]);
+    });
+
+    // invariant: the four calls the command line binds are declared by the engine's contract and bound by no engine:
+    // `completion` is read by its argument, as every command is.
+    test('the calls only the command line binds are declared under their names', () => {
+        // Given - the contracts of completion and of the preferences' edit
+        const names = [completionOf.name, editOf.name];
+
+        // Then - each is named as the engine's contract names it
+        expect(names).toStrictEqual(['engine.completion', 'preferences.edit']);
+    });
+});
