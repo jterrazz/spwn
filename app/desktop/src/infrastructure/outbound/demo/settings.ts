@@ -100,16 +100,18 @@ type Hypervised = readonly [name: string, runs: string, version: string, state: 
 // value: the hypervisors of Settings: Tart, the one in use, whose version and trust the demo never reads (the engine
 // value: reads them of its own copy), then the ones to come, listed with no button (the owner, 2026-12-03).
 const HYPERVISORS: readonly Hypervised[] = [
-    ['Tart', 'macOS and Linux machines, on Apple silicon', 'Not read', badge('plain', 'In use · trust not read')],
+    [
+        'Tart',
+        'macOS and Linux machines, on Apple silicon',
+        'Not read',
+        badge('plain', 'In use · trust not read'),
+    ],
     ['KVM', 'Linux machines, on a Linux computer', '', badge('plain', 'After the beta')],
 ];
 
 // value: what Tart rests on: each part, and what it does for it.
 const RESTS: readonly (readonly [part: string, does: string])[] = [
-    [
-        'Virtualization of macOS',
-        'The framework of Apple silicon that Tart runs every machine on.',
-    ],
+    ['Virtualization of macOS', 'The framework of Apple silicon that Tart runs every machine on.'],
     [
         "Spwn's own copy of Tart",
         "Placed in Spwn's own folder and held to the sha256 its release publishes: any other copy is refused, never run.",

@@ -6,7 +6,12 @@ import { demoEngine } from '../demo.ts';
 
 function read(page: string, asked: Asked, mac?: Mac): PageRead {
     let heard: PageRead = { state: 'loading' };
-    demoEngine('drawn', [], {}, { allow: () => undefined, ...(mac === undefined ? {} : { mac }) }).read(page, asked, (answer) => {
+    demoEngine(
+        'drawn',
+        [],
+        {},
+        { allow: () => undefined, ...(mac === undefined ? {} : { mac }) },
+    ).read(page, asked, (answer) => {
         heard = answer;
     });
     return heard;
@@ -18,7 +23,11 @@ function step(page: string, mac?: Mac): undefined | Walked {
     const answer = read(page, {}, mac);
     const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
     return walk?.kind === 'steps'
-        ? { badge: walk.on.badge, needed: walk.on.needed, rail: walk.steps.map((one: Stage) => one.label) }
+        ? {
+              badge: walk.on.badge,
+              needed: walk.on.needed,
+              rail: walk.steps.map((one: Stage) => one.label),
+          }
         : undefined;
 }
 
@@ -73,17 +82,25 @@ describe('around', () => {
         const text = JSON.stringify(hypervisor);
         const said = ['Tart', 'In use · trust not read', 'KVM', 'After the beta', '/usr/bin/curl'];
         expect(said.filter((one) => !text.includes(one))).toStrictEqual([]);
-        expect([text.includes('"kind":"action"'), text.includes('2.42')]).toStrictEqual([false, false]);
+        expect([text.includes('"kind":"action"'), text.includes('2.42')]).toStrictEqual([
+            false,
+            false,
+        ]);
     });
 
     test('allow for the notifications reaches the ask of the shell, and a launch or another ask does not', async () => {
         // Given - the demo launched as the window launches it, Permissions and the Guide read
         let asked = 0;
-        const demo = demoEngine('drawn', [], {}, {
-            allow: () => {
-                asked += 1;
+        const demo = demoEngine(
+            'drawn',
+            [],
+            {},
+            {
+                allow: () => {
+                    asked += 1;
+                },
             },
-        });
+        );
         demo.follow(() => undefined);
         demo.navigate(() => undefined);
         demo.list(() => undefined);

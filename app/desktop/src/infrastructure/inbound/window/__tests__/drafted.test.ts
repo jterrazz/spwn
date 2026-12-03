@@ -88,7 +88,9 @@ describe('drafted', () => {
         // Then - each space's tree is its one entry, no page of either was read, and each says it comes after the beta
         expect(held.held().navigation.agent).toStrictEqual([
             {
-                entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'agent/overview' }],
+                entries: [
+                    { label: 'Overview', mark: 'grid', nested: false, page: 'agent/overview' },
+                ],
             },
         ]);
         expect(held.held().navigation.os.flatMap((group) => group.entries)).toHaveLength(1);
@@ -108,7 +110,9 @@ describe('drafted', () => {
             kept: false,
             state: 'read',
         });
-        expect(held.held().read).toMatchObject({ document: { says: 'OS · Coming after the beta.' } });
+        expect(held.held().read).toMatchObject({
+            document: { says: 'OS · Coming after the beta.' },
+        });
     });
 
     test('before the engine says its navigation, the spaces Agent and OS already hold their one entry', async () => {

@@ -8,7 +8,7 @@ import type { Navigated } from '../../../application/navigation/state.ts';
 import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
 import type { Act } from './moves.ts';
-import { reader, UNREAD, under } from './reader.ts';
+import { reader, under, UNREAD } from './reader.ts';
 import type { Reader } from './reader.ts';
 
 /**
