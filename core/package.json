@@ -18,6 +18,7 @@
         "./engine/system/contract": "./engine/system/contract/local.ts",
         "./engine/vault": "./engine/vault/composition.ts",
         "./extension": "./extension/index.ts",
+        "./extensiontest": "./engine/specs/extensiontest/__setup__/suite.ts",
         "./extension/display": "./extension/display.ts",
         "./plugin": "./plugin/plugin.ts",
         "./plugin/block": "./plugin/block.ts",
