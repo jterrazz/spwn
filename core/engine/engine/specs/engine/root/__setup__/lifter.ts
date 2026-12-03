@@ -107,9 +107,12 @@ async function ask(context: Context, machine: Machine, plan: string): Promise<vo
     }
 }
 
+// value: how a lifter of the proofs is commanded, and where it writes the name of the machine it opens on.
+export type Lifting = { readonly far?: boolean; readonly opened?: string[] };
+
 // value: a part of the proofs that asks the engine for the plan it is told, runs it and ends it, and asks for its
-// plan `lower` as the engine opens.
-export function lifter(grants: readonly Grant[], plans: Plan[]): Extension {
+// plan `lower` as the engine opens, writing the machine it opens on; its command is far when it is told so.
+export function lifter(grants: readonly Grant[], plans: Plan[], lifting: Lifting = {}): Extension {
     return {
         admin: plans,
         calls: [
@@ -118,10 +121,11 @@ export function lifter(grants: readonly Grant[], plans: Plan[]): Extension {
                 return {};
             }),
         ],
-        commands: [{ call: lifted.name, on: 'machine', refuses: [] }],
+        commands: [{ call: lifted.name, far: lifting.far ?? false, on: 'machine', refuses: [] }],
         grants,
         name: 'lifter',
         opens: async (context, machine) => {
+            lifting.opened?.push(machine.name());
             await ask(context, machine, 'lower');
         },
         space: machineSpace,
@@ -149,10 +153,19 @@ export function rootCore(reach: Reach, part: Extension, spaces: Spaces = {}): Co
     );
 }
 
-// value: what the command line refused, asked on the program composed.
-export async function refusedOf(core: Core, ...args: readonly string[]): Promise<string> {
-    const told = await new Program({ calls: core.calls, name: 'spwn' }).told(background(), args);
+// value: what the command line refused, asked on the program composed in the context given.
+export async function refusedIn(
+    context: Context,
+    core: Core,
+    ...args: readonly string[]
+): Promise<string> {
+    const told = await new Program({ calls: core.calls, name: 'spwn' }).told(context, args);
     return told[2];
+}
+
+// value: what the command line refused, asked on the program composed by This Mac's own face.
+export async function refusedOf(core: Core, ...args: readonly string[]): Promise<string> {
+    return await refusedIn(background(), core, ...args);
 }
 
 // value: the engine composed over the part with the port handed, then asked for the plan on `dev`: what it refused,

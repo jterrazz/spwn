@@ -12,8 +12,18 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { createRoot, realKernel } from '../../../../system/composition.ts';
 import type { Root, Start } from '../../../../system/contract/root.ts';
+import { admitting } from '../../../../device/contract/presented.ts';
 import { over, rooted } from '../../../composition.ts';
-import { lifter, named, raise, refusedOf, rootCore } from './__setup__/lifter.ts';
+import {
+    lifter,
+    named,
+    portOf,
+    raise,
+    refusedIn,
+    refusedOf,
+    rootCore,
+} from './__setup__/lifter.ts';
+import type { Heard, Reach } from './__setup__/lifter.ts';
 
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
@@ -141,6 +151,46 @@ describe('seam', () => {
 
         // Then - refused as not made, and nothing ran
         expect([refused.endsWith('system.not-made: byhand'), ran]).toStrictEqual([true, []]);
+    });
+
+    test('a fleet that says nothing of whether Spwn made a machine makes none: a plan on it is refused as not made', async () => {
+        // Given - the engine over the one root of its composition and a fleet that gives no `made`
+        const ran: string[] = [];
+        const core = rootCore(undefined, lifter([runAsRoot], [raise('raise', 'pmset')]), {
+            fleet: () => ({
+                locate: async () => {
+                    await Promise.resolve();
+                },
+                run: async (_context, machine, command) => {
+                    ran.push(`${machine}: ${command.join(' ')}`);
+                    return await Promise.resolve({ exit: 0, output: '' });
+                },
+            }),
+            root: rooted(counted([], [])),
+        });
+
+        // When - a declared plan is asked on dev
+        const refused = await refusedOf(core, 'lifter', 'lift', '--on', 'dev', 'raise');
+
+        // Then - not made, and nothing ran
+        expect([refused.endsWith('system.not-made: dev'), ran]).toStrictEqual([true, []]);
+    });
+
+    test('a far call a paired device asks never reaches root: the plan is refused before the port is asked', async () => {
+        // Given - the engine over a part whose command a paired device may ask, and a port that writes what it hears
+        const heard: Heard = { asked: 0, said: [] };
+        const reach: Reach = async () => await Promise.resolve(portOf(heard));
+        const core = rootCore(reach, lifter([runAsRoot], [raise('raise', 'pmset')], { far: true }));
+        const phone = { channels: [], fingerprint: 'SHA256:phone', name: 'phone', paired: '' };
+
+        // When - the paired device asks the plan on dev
+        const refused = await refusedIn(admitting(background(), phone), core, 'lifter', 'lift', '--on', 'dev', 'raise');
+
+        // Then - refused in the words of root on This Mac's own engine, and the port asked nothing
+        expect([refused, heard]).toStrictEqual([
+            "system.root-refused: dev: root is asked only on This Mac's own engine, never by a paired device",
+            { asked: 0, said: [] },
+        ]);
     });
 
     test('a part that reads a file of the home of a guest is refused: the engine holds no door to its files', async () => {

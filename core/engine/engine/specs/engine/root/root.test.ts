@@ -1,6 +1,7 @@
 import { keyOf, preparedOf } from '../../../../../extension/bind.ts';
 import { machineSpace, runAsRoot, runOnMachine } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
+import { Key } from '../../../../../extension/key.ts';
 import { writes, writesUnknown } from '../../../../../extension/vocabulary.ts';
 import type { Step } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -12,15 +13,21 @@ import type { Given } from '../../../composition.ts';
 import { lift, lifter, named, portOf, raise, refusedOf, rootCore } from './__setup__/lifter.ts';
 import type { Heard, Reach } from './__setup__/lifter.ts';
 
-// value: a part of the proofs whose key plans the step its document names: one that claims root, one that reaches
-// root by itself, or one that runs as the user.
-function climber(): Extension {
-    const steps: Readonly<Record<string, Step>> = {
+// value: a step of each kind, by its name: one that claims root, two that reach root by themselves, by a path or by a
+// name, and one that runs as the user.
+function stepsOfEachKind(): Readonly<Record<string, Step>> {
+    return {
         ask: writes('ask for the rights', ['osascript', '-e', 'beep']),
         claim: writes('install git as root', ['apt-get', 'install', 'git']).asRoot(),
         plain: writes('say hello', ['echo', 'hello']),
         sudo: writes('reboot', ['/usr/bin/sudo', 'reboot']),
     };
+}
+
+// value: a part of the proofs whose key plans the step its document names: one that claims root, one that reaches
+// root by itself, or one that runs as the user.
+function climber(): Extension {
+    const steps = stepsOfEachKind();
     return {
         grants: [runOnMachine],
         keys: [
@@ -35,8 +42,34 @@ function climber(): Extension {
     };
 }
 
-// value: what the engine hands the parts of its spaces, composed over the climber, one machine `dev` Spwn made, and
-// the effects handed.
+// value: a part of the proofs whose key takes back, and moves, by the step its item or its document names.
+function dropper(): Extension {
+    const steps = stepsOfEachKind();
+    const of = (name: string): readonly Step[] => {
+        const step = steps[name];
+        return step === undefined ? [] : [step];
+    };
+    return {
+        grants: [runOnMachine],
+        keys: [
+            new Key({
+                items: () => ['sudo', 'claim', 'plain'],
+                name: 'drop',
+                plan: async () => await Promise.resolve([]),
+                remove: async (_context, _machine, items) =>
+                    await Promise.resolve(items.map((item) => ({ item, steps: of(item) }))),
+                update: async (_context, _machine, wanted) =>
+                    await Promise.resolve(of(wanted.replaceAll('"', ''))),
+            }),
+        ],
+        name: 'dropper',
+        space: machineSpace,
+        summary: 'A part of the proofs that takes back and moves a step of each kind.',
+    };
+}
+
+// value: what the engine hands the parts of its spaces, composed over the climber and the dropper, one machine `dev`
+// Spwn made, and the effects handed.
 function handed(...effects: readonly Effect[]): Given {
     let given: Given | undefined;
     over(
@@ -58,6 +91,7 @@ function handed(...effects: readonly Effect[]): Given {
             },
         },
         climber(),
+        dropper(),
     );
     if (given === undefined) {
         throw new Error('the engine handed its spaces nothing');
@@ -297,12 +331,46 @@ describe('root', () => {
         // Given - the program composed over a part that asks for its plan `lower` as the engine opens
         const heard: Heard = { asked: 0, said: [] };
         const reach: Reach = async () => await Promise.resolve(portOf(heard));
-        const core = rootCore(reach, lifter([runAsRoot], [raise('lower', 'pmset')]));
+        const machines: string[] = [];
+        const core = rootCore(
+            reach,
+            lifter([runAsRoot], [raise('lower', 'pmset')], { opened: machines }),
+        );
 
         // When - the engine opens
         const opened = await messageOf(core.open(background()));
 
-        // Then - the plan reached the one port once, through the engine, and ran and ended
-        expect([opened, heard.asked, heard.said]).toStrictEqual(['', 1, raised]);
+        // Then - the part opened on This Mac, and the plan reached the one port once, through the engine, ran and ended
+        expect([opened, machines, heard.asked, heard.said]).toStrictEqual([
+            '',
+            ['This Mac'],
+            1,
+            raised,
+        ]);
+    });
+
+    test('a removal or an update a key plans runs as the user: one that reaches root by itself or claims it is refused', async () => {
+        // Given - the key the engine gives for a part whose removals and updates name a step of each kind
+        const drop = handed().keys.find((key) => key.name === 'drop');
+
+        // When - each removal and each update is asked on dev
+        const said = await Promise.all([
+            messageOf(drop?.remove?.(background(), named('dev'), ['sudo']) ?? Promise.resolve()),
+            messageOf(drop?.remove?.(background(), named('dev'), ['claim']) ?? Promise.resolve()),
+            messageOf(drop?.remove?.(background(), named('dev'), ['plain']) ?? Promise.resolve()),
+            messageOf(drop?.update?.(background(), named('dev'), '"sudo"') ?? Promise.resolve()),
+            messageOf(drop?.update?.(background(), named('dev'), '"claim"') ?? Promise.resolve()),
+            messageOf(drop?.update?.(background(), named('dev'), '"plain"') ?? Promise.resolve()),
+        ]);
+
+        // Then - a step that reaches root by itself or claims it is refused, in removals and updates alike
+        expect(said).toStrictEqual([
+            'system.escalates: reboot',
+            'system.not-admin: install git as root',
+            '',
+            'system.escalates: reboot',
+            'system.not-admin: install git as root',
+            '',
+        ]);
     });
 });
