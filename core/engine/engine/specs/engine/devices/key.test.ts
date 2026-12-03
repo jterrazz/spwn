@@ -146,6 +146,7 @@ describe('key', () => {
                     read: async () =>
                         await Promise.resolve({
                             bytes: Uint8Array.of(1, 2, 3),
+                            owner: 502,
                             seen: { sum: 'held', there: true },
                         }),
                     write: async (
