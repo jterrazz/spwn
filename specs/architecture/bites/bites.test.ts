@@ -28,6 +28,15 @@ import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI32 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
+import {
+    fixturesA03,
+    fixturesA04,
+    fixturesA07,
+    fixturesA08,
+    fixturesD07,
+    fixturesD08,
+    fixturesE07,
+} from './__fixtures__/extended.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
@@ -44,6 +53,7 @@ import {
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
+import { fixturesS07, fixturesV04 } from './__fixtures__/store.ts';
 import { fixturesI33, wordsKept } from './__fixtures__/words.ts';
 
 const fixtures: readonly Fixture[] = [
@@ -87,6 +97,8 @@ const fixtures: readonly Fixture[] = [
     ...fixturesK05,
     ...fixturesW01,
     ...fixturesW04,
+    ...fixturesV04,
+    ...fixturesS07,
     ...fixturesR01,
     ...fixturesR02,
     ...fixturesR03,
@@ -94,6 +106,13 @@ const fixtures: readonly Fixture[] = [
     ...fixturesR05,
     ...fixturesR06,
     ...fixturesR07,
+    ...fixturesA03,
+    ...fixturesA04,
+    ...fixturesA07,
+    ...fixturesA08,
+    ...fixturesD07,
+    ...fixturesD08,
+    ...fixturesE07,
 ];
 
 describe('bites', () => {

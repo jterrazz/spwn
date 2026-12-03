@@ -31,7 +31,6 @@ An automation is a job a machine's job manager starts by itself: on a Mac, a job
 
 - Reaching root: it declares no grant of root, and a job of the whole system or of every user is refused with the lines its administrator types.
 - Removing Spwn's own job, which Spwn starts and ends itself.
-- Removing a job the released Spwn owns on the machine, its engine's among them, which the engine hands through `Machine.Released()`: it is listed as Spwn's own, failing or not, never offered for removal, and refused as `automations.released` before anything runs.
 - Removing anything before the owner typed the label again, or a job its user's domain does not list.
 - Reading or removing a file outside `~/Library/LaunchAgents`, through a link, or by a name that climbs.
 
