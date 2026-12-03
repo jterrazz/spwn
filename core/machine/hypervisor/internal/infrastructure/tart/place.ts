@@ -4,7 +4,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { unplaced } from '../../../contract/modes.ts';
 import { programs } from './home.ts';
-import { programBound, programIn, summed, sumIn } from './installed.ts';
+import { programBound, programIn, sumIn, summed } from './installed.ts';
 
 // value: a release of `tart`: where its archive is fetched, and the sha256 its bytes must have.
 export type Release = { readonly sum: string; readonly url: string };
@@ -39,7 +39,7 @@ const listingMost = 4 * 1024 * 1024;
 // value: the size a line of `tar -tzv` states, read before the date that follows it, as the system's own `tar` writes it
 // (`Jan  2 15:04` or `2026-01-02 15:04`).
 const sized =
-    /\s(\d+)\s+(?:[A-Z][a-z]{2}\s+\d{1,2}\s+\S+|\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)\s/u;
+    /\s(?<size>\d+)\s+(?:[A-Z][a-z]{2}\s+\d{1,2}\s+\S+|\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)\s/u;
 
 // value: the name a folder of the engine's data is placed under before it lands as `tart`, and the folder the door of
 // the files leaves beside a landing it was interrupted in.
@@ -86,9 +86,11 @@ async function bounded(
     }
     let total = 0;
     for (const line of lines) {
-        const size = sized.exec(line)?.[1];
+        const size = sized.exec(line)?.groups?.size;
         if (size === undefined) {
-            throw unplaced.of(`${url}: its archive lists an entry whose size this build cannot read`);
+            throw unplaced.of(
+                `${url}: its archive lists an entry whose size this build cannot read`,
+            );
         }
         if (Number(size) > entryMost) {
             throw unplaced.of(`${url}: its archive holds an entry of more than ${entryMost} bytes`);

@@ -71,12 +71,21 @@ describe('proof', () => {
 
         // When - dev is started behind the Mac, then the held stop answers
         const behindTheMac = await code(
-            hypervisor.start(context, 'dev', { network: 'behind', shares: [] }),
+            hypervisor.start(context, 'dev', {
+                lockdown: undefined,
+                network: 'behind',
+                shares: [],
+            }),
         );
         technology.letStop();
 
         // Then - the start onto the network finds no proof, is refused and cut, and the guest is never bridged
-        expect([behindTheMac, await first, technology.asked(), technology.where('dev')]).toStrictEqual([
+        expect([
+            behindTheMac,
+            await first,
+            technology.asked(),
+            technology.where('dev'),
+        ]).toStrictEqual([
             '',
             unlocked.code,
             ['boot dev', 'address dev behind', 'stop dev', 'boot dev', 'stop dev'],
