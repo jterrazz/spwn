@@ -48,8 +48,8 @@ describe('held', () => {
                 await trusted(ground, state, home);
                 const standing = await found(ground, state, home);
                 await ground.chmod(`${home}/.local`, 0o770);
-                const open = await found(ground, state, home);
-                return { evidence: [none, left, standing, open], home };
+                const exposed = await found(ground, state, home);
+                return { evidence: [none, left, standing, exposed], home };
             });
 
             // Then - none and nothing made, then found, then refused by that folder
