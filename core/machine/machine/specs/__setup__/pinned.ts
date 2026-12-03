@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { login } from '../../composition.ts';
-import { config, knownHosts } from '../../internal/domain/ssh.ts';
+import { knownHosts, own } from '../../internal/domain/ssh.ts';
 import { fingerprint, Keyed } from '../../internal/infrastructure/own/lockdown.ts';
 import type { Folders } from './login.ts';
 
@@ -21,6 +21,7 @@ export type Pinned = {
     };
     readonly options: Readonly<Record<string, string>>;
     readonly print: boolean;
+    readonly stranger: Readonly<Record<string, string>>;
 };
 
 const env = (home: string): Record<string, string> => ({ HOME: home, PATH: '/usr/bin:/bin' });
@@ -58,8 +59,11 @@ const wanted: ReadonlySet<string> = new Set([
     'hostkeyalgorithms',
     'hostkeyalias',
     'identitiesonly',
+    'identityagent',
+    'identityfile',
     'kbdinteractiveauthentication',
     'passwordauthentication',
+    'proxycommand',
     'stricthostkeychecking',
     'updatehostkeys',
     'user',
@@ -67,14 +71,16 @@ const wanted: ReadonlySet<string> = new Set([
 ]);
 
 // value: the options the real ssh reads for the login's machine, run as the login's own words with `-G` after the
-// program, so it prints what it would dial under and dials nothing.
+// program, so it prints what it would dial under and dials nothing; the chain's folder is written `<chain>`, and an
+// option ssh prints more than once is its values joined.
 function options(words: readonly string[], home: string): Readonly<Record<string, string>> {
     const [, said] = ran([words[0] ?? '', '-G', ...words.slice(1)], home);
     const read: Record<string, string> = {};
     for (const line of said.split('\n')) {
         const [key = '', ...value] = line.split(' ');
         if (wanted.has(key)) {
-            read[key] = value.join(' ');
+            const now = value.join(' ').replaceAll(home, '<chain>');
+            read[key] = read[key] === undefined ? now : `${read[key]}, ${now}`;
         }
     }
     return read;
@@ -126,7 +132,8 @@ async function keyedBy(place: string, line: string): Promise<Pinned['keyed']> {
 // by none, so no host key is taken on its first use; the print of the pin is the one ssh writes; and the device key's
 // step writes the key's line as one word, a word a shell would read as more written whole and nothing run.
 export async function pinnedByTheRealPrograms(folders: Folders): Promise<Pinned> {
-    const place = folders.folder('spwn-pinned');
+    const place = join(folders.folder('spwn-pinned'), 'state50%');
+    mkdirSync(place);
     const host = made(place, 'host', ['-t', 'ed25519']);
     const other = made(place, 'other', ['-t', 'ed25519']);
     const device = made(place, 'device', ['-t', 'ecdsa', '-b', '256']);
@@ -143,7 +150,7 @@ export async function pinnedByTheRealPrograms(folders: Folders): Promise<Pinned>
         program,
     };
     const file = join(place, 'config');
-    writeFileSync(file, config([{ hostKey: host, name: 'build' }], places));
+    writeFileSync(file, own([{ hostKey: host, name: 'build' }], places));
     const words = login({ address: '192.0.2.1', config: file, machine: 'build' }, ['true']);
     const dials = [host, other, ''].map((pin) => {
         writeFileSync(
@@ -153,14 +160,13 @@ export async function pinnedByTheRealPrograms(folders: Folders): Promise<Pinned>
         return dial(words, place);
     });
     const [, print] = ran(['/usr/bin/ssh-keygen', '-lf', join(place, 'host.pub')], place);
-    const read = options(login({ address: '', config: file, machine: 'build' }, undefined), place);
+    const stranger = login({ address: '', config: file, machine: 'nobody' }, ['true']);
+    const [unknown] = ran(stranger, place);
     return {
-        dials,
+        dials: [...dials, `${String(unknown)} for a name with no block`],
         keyed: await keyedBy(place, device),
-        options: {
-            ...read,
-            userknownhostsfile: read.userknownhostsfile === places.known ? 'spwn' : 'another',
-        },
+        options: options(login({ address: '', config: file, machine: 'build' }, undefined), place),
         print: print.split(' ')[1] === fingerprint(host),
+        stranger: options(stranger, place),
     };
 }
