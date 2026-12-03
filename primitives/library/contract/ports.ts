@@ -57,7 +57,9 @@ export type Record = {
 
 export const errTaken = new Error('a source of that name is followed at another address');
 
-// value: git as the program hands it, each step one fixed command on a copy an absolute path names.
+// value: git as the program hands it, each step one fixed command on a copy an absolute path names: a checkout leaves
+// the copy holding the commit's files alone, and `status` answers every file that differs from the commit the copy
+// stands at, changed, added or ignored.
 export type Git = {
     readonly changed: (
         context: Context,
@@ -69,6 +71,7 @@ export type Git = {
     readonly clone: (context: Context, address: string, into: string) => Promise<void>;
     readonly fetch: (context: Context, address: string, copy: string) => Promise<string>;
     readonly head: (context: Context, copy: string) => Promise<string>;
+    readonly status: (context: Context, copy: string) => Promise<readonly string[]>;
 };
 
 // value: where the copies of the shared sources are kept, one folder each by its name: the absolute path git is

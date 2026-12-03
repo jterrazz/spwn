@@ -15,9 +15,9 @@ The Library is everything that sets the program up, as files; `store/` is the so
 1. `contract/library.ts`, `sources.ts`, `modes.ts`, with their documents in `documents.ts` and their inputs in `inputs.ts`: the ten calls, each way they fail and its repair; beside them, `ports.ts`, what a program hands it, a tree of files (`Filesystem`) among them.
 2. `internal/domain/`: the rules, with nothing running: a name and its source (`name.ts`), the closed list of kinds, the Machine's five (`kind.ts`), the one layout of a source (`layout.ts`), the address of a shared one (`address.ts`), and the paths of a tree, none of which climbs out of it (`filesystem.ts`).
 3. `internal/application/`: the use cases, the read of the sources (`reading.ts`), the lists and the read of an entry whole (`listing.ts`), the files of yours written (`writing.ts`), the check (`validate.ts`), the shared sources (`sources.ts`) and the layout (`layout.ts`), gathered by `library.ts`; and the things it needs from outside, `gateway/gateways.ts`.
-4. `internal/infrastructure/`: the owner's files read through the door (`files/`), the copies of the shared sources fetched by git (`git/`), each read only while it stands at the commit its record holds, and their record, kept by the program (`memory/`).
+4. `internal/infrastructure/`: the owner's files read through the door (`files/`), the copies of the shared sources fetched by git (`git/`), each read only while it stands at the commit its record holds and holds that commit's files alone, and their record, kept by the program (`memory/`).
 5. `composition.ts`: where the adapters meet the contract, and all a program knows of the brick.
-6. `specs/library/`: `outcomes/`, every declared outcome, once, through the derived command, over the doubles of `__setup__/`; `rules/` holds the rules; `record/`, a record no `sources add` wrote, refused before git runs; `entry/`, an entry read whole as bytes that never run, a link failing the whole read. The adapters hold their own rules beside them: a copy never leaves its folder nor is read at another commit (`git/__tests__/`), and no path leaves the folder the door holds (`files/__tests__/`).
+6. `specs/library/`: `outcomes/`, every declared outcome, once, through the derived command, over the doubles of `__setup__/`; `rules/` holds the rules; `record/`, a record no `sources add` wrote, refused before git runs; `entry/`, an entry read whole as bytes that never run, a link failing the whole read. The adapters hold their own rules beside them: a copy never leaves its folder nor is read at another commit or holding another file (`git/__tests__/`), and no path leaves the folder the door holds (`files/__tests__/`).
 
 ## Owns
 
@@ -33,7 +33,7 @@ The Library is everything that sets the program up, as files; `store/` is the so
 - A machine touched: `sources update` changes the files, and a machine takes them when it is applied.
 - What a kind means: a plugin is `core/plugin`'s, an image the machine's; the Library reads every kind as a file.
 - A file of a source run: whatever an entry carries, a program or a script, is read as its bytes and nothing else.
-- A copy of a shared source read at any commit but the one its record holds, by its whole hash.
+- A copy of a shared source read at any commit but the one its record holds, by its whole hash, or while it holds a file that commit does not, changed, added or ignored.
 
 ## What is a seed here
 

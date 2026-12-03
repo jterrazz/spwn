@@ -15,7 +15,11 @@ const errOutside = new Error('a copy lies in its own folder, right under the fol
 // value: the failure of a copy that does not stand at the commit asked of it, by its whole hash.
 const errElsewhere = new Error('the copy does not stand at the commit its record holds');
 
-// value: a commit named by its whole hash, the digest of every file it lays.
+// value: the failure of a copy that holds a file its commit does not: one changed, added or ignored, or a tree a run
+// of git cut short left mixed.
+const errTouched = new Error('the copy holds files the commit its record holds does not');
+
+// value: a commit named by its whole hash, git's name of that commit and of the files it holds.
 const whole = /^[0-9a-f]{40,64}$/u;
 
 function words(error: unknown): string {
@@ -51,7 +55,8 @@ export class Copies implements Held {
 
     // invariant: a copy is cloned once, then fetched from the address it is followed at, and its files are laid only
     // once the commit is whole in it: a fetch that fails is errUnreachable, and the copy stays at the commit it stood
-    // at. The commit answered is a whole hash and the one the copy stands at once laid, or the fetch fails.
+    // at. The commit answered is a whole hash and the one the copy stands at once laid, holding its files alone, or the
+    // fetch fails.
     readonly fetch = async (context: Context, name: string, address: Address): Promise<string> => {
         const copy = this.#at(name);
         try {
@@ -88,8 +93,9 @@ export class Copies implements Held {
     };
 
     // invariant: a copy is read through the door below its own folder, and only while it stands at the commit its
-    // record holds, by its whole hash: a link inside it, to a file outside or in, is refused and never read, and a copy
-    // that stands anywhere else is refused before any of its files is.
+    // record holds, by its whole hash, and git says it holds that commit's files alone: a link inside it, to a file
+    // outside or in, is refused and never read, and a copy that stands anywhere else, or holds a file changed, added or
+    // ignored, is refused before any of its files is.
     readonly tree = async (
         context: Context,
         name: string,
@@ -121,6 +127,9 @@ export class Copies implements Held {
     async #standing(context: Context, copy: string, commit: string): Promise<void> {
         if (!whole.test(commit) || (await this.#git.head(context, copy)) !== commit) {
             throw errElsewhere;
+        }
+        if ((await this.#git.status(context, copy)).length > 0) {
+            throw errTouched;
         }
     }
 }

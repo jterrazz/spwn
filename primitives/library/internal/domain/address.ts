@@ -17,6 +17,11 @@ type Parsed = {
     readonly user: boolean;
 };
 
+// value: an address the system's git reaches, as its typed program says one: `https://` or `ssh://` written in small
+// letters, or the short ssh form with its user, `user@host:path`; the space Go's `\s` reads is ASCII's.
+const reached =
+    /^(?:https:\/\/[^\t\n\f\r /@]+\/[^\t\n\f\r ]+|ssh:\/\/[^\t\n\f\r ]+|[\w.-]+@[A-Za-z0-9.-]+:[^\t\n\f\r ]+)$/u;
+
 const schemed = /^[A-Za-z][A-Za-z0-9+.-]*:/u;
 const escape = /%(?![0-9A-Fa-f]{2})/u;
 const hostWord = /^[A-Za-z0-9\-._~!$&'()*+,;=:<>"\u0080-￿]*$/u;
@@ -109,14 +114,15 @@ function shortForm(written: string): Address {
 }
 
 // invariant: a shared source is a repository reached over https or ssh, and nothing else: no path, no `file://`, no
-// `http://`, no transport git would run as a program. An address that carries a sign-in is refused, and the refusal
-// never repeats what it carried.
+// `http://`, no transport git would run as a program, and nothing the system's git refuses to reach, a scheme in
+// capitals or a short form with no user. An address that carries a sign-in is refused, and the refusal never repeats
+// what it carried.
 export function addressed(written: string): Address {
     if (/[ \t\n]/u.test(written) || written.startsWith('-') || written.includes('::')) {
         throw badAddress.of(hidden(written));
     }
     if (!written.includes('://')) {
-        return shortForm(written);
+        return reachable(shortForm(written));
     }
     const url = parsed(written);
     if (url === undefined || url.host === '' || url.opaque) {
@@ -126,6 +132,13 @@ export function addressed(written: string): Address {
         throw signedAddress.of(hidden(written));
     }
     if (url.scheme !== 'https' && url.scheme !== 'ssh') {
+        throw badAddress.of(hidden(written));
+    }
+    return reachable(written);
+}
+
+function reachable(written: string): Address {
+    if (!reached.test(written)) {
         throw badAddress.of(hidden(written));
     }
     return written;

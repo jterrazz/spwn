@@ -56,11 +56,12 @@ export type Copies = {
     ) => Promise<readonly string[]>;
     // invariant: git never asks anything at a terminal, reaches the address over https or ssh alone, and reads none of
     // the owner's configuration or hooks: the typed program of the door. A fetch that fails is errUnreachable, and the
-    // copy is kept at the commit it stood at; its files are laid only once the new commit is whole in it, and the
-    // commit answered is the one the copy then stands at.
+    // copy is kept at the commit it stood at; its files are laid only once the new commit is whole in it, whatever a
+    // run cut short left there, and the commit answered is the one the copy then stands at, holding its files alone.
     readonly fetch: (context: Context, name: string, address: Address) => Promise<string>;
-    // invariant: a copy is read only while it stands at the commit its record holds, the digest of every file it lays:
-    // a copy that stands anywhere else is refused, and none of its files is read.
+    // invariant: a copy is read only while it stands at the commit its record holds, by its whole hash, and holds that
+    // commit's files alone, as git says: a copy that stands anywhere else, or holds a file changed, added or ignored,
+    // is refused, and none of its files is read.
     readonly tree: (
         context: Context,
         name: string,
