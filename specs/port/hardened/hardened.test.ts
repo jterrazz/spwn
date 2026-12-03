@@ -57,6 +57,32 @@ function driven(way: (world: World, planted: string) => Driven, by = program): b
     return existsSync(mark);
 }
 
+// value: whether a program dialed the debugger it was told to connect to: a socket of its world listens while it
+// runs, named by `BUN_INSPECT_CONNECT_TO`, and a connection it made is taken once it has ended.
+async function dialed(by = program, script = false): Promise<boolean> {
+    let came = false;
+    let listening: undefined | { readonly stop: (closeActiveConnections?: boolean) => void };
+    driven(({ folder }, planted) => {
+        const socket = join(folder, 'debugger.sock');
+        listening = Bun.listen({
+            socket: {
+                data: () => undefined,
+                open: () => {
+                    came = true;
+                },
+            },
+            unix: socket,
+        });
+        return {
+            command: script ? [planted] : [],
+            environment: { BUN_INSPECT_CONNECT_TO: `unix://${socket}` },
+        };
+    }, by);
+    await Bun.sleep(500);
+    listening?.stop(true);
+    return came;
+}
+
 // invariant: the engine runs no code but its own (PLAN-TS amendment 94). A program running as the user starts the
 // engine with the environment, the words and the working folder it chooses, and what the engine then reads of a
 // keychain it reads under the engine's signature; so no switch of Bun's runtime, no file of the working folder Bun
@@ -71,6 +97,14 @@ describe('hardened', () => {
         // Then - it ran
         expect(ran).toBe(true);
     });
+
+    test('Bun itself dials the debugger it is told to connect to, and the engine dials none', async () => {
+        // Given - a debugger listening, named to Bun running the plant, then to the engine
+        const came = { bun: await dialed(process.execPath, true), engine: await dialed() };
+
+        // Then - Bun dialed it, so the way is live, and the engine did not
+        expect(came).toStrictEqual({ bun: true, engine: false });
+    }, 60_000);
 
     test('no switch of Bun, no file of the working folder and no module beside it runs a planted file inside the engine', () => {
         // Given - the engine built, driven each way a program built by Bun 1.4.5 is
