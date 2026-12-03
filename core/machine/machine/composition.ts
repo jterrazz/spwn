@@ -29,8 +29,13 @@ export type { Paired } from './internal/domain/mac.ts';
 // value: what runs the machines of a host, which whoever composes the fleet hands in.
 export type { Host } from './internal/application/gateway/host.ts';
 
+// value: the paired Macs as the engine's book knows them.
+export { pairedMacs } from './internal/application/paired.ts';
+
 // value: the guest's own program of this build; how the owner's ssh reaches a machine.
 export type { Program } from './internal/application/program.ts';
+export type { Guest } from './internal/application/shipped.ts';
+export { shipped } from './internal/application/shipped.ts';
 export type { Reaching } from './internal/application/reaching.ts';
 
 // value: the page of a machine's place, folded from what `machines.show` answered.

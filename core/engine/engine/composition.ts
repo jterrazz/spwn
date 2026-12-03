@@ -6,32 +6,21 @@ import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { from } from '../../kernel/failure/mode.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
-import type { Device } from '../device/composition.ts';
-import { unknown as unknownDevice } from '../device/contract/modes.ts';
 import {
-    carried as findingsCarried,
     clearedStore,
     compose as composeFindings,
     store as findingsStore,
 } from '../findings/composition.ts';
-import type { Findings } from '../findings/composition.ts';
 import type { Need } from '../findings/contract/findings.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory } from '../memory/composition.ts';
-import { compose as composeNavigation } from '../navigation/composition.ts';
-import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
-import {
-    carried as vaultCarried,
-    compose as composeVault,
-    store as vaultStore,
-} from '../vault/composition.ts';
-import type { Keychain, Presence, Vault } from '../vault/composition.ts';
+import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
+import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { judged } from './internal/application/channels.ts';
 import { doorsOf } from './internal/application/doors.ts';
@@ -40,17 +29,20 @@ import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Histories } from './internal/application/gateway/histories.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
 import { homedOf } from './internal/application/handle.ts';
-import { forgettingOf, keychainOf, uninstallCalls } from './internal/application/installed.ts';
+import { forgettingOf, keychainOf } from './internal/application/installed.ts';
 import type { Answering, Home, Installed } from './internal/application/installed.ts';
+import { listed } from './internal/application/listed.ts';
+import type { Listing } from './internal/application/listed.ts';
 import { composeNotices } from './internal/application/notices.ts';
-import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
-import { peered } from './internal/application/peers.ts';
 import type { Parts } from './internal/application/parts.ts';
+import { peered } from './internal/application/peers.ts';
 import { homed } from './internal/application/preferences.ts';
+import { reachOf, ready } from './internal/application/reach.ts';
+import type { Late } from './internal/application/reach.ts';
 import { reporting } from './internal/application/reporting.ts';
 import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
-import { carried as switchesCarried, store as switchesStore } from './internal/application/switches.ts';
+import { store as switchesStore } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { linked } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
@@ -160,7 +152,7 @@ export function over(
         forgetting,
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
-        reach: reachOf(world, clock, deliver, late),
+        reach: reachOf(world.home, clock, deliver, late),
     });
     let families: readonly string[] = [];
     const devices = composeDevice({
@@ -186,7 +178,8 @@ export function over(
     });
     const notices = composeNotices(peers);
     Object.assign(late, { devices, needs, notices });
-    const program = listed(world, spaces, { devices, held, needs, notices, remembered, secrets });
+    const bricks = { devices, held, needs, notices, remembered, secrets };
+    const program = listed(listing(world, spaces), bricks);
     families = judged(held.parts, program);
     peers.list(...program.map(peered));
     return {
@@ -201,97 +194,6 @@ export function over(
         open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
-}
-
-// value: the bricks the engine composes after the parts it holds, which what the spaces are handed reads once they
-// stand: the devices, the needs and the notices.
-type Late = {
-    devices?: Device;
-    needs?: Findings;
-    notices?: ReturnType<typeof composeNotices>;
-};
-
-function ready<T>(brick: T | undefined): T {
-    if (brick === undefined) {
-        throw new TypeError('a brick of the engine is asked before the engine composed it');
-    }
-    return brick;
-}
-
-// invariant: a paired Mac is one this Mac's book holds under the name; a name the book does not hold is no paired
-// Mac, and any other failure of the book is said.
-async function pairedOf(devices: Device, context: Context, name: string): Promise<boolean> {
-    try {
-        await devices.named(context, name);
-        return true;
-    } catch (error) {
-        if (from(error).mode.code === unknownDevice.code) {
-            return false;
-        }
-        throw error;
-    }
-}
-
-// value: what the machines of a space are composed on, beside the shelf and the pages the parts give: the carries of
-// the engine's own stores that name a machine, the vault's delivery, the one clock, this Mac's device key, the book of
-// paired Macs, and the notices, each read once the engine composed it. A machine renamed follows no file outside the
-// memory yet: the uses of the terminals are T5-CLI's.
-function reachOf(
-    world: World,
-    clock: { readonly now: () => Date },
-    deliver: Deliver,
-    late: Late,
-): Omit<Reach, 'pages' | 'shelf'> {
-    return {
-        carries: [switchesCarried, findingsCarried, vaultCarried],
-        deliver,
-        follow: async () => {
-            await Promise.resolve();
-        },
-        homed: homedOf(world.home),
-        now: () => clock.now(),
-        own: async (context) => await ready(late.devices).own(context),
-        paired: async (context, name) => await pairedOf(ready(late.devices), context, name),
-        sign: async (context, message) => await ready(late.devices).sign(context, message),
-        tell: (title, body) => {
-            late.notices?.tell(title, body);
-        },
-    };
-}
-
-// value: the bricks the engine composed, whose calls the program lists.
-type Bricks = {
-    readonly devices: Device;
-    readonly held: Parts;
-    readonly needs: Findings;
-    readonly notices: { readonly calls: readonly Handler[] };
-    readonly remembered: Memory;
-    readonly secrets: Vault;
-};
-
-// value: the calls of the program: the engine's own, its notices, its uninstall, the permissions of this Mac, the
-// parts', the needs', the tree's over a space, then the memory's, the devices' and the vault's.
-function listed(world: World, spaces: Spaces | undefined, bricks: Bricks): readonly Handler[] {
-    const { devices, held, needs, notices, remembered, secrets } = bricks;
-    return [
-        ...own(world.started, spaces !== undefined, held.configuration, namesOf(world.home)),
-        ...notices.calls,
-        ...uninstallCalls(world, secrets.forget, held.unled),
-        ...composePermissions(world.programs),
-        ...held.calls,
-        ...needs.calls,
-        ...(held.pages === undefined
-            ? []
-            : composeNavigation({
-                  machines: held.machines,
-                  needs: needs.count,
-                  pages: held.pages,
-                  ...(held.place === undefined ? {} : { place: held.place }),
-              })),
-        ...remembered.calls,
-        ...devices.calls,
-        ...secrets.calls,
-    ];
 }
 
 // invariant: the parts are held before the memory is composed, since the memory keeps a store for each history a part
@@ -347,6 +249,11 @@ function namesOf(home: World['home']): Names | undefined {
     return home === undefined || home.path === ''
         ? undefined
         : homed(home.path, preferences(), preferenceNames(home.files, preferences()));
+}
+
+// value: the world as the program's list reads it.
+function listing(world: World, spaces: Spaces | undefined): Listing {
+    return { ...world, names: namesOf(world.home), spaced: spaces !== undefined };
 }
 
 // value: the place the memory opens in: the folder the engine holds, and the user it runs as.

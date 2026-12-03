@@ -1,14 +1,12 @@
 import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/composition.ts';
 import { over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
-import type { Shell as Dialed } from './engine/link/composition.ts';
-import { compose as composeLink } from './engine/link/composition.ts';
+import { guestDial } from './engine/link/composition.ts';
 import { confined, createRoot, escalates } from './engine/system/composition.ts';
 import type { Files } from './engine/system/contract/files.ts';
 import type { Kernel } from './engine/system/contract/kernel.ts';
 import type { System } from './engine/system/contract/local.ts';
 import type { Extension } from './extension/extension.ts';
-import type { Key } from './extension/key.ts';
 import { ask, Router } from './kernel/call/call.ts';
 import type { Handler } from './kernel/call/call.ts';
 import type { Context } from './kernel/confirmation/context.ts';
@@ -18,38 +16,34 @@ import type { Store } from './kernel/record/record.ts';
 import { tart } from './machine/hypervisor/composition.ts';
 import type { Given as Tart } from './machine/hypervisor/composition.ts';
 import type { Hypervisor } from './machine/hypervisor/contract/hypervisor.ts';
-import { keyOf, locks, own as ownImages, store as images } from './machine/image/composition.ts';
+import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
     behindTheMarker,
     macCalls,
-    own,
-    place,
     store as machines,
+    own,
+    pairedMacs,
+    place,
+    shipped,
 } from './machine/machine/composition.ts';
-import type { Home, Macs, Program, Shell, SSH } from './machine/machine/composition.ts';
+import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { read } from './machine/machine/contract/machines.ts';
 import { badMount, badName, noMachine } from './machine/machine/contract/modes.ts';
-import { baked, compose as machinefile, declared } from './machine/machinefile/composition.ts';
+import { baked, declared, compose as machinefile } from './machine/machinefile/composition.ts';
 import type { Library } from './machine/machinefile/composition.ts';
 import { compose as overview } from './machine/overview/composition.ts';
 import {
-    carried as pluginsCarried,
-    compose as plugin,
     store as installs,
+    compose as plugin,
+    carried as pluginsCarried,
 } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { lead, compose as setting } from './machine/setting/composition.ts';
-import { compose as setup, here, store as named } from './machine/setup/composition.ts';
+import { here, store as named, compose as setup } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
-// value: a guest program this build ships, by the system and the architecture Go names it for, and the version it
-// answers.
-export type Guest = {
-    readonly arch: string;
-    readonly bytes: Uint8Array;
-    readonly os: string;
-    readonly version: string;
-};
+// value: a guest program this build ships, as the composition root hands it.
+export type { Guest } from './machine/machine/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, of its sources and
 // of the journal, the readers of the plugins and of the Library, and the recipes an image is built from; none of them
@@ -91,30 +85,7 @@ export const questions: readonly Question[] = [
 
 // value: the user every machine Spwn made is reached as, and the most a command run through its sshd is kept of, on
 // each stream.
-const guestUser = 'admin';
-const shellMost = 1_048_576;
-
-// value: the systems of a machine, by the name Go gives the system of a guest, and the one architecture a guest of
-// this Mac runs.
-const systems: ReadonlyMap<string, string> = new Map([
-    ['darwin', 'macos'],
-    ['linux', 'linux'],
-]);
-const guestArch = 'arm64';
-
-// invariant: a machine is kept at the program this build ships for its system and the architecture of a guest; a
-// program for another architecture, or a system no machine runs, is never written into one. With none handed, a start
-// keeps nothing.
-function shipped(guests: readonly Guest[] | undefined): ReadonlyMap<string, Program> {
-    const programs = new Map<string, Program>();
-    for (const guest of guests ?? []) {
-        const system = systems.get(guest.os);
-        if (system !== undefined && guest.arch === guestArch) {
-            programs.set(system, { bytes: guest.bytes, version: guest.version });
-        }
-    }
-    return programs;
-}
+const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's folder of
 // data and its own `tart`; a hypervisor that could not be opened is asked again at the next call.
@@ -154,98 +125,23 @@ function homed(grounds: Grounds): (context: Context) => Promise<Home> {
     };
 }
 
-// value: a guest's sshd as the link dialed it, read as the machine brick reads one.
-function shellOf(reached: Dialed): Shell {
-    const encoder = new TextEncoder();
-    return {
-        close: async () => {
-            reached.close();
-            await Promise.resolve();
-        },
-        run: async (context, words, input) => {
-            const ran = await reached.run(context, words, input ?? new Uint8Array(), shellMost);
-            return { errors: ran.errors, exit: ran.exit, output: encoder.encode(ran.output) };
-        },
-    };
-}
-
-// invariant: a machine's own sshd is dialed by the link alone, composed once with this Mac's device key and nothing
-// else: no agent, no other key, as `admin`, and only under the print of the host key pinned for it.
-function dialed(
-    reach: Reach,
-): (context: Context, address: string, fingerprint: string) => Promise<Shell> {
-    const guest = composeLink({
-        build: { commit: '', version: '' },
-        calls: [],
-        channels: [],
-        own: reach.own,
-        recognize: async (_context, line) =>
-            await Promise.reject(new Error(`${line}: the dial of a guest recognizes no device`)),
-        sign: reach.sign,
-    });
-    return async (context, address, fingerprint) => {
-        const at = address.includes(':') ? `[${address}]:22` : `${address}:22`;
-        return shellOf(await guest.reachGuest(context, at, guestUser, fingerprint));
-    };
-}
-
-// invariant: a paired Mac is the one this Mac's book holds under the name; the link names no address of a paired Mac
-// yet, nor its hardware address, nor whether its engine answers, so an unlock and a wake are refused as unaddressed,
-// and a told wake tells nothing, until the link's door opens on the network. A told wake tells through the engine's
-// notices; its pre-boot known hosts lie in the folder of the program's state.
-function paired(reach: Reach, state: string): Macs {
-    return {
-        answers: async () => await Promise.resolve(false),
-        held: (watch) => {
-            void heard(watch, reach.tell);
-        },
-        known: `${state}/ssh`,
-        look: async (context) =>
-            await new Promise<boolean>((resolve) => {
-                const timer = setTimeout(() => {
-                    resolve(true);
-                }, 10_000);
-                context.signal.addEventListener(
-                    'abort',
-                    () => {
-                        clearTimeout(timer);
-                        resolve(false);
-                    },
-                    { once: true },
-                );
-            }),
-        mac: async (context, name) =>
-            (await reach.paired(context, name)) ? { address: '', hardware: '' } : undefined,
-        send: undefined,
-        tell: reach.tell,
-        within: 60 * 60 * 1000,
-    };
-}
-
-// invariant: a told wake that fails is told the owner, never lost.
-async function heard(watch: Promise<void>, tell: Reach['tell']): Promise<void> {
-    try {
-        await watch;
-    } catch (error) {
-        tell('A wake was not watched to its end', from(error).message);
-    }
-}
-
 // invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
 // state, opened by its path each time they are written, and through one block led in his ssh configuration, written
 // as a setting writes its block; with no state folder or no program to carry a session, it reaches none.
-function spelled(grounds: Grounds, reach: Reach): SSH | undefined {
+function spelled(grounds: Grounds, reach: Reach): { readonly ssh?: SSH } {
     if (grounds.state === '' || grounds.self === '') {
-        return undefined;
+        return {};
     }
     const [led, unled] = lead('ssh', 'include', '#');
     return {
-        lead: led,
-        own: reach.own,
-        path: grounds.state,
-        program: grounds.self,
-        state: async () => await grounds.folder(grounds.state),
-        unlead: unled,
+        ssh: {
+            lead: led,
+            own: reach.own,
+            path: grounds.state,
+            program: grounds.self,
+            state: async () => await grounds.folder(grounds.state),
+            unlead: unled,
+        },
     };
 }
 
@@ -261,11 +157,6 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
         }
         throw unreachable.because(name, error);
     }
-}
-
-// invariant: what an image bakes is installed by the plugin brick's key `plugins` alone.
-function installer(keys: readonly Key[]): Key | undefined {
-    return keys.find((key) => key.name === 'plugins');
 }
 
 // value: what the parts compose once, read by the fleet that is composed after them: the bake of an image build, and
@@ -321,7 +212,8 @@ function spaced(grounds: Grounds): Spaces {
                 root: ported,
                 shelf: given.shelf,
             });
-            const installing = installer(plugins.keys ?? []);
+            // invariant: what an image bakes is installed by the plugin brick's key `plugins` alone.
+            const installing = plugins.keys?.find((key) => key.name === 'plugins');
             const keys = [
                 ...given.keys,
                 ...(plugins.keys ?? []),
@@ -359,11 +251,12 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         open,
         pages: reach.pages,
         programs: shipped(grounds.guests),
-        reach: dialed(reach),
+        reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
         ...(fleeted.root === undefined ? {} : { root: fleeted.root }),
         shelf: reach.shelf,
-        ...(spelledOf(grounds, reach) ?? {}),
+        ...spelled(grounds, reach),
     });
+    const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
     const built = ownImages({
         builds: {
@@ -380,7 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const shows = new Router();
     shows.list(...fleet.calls);
     return {
-        calls: [...fleet.calls, ...built, ...macCalls(paired(reach, grounds.state))],
+        calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => {
             const { find: located } = fleet;
             await said(name, located(context, name));
@@ -396,11 +289,6 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         spell: owned.spell,
         unled: owned.unled,
     };
-}
-
-function spelledOf(grounds: Grounds, reach: Reach): { readonly ssh: SSH } | undefined {
-    const ssh = spelled(grounds, reach);
-    return ssh === undefined ? undefined : { ssh };
 }
 
 // invariant: the core is the engine with the bricks of the Machine space standing on it; it holds whatever extensions

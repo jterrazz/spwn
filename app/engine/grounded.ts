@@ -5,7 +5,10 @@ type Kernel = Grounds['kernel'];
 type System = Grounds['system'];
 
 // value: the home of the account as the engine opened it once: its path, and its door when first asked.
-type Home = { readonly files: Local['files'] extends (root: string) => infer D ? () => D : never; readonly path: string };
+type Home = {
+    readonly files: Local['files'] extends (root: string) => infer D ? () => D : never;
+    readonly path: string;
+};
 
 // invariant: the grounds of the shipped core are the composition root's alone: the kernel and the system it made, the
 // folders of the program's data and state, this very program, the home the engine opened once, the folder it runs in as

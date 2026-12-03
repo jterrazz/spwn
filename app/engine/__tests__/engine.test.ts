@@ -5,7 +5,8 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { lstatSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { foreign, held, Process, unbound, unplaced } from '../engine.ts';
+import { foreign, held, Process, unplaced } from '../engine.ts';
+import { unbound } from '../socket.ts';
 import { asked, cleared, grounded, real as opened, short, swapped } from './__setup__/ground.ts';
 import type { Ground } from './__setup__/ground.ts';
 

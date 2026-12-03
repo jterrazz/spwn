@@ -4,8 +4,8 @@ import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 
-import { unbound } from '../engine.ts';
 import { owned, serve } from '../serve.ts';
+import { unbound } from '../socket.ts';
 import { asked, cleared, grounded, kept } from './__setup__/ground.ts';
 
 const user = process.getuid?.() ?? -1;

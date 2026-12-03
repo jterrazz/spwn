@@ -1,5 +1,9 @@
 import type { Core as Composed } from '@spwn/core/engine/engine';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
+
+import { write } from './serve.ts';
+import type { Log } from './serve.ts';
 
 // value: what the process is handed of the engine composed: its agent, calls, `ended`, and memory.
 export function handed(
@@ -24,6 +28,26 @@ export function composedOr<Core>(compose: () => Core): Core | FailureError {
             return error;
         }
         throw error;
+    }
+}
+
+// invariant: what the parts set right on This Mac runs once the memory is open and before the first call is served;
+// what it refuses is written in the log, and the engine serves on (Go `engine.go:199`).
+export async function setRight(
+    open: ((context: Context) => Promise<void>) | undefined,
+    context: Context,
+    logged: { readonly log: Log; readonly now: () => number },
+): Promise<void> {
+    if (open === undefined) {
+        return;
+    }
+    try {
+        await open(context);
+    } catch (error) {
+        write(logged.log, logged.now(), {
+            about: 'engine',
+            says: error instanceof Error ? error.message : String(error),
+        });
     }
 }
 

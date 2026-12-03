@@ -1,0 +1,57 @@
+import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Device } from '../../../device/composition.ts';
+import type { Findings } from '../../../findings/composition.ts';
+import type { Memory } from '../../../memory/composition.ts';
+import { compose as composeNavigation } from '../../../navigation/composition.ts';
+import { compose as composePermissions } from '../../../permissions/composition.ts';
+import type { Runner } from '../../../system/contract/local.ts';
+import type { Vault } from '../../../vault/composition.ts';
+import type { Status } from '../../contract/status.ts';
+import type { Names } from './gateway/preferences.ts';
+import { uninstallCalls } from './installed.ts';
+import { own } from './own.ts';
+import type { Parts } from './parts.ts';
+
+// value: the bricks the engine composed, whose calls the program lists.
+export type Bricks = {
+    readonly devices: Device;
+    readonly held: Parts;
+    readonly needs: Findings;
+    readonly notices: { readonly calls: readonly Handler[] };
+    readonly remembered: Memory;
+    readonly secrets: Vault;
+};
+
+// value: what of the engine's world the program's list reads: how it started, whether a space gives the machines, the
+// names of the owner's preferences, and what `uninstall` and the permissions are handed.
+export type Listing = Parameters<typeof uninstallCalls>[0] & {
+    readonly names: Names | undefined;
+    readonly programs?: Runner;
+    readonly spaced: boolean;
+    readonly started: Omit<Status, 'open'>;
+};
+
+// value: the calls of the program: the engine's own, its notices, its uninstall, the permissions of this Mac, the
+// parts', the needs', the tree's over a space, then the memory's, the devices' and the vault's.
+export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
+    const { devices, held, needs, notices, remembered, secrets } = bricks;
+    return [
+        ...own(world.started, world.spaced, held.configuration, world.names),
+        ...notices.calls,
+        ...uninstallCalls(world, secrets.forget, held.unled),
+        ...composePermissions(world.programs),
+        ...held.calls,
+        ...needs.calls,
+        ...(held.pages === undefined
+            ? []
+            : composeNavigation({
+                  machines: held.machines,
+                  needs: needs.count,
+                  pages: held.pages,
+                  ...(held.place === undefined ? {} : { place: held.place }),
+              })),
+        ...remembered.calls,
+        ...devices.calls,
+        ...secrets.calls,
+    ];
+}

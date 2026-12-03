@@ -22,10 +22,12 @@ import type { Acts } from './ended.ts';
 import { guarded, One } from './guarded.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
+import { setRight } from './opening.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
+import { same, unbound } from './socket.ts';
 
 export const held = new Mode({
     code: 'engine.held',
@@ -75,26 +77,6 @@ export type Fields = Acts & {
     // program, never chosen at run time.
     readonly system?: System | undefined;
 };
-
-function same(one: Identity, other: Identity): boolean {
-    return one.dev === other.dev && one.ino === other.ino;
-}
-
-// invariant: the socket is removed through the held folder only while what lies at its name is still the one bound,
-// then let go. The runtime removes whatever lies at the bare name when it lets a socket go, here and when `serve`
-// stops the listener on the engine's end, so a socket is let go only under the lock of its place, in the held folder:
-// no other engine can take that lock meanwhile to bind there, and no one else may write in that folder.
-export async function unbound(
-    folder: Held,
-    listener: { readonly stop: () => void },
-    made: Identity,
-): Promise<void> {
-    const left = await folder.socket(socketName);
-    if (left !== undefined && same(left, made)) {
-        await folder.remove(socketName);
-    }
-    listener.stop();
-}
 
 export class Process {
     readonly fields: Fields;
@@ -228,7 +210,7 @@ export class Process {
         const watching = watched(holder, end);
         try {
             write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
-            await this.opens(serving, log, now);
+            await setRight(this.fields.open, serving, { log, now });
             await besideAgent(serving, folder, bound.listener, {
                 agent: this.fields.agent,
                 calls: guarded(new One(), serving, { calls, clock, ended, keep, log, now }),
@@ -245,23 +227,6 @@ export class Process {
             unsignalled();
         }
         return undefined;
-    }
-
-    // invariant: what the parts set right on This Mac runs once the memory is open and before the first call is
-    // served; what it refuses is written in the log, and the engine serves on (Go `engine.go:199`).
-    private async opens(context: Context, log: Log, now: () => number): Promise<void> {
-        const { open } = this.fields;
-        if (open === undefined) {
-            return;
-        }
-        try {
-            await open(context);
-        } catch (error) {
-            write(log, now(), {
-                about: 'engine',
-                says: error instanceof Error ? error.message : String(error),
-            });
-        }
     }
 
     // invariant: nothing is left at the socket's place once this answers nothing: a socket that answers, or does not
