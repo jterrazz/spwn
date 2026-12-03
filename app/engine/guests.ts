@@ -3,7 +3,7 @@ import { version } from '@spwn/core/kernel/configuration/place';
 import { createHash } from 'node:crypto';
 
 const summed = '.sha256';
-const packed = '.zst';
+const packed = '.program.zst';
 const decoder = new TextDecoder();
 
 // value: a file the build embedded in the program: its name, and its bytes when read.
@@ -38,7 +38,7 @@ export function guests(folder: ReadonlyMap<string, Uint8Array>): readonly Guest[
     return shippedOnes;
 }
 
-// invariant: a program is embedded compressed, `<os>-<arch>.zst`, beside its sum, `<os>-<arch>.sha256`, the sum of the
+// invariant: a program is embedded compressed, `<os>-<arch>.program.zst`, beside its sum, `<os>-<arch>.sha256`, the sum of the
 // program unpacked: each is unpacked to the name the sum is recorded beside, and one that does not unpack is left out,
 // as one with no sum is; a file of another kind the build embedded is no guest's.
 export async function unpacked(files: readonly Embedded[]): Promise<ReadonlyMap<string, Uint8Array>> {

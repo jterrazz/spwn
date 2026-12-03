@@ -49,9 +49,9 @@ describe('guests', () => {
         const linux = Bun.zstdCompressSync(bytesOf('linux program'));
         const darwin = Bun.zstdCompressSync(bytesOf('darwin program'));
         const files = [
-            embedded('linux-arm64.zst', linux),
+            embedded('linux-arm64.program.zst', linux),
             embedded('linux-arm64.sha256', bytesOf(`${sumOf('linux program')}\n`)),
-            embedded('darwin-arm64.zst', darwin.subarray(0, darwin.length - 4)),
+            embedded('darwin-arm64.program.zst', darwin.subarray(0, darwin.length - 4)),
             embedded('darwin-arm64.sha256', bytesOf(`${sumOf('darwin program')}\n`)),
             embedded('darwin-arm64.door', bytesOf('a door, never a guest')),
         ];

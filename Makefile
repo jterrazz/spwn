@@ -185,7 +185,7 @@ STRIKE := bun specs/shipped/__setup__/strike.ts
 # and the files it embeds by their own names, if any.
 define shipped
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile $(SEALED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file $(strip $(4)))
+bun build --compile $(SEALED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
 
 endef
@@ -197,7 +197,7 @@ endef
 # (`app/engine/guests.ts`); with nothing packed, the engine ships none. A Linux bench builds both, since the door of
 # each system is linked there; the command line embeds no guest.
 GUEST_FOLDER := .artifacts/guests
-GUESTS ?= $(wildcard $(GUEST_FOLDER)/*.zst $(GUEST_FOLDER)/*.sha256)
+GUESTS ?= $(wildcard $(GUEST_FOLDER)/*.program.zst $(GUEST_FOLDER)/*.sha256)
 PACK := bun specs/shipped/__setup__/packed.ts
 
 # value: one guest's program built for its system, checked, then packed beside its sum, given `<os>-<arch>`.

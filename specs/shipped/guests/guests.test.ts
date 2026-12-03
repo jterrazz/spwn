@@ -62,7 +62,7 @@ describe('guests', () => {
         // Given - the recipe of make darwin, with two packed programs and their sums laid
         const lines = recipe(
             'darwin',
-            'GUESTS=.artifacts/guests/linux-arm64.zst .artifacts/guests/linux-arm64.sha256',
+            'GUESTS=.artifacts/guests/linux-arm64.program.zst .artifacts/guests/linux-arm64.sha256',
         );
         const builds = lines.filter((line) => line.startsWith('bun build '));
 
@@ -72,7 +72,7 @@ describe('guests', () => {
             '.artifacts/bun/darwin-arm64/spwn',
         ]);
         expect(builds[0]).toEndWith(
-            ' app/engine/engine.bin.ts --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file .artifacts/guests/linux-arm64.zst .artifacts/guests/linux-arm64.sha256',
+            ' app/engine/engine.bin.ts --asset-naming=[name].[ext] .artifacts/guests/linux-arm64.program.zst .artifacts/guests/linux-arm64.sha256',
         );
         expect(builds[1]).toEndWith(' app/cli/spwn.bin.ts');
     });
