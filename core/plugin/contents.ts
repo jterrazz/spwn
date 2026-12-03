@@ -15,32 +15,75 @@ import {
 import type { Type } from '../kernel/schema/schema.ts';
 import { distinct, filled, name, some, texts } from './words.ts';
 
-type Held<T> = T extends Type<infer V> ? V : never;
+// value: where a skill is taken from: a repository, as `owner/name`.
+export type Source = {
+    readonly repo: string;
+};
 
-const repository = string(pattern(String.raw`^[\w.-]+/[\w.-]+$`, 'a repository, as `owner/name`'));
+// value: a file read to use what the plugin installs.
+export type Skill = {
+    readonly from?: Source;
+    readonly name: string;
+    readonly summary: string;
+};
 
-const source = object('a source', 'Where a skill is taken from.', {
+// value: one file a setting puts on a machine.
+export type File = {
+    readonly from: string;
+    readonly to: string;
+};
+
+// value: a named value of a machine, which the core sets, reads and takes back.
+export type Setting = {
+    readonly values?: readonly string[];
+    readonly files?: readonly File[];
+    readonly name: string;
+    readonly summary: string;
+    readonly effect: boolean;
+};
+
+// value: which cookies of a browser session sign a service in.
+export type Cookies = {
+    readonly names?: readonly string[];
+    readonly domains: readonly string[];
+};
+
+// value: one service of the host a plugin shows on a machine as an ordinary command.
+export type Service = {
+    readonly cookies?: Cookies;
+    readonly entry: readonly string[];
+};
+
+const repository: Type<string> = string(
+    pattern(String.raw`^[\w.-]+/[\w.-]+$`, 'a repository, as `owner/name`'),
+);
+
+const source: Type<Source> = object('a source', 'Where a skill is taken from.', {
     repo: required(repository, 'The repository that holds the skill.', link),
 });
 
-export const skill = object('a skill', 'A file read to use what the plugin installs.', {
-    name: required(name, 'The name it is found by.', label),
-    summary: required(filled, 'One sentence, which tells when to read it.', label),
-    from: optional(
-        maybe(source),
-        'Where the skill is taken from, when the plugin does not hold it.',
-        link,
-    ),
-});
+export const skill: Type<Skill> = object(
+    'a skill',
+    'A file read to use what the plugin installs.',
+    {
+        name: required(name, 'The name it is found by.', label),
+        summary: required(filled, 'One sentence, which tells when to read it.', label),
+        from: optional(
+            maybe(source),
+            'Where the skill is taken from, when the plugin does not hold it.',
+            link,
+        ),
+    },
+);
 
-const file = object('a file', 'One file a setting puts on a machine.', {
+const file: Type<File> = object('a file', 'One file a setting puts on a machine.', {
     from: required(filled, 'The file, from the folder of files the store keeps.', effect),
     to: required(filled, 'Where it lands on the machine.', effect),
 });
 
-const files = list(file);
+const files: Type<readonly File[]> = list(file);
 
-export const setting = object(
+export const setting: Type<Setting> = object(
     'a setting',
     'A named value of a machine, which the core sets, reads and takes back.',
     {
@@ -57,16 +100,20 @@ export const setting = object(
     },
 );
 
-const cookies = object('cookies', 'Which cookies of a browser session sign a service in.', {
-    domains: required(some, 'The sites the cookies are read from, each a domain.', effect),
-    names: optional(
-        texts,
-        'The names of the cookies that are kept; none listed is every cookie of the domains.',
-        effect,
-    ),
-});
+const cookies: Type<Cookies> = object(
+    'cookies',
+    'Which cookies of a browser session sign a service in.',
+    {
+        domains: required(some, 'The sites the cookies are read from, each a domain.', effect),
+        names: optional(
+            texts,
+            'The names of the cookies that are kept; none listed is every cookie of the domains.',
+            effect,
+        ),
+    },
+);
 
-export const service = object(
+export const service: Type<Service> = object(
     'a service',
     'One service of the host a plugin shows on a machine as an ordinary command.',
     {
@@ -82,10 +129,3 @@ export const service = object(
         ),
     },
 );
-
-export type Cookies = Held<typeof cookies>;
-export type Service = Held<typeof service>;
-export type File = Held<typeof file>;
-export type Setting = Held<typeof setting>;
-export type Source = Held<typeof source>;
-export type Skill = Held<typeof skill>;
