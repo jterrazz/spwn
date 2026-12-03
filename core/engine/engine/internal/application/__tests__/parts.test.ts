@@ -14,12 +14,16 @@ describe('parts', () => {
         const shelf = inProcess();
         const ofSpace = composeParts({
             extensions: [],
+            faces: [],
+            file: undefined,
             process: 0,
             shelf: () => shelf,
             spaces: { parts: () => [example()] },
         });
         const listed = composeParts({
             extensions: [example()],
+            faces: [],
+            file: undefined,
             process: 0,
             shelf: () => shelf,
             spaces: {},

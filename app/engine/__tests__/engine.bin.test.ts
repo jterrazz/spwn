@@ -4,18 +4,18 @@ import {
     mkdirSync,
     mkdtempSync,
     readdirSync,
+    readFileSync,
     realpathSync,
     rmSync,
     statSync,
     symlinkSync,
+    writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
+import { answered, endedWithin, entry, startedIn, stateOf, told } from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
 
-const entry = fileURLToPath(new URL('../engine.bin.ts', import.meta.url));
-const cli = fileURLToPath(new URL('../../cli/spwn.bin.ts', import.meta.url));
 const homes: string[] = [];
 
 afterAll(() => {
@@ -34,49 +34,9 @@ function homed(): string {
     return home;
 }
 
-function told(
-    home: string,
-    args: readonly string[],
-): { exit: number; stderr: string; stdout: string } {
-    const done = Bun.spawnSync([process.execPath, cli, ...args], { env: { HOME: home } });
-    return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
-}
-
-// value: the status the command line tells once an engine answers in this home, asked again for up to five seconds.
-async function answered(home: string): Promise<{ exit: number; stderr: string; stdout: string }> {
-    let said = told(home, ['status']);
-    for (let tries = 0; tries < 100 && said.exit !== 0; tries += 1) {
-        await Bun.sleep(50);
-        said = told(home, ['status']);
-    }
-    return said;
-}
-
-function stateOf(home: string): string {
-    return join(home, '.local', 'state', 'spwn-next');
-}
-
 // value: the names in the engine's folder of state, sorted: the order a folder lists them in is its file system's.
 function listed(home: string): readonly string[] {
     return readdirSync(stateOf(home)).toSorted();
-}
-
-// value: the engine's entry started in a home from the folder `cwd`, its stdin held.
-function startedIn(home: string, cwd: string): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
-    return Bun.spawn([process.execPath, entry], {
-        cwd,
-        env: { HOME: home },
-        stderr: 'pipe',
-        stdin: 'pipe',
-        stdout: 'ignore',
-    });
-}
-
-// value: the code an engine ended with within five seconds, or `hung`; one still running then is killed.
-async function endedWithin(engine: Bun.Subprocess): Promise<'hung' | number> {
-    const ended = await Promise.race([engine.exited, Bun.sleep(5000).then(() => 'hung' as const)]);
-    engine.kill();
-    return ended;
 }
 
 // value: whether a socket at that path takes a connection, which is closed at once.
@@ -225,6 +185,37 @@ describe('engine.bin', () => {
             ended,
         ]).toStrictEqual([true, true, 0o600, process.getuid?.(), 0]);
     });
+
+    test('the engine reads the preferences file of the home it is placed by, and writes nothing of it', async () => {
+        // Given - a home whose preferences file the owner wrote, and the engine's entry started in it
+        const home = homed();
+        const folder = join(home, '.config', 'spwn-next');
+        mkdirSync(folder, { mode: 0o700, recursive: true });
+        writeFileSync(join(folder, 'preferences.yaml'), 'colour: blue\n', { mode: 0o600 });
+        const opened = startedIn(home, home);
+        await answered(home);
+
+        // When - its preferences are asked on its socket
+        const shown = await asked(
+            join(stateOf(home), 'engine.sock'),
+            '{"call":"preferences.show","input":{}}',
+        );
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+
+        // Then - the file of that home is found and its line said, the file left as it was, the engine ended well
+        expect([
+            shown,
+            readdirSync(folder),
+            readFileSync(join(folder, 'preferences.yaml'), 'utf8'),
+            ended,
+        ]).toStrictEqual([
+            '{"answer":{"file":"~/.config/spwn-next/preferences.yaml","found":true,"unread":[{"key":"colour","instead":"nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads"}]}}\n',
+            ['preferences.yaml'],
+            'colour: blue\n',
+            0,
+        ]);
+    }, 20_000);
 
     test('an engine started from a folder its user may enter but not list answers, and ends well', async () => {
         // Given - the engine's entry started from a folder at mode 0300, its stdin held, then the status asked

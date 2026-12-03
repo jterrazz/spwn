@@ -142,7 +142,9 @@ ports.list unknown to the port
 ports.share unknown to the port
 ports.undeclare unknown to the port
 ports.unshare unknown to the port
-preferences.show unknown to the port
+preferences.show compared
+  accepted {"call":"preferences.show","input":{}}
+  refused {"call":"preferences.show","input":{"undeclared":true}}
 projects.apply dropped by a decision
 projects.create dropped by a decision
 projects.diff dropped by a decision
