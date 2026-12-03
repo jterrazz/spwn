@@ -1,0 +1,84 @@
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+
+// value: a folder the Library reads and writes below, as the program hands it: held by the door of the files of this
+// computer, so a link is refused and never followed, and nothing outside it is reached.
+export type Folder = {
+    // invariant: a file is made where nothing stands, whole or not at all, in a folder made with its parents first; a
+    // path that holds anything is errExists and is left as it was.
+    readonly create: (context: Context, name: string, data: Uint8Array) => Promise<void>;
+    // value: the names right under a folder, sorted; errNoFolder when it is not there.
+    readonly list: (context: Context, folder: string) => Promise<readonly string[]>;
+    // value: the bytes of a file, at most `most`; errNoFile when it is not there.
+    readonly read: (context: Context, name: string, most: number) => Promise<Uint8Array>;
+};
+
+export const errNoFolder = new Error('no folder there');
+export const errNoFile = new Error('no file there');
+export const errExists = new Error('the path already holds something');
+
+// value: one name right under a folder of a tree, and whether it is a folder.
+export type Listed = { readonly folder: boolean; readonly name: string };
+
+// value: what a path of a tree holds: a file, or a folder.
+export type Held = 'file' | 'folder';
+
+// value: a tree of files as the Library reads a source, Go's `fs.FS`: every path is written with `/` from the tree's
+// own root, `.` the root itself, and names nothing above it; a path that is not one is errInvalid, and one that holds
+// nothing is errNotExist.
+export type Filesystem = {
+    // value: the names right under a folder, sorted, each with whether it is a folder.
+    readonly list: (context: Context, folder: string) => Promise<readonly Listed[]>;
+    // value: the bytes of a file.
+    readonly read: (context: Context, file: string) => Promise<Uint8Array>;
+    // value: what a path holds.
+    readonly stat: (context: Context, path: string) => Promise<Held>;
+};
+
+export const errNotExist = new Error('file does not exist');
+export const errInvalid = new Error('invalid argument');
+
+// value: a shared source as the memory keeps it.
+export type Kept = {
+    readonly address: string;
+    readonly commit: string;
+    readonly folder: string;
+    readonly name: string;
+};
+
+// value: the shared sources this Mac follows, kept by the brick that composes the Library; the Library keeps no record
+// itself.
+export type Record = {
+    // invariant: one of that name at another address is never written over, and is errTaken.
+    readonly follow: (context: Context, source: Kept) => Promise<void>;
+    readonly forget: (context: Context, name: string) => Promise<void>;
+    readonly get: (context: Context, name: string) => Promise<readonly [Kept, boolean]>;
+    readonly list: (context: Context) => Promise<readonly Kept[]>;
+};
+
+export const errTaken = new Error('a source of that name is followed at another address');
+
+// value: git as the program hands it, each step one fixed command on a copy an absolute path names: a checkout leaves
+// the copy holding the commit's files alone, and `status` answers every file that differs from the commit the copy
+// stands at, changed, added or ignored.
+export type Git = {
+    readonly changed: (
+        context: Context,
+        copy: string,
+        from: string,
+        to: string,
+    ) => Promise<readonly string[]>;
+    readonly checkout: (context: Context, copy: string, commit: string) => Promise<void>;
+    readonly clone: (context: Context, address: string, into: string) => Promise<void>;
+    readonly fetch: (context: Context, address: string, copy: string) => Promise<string>;
+    readonly head: (context: Context, copy: string) => Promise<string>;
+    readonly status: (context: Context, copy: string) => Promise<readonly string[]>;
+};
+
+// value: where the copies of the shared sources are kept, one folder each by its name: the absolute path git is
+// handed, and each copy read through the door once it is laid.
+export type Copies = {
+    // value: the absolute path of the folder of the copies.
+    readonly at: string;
+    // value: one copy's folder, read through the door, opened on its absolute path; errNoFolder when it is not there.
+    readonly open: (path: string) => Promise<Folder>;
+};

@@ -1,0 +1,88 @@
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+
+import type {
+    Followed as Follows,
+    Sources as Kept,
+    Made,
+    Removed,
+    Shown,
+    Tree,
+    Updated,
+    Validated,
+} from '../../contract/documents.ts';
+import type {
+    AddInput,
+    CopyInput,
+    EditInput,
+    ListInput,
+    NewInput,
+    RemoveInput,
+    ShowInput,
+    UpdateInput,
+    ValidateInput,
+} from '../../contract/inputs.ts';
+import type { Filesystem } from '../../contract/ports.ts';
+import type { Copies, Followed, Sources, Yours } from './gateway/gateways.ts';
+import { entryOf, listed, shownOf } from './listing.ts';
+import { added, kept, removed, updated } from './sources.ts';
+import { validated } from './validate.ts';
+import { copied, edited, made } from './writing.ts';
+
+// value: the use cases of the Library, one method per call of the contract, over its three sources: the owner's own
+// files, what ships with the program, and the shared sources this Mac follows.
+export class Library {
+    readonly #sources: Sources;
+
+    constructor(sources: {
+        readonly copies: Copies;
+        readonly followed: Followed;
+        readonly shipped: Filesystem;
+        readonly yours: Yours;
+    }) {
+        this.#sources = sources;
+    }
+
+    async list(context: Context, input: ListInput): Promise<Tree> {
+        return await listed(this.#sources, context, input);
+    }
+
+    async show(context: Context, input: ShowInput): Promise<Shown> {
+        return await shownOf(this.#sources, context, input.name);
+    }
+
+    async files(context: Context, name: string): Promise<ReadonlyMap<string, Uint8Array>> {
+        return await entryOf(this.#sources, context, name);
+    }
+
+    async new(context: Context, input: NewInput): Promise<Made> {
+        return await made(this.#sources, context, input);
+    }
+
+    async copy(context: Context, input: CopyInput): Promise<Made> {
+        return await copied(this.#sources, context, input);
+    }
+
+    async edit(context: Context, input: EditInput): Promise<Made> {
+        return await edited(this.#sources, context, input.name);
+    }
+
+    async validate(context: Context, input: ValidateInput): Promise<Validated> {
+        return await validated(this.#sources, context, input.name);
+    }
+
+    async sources(context: Context): Promise<Kept> {
+        return await kept(this.#sources.followed, context);
+    }
+
+    async add(context: Context, input: AddInput): Promise<Follows> {
+        return await added(this.#sources, context, input);
+    }
+
+    async remove(context: Context, input: RemoveInput): Promise<Removed> {
+        return await removed(this.#sources, context, input.name);
+    }
+
+    async update(context: Context, input: UpdateInput): Promise<Updated> {
+        return await updated(this.#sources, context, input.name);
+    }
+}

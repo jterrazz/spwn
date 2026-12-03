@@ -15,20 +15,34 @@ import { admitting } from '../../../../device/contract/presented.ts';
 import { createRoot, realKernel } from '../../../../system/composition.ts';
 import type { Root, Start } from '../../../../system/contract/root.ts';
 import { over, rooted } from '../../../composition.ts';
-import {
-    lifter,
-    named,
-    portOf,
-    raise,
-    refusedIn,
-    refusedOf,
-    rootCore,
-} from './__setup__/lifter.ts';
-import type { Heard, Reach } from './__setup__/lifter.ts';
+import { lifter, named, raise, refusedIn, refusedOf, rootCore } from './__setup__/lifter.ts';
 
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
+
+// value: the words root is refused in to a far caller, after the machine, and as the command line ends with them.
+const farSaid = "root is asked only on This Mac's own engine, never by a paired device";
+
+// value: the context of a call a paired device asked through the link.
+function far(): ReturnType<typeof background> {
+    return admitting(background(), {
+        channels: [],
+        fingerprint: 'SHA256:phone',
+        name: 'phone',
+        paired: '',
+    });
+}
+
+// value: the words a reach was refused in, none when it answered.
+async function refusal(reach: () => Promise<unknown>): Promise<string> {
+    try {
+        await reach();
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
 
 // value: the one root of a composition, whose hosts start no child of a plan but count each start they are asked.
 function counted(starts: string[], hosts: string[]): Root {
@@ -38,6 +52,7 @@ function counted(starts: string[], hosts: string[]): Root {
         return await Promise.reject(new Error('no child of a plan in this proof'));
     };
     return {
+        guest: root.guest,
         host: (askpass) => {
             hosts.push(askpass);
             return root.hostOf(start, askpass);
@@ -185,30 +200,71 @@ describe('seam', () => {
     });
 
     test('a far call a paired device asks never reaches root: the plan is refused before the port is asked', async () => {
-        // Given - the engine over a part whose command a paired device may ask, and a port that writes what it hears
-        const heard: Heard = { asked: 0, said: [] };
-        const reach: Reach = async () => await Promise.resolve(portOf(heard));
-        const core = rootCore(reach, lifter([runAsRoot], [raise('raise', 'pmset')], { far: true }));
-        const phone = { channels: [], fingerprint: 'SHA256:phone', name: 'phone', paired: '' };
-
-        // When - the paired device asks the plan on dev
-        const refused = await refusedIn(
-            admitting(background(), phone),
-            core,
-            'lifter',
-            'lift',
-            '--on',
-            'dev',
-            'raise',
+        // Given - the engine over the one root of its composition and a part whose command a paired device may ask
+        const [starts, hosts, ran, made]: [string[], string[], string[], string[]] = [
+            [],
+            [],
+            [],
+            [],
+        ];
+        const core = rootCore(
+            undefined,
+            lifter([runAsRoot], [raise('raise', 'pmset')], { far: true }),
+            {
+                fleet: () => ({
+                    locate: async () => {
+                        await Promise.resolve();
+                    },
+                    made: async (_context, name) => {
+                        made.push(name);
+                        return await Promise.resolve(true);
+                    },
+                    run: async (_context, machine, command) => {
+                        ran.push(`${machine}: ${command.join(' ')}`);
+                        return await Promise.resolve({ exit: 0, output: '' });
+                    },
+                }),
+                root: rooted(counted(starts, hosts)),
+            },
         );
 
-        // Then - refused in the words of root on This Mac's own engine, and the port asked nothing
+        // When - the paired device asks the plan on dev, then on This Mac
+        const refused = [
+            await refusedIn(far(), core, 'lifter', 'lift', '--on', 'dev', 'raise'),
+            await refusedIn(far(), core, 'lifter', 'lift', '--on', thisMac, 'raise'),
+        ];
+
+        // Then - each refused in the words of root on This Mac's own engine; nothing ran, nothing was read or asked
         expect([
-            refused.endsWith(
-                "system.root-refused: dev: root is asked only on This Mac's own engine, never by a paired device",
-            ),
-            heard,
-        ]).toStrictEqual([true, { asked: 0, said: [] }]);
+            refused.map((one) => one.endsWith(farSaid)),
+            ran,
+            made,
+            hosts,
+            starts,
+        ]).toStrictEqual([[true, true], [], [], [], []]);
+    });
+
+    test('the port of root refuses a far caller whoever asks it, before it reads whether Spwn made the machine', async () => {
+        // Given - the one port of root of the composition, as the Machinefile's carry is handed it
+        const [starts, hosts, made]: [string[], string[], string[]] = [[], [], []];
+        const port = rooted(counted(starts, hosts))(async (_context, name) => {
+            made.push(name);
+            return await Promise.resolve(true);
+        });
+
+        // When - a paired device's context asks it for dev and for This Mac
+        const said = [
+            await refusal(async () => await port(far(), named('dev'))),
+            await refusal(async () => await port(far(), named(thisMac))),
+        ];
+
+        // Then - each refused in the same words, and nothing was read or asked
+        expect([said, made, hosts, starts]).toStrictEqual([
+            [`system.root-refused: dev: ${farSaid}`, `system.root-refused: ${thisMac}: ${farSaid}`],
+            [],
+            [],
+            [],
+        ]);
     });
 
     test('a part that reads a file of the home of a guest is refused: the engine holds no door to its files', async () => {

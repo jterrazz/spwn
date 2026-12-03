@@ -1,9 +1,11 @@
 import { thisMac } from '../../../../extension/machine.ts';
-import { forgetRoot as forgetRootOf, guest } from '../../../system/composition.ts';
+import { admittedFor } from '../../../device/contract/presented.ts';
+import { forgetRoot as forgetRootOf } from '../../../system/composition.ts';
+import { rootRefused } from '../../../system/contract/errors.ts';
 import type { Kernel } from '../../../system/contract/kernel.ts';
 import type { Root } from '../../../system/contract/root.ts';
 import type { Port } from './handle.ts';
-import type { Made } from './parts.ts';
+import type { Made } from './spaces.ts';
 
 // value: the program that asks the owner for the rights of an administrator on This Mac: none, while no face draws
 // its question.
@@ -22,15 +24,22 @@ export const forgetRoot: ((kernel: Kernel) => Promise<void>) | undefined = rootO
 // invariant: root is reached through the one port of the system, over the one root of the composition, made once by
 // its root: This Mac is a host, and no face draws its question yet, so every plan with an admin step is refused there
 // before any child of a plan starts. Every other machine is a guest; whether Spwn made it is read from the record the
-// engine of this Mac wrote when it made it, never from the guest.
+// engine of this Mac wrote when it made it, never from the guest. Root is asked only by This Mac's own engine: a far
+// call a paired device asked is refused here, whoever asks the port (a part's handle, the Machinefile's carry), before
+// anything is read or asked.
 export function rooted(root: Root): (made: Made) => Port {
     return (made) => async (context, machine) => {
         const name = machine.name();
+        if (admittedFor(context) !== undefined) {
+            throw rootRefused.of(
+                `${name}: root is asked only on This Mac's own engine, never by a paired device`,
+            );
+        }
         if (name === thisMac) {
             return root.host(askpass);
         }
         const spwns = await made(context, name);
-        return guest(name, spwns, async (running, argv) => {
+        return root.guest(name, spwns, async (running, argv) => {
             const ran = await machine.run(running, ...argv);
             return { errors: '', exit: ran.exit, output: ran.output };
         });

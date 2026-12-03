@@ -18,7 +18,7 @@ describe('exports', () => {
         // Then - the first is proved with nothing said, and the second says each finding of the proof of a value
         expect(proves(whole, 'vi')).toBeUndefined();
         expect(proves(leaving, 'vi')?.message).toBe(check(leaving, 'vi').join('; '));
-        expect(check(leaving, 'vi')).toHaveLength(12);
+        expect(check(leaving, 'vi')).toHaveLength(16);
     });
 
     test('what each system reads once a value is set is told by the system, on a ground a case lays', () => {

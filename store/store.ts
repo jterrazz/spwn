@@ -1,0 +1,39 @@
+import type { Effect } from '@spwn/core/plugin';
+
+import { effect as authorizedKey } from './plugins/authorized-key/effect.ts';
+import { effect as gitIdentity } from './plugins/git-identity/effect.ts';
+import { effect as gitSigning } from './plugins/git-signing/effect.ts';
+
+// invariant: this file is the only place that names a plugin of the store in code. A plugin is its manifest; a
+// setting of one that needs more than a manifest has an effect in the folder of the plugin, and its line here. The
+// effect is gone when its folder and its line are, and nothing else of the repository changes.
+export const effects: readonly Effect[] = [authorizedKey(), gitIdentity(), gitSigning()];
+
+// value: the folders of a kind the program carries, as the store writes them: nothing else of its folder is carried,
+// neither its zone file, nor its README, nor its specs.
+const kinds = new Set(['agents', 'images', 'packs', 'plugins', 'teams', 'templates']);
+
+// value: a step hidden as an embedded folder hides it: a name that opens with a dot or an underscore.
+function hidden(step: string): boolean {
+    return step.startsWith('.') || step.startsWith('_');
+}
+
+// invariant: a file the program carries is named by a clean path from the store, `/` between its steps: no empty step,
+// no `.`, no `..`, no root, no backslash and no NUL, so no spelling of it leaves the store or reaches a file by two
+// names; it is in a folder of a kind, below it, and no step of it is hidden. A sentence refuses any other path and never
+// repeats it. The path is the name the door of files reads, which refuses a link on the way and never leaves its root.
+export function carried(path: string): string {
+    const steps = path.split('/');
+    const unclean =
+        path.includes('\\') ||
+        path.includes('\0') ||
+        steps.some((step) => step === '' || step === '.' || step === '..');
+    if (unclean) {
+        throw new Error('it is no clean path inside the store');
+    }
+    const [kind = ''] = steps;
+    if (!kinds.has(kind) || steps.length < 2 || steps.some(hidden)) {
+        throw new Error('it is no file the store carries');
+    }
+    return path;
+}

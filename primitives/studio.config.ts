@@ -16,7 +16,7 @@ export default defineConfig({
         roots: {
             journal: 'a primitive: what happened, one line per act, kept and read back by time',
             library:
-                'a primitive declared and not ported yet: the library of sources, which T3-PRIM-1 ports, so the folder holds no TypeScript',
+                "a primitive: the three sources of the Library read as one tree, the owner's files, what ships, and the shared sources this Mac follows",
             quality: 'a primitive: the rule engine a repository is judged by',
         },
     },

@@ -2,10 +2,11 @@
     "name": "@spwn/primitives",
     "version": "0.1.0",
     "private": true,
-    "description": "The bricks that stand alone, each needing the kernel and no other brick: the journal and the rule engine, on Bun.",
+    "description": "The bricks that stand alone, each needing the kernel and no other brick: the journal, the library and the rule engine, on Bun.",
     "type": "module",
     "exports": {
         "./journal": "./journal/composition.ts",
+        "./library": "./library/composition.ts",
         "./quality": "./quality/composition.ts"
     },
     "dependencies": {

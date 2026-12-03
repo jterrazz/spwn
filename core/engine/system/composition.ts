@@ -1,5 +1,5 @@
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type { Git as Typed } from './contract/git.ts';
+import type { Copies, Git as Typed } from './contract/git.ts';
 import type { Door, Kernel, Signal } from './contract/kernel.ts';
 import type { Runner as Runs, System } from './contract/local.ts';
 import type { Guard, GuestRun, Pipes, Root, RootPort } from './contract/root.ts';
@@ -11,6 +11,7 @@ import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
 import { childProcess, forget, rootPlan as served } from './internal/application/root/child.ts';
 import { Guest } from './internal/application/root/guest.ts';
+import type { Bounding } from './internal/application/root/guest.ts';
 import { Held } from './internal/application/root/held.ts';
 import { Host } from './internal/application/root/host.ts';
 import { startOf as started } from './internal/application/root/started.ts';
@@ -59,9 +60,14 @@ export async function account(door: Door): Promise<string> {
 }
 
 // value: root in a guest, by `sudo -n` over the machine's own run, only where the record the host keeps of the machine
-// says Spwn made it.
-export function guest(name: string, made: boolean, run: GuestRun | undefined): RootPort {
-    return new Guest(name, made, run);
+// says Spwn made it, each step bounded by the clock it is handed.
+export function guest(
+    name: string,
+    made: boolean,
+    run: GuestRun | undefined,
+    clock: Bounding,
+): RootPort {
+    return new Guest(name, made, run, clock);
 }
 
 // value: the start of the child of one plan: the program its words name, given nothing of the engine's environment,
@@ -76,6 +82,7 @@ export function startOf(kernel: Kernel, argv: readonly string[]): ReturnType<typ
 export function createRoot(kernel: Kernel): Root {
     const held = new Held();
     return {
+        guest: (name, made, run) => new Guest(name, made, run, kernel.clock),
         host: (askpass) =>
             new Host(
                 held,
@@ -121,9 +128,10 @@ export function confined(argv: readonly string[]): readonly string[] {
 }
 
 // value: git, run by the runner it is handed as a typed program: found on path, with home as its home, never looking
-// for a repository above ceiling, the folder of its copies, and none of the owner's configuration, hooks or prompts.
-export function git(runner: Runs, path: string, home: string, ceiling: string): Typed {
-    return new Git(runner, path, home, ceiling);
+// for a repository above the folder of its copies, and none of the owner's configuration, attributes, hooks or prompts;
+// the lock a run cut short left in a copy is taken away through the files below that folder.
+export function git(runner: Runs, path: string, home: string, copies: Copies): Typed {
+    return new Git(runner, path, home, copies);
 }
 
 // value: codesign of macOS, run by the runner it is handed as a typed program: the signature of code verified strictly,

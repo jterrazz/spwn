@@ -1,0 +1,128 @@
+import { plain } from '@spwn/core/kernel/schema/schema';
+import type { Plain } from '@spwn/core/kernel/schema/schema';
+
+import { retired } from './kind.ts';
+import type { Kind } from './kind.ts';
+import { named } from './name.ts';
+
+// value: one file of a source, found by its kind and its name: `<folder>/<base>.yaml`.
+export type Entry = { readonly base: string; readonly kind: Kind };
+
+export function fileOf(entry: Entry): string {
+    return `${entry.kind.folder}/${entry.base}.yaml`;
+}
+
+// value: what is wrong in a source, said of one file.
+export type Fault = { readonly file: string; readonly says: string };
+
+export function said(fault: Fault): string {
+    return `${fault.file}: ${fault.says}`;
+}
+
+// value: the keys under which a file of the Library names another, each a name or a list of names.
+const naming = ['extends', 'image', 'packs', 'plugins', 'requires', 'template', 'templates'];
+
+function isKeyed(document: Plain): document is ReadonlyMap<string, Plain> {
+    return document instanceof Map;
+}
+
+// invariant: a file of the Library is one YAML document of keys, read by the kernel's reader of every file of the
+// program, as go-yaml decodes one into a map of text keys: a file that holds nothing is a document of no key, and a
+// list or a text is no document of keys.
+function documentOf(raw: Uint8Array): ReadonlyMap<string, Plain> {
+    const document = plain(raw);
+    if (document === null) {
+        return new Map();
+    }
+    if (!isKeyed(document)) {
+        throw new TypeError(
+            `the document is ${Array.isArray(document) ? 'a list' : 'a value'}, not a map of keys`,
+        );
+    }
+    return document;
+}
+
+function words(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+// invariant: a file says its kind at its head, the one of its folder, with no `name:` and no `format:`, and every name
+// it gives is a name of the Library.
+export function judged(kind: Kind, raw: Uint8Array): readonly string[] {
+    let document: ReadonlyMap<string, Plain>;
+    try {
+        document = documentOf(raw);
+    } catch (error) {
+        return [`it is no YAML: ${words(error)}`];
+    }
+    const says: string[] = [];
+    const kept = document.get('kind');
+    const written = typeof kept === 'string' ? kept : '';
+    const retiredAs = retired.get(written);
+    if (written === '') {
+        says.push(`it has no \`kind\`: a file of ${kind.folder} opens with \`kind: ${kind.word}\``);
+    } else if (retiredAs !== undefined) {
+        says.push(`\`kind: ${written}\` is no kind now: ${retiredAs}`);
+    } else if (written !== kind.word) {
+        says.push(
+            `it says \`kind: ${written}\`, and a file of ${kind.folder} says \`kind: ${kind.word}\``,
+        );
+    }
+    if (document.has('name')) {
+        says.push(
+            '`name` is no key of a file of the Library: it is named by its file, so remove the line',
+        );
+    }
+    if (document.has('format')) {
+        says.push(
+            '`format` is no key of a file of the Library: a file says its kind and no number, so remove the line',
+        );
+    }
+    if (document.has('kits')) {
+        says.push('`kits` is no key now: a kit is a plugin pack, so write `packs`');
+    }
+    for (const reference of references(raw)) {
+        try {
+            named(reference);
+        } catch {
+            says.push(
+                `names \`${reference}\`, which is no name of the Library: a bare name for a file of yours, \`'@spwn/<name>'\` for one that ships, \`'@<source>/<name>'\` for a shared one`,
+            );
+        }
+    }
+    return says;
+}
+
+// value: every name a file gives another, in the order its keys are listed, each as it is written.
+export function references(raw: Uint8Array): readonly string[] {
+    let document: ReadonlyMap<string, Plain>;
+    try {
+        document = documentOf(raw);
+    } catch {
+        return [];
+    }
+    const names: string[] = [];
+    for (const key of naming) {
+        const value = document.get(key);
+        if (typeof value === 'string') {
+            names.push(value);
+        } else if (Array.isArray(value)) {
+            for (const item of value as readonly Plain[]) {
+                if (typeof item === 'string') {
+                    names.push(item);
+                }
+            }
+        }
+    }
+    return names;
+}
+
+// value: the one sentence a file of the Library gives about itself, its summary.
+export function summary(raw: Uint8Array): string {
+    try {
+        const written = documentOf(raw).get('summary');
+        return typeof written === 'string' ? written : '';
+    } catch {
+        return '';
+    }
+}

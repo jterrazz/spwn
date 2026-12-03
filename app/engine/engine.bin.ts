@@ -7,15 +7,16 @@ import { join } from 'node:path';
 
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
-import { homeOf } from './homing.ts';
+import { homeOf, openedOnce } from './homing.ts';
 import { keychainOf } from './keying.ts';
-import { composedOr, told } from './opening.ts';
+import { composedOr, handed, told } from './opening.ts';
 import { stamped } from './stamped.ts';
 
 // invariant: the composition root of the shipped engine: it names the real kernel, and nothing it runs can choose
 // another; a world of fake systems is composed by a proof, never here. The time it opened, its number and the stream
 // it is held by are the kernel's. A program that cannot be composed refuses the start as the others do. The home that
-// places it is the one the owner's preferences are read in, through the door that system opens. Before anything, it
+// places it is the one the owner's preferences are read in, through the door that system opens, opened once for the
+// start, the home and the keychain alike. Before anything, it
 // gives back the rights a killed child of a plan may have left, which it has none of while no plan with an admin step
 // runs on This Mac.
 const kernel = realKernel((code) => process.exit(code));
@@ -23,7 +24,8 @@ await forgetting(forgetRoot, kernel);
 const since = stamped(kernel.clock.now());
 const variable = (name: string): string | undefined => (name === 'HOME' ? home() : undefined);
 const place = state(variable);
-const system = createSystem(kernel);
+const created = createSystem(kernel);
+const system = { ...created, opened: openedOnce(created.opened) };
 const keychain = loginKeychain(variable);
 const mac = process.platform === 'darwin';
 const login = loginOf(keychainOf(system, place, home() ?? ''));
@@ -40,8 +42,7 @@ const refused =
     core instanceof FailureError
         ? core
         : await new Process({
-              agent: core.agent,
-              calls: core.calls,
+              ...handed(core),
               data: data(variable),
               held: kernel.self.held,
               home: home() ?? '',
@@ -50,7 +51,6 @@ const refused =
                       process.stderr.write(line);
                   },
               },
-              remember: core.remember,
               state: place,
               system,
           }).run(background());
