@@ -132,8 +132,8 @@ describe('demo', () => {
         // When - the pages with a document are counted
         const drawn = Object.values(pages).filter((given) => given !== null);
 
-        // Then - the demo draws 88 of the 123 pages it lets be pressed, and every measured state is among them
-        expect([drawn.length, Object.keys(pages).length]).toStrictEqual([88, 123]);
+        // Then - the demo draws 56 of the 81 pages it lets be pressed, and every measured state is among them
+        expect([drawn.length, Object.keys(pages).length]).toStrictEqual([56, 81]);
         expect(
             STATES.map(
                 (state) => new URLSearchParams(state.query.slice(1)).get('page') ?? '',
