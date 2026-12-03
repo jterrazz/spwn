@@ -4,7 +4,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { unplaced } from '../../../contract/modes.ts';
 import { programs } from './home.ts';
-import { programBound, programName, summed, sumName } from './installed.ts';
+import { programBound, programIn, summed, sumIn } from './installed.ts';
 
 // value: a release of `tart`: where its archive is fetched, and the sha256 its bytes must have.
 export type Release = { readonly sum: string; readonly url: string };
@@ -26,32 +26,94 @@ export const fetcher = '/usr/bin/curl';
 export const unpacker = '/usr/bin/tar';
 const fetchBound = 32 * 1024 * 1024;
 
-// value: the folder the release is placed in, and the name its archive is fetched to inside it, from the engine's
-// folder of data.
+// value: the folder the release is placed in, from the engine's folder of data.
 export const placeName = 'tart';
-export const archiveName = `${placeName}/tart.tar.gz`;
+
+// value: what an archive may hold, as the oracle bounded its unpack: 256 MiB in all, 128 MiB in one entry, 512 entries;
+// and the most its listing may say.
+const archiveMost = 256 * 1024 * 1024;
+const entryMost = 128 * 1024 * 1024;
+const entriesMost = 512;
+const listingMost = 4 * 1024 * 1024;
+
+// value: the size a line of `tar -tzv` states, read before the date that follows it, as the system's own `tar` writes it
+// (`Jan  2 15:04` or `2026-01-02 15:04`).
+const sized =
+    /\s(\d+)\s+(?:[A-Z][a-z]{2}\s+\d{1,2}\s+\S+|\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)\s/u;
+
+// value: the name a folder of the engine's data is placed under before it lands as `tart`, and the folder the door of
+// the files leaves beside a landing it was interrupted in.
+export const stagingPrefix = `${placeName}.placing-`;
+const landingPrefix = `.${placeName}.spwn-`;
 
 // value: a program of the system run on the release with the PATH of the system's folders alone; one that fails is
-// `unplaced`, with what it said.
+// `unplaced`, with what it said; what it said otherwise is answered.
 async function ran(
     context: Context,
     runner: Runner,
-    command: { readonly args: readonly string[]; readonly program: string },
+    command: {
+        readonly args: readonly string[];
+        readonly most?: number;
+        readonly program: string;
+    },
     url: string,
-): Promise<void> {
+): Promise<string> {
     const told = await runner.run(context, { ...command, env: [`PATH=${programs}`] });
     if (told.exit !== 0) {
         throw unplaced.because(url, new Error(told.errors));
     }
+    return told.output;
 }
 
-async function placed(context: Context, placing: Placing, release: Release): Promise<void> {
+// invariant: an archive is unpacked only once its listing, read by the system's own `tar` before anything lands, holds
+// at most 512 entries, none of more than 128 MiB and no more than 256 MiB in all; a listing line this build cannot read
+// the size of refuses the archive.
+async function bounded(
+    context: Context,
+    runner: Runner,
+    listing: { readonly archive: string; readonly url: string },
+): Promise<void> {
+    const { archive, url } = listing;
+    const said = await ran(
+        context,
+        runner,
+        { args: ['-tzvf', archive], most: listingMost, program: unpacker },
+        url,
+    );
+    const lines = said.split('\n').filter((line) => line !== '');
+    if (lines.length > entriesMost) {
+        throw unplaced.of(`${url}: its archive holds more than ${entriesMost} entries`);
+    }
+    let total = 0;
+    for (const line of lines) {
+        const size = sized.exec(line)?.[1];
+        if (size === undefined) {
+            throw unplaced.of(`${url}: its archive lists an entry whose size this build cannot read`);
+        }
+        if (Number(size) > entryMost) {
+            throw unplaced.of(`${url}: its archive holds an entry of more than ${entryMost} bytes`);
+        }
+        total += Number(size);
+    }
+    if (total > archiveMost) {
+        throw unplaced.of(`${url}: its archive holds more than ${archiveMost} bytes`);
+    }
+}
+
+async function placed(
+    context: Context,
+    placing: Placing,
+    release: Release,
+    staging: string,
+): Promise<void> {
     const { data, files, runner } = placing;
+    const archiveIn = `${staging}/tart.tar.gz`;
     await ran(
         context,
         runner,
         {
             args: [
+                '--disable',
                 '--fail',
                 '--silent',
                 '--show-error',
@@ -63,44 +125,59 @@ async function placed(context: Context, placing: Placing, release: Release): Pro
                 '--max-filesize',
                 String(fetchBound),
                 '--output',
-                `${data}/${archiveName}`,
+                `${data}/${archiveIn}`,
                 release.url,
             ],
             program: fetcher,
         },
         release.url,
     );
-    const archive = await files.read(context, archiveName, fetchBound);
+    const archive = await files.read(context, archiveIn, fetchBound);
     const got = summed(archive.bytes);
     if (got !== release.sum) {
         throw unplaced.of(`${release.url}: its sum is ${got}, and this build pins ${release.sum}`);
     }
+    await bounded(context, runner, { archive: `${data}/${archiveIn}`, url: release.url });
     await ran(
         context,
         runner,
         {
-            args: ['-xzf', `${data}/${archiveName}`, '-C', `${data}/${placeName}`],
+            args: ['-xzf', `${data}/${archiveIn}`, '-C', `${data}/${staging}`],
             program: unpacker,
         },
         release.url,
     );
-    await files.remove(context, archiveName, archive.seen);
-    const program = await files.read(context, programName, programBound);
-    await files.write(context, sumName, {
+    await files.remove(context, archiveIn, archive.seen);
+    const program = await files.read(context, `${staging}/${programIn}`, programBound);
+    await files.write(context, `${staging}/${sumIn}`, {
         data: new TextEncoder().encode(summed(program.bytes)),
         mode: 0o600,
         seen: { sum: '', there: false },
     });
 }
 
+// invariant: a folder a placing was killed in, which no engine finishes, never stays: every folder of the engine's data
+// whose name is a staging one of a placing, or the folder the door leaves beside a landing it was interrupted in, is
+// discarded whole before the engine's own `tart` is read.
+export async function swept(context: Context, files: Files): Promise<void> {
+    for (const name of await files.list(context, '.')) {
+        if (name.startsWith(stagingPrefix) || name.startsWith(landingPrefix)) {
+            await files.discard(context, name);
+        }
+    }
+}
+
 // invariant: the engine's own `tart` is placed only where nothing is: a folder `tart` of the engine's folder of data
-// that holds anything already is `unplaced` and left as it is. The folder is made closed to everyone but the engine's
-// account; the pinned archive is fetched into it as a file by the system's own `curl`, over https alone and handed no
+// that holds anything already is `unplaced` and left as it is. It is placed in a folder of its own beside it,
+// `tart.placing-<random>`, made closed to everyone but the engine's account, and lands as `tart` as the last step,
+// whole or not at all, so an engine killed in the middle leaves no `tart` behind. The pinned archive is fetched into
+// that folder as a file by the system's own `curl`, which reads no configuration file, over https alone and handed no
 // variable but the PATH of the system's folders; its bytes, read back through the door of the folder, are held to the
-// sum this build pins; and that same file is unpacked into the folder by the system's own `tar`, so no byte of the
-// release ever passes through what a program says. The archive is then taken away, and the sum of the program placed is
-// recorded beside it, which every run is held to. A fetch that fails, bytes of another sum, an unpack that fails, or any
-// step after the folder was made, is `unplaced`, and the folder is discarded whole, so nothing lands.
+// sum this build pins; its listing is held to the bounds of an archive; and that same file is unpacked into the folder
+// by the system's own `tar`, so no byte of the release ever passes through what a program says. The archive is then
+// taken away, and the sum of the program placed is recorded beside it, which every run is held to. A fetch that fails,
+// bytes of another sum, an archive past its bounds, an unpack that fails, or any step after the folder was made, is
+// `unplaced`, and the folder is discarded whole, so nothing lands.
 export async function install(context: Context, placing: Placing, release: Release): Promise<void> {
     const { files } = placing;
     const there = await files.list(context, '.');
@@ -109,11 +186,13 @@ export async function install(context: Context, placing: Placing, release: Relea
             `${release.url}: ${placeName} already holds something, and it is never replaced`,
         );
     }
-    await files.private(context, placeName);
+    const staging = `${stagingPrefix}${crypto.randomUUID()}`;
+    await files.private(context, staging);
     try {
-        await placed(context, placing, release);
+        await placed(context, placing, release, staging);
+        await files.move(context, staging, placeName);
     } catch (error) {
-        await files.discard(context, placeName);
+        await files.discard(context, staging);
         throw held(error)?.mode.code === unplaced.code
             ? error
             : unplaced.because(release.url, error);

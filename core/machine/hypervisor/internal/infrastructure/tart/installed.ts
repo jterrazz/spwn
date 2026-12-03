@@ -118,8 +118,10 @@ export async function held(
 
 // value: where the program and the sum recorded for it at install are, below the engine's folder of data, the root of
 // the door of files.
-export const programName = 'tart/tart.app/Contents/MacOS/tart';
-export const sumName = 'tart/tart.sum';
+export const programIn = 'tart.app/Contents/MacOS/tart';
+export const sumIn = 'tart.sum';
+export const programName = `tart/${programIn}`;
+export const sumName = `tart/${sumIn}`;
 
 // value: the most bytes of the program that are read to be summed, and of the sum recorded for it.
 export const programBound = 256 * 1024 * 1024;
