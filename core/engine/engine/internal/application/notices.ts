@@ -7,7 +7,7 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import { list } from '../../../findings/contract/findings.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
-import { actEnded, newNeed, noticesOf } from '../../contract/notices.ts';
+import { actEnded, macAnswers, newNeed, noticesOf } from '../../contract/notices.ts';
 import type { Notice } from '../../contract/notices.ts';
 
 // value: how long an act runs, in milliseconds, before the engine tells its end: a shorter one ends while the owner
@@ -251,6 +251,7 @@ export class Notices {
 export function composeNotices(peers: Router): {
     readonly calls: readonly Handler[];
     readonly ended: (name: string, took: number, error: unknown) => void;
+    readonly tell: (title: string, body: string) => void;
 } {
     const notices = new Notices({
         needs: async (context) => {
@@ -266,6 +267,9 @@ export function composeNotices(peers: Router): {
         ],
         ended: (name, took, error) => {
             notices.ended(name, took, error);
+        },
+        tell: (title, body) => {
+            notices.tell({ body, kind: macAnswers, title });
         },
     };
 }

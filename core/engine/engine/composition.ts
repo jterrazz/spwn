@@ -6,23 +6,31 @@ import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import { from } from '../../kernel/failure/mode.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
 import type { Device } from '../device/composition.ts';
+import { unknown as unknownDevice } from '../device/contract/modes.ts';
 import {
+    carried as findingsCarried,
     clearedStore,
     compose as composeFindings,
     store as findingsStore,
 } from '../findings/composition.ts';
 import type { Findings } from '../findings/composition.ts';
+import type { Need } from '../findings/contract/findings.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory } from '../memory/composition.ts';
 import { compose as composeNavigation } from '../navigation/composition.ts';
 import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
-import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
+import {
+    carried as vaultCarried,
+    compose as composeVault,
+    store as vaultStore,
+} from '../vault/composition.ts';
 import type { Keychain, Presence, Vault } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { judged } from './internal/application/channels.ts';
@@ -40,7 +48,7 @@ import { composeParts } from './internal/application/parts.ts';
 import type { Parts } from './internal/application/parts.ts';
 import { homed } from './internal/application/preferences.ts';
 import { reporting } from './internal/application/reporting.ts';
-import type { Deliver, Spaces } from './internal/application/spaces.ts';
+import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { linked } from './internal/infrastructure/link/linked.ts';
@@ -145,10 +153,12 @@ export function over(
     const forgetting = forgettingOf(keychain, () => secrets);
     const deliver: Deliver = async (context, machine, name) =>
         await secrets.deliver(context, machine, name);
+    const late: Late = {};
     const { held, remembered } = holding(world, spaces, extensions, {
-        deliver,
         forgetting,
+        needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
+        reach: reachOf(world, clock, deliver, late),
     });
     let families: readonly string[] = [];
     const devices = composeDevice({
@@ -173,6 +183,7 @@ export function over(
         shelf: () => remembered.shelf,
     });
     const notices = composeNotices(peers);
+    Object.assign(late, { devices, needs, notices });
     const program = listed(world, spaces, { devices, held, needs, notices, remembered, secrets });
     families = judged(held.parts, program);
     peers.list(...program);
@@ -187,6 +198,62 @@ export function over(
         ended: notices.ended,
         open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
+    };
+}
+
+// value: the bricks the engine composes after the parts it holds, which what the spaces are handed reads once they
+// stand: the devices, the needs and the notices.
+type Late = {
+    devices?: Device;
+    needs?: Findings;
+    notices?: ReturnType<typeof composeNotices>;
+};
+
+function ready<T>(brick: T | undefined): T {
+    if (brick === undefined) {
+        throw new TypeError('a brick of the engine is asked before the engine composed it');
+    }
+    return brick;
+}
+
+// invariant: a paired Mac is one this Mac's book holds under the name; a name the book does not hold is no paired
+// Mac, and any other failure of the book is said.
+async function pairedOf(devices: Device, context: Context, name: string): Promise<boolean> {
+    try {
+        await devices.named(context, name);
+        return true;
+    } catch (error) {
+        if (from(error).mode.code === unknownDevice.code) {
+            return false;
+        }
+        throw error;
+    }
+}
+
+// value: what the machines of a space are composed on, beside the shelf and the pages the parts give: the carries of
+// the engine's own stores that name a machine, the vault's delivery, the one clock, this Mac's device key, the book of
+// paired Macs, and the notices, each read once the engine composed it. A machine renamed follows no file outside the
+// memory yet: the uses of the terminals are T5-CLI's.
+function reachOf(
+    world: World,
+    clock: { readonly now: () => Date },
+    deliver: Deliver,
+    late: Late,
+): Omit<Reach, 'pages' | 'shelf'> {
+    return {
+        carries: [findingsCarried, vaultCarried],
+        deliver,
+        follow: async () => {
+            await Promise.resolve();
+        },
+        homed: homedOf(world.home),
+        now: () => clock.now(),
+        own: async (context) => await ready(late.devices).own(context),
+        paired: async (context, name) => await pairedOf(ready(late.devices), context, name),
+        sign: async (context, message) => await ready(late.devices).sign(context, message),
+        tell: (title, body) => {
+            late.notices?.tell(title, body);
+        },
     };
 }
 
@@ -213,7 +280,12 @@ function listed(world: World, spaces: Spaces | undefined, bricks: Bricks): reado
         ...needs.calls,
         ...(held.pages === undefined
             ? []
-            : composeNavigation({ machines: held.machines, pages: held.pages })),
+            : composeNavigation({
+                  machines: held.machines,
+                  needs: needs.count,
+                  pages: held.pages,
+                  ...(held.place === undefined ? {} : { place: held.place }),
+              })),
         ...remembered.calls,
         ...devices.calls,
         ...secrets.calls,
@@ -228,9 +300,10 @@ function holding(
     spaces: Spaces | undefined,
     extensions: readonly Extension[],
     given: {
-        readonly deliver: Deliver;
         readonly forgetting: ReturnType<typeof forgettingOf>;
+        readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
         readonly peers: Router;
+        readonly reach: Omit<Reach, 'pages' | 'shelf'>;
     },
 ): { readonly held: Parts; readonly remembered: Memory } {
     const memory: { histories?: Histories; remembered?: Memory } = {};
@@ -241,22 +314,24 @@ function holding(
         return memory.remembered.shelf;
     };
     const held = composeParts({
-        deliver: given.deliver,
         effects: world.effects ?? [],
         extensions,
         faces: world.faces ?? [],
         file: world.configuration,
         histories: () => memory.histories ?? openHistories([], shelf()),
         homed: homedOf(world.home),
+        needs: given.needs,
         peers: given.peers,
         process: world.started.pid,
+        reach: given.reach,
         shelf,
         spaces,
     });
-    const kept = historyStores(held.parts, stores);
+    const owned = [...stores, ...(spaces?.stores ?? [])];
+    const kept = historyStores(held.parts, owned);
     const remembered = composeMemory({
         driver: disk,
-        stores: [...stores, ...kept],
+        stores: [...owned, ...kept],
         ...given.forgetting,
     });
     memory.remembered = remembered;
