@@ -5,8 +5,7 @@ import { named } from './machine.ts';
 // value: the one ssh a login runs, the system's own, by its path and never through a PATH.
 export const ssh = '/usr/bin/ssh';
 
-// value: the words of a command as one line a POSIX shell reads back into the same words: each word in single quotes,
-// a quote inside it closed, escaped and opened again.
+// value: words as one line a POSIX shell reads back into the same words, each in single quotes.
 function quoted(words: readonly string[]): string {
     return words.map((word) => `'${word.replaceAll("'", String.raw`'\''`)}'`).join(' ');
 }

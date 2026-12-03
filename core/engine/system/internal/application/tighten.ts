@@ -55,7 +55,7 @@ export async function tightened(reach: Reach, name: string): Promise<void> {
                 throw changed.of(name);
             }
             const mode = lowered(now);
-            if (mode !== now.mode % 0o10000) {
+            if (mode !== now.mode % 0o1_0000) {
                 reach.sure(name, await reach.kernel.boot.fchmod(opened.value, mode));
             }
         } finally {

@@ -7,8 +7,7 @@ describe('tighten', () => {
     test.each(kernels(marked))(
         'a file there is closed to everyone but the owner at 0600, a folder at 0700, and a link, a name not there and the way through a link are refused and change nothing (%s)',
         async (kernelName) => {
-            // Given - a folder at 0777 holding a file at 0666 and one at 0644, a link to each, and a folder reached
-            // through a link
+            // Given - a folder at 0777 with files at 0666 and 0644, a link to a loose file, and a link to the folder
             const result = await integration.call(async (machines) => {
                 const [files, disk] = await fresh(await open(kernelName, machines));
                 await disk.folder('ssh');
@@ -21,7 +20,14 @@ describe('tighten', () => {
 
                 // When - each is tightened
                 const said = [];
-                for (const name of ['ssh', 'ssh/known_hosts', 'ssh/config', 'ssh/included', 'gone', 'through/config']) {
+                for (const name of [
+                    'ssh',
+                    'ssh/known_hosts',
+                    'ssh/config',
+                    'ssh/included',
+                    'gone',
+                    'through/config',
+                ]) {
                     try {
                         await files.tighten(context, name);
                         said.push('');
@@ -36,8 +42,7 @@ describe('tighten', () => {
                 return [said, modes];
             });
 
-            // Then - the folder 0700, both files 0600; the link, the name not there and the way through a link
-            // refused, the file the link names left at 0666
+            // Then - 0700 and 0600; the link, the name not there and the way through refused; the loose file still 0666
             expect(result.value).toStrictEqual([
                 ['', '', '', 'system.link', 'system.no-file', 'system.link'],
                 [0o700, 0o600, 0o600, 0o666],

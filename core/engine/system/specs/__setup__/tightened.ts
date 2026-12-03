@@ -33,11 +33,22 @@ export async function tightenedOnTheRealKernel(
         }
         const files = await told.local.files(root);
         const said: string[] = [];
-        for (const name of ['ssh', 'ssh/known_hosts', 'ssh/config', 'ssh/included', 'gone', 'through/config']) {
-            said.push(await code(async () => await files.tighten(context, name)));
+        for (const name of [
+            'ssh',
+            'ssh/known_hosts',
+            'ssh/config',
+            'ssh/included',
+            'gone',
+            'through/config',
+        ]) {
+            said.push(
+                await code(async () => {
+                    await files.tighten(context, name);
+                }),
+            );
         }
         const modes = ['ssh', 'ssh/known_hosts', 'ssh/config', 'loose'].map(
-            (name) => lstatSync(join(root, name)).mode % 0o10000,
+            (name) => lstatSync(join(root, name)).mode % 0o1_0000,
         );
         return [said, modes] as const;
     });
