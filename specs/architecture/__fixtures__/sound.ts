@@ -240,11 +240,12 @@ const extensions = {
     }),
     'extensions/zone.yaml': zone('extensions', 'imports: [core/extension]\n', 'extensions: true\n', 'specimen: example\n'),
     'extensions/example/extension.yaml': manifest('example'),
-    'extensions/example/extension.ts': "import type { Api } from '@spwn/core/extension';\n",
+    'extensions/example/extension.ts':
+        "import type { Api } from '@spwn/core/extension';\nexport function example(): void {}\n",
     'extensions/accounts/README.md': '# accounts\n',
     'extensions/accounts/extension.yaml': manifest('accounts', accountsMore),
     'extensions/accounts/extension.ts':
-        "import type { Api } from '@spwn/core/extension';\nimport { signins } from './internal/application/signins.ts';\nimport { local } from './internal/infrastructure/local/local.ts';\n",
+        "import type { Api } from '@spwn/core/extension';\nimport { signins } from './internal/application/signins.ts';\nimport { local } from './internal/infrastructure/local/local.ts';\nexport function accounts(): void {}\n",
     'extensions/accounts/contract/list.ts': "import type { Api } from '@spwn/core/extension';\n",
     'extensions/accounts/internal/domain/signin.ts': "export const signin = 'gh';\n",
     'extensions/accounts/internal/application/signins.ts':
@@ -257,7 +258,8 @@ const extensions = {
     'extensions/accounts/display/signins.ts':
         "import { api } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\n",
     'extensions/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n'),
-    'extensions/storage/extension.ts': "import type { Api } from '@spwn/core/extension';\n",
+    'extensions/storage/extension.ts':
+        "import type { Api } from '@spwn/core/extension';\nexport function storage(): void {}\n",
     [readsOutside]:
         "import { lstat, readdir } from 'node:fs/promises';\nexport const kept = async (folder: string) => (await readdir(folder)).length + (await lstat(folder)).size;\n",
 };
