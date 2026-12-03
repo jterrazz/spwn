@@ -20,6 +20,7 @@
         "./extension": "./extension/index.ts",
         "./extension/display": "./extension/display.ts",
         "./extensiontest": "./engine/specs/extensiontest/__setup__/suite.ts",
+        "./extensiontest/systems": "./engine/specs/extensiontest/__setup__/emulated.ts",
         "./plugin": "./plugin/plugin.ts",
         "./plugin/block": "./plugin/block.ts",
         "./plugin/effecttest": "./plugin/specs/effecttest/proof/__setup__/effecttest.ts"
