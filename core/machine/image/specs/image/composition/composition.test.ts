@@ -27,10 +27,10 @@ describe('composition', () => {
             .find((one) => one.meta().name === 'images.list')
             ?.invoke(context, '{}');
 
-        // Then - the five calls answer, the list names macos absent, and the store is kept
-        expect([names, listed, store.name, store.keeping]).toStrictEqual([
+        // Then - the five calls answer, the list names macos absent, its fields in the order Go writes them, and the store is kept
+        expect([names, JSON.stringify(listed), store.name, store.keeping]).toStrictEqual([
             ['images.list', 'images.show', 'images.update', 'images.build', 'images.delete'],
-            { images: [{ name: 'macos', source: pinned, state: 'absent', system: 'macos' }] },
+            `{"images":[{"name":"macos","system":"macos","source":"${pinned}","state":"absent"}]}`,
             'machine.images',
             kept,
         ]);
