@@ -36,9 +36,9 @@ describe('install', () => {
             '',
             [
                 [
-                    'apt-get install -y -qq tool',
-                    'apt-get install -y -qq tool-data',
-                    'apt-get install -y -qq git',
+                    'apt-get install -y -qq tool=1.0',
+                    'apt-get install -y -qq tool-data=1.0',
+                    'apt-get install -y -qq git=1.0',
                 ],
             ],
         ]);
