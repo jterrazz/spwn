@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 
+import { onBase } from '../__setup__/branch.ts';
 import { apis, emit, numberOf, refused, root } from './__setup__/emit.ts';
 import { isAlias } from './__setup__/literals.ts';
 
@@ -94,13 +95,22 @@ describe('surface', () => {
         expect(twins.filter((one) => !one.same).map((one) => one.name)).toStrictEqual([...kept]);
     }, 60_000);
 
-    test('twins.txt only shrinks from the base branch: a line the base does not list is refused', () => {
-        // Given - the list here, and the one of the base branch, once it has one
-        const kept = listed(readFileSync(join(root, twinsFile), 'utf8'));
-        const shown = Bun.spawnSync(['git', 'show', `origin/rework/skeleton:${twinsFile}`], {
-            cwd: root,
+    test('no surface changed from the base branch under the number the base gave it, whatever the tree holds', () => {
+        // Given - each surface emitted, and the one of the base branch, a clone without the base being a failure
+        const based = apis.map((api, at) => {
+            const file = join(api.folder, 'api.txt');
+            return refused(onBase(file), emitted[at] ?? '', file);
         });
-        const base = shown.exitCode === 0 ? listed(shown.stdout.toString()) : kept;
+
+        // Then - none is refused
+        expect(based).toStrictEqual(apis.map(() => undefined));
+    }, 60_000);
+
+    test('twins.txt only shrinks from the base branch: a line the base does not list is refused', () => {
+        // Given - the list here, and the one of the base branch once it has one, a clone without the base a failure
+        const kept = listed(readFileSync(join(root, twinsFile), 'utf8'));
+        const shown = onBase(twinsFile);
+        const base = shown === undefined ? kept : listed(shown);
 
         // Then - each line here is a line of the base
         expect(kept.filter((name) => !base.includes(name))).toStrictEqual([]);
