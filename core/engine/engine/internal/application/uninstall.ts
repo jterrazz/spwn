@@ -99,7 +99,6 @@ async function discard(context: Context, part: Part, taken: Taken): Promise<void
     }
 }
 
-
 // invariant: the link the installer made is taken away only when it is a link to the program in the app; a file or a
 // link to anything else at its name was put there by another program or by hand, and is kept and said.
 async function unlinked(

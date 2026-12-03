@@ -165,7 +165,9 @@ describe('composition', () => {
                     const refused = failure(error);
                     return refused === undefined
                         ? 'no code'
-                        : [refused.mode.code, refused.said()].filter((one) => one !== '').join(': ');
+                        : [refused.mode.code, refused.said()]
+                              .filter((one) => one !== '')
+                              .join(': ');
                 },
             );
 

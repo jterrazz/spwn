@@ -100,7 +100,10 @@ const resetInputs = {
 // asked for it, and a reset is the fresh form only for `true`.
 export function fresher(fresh: string): boolean {
     if (fresh !== '' && fresh !== 'false' && fresh !== 'true') {
-        throw badInput.because('memory.reset', new TypeError('json: fresh is a switch, true or false'));
+        throw badInput.because(
+            'memory.reset',
+            new TypeError('json: fresh is a switch, true or false'),
+        );
     }
     return fresh === 'true';
 }

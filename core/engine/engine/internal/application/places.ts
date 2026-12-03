@@ -25,7 +25,7 @@ export function discarding(name: string): RegExp {
 export async function there(context: Context, files: Files, path: string): Promise<boolean> {
     const at = path.lastIndexOf('/');
     try {
-        const names = await files.list(context, at < 0 ? '.' : path.slice(0, at));
+        const names = await files.list(context, at === -1 ? '.' : path.slice(0, at));
         return names.includes(path.slice(at + 1));
     } catch (error) {
         return !is(error, noFolder.code);

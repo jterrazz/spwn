@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
     app,
     cleaned,
+    closed,
     doorOn,
     heldIn,
     kept,
@@ -15,7 +16,6 @@ import {
     uninstallable,
     uninstalling,
     untouched,
-    closed,
 } from './__setup__/installed.ts';
 
 afterEach(cleaned);
