@@ -169,20 +169,28 @@ skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's ga
 	pnpm run lint
 	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 
-# invariant: no native module of npm is built into a program: ssh2 asks for `cpu-features` inside a try, only to order
-# its ciphers, which the link fixes itself, so the bundler leaves it out and the program runs as ssh2 does without it.
-UNBUNDLED = --external cpu-features
+# invariant: a program runs no code but its own (PLAN-TS amendment 94). It reads no `bunfig.toml`, `.env`,
+# `tsconfig.json` or `package.json` of the folder it is started in, which Bun would preload a file from. No module is
+# left out of its bundle, since the program would ask its working folder and NODE_PATH for one as it runs: the patch
+# of ssh2 takes away its `require` of `cpu-features`, asked only to order ciphers the link fixes itself. And it is
+# built from a copy of the pinned Bun's runtime struck of the switches that run a file or open a debugger inside any
+# program Bun built, before a line of the program's own (`specs/shipped/__setup__/struck.ts` names them): Bun reads
+# them too early for the program to refuse, so the copy no longer names them, and the check after each build refuses
+# a program that does.
+SEALED = --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json
+STRIKE := bun specs/shipped/__setup__/strike.ts
 
 # value: one program built for a target and checked at the line after, given the target, the folder and `<name>:<entry>`.
 define shipped
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile $(UNBUNDLED) --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
+bun build --compile $(SEALED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
 
 endef
 
 darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
+	$(STRIKE) bun-darwin-arm64 .artifacts/bun/darwin-arm64/runtime
 	$(foreach program,$(PROGRAMS),$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,$(program)))
 	$(call signed,.artifacts/bun/darwin-arm64/engine)
 
@@ -190,12 +198,14 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 # sh.spwn.next.engine, when it names a code-signing identity of the keychain search list: "Spwn Dev", whose key lives
 # in a keychain of the macOS build VM alone (PLAN-TS amendments 90 and 93). A keychain item holds a read to its keeper's
 # designated requirement, that identifier and that certificate, so each later build of the identity opens what an
-# earlier one kept, and another program cannot read the item directly. It does not stop a program of the same user
-# that drives the signed engine (BUN_BE_BUN, DYLD_INSERT_LIBRARIES), nor one that replaces or deletes an item: both
-# are ENGINE-HARDEN's. Otherwise, and on any other host, the build stays ad hoc and says so in one line, and what it
+# earlier one kept, and another program cannot read the item directly. The signature asks for the hardened runtime
+# with the engine's entitlements, `app/engine/engine.entitlements`: its JIT, and the door, a library no Team ID signs;
+# never the variables of dyld, so a library a program of the same user names in DYLD_INSERT_LIBRARIES is not loaded
+# into the engine (PLAN-TS amendment 94; what is left open is the README's "Known security limits"). Otherwise, and
+# on any other host, the build stays ad hoc and says so in one line, and what it
 # keeps answers every other build `keychain.untrusted`.
 define signed
-@if [ "$$(uname -s)" = Darwin ] && [ -n "$$SPWN_SIGNING_IDENTITY" ] && /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$SPWN_SIGNING_IDENTITY\"" -e ") $$SPWN_SIGNING_IDENTITY "; then /usr/bin/codesign --force -s "$$SPWN_SIGNING_IDENTITY" --identifier sh.spwn.next.engine $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
+@if [ "$$(uname -s)" = Darwin ] && [ -n "$$SPWN_SIGNING_IDENTITY" ] && /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$SPWN_SIGNING_IDENTITY\"" -e ") $$SPWN_SIGNING_IDENTITY "; then /usr/bin/codesign --force -s "$$SPWN_SIGNING_IDENTITY" --identifier sh.spwn.next.engine --options runtime --entitlements app/engine/engine.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
 endef
 
 sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
@@ -257,7 +267,8 @@ kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuz
 port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build alone: the port's engine and the oracle's asked the same lines, ORACLE=built|record|frozen
 	@case "$(or $(ORACLE),built)" in built|record|frozen) ;; *) echo "refused: ORACLE is built, record or frozen, not $(ORACLE)" >&2; exit 2;; esac
 	mkdir -p .artifacts/port
-	bun build --compile $(UNBUNDLED) --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	$(STRIKE) host .artifacts/port/runtime
+	bun build --compile $(SEALED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	$(call signed,.artifacts/port/engine)
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
 	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran

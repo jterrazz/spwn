@@ -61,7 +61,8 @@ function driven(way: (world: World, planted: string) => Driven, by = program): b
 // engine with the environment, the words and the working folder it chooses, and what the engine then reads of a
 // keychain it reads under the engine's signature; so no switch of Bun's runtime, no file of the working folder Bun
 // reads as it starts and no module resolved as it runs may run a file inside it. The plant is proved live first: Bun
-// itself, handed it, runs it.
+// itself, handed it, runs it. The debugger `BUN_INSPECT` opens runs no file as it starts, so no way here holds it:
+// the strike of its name does, and the check of each program built.
 describe('hardened', () => {
     test('the plant runs when Bun itself is handed it', () => {
         // Given - the plant handed to the Bun that runs this proof, as its script
@@ -82,12 +83,6 @@ describe('hardened', () => {
                 writeFileSync(join(work, 'bunfig.toml'), `preload = [${JSON.stringify(planted)}]\n`);
                 return {};
             }),
-            inspectPreload: driven((_, planted) => ({
-                environment: {
-                    BUN_INSPECT: 'ws://127.0.0.1:0/hardened',
-                    BUN_INSPECT_PRELOAD: planted,
-                },
-            })),
             moduleOfNodePath: driven(({ folder, plant }) => {
                 plant(join(folder, 'modules/cpu-features/index.js'));
                 return { environment: { NODE_PATH: join(folder, 'modules') } };
@@ -108,7 +103,6 @@ describe('hardened', () => {
         expect(ran).toStrictEqual({
             beBun: false,
             bunfig: false,
-            inspectPreload: false,
             moduleOfNodePath: false,
             moduleOfTheWorkingFolder: false,
             optionsPreload: false,
