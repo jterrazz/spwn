@@ -284,8 +284,7 @@ describe('login', () => {
                 const ran = (program: string, act: string): readonly [string, boolean] =>
                     ranTimed(vm, [program, act, home, path]);
 
-                // When - build a keeps the item and opens it, then build b opens it, keeps another value over it and
-                // forgets it, then a opens it again
+                // When - a keeps the item and opens it, b opens, keeps over and forgets it, then a opens it
                 const told = [
                     ran(a, 'keep'),
                     ran(a, 'open'),

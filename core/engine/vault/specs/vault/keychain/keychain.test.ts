@@ -203,8 +203,7 @@ describe('keychain', () => {
     });
 
     test('an item another build kept fails as untrusted on every act, never as locked, and a keep leaves it as it was', async () => {
-        // Given - a door that answers as the real one does of an unlocked keychain whose item another build kept: a
-        // read refused, a delete refused its owner's right, and a keep that macOS lets change the value
+        // Given - a door answering as the real one of an item another build kept: read and delete refused, keep let
         const door = new Keys();
         door.items.set('vault.a', encoder.encode('kept by another build'));
         door.refuses = {

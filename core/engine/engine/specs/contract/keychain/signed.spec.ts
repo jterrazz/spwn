@@ -40,7 +40,7 @@ function searched(chain: Chain): readonly string[] {
 function identities(chain: Chain, names: readonly string[]): string {
     const folder = chain.folder('signing');
     const keychain = join(folder, 'signing.keychain-db');
-    const secret = crypto.randomUUID();
+    const secret = 'throwaway';
     must(chain.run([security, 'create-keychain', '-p', secret, keychain]), 'create-keychain');
     must(chain.run([security, 'set-keychain-settings', keychain]), 'set-keychain-settings');
     for (const [at, name] of names.entries()) {
@@ -132,7 +132,12 @@ function identities(chain: Chain, names: readonly string[]): string {
 
 // value: a program of the proof built by Bun from its source, then signed by `make sign` of this tree under the
 // identity named, or with none in the environment; what make printed.
-function built(chain: Chain, outfile: string, source: string, identity: string | undefined): string {
+function built(
+    chain: Chain,
+    outfile: string,
+    source: string,
+    identity: string | undefined,
+): string {
     must(
         chain.run([process.execPath, 'build', '--compile', `--outfile=${outfile}`, source]),
         'bun build',
@@ -204,8 +209,7 @@ describe('signed', () => {
             const builds = realpathSync(vm.folder('builds'));
             const keeper = fileURLToPath(new URL('__fixtures__/keeper.ts', import.meta.url));
             const rebuilt = fileURLToPath(new URL('__fixtures__/rebuilt.ts', import.meta.url));
-            const token = crypto.randomUUID().slice(0, 8);
-            const [dev, other] = [`Spwn Dev proof ${token}`, `Spwn Other proof ${token}`];
+            const [dev, other] = ['Spwn Dev proof', 'Spwn Other proof'];
             const signing = identities(vm, [dev, other]);
             const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((name) => join(builds, name));
             let said: readonly string[];
@@ -228,15 +232,14 @@ describe('signed', () => {
                 return ranTimed(vm, [engine, act[0] ?? '', home, vault, ...act.slice(1)]);
             };
 
-            // When - each build is moved to the engine's one path in turn, as an install swaps it, and asked: a keeps
-            // the item; b opens it; c and d open it; b changes it; a opens it; b forgets it; a opens it
+            // When - each build, moved in turn to the engine's one path, keeps, opens, changes or forgets the item
             return {
                 adhoc: c ?? '',
                 said,
                 signatures: {
                     adhoc: signatures.map((one) => one.adhoc),
                     hashes: new Set(signatures.map((one) => one.hash)).size,
-                    identifiers: signatures.map((one) => one.identifier),
+                    identified: signatures.map((one) => one.identifier === 'sh.spwn.next.engine'),
                     sameRequirement: [
                         signatures[0]?.requirement === signatures[1]?.requirement,
                         signatures[0]?.requirement === signatures[3]?.requirement,
@@ -265,12 +268,7 @@ describe('signed', () => {
             signatures: {
                 adhoc: [false, false, true, false],
                 hashes: 4,
-                identifiers: [
-                    'sh.spwn.next.engine',
-                    'sh.spwn.next.engine',
-                    expect.any(String),
-                    'sh.spwn.next.engine',
-                ],
+                identified: [true, true, false, true],
                 sameRequirement: [true, false],
             },
             stillSearched: false,
