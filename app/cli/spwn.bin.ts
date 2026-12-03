@@ -5,12 +5,12 @@ import { openOf } from '@spwn/core/engine/engine/contract/open';
 import { editOf } from '@spwn/core/engine/engine/contract/preferences';
 import { useOf } from '@spwn/core/engine/engine/contract/use';
 import { realKernel, terminal } from '@spwn/core/engine/system';
-import { declared as composed } from '@spwn/engine/declared';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import { program as named, socket, state, version } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { declared as composed } from '@spwn/engine/declared';
 import { join } from 'node:path';
 
 import { Run } from './application/command/run.ts';

@@ -103,7 +103,7 @@ async function printedKey(context: Context, host: Booting, at: At): Promise<void
 
 // value: whether a dial failed because the guest refused the connection, nothing listening at its port yet.
 function refusedConnection(error: unknown): boolean {
-    for (let at: unknown = error; typeof at === 'object' && at !== null; ) {
+    for (let at: unknown = error; typeof at === 'object' && at !== null;) {
         if (Reflect.get(at, 'code') === 'ECONNREFUSED') {
             return true;
         }
