@@ -1,0 +1,31 @@
+description: a plain include lands ahead of the user's own identity and is read before it; a conditional include opens its own section after it
+fixture: ./__fixtures__/identified/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --file .config/git/spwn-identity user.name Ada
+      exit: 0
+    - command: config --file .config/git/spwn-identity user.email ada@example.com
+      exit: 0
+    - command: config --global --add include.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --includes --list
+      exit: 0
+      stdout: |
+          include.path=.gitconfig.local
+          include.path=~/.config/git/spwn-identity
+          user.name=Ada
+          user.email=ada@example.com
+          user.name=Grace
+          user.email=grace@example.com
+    - command: config --global --fixed-value --unset-all include.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          include.path=.gitconfig.local
+          user.name=Grace
+          user.email=grace@example.com
+          includeif.gitdir:/.path=~/.config/git/spwn-identity
