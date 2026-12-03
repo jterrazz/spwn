@@ -159,13 +159,13 @@ describe('engine.bin', () => {
             timeout: 10_000,
         });
 
-        // Then - it ended well with nothing said, and no folder of an engine's state was made
+        // Then - it read no request and said so as the oracle's child does, and no folder of an engine's state was made
         expect([
             run.exitCode,
             run.stdout.toString(),
             run.stderr.toString(),
             existsSync(join(home, '.local', 'state')),
-        ]).toStrictEqual([0, '', '', false]);
+        ]).toStrictEqual([1, '', 'error: EOF\n', false]);
     });
 
     test('a configuration file of the folder the engine starts in that holds no sections refuses the start, and binds nothing', () => {

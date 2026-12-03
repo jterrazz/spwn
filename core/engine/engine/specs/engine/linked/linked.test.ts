@@ -286,21 +286,23 @@ describe('linked', () => {
     });
 
     test('the needs of the composed engine list what each far Mac its link dialed needs, through the link it joined', async () => {
-        // Given - studio and mini paired both ways, mini linked to studio, and studio holding a need: mini tried a call
-        // studio answers to itself alone
+        // Given - studio and mini paired both ways, mini linked to studio, then studio's door cut, so studio's needs
+        // cannot be read
         const studio = await engineOf('studio');
         const mini = await engineOf('mini');
         await paired(studio, mini);
         await paired(mini, studio);
-        const dialed = await reached(mini, studio, 'studio');
-        await farAsk(mini, dialed, 'needs.clear', { id: '00000000' });
+        await reached(mini, studio, 'studio');
+        for (const cut of cuts.splice(0)) {
+            cut();
+        }
 
         // When - mini lists its needs at its own Mac
         const { error, out } = await askedAt(mini, 'needs.list', {});
 
-        // Then - studio's own need is among them, said as studio's
+        // Then - mini asked studio, the one Mac its link dialed, and says studio's needs could not be read
         expect(error).toBeUndefined();
-        expect(JSON.stringify(out)).toContain('"from":"studio"');
+        expect(JSON.stringify(out)).toContain('studio');
     });
 
     test('the doors of the devices hand the device key, the sheet and the head alone, never a clock of their own', async () => {

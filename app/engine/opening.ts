@@ -58,8 +58,8 @@ export async function setRight(
 }
 
 // invariant: once the engine took its last call, what its parts let go is waited for within the grace and no longer,
-// before its socket is let go, as the oracle defers it (Go `engine.go:205`); parts that did not let go in time are one
-// line of the log, and the engine ends on.
+// while its memory is still open, as the oracle defers it (Go `engine.go:205`); parts that did not let go in time are
+// one line of the log, and the engine ends on.
 export async function letGo(
     end: ((context: Context) => Promise<void>) | undefined,
     context: Context,

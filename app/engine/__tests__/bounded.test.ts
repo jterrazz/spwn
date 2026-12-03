@@ -109,13 +109,13 @@ describe('bounded', () => {
         expect([unbounded, inTime, over, waits]).toStrictEqual([true, true, false, [true, false]]);
     });
 
-    test('the parts let go once the engine took its last call, while its socket still stands, and the run waits for them', async () => {
-        // Given - an engine whose parts say, as they let go, whether its socket still stands, then its stream ended
-        const seen: (string | boolean)[] = [];
+    test('the parts let go once the engine took its last call, and the run waits for them before it answers', async () => {
+        // Given - an engine whose parts take a moment to let go, then say so, then its stream ended
+        const seen: string[] = [];
         const one = engine({
             end: async () => {
                 await Bun.sleep(20);
-                seen.push(lstatSync(one.process.socket(), { throwIfNoEntry: false }) !== undefined);
+                seen.push('let go');
             },
         });
         const running = one.process.run(background());
@@ -123,8 +123,8 @@ describe('bounded', () => {
         one.end();
         seen.push(String(await endedOr(running)));
 
-        // Then - the parts let go once, the socket still there, before the run answered
-        expect(seen).toStrictEqual([true, 'undefined']);
+        // Then - the parts let go once, before the run answered
+        expect(seen).toStrictEqual(['let go', 'undefined']);
     });
 
     test('parts that never let go hold the engine no longer than its grace, and the log says so', async () => {

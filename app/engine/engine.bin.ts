@@ -97,7 +97,12 @@ async function composing(
     }
     const sections = await fileConfiguration(project.files)
         .file(background())
-        .catch((error: unknown) => unread.because('the file', error));
+        .catch((error: unknown) =>
+            unread.because(
+                `the file: ${error instanceof Error ? error.message : String(error)}`,
+                error,
+            ),
+        );
     if (sections instanceof FailureError) {
         return sections;
     }
