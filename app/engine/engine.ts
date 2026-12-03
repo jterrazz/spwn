@@ -18,7 +18,7 @@ import { logged } from './log.ts';
 import { marked } from './marked.ts';
 import type { Marking } from './marked.ts';
 import { foreign, held, socketBytes, unplaced } from './modes.ts';
-import { setRight } from './opening.ts';
+import { letGo, setRight } from './opening.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
 import type { Log } from './serve.ts';
@@ -32,6 +32,8 @@ export type Fields = Acts & {
     readonly agent?: Agent | undefined;
     readonly calls: readonly Handler[];
     readonly data?: string | undefined;
+    // value: what the parts let go as the engine ends; none lets go nothing.
+    readonly end?: Parameters<typeof letGo>[0];
     // value: what gives back the rights of an administrator a child of a plan may have left when it was killed before
     // its end; none gives back nothing.
     readonly forget?: (() => Promise<void>) | undefined;
@@ -193,7 +195,7 @@ export class Process {
     }
 
     // invariant: the socket is bound once the memory is open, and let go before it closes. Once the engine ends, what
-    // it took is waited for no longer than its grace, counted on the system's own wait, and every answer it closed
+    // it took is waited for no longer than its grace, then what its parts let go, within the same grace, counted on the system's own wait, and every answer it closed
     // with bytes waiting is handed whole to the system, or cut past its linger, before the run answers: the process
     // ends at once after, so an answer still being written would be cut.
     private async served(context: Context, place: Place): Promise<FailureError | undefined> {
@@ -233,6 +235,7 @@ export class Process {
             });
         } finally {
             lived.letGo();
+            await letGo(this.fields.end, context, { bound: grace, log, now });
             await unbound(folder, bound.listener, bound.made);
             await bound.listener.drained();
             await holder.release();

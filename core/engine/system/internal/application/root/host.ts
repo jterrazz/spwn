@@ -3,14 +3,14 @@ import { rootRefused } from '../../../contract/errors.ts';
 import type { Admin, Authorized, Child, RootPort, Start } from '../../../contract/root.ts';
 import type { Held } from './held.ts';
 import { HostRoot } from './hosted.ts';
-import { question, sound } from './steps.ts';
+import { question, sound, unasked } from './steps.ts';
 import { toWire } from './wire.ts';
 
 // value: root on a host, the owner's Mac or one he added: one authorization per plan, asked of the owner through the
 // program that draws the question, held by a child started for that plan alone, and given back at the plan's end.
 // Nothing is installed, no rule of sudo is edited, and no password is kept. `start` starts the child of one plan;
 // `askpass` is the program sudo runs to ask the owner, handed the question as its one word, whose answer it reads: the
-// face that draws it names it, and none is no face that asks, so every plan is refused.
+// face that draws it names it, and none is no face that asks, so every plan is refused, saying no face draws it.
 export class Host implements RootPort {
     readonly #askpass: string;
     readonly #held: Held;
@@ -30,7 +30,7 @@ export class Host implements RootPort {
         sound(steps);
         const start = this.#start;
         if (this.#askpass === '' || start === undefined) {
-            throw rootRefused.of(question(steps));
+            throw rootRefused.of(unasked(steps));
         }
         try {
             await this.#held.take(context.signal);

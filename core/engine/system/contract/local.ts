@@ -98,8 +98,10 @@ export type Housed = { readonly data: string; readonly home: string; readonly na
 // state is made and judged, then the folder `name` in it at 0700 through its descriptor, opened with no link followed:
 // nothing when both are the user's alone at 0700, else the sentence that refuses. `keychain` is the door's own acts on
 // a keychain file, which reach spwn's items alone and never draw a prompt. `enclave` is the door's own acts on a key
-// of this Mac's Secure Enclave and the sheet that asks its owner.
+// of this Mac's Secure Enclave and the sheet that asks its owner. `account` is the home the system's list of users gives
+// the account this process runs as, whatever HOME says, empty when the list names none.
 export type Local = {
+    readonly account: () => Promise<string>;
     readonly dial: (path: string) => Promise<{ readonly end: () => void }>;
     readonly enclave: EnclaveDoor;
     readonly exit: (code: number) => never;

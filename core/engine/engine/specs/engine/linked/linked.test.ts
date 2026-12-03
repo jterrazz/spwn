@@ -285,6 +285,25 @@ describe('linked', () => {
         expect(after).toStrictEqual(rowsOf([row.fingerprint, '1']));
     });
 
+    test('the needs of the composed engine list what each far Mac its link dialed needs, through the link it joined', async () => {
+        // Given - studio and mini paired both ways, mini linked to studio, then studio's door cut
+        const studio = await engineOf('studio');
+        const mini = await engineOf('mini');
+        await paired(studio, mini);
+        await paired(mini, studio);
+        await reached(mini, studio, 'studio');
+        for (const cut of cuts.splice(0)) {
+            cut();
+        }
+
+        // When - mini lists its needs at its own Mac
+        const { error, out } = await askedAt(mini, 'needs.list', {});
+
+        // Then - mini asked studio, the one Mac its link dialed, and says studio's needs could not be read
+        expect(error).toBeUndefined();
+        expect(JSON.stringify(out)).toContain('studio');
+    });
+
     test('the doors of the devices hand the device key, the sheet and the head alone, never a clock of their own', async () => {
         // Given - an engine handed its doors in a wider object that carries a clock of 1999
         const studio = await engineOf('studio', {

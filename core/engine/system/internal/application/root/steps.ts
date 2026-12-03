@@ -164,6 +164,13 @@ function shown(command: Command): string {
         .join(' ');
 }
 
+// value: what a plan is refused with where no face draws the question: that none draws it, then every admin step of
+// the plan, its words and its exact command, and never a word of the prompt a face would show.
+export function unasked(steps: readonly Admin[]): string {
+    const said = steps.map((step) => `${step.does} (${shown(step.command)})`);
+    return `no face of Spwn on this Mac draws the question of the rights of an administrator, so none was asked, for this plan: ${said.join('; ')}`;
+}
+
 // value: the question the owner answers: every admin step of the plan, its words and its exact command, then, asked by
 // the child that runs them, the guard each runs under, by its absolute path, once; with sudo's own escapes taken as
 // words.

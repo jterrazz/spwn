@@ -1,7 +1,13 @@
 import type { Local } from '@spwn/core/engine/system/contract';
+import { dirname } from 'node:path';
 
-// value: the home of the account as the engine is handed it: its path, and the files below it, through the door.
-export type Home = { readonly files: () => ReturnType<Local['files']>; readonly path: string };
+// value: the home of the account as the engine is handed it: its path, the files below it, and the files below the
+// folder that holds it, which an uninstall reads to tell whether the home is itself a link, both through the door.
+export type Home = {
+    readonly files: () => ReturnType<Local['files']>;
+    readonly parent: () => ReturnType<Local['files']>;
+    readonly path: string;
+};
 
 // value: what the home needs of the system the engine opens: its opening for a folder of state in a home, and of what
 // it opens, the files below a folder alone.
@@ -31,7 +37,7 @@ export function openedOnce<Told extends object>(
     };
 }
 
-// invariant: the files of the home are reached through the system the engine opens at its start, opened for its folder
+// invariant: the files of the home, and of the folder that holds it, are reached through the system the engine opens at its start, opened for its folder
 // of state, which judges every folder from the home down, when they are first asked and once: every read after goes
 // through the same door. A system that refuses to open fails that read with its sentence, and the next read asks it
 // again.
@@ -50,6 +56,11 @@ export function homeOf(system: Opens, state: string, path: string): Home {
             door ??= opened();
             const local = await door;
             return await local.files(path);
+        },
+        parent: async () => {
+            door ??= opened();
+            const local = await door;
+            return await local.files(dirname(path));
         },
         path,
     };
