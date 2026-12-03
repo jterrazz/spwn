@@ -1,6 +1,47 @@
+import { moment } from '../../../internal/application/samples.ts';
 import { due, overloaded, rate, summary, within } from '../../../internal/domain/history.ts';
 
 describe('rules', () => {
+    test('testAMomentIsReadAsRFC3339WritesIt: a kept moment is read to the second, its offset counted, and one that RFC 3339 refuses is not read', () => {
+        // Given - moments the oracle reads, and moments it refuses
+        const read = [
+            '2026-11-29T12:00:00Z',
+            '2026-11-29T12:00:00.999Z',
+            '2024-02-29T00:30:00+01:00',
+            '1969-12-31T23:59:59-00:30',
+        ];
+        const refused = [
+            '2026-02-30T00:00:00Z',
+            '2025-02-29T00:00:00Z',
+            '2026-11-31T00:00:00Z',
+            '2026-13-01T00:00:00Z',
+            '2026-00-01T00:00:00Z',
+            '2026-11-00T00:00:00Z',
+            '2026-11-29t12:00:00Z',
+            '2026-11-29T12:00:00z',
+            '2026-11-29T24:00:00Z',
+            '2026-11-29T12:60:00Z',
+            '2026-11-29T12:00:60Z',
+            '2026-11-29T12:00:00+24:00',
+            '2026-11-29T12:00:00+01:60',
+        ];
+
+        // When - each is read
+        const got = read.map(moment);
+        const kept = refused.filter((at) => {
+            try {
+                moment(at);
+                return true;
+            } catch {
+                return false;
+            }
+        });
+
+        // Then - the read are the seconds they say, and none of the refused is read
+        expect(got).toStrictEqual([1_795_953_600, 1_795_953_600, 1_709_163_000, 1799]);
+        expect(kept).toStrictEqual([]);
+    });
+
     test('testASampleIsDueOnceTheLastIsOldEnough: a sample is due from the sixtieth second after the last, and not before', () => {
         // Given - a last sample at the hundredth second, and the first
         const asked = [due(100, 159, 60), due(100, 160, 60), due(0, 1000, 60)];
