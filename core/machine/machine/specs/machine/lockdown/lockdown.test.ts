@@ -92,10 +92,7 @@ async function pinOf(host: Host): Promise<string | undefined> {
 
 // value: whether mac-1 runs, and whether the hypervisor was ever asked to boot it onto the network.
 function bridged(technology: Technology): readonly [string, boolean] {
-    return [
-        technology.where('mac-1'),
-        technology.asked().some((said) => said.startsWith('onto ')),
-    ];
+    return [technology.where('mac-1'), technology.asked().some((said) => said.startsWith('onto '))];
 }
 
 describe('lockdown', () => {
@@ -113,15 +110,14 @@ describe('lockdown', () => {
         const before = l.ran.length;
         await l.host.start(context, 'mac-1');
 
-        // Then - each start runs the lockdown as root, handed the record that Spwn made it, pins the key, and only
-        // then boots onto the network
+        // Then - each start runs the lockdown as root, handed its record, pins the key, then boots onto the network
         const behind = asked.indexOf('boot mac-1');
         const onto = asked.indexOf('onto mac-1 en0');
         expect([
             first,
             l.handed[0],
             pin,
-            behind >= 0 && onto > behind,
+            behind !== -1 && onto > behind,
             l.ran.slice(before),
             l.technology.where('mac-1'),
         ]).toStrictEqual([lockedDown, true, pinned, true, lockedDown, 'en0']);
@@ -196,7 +192,10 @@ describe('lockdown', () => {
         const l = lockable();
         await l.host.create(context, order);
         await l.host.book.amend(context, 'mac-1', (kept) =>
-            written({ ...(kept ?? { image: '', made: '', name: '', system: '' }), host_key: another }),
+            written({
+                ...(kept ?? { image: '', made: '', name: '', system: '' }),
+                host_key: another,
+            }),
         );
 
         // When - it is started
@@ -213,8 +212,9 @@ describe('lockdown', () => {
 
     test('testALockdownWhoseMarkerIsNotReadStopsTheMachine', async () => {
         // Given - a guest whose marker is not read back
-        const l = lockable(async (line) =>
-            await Promise.resolve({ exit: line.includes('/bin/test') ? 1 : 0, output: '' }),
+        const l = lockable(
+            async (line) =>
+                await Promise.resolve({ exit: line.includes('/bin/test') ? 1 : 0, output: '' }),
         );
         await l.host.create(context, order);
 
@@ -272,8 +272,7 @@ describe('lockdown', () => {
         exit = 1;
         const failing = await code(host.seal(context, 'build-dev', 'linux'));
 
-        // Then - the Linux password locked as root, nothing in a guest made by hand nor in a macOS one, and the
-        // failing lock refused
+        // Then - Linux's password locked as root, nothing in a guest made by hand nor a macOS one, a failing lock refused
         expect([sealed, failing === '']).toStrictEqual([
             ['', ['as-root /usr/bin/passwd -l admin'], notMade.code, '', 1],
             false,

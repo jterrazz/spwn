@@ -49,11 +49,39 @@ function renamable(): readonly [Technology, Process, Host] {
 }
 
 async function rows(shelf: Process, kept: string): Promise<readonly string[]> {
-    return (await shelf.list(context, kept)).map((row) => row.key);
+    const listed = await shelf.list(context, kept);
+    return listed.map((row) => row.key);
 }
 
 async function names(technology: Technology): Promise<readonly string[]> {
-    return (await technology.guests()).map((guest) => guest.name);
+    const guests = await technology.guests();
+    return guests.map((guest) => guest.name);
+}
+
+async function fleetNames(host: Host): Promise<readonly string[]> {
+    const fleet = await host.machines(context);
+    return fleet.map((one) => one.name);
+}
+
+// value: the hypervisor of the proofs, whose rename renames the guest, then never answers, as a Mac that loses power.
+function dying(opened: Hypervisor): Hypervisor {
+    return {
+        console: opened.console.bind(opened),
+        create: opened.create.bind(opened),
+        delete: opened.delete.bind(opened),
+        exec: opened.exec.bind(opened),
+        fetch: opened.fetch.bind(opened),
+        guests: opened.guests.bind(opened),
+        located: opened.located.bind(opened),
+        opened: opened.opened.bind(opened),
+        rename: async (asked, from, to) => {
+            await opened.rename(asked, from, to);
+            await new Promise(() => {});
+        },
+        resize: opened.resize.bind(opened),
+        start: opened.start.bind(opened),
+        stop: opened.stop.bind(opened),
+    };
 }
 
 describe('rename', () => {
@@ -72,7 +100,7 @@ describe('rename', () => {
             await rows(shelf, history),
             [kept?.name, kept?.host_key, kept?.mounts, kept?.renaming],
             (await host.pinned(context, 'build')) !== '',
-            (await host.machines(context)).map((one) => one.name),
+            await fleetNames(host),
         ]).toStrictEqual([
             [image, 'build', 'lab'],
             ['build', 'lab'],
@@ -105,96 +133,96 @@ describe('rename', () => {
         const said = await code(host.rename(context, 'dev', to));
         const [kept] = await host.book.get(context, 'dev');
         const guests = await names(technology);
+        const histories = await rows(shelf, history);
 
-        // Then - refused in its mode, the hypervisor asked a rename only when the case moved it, the machine whole
-        // under its old name
+        // Then - refused in its mode, a rename asked only when the case moved it, the machine whole under its old name
         expect([
             said,
             technology.asked().some((asked) => asked.startsWith('rename ')),
             guests.includes('dev') && (to === 'lab' || !guests.includes(to)),
             [kept?.host_key, kept?.renaming],
-            (await rows(shelf, history)).includes('dev'),
+            histories.includes('dev'),
         ]).toStrictEqual([mode, moved, true, [hostKey, undefined], true]);
     });
 
     test.each([
         ['before its guest was renamed', false, []],
         ['after its guest was renamed', true, ['rename build dev']],
-    ] as const)('testARenameCutShortIsPutBackUnderTheOldName: %s', async (_, guestMoved, wanted) => {
-        // Given - a record that says a rename no rename runs, its guest moved or not
-        const [technology, shelf, host] = renamable();
-        await host.book.amend(context, 'dev', (kept) =>
-            written({ ...(kept ?? { image, made: '', name: 'dev', system: 'linux' }), renaming: 'build' }),
-        );
-        if (guestMoved) {
-            await technology.rename(context, 'dev', 'build');
-        }
-        const before = technology.asked().length;
+    ] as const)(
+        'testARenameCutShortIsPutBackUnderTheOldName: %s',
+        async (_, guestMoved, wanted) => {
+            // Given - a record that says a rename no rename runs, its guest moved or not
+            const [technology, shelf, host] = renamable();
+            await host.book.amend(context, 'dev', (kept) =>
+                written({
+                    ...(kept ?? { image, made: '', name: 'dev', system: 'linux' }),
+                    renaming: 'build',
+                }),
+            );
+            if (guestMoved) {
+                await technology.rename(context, 'dev', 'build');
+            }
+            const before = technology.asked().length;
 
-        // When - the fleet is read
-        const fleet = await host.machines(context);
-        const [kept] = await host.book.get(context, 'dev');
+            // When - the fleet is read
+            const fleet = await host.machines(context);
+            const [kept] = await host.book.get(context, 'dev');
 
-        // Then - the machine is back whole under its old name, its guest renamed back when it had moved
-        expect([
-            fleet.map((one) => one.name),
-            technology
-                .asked()
-                .slice(before)
-                .filter((asked) => asked.startsWith('rename')),
-            [kept?.renaming, kept?.host_key],
-            await rows(shelf, history),
-        ]).toStrictEqual([['dev', 'lab'], wanted, [undefined, hostKey], ['dev', 'lab']]);
-    });
+            // Then - the machine is back whole under its old name, its guest renamed back when it had moved
+            expect([
+                fleet.map((one) => one.name),
+                technology
+                    .asked()
+                    .slice(before)
+                    .filter((asked) => asked.startsWith('rename')),
+                [kept?.renaming, kept?.host_key],
+                await rows(shelf, history),
+            ]).toStrictEqual([['dev', 'lab'], wanted, [undefined, hostKey], ['dev', 'lab']]);
+        },
+    );
 
     test('testAnEngineThatEndsInARenameLeavesTheOldNameWhole', async () => {
         // Given - a hypervisor whose rename renames the guest, then never answers, as a Mac that loses power
         const [technology, shelf, host] = renamable();
-        const opened = sequenced(technology);
-        const dying: Hypervisor = new Proxy(opened, {
-            get(target, key) {
-                if (key === 'rename') {
-                    return async (asked: typeof context, from: string, to: string) => {
-                        await target.rename(asked, from, to);
-                        await new Promise(() => {});
-                    };
-                }
-                const found: unknown = Reflect.get(target, key);
-                return typeof found === 'function' ? found.bind(target) : found;
-            },
-        });
-        host.open = async () => await Promise.resolve(dying);
+        const cut = dying(sequenced(technology));
+        host.open = async () => await Promise.resolve(cut);
         void host.rename(context, 'dev', 'build');
-        await Promise.resolve();
-        for (let turn = 0; turn < 50 && !(await names(technology)).includes('build'); turn += 1) {
-            await Promise.resolve();
+        let moved = await names(technology);
+        for (let turn = 0; turn < 50 && !moved.includes('build'); turn += 1) {
+            moved = await names(technology);
         }
-        const moved = await names(technology);
 
         // When - the next engine reads the fleet
         const next = owned(technology, shelf);
         next.carries = [keyed(history)];
         const fleet = await next.machines(context);
+        const after = await names(technology);
 
         // Then - the guest had moved; the next engine puts it back whole under its old name
         expect([
             moved.includes('build'),
             fleet.map((one) => one.name),
-            (await names(technology)).includes('build'),
+            after.includes('build'),
         ]).toStrictEqual([true, ['dev', 'lab'], false]);
     });
 
     test('testAnEditRenamesAStoppedMachine', async () => {
         // Given - a stopped machine of 50G beside one that runs
-        const host = new Fake({ disk: 50, name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
+        const host = new Fake(
+            { disk: 50, name: 'dev', state: 'stopped' },
+            { name: 'lab', state: 'running' },
+        );
         const program = new Program({ calls: over(host, []).calls, name: 'spwn' });
         const edit = async (...words: readonly string[]): Promise<string> => {
-            const [, answered, refused] = await program.told(context, ['machines', 'edit', ...words]);
+            const [, answered, refused] = await program.told(context, [
+                'machines',
+                'edit',
+                ...words,
+            ]);
             return refused === '' ? answered : refused.slice(0, refused.indexOf(':'));
         };
 
-        // When - it is renamed to no name, to This Mac, the running one renamed, onto a name taken, then renamed and
-        // resized together
+        // When - renamed to no name, to This Mac, the running one, onto a name taken, then renamed and resized at once
         const refused = [
             await edit('dev', '--name', 'Not A Name', '--disk', '60G'),
             await edit('dev', '--name', 'This Mac'),
@@ -202,7 +230,7 @@ describe('rename', () => {
             await edit('dev', '--name', 'lab'),
         ];
         const renamed = await edit('dev', '--name', 'build', '--disk', '60G');
-        const fleet = await host.machines(context);
+        const fleet = await host.machines();
 
         // Then - each refusal in its mode; build of 60G, then lab
         expect([

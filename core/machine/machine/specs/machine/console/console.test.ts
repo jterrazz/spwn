@@ -34,16 +34,22 @@ function drawn(next: (below: number) => number, from: string, count: number): st
 function onTheConsole(next: (below: number) => number): readonly Written[] {
     const password = `${drawn(next, alnum, 10)}Q9x`;
     const issued = [
-        { family: 'GitHub', plain: `g${'hp_'}${drawn(next, alnum, 36)}` },
-        { family: 'GitHub fine-grained', plain: `github${'_pat_'}${drawn(next, alnum, 40)}` },
-        { family: 'Anthropic', plain: `sk-${'ant-api03-'}${drawn(next, alnum, 40)}` },
+        { family: 'GitHub', plain: `${['g', 'hp_'].join('')}${drawn(next, alnum, 36)}` },
+        {
+            family: 'GitHub fine-grained',
+            plain: `${['github', '_pat_'].join('')}${drawn(next, alnum, 40)}`,
+        },
+        {
+            family: 'Anthropic',
+            plain: `${['sk-', 'ant-api03-'].join('')}${drawn(next, alnum, 40)}`,
+        },
         {
             family: 'Slack',
-            plain: `xo${'xb-'}${drawn(next, '0123456789', 12)}-${drawn(next, alnum, 24)}`,
+            plain: `${['xo', 'xb-'].join('')}${drawn(next, '0123456789', 12)}-${drawn(next, alnum, 24)}`,
         },
         {
             family: 'AWS',
-            plain: `AK${'IA'}${drawn(next, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', 16)}`,
+            plain: `${['AK', 'IA'].join('')}${drawn(next, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', 16)}`,
         },
         {
             family: 'a JWT',
@@ -104,7 +110,11 @@ describe('console', () => {
             const host = new Host({ name: 'dev', state: 'stopped' });
             host.consoles = new Map([['dev', ['boot', secret.words, 'login: ready']]]);
             const program = new Program({ calls: over(host, []).calls, name: 'spwn' });
-            const [exit, answered, refused] = await program.told(context, ['machines', 'logs', 'dev']);
+            const [exit, answered, refused] = await program.told(context, [
+                'machines',
+                'logs',
+                'dev',
+            ]);
             const told = answered + refused;
             read.push([
                 secret.family,
@@ -116,8 +126,6 @@ describe('console', () => {
         }
 
         // Then - no byte of a secret crossed, and the lines around it crossed whole
-        expect(read).toStrictEqual(
-            secrets.map((secret) => [secret.family, 0, false, true, true]),
-        );
+        expect(read).toStrictEqual(secrets.map((secret) => [secret.family, 0, false, true, true]));
     });
 });

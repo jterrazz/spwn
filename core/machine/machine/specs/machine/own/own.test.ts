@@ -132,7 +132,8 @@ describe('own', () => {
         // When - a machine is ordered from a path that climbs, a word read as a flag, and other names no image has
         const refused = [];
         for (const asked of ['../../etc', '-rf', '--help', 'a/b', 'Base', '', 'x'.repeat(64)]) {
-            refused.push([asked, await code(host.create(context, ordered('dev', asked)))]);
+            const said = await code(host.create(context, ordered('dev', asked)));
+            refused.push([asked, said]);
         }
 
         // Then - each is refused as no image, nothing is asked of the hypervisor, and no record is left

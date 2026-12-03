@@ -23,7 +23,10 @@ const answered: Ran = { exit: 0, output: '' };
 
 // value: a running machine of that system, the engine's own, whose guest answers its dial as told, stopped: whether
 // the hypervisor stopped it hard, the lines it was sent, and where it runs after.
-async function dialed(system: string, said: Dial): Promise<readonly [boolean, readonly string[], string]> {
+async function dialed(
+    system: string,
+    said: Dial,
+): Promise<readonly [boolean, readonly string[], string]> {
     const technology = new Technology({ name: 'dev', running: true });
     const sent: string[] = [];
     technology.inside = async (name, command) => {
@@ -63,56 +66,77 @@ const ordered = (name: string, image: string, disk: number, ephemeral = false): 
 });
 
 describe('ending', () => {
-    test.each([
-        ["a macOS machine is powered off by macOS's own shutdown", 'macos', { going: true }, false, 1],
-        ['a Linux machine is powered off by systemd', 'linux', { going: true }, false, 1],
-        [
-            'a poweroff the guest refuses goes straight to the hard stop',
-            'macos',
-            { poweroff: { exit: 1, output: '' } },
-            true,
-            1,
-        ],
-        [
-            'a Linux guest that refuses and is not going down goes to the hard stop',
-            'linux',
-            { down: { exit: 1, output: '' }, poweroff: { exit: 1, output: '' } },
-            true,
-            2,
-        ],
-        [
-            'a dial that drops after a refused line goes to the hard stop',
-            'linux',
-            { dropPoweroff: true, poweroff: { exit: 1, output: 'Failed to power off' } },
-            true,
-            1,
-        ],
-        ['a dial that drops before any answer goes to the hard stop', 'linux', { dropPoweroff: true }, true, 1],
-        [
-            'a Linux guest already going down that refuses its poweroff is left to its own shutdown',
-            'linux',
-            { going: true, poweroff: { exit: 1, output: '' } },
-            false,
-            2,
-        ],
-        [
-            'a Linux guest that refuses then drops the dial is left to its own shutdown',
-            'linux',
-            { dropDown: true, going: true, poweroff: { exit: 1, output: '' } },
-            false,
-            2,
-        ],
-        ['a guest that took its poweroff and outlives its grace is stopped hard', 'linux', {}, true, 1],
-    ] as const)(
+    test.each(
+        (
+            [
+                [
+                    "a macOS machine is powered off by macOS's own shutdown",
+                    'macos',
+                    { going: true },
+                    false,
+                    1,
+                ],
+                ['a Linux machine is powered off by systemd', 'linux', { going: true }, false, 1],
+                [
+                    'a poweroff the guest refuses goes straight to the hard stop',
+                    'macos',
+                    { poweroff: { exit: 1, output: '' } },
+                    true,
+                    1,
+                ],
+                [
+                    'a Linux guest that refuses and is not going down goes to the hard stop',
+                    'linux',
+                    { down: { exit: 1, output: '' }, poweroff: { exit: 1, output: '' } },
+                    true,
+                    2,
+                ],
+                [
+                    'a dial that drops after a refused line goes to the hard stop',
+                    'linux',
+                    { dropPoweroff: true, poweroff: { exit: 1, output: 'Failed to power off' } },
+                    true,
+                    1,
+                ],
+                [
+                    'a dial that drops before any answer goes to the hard stop',
+                    'linux',
+                    { dropPoweroff: true },
+                    true,
+                    1,
+                ],
+                [
+                    'a Linux guest already going down that refuses its poweroff is left to its own shutdown',
+                    'linux',
+                    { going: true, poweroff: { exit: 1, output: '' } },
+                    false,
+                    2,
+                ],
+                [
+                    'a Linux guest that refuses then drops the dial is left to its own shutdown',
+                    'linux',
+                    { dropDown: true, going: true, poweroff: { exit: 1, output: '' } },
+                    false,
+                    2,
+                ],
+                [
+                    'a guest that took its poweroff and outlives its grace is stopped hard',
+                    'linux',
+                    {},
+                    true,
+                    1,
+                ],
+            ] as const
+        ).map(([name, ...rest]) => [name, rest] as const),
+    )(
         'testAMachineIsStoppedByItsOwnShutdownBeforeTheHardStop: %s',
-        async (_, system, said: Dial, hard, lines) => {
+        async (_, [system, said, hard, lines]) => {
             // Given - a running machine of the engine's own whose guest answers its dial as the case says
 
             // When - it is stopped
             const [stoppedHard, sent, where] = await dialed(system, said);
 
-            // Then - the hard stop comes only when the case asks it, the lines sent are counted, the first is the
-            // poweroff of its system, and it runs no more
+            // Then - the hard stop only when the case asks it, the lines counted, its poweroff first, and it is down
             expect([stoppedHard, sent.length, sent[0]?.includes('shutdown'), where]).toStrictEqual([
                 hard,
                 lines,
@@ -154,13 +178,20 @@ describe('ending', () => {
         await host.create(context, ordered('build', 'sequoia', 0));
         await host.create(context, ordered('tmp', 'noble', 80, true));
         const fleet = await host.machines(context);
-        const guests = (await technology.guests()).map((guest) => guest.name);
+        const laid = await technology.guests();
+        const guests = laid.map((guest) => guest.name);
 
         // Then - both are refused and leave no guest; the macOS machine is given 256G, the throwaway its 80G
         expect([refused, fleet, guests]).toStrictEqual([
             [smallDisk.code, smallDisk.code],
             [
-                { disk: macDisk, ephemeral: false, name: 'build', state: 'stopped', system: 'macos' },
+                {
+                    disk: macDisk,
+                    ephemeral: false,
+                    name: 'build',
+                    state: 'stopped',
+                    system: 'macos',
+                },
                 { disk: 80, ephemeral: true, name: 'tmp', state: 'stopped', system: 'linux' },
             ],
             ['build', 'noble', 'sequoia', 'tmp'],

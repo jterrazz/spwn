@@ -30,22 +30,29 @@ const ordered = (shared: readonly string[]): Order => ({
 // run started.
 function swapped(files: Files, folder: string, from: { at: number }): Files {
     let reads = 0;
-    return new Proxy(files, {
-        get(target, key) {
-            if (key === 'identity') {
-                return async (asked: typeof context, name: string) => {
-                    const read = await target.identity(asked, name);
-                    if (name !== folder) {
-                        return read;
-                    }
-                    reads += 1;
-                    return reads >= from.at ? { ...read, dev: read.dev + 1n } : read;
-                };
+    return {
+        discard: files.discard.bind(files),
+        erase: files.erase.bind(files),
+        exchange: files.exchange.bind(files),
+        identity: async (asked, name) => {
+            const read = await files.identity(asked, name);
+            if (name !== folder) {
+                return read;
             }
-            const found: unknown = Reflect.get(target, key);
-            return typeof found === 'function' ? found.bind(target) : found;
+            reads += 1;
+            return reads >= from.at ? { ...read, dev: read.dev + 1n } : read;
         },
-    });
+        list: files.list.bind(files),
+        make: files.make.bind(files),
+        move: files.move.bind(files),
+        private: files.private.bind(files),
+        read: files.read.bind(files),
+        remove: files.remove.bind(files),
+        under: files.under.bind(files),
+        unlink: files.unlink.bind(files),
+        unpack: files.unpack.bind(files),
+        write: files.write.bind(files),
+    };
 }
 
 // value: the engine's own machines sharing folders of a home of the proofs, a real folder under the system's temporary
@@ -64,6 +71,12 @@ async function housed(
     return [host, at, files];
 }
 
+// value: a machine made sharing the folders written as the owner writes them, read by the grammar first.
+async function sharing(host: Host, written: string): Promise<void> {
+    await Promise.resolve();
+    await host.create(context, ordered(mounts(written, unshared)));
+}
+
 afterAll(cleaned);
 
 describe('mount', () => {
@@ -72,8 +85,8 @@ describe('mount', () => {
         const technology = new Technology({ name: 'base' });
         const [host, at, files] = await housed(technology, ['code/app']);
         const from = { at: 3 };
-        host.home = async () =>
-            await Promise.resolve({ account: '', files: swapped(files, 'code/app', from), path: at });
+        const door = swapped(files, 'code/app', from);
+        host.home = async () => await Promise.resolve({ account: '', files: door, path: at });
         await host.create(context, ordered(['code/app']));
 
         // When - it is started, then started again once the folder stays the one read
@@ -87,7 +100,7 @@ describe('mount', () => {
         const boot = asked.indexOf(`boot dev share ${at}/code/app app`);
         expect([
             started,
-            boot >= 0 && asked.slice(boot).includes('stop dev'),
+            boot !== -1 && asked.slice(boot).includes('stop dev'),
             fleet.map((one) => one.state),
             again,
         ]).toStrictEqual([badMount.code, true, ['stopped'], '']);
@@ -100,12 +113,11 @@ describe('mount', () => {
         await host.create(context, ordered(['code/app', 'notes']));
         const [kept] = await host.book.get(context, 'dev');
 
-        // When - it is started, two others are asked a folder not there and a link, then it is restarted once its
-        // folder was swapped for a link
+        // When - started, two others asked a folder not there and a link, then restarted once its folder became a link
         await host.start(context, 'dev');
-        const booted = technology.asked().includes(
-            `boot dev share ${at}/code/app app share ${at}/notes notes`,
-        );
+        const booted = technology
+            .asked()
+            .includes(`boot dev share ${at}/code/app app share ${at}/notes notes`);
         const gone = await code(host.create(context, { ...ordered(['gone']), name: 'lab' }));
         mkdirSync(join(at, 'code/real'));
         symlinkSync(join(at, 'code/real'), join(at, 'code/link'));
@@ -117,8 +129,7 @@ describe('mount', () => {
         const before = technology.asked().length;
         const restarted = await code(host.start(context, 'dev'));
 
-        // Then - the record holds both folders, each shared by its path under its last name; a folder not there and a
-        // link are refused and leave no record; the link at the start boots nothing
+        // Then - both folders kept and shared under their last names; one not there and a link refused; a link boots none
         expect([
             kept?.mounts,
             booted,
@@ -154,12 +165,7 @@ describe('mount', () => {
         // When - each is asked as a share
         const refused = [];
         for (const folder of asked) {
-            let said = '';
-            try {
-                await host.create(context, ordered(mounts(folder, unshared)));
-            } catch (error) {
-                said = await code(Promise.reject(error));
-            }
+            const said = await code(sharing(host, folder));
             refused.push([folder, said, await host.made(context, 'dev')]);
         }
 
@@ -171,8 +177,7 @@ describe('mount', () => {
     });
 
     test('testAFolderSharedIsToldFromWhatNoMachineSharesByItsDeviceAndNumber', async () => {
-        // Given - HOME above the account's own home, which keeps keys and a program's state, and a link of the home
-        // to a folder that holds a program's state
+        // Given - HOME above the account's home of keys and a program's state, and a link to a program's state
         const technology = new Technology({ name: 'base' });
         const [host, users, files] = await housed(technology, [
             'owner/.ssh',
@@ -197,12 +202,7 @@ describe('mount', () => {
         // When - each is asked as a share, then two folders apart from all of them
         const refused = [];
         for (const folder of asked) {
-            let said = '';
-            try {
-                await host.create(context, ordered(mounts(folder, unshared)));
-            } catch (error) {
-                said = await code(Promise.reject(error));
-            }
+            const said = await code(sharing(host, folder));
             refused.push([folder, said, await host.made(context, 'dev')]);
         }
         const nothing = technology.asked();
@@ -217,8 +217,7 @@ describe('mount', () => {
     });
 
     test('testOnlyAFolderInsideTheHomeAndOutsideWhatItKeepsIsShared', async () => {
-        // Given - every share a home refuses: itself, a path that climbs or starts at the root, a folder of keys, of
-        // the Mac's own data or of a Spwn's tree, one above them, caseless, two of one last name
+        // Given - every share a home refuses: itself, a climb, a root, keys, the Mac's data, Spwn's, caseless, two tags
         const refused = [
             '.',
             '..',
