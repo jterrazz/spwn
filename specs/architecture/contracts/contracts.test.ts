@@ -14,6 +14,11 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 // measure, 35 ms on development-linux at load 1 (2026-12-03), since the first import of a contract loads its zone.
 const loadingTheContracts = 20_000;
 
+// value: the commands whose call no `contract/` declares, each with whether it is far and how many inputs it takes:
+// the specimen's one call, declared in its root file (`extensions/example/extension.ts`), local and taking nothing, so
+// no rule of the declarations has anything to judge of it. Another one is a call the rules never read.
+const declaredBeside = [['example.read', false, 0]];
+
 describe('contracts', () => {
     test(
         'no rule of the declarations refuses the calls the contracts of the tree declare',
@@ -37,22 +42,35 @@ describe('contracts', () => {
         async () => {
             // Given - every call the contracts declare, and every command the extensions of the tree carry
             const calls = await declaredIn(root);
-            const commanded = (await extensionsIn(root)).flatMap((one) => commandsIn(one));
+            const extensions = await extensionsIn(root);
+            const commanded = extensions.flatMap((one) => commandsIn(one));
             const read = new Map(calls.map((one) => [one.name, one]));
 
             // Then - each zone gives its calls, the extensions' commands are found, and each is its call's
-            expect([...new Set(calls.map((one) => one.at.split('/')[0]))].toSorted()).toStrictEqual([
+            const zones = new Set(calls.map((one) => one.at.split('/')[0] ?? ''));
+            expect([...zones].toSorted((one, other) => one.localeCompare(other))).toStrictEqual([
                 'core',
                 'extensions',
                 'primitives',
             ]);
-            expect(['machines.delete', 'storage.erase', 'library.edit'].filter((name) => !read.has(name))).toStrictEqual([]);
+            expect(
+                ['machines.delete', 'storage.erase', 'library.edit'].filter(
+                    (name) => !read.has(name),
+                ),
+            ).toStrictEqual([]);
             expect(commanded.map((one) => one.call)).toContain('storage.free');
             expect(
                 commanded
-                    .filter((one) => !read.has(one.call) || (one.far && read.get(one.call)?.far !== true))
+                    .filter(
+                        (one) => read.has(one.call) && one.far && read.get(one.call)?.far !== true,
+                    )
                     .map((one) => one.call),
             ).toStrictEqual([]);
+            expect(
+                commanded
+                    .filter((one) => !read.has(one.call))
+                    .map((one) => [one.call, one.far, one.inputs.length]),
+            ).toStrictEqual(declaredBeside);
         },
         loadingTheContracts,
     );

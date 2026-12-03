@@ -111,10 +111,6 @@ describe('free', () => {
         const typed = ['.cache', '.npm', ''];
 
         // Then - a typed folder is a path of the Mac that answers, and a free that types none is not
-        expect(typed.map((folder) => free.here?.({ folder }) ?? false)).toStrictEqual([
-            true,
-            true,
-            false,
-        ]);
+        expect(typed.map((folder) => free.here({ folder }))).toStrictEqual([true, true, false]);
     });
 });

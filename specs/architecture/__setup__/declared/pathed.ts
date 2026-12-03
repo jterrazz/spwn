@@ -4,7 +4,7 @@ import type { Declared, DeclaredRule, Program } from './declared.ts';
 const file = 'specs/architecture/__setup__/declared/pathed.ts';
 
 // value: the words an input is named by that may name a place of the Mac that answers, judged from the input's name
-// as its declaration states it, never from its help.
+// and the noun its command names, never from its help.
 const placeWords = [
     'destination',
     'file',
@@ -20,18 +20,27 @@ const placeWords = [
 
 // value: the far calls whose input is named as a place and is none of the Mac that answers, each with why; a call is
 // written here only once its input was read and judged. The oracle's `agents.list` and `projects.show` left with the
-// Agent and OS spaces (DECISIONS "beta 1.0 is the Machine domain alone"), and its `ports.declare` is no far call.
-export const notAPlace: Readonly<Record<string, string>> = {};
+// Agent and OS spaces (DECISIONS "beta 1.0 is the Machine domain alone").
+export const notAPlace: Readonly<Record<string, string>> = {
+    'ports.declare':
+        "`--url` is the address a route is reached at, kept in the machine's table and never opened by this Mac",
+};
 
 function takesAPath(call: Declared): boolean {
     return Object.values(call.inputs).some((input) => input.path);
 }
 
-// value: whether an input of a call is marked a path, or named as a place.
+// value: whether an input of a call is marked a path, takes a path or a URL, or is named as a place, by its own name
+// or by the noun whose list it names.
 function takesAPlace(call: Declared): boolean {
     return (
         takesAPath(call) ||
-        Object.keys(call.inputs).some((name) => placeWords.some((word) => name.includes(word)))
+        Object.entries(call.inputs).some(
+            ([name, input]) =>
+                input.takes === 'path' ||
+                input.takes === 'url' ||
+                placeWords.some((word) => name.includes(word) || (input.of ?? '').includes(word)),
+        )
     );
 }
 
@@ -69,5 +78,5 @@ export const pathedRule: DeclaredRule = {
     id: 'L-21',
     name: 'a far call that takes a path says which of its inputs is one of this Mac',
     protects:
-        'a paired Mac never makes the Mac that answers read, write or remember one of its own files, folders or projects: a far call whose input is named a path, a folder, a project, a file, a workspace, a URL, a source, a destination, a target or a mount declares `here`, or this rule names why it is not one',
+        "a paired Mac never makes the Mac that answers read, write or remember one of its own files, folders or projects: a far call, by its declaration or by its extension's command, whose input takes a path or a URL, or is named a path, a folder, a project, a file, a workspace, a URL, a source, a destination, a target or a mount, declares `here`, or this rule names why it is not one",
 };

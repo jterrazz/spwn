@@ -209,9 +209,12 @@ export const folderInput = {
     folder: {
         help: 'the folder of the home a free empties, `.cache`: typed on This Mac, whose .cache holds every program of the owner',
         how: 'flag',
+        path: true,
     },
 } as const;
 
+// invariant: a free that types a folder names one of the home of the Mac that answers, so a paired Mac, whose free its
+// command makes far, is refused it before it runs: it never empties a folder of This Mac.
 export const free = {
     answers: freed,
     confirm: () => ({
@@ -219,6 +222,7 @@ export const free = {
     }),
     errors: [unreadable, notFreed, homeCache],
     example: 'storage free --on dev --yes',
+    here: (input: FolderInput) => input.folder !== '',
     inputs: folderInput,
     mark: 'confirm',
     name: 'storage.free',
