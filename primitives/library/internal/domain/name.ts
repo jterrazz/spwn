@@ -7,6 +7,7 @@ export const yours = 'yours';
 
 const baseWord = /^[a-z0-9][a-z0-9.-]{0,62}$/u;
 const sourceWord = /^[a-z][a-z0-9-]{0,62}$/u;
+const climbing = '..';
 
 // value: a name of the Library as it is written: a bare name is a file of the owner, `@spwn/<name>` one that ships
 // with the program, `@<source>/<name>` one of a shared source he follows. Source is empty for a file of his.
@@ -50,7 +51,7 @@ export function named(written: string): Name {
             !sourceWord.test(from) ||
             from === yours ||
             !baseWord.test(name) ||
-            name.includes('..')
+            name.includes(climbing)
         ) {
             throw badName.of(written);
         }
@@ -82,7 +83,7 @@ export function sourceNamed(written: string): string {
 // invariant: the folder of a shared source is a path inside its repository, written as such: never absolute, never
 // climbing, its root when empty.
 export function inside(written: string): string {
-    if (written.startsWith('/') || written.includes('..')) {
+    if (written.startsWith('/') || written.includes(climbing)) {
         throw invalid.of(`${written}: the folder is a path inside the repository`);
     }
     return clean(`/${written.trim()}`).slice(1);
@@ -90,5 +91,5 @@ export function inside(written: string): string {
 
 // value: whether a name, without its source, is lowercase letters, digits, dots and dashes, and climbs no folder.
 export function isBase(written: string): boolean {
-    return baseWord.test(written) && !written.includes('..');
+    return baseWord.test(written) && !written.includes(climbing);
 }
