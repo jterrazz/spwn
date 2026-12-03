@@ -1,5 +1,5 @@
 import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/composition.ts';
-import { over, rooted } from './engine/engine/composition.ts';
+import { hereAlone, over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
 import { confined, createRoot, escalates } from './engine/system/composition.ts';
@@ -238,7 +238,8 @@ type Fleeted = {
 };
 
 // invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker; the images
-// are built on a guest the same fleet writes down as Spwn's, from the recipes the program hands.
+// are built on a guest the same fleet writes down as Spwn's, from the recipes the program hands, sealed for This Mac
+// alone: a paired device reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const home = homed(grounds);
     const open = behindTheMarker(home, opener(grounds));
@@ -263,7 +264,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         builds: {
             ...(fleeted.builds.bake === undefined ? {} : { bake: fleeted.builds.bake }),
             mark: owned.mark,
-            seal: owned.seal,
+            seal: hereAlone(owned.seal),
             unmark: owned.unmark,
         },
         clock: reach.now,

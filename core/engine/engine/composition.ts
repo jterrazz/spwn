@@ -68,7 +68,7 @@ export type { Declared } from './internal/application/switches.ts';
 
 export { channels, guards } from './internal/application/channels.ts';
 export { told } from './internal/application/notices.ts';
-export { forgetRoot, rooted, rootOnThisMac } from './internal/application/rooted.ts';
+export { forgetRoot, hereAlone, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the

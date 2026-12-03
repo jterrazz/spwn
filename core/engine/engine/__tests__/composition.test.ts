@@ -21,6 +21,7 @@ describe('composition', () => {
                     'compose',
                     'forgetRoot',
                     'guards',
+                    'hereAlone',
                     'home',
                     'loginOf',
                     'over',
