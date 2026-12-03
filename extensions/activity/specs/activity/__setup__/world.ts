@@ -1,21 +1,24 @@
+import { background, reads } from '@spwn/core/engine/extensiontest';
+import type { Machine, System } from '@spwn/core/engine/extensiontest';
 import type { Extension, Job, Page } from '@spwn/core/extension';
-import { background, reads, systemOf } from '@spwn/core/extensiontest';
-import type { Machine } from '@spwn/core/extensiontest';
-import { defineSystem, ubuntu } from '@spwn/test/double';
-import type { SystemDefinition } from '@spwn/test/double';
+import { packageData } from '@spwn/test/data';
+import { composeMachine, macos, states, ubuntu } from '@spwn/test/double';
+import type { Machine as Emulated } from '@spwn/test/double';
 
-import { hardware } from './meter.ts';
+import { at } from './clock.ts';
 
-const noon = Date.UTC(2026, 10, 29, 12, 0, 0);
+// value: a machine of the test package's attested doubles, which a proof hands the work of the extension to.
+export type { Emulated };
 
-// value: a moment of the proofs, that many seconds after noon on the day the clock is held at.
-export function at(second: number): Date {
-    return new Date(noon + second * 1000);
-}
-
-// value: what a sample of that moment says of when it was taken.
-export function stamp(second: number): string {
-    return at(second).toISOString().replace('.000Z', 'Z');
+// invariant: a proof composes its own Ubuntu and Mac, fresh, of the package's attested doubles, and hands every act of
+// the extension that runs on them to the machine by `hosted(...)`, so their time moves only under what they hand; the
+// proof's `afterEach(settled)` settles them.
+export function fresh(): { readonly linux: Emulated; readonly mac: Emulated } {
+    const data = packageData();
+    return {
+        linux: composeMachine(ubuntu, { data }),
+        mac: composeMachine(macos, { data }),
+    };
 }
 
 export function job(e: Extension): Job {
@@ -34,14 +37,34 @@ export function shown(e: Extension): Page {
     return first;
 }
 
-// value: Ubuntu, its kernel reporting that load on its two processors, and that much written and received since it
-// started.
-function loaded(load: number, written: number, received: number): SystemDefinition {
-    return defineSystem({
-        ...ubuntu,
-        ground: {
-            ...ubuntu.ground,
-            hardware: { ...hardware(ubuntu), load: [load, 0, 0], received, written },
+// invariant: a system of the harness over a machine the proof composed answers every run by that machine, so what the
+// extension runs is what that machine answers, on its time; it boots with no ground, since the extension declares no
+// home, and refuses one.
+export function over(machine: Emulated, name: string): System {
+    return {
+        boot: (ground) => {
+            if (ground !== undefined) {
+                throw new Error(`${name}: the machine of a proof boots with its own home alone`);
+            }
+            return { run: (argv) => machine.run({ argv }) };
+        },
+        name,
+    };
+}
+
+// value: the Ubuntu of a proof, its kernel now reporting that load on its two processors, and that much written and
+// received since it started.
+function loaded(system: Emulated, load: number, written: number, received: number): void {
+    const held = system.read(states.hardware);
+    const taken = system.snapshot();
+    system.restore({
+        ...taken,
+        states: {
+            ...taken.states,
+            hardware: {
+                ...held,
+                hardware: { ...held.hardware, load: [load, 0, 0], received, written },
+            },
         },
     });
 }
@@ -66,7 +89,8 @@ export const came: Readonly<Record<number, number>> = {
 export function linux(second: number, busy: number): string {
     const memory = '"memory":{"used":897101824,"total":4118327296}';
     const disk = '"disk":{"used":4978831360,"total":31025332224}';
-    return `{"at":"${stamp(second)}","system":"linux","busy":${String(busy)},${memory},${disk},"written":${String(wrote[second])},"received":${String(came[second])}}`;
+    const when = at(second).toISOString().replace('.000Z', 'Z');
+    return `{"at":"${when}","system":"linux","busy":${String(busy)},${memory},${disk},"written":${String(wrote[second])},"received":${String(came[second])}}`;
 }
 
 // value: what the Ubuntu of the proofs reports of its memory and its disk.
@@ -77,24 +101,20 @@ export const ubuntuNow =
 export const macSample =
     '{"at":"2026-11-29T12:00:00Z","system":"macos","busy":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"written":8589934592,"received":1073741824}';
 
-// value: the job of the extension told that moment, on Ubuntu reporting that load, with what it wrote and received by then.
-export async function beat(
-    e: Extension,
-    machine: Machine,
-    second: number,
-    load: number,
-): Promise<void> {
-    const system = loaded(load, wrote[second] ?? 0, came[second] ?? 0);
-    await job(e).run(background(), machine.on(systemOf(system)), at(second));
+// value: one beat of the proofs: the moment it is told, that many seconds after noon, and the Ubuntu of the proof that
+// reports that load then.
+export interface Beat {
+    readonly load: number;
+    readonly second: number;
+    readonly system: Emulated;
 }
 
-export async function failure(act: () => Promise<unknown>): Promise<string> {
-    try {
-        await act();
-        return '';
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
+// value: the job of the extension told the moment of the beat, on the Ubuntu of the proof reporting its load, with what
+// it wrote and received by then.
+export async function beat(e: Extension, machine: Machine, told: Beat): Promise<void> {
+    const { load, second, system } = told;
+    loaded(system, load, wrote[second] ?? 0, came[second] ?? 0);
+    await job(e).run(background(), machine.on(over(system, 'ubuntu-24.04')), at(second));
 }
 
 // value: the document of the page of a machine, drawn from what `activity.show` answered over the span, as any caller

@@ -1,4 +1,5 @@
-import { background, newMachine, systemOf } from '@spwn/core/extensiontest';
+import { background, newMachine } from '@spwn/core/engine/extensiontest';
+import { systemOf } from '@spwn/core/engine/extensiontest/systems';
 import { defineSystem, macos, settled, ubuntu } from '@spwn/test/double';
 
 import { kernels } from '../../../internal/domain/reading.ts';

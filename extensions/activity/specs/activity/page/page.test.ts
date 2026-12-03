@@ -1,9 +1,11 @@
+import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import { thisMac } from '@spwn/core/extension';
-import { background, newMachine, systemOf } from '@spwn/core/extensiontest';
-import { macos, settled } from '@spwn/test/double';
+import { settled } from '@spwn/test/double';
 
 import { activity } from '../../../extension.ts';
-import { at, beat, drawing, job, shown } from '../__setup__/world.ts';
+import { page } from '../../../internal/infrastructure/page/activity.ts';
+import { at } from '../__setup__/clock.ts';
+import { beat, drawing, fresh, job, over, shown } from '../__setup__/world.ts';
 
 const tiles =
     '{"kind":"tiles","tiles":[' +
@@ -32,34 +34,36 @@ describe('page', () => {
     test("testThePageIsTheDocumentTheDesktopDraws: four tiles, CPU and memory with their series, the disk and the network in megabytes a second with the series of their rates; the machine's row, which opens its place; no process; the span picked", async () => {
         // Given - three samples of a machine, and a page that is drawn from what was kept
         const e = activity();
-        const dev = newMachine('dev', e);
-        for (const [second, load] of [
-            [0, 1],
-            [60, 1.6],
-            [600, 0.4],
-        ] as const) {
-            await beat(e, dev, second, load);
-        }
         const want =
             `{"blocks":[${tiles},${machines},${processes}],` +
             '"none":"What a machine reports appears here as soon as it does.","says":"dev · last 1 h",' +
             `"span":${spans}}`;
 
         // When - it is drawn over an hour
-        const got = await drawing(e, dev, '1h');
+        const { linux } = fresh();
+        const dev = newMachine('dev', e);
+        for (const [second, load] of [
+            [0, 1],
+            [60, 1.6],
+            [600, 0.4],
+        ] as const) {
+            await linux.hosted(beat(e, dev, { load, second, system: linux }));
+        }
+        const got = await linux.hosted(drawing(e, dev, '1h'));
 
         // Then - it is the document, in the demo's shape, and the reading ran no program
         expect([got.document, got.ran]).toStrictEqual([want, []]);
     });
 
     test("testThisMacIsDrawnAsTheComputerItself: this Mac's row is marked a Mac, at the top of the tree, online, and opens its own place; with one sample, the disk and the network have no rate yet and say so", async () => {
-        // Given - one sample of this Mac
+        // Given - this Mac
         const e = activity();
-        const here = newMachine(thisMac, e).on(systemOf(macos));
-        await job(e).run(background(), here, at(0));
 
-        // When - its page is drawn
-        const got = await drawing(e, here, '6m');
+        // When - it is sampled once, and its page is drawn
+        const { mac } = fresh();
+        const here = newMachine(thisMac, e).on(over(mac, 'macos'));
+        await mac.hosted(job(e).run(background(), here, at(0)));
+        const got = await mac.hosted(drawing(e, here, '6m'));
 
         // Then - it is the computer itself
         const held = [
@@ -71,13 +75,28 @@ describe('page', () => {
         expect(held.filter((want) => !got.document.includes(want))).toStrictEqual([]);
     });
 
+    test('testThePageIsTheDocumentTheDesktopDraws: a machine never sampled draws no block, only the words that say its figures appear as soon as it reports them', () => {
+        // Given - what `activity.show` answered of a machine never sampled
+        const answered = '{"machine":"idle","span":"6m","samples":[],"rates":[]}';
+
+        // When - its page is drawn
+        const drawn = JSON.stringify(page(answered));
+
+        // Then - it holds no block, and says the machine and the span
+        expect(drawn).toBe(
+            `{"blocks":[],"none":"What a machine reports appears here as soon as it does.","says":"idle · last 6 min","span":${spans.replace('"1h"}', '"6m"}')}}`,
+        );
+    });
+
     test('testEveryMachineIsOneRowOfByMachine: each machine of the scope is its own row, one never sampled or never read says so, and the tiles are the figures of the first machine read', async () => {
         // Given - the page of every machine, handed what a scope of three machines answered
         const e = activity();
+        const { linux } = fresh();
         const dev = newMachine('dev', e);
-        await beat(e, dev, 0, 1);
-        await beat(e, dev, 60, 1.6);
-        const answered = await e.calls?.[0]?.(dev).invoke(background(), '{"span":"1h"}');
+        await linux.hosted(beat(e, dev, { load: 1, second: 0, system: linux }));
+        await linux.hosted(beat(e, dev, { load: 1.6, second: 60, system: linux }));
+        const asked = e.calls?.[0]?.(dev).invoke(background(), '{"span":"1h"}');
+        const answered = await linux.hosted(Promise.resolve(asked));
         const idle = '{"machine":"idle","span":"1h","samples":[],"rates":[]}';
         const rows = [
             `{"target":"dev","answer":${JSON.stringify(answered)}}`,

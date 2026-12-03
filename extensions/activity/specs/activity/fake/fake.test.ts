@@ -1,4 +1,4 @@
-import { newMachine } from '@spwn/core/extensiontest';
+import { newMachine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
 
 import type { Reading } from '../../../internal/domain/reading.ts';

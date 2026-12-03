@@ -1,13 +1,13 @@
+import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Extension } from '@spwn/core/extension';
-import { background, newMachine } from '@spwn/core/extensiontest';
 import { settled } from '@spwn/test/double';
 
 import { configuration, samples } from '../../../contract/activity.ts';
 import { activity } from '../../../extension.ts';
 import { brief, overloaded, read, Work } from '../../../internal/application/work.ts';
 import type { Reading } from '../../../internal/domain/reading.ts';
+import { at, failure, stamp } from '../__setup__/clock.ts';
 import { fake } from '../__setup__/fake.adapter.ts';
-import { at, failure, stamp } from '../__setup__/world.ts';
 
 const configured: Extension = {
     configuration,

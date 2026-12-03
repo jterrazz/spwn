@@ -1,4 +1,4 @@
-import { conformances, manifest } from '@spwn/core/extensiontest';
+import { conformances, manifest } from '@spwn/core/engine/extensiontest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

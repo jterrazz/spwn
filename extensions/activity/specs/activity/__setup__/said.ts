@@ -1,4 +1,4 @@
-import { systemOf } from '@spwn/core/extensiontest';
+import { systemOf } from '@spwn/core/engine/extensiontest/systems';
 import type { SystemDefinition } from '@spwn/test/double';
 
 // value: what a program prints on a fresh machine of the system, as its model answers it.
