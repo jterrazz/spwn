@@ -48,6 +48,7 @@ function swapped(files: Files, folder: string, from: { at: number }): Files {
         private: files.private.bind(files),
         read: files.read.bind(files),
         remove: files.remove.bind(files),
+        tighten: files.tighten.bind(files),
         under: files.under.bind(files),
         unlink: files.unlink.bind(files),
         unpack: files.unpack.bind(files),

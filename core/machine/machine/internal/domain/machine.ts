@@ -204,8 +204,7 @@ export function goingDown(system: string): readonly string[] | undefined {
     ];
 }
 
-// value: what a guest answered a line, through its dial: dropped when the dial ended before the line's status came
-// back.
+// value: what a guest answered a line through its dial: dropped when the dial ended before the status came back.
 export type Answer = { readonly dropped: boolean; readonly exit: number };
 
 // invariant: a guest is left to its own shutdown when it took its poweroff, or refused it while it is already going
@@ -244,9 +243,8 @@ export function named(raw: string): string {
     return raw;
 }
 
-// invariant: an image of the engine's own is a guest of its folder, named by the machines' grammar, so a name outside
-// it, a path that climbs or a word read as a flag among them, is no image of this Mac and is refused before the
-// hypervisor is asked anything.
+// invariant: an image is named by the machines' grammar, so a path that climbs, a word read as a flag or any other
+// name is no image of this Mac, refused before the hypervisor is asked anything.
 export function imageNamed(raw: string): string {
     if (!name.test(raw)) {
         throw noImage.of(raw);
