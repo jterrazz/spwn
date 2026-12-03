@@ -1,8 +1,80 @@
+import type { Asked, PageRead, Stage } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
+import type { Mac } from '../../../../application/gateway/shell.ts';
 import { demoEngine } from '../demo.ts';
 
+function read(page: string, asked: Asked, mac?: Mac): PageRead {
+    let heard: PageRead = { state: 'loading' };
+    demoEngine('drawn', [], {}, () => undefined, mac).read(page, asked, (answer) => {
+        heard = answer;
+    });
+    return heard;
+}
+
+// value: the step of the Guide a page is on, as its walk draws it: its badge and what is needed of it.
+function step(page: string, mac?: Mac): unknown {
+    const answer = read(page, {}, mac);
+    const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
+    return walk?.kind === 'steps'
+        ? { badge: walk.on.badge, needed: walk.on.needed, rail: walk.steps.map((one: Stage) => one.label) }
+        : undefined;
+}
+
+const GB = 1000 ** 3;
+
 describe('around', () => {
+    test('the Guide checks this Mac: Apple silicon, and the room on its disk for machines', async () => {
+        // Given - an Apple silicon Mac with room, one with too little, an Intel Mac, and one the app did not read
+        const roomy = step('around/guide/this-mac', { chip: 'apple', free: 182 * GB });
+        const tight = step('around/guide/this-mac', { chip: 'apple', free: 21 * GB });
+        const intel = step('around/guide/this-mac', { chip: 'other', free: 500 * GB });
+        const unread = step('around/guide/this-mac');
+
+        // Then - each says what was found, and the step is the fourth of six, before the name of this Mac
+        expect(roomy).toStrictEqual({
+            badge: { text: 'Apple silicon · 182 GB free', tone: 'ok' },
+            needed: 'Step 4 of 6 · needed to run machines',
+            rail: [
+                'Open at login',
+                'Notifications',
+                'Local Network',
+                'This Mac',
+                "This Mac's name",
+                'Ready',
+            ],
+        });
+        expect([tight, intel, unread].map((one) => Reflect.get(Object(one), 'badge'))).toStrictEqual([
+            { text: '21 GB free, 50 GB needed', tone: 'warn' },
+            { text: 'Not Apple silicon', tone: 'bad' },
+            { text: 'Not read', tone: 'plain' },
+        ]);
+    });
+
+    test('Settings shows the hypervisor in use and what it rests on, and lists the others as not to be chosen', async () => {
+        // Given - Settings read as first asked, then under its tab Hypervisor
+        const first = read('around/settings', {});
+        const hypervisor = read('around/settings', { tabs: 'hypervisor' });
+
+        // Then - Permissions is the first tab; Hypervisor says Tart, its version and its trust, its dependencies,
+        // and the others with no button to choose them
+        const tabs = (answer: PageRead): unknown =>
+            answer.state === 'read' ? answer.document.tabs : undefined;
+        expect(tabs(first)).toStrictEqual({
+            options: [
+                { id: 'permissions', label: 'Permissions' },
+                { id: 'hypervisor', label: 'Hypervisor' },
+            ],
+            picked: 'permissions',
+        });
+        expect(tabs(hypervisor)).toMatchObject({ picked: 'hypervisor' });
+        const text = JSON.stringify(hypervisor);
+        for (const said of ['Tart', '2.42.0', 'In use · trusted', 'KVM', 'After the beta', '/usr/bin/curl']) {
+            expect(text).toContain(said);
+        }
+        expect(text).not.toContain('"kind":"action"');
+    });
+
     test('allow for the notifications reaches the ask of the shell, and a launch or another ask does not', async () => {
         // Given - the demo launched as the window launches it, Permissions and the Guide read
         let asked = 0;

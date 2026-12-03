@@ -174,10 +174,10 @@ describe('desktop', () => {
         held.act((state) => opened(state, 'agent/overview'));
         held.act((state) => state);
 
-        // Then - it was told three times, and holds the line and the navigation it heard
+        // Then - it was told three times, and holds the line and the tree of Machine it heard
         expect(told).toBe(3);
         expect(held.held().line).toStrictEqual({ state: 'stopped' });
-        expect(held.held().navigation).toBe(NAVIGATION);
+        expect(held.held().navigation.machine).toBe(NAVIGATION.machine);
     });
 
     test('stops following the engine when it is closed', async () => {
@@ -221,10 +221,10 @@ describe('desktop', () => {
         said.page('machine/overview', DOCUMENT);
 
         // When - a page the engine gives no document for is opened
-        held.act((state) => opened(state, 'agent/overview'));
+        held.act((state) => opened(state, 'machine/activity'));
 
         // Then - that page alone is read, and it is held absent in the same move
-        expect(said.reading()).toStrictEqual(['agent/overview']);
+        expect(said.reading()).toStrictEqual(['machine/activity']);
         expect(held.held().read).toStrictEqual({ state: 'absent' });
     });
 
@@ -239,12 +239,12 @@ describe('desktop', () => {
         const read = said.reading();
         said.page('machine/overview', DOCUMENT);
         const { beneath } = held.held();
-        held.act((state) => opened(state, 'agent/overview'));
+        held.act((state) => opened(state, 'machine/activity'));
 
         // Then - both were read while the Guide was open, the one beneath held as answered, and neither after
         expect(read).toStrictEqual([AROUND.guide, 'machine/overview']);
         expect(beneath).toBe(DOCUMENT);
-        expect(said.reading()).toStrictEqual(['agent/overview']);
+        expect(said.reading()).toStrictEqual(['machine/activity']);
         expect(held.held().beneath).toBeUndefined();
     });
 
@@ -343,6 +343,58 @@ describe('desktop', () => {
         expect(held.held().pending).toStrictEqual([]);
     });
 
+    test('Agent and OS each draw one page the desktop writes alone, and the engine is never asked for it', async () => {
+        // Given - a desk whose engine gives a tree of Agent, with a page of its own
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell, work);
+        said.navigation(NAVIGATION);
+
+        // When - the first page of Agent is opened, then a page under OS
+        held.act((state) => opened(state, 'agent/overview'));
+        const agent = held.held().read;
+        held.act((state) => opened(state, 'os/library'));
+
+        // Then - each space's tree is its one entry, no page of either was read, and each says it comes after the beta
+        expect(held.held().navigation.agent).toStrictEqual([
+            {
+                entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'agent/overview' }],
+            },
+        ]);
+        expect(held.held().navigation.os.flatMap((group) => group.entries)).toHaveLength(1);
+        expect(said.reading()).toStrictEqual([]);
+        expect(agent).toStrictEqual({
+            document: {
+                blocks: [
+                    {
+                        detail: 'Coming after the beta.',
+                        kind: 'notice',
+                        title: 'Agent',
+                        tone: 'plain',
+                    },
+                ],
+                says: 'Agent · Coming after the beta.',
+            },
+            kept: false,
+            state: 'read',
+        });
+        expect(held.held().read.state === 'read' ? held.held().read : undefined).toMatchObject({
+            document: { says: 'OS · Coming after the beta.' },
+        });
+    });
+
+    test('before the engine says its navigation, Agent and OS already hold their one entry', async () => {
+        // Given - a desk whose engine said nothing yet
+        const held = desk(spoken().engine, shelled().shell, work);
+
+        // Then - Machine is empty, Agent and OS are their first page
+        expect(held.held().navigation.machine).toStrictEqual([]);
+        expect(
+            [...held.held().navigation.agent, ...held.held().navigation.os].flatMap((group) =>
+                group.entries.map((entry) => entry.page),
+            ),
+        ).toStrictEqual(['agent/overview', 'os/overview']);
+    });
+
     test('a span or a scope picked reads the page again under it, and is left with its page', async () => {
         // Given - a desk on the first page
         const said = spoken();
@@ -352,7 +404,7 @@ describe('desktop', () => {
         held.pick('span', '1h');
         held.pick('scope', 'linux-dev');
         held.again();
-        held.act((state) => opened(state, 'agent/overview'));
+        held.act((state) => opened(state, 'machine/activity'));
 
         // Then - each read asked what was picked so far, and the next page is asked nothing
         expect(said.asks).toStrictEqual([

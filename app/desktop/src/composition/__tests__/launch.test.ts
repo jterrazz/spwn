@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import type { Shell } from '../../application/gateway/shell.ts';
-import { launched, starting } from '../launch.ts';
+import type { Mac, Shell } from '../../application/gateway/shell.ts';
+import { working } from '../../application/gateway/work.ts';
+import { demoEngine } from '../../infrastructure/outbound/demo/demo.ts';
+import { chosen, launched, starting } from '../launch.ts';
+import type { Demo } from '../launch.ts';
 
 describe('launch', () => {
     test('a release draws the engine and reads no word of its launch', () => {
@@ -91,5 +94,29 @@ describe('launch', () => {
         expect(started.kept()).toBe(kept);
         expect(starting(shell, launched('dev', []))).toBe(shell);
         expect(starting(shell, launched('dev', ['--find', 'linux'])).sought).toBe('linux');
+    });
+
+    test('the demo a launch draws is handed what the shell read of this Mac', () => {
+        // Given - a shell that read an Apple silicon Mac, and a demo that keeps what it is handed
+        const mac: Mac = { chip: 'apple', free: 64_000_000_000 };
+        const shell: Shell = {
+            allow: () => undefined,
+            drawn: () => undefined,
+            keep: () => undefined,
+            kept: () => undefined,
+            mac,
+            system: 'macos',
+        };
+        const handed: (Mac | undefined)[] = [];
+        const demo: Demo = (_variant, _allow, read) => {
+            handed.push(read);
+            return demoEngine('drawn', [], {}, () => undefined);
+        };
+
+        // When - a build of development is launched on the demo
+        chosen(launched('dev', []), demo, { shell, work: working(() => undefined) });
+
+        // Then - the demo was handed that Mac
+        expect(handed).toStrictEqual([mac]);
     });
 });
