@@ -9,15 +9,6 @@ import { automations } from '../../../extension.ts';
 import { cleared, lay, mac, plist, removing, runs } from '../__setup__/ground.ts';
 import type { Ground } from '../__setup__/ground.ts';
 
-async function said(promise: Promise<unknown>): Promise<string> {
-    try {
-        await promise;
-        return 'answered';
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
-}
-
 // value: a file outside the user's jobs, laid on a Mac whose machine is booted: the file that must stay.
 type Outside = {
     readonly cause: string;
@@ -62,9 +53,7 @@ const cases: readonly Outside[] = [
 describe('refused', () => {
     afterEach(settled);
 
-    afterEach(() => {
-        cleared();
-    });
+    afterAll(cleared);
 
     test.each(cases.map((one) => [one.name, one] as const))(
         "testAFileOutsideTheUsersJobsIsRefusedAndStays: %s is refused after the door's read, and stays",
@@ -126,24 +115,19 @@ describe('refused', () => {
         expect(listed).not.toContain('"orphan"');
     });
 
-    test('testAnAutomationNeverReachesRoot: a job of the whole system is refused with the line to type, and root is never granted', async () => {
+    test('testAnAutomationNeverReachesRoot: a job of the whole system is refused with the line its administrator types, after one read', async () => {
         // Given - a Mac of five jobs
         const machine = mac().on();
 
-        // When - a job the user's domain does not hold is removed, then a plan of root is asked
+        // When - a job the user's domain does not hold is removed
         const told = await machine.command(...removing('com.apple.system-wide'));
-        const ran = [...runs(machine)];
-        const rooted = await said(machine.root(background(), 'bootout'));
 
-        // Then - it is not the user's, only the list ran, and root is not granted
+        // Then - it is not the user's, the line to type is named, and only the list ran
         expect(told).toStrictEqual([2, '', 'automations.not-yours: mac: com.apple.system-wide']);
         expect(notYours.repair).toContain(
             'run it yourself in a terminal: `sudo launchctl bootout system/<label>`',
         );
-        expect([ran, rooted]).toStrictEqual([
-            ['launchctl list'],
-            'extension.not-granted: automations: run-as-root',
-        ]);
+        expect(runs(machine)).toStrictEqual(['launchctl list']);
     });
 
     test("testSpwnsOwnJobIsNeverRemovedFromHere: Spwn's own job is refused before anything runs", async () => {

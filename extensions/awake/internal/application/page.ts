@@ -18,8 +18,8 @@ import {
 } from '@spwn/core/extension';
 import type { Ask, Block, Cell, Choosing, Document, Fact, Setting } from '@spwn/core/extension';
 
-import { keep, off, say, awake as shownWire } from '../contract/awake.ts';
-import type { Kept } from '../contract/awake.ts';
+import { keep, off, say, awake as shownWire } from '../../contract/awake.ts';
+import type { Kept } from '../../contract/awake.ts';
 
 // value: the terms the page offers, each as `awake.keep` takes it, after Off.
 const terms: readonly {

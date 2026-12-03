@@ -13,7 +13,7 @@ import {
 } from '@spwn/core/extension';
 import type { Badge, Cell, Document } from '@spwn/core/extension';
 
-import { automations as listed, remove } from '../contract/automations.ts';
+import { automations as listed, remove } from '../../contract/automations.ts';
 
 // value: what each group says of a job, and whether a person may remove it from here.
 const groups: ReadonlyMap<string, { readonly badge: Badge; readonly removable: boolean }> = new Map(

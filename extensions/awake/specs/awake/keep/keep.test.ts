@@ -1,21 +1,62 @@
-import { background, newMachine, systemOf } from '@spwn/core/engine/extensiontest';
+import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { System } from '@spwn/core/engine/extensiontest';
+import { systemOf } from '@spwn/core/engine/extensiontest/systems';
 import { settled, ubuntu } from '@spwn/test/double';
 
 import { followsItsMac } from '../../../contract/awake.ts';
 import { awake } from '../../../extension.ts';
-import {
-    batt,
-    clock,
-    desktop,
-    ended,
-    kept,
-    laptop,
-    on,
-    refusal,
-    term,
-    watched,
-} from '../__setup__/laptop.ts';
+import { answering, batt, clock, kept, refusedWith, term, watched } from '../__setup__/awake.ts';
+import { desktop, ended, laptop, on } from '../__setup__/laptop.ts';
+
+// value: a keep-awake the Mac's power would end, the words it is refused in, and the refusal the emulated system
+// left, when it ran a program it lacks.
+type Unheld = {
+    readonly asked: ReturnType<typeof term>;
+    readonly left: string;
+    readonly name: string;
+    readonly system: System;
+    readonly want: string;
+};
+
+const lacking = 'ubuntu-24.04 has no pmset: a step runs a program the system has';
+
+const unheld: readonly Unheld[] = [
+    {
+        asked: term('25h'),
+        left: 'settled',
+        name: 'a term past a day',
+        system: desktop(),
+        want: 'awake.out-of-bounds: 25h',
+    },
+    {
+        asked: term('4h', { battery: true }),
+        left: 'settled',
+        name: 'no battery to stay on',
+        system: desktop(),
+        want: 'awake.no-battery: mac',
+    },
+    {
+        asked: term('4h'),
+        left: 'settled',
+        name: 'unplugged',
+        system: laptop(60, true),
+        want: 'awake.unplugged: mac',
+    },
+    {
+        asked: term('4h', { battery: true }),
+        left: 'settled',
+        name: 'a battery at 20 %',
+        system: laptop(20, true),
+        want: 'awake.battery-low: mac',
+    },
+    {
+        asked: term('4h'),
+        left: `a proof ended with 0 bin(s) never closed and 1 refusal(s) it never read: ${lacking}`,
+        name: 'no power manager of a Mac',
+        system: systemOf(ubuntu),
+        want: `awake.not-a-mac: mac: ${lacking}`,
+    },
+];
 
 describe('keep', () => {
     afterEach(settled);
@@ -60,42 +101,20 @@ describe('keep', () => {
         expect(mac.ran).toStrictEqual([batt, clock, 'caffeinate -i -w 4242 -t 14400']);
     });
 
-    test.each([
-        ['a term past a day', desktop(), term('25h'), 'awake.out-of-bounds: 25h'],
-        [
-            'no battery to stay on',
-            desktop(),
-            term('4h', { battery: true }),
-            'awake.no-battery: mac',
-        ],
-        ['unplugged', laptop(60, true), term('4h'), 'awake.unplugged: mac'],
-        [
-            'a battery at 20 %',
-            laptop(20, true),
-            term('4h', { battery: true }),
-            'awake.battery-low: mac',
-        ],
-        [
-            'no power manager of a Mac',
-            systemOf(ubuntu),
-            term('4h'),
-            'awake.not-a-mac: mac: ubuntu-24.04 has no pmset: a step runs a program the system has',
-        ],
-    ] satisfies (readonly [string, System, ReturnType<typeof term>, string])[])(
+    test.each(unheld.map((one) => [one.name, one] as const))(
         'testAKeepAwakeThatWouldNotHoldIsRefusedBeforeItStarts: %s is refused in its own words',
-        async (_name, system, asked, want) => {
+        async (_name, { asked, left, system, want }) => {
             // Given - a machine powered so
             const mac = on(system);
 
             // When - it is kept
-            const refused = await refusal(kept().keep(background(), mac, asked));
-            const left = ended();
+            const refused = await kept()
+                .keep(background(), mac, asked)
+                .then(answering, refusedWith);
+            const end = ended();
 
             // Then - it is refused in its words, nothing held the Mac, and a program the system lacks was refused by it
-            const lacking = want.startsWith('awake.not-a-mac: mac: ')
-                ? `a proof ended with 0 bin(s) never closed and 1 refusal(s) it never read: ${want.slice('awake.not-a-mac: mac: '.length)}`
-                : 'settled';
-            expect([refused, mac.holds.length, left]).toStrictEqual([want, 0, lacking]);
+            expect([refused, mac.holds.length, end]).toStrictEqual([want, 0, left]);
         },
     );
 
@@ -105,7 +124,7 @@ describe('keep', () => {
         const a = kept();
 
         // When - it is read, and its line asked
-        const shown = await refusal(a.show(background(), machine, {}));
+        const shown = await a.show(background(), machine, {}).then(answering, refusedWith);
         const line = await a.brief(background(), machine);
 
         // Then - it is no Mac, and its line says it follows its Mac

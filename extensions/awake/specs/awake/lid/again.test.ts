@@ -1,33 +1,95 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
-import { settled } from '@spwn/test/double';
+import type { Context, Rooted } from '@spwn/core/extension';
 
 import { awake } from '../../../extension.ts';
 import { Awake, holdLid, lid } from '../../../internal/application/awake.ts';
 import {
+    answering,
     batt,
     clock,
     freeingLid,
     holdingLid,
     kept,
-    laptop,
-    on,
-    refusal,
-    refusing,
-    starts,
+    refusedWith,
     term,
-    watched,
-} from '../__setup__/laptop.ts';
+    watching,
+} from '../__setup__/awake.ts';
+import type { Watched } from '../__setup__/awake.ts';
+
+async function untilEnded(context: Context): Promise<void> {
+    if (context.signal.aborted) {
+        return;
+    }
+    await new Promise<void>((resolve) => {
+        context.signal.addEventListener('abort', () => {
+            resolve();
+        });
+    });
+}
+
+// value: a laptop on its adapter at 85 %, its clock at the moment of every ground, which answers what the attested
+// models of `pmset` and `date` answer there (`packages/test/systems/attested/macos.yaml`), and holds by `caffeinate`
+// until the hold's context ends, as the real program does; told to, it says when each hold started. It drives no
+// emulated machine, since a hold that lasts waits on its context, which no emulated machine hands a proof.
+function lasting(started: () => void = () => undefined): Watched {
+    const held = newMachine('mac', awake())
+        .answer(
+            "Now drawing from 'AC Power'\n -InternalBattery-0 (id=4653155)\t85%; charged; 0:00 remaining present: true\n",
+            0,
+            ...batt.split(' '),
+        )
+        .answer('2026-11-30T14:02:00Z\n', 0, ...clock.split(' '))
+        .answer('', 0, 'caffeinate', '-i', '-t', '14400')
+        .answer('', 0, 'caffeinate', '-i', '-t', '3600')
+        .admitting(0);
+    return watching(held, async (context, command) => {
+        const ran = await held.run(context, ...command);
+        if (command[0] === 'caffeinate') {
+            started();
+            await untilEnded(context);
+        }
+        return ran;
+    });
+}
+
+// value: when each hold started: `started` says one did, and `next` waits for the next.
+function starts(): { readonly next: () => Promise<void>; readonly started: () => void } {
+    let begun: (() => void) | undefined;
+    const fresh = async (): Promise<void> => {
+        await new Promise<void>((resolve) => {
+            begun = resolve;
+        });
+    };
+    let waiting = fresh();
+    return {
+        next: async () => {
+            await waiting;
+            waiting = fresh();
+        },
+        started: () => {
+            begun?.();
+        },
+    };
+}
+
+// value: a machine whose port of root refuses the plan of that name once told to, and gives every other.
+function refusing(base: Watched, refuses: () => boolean, plan: string): Watched {
+    return {
+        ...base,
+        root: async (context: Context, name: string): Promise<Rooted> => {
+            if (name === plan && refuses()) {
+                throw new Error('the owner did not give the rights');
+            }
+            return await base.root(context, name);
+        },
+    };
+}
 
 describe('again', () => {
-    afterEach(settled);
-
     test('testASecondLidHeldClosedLetsTheFirstGoBeforeItAsks: the first lid sleeps again before the second is asked', async () => {
         // Given - a laptop whose holds last until let go, and whose port of root gives its rights
         const hold = starts();
-        const mac = watched(newMachine('mac', awake()).on(laptop(85, false)).admitting(0), {
-            lasting: true,
-            started: hold.started,
-        });
+        const mac = lasting(hold.started);
         const a = new Awake();
 
         // When - it is kept with its lid closed for 4 hours, then for 1, then the engine ends
@@ -58,18 +120,16 @@ describe('again', () => {
         // Given - a laptop whose holds last until let go, whose port refuses the lid once told to, kept with its lid closed
         const hold = starts();
         let refuses = false;
-        const base = watched(newMachine('mac', awake()).on(laptop(85, false)).admitting(0), {
-            lasting: true,
-            started: hold.started,
-        });
-        const mac = refusing(base, () => refuses, holdLid);
+        const mac = refusing(lasting(hold.started), () => refuses, holdLid);
         const a = new Awake();
         await a.keep(background(), mac, term('4h', { lid: true }));
         await hold.next();
 
         // When - the port refuses, and the lid is asked again
         refuses = true;
-        const refused = await refusal(a.keep(background(), mac, term('1h', { lid: true })));
+        const refused = await a
+            .keep(background(), mac, term('1h', { lid: true }))
+            .then(answering, refusedWith);
         const last = mac.ran.slice(-3);
         const shown = await a.show(background(), mac, {});
         const record = await mac.history(background(), lid);
@@ -86,13 +146,10 @@ describe('again', () => {
     });
 
     test('testALidLeftHeldByAKilledEngineSleepsAgainAsTheNextOneOpens: the next engine lets the lid sleep once, and clears the record', async () => {
-        // Given - an engine killed while its keep-awake held the lid
-        const mac = on(laptop(85, false));
-        mac.held.admitting(0);
+        // Given - an engine killed while its keep-awake held the lid, its hold never run
+        const mac = lasting();
         const killed = new Awake();
-        killed.start = async () => {
-            await Promise.resolve();
-        };
+        killed.start = async () => await Promise.resolve({ done: Promise.resolve() });
         await killed.keep(background(), mac, term('4h', { lid: true }));
         const before = await mac.history(background(), lid);
         mac.ran.splice(0);
@@ -110,9 +167,7 @@ describe('again', () => {
 
     test('testAnEngineThatEndsWaitsForTheLidToSleepAgain: the engine that ends lets the lid sleep before it returns', async () => {
         // Given - a laptop whose holds last until let go, kept with its lid closed
-        const mac = watched(newMachine('mac', awake()).on(laptop(85, false)).admitting(0), {
-            lasting: true,
-        });
+        const mac = lasting();
         const a = new Awake();
         await a.keep(background(), mac, term('4h', { lid: true }));
 

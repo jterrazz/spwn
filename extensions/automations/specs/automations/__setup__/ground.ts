@@ -1,5 +1,6 @@
-import { newMachine, systemOf } from '@spwn/core/engine/extensiontest';
+import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine, System } from '@spwn/core/engine/extensiontest';
+import { systemOf } from '@spwn/core/engine/extensiontest/systems';
 import type { Ask, Document } from '@spwn/core/extension';
 import { defineSystem, macos } from '@spwn/test/double';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

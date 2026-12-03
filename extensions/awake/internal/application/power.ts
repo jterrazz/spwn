@@ -9,7 +9,15 @@ import {
     unplugged as unpluggedMode,
     unreadable,
 } from '../../contract/awake.ts';
-import { batteryLow, noBattery, read, term, unplugged } from '../domain/awake.ts';
+import {
+    batteryLow,
+    instant,
+    noBattery,
+    read,
+    secondOfDay,
+    term,
+    unplugged,
+} from '../domain/awake.ts';
 import type { Asked, Power, Why } from '../domain/awake.ts';
 
 const battery = ['pmset', '-g', 'batt'];
@@ -19,7 +27,6 @@ const zone = ['date', '+%z'];
 // value: the exit of a shell asked for a program it does not have: a machine with no `pmset` is no Mac.
 const noProgram = 127;
 
-const instantSaid = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u;
 const offsetSaid = /^(?<sign>[+-])(?<hours>\d{2})(?<minutes>\d{2})$/u;
 
 // invariant: on the Mac the engine runs on, `caffeinate` watches the engine's process, so the Mac lets the hold go
@@ -94,8 +101,8 @@ export async function power(context: Context, machine: Machine): Promise<Power> 
 export async function now(context: Context, machine: Machine): Promise<number> {
     const answered = await ran(context, machine, clock, 'its clock');
     const said = answered.output.trim();
-    const at = instantSaid.test(said) ? Date.parse(said) : Number.NaN;
-    if (Number.isNaN(at)) {
+    const at = instant(said);
+    if (at === undefined) {
         throw unreadable.because(
             `${machine.name()}: its clock`,
             new Error(`parsing time ${JSON.stringify(said)} as RFC 3339`),
@@ -126,12 +133,8 @@ export async function termOf(
     asked: { readonly at: number; readonly term: Asked; readonly words: string },
 ): Promise<number> {
     const shifted = asked.term.until ? asked.at + (await offsetOf(context, machine)) : asked.at;
-    const day = new Date(shifted);
     try {
-        return term(
-            asked.term,
-            day.getUTCHours() * 3600 + day.getUTCMinutes() * 60 + day.getUTCSeconds(),
-        );
+        return term(asked.term, secondOfDay(shifted));
     } catch {
         throw outOfBounds.of(`${asked.words}: less than a minute away`);
     }

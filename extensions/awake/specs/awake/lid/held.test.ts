@@ -3,18 +3,18 @@ import { settled } from '@spwn/test/double';
 
 import { awake } from '../../../extension.ts';
 import {
+    answering,
     batt,
     clock,
     freeingLid,
     holdingLid,
     kept,
-    laptop,
     letGo,
-    on,
-    refusal,
+    refusedWith,
     term,
     watched,
-} from '../__setup__/laptop.ts';
+} from '../__setup__/awake.ts';
+import { laptop, on } from '../__setup__/laptop.ts';
 
 describe('held', () => {
     afterEach(settled);
@@ -35,7 +35,9 @@ describe('held', () => {
             '4h',
             '--lid',
         );
-        const again = await refusal(a.keep(background(), held, term('4h', { lid: true })));
+        const again = await a
+            .keep(background(), held, term('4h', { lid: true }))
+            .then(answering, refusedWith);
         const shown = await a.show(background(), held, {});
 
         // Then - the port refuses, naming the step and its command, nothing held the Mac, and the earlier keep holds
@@ -78,7 +80,9 @@ describe('held', () => {
         const mac = watched(newMachine('mac', awake()).on(laptop(85, false)).admitting(1));
 
         // When - it is kept with its lid closed
-        const refused = await refusal(a.keep(background(), mac, term('4h', { lid: true })));
+        const refused = await a
+            .keep(background(), mac, term('4h', { lid: true }))
+            .then(answering, refusedWith);
 
         // Then - it fails, the rights are given back, the lid is let sleep again, and nothing holds the Mac
         expect(refused).toBe('awake.lid-not-held: mac: `pmset -a disablesleep 1` answered exit 1');

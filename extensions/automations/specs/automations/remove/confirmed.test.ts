@@ -7,9 +7,7 @@ import { cleared, mac, removing, runs } from '../__setup__/ground.ts';
 describe('confirmed', () => {
     afterEach(settled);
 
-    afterEach(() => {
-        cleared();
-    });
+    afterAll(cleared);
 
     test('testARemovalConfirmedByItsLabelTakesTheJobOutAndDeletesItsFile: the job is booted out, then its file removed', async () => {
         // Given - a Mac of five jobs

@@ -42,10 +42,12 @@ function withoutCancel(context: Context): Context {
     return { signal: new AbortController().signal, values: context.values };
 }
 
-// value: a hold run beside the call that asked it, which the call does not wait for.
-async function beside(holding: () => Promise<void>): Promise<void> {
-    void holding();
-    await Promise.resolve();
+// value: a hold begun: what ends once it let the Mac go, which the keep-awake keeps to wait for at its end.
+export type Begun = { readonly done: Promise<void> };
+
+// value: a hold run beside the call that asked it, which the call keeps and does not wait for now.
+async function beside(holding: () => Promise<void>): Promise<Begun> {
+    return await Promise.resolve({ done: holding() });
 }
 
 // value: a term as it was asked, out of bounds before anything is read.
@@ -62,7 +64,7 @@ type KeepInput = { readonly battery: string; readonly for: string; readonly lid:
 // value: the keep-awakes held while the program runs, by machine: a keep-awake lasts while the program that asked it
 // is open, and ends with it. `start` runs the hold beside the call that asked it.
 export class Awake {
-    start: (hold: () => Promise<void>) => Promise<void> = beside;
+    start: (hold: () => Promise<void>) => Promise<Begun> = beside;
 
     readonly #held = new Map<string, Session>();
 
@@ -97,19 +99,7 @@ export class Awake {
         }
         await this.#end(name);
         const [held, stop] = withCancel(context);
-        let finished: (() => void) | undefined;
-        const done = new Promise<void>((resolve) => {
-            finished = resolve;
-        });
-        this.#held.set(name, {
-            asked: seconds,
-            battery: stays,
-            done,
-            lid: lidded,
-            stop,
-            until: at + seconds * 1000,
-        });
-        await this.start(async () => {
+        const { done } = await this.start(async () => {
             await attempt(async () => {
                 await machine.run(held, ...hold(machine.engine(), seconds));
             });
@@ -118,7 +108,14 @@ export class Awake {
                     await letLid(withoutCancel(held), machine);
                 });
             }
-            finished?.();
+        });
+        this.#held.set(name, {
+            asked: seconds,
+            battery: stays,
+            done,
+            lid: lidded,
+            stop,
+            until: at + seconds * 1000,
         });
         return await this.#answer(name, read, at);
     }

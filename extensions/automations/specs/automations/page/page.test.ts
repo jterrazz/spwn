@@ -5,9 +5,7 @@ import { cleared, drawn, mac, removals } from '../__setup__/ground.ts';
 describe('page', () => {
     afterEach(settled);
 
-    afterEach(() => {
-        cleared();
-    });
+    afterAll(cleared);
 
     test("testARowsRemoveIsMadeOnItsJob: a row's removal targets its label and names its machine", () => {
         // Given - the answer of a list of one failing job

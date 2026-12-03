@@ -7,9 +7,7 @@ import { cleared, mac, runs } from '../__setup__/ground.ts';
 describe('list', () => {
     afterEach(settled);
 
-    afterEach(() => {
-        cleared();
-    });
+    afterAll(cleared);
 
     test('testTheListSaysTheFailingAndTheOrphansAndFoldsTheRest: the failing and the orphans are said whole, the rest folded', async () => {
         // Given - a Mac of five jobs

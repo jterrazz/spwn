@@ -16,7 +16,7 @@ import type { AdminPlan, Command, Extension, History } from '@spwn/core/extensio
 
 import { keep, off, show } from './contract/awake.ts';
 import { Awake, ends, freeLid, holdLid, lid } from './internal/application/awake.ts';
-import { awake as drawn } from './page/awake.ts';
+import { awake as drawn } from './internal/application/page.ts';
 
 // value: why the writes of `pmset` cannot be said: macOS keeps the power settings of the system in a file it names.
 const power = 'pmset writes the power settings of the system where macOS keeps them';

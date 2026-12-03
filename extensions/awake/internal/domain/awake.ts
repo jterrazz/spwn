@@ -44,16 +44,62 @@ export function ask(words: string): Asked {
 // invariant: a length is its own term, in seconds; an hour ends at its next coming on the Mac's clock, given as the
 // seconds past midnight of the Mac's own day: later the same day when it is still to come, the next day when it has
 // passed or is now, so the term is never more than a day; one less than a minute away is out of bounds.
-export function term(asked: Asked, secondOfDay: number): number {
+export function term(asked: Asked, second: number): number {
     if (!asked.until) {
         return asked.seconds;
     }
-    const left = ((asked.hour * 60 + asked.minute) * minuteLong - secondOfDay + day) % day;
+    const left = ((asked.hour * 60 + asked.minute) * minuteLong - second + day) % day;
     const whole = left === 0 ? day : left;
     if (whole < shortest * minuteLong) {
         throw errOutOfBounds;
     }
     return whole;
+}
+
+const instantSaid =
+    /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2})(?:\.\d+)?(?:Z|(?<sign>[+-])(?<zoneHour>\d{2}):(?<zoneMinute>\d{2}))$/u;
+
+// value: the days from 1970-01-01 to a day of the proleptic Gregorian calendar, as `time.Time` counts them.
+function daysOf(year: number, month: number, date: number): number {
+    const y = month <= 2 ? year - 1 : year;
+    const era = Math.floor(y / 400);
+    const ofEra = y - era * 400;
+    const ofYear = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + date - 1;
+    return (
+        era * 146_097 +
+        ofEra * 365 +
+        Math.floor(ofEra / 4) -
+        Math.floor(ofEra / 100) +
+        ofYear -
+        719_468
+    );
+}
+
+// invariant: an instant is RFC 3339 to the second, `Z` or an offset, each part in its range, read in milliseconds
+// since the epoch with no clock of the host; anything else is none.
+export function instant(said: string): number | undefined {
+    const parts = instantSaid.exec(said)?.groups;
+    if (parts === undefined) {
+        return undefined;
+    }
+    const at = (name: string): number => Number(parts[name] ?? 0);
+    const [month, date] = [at('month'), at('day')];
+    if (month < 1 || month > 12 || date < 1 || date > 31) {
+        return undefined;
+    }
+    if (at('hour') > 23 || at('minute') > 59 || at('second') > 59) {
+        return undefined;
+    }
+    const sign = parts.sign === '-' ? -1 : 1;
+    const offset = sign * (at('zoneHour') * 60 + at('zoneMinute')) * 60;
+    const clock = at('hour') * 3600 + at('minute') * 60 + at('second');
+    return (daysOf(at('year'), month, date) * day + clock - offset) * 1000;
+}
+
+// value: the second of its day an instant in milliseconds since the epoch falls on.
+export function secondOfDay(at: number): number {
+    const seconds = Math.floor(at / 1000);
+    return ((seconds % 86_400) + 86_400) % 86_400;
 }
 
 // value: how a Mac is powered, as its power manager said it.

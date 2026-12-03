@@ -3,7 +3,8 @@ import type { Context } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
 import { ends } from '../../../internal/application/awake.ts';
-import { at, kept, laptop, letGo, moment, on, refusal, term } from '../__setup__/laptop.ts';
+import { answering, kept, letGo, refusedWith, term } from '../__setup__/awake.ts';
+import { at, laptop, moment, on } from '../__setup__/laptop.ts';
 
 describe('off', () => {
     afterEach(settled);
@@ -14,7 +15,7 @@ describe('off', () => {
         const mac = on(laptop(85, false));
 
         // When - it is turned off, kept for 30 minutes, and turned off again
-        const none = await refusal(a.off(background(), mac, {}));
+        const none = await a.off(background(), mac, {}).then(answering, refusedWith);
         await a.keep(background(), mac, term('30m'));
         const shown = await a.off(background(), mac, {});
 
