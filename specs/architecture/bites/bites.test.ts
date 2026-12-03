@@ -1,4 +1,12 @@
-import { localAdapter, osZone, product, sound, zone } from '../__fixtures__/sound.ts';
+import {
+    accountsMore,
+    localAdapter,
+    manifest,
+    osZone,
+    product,
+    sound,
+    zone,
+} from '../__fixtures__/sound.ts';
 import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import type { Fixture } from '../__setup__/bites.ts';
@@ -53,7 +61,13 @@ import {
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
-import { fixturesS07, fixturesV04 } from './__fixtures__/store.ts';
+import {
+    fixturesS01,
+    fixturesS02,
+    fixturesS07,
+    fixturesS14,
+    fixturesV04,
+} from './__fixtures__/store.ts';
 import { fixturesI33, wordsKept } from './__fixtures__/words.ts';
 
 const fixtures: readonly Fixture[] = [
@@ -99,6 +113,9 @@ const fixtures: readonly Fixture[] = [
     ...fixturesW04,
     ...fixturesV04,
     ...fixturesS07,
+    ...fixturesS01,
+    ...fixturesS02,
+    ...fixturesS14,
     ...fixturesR01,
     ...fixturesR02,
     ...fixturesR03,
@@ -325,6 +342,27 @@ describe('bites', () => {
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-36', says: [] })).toStrictEqual(
             [],
         );
+    });
+
+    test('the list of retired keys beside its description, importing the schema twice, and an extension that ships the kind it declares, are refused by no rule of the store', () => {
+        // Given - the sound tree with the plugin API's list of retired keys and the sign-ins accounts declares and ships
+        const files = {
+            ...sound(),
+            'core/plugin/retired.ts':
+                "import { retired as said } from '../kernel/schema/schema.ts';\nimport type { Hint } from '../kernel/schema/schema.ts';\nexport const retired: readonly Hint[] = [said('manifest', 'remove the line')];\n",
+            'extensions/accounts/extension.yaml': manifest(
+                'accounts',
+                accountsMore,
+                'kinds:\n    - sign-in\n',
+            ),
+            'extensions/accounts/store/sign-in/gh.yaml': 'kind: sign-in\n',
+            'extensions/accounts/store/sign-in/gh/README.md': '# gh\n',
+        };
+
+        // Then - neither the rule of the entries nor the rule of the retired keys says anything of it
+        const none = { breaks: '', patch: {}, says: [] };
+        expect(said(rules, files, { ...none, rule: 'S-01' })).toStrictEqual([]);
+        expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
     });
 
     test('a proof of the root child may name the guard', () => {
