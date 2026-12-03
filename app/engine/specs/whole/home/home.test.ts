@@ -36,11 +36,30 @@ const runners = new Set(['refusedIn', 'opened', 'told', 'following']);
 // value: the file that holds the starters and the runners.
 const homes = '__setup__/homes.ts';
 
-const spawning = /\bBun\.(?:spawn|spawnSync|\$)\b|\bchild[_]process\b/u;
+// value: what starts a process, read on a line whose strings are blanked but for the name of a module it imports:
+// Bun's starters and its shell, Bun taken whole, its own module, and the module of child processes.
+const spawning =
+    /\bB[u]n\.(?:spawn|spawnSync)\b|\bB[u]n\.\$|\bB[u]n\b(?!\.\w)|['"`](?:node:)?(?:child[_]process|bu[n])['"`]/u;
 const entries = /\b(?:en[t]ry|c[l]i)\b/u;
 const declaring = /^const (?:en[t]ry|c[l]i) = /u;
 const declared = /^(?:export )?(?:async )?function (?<name>\w+)/u;
 const quoted = /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/gu;
+
+// value: code that a string goes on as the name of a module it imports, on its line or the line before.
+const importing = /\b(?:from|import|require)\s*\(?\s*$/u;
+
+// value: a line of code with the words of each string blanked, but for a string that names a module the code imports,
+// which is code: `before` is the line of code above, blanked the same way.
+function blanked(line: string, before: string): string {
+    let code = '';
+    let from = 0;
+    for (const found of line.matchAll(quoted)) {
+        code += line.slice(from, found.index);
+        code += importing.test(`${before}\n${code}`) ? found[0] : "''";
+        from = found.index + found[0].length;
+    }
+    return code + line.slice(from);
+}
 
 // value: the function a line declares, or goes on with indented or closing, or none at the top of the file.
 function belonging(line: string, before: string): string {
@@ -67,17 +86,18 @@ function bypassed(file: string, code: string, within: string): readonly string[]
 // starts a process, and the program's entries, by the names the homes declare them under, are named by the runners
 // of the homes alone, where they are declared; a path of the program written anywhere else runs nothing but through
 // a process, which only a starter starts. What a file does otherwise is said at its line; a comment, and the words of
-// a string, say nothing.
+// a string, say nothing, but the name of a module a line imports, even on the line after its `import(`, is read.
 function bypasses(file: string, source: string): readonly string[] {
     let within = '';
+    let before = '';
     return source.split('\n').flatMap((line, at) => {
         within = belonging(line, within);
         if (line.trimStart().startsWith('//')) {
             return [];
         }
-        return bypassed(file, line.replaceAll(quoted, "''"), within).map(
-            (said) => `${file}:${String(at + 1)}: ${said}`,
-        );
+        const code = blanked(line, before);
+        before = code;
+        return bypassed(file, code, within).map((said) => `${file}:${String(at + 1)}: ${said}`);
     });
 }
 
@@ -313,6 +333,8 @@ describe('home', () => {
         const said = journeys.map(([does, source]) => [does, bypasses('journey.ts', source)]);
         const aimed = '/nowhere/app/engine/engine.bin.ts';
         const handed = (): unknown => inTree(['bun', aimed], {});
+        const ranBy = (): unknown => inTree(['bun', 'run', '--smol', 'nowhere/spwn.bin.ts'], {});
+        const itself = (): unknown => inTree([aimed], {});
 
         // Then - the proofs bypass nothing, the homes are among them, each journey is said as written, and the tool
         // runs nothing
@@ -321,6 +343,12 @@ describe('home', () => {
         expect(said).toStrictEqual(journeys.map(([does, , want]) => [does, want]));
         expect(handed).toThrow(
             `bun ${aimed}: ${aimed} is an entry of the program, which told and the runners of the homes alone run`,
+        );
+        expect(ranBy).toThrow(
+            'bun run --smol nowhere/spwn.bin.ts: nowhere/spwn.bin.ts is an entry of the program, which told and the runners of the homes alone run',
+        );
+        expect(itself).toThrow(
+            `${aimed}: ${aimed} is an entry of the program, which told and the runners of the homes alone run`,
         );
     });
 });
