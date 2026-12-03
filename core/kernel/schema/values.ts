@@ -16,6 +16,10 @@ export type Plain =
     | readonly Plain[]
     | string;
 
+// value: where a key sits, and what a key that is nothing does there: `below` the document's own map, `leaving` it out
+// with its value in the document's own map as go-yaml does, or `refusing` it as an error there.
+export type Top = 'below' | 'leaving' | 'refusing';
+
 const encoder = new TextEncoder();
 
 // invariant: a scalar carries no tag of its own writing: go-yaml reads `!!binary`, `!!float`, `!!int`, `!!null` and the
@@ -75,9 +79,14 @@ function isText(y: Yaml): boolean {
 // `map[string]any`, a key is the words it is written with, and a key that is nothing is left out with its value. In a
 // map below it, every key a text holds its words; once one is not, the map is `map[any]any`, where a text stays its
 // words, an integer is written as its number, and any other key is no name of a JSON object, an error.
-function keyOf(y: Yaml, top: boolean, texts: boolean, path: string): string | undefined {
+function keyOf(y: Yaml, top: Top, texts: boolean, path: string): string | undefined {
     untagged(y, path);
-    if (top) {
+    if (top !== 'below') {
+        if (y.tag === '!!null' && top === 'refusing') {
+            throw new Error(
+                `\`${path === '' ? y.value : path}\` is a key that is nothing: go-yaml leaves it out with its value, and a document that loses a line unread is refused`,
+            );
+        }
         return y.tag === '!!null' ? undefined : y.value;
     }
     if (texts || isText(y)) {
@@ -96,7 +105,7 @@ function keyOf(y: Yaml, top: boolean, texts: boolean, path: string): string | un
     return String(number);
 }
 
-function mapOf(y: Yaml, path: string, top: boolean): ReadonlyMap<string, Plain> {
+function mapOf(y: Yaml, path: string, top: Top): ReadonlyMap<string, Plain> {
     const keys = y.content.filter((_one, at) => at % 2 === 0);
     const texts = keys.every((key) => isText(key) || key.tag === '!!merge');
     const held = new Map<string, Plain>();
@@ -104,18 +113,18 @@ function mapOf(y: Yaml, path: string, top: boolean): ReadonlyMap<string, Plain> 
         const [key, value] = [y.content[at], y.content[at + 1]];
         const named = key === undefined ? undefined : keyOf(key, top, texts, path);
         if (named !== undefined && value !== undefined) {
-            held.set(named, plainOf(value, path === '' ? named : `${path}.${named}`, false));
+            held.set(named, plainOf(value, path === '' ? named : `${path}.${named}`, 'below'));
         }
     }
     return held;
 }
 
-function plainOf(y: Yaml, path: string, top: boolean): Plain {
+function plainOf(y: Yaml, path: string, top: Top): Plain {
     if (y.kind === 'mapping') {
         return mapOf(y, path, top);
     }
     if (y.kind === 'sequence') {
-        return y.content.map((item, at) => plainOf(item, `${path}[${String(at)}]`, false));
+        return y.content.map((item, at) => plainOf(item, `${path}[${String(at)}]`, 'below'));
     }
     return scalarOf(y, path);
 }
@@ -124,7 +133,7 @@ function plainOf(y: Yaml, path: string, top: boolean): Plain {
 // go-yaml's decoder makes of it: what the tree refuses is an error with every refusal, each by its line and column,
 // a scalar no document of JSON can hold is an error that names its place, and a text that holds no document is
 // nothing, as go-yaml decodes it.
-export function plain(raw: string | Uint8Array): Plain {
+export function plain(raw: string | Uint8Array, top: Top = 'leaving'): Plain {
     const reading = new Reading({ file: '', head: '', retired: [], see: '' });
     const root = tree(raw, reading);
     const refusals = reading.sorted();
@@ -136,5 +145,5 @@ export function plain(raw: string | Uint8Array): Plain {
     }
     const decoded = decode(composerOf(typeof raw === 'string' ? encoder.encode(raw) : raw));
     const [document] = decoded.kind === 'node' ? decoded.node.content : [];
-    return document === undefined ? null : plainOf(document, '', true);
+    return document === undefined ? null : plainOf(document, '', top);
 }
