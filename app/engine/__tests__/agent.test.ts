@@ -97,7 +97,9 @@ describe('agent', () => {
         const answers: string[] = [];
         for (let wave = 0; wave < 4; wave += 1) {
             answers.push(
-                ...(await Promise.all(Array.from({ length: 100 }, async () => await failure(path)))),
+                ...(await Promise.all(
+                    Array.from({ length: 100 }, async () => await failure(path)),
+                )),
             );
         }
         cancel();
