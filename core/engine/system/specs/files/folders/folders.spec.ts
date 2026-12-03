@@ -1,13 +1,11 @@
 import { code, context, fresh } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
+import { held, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
-const title = 'testTheDoorHoldsFilesAsTheContractSays';
-
 describe('folders', () => {
-    test.each(kernels(marked))(
-        `${title}: a folder is listed by the names right under it, sorted, the root as . (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a folder is listed by the names right under it, sorted, the root as . (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - folders and a file under a store
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -28,9 +26,9 @@ describe('folders', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a folder not there, or a file, is no folder to list, and a name that leaves is refused (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a folder not there, or a file, is no folder to list, and a name that leaves is refused (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a plain file
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -54,9 +52,9 @@ describe('folders', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a folder is made with every folder on its way, and one there is kept with what it holds (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a folder is made with every folder on its way, and one there is kept with what it holds (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder holding a file
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -74,9 +72,9 @@ describe('folders', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a folder is never made over a file nor through one, and a name that leaves is refused (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a folder is never made over a file nor through one, and a name that leaves is refused (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a plain file
                 const [files, disk] = await fresh(await open(kernelName, machines));

@@ -25,6 +25,7 @@ describe('parts', () => {
         // Given - the specimen handed once as a part of a space, once as an extension the program listed
         const shelf = inProcess();
         const handed = {
+            effects: [],
             faces: [],
             file: undefined,
             histories: unkept,

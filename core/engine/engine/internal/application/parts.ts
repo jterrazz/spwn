@@ -6,7 +6,8 @@ import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { calls, hold, refused, section, validate } from '../../../host/host.ts';
+import type { Effect } from '../../../../plugin/plugin.ts';
+import { calls, hold, refused, scoped, section, validate } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { off, on } from '../../contract/switches.ts';
@@ -15,50 +16,66 @@ import type { Resolved } from './configuration.ts';
 import type { Sections } from './gateway/configuration.ts';
 import type { Histories } from './gateway/histories.ts';
 import { handle, noFleet } from './handle.ts';
-import type { Fleet as Reached } from './handle.ts';
+import type { Port, Fleet as Reached } from './handle.ts';
+import { later } from './later.ts';
 import { listed, shownOf } from './lists.ts';
 import type { List } from './lists.ts';
+import { heldEffects, heldKeys, opensOf } from './planned.ts';
+import type { Opened } from './planned.ts';
 import { openSwitches, Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
 
+// value: whether Spwn made the machine of that name, as the record the engine of this Mac keeps of it says.
+export type Made = (context: Context, machine: string) => Promise<boolean>;
+
 // value: the machines, as a space gives them to the engine: the names of the ones that are there, whether one is
-// there, and a command run on one. An error it answers is already one a person can read; what it does not give, no
-// machine answers.
+// there, a command run on one, and whether Spwn made one. An error it answers is already one a person can read; what
+// it does not give, no machine answers, and no machine is one Spwn made.
 export type Fleet = Partial<Reached> & {
+    readonly made?: Made;
     readonly names?: (context: Context) => Promise<readonly string[]>;
 };
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept: the keys of a file,
-// the switches' own first.
-export type Given = { readonly keys: readonly Key[] };
+// the switches' own first, each planned through the handle of who gave it and held to steps that run as the user; the
+// effects of the plugins, held to the same; and whether Spwn made a machine, as the fleet says it.
+export type Given = {
+    readonly effects: readonly Effect[];
+    readonly keys: readonly Key[];
+    readonly made: Made;
+};
 
 // value: what the machines of a space are composed on: the shelf of the memory, which refuses every read and write
 // until the engine opened it.
 export type Reach = { readonly shelf: Shelf };
 
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they give
-// through the API, built from what every part gave, the machines, and what the file a machine follows declares.
+// through the API, built from what every part gave, the machines, what the file a machine follows declares, and the
+// one port of root of a machine, given what tells whether Spwn made it.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
-// machine, no machine that follows a file.
+// machine, no machine that follows a file, and every plan of admin steps refused before anything runs.
 export type Spaces = {
     readonly declared?: (given: Given) => Declared;
     readonly fleet?: (reach: Reach) => Fleet;
     // value: the pages that list what a brick of a space keeps, each read once for its whole space.
     readonly lists?: readonly List[];
     readonly parts?: (given: Given) => readonly Extension[];
+    readonly root?: (made: Made) => Port | undefined;
     // value: the sections of the configuration the bricks of the spaces read, each declared by its brick.
     readonly sections?: readonly Section[];
 };
 
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
-// order they are judged, the names of the machines that are there, and the pages of the parts for the tree, none when
-// no space is handed; and the configuration resolved over their sections.
+// order they are judged, the names of the machines that are there, the pages of the parts for the tree, none when no
+// space is handed; the configuration resolved over their sections; and what the parts set right on This Mac as the
+// engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
     readonly checks: readonly Check[];
     readonly configuration: Resolved;
     readonly machines: (context: Context) => Promise<readonly string[]>;
+    readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
     readonly parts: readonly Extension[];
 };
@@ -107,41 +124,18 @@ export function historiesOf(
     return kept;
 }
 
-// value: the shelf of the memory as a space is handed it, before the memory is composed: the engine composes the
-// memory from what every part declares, so each use reads the shelf as it is then.
-function later(shelf: () => Shelf): Shelf {
-    return {
-        all: async (context) => await shelf().all(context),
-        amend: async (context, name, key, change) => {
-            await shelf().amend(context, name, key, change);
-        },
-        delete: async (context, name, key) => {
-            await shelf().delete(context, name, key);
-        },
-        empty: async (context, ...names) => {
-            await shelf().empty(context, ...names);
-        },
-        get: async (context, name, key) => await shelf().get(context, name, key),
-        list: async (context, name) => await shelf().list(context, name),
-        put: async (context, name, key, document) => {
-            await shelf().put(context, name, key, document);
-        },
-        rekey: async (context, moves) => {
-            await shelf().rekey(context, moves);
-        },
-    };
-}
-
 // value: what a machine follows when no space reads a file: no file.
 const undeclared: Declared = async () => await Promise.resolve(['', '', false] as const);
 
 // value: the machines a part meets: the ones the space gave, read when they are asked, so the space is composed
-// after the switches it is handed the key of.
-function reachedOf(fleet: () => Fleet): Reached {
+// after the switches it is handed the key of; a machine the space says nothing of is one Spwn did not make.
+function reachedOf(fleet: () => Fleet): Reached & { readonly made: Made } {
     return {
         locate: async (context, machine) => {
             await (fleet().locate ?? noFleet.locate)(context, machine);
         },
+        made: async (context, machine) =>
+            await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
         run: async (context, machine, command) =>
             await (fleet().run ?? noFleet.run)(context, machine, command),
     };
@@ -152,7 +146,7 @@ function reachedOf(fleet: () => Fleet): Reached {
 // another that shares its name.
 function configured(
     parts: readonly Extension[],
-    spaces: Spaces | undefined,
+    spaces: Spaces,
     faces: readonly Section[],
     file: Sections | undefined,
 ): Resolved {
@@ -160,16 +154,17 @@ function configured(
         ...parts
             .filter((part) => (part.configuration?.keys ?? []).length > 0)
             .map((part) => section(part)),
-        ...(spaces?.sections ?? []),
+        ...(spaces.sections ?? []),
         ...faces,
     ];
     return resolved(sections, file);
 }
 
-// value: what the parts are composed with: the extensions the program listed, the sections of the faces and the file,
-// the histories and the shelf of the memory, each read once the memory is composed, the home of This Mac, the peers a
-// list asks, the process the engine runs as, and the spaces.
+// value: what the parts are composed with: the effects of the plugins, the extensions the program listed, the sections
+// of the faces and the file, the histories and the shelf of the memory, each read once the memory is composed, the
+// home of This Mac, the peers a list asks, the process the engine runs as, and the spaces.
 type Holding = {
+    readonly effects: readonly Effect[];
     readonly extensions: readonly Extension[];
     readonly faces: readonly Section[];
     readonly file: Sections | undefined;
@@ -185,21 +180,36 @@ type Holding = {
 // machines; each part's handle reads them as they are then.
 type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet };
 
-// value: the handle of each part on a machine the space gives, holding the values of the section named after it.
-function openerOf(given: Holding, settled: Settled, switches: Switches): (part: Extension) => Open {
+// value: how a part reaches a machine: its handle opened on a machine the space gives, holding the values of the
+// section named after it, the histories, the home and the one port of root of the spaces; and that handle scoped by
+// what the part declared.
+function openers(
+    given: Holding,
+    settled: Settled,
+    switches: Switches,
+): { readonly open: (part: Extension) => Open; readonly opened: Opened } {
     const reached = reachedOf(() => settled.fleet);
-    return (part) => async (context, machine) => {
-        await reached.locate(context, machine);
-        return handle({
-            fleet: reached,
-            histories: given.histories(),
-            homed: given.homed,
-            machine,
-            of: part,
-            process: given.process,
-            switches,
-            values: settled.configuration?.values(part.name) ?? new Map(),
-        });
+    const port = given.spaces?.root?.(reached.made);
+    const open =
+        (part: Extension): Open =>
+        async (context, machine) => {
+            await reached.locate(context, machine);
+            return handle({
+                fleet: reached,
+                histories: given.histories(),
+                homed: given.homed,
+                machine,
+                of: part,
+                port,
+                process: given.process,
+                switches,
+                values: settled.configuration?.values(part.name) ?? new Map(),
+            });
+        };
+    return {
+        open,
+        opened: (part) => async (context, machine) =>
+            scoped(part, await open(part)(context, machine)),
     };
 }
 
@@ -248,14 +258,18 @@ export function composeParts(given: Holding): Parts {
     const held = hold(...given.extensions);
     const settled: Settled = { declared: undeclared, fleet: {} };
     const switches = switchesOf(given, held, settled);
-    const open = openerOf(given, settled, switches);
-    const keys: Given = { keys: [switches.key()] };
+    const { open, opened } = openers(given, settled, switches);
+    const keys: Given = {
+        effects: heldEffects(given.effects),
+        keys: [switches.key(), ...heldKeys(held, opened)],
+        made: reachedOf(() => settled.fleet).made,
+    };
     const parts = [...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held];
     const wrong = validate(...parts);
     if (wrong !== undefined) {
         throw wrong;
     }
-    const configuration = configured(parts, given.spaces, given.faces, given.file);
+    const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, configuration);
     return {
         calls: [
@@ -266,6 +280,7 @@ export function composeParts(given: Holding): Parts {
         checks: checksOf(parts, open),
         configuration,
         machines: async (context) => await (settled.fleet.names?.(context) ?? Promise.resolve([])),
+        opens: opensOf(parts, opened),
         pages: pagesOf(given, parts, open, switches),
         parts,
     };

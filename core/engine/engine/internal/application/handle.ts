@@ -4,11 +4,24 @@ import type { Home, Machine, Ran } from '../../../../extension/machine.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { entries, homeless, home as hostHome, keeps, noMachine } from '../../../host/host.ts';
+import { admittedFor } from '../../../device/contract/presented.ts';
+import {
+    entries,
+    homeless,
+    home as hostHome,
+    keeps,
+    noMachine,
+    plan,
+    root,
+} from '../../../host/host.ts';
 import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
+import type { RootPort } from '../../../system/contract/root.ts';
 import type { Histories, Place } from './gateway/histories.ts';
 import type { Switches } from './switches.ts';
+
+// value: the one port of root of a machine, reached through the handle the engine opened on it.
+export type Port = (context: Context, machine: Machine) => Promise<RootPort>;
 
 // value: the machines as a part of the program meets them: whether one is there, and a command run on one, each
 // refused in the words of the space that gave them; with no space, no machine is there.
@@ -19,16 +32,19 @@ export type Fleet = {
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
 // ship, whether it is on there, the process the engine runs as when it runs on that machine, the values of the one
-// section of the configuration that part declared, the histories of the memory, and the home of This Mac, as the
-// engine opened it once, none when the engine was handed no home. The files of a machine's disk and the one port of
-// root are handed by the engine that holds them; this engine holds none yet, so the handle refuses each in the words
-// of what it lacks.
+// section of the configuration that part declared, the histories of the memory, the home of This Mac, as the engine
+// opened it once, none when the engine was handed no home, and the one port of root of the machine, none when no
+// space hands one. The files of a machine's disk are handed by the engine that holds them; this engine holds none
+// yet, so the handle refuses each in the words of what it lacks.
+// invariant: root is asked only by This Mac's own engine: a far call a paired device asked never reaches the port,
+// whatever plan it names, and nothing is asked or run.
 export type Handed = {
     readonly fleet: Fleet;
     readonly histories: Histories;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly machine: string;
     readonly of: Extension;
+    readonly port: Port | undefined;
     readonly process: number;
     readonly switches: Switches;
     readonly values: Values;
@@ -66,9 +82,9 @@ export function homedOf(home: Account | undefined): (() => Promise<Home>) | unde
 }
 
 export function handle(given: Handed): Machine {
-    const { fleet, machine, of } = given;
+    const { fleet, machine, of, port } = given;
     const kept = (history: string): Place => ({ history: `${of.name}.${history}`, machine });
-    return {
+    const opened: Machine = {
         configuration: () => given.values,
         engine: () => (machine === thisMac ? given.process : 0),
         entries: async (context, kind) => {
@@ -91,11 +107,23 @@ export function handle(given: Handed): Machine {
         remove: async () => {
             await Promise.reject(noDoor.of(machine));
         },
-        root: async () => await Promise.reject(rootRefused.of(machine)),
+        root: async (context, name) => {
+            if (admittedFor(context) !== undefined) {
+                throw rootRefused.of(
+                    `${machine}: root is asked only on This Mac's own engine, never by a paired device`,
+                );
+            }
+            const declared = plan(of, name);
+            if (port === undefined || declared === undefined) {
+                throw rootRefused.of(machine);
+            }
+            return await root(context, await port(context, opened), declared);
+        },
         run: async (context, ...command) => await fleet.run(context, machine, command),
         turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
         turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
     };
+    return opened;
 }
 
 // value: the machines when no space gave them: none is there, and nothing runs.

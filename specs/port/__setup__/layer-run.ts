@@ -1,11 +1,11 @@
 import { calls } from '@spwn/core/engine/engine';
-import { mkdirSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { compares, facts, judged, owedIn, withMac } from './layer.ts';
 import type { Level } from './layer.ts';
 import { passed, passedElsewhere } from './report.ts';
 import { listed } from './stories.ts';
+import { cellReport, plainReport, ranZone } from './zone-run.ts';
 
 // value: the commit the branch was cut from, which the two counts that only move one way are read at.
 const base = 'origin/rework/skeleton';
@@ -24,6 +24,14 @@ const root = join(import.meta.dirname, '../../..');
 async function run(command: readonly string[]): Promise<number> {
     const child = Bun.spawn([...command], { cwd: root, stderr: 'inherit', stdout: 'inherit' });
     return await child.exited;
+}
+
+async function linesOf(
+    command: readonly string[],
+): Promise<{ readonly code: number; readonly lines: readonly string[] }> {
+    const child = Bun.spawn([...command], { cwd: root, stderr: 'inherit', stdout: 'pipe' });
+    const text = await new Response(child.stdout).text();
+    return { code: await child.exited, lines: text.split('\n').filter((line) => line !== '') };
 }
 
 async function baseHeld(): Promise<boolean> {
@@ -88,18 +96,13 @@ async function answer(): Promise<number> {
         process.stderr.write(`${refusal}\n`);
         return 2;
     }
-    const report = join(root, '.artifacts/port/layer.xml');
-    mkdirSync(dirname(report), { recursive: true });
-    rmSync(report, { force: true });
-    const tests = await run([
-        'bun',
-        'test',
-        `./${zone}`,
-        ...flags,
-        '--reporter=junit',
-        `--reporter-outfile=${report}`,
-    ]);
-    const here = facts(root, zone, declared, passed(await now('.artifacts/port/layer.xml'), root));
+    const tests = await ranZone(root, zone, flags, { list: linesOf, run });
+    const here = facts(
+        root,
+        zone,
+        declared,
+        passed(`${await now(plainReport)}\n${await now(cellReport)}`, root),
+    );
     if (typeof here === 'string') {
         process.stderr.write(`${here}\n`);
         return 2;

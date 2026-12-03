@@ -7,13 +7,9 @@ import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
+import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
-import type {
-    Device,
-    Anchor as DeviceAnchor,
-    Key as DeviceKey,
-    Presence as DevicePresence,
-} from '../device/composition.ts';
+import type { Device } from '../device/composition.ts';
 import {
     clearedStore,
     compose as composeFindings,
@@ -43,6 +39,8 @@ import { statusOf } from './contract/status.ts';
 import { judged } from './internal/application/channels.ts';
 import { shown } from './internal/application/configuration.ts';
 import type { Resolved } from './internal/application/configuration.ts';
+import { doorsOf } from './internal/application/doors.ts';
+import type { Doors } from './internal/application/doors.ts';
 import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Histories } from './internal/application/gateway/histories.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
@@ -57,11 +55,14 @@ import { historyStores, openHistories } from './internal/infrastructure/books/hi
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
-export type { Fleet, Given, Reach, Spaces } from './internal/application/parts.ts';
+export type { Doors } from './internal/application/doors.ts';
+export type { Port } from './internal/application/handle.ts';
+export type { Fleet, Given, Made, Reach, Spaces } from './internal/application/parts.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
 export { channels, guards } from './internal/application/channels.ts';
+export { forgetRoot, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
 
 // value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
@@ -76,14 +77,6 @@ export function sheetOf(programs: Runner): Presence {
     return sheet(programs);
 }
 
-// value: the doors of this Mac the devices are handed: its device key, the sheet that asks its owner to let a device
-// in, and the keychain item that keeps the head of the book.
-export type Doors = {
-    readonly anchor: DeviceAnchor;
-    readonly key: DeviceKey;
-    readonly presence: DevicePresence;
-};
-
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
 // programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the sheet that asks its owner,
 // and the doors of the devices; none of them for a program composed for its declarations alone, whose devices hold no
@@ -95,6 +88,8 @@ export type World = {
     readonly clock?: { readonly now: () => Date };
     readonly configuration?: Sections;
     readonly devices?: Doors;
+    // value: the effects of the plugins of the store, which the engine holds for the spaces; none when none is handed.
+    readonly effects?: readonly Effect[];
     readonly faces?: readonly Section[];
     readonly home?: { readonly files: () => Promise<Files>; readonly path: string };
     readonly keychain?: Keychain;
@@ -107,7 +102,8 @@ export type World = {
 // its lock, which answers what closes it. `link` is the link of this Mac, joined once the program knows every call it
 // answers and their channels: its door answers those calls behind the book of devices. `agent` is the ssh agent the
 // owner's own ssh signs a login to a machine of this Mac through, over one connection the engine took: this Mac's
-// device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else.
+// device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else. `open` is what
+// the parts set right on This Mac as the engine opens, before it takes a call.
 export type Core = {
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
@@ -120,19 +116,12 @@ export type Core = {
         channels: readonly Description[],
         program: readonly Handler[],
     ) => Link;
+    readonly open: (context: Context) => Promise<void>;
     readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
 };
 
 // value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
 const unpinned = async (): Promise<boolean> => await Promise.resolve(false);
-
-// invariant: the devices are handed the three doors by name and nothing else of the object that holds them, so no
-// wider object replaces the engine's clock, its families or its shelf.
-function doorsOf(doors: Doors | undefined): Partial<Doors> {
-    return doors === undefined
-        ? {}
-        : { anchor: doors.anchor, key: doors.key, presence: doors.presence };
-}
 
 // value: the stores of the memory the engine's own bricks keep.
 const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore];
@@ -228,6 +217,7 @@ export function over(
         ...linked(devices, needs),
         calls: program,
         ended: notices.ended,
+        open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
 }
@@ -248,6 +238,7 @@ function holding(
         return memory.remembered.shelf;
     };
     const held = composeParts({
+        effects: world.effects ?? [],
         extensions,
         faces: world.faces ?? [],
         file: world.configuration,

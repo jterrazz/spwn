@@ -1,13 +1,17 @@
 import { example } from '@spwn/extensions/example';
 
+import { runAsRoot } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Home, Machine } from '../../../../../extension/machine.ts';
+import { writes } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Files } from '../../../../system/contract/files.ts';
+import type { RootPort } from '../../../../system/contract/root.ts';
 import type { Histories, Place } from '../gateway/histories.ts';
 import { handle, homedOf, noFleet } from '../handle.ts';
+import type { Port } from '../handle.ts';
 import { openSwitches, Switches } from '../switches.ts';
 
 function key(at: Place): string {
@@ -31,12 +35,14 @@ function heldHistories(): Histories {
     };
 }
 
-// value: the engine's own handle of a part on a machine, over the histories and the home given.
+// value: the engine's own handle of a part on a machine, over the histories and the home given, and the port of root
+// when one is handed.
 function handed(given: {
     readonly histories: Histories;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly machine: string;
     readonly of: Extension;
+    readonly port?: Port;
 }): Machine {
     const switches = new Switches({
         book: () => openSwitches(inProcess()),
@@ -45,7 +51,44 @@ function handed(given: {
         names: [],
         opted: [],
     });
-    return handle({ ...given, fleet: noFleet, process: 0, switches, values: new Map() });
+    return handle({
+        fleet: noFleet,
+        histories: given.histories,
+        homed: given.homed,
+        machine: given.machine,
+        of: given.of,
+        port: given.port,
+        process: 0,
+        switches,
+        values: new Map(),
+    });
+}
+
+// value: a part that declares one plan, `raise`, under the grant to run as root.
+const lifting: Extension = {
+    admin: [{ does: [writes('raise it', ['pmset', '-a', '1']).asRoot()], name: 'raise' }],
+    grants: [runAsRoot],
+    name: 'lifter',
+    summary: 'A part of the proofs that declares one plan of root.',
+};
+
+// value: a port of root that counts the times it is asked to authorize, and authorizes nothing.
+function counting(heard: string[]): RootPort {
+    return {
+        authorize: async (_context, steps) => {
+            heard.push(steps.map((step) => step.does).join(', '));
+            return await Promise.reject(new Error('not authorized in this proof'));
+        },
+    };
+}
+
+async function messageOf(done: Promise<unknown>): Promise<string> {
+    try {
+        await done;
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
 }
 
 // value: what asking a machine's home through the engine's own handle was refused with, and how many times the home
@@ -119,5 +162,28 @@ describe('handle', () => {
 
         // Then - the absolute and clean path alone is handed
         expect(homes).toStrictEqual([true, false, false, false, false]);
+    });
+
+    test('the handle reaches the port of root for a plan its part declares alone: any other is refused, and the port is asked nothing', async () => {
+        // Given - the handle of the part on dev, with a port of root that counts what it is asked
+        const heard: string[] = [];
+        const machine = handed({
+            histories: heldHistories(),
+            homed: undefined,
+            machine: 'dev',
+            of: lifting,
+            port: async () => await Promise.resolve(counting(heard)),
+        });
+
+        // When - a plan it does not declare is asked, then the one it declares
+        const other = await messageOf(machine.root(background(), 'other'));
+        const raise = await messageOf(machine.root(background(), 'raise'));
+
+        // Then - the plan it does not declare is root-refused before the port is asked; the one it declares reaches it
+        expect([other, raise, heard]).toStrictEqual([
+            'system.root-refused: dev',
+            'not authorized in this proof',
+            ['raise it'],
+        ]);
     });
 });
