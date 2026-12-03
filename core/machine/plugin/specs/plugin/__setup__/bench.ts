@@ -175,6 +175,31 @@ export function aMac(
     return [machine, shelf];
 }
 
+// value: a Mac of the proofs with one plugin, `bunned`, installed by Bun, and what Bun's registry answers of its name;
+// Bun installs it bare, or at the 3.1.0 its registry holds it at.
+export function bunned(answer: string, exit: number): Machine {
+    const manifest = encoder.encode(
+        "kind: plugin\nsummary: 'By bun.'\napp:\n    methods:\n        - os: macos\n          bun: tool\n",
+    );
+    const part = compose({
+        escalates,
+        plugin: async (_context, name) =>
+            await Promise.resolve(
+                name === 'bunned'
+                    ? ([manifest, true] as const)
+                    : ([new Uint8Array(), false] as const),
+            ),
+        plugins: async () => await Promise.resolve(['bunned']),
+        shelf: new Shelf(),
+    });
+    return newMachine('mac', part)
+        .answer('Darwin\n', 0, 'uname', '-s')
+        .answer('', 0, 'brew', 'list', '--cask')
+        .answer(answer, exit, 'bun', 'pm', 'view', 'tool', '--json')
+        .answer('', 0, 'bun', 'add', '-g', 'tool')
+        .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');
+}
+
 // value: the address of the proofs' fetched script, and the plugin that fetches it.
 export const address = 'https://get.example/install.sh';
 

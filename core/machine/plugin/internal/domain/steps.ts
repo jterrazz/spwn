@@ -2,6 +2,7 @@ import { writesUnknown, writes as writing } from '../../../../kernel/step/step.t
 import type { Step } from '../../../../kernel/step/step.ts';
 import { root } from '../../../../plugin/manifest.ts';
 import type { App, Method, Script } from '../../../../plugin/manifest.ts';
+import { noSuchPackage } from '../../contract/modes.ts';
 import { way } from './method.ts';
 
 // invariant: a cask step runs with Homebrew's own refresh off, so it installs from the metadata Homebrew last answered,
@@ -66,16 +67,28 @@ export type Confirmed = {
     readonly held: ReadonlyMap<string, string>;
 };
 
+// value: the version a manager holds a name at, as it answered; a name it answered no version of is refused, since no
+// step may ask a manager for a package at a version the plan did not show.
+function versionOf(pkg: string, held: ReadonlyMap<string, string>): string {
+    const at = held.get(pkg) ?? '';
+    if (at === '') {
+        throw noSuchPackage.of(`${pkg}: no version was answered for it`);
+    }
+    return at;
+}
+
 // value: a package as a plan names it: its name, and the version its manager holds it at.
 function exact(pkg: string, held: ReadonlyMap<string, string>): string {
-    return `${pkg} (${held.get(pkg) ?? 'no version'})`;
+    return `${pkg} (${versionOf(pkg, held)})`;
 }
 
 // invariant: the steps of an install, one per name its manager is asked, each saying what it may change; a script
 // cannot say its writes, so its step says why, and the plan that holds it asks the owner. A script fetched from its
 // address runs the very bytes that were fetched and hashed, handed to `sh -c` whole, never fetched or read again. A
 // method the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone. A step
-// that asks a manager names the package at the version the manager holds it at, so the plan shows the exact package.
+// that asks a manager names the package at the version the manager holds it at, so the plan shows the exact package,
+// and asks apt and Bun for that very version (`<name>=<version>`, `<name>@<version>`), so a list refreshed before it
+// runs never installs another; Homebrew installs no cask at a version, and is asked again just before its step.
 export function installs(
     name: string,
     app: App,
@@ -90,7 +103,7 @@ export function installs(
                 steps.push(
                     writing(
                         `install ${exact(pkg, held)} with apt for ${name}`,
-                        ['apt-get', 'install', '-y', '-qq', pkg],
+                        ['apt-get', 'install', '-y', '-qq', `${pkg}=${versionOf(pkg, held)}`],
                         ...written('apt'),
                     ),
                 );
@@ -113,7 +126,7 @@ export function installs(
             steps.push(
                 writing(
                     `install ${exact(bun, held)} with bun for ${name}`,
-                    ['bun', 'add', '-g', bun],
+                    ['bun', 'add', '-g', `${bun}@${versionOf(bun, held)}`],
                     ...written('bun'),
                 ),
             );
@@ -137,20 +150,29 @@ export function installs(
     return rooted(steps, root(app, method));
 }
 
-// invariant: the steps of an update, one per name the record holds, through the manager it was installed by.
+// invariant: the steps of an update, one per name the record holds, through the manager it was installed by, each
+// naming the package at the version its manager holds it at, and apt asked to upgrade to that very version.
 export function updates(
     name: string,
     app: App,
     method: Method,
-    held: readonly string[],
+    record: { readonly names: readonly string[]; readonly held: ReadonlyMap<string, string> },
 ): readonly Step[] {
     const steps: Step[] = [];
-    for (const pkg of held) {
+    const { held } = record;
+    for (const pkg of record.names) {
         if (way(method) === 'apt') {
             steps.push(
                 writing(
-                    `update ${pkg} with apt for ${name}`,
-                    ['apt-get', 'install', '-y', '-qq', '--only-upgrade', pkg],
+                    `update ${exact(pkg, held)} with apt for ${name}`,
+                    [
+                        'apt-get',
+                        'install',
+                        '-y',
+                        '-qq',
+                        '--only-upgrade',
+                        `${pkg}=${versionOf(pkg, held)}`,
+                    ],
                     ...written('apt'),
                 ),
             );
@@ -158,7 +180,7 @@ export function updates(
         if (way(method) === 'cask') {
             steps.push(
                 writing(
-                    `update the cask ${pkg} for ${name}`,
+                    `update the cask ${exact(pkg, held)} for ${name}`,
                     [...unrefreshed, 'brew', 'upgrade', '--cask', pkg],
                     ...written('cask'),
                 ),

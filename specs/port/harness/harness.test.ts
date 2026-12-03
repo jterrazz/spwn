@@ -336,6 +336,44 @@ describe('harness', () => {
         ]);
     });
 
+    test('a read of the hypervisor a row names is compared by presence, and every other run exactly, in order and in count', () => {
+        // Given - the oracle asking its hypervisor's list three times where the port asks it once, the same changes made in the same order, then a port that never asks the address, one that creates twice, and one judged with no read named
+        const reads = ['tart list', 'tart ip', 'tart get'];
+        const oracle = {
+            ran: [
+                '/w/bin/tart list --format json',
+                '/w/bin/tart create dev',
+                '/w/bin/tart list --format json',
+                '/w/bin/tart ip dev',
+                '/w/bin/tart list --format json',
+            ],
+            state: '{}',
+        };
+        const port = {
+            ran: ['/w/bin/tart list --format json', '/w/bin/tart create dev', '/w/bin/tart ip dev'],
+            state: '{}',
+        };
+        const unasked = { ran: port.ran.slice(0, 2), state: '{}' };
+        const twice = { ran: [...port.ran, '/w/bin/tart create dev'], state: '{}' };
+
+        // Then - the reads are alike by presence; a read never asked, a change made twice, and the reads counted with no row each differ
+        expect([
+            settledAlike(oracle, port, reads),
+            settledAlike(oracle, unasked, reads),
+            settledAlike(oracle, twice, reads),
+            settledAlike(oracle, port).length,
+        ]).toStrictEqual([
+            [],
+            [
+                'the oracle asked its hypervisor [/w/bin/tart ip dev; /w/bin/tart list --format json], the port asked [/w/bin/tart list --format json]',
+            ],
+            [
+                'the oracle ran [/w/bin/tart create dev], the port ran [/w/bin/tart create dev; /w/bin/tart create dev]',
+            ],
+            1,
+        ]);
+    });
+
     test('a recording writes nothing as it ends, and an oracle or a fixture whose sum is not the one kept is refused', async () => {
         // Given - the reader's attack: a red run recorded, and another program standing for the oracle
         const file = fixture();

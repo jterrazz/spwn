@@ -19,7 +19,9 @@ import {
     stepFailed,
     unknownWrites,
 } from '../../contract/modes.ts';
+import { still } from './exact.ts';
 import type { Act } from './planning.ts';
+import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 
 // value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, and whether
@@ -123,9 +125,23 @@ async function ranOf(
     return await given.machine.run(context, ...act.step.run());
 }
 
+// invariant: a step of Homebrew, which installs no cask at a version, asks Homebrew again just before it runs: a cask
+// no longer held at the version the plan named refuses it, and nothing runs after it.
+async function stillHeld(context: Context, machine: Machine, act: Act): Promise<Error | undefined> {
+    if (act.exact?.way !== 'cask') {
+        return undefined;
+    }
+    try {
+        await still(context, machine, [act]);
+        return undefined;
+    } catch (error) {
+        return errorOf(error);
+    }
+}
+
 // invariant: the steps run in order, an admin step through root alone and on a Mac a script confined, and the first
 // that does not succeed stops the rest; what ran is answered with the failure. An admin step whose guard was killed
-// is `plugins.root-unsupervised`: nothing runs after it.
+// is `plugins.root-unsupervised`: nothing runs after it. A step of Homebrew asks it again first.
 export async function carry(
     context: Context,
     given: {
@@ -145,6 +161,10 @@ export async function carry(
         unsupervised: killed,
     });
     for (const act of acts) {
+        const moved = await stillHeld(context, given.machine, act);
+        if (moved !== undefined) {
+            return answer(moved);
+        }
         let ran: Ran;
         try {
             ran = await ranOf(context, given, act);
