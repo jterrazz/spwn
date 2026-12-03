@@ -1,13 +1,12 @@
 import commands from '../../../commands.yaml';
 import messages from '../../../messages.yaml';
-import bash from './completion/bash.txt';
-import fish from './completion/fish.txt';
-import zsh from './completion/zsh.txt';
+import { bash, fish, zsh } from './scripts.generated.ts';
 
 // invariant: the lists of the command line as values: its messages and its commands, read from their YAML, and the
-// template of each shell's script by the name of the shell. They are files of the face, imported as the values they
-// are, so the program is built with them and reads no file to find them; nothing of them is copied into the code, so
-// the oracle and the port read the same lists.
+// template of each shell's script by the name of the shell. They are files of the face, imported as values, so the
+// program is built with them and reads no file to find them. The templates keep the names the Go oracle embeds, which
+// no import may take, so `make generate` writes them into `scripts.generated.ts`, held to their files byte for byte by
+// a test; the oracle and the port read the same lists.
 export type Listed = {
     readonly commands: unknown;
     readonly messages: unknown;

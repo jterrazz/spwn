@@ -5,6 +5,7 @@
     "description": "The command line on Bun, and its stories, run by the cli specification of @jterrazz/test on the built Go binary.",
     "type": "module",
     "scripts": {
+        "generate": "bun specs/command/scripts/__setup__/generate.ts",
         "test": "vitest --run --project cli"
     },
     "dependencies": {
