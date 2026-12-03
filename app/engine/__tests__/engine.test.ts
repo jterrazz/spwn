@@ -100,6 +100,111 @@ describe('engine', () => {
         );
     });
 
+    test('testARefusedBindLeavesNoPidInTheLock', async () => {
+        // Given - an engine holding its folder and its lock, then a link swapped in at the folder's path
+        const g = await grounded();
+        process.chdir(g.p.fields.home);
+        const lock = await g.folder.lock('engine.lock');
+        swapped(g);
+        const opened = 'release' in lock ? await g.p.opened(g.folder, lock, 4242) : undefined;
+        const marked = readFileSync(join(g.aside, 'engine.lock'), 'utf8');
+        if ('release' in lock) {
+            await lock.release();
+        }
+        await g.folder.close();
+
+        // Then - the engine is refused at its bind, and wrote no pid in the lock
+        expect([opened !== undefined && 'refused' in opened, marked]).toStrictEqual([true, '']);
+    });
+
+    test('testTheEngineGivesBackTheRightsOnceWhenItStarts', async () => {
+        // Given - an engine with no place, handed a way to give the rights back, then one that cannot give them back
+        const home = short();
+        let forgot = 0;
+        const kept = unplaced.of('the rights were kept');
+        const unplacedAfter = await new Process({
+            calls: [],
+            forget: async () => {
+                forgot += 1;
+                await Promise.resolve();
+            },
+            home,
+            state: '',
+        }).run(background());
+        const refused = await new Process({
+            calls: [],
+            forget: async () => {
+                await Promise.reject(kept);
+            },
+            home,
+            state: join(home, '.local', 'state', 'spwn-next'),
+            system: opened,
+        }).run(background());
+
+        // Then - it forgot once before it was refused its place, and a right kept refuses it before it makes anything
+        expect([forgot, unplacedAfter?.mode.code, refused, readdirSync(home)]).toStrictEqual([
+            1,
+            unplaced.code,
+            kept,
+            [],
+        ]);
+    });
+
+    test('the lock holds the pid of the engine once its socket is bound, and a second engine is told that pid', async () => {
+        // Given - an engine started on the real system, then a second one on the same state
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        const stream = holding();
+        const first = new Process({
+            calls: [status(state)],
+            held: () => stream.hold,
+            home,
+            state,
+            system: opened,
+        });
+        const running = first.run(background());
+        await answered(first.socket());
+        const marked = readFileSync(join(state, 'engine.lock'), 'utf8');
+        const second = await new Process({ calls: [], home, state, system: opened }).run(
+            background(),
+        );
+        await stream.end();
+        await running;
+
+        // Then - the lock holds the pid on one line, and the second engine's refusal ends with it
+        expect([marked, second?.message]).toStrictEqual([
+            `${String(process.pid)}\n`,
+            `${held.code}: ${first.socket()}: pid ${String(process.pid)}`,
+        ]);
+    });
+
+    test('a lock that held a longer pid reads as the new one alone once it is marked again', async () => {
+        // Given - a lock marked with seven figures, let go, then taken and marked with two
+        const g = await grounded();
+        const before = await g.folder.lock('engine.lock');
+        if ('release' in before) {
+            await before.mark('1234567\n');
+            await before.release();
+        }
+        const after = await g.folder.lock('engine.lock');
+        if ('release' in after) {
+            await after.mark('42\n');
+        }
+        const again = await g.folder.lock('engine.lock');
+        const read = readFileSync(join(g.p.state, 'engine.lock'), 'utf8');
+        if ('release' in after) {
+            await after.release();
+        }
+        await g.folder.close();
+
+        // Then - a second taker is told the holder is 42, and nothing of the longer pid is left in the file
+        expect([again, read.trim(), read.length]).toStrictEqual([
+            { busy: true, holder: '42' },
+            '42',
+            8,
+        ]);
+    });
+
     test('the socket is bound at its bare name in the folder of the state, its owner alone at mode 0600', async () => {
         // Given - an engine holding its folder, its socket bound
         const g = await grounded();

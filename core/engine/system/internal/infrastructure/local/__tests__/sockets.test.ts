@@ -8,6 +8,7 @@ import {
     rmSync,
     writeFileSync,
 } from 'node:fs';
+import { createConnection } from 'node:net';
 import { join } from 'node:path';
 
 import { listened } from '../listened.ts';
@@ -52,5 +53,68 @@ onGuest('sockets', () => {
 
         // Then - it accepts nothing more, its name stays in its folder, and the file where the process stood is kept
         expect([accepted, ...left]).toStrictEqual([undefined, ['s.sock'], 'theirs']);
+    });
+
+    test('a reader that never reads is cut once more waits for it than the bound, and its reads end', async () => {
+        // Given - a socket whose connections keep at most 256 KiB waiting, and a client that connects and never reads
+        const { state } = loadedDoor(temporaryFolder);
+        process.chdir(state);
+        const listener = listened('w.sock', { linger: 60_000, most: 262_144 });
+        const client = createConnection({ path: join(state, 'w.sock') });
+        client.pause();
+        const connection = await listener.accept();
+
+        // When - 16 MiB are written to it, a mebibyte at a time
+        for (let written = 0; written < 16; written += 1) {
+            connection?.write(new Uint8Array(1_048_576));
+        }
+        const read = await connection?.read();
+        let received = 0;
+        const ended = Promise.withResolvers<undefined>();
+        client.on('data', (chunk: Uint8Array) => {
+            received += chunk.length;
+        });
+        client.on('close', () => {
+            ended.resolve(undefined);
+        });
+        client.resume();
+        await ended.promise;
+        listener.stop();
+        process.chdir('/');
+        rmSync(state, { force: true, recursive: true });
+
+        // Then - the connection's reads ended, and the client was cut before it was handed everything
+        expect([read, received < 16 * 1_048_576]).toStrictEqual([undefined, true]);
+    });
+
+    test('a connection closed with bytes waiting for a reader that never reads is cut once its linger has passed', async () => {
+        // Given - a socket whose closed connections linger 50 ms, a client that never reads, and 4 MiB written to it
+        const { state } = loadedDoor(temporaryFolder);
+        process.chdir(state);
+        const listener = listened('l.sock', { linger: 50, most: 64 * 1_048_576 });
+        const client = createConnection({ path: join(state, 'l.sock') });
+        client.pause();
+        const connection = await listener.accept();
+        connection?.write(new Uint8Array(4 * 1_048_576));
+
+        // When - it is closed, and the client reads only once the linger has passed
+        connection?.close();
+        await Bun.sleep(200);
+        let received = 0;
+        const ended = Promise.withResolvers<undefined>();
+        client.on('data', (chunk: Uint8Array) => {
+            received += chunk.length;
+        });
+        client.on('close', () => {
+            ended.resolve(undefined);
+        });
+        client.resume();
+        await ended.promise;
+        listener.stop();
+        process.chdir('/');
+        rmSync(state, { force: true, recursive: true });
+
+        // Then - the client was cut before it was handed everything
+        expect(received < 4 * 1_048_576).toBe(true);
     });
 });
