@@ -154,7 +154,7 @@
         ".local/state/spwn-next folder 700",
         ".local/state/spwn-next/engine.lock file 600 264b302d7ac264f3dcaad91e535db5b549b19d3d49b61b4a9db18e1569aa8acd",
         ".local/state/spwn-next/logs folder 700",
-        ".local/state/spwn-next/logs/engine.log file 600 c91a27e67754eb378a65d5ce3ff1efd8d1c1a02be90d1441a3dc2c326b60f75f",
+        ".local/state/spwn-next/logs/engine.log file 600 3b2c7e74b25bf73f5afdb0fb609243ec7b7ece94dfebb18578c4d2c45babc3d9",
         ".local/state/spwn-next/memory.db file 600 1750573d886880780bb1a75a4cb7f270289e1a5576f439c44997dff3ae478d8a"
     ],
     "settled": {
@@ -178,6 +178,12 @@
         "{\"call\":\"devices.show\",\"input\":{\"device\":\"phone\"}}": "{\"failure\":{\"code\":\"device.unknown\",\"type\":\"not-found\",\"when\":\"this Mac paired no device of that name\",\"repair\":\"run `spwn devices list` to read the name of each device\",\"subject\":\"phone\"}}\n",
         "{\"call\":\"devices.show\",\"input\":{\"device\":\"spwn\"}}": "{\"failure\":{\"code\":\"device.unknown\",\"type\":\"not-found\",\"when\":\"this Mac paired no device of that name\",\"repair\":\"run `spwn devices list` to read the name of each device\",\"subject\":\"spwn\"}}\n",
         "{\"call\":\"devices.show\",\"input\":{\"device\":\"spwn\",\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"devices.show\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n",
+        "{\"call\":\"engine.judge\",\"input\":{\"api\":\"31\"}}": "{\"answer\":{\"compatible\":true}}\n",
+        "{\"call\":\"engine.judge\",\"input\":{\"api\":\"32\"}}": "{\"answer\":{\"compatible\":false,\"says\":\"The engine speaks extension API 31, older than the 32 this app speaks. Nothing is read until they match: update Spwn.\"}}\n",
+        "{\"call\":\"engine.judge\",\"input\":{\"api\":\"spwn\"}}": "{\"failure\":{\"code\":\"engine.bad-api\",\"type\":\"refused\",\"when\":\"the extension API given is not a whole number\",\"repair\":\"give the number of the extension API the face speaks, as `extensions list` says it under api\",\"subject\":\"spwn\"}}\n",
+        "{\"call\":\"engine.judge\",\"input\":{\"api\":\"spwn\",\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.judge\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n",
+        "{\"call\":\"engine.notices\",\"input\":{\"all\":\"\"}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.notices\",\"said\":\"json: unknown field \\\"all\\\"\"}}\n",
+        "{\"call\":\"engine.notices\",\"input\":{\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.notices\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n",
         "{\"call\":\"engine.status\",\"input\":{\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.status\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n",
         "{\"call\":\"extensions.off\",\"input\":{\"extension\":\"example\",\"machine\":\"dev\"}}": "{\"failure\":{\"code\":\"engine.no-extension\",\"type\":\"not-found\",\"when\":\"this build holds no extension of that name\",\"repair\":\"run `extensions list` to read the names\",\"subject\":\"example\"}}\n",
         "{\"call\":\"extensions.off\",\"input\":{\"extension\":\"spwn\",\"machine\":\"spwn\"}}": "{\"failure\":{\"code\":\"engine.no-extension\",\"type\":\"not-found\",\"when\":\"this build holds no extension of that name\",\"repair\":\"run `extensions list` to read the names\",\"subject\":\"spwn\"}}\n",
