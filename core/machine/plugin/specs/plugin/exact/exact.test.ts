@@ -231,7 +231,7 @@ describe('exact', () => {
             expect([
                 told,
                 [...rows.keys()],
-                mac.ran.includes('brew install --cask zed'),
+                mac.ran.includes('env HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask zed'),
             ]).toStrictEqual([
                 [2, '', 'plugins.no-such-package: zed: Homebrew holds no cask named exactly "zed"'],
                 [],
