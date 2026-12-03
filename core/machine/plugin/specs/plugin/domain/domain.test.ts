@@ -8,7 +8,7 @@ import { compose } from '../../../composition.ts';
 import { brings, choose, way } from '../../../internal/domain/method.ts';
 import type { System } from '../../../internal/domain/method.ts';
 import { order } from '../../../internal/domain/order.ts';
-import { begin, removal, settled as kept } from '../../../internal/domain/record.ts';
+import { begin, settled as kept, removal } from '../../../internal/domain/record.ts';
 import type { Record } from '../../../internal/domain/record.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
@@ -33,7 +33,7 @@ function said(run: () => unknown): readonly [unknown, string] {
     try {
         return [run(), ''];
     } catch (error) {
-        return [undefined, (error as Error).message];
+        return [undefined, error instanceof Error ? error.message : String(error)];
     }
 }
 
@@ -58,15 +58,30 @@ describe('domain', () => {
             ['@spwn/curl', 'node', 'bun', 'web'],
             '',
         ],
-        ['plugins asked keep their order', ['alone', 'bun', 'node'], ['alone', '@spwn/curl', 'bun', 'node'], ''],
-        ['a plugin no source holds is refused', ['alone', 'gone'], undefined, 'plugins.unknown: gone'],
+        [
+            'plugins asked keep their order',
+            ['alone', 'bun', 'node'],
+            ['alone', '@spwn/curl', 'bun', 'node'],
+            '',
+        ],
+        [
+            'a plugin no source holds is refused',
+            ['alone', 'gone'],
+            undefined,
+            'plugins.unknown: gone',
+        ],
         [
             'a plugin that requires one no source holds is refused before anything',
             ['alone', 'broken'],
             undefined,
             'plugins.unknown: @spwn/gone, which broken requires',
         ],
-        ['a ring of requires is refused, named round', ['egg'], undefined, 'plugins.cycle: egg requires hen requires egg'],
+        [
+            'a ring of requires is refused, named round',
+            ['egg'],
+            undefined,
+            'plugins.cycle: egg requires hen requires egg',
+        ],
     ])('testPluginsInstallAfterWhatTheyRequireEachOnce: %s', (_does, wanted, ordered, says) => {
         // Given - the Library of the proofs
 
@@ -99,8 +114,14 @@ describe('domain', () => {
     test('testAMethodRequiresThePluginThatGivesItsWayWhereTheMachineLacksIt: a cask on a Mac with no Homebrew brings the plugin that installs casks', () => {
         // Given - a Library where one plugin gives casks and one gives bun
         const plugins = new Map<string, Manifest>([
-            ['@spwn/homebrew', { app: { installs: ['cask'], methods: [] }, internal: false, summary: 'brew' }],
-            ['@spwn/bun', { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'bun' }],
+            [
+                '@spwn/homebrew',
+                { app: { installs: ['cask'], methods: [] }, internal: false, summary: 'brew' },
+            ],
+            [
+                '@spwn/bun',
+                { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'bun' },
+            ],
             ['tool', { app: tool, internal: false, summary: 'tool' }],
         ]);
         const cask = choose('tool', tool, mac);
@@ -117,7 +138,9 @@ describe('domain', () => {
 
     test('testAnInstallRecordsOnlyWhatTheMachineDidNotHold: git, which the image of Ubuntu holds, is the owner, and the install added only tool', async () => {
         // Given - a fresh Ubuntu of the doubled systems, read by dpkg-query
-        const machine = newMachine('ubuntu', compose({ shelf: new Shelf() })).on(systemOf(ubuntuSystem));
+        const machine = newMachine('ubuntu', compose({ shelf: new Shelf() })).on(
+            systemOf(ubuntuSystem),
+        );
         const heldNames = new Set<string>();
         for (const name of ['git', 'tool']) {
             const ran = await machine.run(
@@ -147,7 +170,11 @@ describe('domain', () => {
 
     test('testARemovalKeepsWhatAnotherAppStillHolds: a name another record holds is never taken back', () => {
         // Given - tool, which added libtool, and another app that holds it too
-        const tooled: Record = { added: ['tool', 'libtool'], names: ['tool', 'libtool'], plugin: 'tool' };
+        const tooled: Record = {
+            added: ['tool', 'libtool'],
+            names: ['tool', 'libtool'],
+            plugin: 'tool',
+        };
         const other: Record = { added: ['other'], names: ['other', 'libtool'], plugin: 'other' };
 
         // When - tool is taken back beside the other, then alone

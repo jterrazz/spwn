@@ -1,0 +1,282 @@
+import type { Machine } from '../../../../extension/machine.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Method } from '../../../../plugin/manifest.ts';
+import type { Carries, Changed, Install, Shown } from '../../contract/documents.ts';
+import type {
+    ListInput,
+    MoveInput,
+    PluginsInput,
+    ShowInput,
+    UpdateInput,
+} from '../../contract/inputs.ts';
+import {
+    notInstalled,
+    noWay,
+    recordUnwritten,
+    sourceChanged,
+    unknown,
+} from '../../contract/modes.ts';
+import { choose, way } from '../domain/method.ts';
+import { begin } from '../domain/record.ts';
+import { installs as installing, manager, names, updates } from '../domain/steps.ts';
+import { fetched, installs, removals } from './planning.ts';
+import type { Act } from './planning.ts';
+import { heldOf, read, recordsOf, systemOf } from './reading.ts';
+import type { Handed } from './reading.ts';
+import { asked, finished, run } from './running.ts';
+import type { Carried } from './running.ts';
+import { settle } from './settling.ts';
+import { source } from './source.ts';
+
+function words(given: string): readonly string[] {
+    return given.split(/\s+/u).filter((one) => one !== '');
+}
+
+// value: what a plan answers: what ran, or, a step failed, the failure; the record of a plan whose guard was killed
+// is left as written before it, holding all the step may have added.
+async function settled(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    given: {
+        readonly acts: readonly Act[];
+        readonly carried: Carried;
+        readonly records: readonly Install[];
+        readonly removal: boolean;
+    },
+): Promise<Changed> {
+    const { carried } = given;
+    if (!carried.unsupervised) {
+        try {
+            await settle(context, handed, machine, {
+                finished: finished(given.acts, carried.changed),
+                records: given.records,
+                removal: given.removal,
+            });
+        } catch (error) {
+            if (carried.failed === undefined) {
+                throw error;
+            }
+        }
+    }
+    if (carried.failed !== undefined) {
+        throw carried.failed;
+    }
+    return carried.changed;
+}
+
+async function put(context: Context, handed: Handed, records: readonly Install[]): Promise<void> {
+    for (const record of records) {
+        try {
+            await handed.records.put(context, record);
+        } catch (error) {
+            throw recordUnwritten.because(record.plugin, error);
+        }
+    }
+}
+
+// invariant: the steps that update one record by the manager it was installed by, for the names it holds; an app
+// changed since its install, or a script whose body is no longer the one it ran, refuses the update first.
+async function updated(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    record: Install,
+): Promise<readonly Act[]> {
+    const chosen = await read(context, handed, machine, {
+        requiring: false,
+        wanted: [record.plugin],
+    });
+    const one = chosen.at(-1);
+    const app = one?.manifest.app;
+    if (one?.method === undefined || app === undefined) {
+        return [];
+    }
+    if (source(app) !== record.source) {
+        throw sourceChanged.of(record.plugin);
+    }
+    const { script } = one.method;
+    if (record.way === 'script' && script !== undefined && (script.run ?? '') === '') {
+        const [, digest] = await fetched(context, machine, record.plugin, script.url ?? '');
+        if (digest !== record.body) {
+            throw sourceChanged.of(`${record.plugin}: the body of its script changed`);
+        }
+    }
+    return updates(one.name, app, one.method, record.names).map((step) => ({
+        fetched: false,
+        plugin: one.name,
+        step,
+    }));
+}
+
+export class Plugins {
+    readonly #handed: Handed;
+
+    constructor(handed: Handed) {
+        this.#handed = handed;
+    }
+
+    async list(context: Context, machine: Machine, _input: ListInput): Promise<Carries> {
+        const records = await recordsOf(context, this.#handed, machine);
+        return {
+            machine: machine.name(),
+            plugins: records.map((record) => ({
+                added: record.added,
+                names: record.names,
+                plugin: record.plugin,
+                way: record.way,
+            })),
+        };
+    }
+
+    async show(context: Context, machine: Machine, input: ShowInput): Promise<Shown> {
+        const records = await recordsOf(context, this.#handed, machine);
+        const chosen = await read(context, this.#handed, machine, {
+            requiring: false,
+            wanted: [input.plugin],
+        });
+        const one = chosen.at(-1);
+        if (one === undefined) {
+            throw unknown.of(input.plugin);
+        }
+        const at = records.find((record) => record.plugin === one.name);
+        return {
+            added: at?.added ?? [],
+            installed: at !== undefined,
+            names: at?.names ?? [],
+            plugin: one.name,
+            requires: [...(one.manifest.requires ?? [])],
+            summary: one.manifest.summary,
+            way: at?.way ?? (one.method === undefined ? '' : way(one.method)),
+        };
+    }
+
+    // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
+    // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
+    // cannot be said runs only on the owner's word. The record of each app is written before its manager runs, and the
+    // machine is read again after it ran, however it ended: the record keeps what the machine holds then, unless the
+    // guard of an admin step was killed, which leaves it as written. A record keeps the digest of the app it ran, and
+    // a script fetched from its address the digest of the body it ran: a recorded plugin whose app or body changed
+    // since refuses the plan unless the owner named it again, which runs the new app over the record, by the same
+    // way, and keeps what both added. A script's record is kept only once its script ran to its end.
+    async install(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
+        const records = await recordsOf(context, this.#handed, machine);
+        const wanted = words(input.plugin);
+        const plan = await installs(context, this.#handed, machine, {
+            named: wanted,
+            records,
+            wanted,
+        });
+        asked(context, plan.acts);
+        await put(context, this.#handed, plan.records);
+        const carried = await run(context, this.#handed, machine, plan.acts);
+        return await settled(context, this.#handed, machine, {
+            acts: plan.acts,
+            carried,
+            records: plan.records,
+            removal: false,
+        });
+    }
+
+    // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it
+    // is; a record whose app changed since its install, or whose script's body is no longer the one it ran, refuses
+    // the update before anything runs.
+    async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
+        const records = await recordsOf(context, this.#handed, machine);
+        const only = words(input.plugin);
+        const acts: Act[] = [];
+        for (const record of records) {
+            if (
+                (only.length === 0 || only.includes(record.plugin)) &&
+                (input.manager === '' || manager(record.way) === input.manager)
+            ) {
+                acts.push(...(await updated(context, this.#handed, machine, record)));
+            }
+        }
+        const carried = await run(context, this.#handed, machine, acts);
+        if (carried.failed !== undefined) {
+            throw carried.failed;
+        }
+        return carried.changed;
+    }
+
+    // invariant: a removal reads every record of the machine first, and one it cannot read refuses it before anything
+    // runs. It takes only what the plugin's record says its install added, of that only what the machine holds and no
+    // other record holds, and reads the manager's simulation first: one that would remove any other program refuses it
+    // before anything runs. Its record then keeps only what the machine still holds, unless the guard of an admin step
+    // was killed, which leaves it as it was.
+    async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
+        const records = await recordsOf(context, this.#handed, machine);
+        const named = words(input.plugin);
+        const missing = named.find((name) => !records.some((record) => record.plugin === name));
+        if (missing !== undefined) {
+            throw notInstalled.of(missing);
+        }
+        const plan = await removals(context, this.#handed, machine, { names: named, records });
+        const carried = await run(context, this.#handed, machine, plan.acts);
+        return await settled(context, this.#handed, machine, {
+            acts: plan.acts,
+            carried,
+            records: plan.records,
+            removal: true,
+        });
+    }
+
+    // invariant: a move installs the plugin by the method of the manager named before its old copy is removed, and the
+    // record follows the new copy.
+    async move(context: Context, machine: Machine, input: MoveInput): Promise<Changed> {
+        const records = await recordsOf(context, this.#handed, machine);
+        if (!records.some((record) => record.plugin === input.plugin)) {
+            throw notInstalled.of(input.plugin);
+        }
+        const [manifest, found] = await this.#handed.library.plugin(context, input.plugin);
+        if (!found || manifest === undefined) {
+            throw unknown.of(input.plugin);
+        }
+        const { app } = manifest;
+        if (app === undefined) {
+            throw noWay.of(`${input.plugin} by ${input.to}`);
+        }
+        const system = await systemOf(context, machine);
+        const fits = (method: Method): boolean => {
+            try {
+                choose(input.plugin, { methods: [method] }, system);
+                return true;
+            } catch {
+                return false;
+            }
+        };
+        const to = app.methods.find(
+            (method) =>
+                manager(way(method)) === input.to && names(method).length > 0 && fits(method),
+        );
+        if (to === undefined) {
+            throw noWay.of(`${input.plugin} by ${input.to}`);
+        }
+        const removed = await this.remove(context, machine, { plugin: input.plugin });
+        const by = way(to);
+        const begun = begin(input.plugin, names(to), await heldOf(context, machine, by, names(to)));
+        const record: Install = {
+            added: begun.added,
+            machine: machine.name(),
+            names: begun.names,
+            plugin: input.plugin,
+            source: source(app),
+            way: by,
+        };
+        await put(context, this.#handed, [record]);
+        const acts = installing(input.plugin, app, to, '').map((step) => ({
+            fetched: false,
+            plugin: input.plugin,
+            step,
+        }));
+        const carried = await run(context, this.#handed, machine, acts);
+        const changed = await settled(context, this.#handed, machine, {
+            acts,
+            carried,
+            records: [record],
+            removal: false,
+        });
+        return { machine: changed.machine, steps: [...removed.steps, ...changed.steps] };
+    }
+}

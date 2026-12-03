@@ -1,0 +1,31 @@
+import type { RootPort } from '../../../../../engine/system/contract/root.ts';
+import type { Machine } from '../../../../../extension/machine.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Manifest } from '../../../../../plugin/manifest.ts';
+import type { Install } from '../../../contract/documents.ts';
+
+// value: the plugins of the Library, as the program hands them: one read by its name, whether a source holds it, and
+// the names of every plugin it holds.
+export type Library = {
+    readonly plugin: (
+        context: Context,
+        name: string,
+    ) => Promise<readonly [manifest: Manifest | undefined, found: boolean]>;
+    readonly plugins: (context: Context) => Promise<readonly string[]>;
+};
+
+// value: the install records of the engine's memory.
+export type Records = {
+    // invariant: every record of the machine; one that cannot be read, empty or cut short, is named in damaged and
+    // never read as one that added nothing.
+    readonly of: (
+        context: Context,
+        machine: string,
+    ) => Promise<readonly [records: readonly Install[], damaged: readonly string[]]>;
+    // invariant: a record is written whole in one step, over the one it replaces, or the old one is left as it was.
+    readonly put: (context: Context, record: Install) => Promise<void>;
+    readonly forget: (context: Context, machine: string, plugin: string) => Promise<void>;
+};
+
+// value: the one port of root of a machine, which every admin step runs through.
+export type Root = (context: Context, machine: Machine) => Promise<RootPort>;

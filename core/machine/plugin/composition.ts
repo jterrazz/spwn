@@ -1,0 +1,91 @@
+import { bind, preparedOf } from '../../extension/bind.ts';
+import type { Extension } from '../../extension/extension.ts';
+import { runOnMachine } from '../../extension/extension.ts';
+import { declare, kept, open } from '../../kernel/record/record.ts';
+import type { Carry, Shelf } from '../../kernel/record/record.ts';
+import { installDocument, listed as wanted } from './contract/documents.ts';
+import { installOf, list, move, remove, show, update } from './contract/plugins.ts';
+import type { Root } from './internal/application/gateway/gateway.ts';
+import { listed, prepare } from './internal/application/key.ts';
+import { Plugins } from './internal/application/plugins.ts';
+import type { Handed } from './internal/application/reading.ts';
+import { files } from './internal/infrastructure/library/library.ts';
+import type { Names, Read } from './internal/infrastructure/library/library.ts';
+import { carried as carriedOf, installs } from './internal/infrastructure/memory/installs.ts';
+
+export type { Root } from './internal/application/gateway/gateway.ts';
+
+// value: the store of the install records, which the engine keeps in its memory: only the owner's installs could
+// fill it again, so a reset never empties it.
+export const store = declare('plugins.installs', kept, installDocument);
+
+// value: what a machine renamed takes of the install records: each of its own, under its new name.
+export const carried: Carry = carriedOf(store.name);
+
+// value: what the brick is handed: a plugin's file of the Library by its name and the names of every plugin, the
+// shelf of the engine's memory, the port of root of each machine, the guard of `core/engine/system` that says
+// whether a program reaches root by itself, and its confinement, which a script that is no admin step runs under on a
+// Mac.
+export type Given = {
+    readonly plugin?: Read | undefined;
+    readonly plugins?: Names | undefined;
+    readonly shelf: Shelf;
+    readonly root?: Root | undefined;
+    readonly escalates?: ((program: string) => boolean) | undefined;
+    readonly confine?: ((argv: readonly string[]) => readonly string[]) | undefined;
+};
+
+// invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
+// handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
+// plan with any other step; with no confinement, so is a plan with a script on a Mac.
+export function compose(given: Given): Extension {
+    const handed: Handed = {
+        confine: given.confine,
+        escalates: given.escalates,
+        library: files(given.plugin, given.plugins),
+        records: installs(open(store, installDocument, given.shelf)),
+        root: given.root,
+    };
+    const plugins = new Plugins(handed);
+    return {
+        name: 'plugins',
+        summary:
+            'What a plugin brings to a machine: installed in order, each app by its method, and taken back only as far as it added.',
+        grants: [runOnMachine],
+        calls: [
+            bind(
+                list,
+                async (context, machine, input) => await plugins.list(context, machine, input),
+            ),
+            bind(
+                show,
+                async (context, machine, input) => await plugins.show(context, machine, input),
+            ),
+            bind(
+                installOf,
+                async (context, machine, input) => await plugins.install(context, machine, input),
+            ),
+            bind(
+                update,
+                async (context, machine, input) => await plugins.update(context, machine, input),
+            ),
+            bind(
+                remove,
+                async (context, machine, input) => await plugins.remove(context, machine, input),
+            ),
+            bind(
+                move,
+                async (context, machine, input) => await plugins.move(context, machine, input),
+            ),
+        ],
+        keys: [
+            preparedOf(
+                wanted,
+                'plugins',
+                listed,
+                async (context, machine, document, gone) =>
+                    await prepare(context, handed, machine, { gone, wanted: document }),
+            ),
+        ],
+    };
+}

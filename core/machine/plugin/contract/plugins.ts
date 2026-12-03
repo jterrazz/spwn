@@ -1,0 +1,115 @@
+import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import { carries, changed, shown } from './documents.ts';
+import type { Carries, Changed, Shown } from './documents.ts';
+import { listInput, moveInput, pluginsInput, showInput, updateInput } from './inputs.ts';
+import {
+    cycle,
+    escalates,
+    noMethod,
+    notInstalled,
+    noWay,
+    recordUnreadable,
+    recordUnwritten,
+    rootKept,
+    rootRefused,
+    rootUnsupervised,
+    scriptTooLarge,
+    sourceChanged,
+    stepFailed,
+    unfit,
+    unknown,
+    unknownWrites,
+    widens,
+} from './modes.ts';
+
+const reading = [unknown, unfit, cycle, noMethod, recordUnreadable];
+
+const acting = [
+    unknown,
+    unfit,
+    cycle,
+    noMethod,
+    recordUnreadable,
+    recordUnwritten,
+    rootRefused,
+    rootKept,
+    rootUnsupervised,
+    stepFailed,
+    widens,
+    notInstalled,
+    unknownWrites,
+    escalates,
+    sourceChanged,
+    scriptTooLarge,
+];
+
+export const list: Reads<typeof listInput, Carries> = {
+    answers: carries,
+    errors: [recordUnreadable],
+    example: 'plugins list --all',
+    inputs: listInput,
+    mark: 'reads',
+    name: 'plugins.list',
+    summary:
+        'List what a machine carries, by attention: updates, failed, not managed, then what is fine, folded.',
+};
+
+export const show: Reads<typeof showInput, Shown> = {
+    answers: shown,
+    errors: reading,
+    example: 'plugins show @spwn/git',
+    inputs: showInput,
+    mark: 'reads',
+    name: 'plugins.show',
+    summary:
+        'Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.',
+};
+
+export const installOf: Confirms<typeof pluginsInput, Changed> = {
+    answers: changed,
+    confirm: (input) => ({
+        consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
+    }),
+    errors: acting,
+    example: 'plugins install @spwn/git --confirm @spwn/git',
+    inputs: pluginsInput,
+    mark: 'confirm',
+    name: 'plugins.install',
+    names: 'plugin',
+    summary:
+        'Install plugins on a machine, with what each requires, saying each step and each file written before it happens.',
+};
+
+export const update: Acts<typeof updateInput, Changed> = {
+    answers: changed,
+    errors: acting,
+    example: 'plugins update',
+    inputs: updateInput,
+    mark: 'acts',
+    name: 'plugins.update',
+    summary: 'Update the plugins that have a newer version; bare, all of them.',
+};
+
+export const remove: Confirms<typeof pluginsInput, Changed> = {
+    answers: changed,
+    confirm: (input) => ({
+        consequence: `what ${input.plugin} installed is removed from the machine`,
+    }),
+    errors: acting,
+    example: 'plugins remove @spwn/zed --yes',
+    inputs: pluginsInput,
+    mark: 'confirm',
+    name: 'plugins.remove',
+    summary: 'Uninstall plugins from a machine. What you changed by hand in their files stays.',
+};
+
+export const move: Acts<typeof moveInput, Changed> = {
+    answers: changed,
+    errors: [noWay, ...acting],
+    example: 'plugins move @spwn/git --to brew',
+    inputs: moveInput,
+    mark: 'acts',
+    name: 'plugins.move',
+    summary:
+        'Switch an installed plugin to another of its install methods, installing the new copy before removing the old.',
+};

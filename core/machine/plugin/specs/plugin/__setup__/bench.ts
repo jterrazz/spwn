@@ -3,48 +3,22 @@ import { basename } from 'node:path';
 
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { rootUnsupervised } from '../../../../../engine/system/contract/errors.ts';
-import type { Command } from '../../../../../engine/system/contract/local.ts';
-import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
-import type { Machine as Handle } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { Process } from '../../../../../kernel/record/process.ts';
-import { compose, store } from '../../../composition.ts';
+import { compose } from '../../../composition.ts';
+import { installDocument } from '../../../contract/documents.ts';
 import type { Install } from '../../../contract/documents.ts';
+import { Root } from './root.adapter.ts';
+import { Shelf } from './shelf.adapter.ts';
+
+export { Root } from './root.adapter.ts';
+export { Shelf } from './shelf.adapter.ts';
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
-// value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Version}\n`].join('');
-
-// value: a shelf of the proofs held in memory; a write it is told to refuse leaves what it held.
-export class Shelf extends Process {
-    refused = false;
-
-    override async put(
-        context: Context,
-        storeName: string,
-        key: string,
-        document: Uint8Array,
-    ): Promise<void> {
-        if (this.refused) {
-            throw new Error('the disk is full');
-        }
-        await super.put(context, storeName, key, document);
-    }
-
-    // value: a record of the proofs laid by hand, as written, judged by nothing.
-    lay(key: string, document: string): void {
-        this.plant(store.name, key, encoder.encode(document));
-    }
-
-    // value: every row of the store of installs, by its key, as the shelf holds it now.
-    async rows(context: Context): Promise<ReadonlyMap<string, string>> {
-        const rows = await this.list(context, store.name);
-        return new Map(rows.map((row) => [row.key, decoder.decode(row.document)]));
-    }
+// value: a record as the shelf keeps it, read by the one description of its store; none for none.
+export function parsed(raw: string | undefined): Install | undefined {
+    return raw === undefined ? undefined : installDocument.parse('record', raw)[0];
 }
 
 // value: the record of a plugin on a machine, as the shelf holds it, or none.
@@ -54,76 +28,8 @@ export async function recordOf(
     plugin: string,
     machine = 'dev',
 ): Promise<Install | undefined> {
-    const raw = (await shelf.rows(context)).get(`${plugin} on ${machine}`);
-    return raw === undefined ? undefined : (JSON.parse(raw) as Install);
-}
-
-function said(command: Command): string {
-    return [command.program, ...(command.args ?? [])].join(' ');
-}
-
-// value: the port of root of the proofs. What it runs changes what the machine holds, as dpkg-query reads it: an
-// install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
-// authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
-// which a proof may change under it. Told a command, it answers it as a step whose guard was killed.
-export class Root implements RootPort {
-    machine: Machine | undefined;
-    readonly asked: string[][] = [];
-    readonly seen: ReadonlyMap<string, string>[] = [];
-    first: ReadonlyMap<string, string> | undefined;
-    readonly ran: string[] = [];
-    readonly held = new Map<string, boolean>();
-    readonly library: Map<string, string>;
-    ended = 0;
-    unsupervised = '';
-    authorizing: (() => void) | undefined;
-    readonly #shelf: Shelf;
-
-    constructor(shelf: Shelf, library: ReadonlyMap<string, string>) {
-        this.#shelf = shelf;
-        this.library = new Map(library);
-    }
-
-    readonly machines: string[] = [];
-
-    readonly port = async (_context: Context, machine: Handle): Promise<RootPort> => {
-        this.machines.push(machine.name());
-        return await Promise.resolve(this);
-    };
-
-    readonly authorize = async (context: Context, admin: readonly Admin[]): Promise<Authorized> => {
-        this.asked.push(admin.map((step) => said(step.command)));
-        this.seen.push(await this.#shelf.rows(context));
-        this.authorizing?.();
-        return {
-            end: async () => {
-                this.ended += 1;
-                await Promise.resolve();
-            },
-            run: async (ran: Context, command: Command) => {
-                const line = said(command);
-                this.first ??= await this.#shelf.rows(ran);
-                this.ran.push(line);
-                if (line === 'apt-get install -y -qq tool') {
-                    this.hold('tool', true);
-                }
-                if (line.startsWith('apt-get remove -y -qq ')) {
-                    for (const name of (command.args ?? []).slice(3)) {
-                        this.hold(name, false);
-                    }
-                }
-                if (line === this.unsupervised) {
-                    throw rootUnsupervised.of(command.program);
-                }
-                return { errors: '', exit: 0, output: '' };
-            },
-        };
-    };
-
-    hold(name: string, held: boolean): void {
-        this.held.set(name, held);
-        this.machine?.answer('1.0\n', held ? 0 : 1, 'dpkg-query', '--show', format, name);
-    }
+    const rows = await shelf.rows(context);
+    return parsed(rows.get(`${plugin} on ${machine}`));
 }
 
 export const plugins: ReadonlyMap<string, string> = new Map([
@@ -145,8 +51,18 @@ export const plugins: ReadonlyMap<string, string> = new Map([
     ],
 ]);
 
+// value: a plugin of the proofs that requires another and installs by a script of its own.
+export function requiring(plugin: string): string {
+    return `kind: plugin\nsummary: 'Needs ${plugin}.'\nrequires: [${plugin}]\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n`;
+}
+
 // value: a source no app of these proofs has, for the records they lay by hand.
 export const digest = `sha256:${'0'.repeat(64)}`;
+
+// value: a record of the proofs laid by hand: one apt name, added by its install, on dev.
+export function laid(plugin: string): string {
+    return `{"kind":"install","machine":"dev","plugin":"${plugin}","way":"apt","names":["${plugin}"],"added":["${plugin}"],"source":"${digest}"}`;
+}
 
 // value: the guard of the proofs, judging as `core/engine/system`'s does, which only the core is handed.
 export function escalates(program: string): boolean {
@@ -200,6 +116,9 @@ export function confine(argv: readonly string[]): readonly string[] {
     return ['/usr/bin/sandbox-exec', '-p', 'profile', ...argv];
 }
 
+const zed =
+    "kind: plugin\nsummary: 'An editor.'\napp:\n    methods:\n        - os: macos\n          cask: zed\n";
+
 // value: a Mac of the proofs, with the confinement given or none. Its script `install-it` calls osascript itself,
 // through `sh -c`, words no reading of the plan sees: run bare it ends well, as it would once the owner typed his
 // password into the dialog it drew; run confined it is refused as the sandbox of macOS refused osascript on macOS
@@ -212,10 +131,7 @@ export function aMac(
         confine: confined,
         escalates,
         plugin: async (_context, name) => {
-            const raw =
-                name === 'zed'
-                    ? "kind: plugin\nsummary: 'An editor.'\napp:\n    methods:\n        - os: macos\n          cask: zed\n"
-                    : plugins.get(name);
+            const raw = name === 'zed' ? zed : plugins.get(name);
             return await Promise.resolve([encoder.encode(raw ?? ''), raw !== undefined] as const);
         },
         plugins: async () => await Promise.resolve(['script', 'zed']),
@@ -248,4 +164,9 @@ export function serve(dev: Machine, body: string): void {
         '-c',
         body,
     );
+}
+
+// value: the install of a plugin on dev, on the owner's word typed again.
+export function installing(...named: readonly string[]): readonly string[] {
+    return ['plugins', 'install', '--on', 'dev', ...named, '--confirm', named.join(' ')];
 }

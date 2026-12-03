@@ -1,0 +1,142 @@
+import {
+    atLeast,
+    Document,
+    label,
+    list,
+    nonEmpty,
+    object,
+    optional,
+    pattern,
+    required,
+    string,
+    unique,
+    wire,
+} from '../../../kernel/schema/schema.ts';
+import type { Type } from '../../../kernel/schema/schema.ts';
+
+const digest = string(pattern('^sha256:[0-9a-f]{64}$', 'a sha256 digest'));
+
+const name = string(nonEmpty());
+
+const recorded = string(
+    pattern('^(apt|cask|script)$', 'a way that keeps a record: apt, cask or script'),
+);
+
+const asked = list(name, atLeast(1), unique());
+
+const taken = list(name, unique());
+
+// invariant: a record names its machine, its plugin, its way and at least one name: an empty record is unfit, and is
+// never read as one that added nothing.
+const install = object(
+    'an install record',
+    "What one install of a plugin's app asked of its manager, and what of it the machine did not hold before.",
+    {
+        machine: required(name, 'the machine the plugin is installed on', label),
+        plugin: required(name, 'the plugin, by its Library name', label),
+        way: required(recorded, 'the way its method installs by', label),
+        names: required(
+            asked,
+            'every name the method asked of its manager; for a script, the address it fetched or the words it ran',
+            label,
+        ),
+        added: required(
+            taken,
+            'the names the machine did not hold before the install, the only ones a removal takes; none for a script, whose writes are not declared',
+            label,
+        ),
+        source: required(
+            digest,
+            "the digest of the plugin's app the install ran, which a later install or update must find again",
+            label,
+        ),
+        body: optional(
+            digest,
+            'the digest of the body a script fetched from its address and ran, which a later install or update must fetch again',
+            label,
+        ),
+    },
+);
+
+// value: what one install of a plugin's app holds on a machine, as the engine's memory keeps it: the machine, the
+// plugin, the way its method installs by, every name it asked of its manager, and those of them the machine did not
+// hold before, the only ones a removal may take, the digest of the app it ran, its source, and for a script fetched
+// from its address the digest of the body it ran.
+export type Install = typeof install extends Type<infer V> ? V : never;
+
+export const installDocument = new Document({
+    address: 'core/machine/plugin/README.md',
+    kind: 'install',
+    root: install,
+});
+
+// value: one plugin as a machine carries it: its name, the way it was installed by, and what its install added.
+export type Carried = {
+    readonly plugin: string;
+    readonly way: string;
+    readonly names: readonly string[];
+    readonly added: readonly string[];
+};
+
+const texts = wire.list(wire.text());
+
+const carried = wire.document('Carried', {
+    plugin: wire.text(),
+    way: wire.text(),
+    names: texts,
+    added: texts,
+});
+
+export type Carries = { readonly machine: string; readonly plugins: readonly Carried[] };
+
+export const carries = wire.document('Carries', {
+    machine: wire.text(),
+    plugins: wire.list(carried),
+});
+
+// value: one plugin of the Library on a machine: whether it is installed, by which way, the method chosen for the
+// machine's system, what it requires, and what its install added.
+export type Shown = {
+    readonly plugin: string;
+    readonly summary: string;
+    readonly installed: boolean;
+    readonly way: string;
+    readonly requires: readonly string[];
+    readonly names: readonly string[];
+    readonly added: readonly string[];
+};
+
+export const shown = wire.document('Shown', {
+    plugin: wire.text(),
+    summary: wire.text(),
+    installed: wire.bool(),
+    way: wire.text(),
+    requires: texts,
+    names: texts,
+    added: texts,
+});
+
+// value: one step that ran, the words a person approved, whether it ran as root, and the files it said it may change,
+// or why it could not say them.
+export type Done = {
+    readonly plugin: string;
+    readonly does: string;
+    readonly root?: boolean;
+    readonly writes: readonly string[];
+    readonly unknown?: string;
+};
+
+const done = wire.document('Done', {
+    plugin: wire.text(),
+    does: wire.text(),
+    root: wire.sometimes(wire.bool()),
+    writes: texts,
+    unknown: wire.sometimes(wire.text()),
+});
+
+export type Changed = { readonly machine: string; readonly steps: readonly Done[] };
+
+export const changed = wire.document('Changed', { machine: wire.text(), steps: wire.list(done) });
+
+// value: the plugins a document of the key `plugins` lists, by their Library names.
+export const listed = texts;

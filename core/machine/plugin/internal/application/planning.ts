@@ -1,0 +1,242 @@
+import type { Machine } from '../../../../extension/machine.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Step } from '../../../../kernel/step/step.ts';
+import type { App, Manifest, Method } from '../../../../plugin/manifest.ts';
+import type { Install } from '../../contract/documents.ts';
+import { scriptTooLarge, sourceChanged, stepFailed, widens } from '../../contract/modes.ts';
+import { way } from '../domain/method.ts';
+import { again, begin, removal } from '../domain/record.ts';
+import type { Record } from '../domain/record.ts';
+import {
+    asked,
+    installs as installing,
+    mostBody,
+    names,
+    removes,
+    removesAsRoot,
+    simulation,
+    widened,
+} from '../domain/steps.ts';
+import type { Library } from './gateway/gateway.ts';
+import { heldOf, read } from './reading.ts';
+import type { Handed } from './reading.ts';
+import { bodyOf, source } from './source.ts';
+
+// value: one step of a plan, with the plugin it is for, and whether its last word is the body of a script fetched
+// from its address, which is data the guard does not read as words.
+export type Act = { readonly plugin: string; readonly step: Step; readonly fetched: boolean };
+
+// value: the steps of a plan, the records it begins or settles, and every plugin read, the ones required included.
+export type Planned = {
+    readonly acts: readonly Act[];
+    readonly records: readonly Install[];
+    readonly needed: readonly string[];
+};
+
+const encoder = new TextEncoder();
+
+export function recordOf(install: Install): Record {
+    return { added: install.added, names: install.names, plugin: install.plugin };
+}
+
+// invariant: a script's body is fetched once per act, as the user, into the engine, which hashes those bytes and hands
+// the very same bytes to the step that runs them: nothing between the hash and the run is read again, from the address
+// or from a file. No file is written, since a machine's run takes words and no input; so a body past the most a
+// machine takes in one word refuses the plan here, before anything of it runs.
+export async function fetched(
+    context: Context,
+    machine: Machine,
+    plugin: string,
+    address: string,
+): Promise<readonly [body: string, digest: string]> {
+    let got: Awaited<ReturnType<Machine['run']>>;
+    try {
+        got = await machine.run(context, 'curl', '-fsSL', '--proto', '=https', address);
+    } catch (error) {
+        throw stepFailed.because(`${plugin}: curl ${address}`, error);
+    }
+    if (got.exit !== 0) {
+        throw stepFailed.of(`${plugin}: curl ${address} (exit ${String(got.exit)})`);
+    }
+    const size = encoder.encode(got.output).length;
+    if (size > mostBody) {
+        throw scriptTooLarge.of(
+            `${plugin}: ${address} serves ${String(size)} bytes, past the ${String(mostBody)} (128 KiB) a machine takes in one word`,
+        );
+    }
+    return [got.output, bodyOf(got.output)];
+}
+
+// value: one plugin of a plan with an app, and the method chosen for the machine.
+type Apped = { readonly name: string; readonly app: App; readonly method: Method };
+
+type Against = { readonly records: readonly Install[]; readonly named: readonly string[] };
+
+// value: the body a script fetched from its address, and its digest; none for every other way.
+async function bodyFor(
+    context: Context,
+    machine: Machine,
+    one: Apped,
+): Promise<readonly [body: string, digest: string]> {
+    const { script } = one.method;
+    return way(one.method) === 'script' && (script?.run ?? '') === ''
+        ? await fetched(context, machine, one.name, script?.url ?? '')
+        : ['', ''];
+}
+
+// value: the record an install of one plugin begins, from what the machine holds now, over the record it had.
+async function begun(
+    context: Context,
+    machine: Machine,
+    one: Apped,
+    held: { readonly at: Install | undefined; readonly digest: string },
+): Promise<Install | undefined> {
+    const by = way(one.method);
+    const base = { machine: machine.name(), plugin: one.name, source: source(one.app), way: by };
+    const { script } = one.method;
+    if (by === 'script' && script !== undefined) {
+        const body = held.digest === '' ? {} : { body: held.digest };
+        return { ...base, added: [], names: [asked(script)], ...body };
+    }
+    const asking = names(one.method);
+    if (asking.length === 0) {
+        return undefined;
+    }
+    const record = begin(one.name, asking, await heldOf(context, machine, by, asking));
+    const whole = held.at === undefined ? record : again(recordOf(held.at), record);
+    return { ...base, added: whole.added, names: whole.names };
+}
+
+// invariant: one plugin's steps and the record it begins: none for one whose record holds the app and body it would
+// run, and a refusal of the whole plan for one whose app or body changed since, unless it was named again.
+async function plannedOne(
+    context: Context,
+    machine: Machine,
+    one: Apped,
+    against: Against,
+): Promise<readonly [readonly Act[], Install | undefined]> {
+    const [body, digest] = await bodyFor(context, machine, one);
+    const at = against.records.find((record) => record.plugin === one.name);
+    if (at?.source === source(one.app) && (at.body ?? '') === digest) {
+        return [[], undefined];
+    }
+    if (at !== undefined && !against.named.includes(one.name)) {
+        throw sourceChanged.of(one.name);
+    }
+    if (at !== undefined && at.way !== way(one.method)) {
+        throw sourceChanged.of(`${one.name}: it now installs by ${way(one.method)}`);
+    }
+    const acts = installing(one.name, one.app, one.method, body).map((step) => ({
+        fetched: body !== '',
+        plugin: one.name,
+        step,
+    }));
+    return [acts, await begun(context, machine, one, { at, digest })];
+}
+
+// invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
+// the record each begins, read against the records of the machine: a recorded plugin whose app or fetched body is the
+// one it ran plans nothing, and one whose app or body changed since refuses the whole plan unless named holds it. The
+// names answered last are every plugin read, the ones required included.
+export async function installs(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    given: Against & { readonly wanted: readonly string[] },
+): Promise<Planned> {
+    const acts: Act[] = [];
+    const records: Install[] = [];
+    const needed: string[] = [];
+    for (const one of await read(context, handed, machine, {
+        requiring: true,
+        wanted: given.wanted,
+    })) {
+        needed.push(one.name);
+        const { app } = one.manifest;
+        if (one.method !== undefined && app !== undefined) {
+            const [steps, record] = await plannedOne(
+                context,
+                machine,
+                { app, method: one.method, name: one.name },
+                given,
+            );
+            acts.push(...steps);
+            records.push(...(record === undefined ? [] : [record]));
+        }
+    }
+    return { acts, needed, records };
+}
+
+// value: a plugin's manifest as the Library gives it now, none when it holds none or cannot read it.
+async function manifestOf(
+    context: Context,
+    library: Library,
+    name: string,
+): Promise<Manifest | undefined> {
+    try {
+        const [manifest] = await library.plugin(context, name);
+        return manifest;
+    } catch {
+        return undefined;
+    }
+}
+
+// invariant: a removal never widens: what the manager's simulation would take besides the names refuses it first.
+async function simulated(
+    context: Context,
+    machine: Machine,
+    record: Install,
+    taken: readonly string[],
+): Promise<void> {
+    const simulating = simulation(record.way, taken);
+    if (simulating.length === 0) {
+        return;
+    }
+    const ran = await machine.run(context, ...simulating).catch(() => undefined);
+    if (ran?.exit !== 0) {
+        throw stepFailed.of(
+            `${record.plugin}: ${simulating.join(' ')} (exit ${String(ran?.exit ?? 0)})`,
+        );
+    }
+    const wider = widened(ran.output, taken);
+    if (wider.length > 0) {
+        throw widens.of(`${record.plugin}: ${wider.join(', ')}`);
+    }
+}
+
+// invariant: the steps that take back the plugins named that a record of the machine holds, each bounded by its
+// record and read against the manager's simulation first, and the records they settle; a plugin no record holds is
+// left out, since nothing says Spwn installed it.
+export async function removals(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    given: { readonly records: readonly Install[]; readonly names: readonly string[] },
+): Promise<Planned> {
+    const acts: Act[] = [];
+    const removing: Install[] = [];
+    for (const name of given.names) {
+        const record = given.records.find((one) => one.plugin === name);
+        if (record === undefined) {
+            continue;
+        }
+        const others = given.records
+            .filter((other) => !removing.some((one) => one.plugin === other.plugin))
+            .map(recordOf);
+        const wanted = removal(recordOf(record), others);
+        const taken = wanted.filter(await heldOf(context, machine, record.way, wanted));
+        await simulated(context, machine, record, taken);
+        const manifest = await manifestOf(context, handed.library, name);
+        const app = manifest?.app;
+        const asRoot = app !== undefined && removesAsRoot(app, record.way, record.names);
+        acts.push(
+            ...removes(name, record.way, taken, asRoot).map((step) => ({
+                fetched: false,
+                plugin: name,
+                step,
+            })),
+        );
+        removing.push(record);
+    }
+    return { acts, needed: [], records: removing };
+}
