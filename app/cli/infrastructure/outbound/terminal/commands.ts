@@ -1,0 +1,80 @@
+import type { Program } from '@spwn/core/kernel/command/command';
+import { written } from '@spwn/core/kernel/command/usage';
+
+import type { Typed } from '../../../application/gateway/terminal.ts';
+import { entries, text } from './messages.ts';
+
+function yes(entry: unknown, key: string): boolean {
+    return typeof entry === 'object' && entry !== null && Reflect.get(entry, key) === true;
+}
+
+// value: what the command line reads of its list of commands, `commands.yaml`: the commands whose call has another
+// name, by their words, a bare noun among them, which is the call of the command declared `bare`; the bare nouns the
+// extensions declare, handed in; and the commands declared `closed`, which answer with Spwn closed.
+export function commands(
+    declared: unknown,
+    bare: Readonly<Record<string, string>>,
+): readonly [excepted: Readonly<Record<string, string>>, closed: readonly string[]] {
+    const excepted: Record<string, string> = { ...bare };
+    for (const exception of entries(declared, 'exceptions')) {
+        excepted[text(exception, 'command')] = text(exception, 'call');
+    }
+    const closed: string[] = [];
+    for (const command of entries(declared, 'commands')) {
+        const name = text(command, 'name');
+        if (yes(command, 'closed')) {
+            closed.push(name);
+        }
+        const [noun = '', verb] = name.split(' ', 2);
+        if (!yes(command, 'bare') || verb === undefined || Object.hasOwn(excepted, noun)) {
+            continue;
+        }
+        excepted[noun] = excepted[name] ?? `${noun}.${verb}`;
+    }
+    return [excepted, closed];
+}
+
+// value: the flags a call reads, as its usage writes them: its inputs but its arguments, the machine it acts on
+// among them, then `--plan` for a call that plans, and `--confirm` or `--yes` for one that asks its word or a yes.
+function flagsOf(program: Program, name: string): readonly string[] {
+    const meta = program.calls.find((handler) => handler.meta().name === name)?.meta();
+    if (meta === undefined) {
+        return [];
+    }
+    const flags = meta.inputs.filter((one) => one.on || !one.argument).map((one) => written(one));
+    if (meta.plans) {
+        flags.push('--plan');
+    }
+    if (meta.names !== '' || meta.word !== '') {
+        flags.push('--confirm');
+    } else if (meta.confirms) {
+        flags.push('--yes');
+    }
+    return flags;
+}
+
+// invariant: what a shell may complete is every command a person may type, by its words, and the flags it takes: the
+// commands of `commands.yaml` but the hidden `internal` ones, then each command an extension gives, under the noun of
+// its call. The flags of a command are the ones its call reads, as its usage writes them, or, for a command no call
+// answers, the options `commands.yaml` gives it; then `--json` and `--help`. Nothing is written by hand, so nothing
+// drifts from the calls.
+export function typed(declared: unknown, program: Program, parts: readonly string[]): readonly Typed[] {
+    const given = new Map<string, readonly string[]>();
+    for (const command of entries(declared, 'commands')) {
+        if (text(command, 'group') === 'internal') {
+            continue;
+        }
+        const options = entries(command, 'inputs')
+            .filter((one) => text(one, 'as') !== 'argument')
+            .map((one) => `--${text(one, 'name')}`);
+        given.set(text(command, 'name'), options);
+    }
+    for (const call of parts) {
+        given.set(call.replace('.', ' '), []);
+    }
+    return [...given.keys()].toSorted().map((said) => {
+        const [name, found] = program.named(said.split(' '));
+        const flags = found ? flagsOf(program, name) : (given.get(said) ?? []);
+        return { flags: [...flags, '--json', '--help'], words: said };
+    });
+}

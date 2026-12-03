@@ -1,0 +1,162 @@
+import type { Handler, Meta } from '@spwn/core/kernel/call/call';
+import { Program } from '@spwn/core/kernel/command/command';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { login } from '@spwn/core/machine/machine';
+import type { Reached } from '@spwn/core/machine/machine/contract/documents';
+
+import { closed } from '../gateway/engine.ts';
+import type { Output } from '../gateway/output.ts';
+import { answeredHere, helps } from './local.ts';
+import { say } from './refused.ts';
+import type { Run } from './run.ts';
+
+// value: the three calls the command line answers by running the system's own ssh, by the names the engine declares
+// them under; their declarations are the engine's, handed in `reaches`.
+const sshCall = 'machines.ssh';
+const execCall = 'machines.exec';
+const unlockCall = 'machines.unlock';
+
+// value: what the engine answers of a paired Mac the owner's ssh reaches before its disk is unlocked: its address, and
+// the known hosts its pre-boot host key is kept in, as `machines.unlock` declares it.
+type Unlocking = { readonly address: string; readonly known: string };
+
+function field(document: unknown, key: string): string {
+    const held: unknown = typeof document === 'object' && document !== null ? Reflect.get(document, key) : undefined;
+    return typeof held === 'string' ? held : '';
+}
+
+function words(document: unknown, key: string): readonly string[] {
+    const held: unknown = typeof document === 'object' && document !== null ? Reflect.get(document, key) : undefined;
+    return Array.isArray(held) ? held.filter((one): one is string => typeof one === 'string') : [];
+}
+
+// invariant: `machines unlock` runs the owner's own ssh on no configuration file, so nothing of his reaches the
+// session, at the Mac's address, by password alone and no key nor agent, since the pre-boot sshd asks the password
+// that unlocks the disk; its host key, another than the Mac's, is kept at its first use in a file of known hosts of its
+// own and must be the same at every later unlock. `--` stands before the address.
+function preboot(got: Unlocking): readonly string[] {
+    return [
+        '-F',
+        'none',
+        '-o',
+        'PreferredAuthentications=password',
+        '-o',
+        'PubkeyAuthentication=no',
+        '-o',
+        'IdentityAgent=none',
+        '-o',
+        'StrictHostKeyChecking=accept-new',
+        '-o',
+        `UserKnownHostsFile=${got.known}`,
+        '-o',
+        'GlobalKnownHostsFile=none',
+        '-o',
+        'UpdateHostKeys=no',
+        '--',
+        got.address,
+    ];
+}
+
+// value: the one document the engine answers to the words, read by the keys the caller takes from it and no other.
+async function read(run: Run, context: Context, asked: readonly string[]): Promise<unknown> {
+    let document: unknown;
+    await run.composed.engine?.ask(context, asked, (answer) => {
+        document = answer.document;
+    });
+    return document;
+}
+
+async function reachedOf(run: Run, context: Context, asked: readonly string[]): Promise<Reached> {
+    const document = await read(run, context, asked);
+    return {
+        address: field(document, 'address'),
+        config: field(document, 'config'),
+        machine: field(document, 'machine'),
+    };
+}
+
+// invariant: `machines ssh` and `machines exec` ask the engine the same call, which refuses what it declares, then run
+// the system's own ssh at this terminal on Spwn's own configuration alone (`-F`), from the words `login` of the machine
+// brick builds, `--` before the machine, so his own file never adds a forwarding to them and no machine nor word is
+// read as an option; the exit is ssh's, which is the command's. `machines ssh`, and `machines unlock`, whose password
+// is typed by a person, open a session only with a person at this terminal, and are refused otherwise before the
+// engine is asked. `machines exec` hands the command as its words, each quoted whole for the machine's shell, as one
+// word after the machine. No word of what the engine answered reaches ssh but the machine, its configuration and an
+// unlock's address and known hosts, and no environment is handed. A refusal of the engine, Spwn closed included, is
+// said before ssh runs.
+export async function reached(
+    run: Run,
+    context: Context,
+    out: Output,
+    args: readonly string[],
+): Promise<number | undefined> {
+    const { name = '', needsTerminal, notOpen, reaches = [], seat, ssh = '' } = run.composed;
+    let exit = 0;
+    const session = async (asking: Context, argv: readonly string[]): Promise<void> => {
+        const [program = '', ...rest] = argv;
+        exit = (await seat?.session(asking, program, rest)) ?? 0;
+    };
+    const handlers = reaches.flatMap((meta: Meta): Handler[] => {
+        const answered = (run: (asking: Context, input: unknown) => Promise<void>): Handler[] => [
+            {
+                invoke: async (asking, raw) => {
+                    await run(asking, raw === '' ? {} : JSON.parse(raw));
+                    return undefined;
+                },
+                meta: () => meta,
+            },
+        ];
+        switch (meta.name) {
+            case sshCall: {
+                return answered(async (asking, input) => {
+                    const got = await reachedOf(run, asking, ['machines', 'ssh', field(input, 'machine')]);
+                    await session(asking, login(got, undefined));
+                });
+            }
+            case execCall: {
+                return answered(async (asking, input) => {
+                    const command = words(input, 'command');
+                    const got = await reachedOf(run, asking, [
+                        'machines',
+                        'exec',
+                        field(input, 'machine'),
+                        '--',
+                        ...command,
+                    ]);
+                    await session(asking, login(got, command));
+                });
+            }
+            case unlockCall: {
+                return answered(async (asking, input) => {
+                    const document = await read(run, asking, ['machines', 'unlock', field(input, 'mac')]);
+                    const got = { address: field(document, 'address'), known: field(document, 'known') };
+                    await session(asking, [ssh, ...preboot(got)]);
+                });
+            }
+            default: {
+                return [];
+            }
+        }
+    });
+    const program = new Program({ calls: handlers, name });
+    const [named, found] = program.named(args);
+    if (!found || ssh === '') {
+        return undefined;
+    }
+    if ((named === sshCall || named === unlockCall) && !args.some(helps) && seat?.here() !== true) {
+        return say(out, needsTerminal, 'refused');
+    }
+    let answered: number | 'helped' | undefined;
+    try {
+        answered = await answeredHere(program, context, out, args);
+    } catch (error) {
+        if (error === closed) {
+            return say(out, notOpen);
+        }
+        throw error;
+    }
+    if (answered === 'helped') {
+        return 0;
+    }
+    return answered ?? exit;
+}
