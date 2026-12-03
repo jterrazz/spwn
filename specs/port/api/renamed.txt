@@ -1,4 +1,5 @@
 Bind defineCall
 KeyOf defineKey
+KindOf defineKind
 PreparedOf defineKey
 RemovingOf defineKey

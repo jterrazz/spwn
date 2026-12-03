@@ -4,9 +4,9 @@ import {
     configurationOf,
     configured,
     defineCall,
+    defineKind,
     entriesOf,
     historyOf,
-    kindOf,
     remember,
 } from '../bind.ts';
 import { defineKey, phaseImage } from '../key.ts';
@@ -163,7 +163,7 @@ describe('bind', () => {
 
     test('a kind accepts the documents of its declaration alone', () => {
         // Given - a kind
-        const kind = kindOf(wanted, 'recipe', new Map());
+        const kind = defineKind({ name: 'recipe', document: wanted, shipped: new Map() });
 
         // Then - its own document is accepted, another refused
         expect([kind.name, kind.accepts('{"name":"x"}')]).toStrictEqual(['recipe', undefined]);

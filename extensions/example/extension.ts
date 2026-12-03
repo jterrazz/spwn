@@ -3,11 +3,11 @@ import {
     configured,
     defineCall,
     defineKey,
+    defineKind,
     document,
     entriesOf,
     failed,
     historyOf,
-    kindOf,
     listing,
     machinePlace,
     machineSpace,
@@ -203,7 +203,7 @@ export function example(): Extension {
         ],
         jobs: [{ name: 'greet', run: greet }],
         keys: [defineKey({ name: 'example', wanted: wire.text(), plan })],
-        kinds: [kindOf(greeting, 'greeting', shipped)],
+        kinds: [defineKind({ name: 'greeting', document: greeting, shipped })],
         name: 'example',
         pages: [
             {

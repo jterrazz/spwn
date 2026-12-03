@@ -1,4 +1,4 @@
-import { defineCall, defineKey, wire } from '../../../index.ts';
+import { defineCall, defineKey, defineKind, wire } from '../../../index.ts';
 
 // value: a declaration of a call the makers are handed, which no test runs.
 const said = {
@@ -40,6 +40,19 @@ describe('makers', () => {
         // Then - the maker refuses it, saying the field and the ones it takes
         expect(() => defineKey(given)).toThrow(
             'defineKey: `waits` is no field of a key; it takes after, items, name, phase, plan, prepare, remove, wanted',
+        );
+    });
+
+    test('(e) defineKind refuses a field it does not name, in a sentence that names the fields it takes', () => {
+        // Given - a kind defined with `entries`, where its field is `shipped`
+        const given = misspelt(
+            { document: wire.text(), name: 'note', shipped: new Map<string, Uint8Array>() },
+            'entries',
+        );
+
+        // Then - the maker refuses it, saying the field and the ones it takes
+        expect(() => defineKind(given)).toThrow(
+            'defineKind: `entries` is no field of a kind; it takes document, name, shipped',
         );
     });
 });

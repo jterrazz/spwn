@@ -45,11 +45,18 @@ export function configurationOf<F extends Fields>(
     return readSection(section, machine.configuration());
 }
 
-export function kindOf<Document>(
-    document: Wired<Document>,
-    name: string,
-    shipped: ReadonlyMap<string, Uint8Array>,
-): Kind {
+// value: a kind as it is defined: its name, the document an entry of it is, and the entries it ships, each file by its
+// path below `store/<kind>/`.
+type KindDefinition<Document> = {
+    readonly name: string;
+    readonly document: Wired<Document>;
+    readonly shipped: ReadonlyMap<string, Uint8Array>;
+};
+
+// invariant: an entry is one of the kind when its document is read strictly as the kind's.
+export function defineKind<Document>(definition: KindDefinition<Document>): Kind {
+    closed('defineKind', 'a kind', definition, ['document', 'name', 'shipped']);
+    const { document, name, shipped } = definition;
     return { accepts: (raw) => refusal(() => strict(raw, document)), name, shipped };
 }
 
