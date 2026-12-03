@@ -4,23 +4,34 @@ import type { Connection as Accepted, Listener as Listening } from '../../../con
 
 type Socket = Raw<unknown>;
 
+// value: how much one connection keeps for a reader that does not read: the most bytes that wait to be written, and
+// how long a connection closed with bytes waiting lingers, in milliseconds.
+export type Bounds = { readonly linger: number; readonly most: number };
+
+// value: the bounds of a connection of the engine: 8 MiB, past any answer the engine writes whole, and 5 s.
+export const bounds: Bounds = { linger: 5000, most: 8 * 1024 * 1024 };
+
 type Wire = {
     readonly chunks: Uint8Array[];
     closing: boolean;
     ended: boolean;
+    held: number;
+    lingering: ReturnType<typeof setTimeout> | undefined;
     readonly pending: Uint8Array[];
     waiting: ((chunk: Uint8Array | undefined) => void) | undefined;
 };
 
-// invariant: what the runtime could not write at once is kept, in order, and written when the socket drains; a
-// connection closed while bytes wait is ended once they are written, so an answer is never cut.
+// invariant: what the runtime could not write at once is kept, in order, counted, and written when the socket drains;
+// a connection closed while bytes wait is ended once they are written, so an answer is never cut by its own end.
 function flushed(socket: Socket, wire: Wire): void {
     for (let head = wire.pending[0]; head !== undefined; head = wire.pending[0]) {
         const wrote = socket.write(head);
         if (wrote < 0) {
             wire.pending.length = 0;
+            wire.held = 0;
             break;
         }
+        wire.held -= wrote;
         if (wrote < head.length) {
             wire.pending[0] = head.subarray(wrote);
             return;
@@ -37,9 +48,21 @@ function ended(wire: undefined | Wire): void {
         return;
     }
     wire.ended = true;
+    clearTimeout(wire.lingering);
+    wire.lingering = undefined;
     const { waiting } = wire;
     wire.waiting = undefined;
     waiting?.(undefined);
+}
+
+// invariant: a reader that does not read is never waited for without bound: its connection is cut, what waited for
+// it dropped and its reads ended, with nothing more written to it.
+function cut(socket: Socket, wire: Wire): void {
+    wire.pending.length = 0;
+    wire.held = 0;
+    wire.closing = true;
+    ended(wire);
+    socket.terminate();
 }
 
 function received(wire: undefined | Wire, chunk: Uint8Array): void {
@@ -55,12 +78,19 @@ function received(wire: undefined | Wire, chunk: Uint8Array): void {
     }
 }
 
-function accepted(socket: Socket, wire: Wire): Accepted {
+// invariant: the bytes that wait for one reader never pass `most`: the write that would is the connection's last, and
+// cuts it. A connection closed while bytes wait is cut once `linger` has passed, if they still wait.
+function accepted(socket: Socket, wire: Wire, kept: Bounds): Accepted {
     return {
         close: () => {
             if (!wire.closing) {
                 wire.closing = true;
                 flushed(socket, wire);
+                if (wire.pending.length > 0 && !wire.ended) {
+                    wire.lingering = setTimeout(() => {
+                        cut(socket, wire);
+                    }, kept.linger);
+                }
             }
         },
         raw: socket,
@@ -78,15 +108,22 @@ function accepted(socket: Socket, wire: Wire): Accepted {
                 return;
             }
             wire.pending.push(bytes);
+            wire.held += bytes.length;
             if (wire.pending.length === 1) {
                 flushed(socket, wire);
+            }
+            if (wire.held > kept.most) {
+                cut(socket, wire);
             }
         },
     };
 }
 
 // value: what the runtime is told to do with each connection: each opened one handed to `opened` as the wire reads it.
-function handlers(opened: (socket: Socket, connection: Accepted) => void): SocketHandler {
+function handlers(
+    opened: (socket: Socket, connection: Accepted) => void,
+    kept: Bounds,
+): SocketHandler {
     const wires = new WeakMap<Socket, Wire>();
     return {
         close: (socket) => {
@@ -112,11 +149,13 @@ function handlers(opened: (socket: Socket, connection: Accepted) => void): Socke
                 chunks: [],
                 closing: false,
                 ended: false,
+                held: 0,
+                lingering: undefined,
                 pending: [],
                 waiting: undefined,
             };
             wires.set(socket, wire);
-            opened(socket, accepted(socket, wire));
+            opened(socket, accepted(socket, wire, kept));
         },
     };
 }
@@ -127,7 +166,10 @@ function handlers(opened: (socket: Socket, connection: Accepted) => void): Socke
 // came; one that came once the socket is let go, or that was never accepted, is closed. `left` lets it go with its
 // name left where it is: it accepts nothing more and holds the process no longer, and the runtime's socket is closed
 // by the process's end, since the runtime's own letting go would remove whatever has its name where the process stands.
-export function listened(name: string): Listening & { readonly left: () => void } {
+export function listened(
+    name: string,
+    kept: Bounds = bounds,
+): Listening & { readonly left: () => void } {
     const queue: Accepted[] = [];
     let taking: ((connection: Accepted | undefined) => void) | undefined;
     let stopped = false;
@@ -142,7 +184,7 @@ export function listened(name: string): Listening & { readonly left: () => void 
             } else {
                 waiting(connection);
             }
-        }),
+        }, kept),
         unix: name,
     });
     const retired = (): boolean => {

@@ -17,6 +17,8 @@ import { loadedDoor } from './__setup__/door.ts';
 import { onGuest, settled } from './__setup__/guest.ts';
 import { temporaryFolder } from './__setup__/temporary.ts';
 
+const mebibyte = 1024 * 1024;
+
 onGuest('sockets', () => {
     afterEach(settled);
 
@@ -59,14 +61,14 @@ onGuest('sockets', () => {
         // Given - a socket whose connections keep at most 256 KiB waiting, and a client that connects and never reads
         const { state } = loadedDoor(temporaryFolder);
         process.chdir(state);
-        const listener = listened('w.sock', { linger: 60_000, most: 262_144 });
+        const listener = listened('w.sock', { linger: 60_000, most: 256 * 1024 });
         const client = createConnection({ path: join(state, 'w.sock') });
         client.pause();
         const connection = await listener.accept();
 
         // When - 16 MiB are written to it, a mebibyte at a time
         for (let written = 0; written < 16; written += 1) {
-            connection?.write(new Uint8Array(1_048_576));
+            connection?.write(new Uint8Array(mebibyte));
         }
         const read = await connection?.read();
         let received = 0;
@@ -84,18 +86,18 @@ onGuest('sockets', () => {
         rmSync(state, { force: true, recursive: true });
 
         // Then - the connection's reads ended, and the client was cut before it was handed everything
-        expect([read, received < 16 * 1_048_576]).toStrictEqual([undefined, true]);
+        expect([read, received < 16 * mebibyte]).toStrictEqual([undefined, true]);
     });
 
     test('a connection closed with bytes waiting for a reader that never reads is cut once its linger has passed', async () => {
         // Given - a socket whose closed connections linger 50 ms, a client that never reads, and 4 MiB written to it
         const { state } = loadedDoor(temporaryFolder);
         process.chdir(state);
-        const listener = listened('l.sock', { linger: 50, most: 64 * 1_048_576 });
+        const listener = listened('l.sock', { linger: 50, most: 64 * mebibyte });
         const client = createConnection({ path: join(state, 'l.sock') });
         client.pause();
         const connection = await listener.accept();
-        connection?.write(new Uint8Array(4 * 1_048_576));
+        connection?.write(new Uint8Array(4 * mebibyte));
 
         // When - it is closed, and the client reads only once the linger has passed
         connection?.close();
@@ -115,6 +117,6 @@ onGuest('sockets', () => {
         rmSync(state, { force: true, recursive: true });
 
         // Then - the client was cut before it was handed everything
-        expect(received < 4 * 1_048_576).toBe(true);
+        expect(received).toBeLessThan(4 * mebibyte);
     });
 });

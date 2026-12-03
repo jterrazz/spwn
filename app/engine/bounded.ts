@@ -1,0 +1,30 @@
+// value: the grace the engine gives what it waits for, in milliseconds, and the wait of the system it is counted on,
+// which ends at once when its signal is aborted.
+export type Bound = {
+    readonly grace: number;
+    readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
+};
+
+// value: the grace of an engine handed none, in milliseconds: what the oracle gives a child told to end.
+export const endGrace = 5000;
+
+// invariant: work is waited for to its end, or for the grace of the bound and no longer: it answers whether the work
+// ended in time. With no bound, the work is waited for whole. What the work is refused with is its own to tell.
+export async function within(work: Promise<unknown>, bound: Bound | undefined): Promise<boolean> {
+    if (bound === undefined) {
+        await work;
+        return true;
+    }
+    const stop = new AbortController();
+    let done = false;
+    const working = async (): Promise<void> => {
+        await work;
+        done = true;
+    };
+    try {
+        await Promise.race([working(), bound.wait(bound.grace, stop.signal)]);
+    } finally {
+        stop.abort();
+    }
+    return done;
+}

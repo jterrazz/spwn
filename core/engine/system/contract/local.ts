@@ -16,12 +16,17 @@ export type Peered = { readonly errno: number } | { readonly value: number };
 // local socket alone has one.
 export type Peer = (connection: object) => Promise<Peered>;
 
-// value: a lock asked of the folder: its letting go once taken, `busy` while another holds it, or the sentence that
-// refuses the file at its name.
+// value: a lock asked of the folder: once taken, its letting go and its mark, the text its holder writes in it from
+// its start, what it held past that text written over with ends of line, so that it reads as the mark alone, or the
+// sentence that says why it was not written; `busy` while another holds it, with the mark that holder wrote, its ends
+// cut, empty when it wrote none; or the sentence that refuses the file at its name.
 export type Locked =
-    | { readonly busy: true }
-    | { readonly refused: string }
-    | { readonly release: () => Promise<void> };
+    | { readonly busy: true; readonly holder: string }
+    | {
+          readonly mark: (text: string) => Promise<string | undefined>;
+          readonly release: () => Promise<void>;
+      }
+    | { readonly refused: string };
 
 // value: the folder the engine works in, held by its descriptor from the moment it was judged: a socket listened on
 // under a bare name in it, the lock taken on a file of its own under a bare name, what lies in it under a bare name,

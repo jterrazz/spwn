@@ -6,6 +6,7 @@ import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { agentSocket } from '../agent.ts';
+import { within } from '../bounded.ts';
 import type { Fields } from '../engine.ts';
 import { Process } from '../engine.ts';
 import { guarded, One } from '../guarded.ts';
@@ -79,9 +80,35 @@ async function endedOr(running: Promise<unknown>): Promise<unknown> {
     return await Promise.race([running, late()]);
 }
 
-const stuck = (name: string): Handler => act(name, async () => await never);
+const stuck = (name: string): Handler =>
+    act(name, async () => {
+        await never;
+    });
+
+async function deaf(): Promise<void> {
+    await never;
+}
 
 describe('bounded', () => {
+    test('work is waited for to its end with no bound, and no longer than the grace with one, whose wait is let go once the work ended', async () => {
+        // Given - a wait that says when it was let go, work that ends, and work that never does
+        const waits: boolean[] = [];
+        const bound = {
+            grace: 20,
+            wait: async (ms: number, cancelled?: AbortSignal): Promise<void> => {
+                await Bun.sleep(ms);
+                waits.push(cancelled?.aborted ?? false);
+            },
+        };
+        const unbounded = await within(Promise.resolve(), undefined);
+        const inTime = await within(Promise.resolve(), bound);
+        const over = await within(never, bound);
+        await Bun.sleep(40);
+
+        // Then - the work that ended was in time and its wait was let go, the other was not and its wait ran whole
+        expect([unbounded, inTime, over, waits]).toStrictEqual([true, true, false, [true, false]]);
+    });
+
     test('an act that never ends holds the engine no longer than its grace once its stream ended, and the log counts it', async () => {
         // Given - an engine whose one act never ends, asked on its socket, then its stream ended
         const one = engine({ calls: [stuck('stuck')] });
@@ -100,7 +127,7 @@ describe('bounded', () => {
 
     test('a watch that never hears its end holds the engine no longer than its grace', async () => {
         // Given - an engine whose one watch ignores the end of its context, asked on its socket, then its stream ended
-        const one = engine({ calls: [watch('deaf', async () => await never)] });
+        const one = engine({ calls: [watch('deaf', deaf)] });
         const running = one.process.run(background());
         await begun(one.process.socket(), '{"call":"specimen.deaf","input":{}}');
         one.end();
@@ -112,7 +139,7 @@ describe('bounded', () => {
 
     test('an agent of ssh that never ends a connection holds the engine no longer than its grace', async () => {
         // Given - an engine whose agent never ends the connection it serves, then its stream ended
-        const one = engine({ agent: async () => await never });
+        const one = engine({ agent: deaf });
         const running = one.process.run(background());
         await begun(join(one.process.state, agentSocket), '');
         one.end();
@@ -139,13 +166,13 @@ describe('bounded', () => {
                 act('quick', async () => await Promise.resolve({ quick: true })),
                 read('read', async () => await Promise.resolve({ read: true })),
             ],
-            keep: async () => {
-                await never;
-            },
+            keep: deaf,
             log,
             now: () => 0,
         });
-        const answered = await endedOr(settled(acting?.invoke(given(background()), '{}')));
+        const yes = given(background());
+        const asking = settled(acting?.invoke(yes, '{}'));
+        const answered = await endedOr(asking);
         const after = await reading?.invoke(background(), '{}');
 
         // Then - the act answered as it ended, a later call answered, and the log names the act alone

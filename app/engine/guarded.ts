@@ -5,13 +5,16 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { kept } from '@spwn/core/kernel/secret/screen';
 
+import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
 import { closedOn, write } from './serve.ts';
 import type { Logged } from './serve.ts';
 
-// value: what the guarded calls are handed: the calls, the log, and what the engine does with every act that ended.
-export type Guards = Acts & Logged & { readonly calls: readonly Handler[] };
+// value: what the guarded calls are handed: the calls, the log, what the engine does with every act that ended, and
+// the grace the journal is waited for, none waiting for it whole.
+export type Guards = Acts &
+    Logged & { readonly bound?: Bound | undefined; readonly calls: readonly Handler[] };
 
 // value: the engine's one turn: a call runs alone once every call that took it before has ended, and holds it to its
 // own end.
@@ -97,6 +100,17 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
                 : logging(alone(acting, one), asked);
-        return meta.confirms && keep !== undefined ? journaled(answering, keep) : answering;
+        return meta.confirms && keep !== undefined
+            ? journaled(answering, {
+                  bound: asked.bound,
+                  keep,
+                  late: (name, grace) => {
+                      write(asked.log, asked.now(), {
+                          about: brick(meta),
+                          says: `${name} ended, and its line of the journal was not kept within ${String(grace)} ms`,
+                      });
+                  },
+              })
+            : answering;
     });
 }
