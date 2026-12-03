@@ -6,13 +6,10 @@ import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Output } from '../gateway/output.ts';
+import { terminalName } from '../gateway/uses.ts';
 import { answeredHere } from './local.ts';
 import { refuse, say } from './refused.ts';
 import type { Run } from './run.ts';
-
-// value: a name a terminal is known by: a plain word, so the place its choice is kept never reaches outside its
-// folder.
-export const terminalName = /^[\w-]{1,64}$/u;
 
 // value: the word `use` takes for the machine a terminal used before.
 const back = '-';

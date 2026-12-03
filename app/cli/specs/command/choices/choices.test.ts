@@ -1,6 +1,7 @@
 import { renames as renamesFile, unkept } from '@spwn/core/engine/engine/contract/use';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit as exitOf } from '@spwn/core/kernel/failure/failure';
+import { from } from '@spwn/core/kernel/failure/mode';
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -249,6 +250,36 @@ describe('choices', () => {
             '.local/state/spwn-next/use',
             '.local/state/spwn-next/use/t1',
         ]);
+    });
+
+    // invariant: the folder of choices refuses on its own a terminal named outside the names the command line keeps,
+    // read or written: a name that climbs, an empty one, one too long, is unkept and reaches no file.
+    test('the folder of choices refuses a terminal whose name the command line keeps none of', async () => {
+        // Given - a home whose terminals chose nothing, and names no terminal is kept under
+        const home = folder();
+        const choices = folderOf(home);
+        const refused: string[] = [];
+
+        // When - each is read and written
+        for (const name of ['../t1', '', 'a'.repeat(65), 'a/b', '..']) {
+            for (const asked of [
+                async () => await choices.read(background(), name),
+                async () => {
+                    await choices.write(background(), name, { machine: 'build' });
+                },
+            ]) {
+                refused.push(
+                    await asked().then(
+                        () => 'kept',
+                        (error: unknown) => from(error).mode.code,
+                    ),
+                );
+            }
+        }
+
+        // Then - each is unkept, and nothing was made in the home
+        expect(refused).toStrictEqual(Array.from({ length: 10 }, () => unkept.code));
+        expect(walked(home)).toStrictEqual(['.']);
     });
 
     // invariant: a choice that has nowhere to be kept, a folder of state outside the home, refuses `use` and the

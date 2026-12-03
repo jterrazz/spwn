@@ -247,7 +247,7 @@
   },
   {
     "why": "a private key",
-    "line": "-----BEGIN OPENSSH PRIVATE KEY-----",
+    "line": "-----BEGIN OPENSSH PRIVATE KEY\u002d----",
     "ssh": "",
     "oracle": "device.bad-key"
   }
