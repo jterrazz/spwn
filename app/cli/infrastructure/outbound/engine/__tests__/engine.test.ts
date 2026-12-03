@@ -259,4 +259,41 @@ describe('engine', () => {
         // Then - nothing was dialled, and Spwn is closed
         expect([dials, refused === notOpen]).toStrictEqual([0, true]);
     });
+
+    // invariant: the dial a call crosses is judged on its own, never on the word of the dial that found Spwn open: a
+    // socket swapped for a link between the two is never dialled for the call.
+    test('a socket trusted when Spwn is found open and not when the call dials is never dialled for the call', async () => {
+        // Given - a socket the system sees as the engine's for the check of the open engine, then as a link
+        let looks = 0;
+        let dials = 0;
+        const swapped: Readonly<Record<string, Looked>> = {
+            ...sound,
+            '/home/state/engine.sock': { kind: 'link', mode: 0o12_0755, uid: self },
+        };
+        const socket = new Socket({
+            bound: untold,
+            dial: async () => {
+                dials += 1;
+                return await recording([])('');
+            },
+            look: async (path) => {
+                looks += 1;
+                return await looking(looks <= 2 ? sound : swapped)(path);
+            },
+            path: '/home/state/engine.sock',
+            program: new Program({ calls: [reset()], name: 'spwn-next' }),
+            uid: self,
+        });
+
+        // When - a call is asked
+        const refused = await socket
+            .ask(background(), ['memory', 'reset', '--confirm', 'reset'], () => undefined)
+            .then(
+                () => undefined,
+                (error: unknown) => error,
+            );
+
+        // Then - the open engine was dialled once, the call never, and Spwn is closed
+        expect([dials, looks, refused === notOpen]).toStrictEqual([1, 4, true]);
+    });
 });

@@ -69,6 +69,15 @@ async function reachedRun(
     engine: Engine,
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
+    return await reachedBy('/usr/bin/ssh', person, engine, ...args);
+}
+
+async function reachedBy(
+    ssh: string,
+    person: Person | undefined,
+    engine: Engine,
+    ...args: readonly string[]
+): Promise<readonly [exit: number, out: string, err: string]> {
     const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
     const run = new Run({
@@ -81,7 +90,7 @@ async function reachedRun(
         notOpen: said['not-open'],
         reaches,
         ...(person === undefined ? {} : { seat: person }),
-        ssh: '/usr/bin/ssh',
+        ssh,
     });
     const exit = await run.do(background(), args);
     return [exit, written.said, errors.said];
@@ -192,6 +201,39 @@ describe('reach', () => {
             [2, '', 0, true],
             [2, '', 0, true],
             [0, 'helped', 0, false],
+        ]);
+    });
+
+    // invariant: a command line composed with no ssh to run carries no session either: `machines ssh`, `exec` and
+    // `unlock` are refused by the sentence of `needs-terminal` before the engine is asked, a person at the terminal or
+    // not, and never fall through to the engine; their help needs no ssh.
+    test('a reach with no ssh composed is refused before the engine is asked', async () => {
+        // Given - a command line with a person at its seat and no ssh, over an engine that answers for `build`
+        const ended: (readonly [number, string, number, readonly string[], boolean])[] = [];
+        for (const args of [
+            ['machines', 'ssh', 'build'],
+            ['machines', 'exec', 'build', '--', 'true'],
+            ['machines', 'unlock', 'mini'],
+            ['machines', 'ssh', '--help'],
+        ]) {
+            const asked: string[][] = [];
+            const person = new Person({ here: true });
+            const [exit, out, err] = await reachedBy('', person, reaching(asked), ...args);
+            ended.push([
+                exit,
+                out === '' ? '' : 'helped',
+                asked.length,
+                person.ran,
+                err.includes('needs a person'),
+            ]);
+        }
+
+        // Then - the three are refused as needing a person, the engine never asked, ssh never run; the help is said
+        expect(ended).toStrictEqual([
+            [2, '', 0, [], true],
+            [2, '', 0, [], true],
+            [2, '', 0, [], true],
+            [0, 'helped', 0, [], false],
         ]);
     });
 
