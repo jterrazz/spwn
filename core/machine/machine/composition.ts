@@ -214,6 +214,18 @@ function withKeep(
     return keep === undefined ? {} : { keep };
 }
 
+// invariant: the engine's own hypervisor, as whoever composes the fleet opens it, is opened only once the home was read
+// holding the marker; without it the opening is never asked, so nothing of the hypervisor is composed or placed.
+export function behindTheMarker<Opened>(
+    home: ((context: Context) => Promise<Home>) | undefined,
+    open: (context: Context) => Promise<Opened>,
+): (context: Context) => Promise<Opened> {
+    return async (context) => {
+        await allowed(context, home);
+        return await open(context);
+    };
+}
+
 // value: the calls that reach a paired Mac, on any fleet: a Mac is the link's, whatever runs the machines.
 export function macCalls(macs: Macs): readonly Handler[] {
     return [

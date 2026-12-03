@@ -1,0 +1,66 @@
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
+import { behind, bridged } from '../../contract/hypervisor.ts';
+import type { Lockdown } from '../../contract/hypervisor.ts';
+import { unbooted } from '../../contract/modes.ts';
+import type { Technology } from './gateway/technology.ts';
+
+// value: how long a run an engine finds is given on each network, in seconds.
+const foundWait = 5;
+
+// value: a context that keeps the values of its parent and is never ended, so a cut outlives its caller.
+export function withoutCancel(context: Context): Context {
+    return { signal: new AbortController().signal, values: context.values };
+}
+
+// invariant: a failure of the technology is said as it is when it is declared, and as a boot that failed otherwise.
+export function booted(name: string, error: unknown): FailureError {
+    return held(error) ?? unbooted.because(name, error);
+}
+
+export async function boots(name: string, act: Promise<void>): Promise<void> {
+    try {
+        await act;
+    } catch (error) {
+        throw booted(name, error);
+    }
+}
+
+async function found(technology: Technology, context: Context, name: string): Promise<string> {
+    for (const network of [bridged, behind]) {
+        try {
+            const address = await technology.address(context, name, network, foundWait);
+            if (address !== '') {
+                return address;
+            }
+        } catch {
+            continue;
+        }
+    }
+    return '';
+}
+
+const notRead = "it runs asked onto the network, and its lockdown's marker was not read on it";
+
+// value: why a run an engine found is not read locked down, empty when its lockdown's marker was read on it.
+export async function unread(
+    technology: Technology,
+    context: Context,
+    name: string,
+    lockdown: Lockdown | undefined,
+): Promise<string> {
+    if (lockdown === undefined) {
+        return 'it runs asked onto the network, and no lockdown is there to read it';
+    }
+    const address = await found(technology, context, name);
+    if (address === '') {
+        return 'it runs asked onto the network, and no address of it was found to read its lockdown at';
+    }
+    try {
+        const marker = await lockdown.lock(context, name, address);
+        return marker.read ? '' : notRead;
+    } catch {
+        return notRead;
+    }
+}
