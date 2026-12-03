@@ -2,6 +2,7 @@ import {
     chmodSync,
     existsSync,
     mkdirSync,
+    readdirSync,
     readFileSync,
     statSync,
     symlinkSync,
@@ -44,6 +45,23 @@ export class Disk {
         mkdirSync(dirname(join(this.root, name)), { mode: 0o755, recursive: true });
         symlinkSync(target, join(this.root, name));
         return this;
+    }
+
+    // value: the folder at the name closed to everyone but its owner, as the engine makes one it places a release in.
+    closed(name: string): this {
+        chmodSync(join(this.root, name), 0o700);
+        return this;
+    }
+
+    // value: the names right under the root, sorted.
+    names(): readonly string[] {
+        return readdirSync(this.root).toSorted();
+    }
+
+    // value: the nine bits of the mode of what stands at the name, a folder or a file; zero when nothing does.
+    modeOf(name: string): number {
+        const at = join(this.root, name);
+        return existsSync(at) ? statSync(at).mode % 0o1000 : 0;
     }
 
     // value: whether anything stands at the name, a file, a folder or a link.

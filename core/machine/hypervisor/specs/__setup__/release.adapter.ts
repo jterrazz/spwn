@@ -45,12 +45,18 @@ export function fetching(bytes: Uint8Array | undefined): Program {
     };
 }
 
-// value: a `tar` that lays the program of `tart.app` holding the words it is handed in the folder its command names
-// after `-C`, as the real one unpacks the release; with no words it fails as an archive that is no gzip, and lays
-// nothing.
-export function unpacking(body: string | undefined): Program {
+// value: the listing of an archive of one program, as the system's own `tar -tzv` writes a line.
+export const listed = '-rwxr-xr-x  0 someone staff 10 Jan  1 00:00 tart.app/Contents/MacOS/tart\n';
+
+// value: a `tar` that says the listing it is handed for `-tzvf`, and lays the program of `tart.app` holding the words
+// it is handed in the folder its command names after `-C`, as the real one unpacks the release; with no words it fails
+// as an archive that is no gzip, and lays nothing.
+export function unpacking(body: string | undefined, listing: string = listed): Program {
     return {
         answers: (command) => {
+            if ((command.args ?? []).includes('-tzvf')) {
+                return { errors: '', exit: 0, output: listing };
+            }
             if (body === undefined) {
                 return {
                     errors: 'tar: Error opening archive: Unrecognized archive format\n',

@@ -2,7 +2,7 @@ import type { Folders } from '../../../../engine/system/specs/__setup__/installe
 import { tarGz } from '../../../../engine/system/specs/files/__setup__/archives.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { programName, summed, sumName } from '../../internal/infrastructure/tart/installed.ts';
-import { archiveName, install, placeName } from '../../internal/infrastructure/tart/place.ts';
+import { install, placeName } from '../../internal/infrastructure/tart/place.ts';
 import { code } from './contract.ts';
 import { diskIn } from './disk.ts';
 import { fetching, realBut } from './release.adapter.ts';
@@ -44,7 +44,7 @@ export async function placedFrom(folders: Folders, archive: Uint8Array): Promise
     );
     const program = folder.holds(programName);
     return {
-        archive: folder.there(archiveName),
+        archive: folder.there(`${placeName}/tart.tar.gz`),
         code: told,
         folder: folder.there(placeName),
         program: new TextDecoder().decode(program.bytes),

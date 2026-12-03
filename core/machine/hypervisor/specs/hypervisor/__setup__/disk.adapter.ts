@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -38,11 +38,16 @@ export function realInstalls(): Installs {
     return realSystem().installs;
 }
 
-// value: a fresh disk under the system's temporary folder, its root a folder nothing else holds.
-export async function disk(): Promise<Disk> {
+// value: a fresh disk under the system's temporary folder, its root a folder nothing else holds, or the folder of that
+// name inside one when a name is handed.
+export async function disk(named?: string): Promise<Disk> {
     opening ??= opened();
     const local = await opening;
-    const root = scratchFolder('hypervisor-root-');
-    made.push(root);
+    const scratch = scratchFolder('hypervisor-root-');
+    made.push(scratch);
+    const root = named === undefined ? scratch : join(scratch, named);
+    if (named !== undefined) {
+        mkdirSync(root, { mode: 0o700 });
+    }
     return new Disk(root, await local.files(root));
 }

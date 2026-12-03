@@ -58,4 +58,29 @@ describe('proof', () => {
             '',
         ]);
     });
+
+    test('a start behind the Mac drops the proof a start onto the network read, so that start is refused', async () => {
+        // Given - a start of dev onto the network, held in its stop once the proof of its own run is read
+        const technology = new Technology({ name: 'dev' })
+            .leases('dev', 'behind', '192.168.64.5')
+            .leases('dev', 'bridged', '10.0.0.5')
+            .holdingStops(1);
+        const hypervisor = over(technology);
+        const first = code(hypervisor.start(context, 'dev', locking()));
+        await pending();
+
+        // When - dev is started behind the Mac, then the held stop answers
+        const behindTheMac = await code(
+            hypervisor.start(context, 'dev', { network: 'behind', shares: [] }),
+        );
+        technology.letStop();
+
+        // Then - the start onto the network finds no proof, is refused and cut, and the guest is never bridged
+        expect([behindTheMac, await first, technology.asked(), technology.where('dev')]).toStrictEqual([
+            '',
+            unlocked.code,
+            ['boot dev', 'address dev behind', 'stop dev', 'boot dev', 'stop dev'],
+            '',
+        ]);
+    });
 });
