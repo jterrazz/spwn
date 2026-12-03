@@ -71,21 +71,23 @@ function crossed(tree: Tree, file: string, edge: Edge): string | undefined {
     }
     const to = memberOf(tree, edge.target.path);
     const from = memberOf(tree, file);
-    if (
-        to !== undefined &&
-        to !== from &&
-        underSpecs(edge.target.path) &&
-        !proof(tree, file) &&
-        !underSpecs(file)
-    ) {
-        return `${file}: imports ${edge.target.path}, under the specs of ${to.folder}: a file of a product never reaches the proofs of another member`;
-    }
-    if (!edge.specifier.startsWith('.')) {
+    if (to === undefined || to === from) {
         return undefined;
     }
-    return to === undefined || to === from
-        ? undefined
-        : `${file}: imports ${edge.target.path} by its path, out of ${from?.folder ?? 'every member'}: another member is reached by its package`;
+    if (underSpecs(edge.target.path) && !proof(tree, file) && !underSpecs(file)) {
+        return `${file}: imports ${edge.target.path}, under the specs of ${to.folder}: a file of a product never reaches the proofs of another member`;
+    }
+    return edge.specifier.startsWith('.')
+        ? `${file}: imports ${edge.target.path} by its path, out of ${from?.folder ?? 'every member'}: another member is reached by its package`
+        : undefined;
+}
+
+// value: whether a file is the `store.ts` of a zone that holds no brick, which lists its effects.
+function listsEffects(tree: Tree, folder: string, path: string): boolean {
+    return (
+        path === `${folder}/store.ts` &&
+        ![...tree.bricks.values()].some((held) => held.zone === folder)
+    );
 }
 
 function imported(tree: Tree): readonly string[] {
@@ -117,9 +119,7 @@ function handed(tree: Tree, path: string): boolean {
         return (
             zone?.api === true ||
             folder === api ||
-            (zone?.effects === true &&
-                path === `${folder}/store.ts` &&
-                ![...tree.bricks.values()].some((held) => held.zone === folder))
+            (zone?.effects === true && listsEffects(tree, folder, path))
         );
     }
     const door = path.slice(brick.length + 1);
