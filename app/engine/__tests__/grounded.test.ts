@@ -1,11 +1,11 @@
-import type { Files } from '@spwn/core/engine/system/contract';
+import type { Local } from '@spwn/core/engine/system/contract';
 import { background } from '@spwn/core/kernel/confirmation/context';
 
 import { grounded } from '../grounded.ts';
 import { real } from './__setup__/ground.ts';
 
 // value: files of the proof that no read reaches.
-const unread = {} as Files;
+const unread = {} as Awaited<ReturnType<Local['files']>>;
 
 describe('grounded', () => {
     test('the home a machine shares folders of carries the account the system says the engine runs as, so a folder of another account is told apart', async () => {

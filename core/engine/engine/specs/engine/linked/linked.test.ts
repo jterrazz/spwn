@@ -286,8 +286,7 @@ describe('linked', () => {
     });
 
     test('the needs of the composed engine list what each far Mac its link dialed needs, through the link it joined', async () => {
-        // Given - studio and mini paired both ways, mini linked to studio, then studio's door cut, so studio's needs
-        // cannot be read
+        // Given - studio and mini paired both ways, mini linked to studio, then studio's door cut
         const studio = await engineOf('studio');
         const mini = await engineOf('mini');
         await paired(studio, mini);
