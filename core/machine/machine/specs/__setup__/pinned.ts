@@ -44,7 +44,11 @@ function made(place: string, name: string, kind: readonly string[]): string {
     if (exit !== 0) {
         throw new Error(`ssh-keygen made no key: ${said}`);
     }
-    return readFileSync(join(place, `${name}.pub`), 'utf8').trim().split(/\s+/u).slice(0, 2).join(' ');
+    return readFileSync(join(place, `${name}.pub`), 'utf8')
+        .trim()
+        .split(/\s+/u)
+        .slice(0, 2)
+        .join(' ');
 }
 
 const wanted: ReadonlySet<string> = new Set([

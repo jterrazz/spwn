@@ -4,7 +4,9 @@ import { integration } from '../cell.specification.ts';
 describe('pinned', () => {
     test('the real ssh, sshd, ssh-keygen and sh read what the own host hands them as it means: the pin alone lets a login in', async () => {
         // Given - Spwn's own configuration and known hosts for `build`, whose way there is a real sshd of the cell
-        const result = await integration.call(async ({ cell }) => await pinnedByTheRealPrograms(cell));
+        const result = await integration.call(
+            async ({ cell }) => await pinnedByTheRealPrograms(cell),
+        );
 
         // Then - held strictly to Spwn's pin; let in by the key pinned alone; the print ssh's; the device key one word
         expect(result.value).toStrictEqual({
