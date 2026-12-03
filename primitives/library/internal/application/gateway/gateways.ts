@@ -1,0 +1,70 @@
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+
+import type { Filesystem } from '../../../contract/ports.ts';
+import type { Address } from '../../domain/address.ts';
+
+export const errExists = new Error('the path already holds something');
+export const errTaken = new Error('a source of that name is followed at another address');
+export const errUnreachable = new Error('the repository could not be reached or signed in to');
+
+// value: the owner's own files, the source `yours`: read as a tree, and written only where nothing stands.
+export type Yours = {
+    // invariant: a file is created where nothing stands, whole or not at all, and an existing path of his is never
+    // written, whatever it holds: that is errExists.
+    readonly create: (context: Context, file: string, text: Uint8Array) => Promise<void>;
+    // value: a folder he names, read as a source, the current folder for a relative one.
+    readonly folder: (context: Context, path: string) => Promise<Filesystem>;
+    readonly tree: () => Filesystem;
+    // value: where a file of his lies, as he would open it.
+    readonly where: (file: string) => string;
+};
+
+// value: a shared source as it is followed.
+export type Source = {
+    readonly address: string;
+    readonly commit: string;
+    readonly folder: string;
+    readonly name: string;
+};
+
+// value: the shared sources this Mac follows, as the brick that keeps them answers them.
+export type Followed = {
+    // invariant: a source is written in one step with what the memory holds: one of that name at another address,
+    // added meanwhile, is never written over (errTaken), and the same one is written as it is now.
+    readonly follow: (context: Context, source: Source) => Promise<void>;
+    readonly forget: (context: Context, name: string) => Promise<void>;
+    readonly get: (context: Context, name: string) => Promise<readonly [Source, boolean]>;
+    readonly list: (context: Context) => Promise<readonly Source[]>;
+};
+
+// value: the three sources a use case reads: the owner's own files, what ships with the program, and the shared
+// sources this Mac follows, with their copies.
+export type Sources = {
+    readonly copies: Copies;
+    readonly followed: Followed;
+    readonly shipped: Filesystem;
+    readonly yours: Yours;
+};
+
+// value: the copies of the shared sources this Mac holds, each by the name it is followed under.
+export type Copies = {
+    readonly changed: (
+        context: Context,
+        name: string,
+        from: string,
+        to: string,
+    ) => Promise<readonly string[]>;
+    // invariant: git never asks anything at a terminal, reaches the address over https or ssh alone, and reads none of
+    // the owner's configuration or hooks: the typed program of the door. A fetch that fails is errUnreachable, and the
+    // copy is kept at the commit it stood at; its files are laid only once the new commit is whole in it, and the
+    // commit answered is the one the copy then stands at.
+    readonly fetch: (context: Context, name: string, address: Address) => Promise<string>;
+    // invariant: a copy is read only while it stands at the commit its record holds, the digest of every file it lays:
+    // a copy that stands anywhere else is refused, and none of its files is read.
+    readonly tree: (
+        context: Context,
+        name: string,
+        folder: string,
+        commit: string,
+    ) => Promise<Filesystem>;
+};

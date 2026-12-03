@@ -1,0 +1,100 @@
+import { wire } from '@spwn/core/kernel/schema/schema';
+
+// value: one file of the Library as a tree lists it: its name, which says its source, and its one sentence.
+export type File = { readonly name: string; readonly summary: string };
+
+export const file = wire.document('File', { name: wire.text(), summary: wire.text() });
+
+export type Kind = { readonly files: readonly File[]; readonly kind: string };
+
+export const kind = wire.document('Kind', { kind: wire.text(), files: wire.list(file) });
+
+export type Source = { readonly kinds: readonly Kind[]; readonly source: string };
+
+export const source = wire.document('Source', { source: wire.text(), kinds: wire.list(kind) });
+
+// value: the Library as a tree: each source, each kind, each file; yours first, then what ships, then each shared
+// source by its name.
+export type Tree = { readonly sources: readonly Source[] };
+
+export const tree = wire.document('Tree', { sources: wire.list(source) });
+
+// value: one file: where it comes from, what it names, which files of the Library name it, and its text as written.
+export type Shown = {
+    readonly kind: string;
+    readonly name: string;
+    readonly names: readonly string[];
+    readonly path: string;
+    readonly source: string;
+    readonly summary: string;
+    readonly text: string;
+    readonly usedBy: readonly string[];
+};
+
+export const shown = wire.document('Shown', {
+    name: wire.text(),
+    source: wire.text(),
+    kind: wire.text(),
+    path: wire.text(),
+    summary: wire.text(),
+    names: wire.list(wire.text()),
+    usedBy: wire.list(wire.text()),
+    text: wire.text(),
+});
+
+// value: a file of yours the Library wrote, and where; nothing points at it until you write its name.
+export type Made = { readonly name: string; readonly path: string };
+
+export const made = wire.document('Made', { name: wire.text(), path: wire.text() });
+
+// value: what a check read: how many files, each one judged whole.
+export type Validated = { readonly checked: number };
+
+export const validated = wire.document('Validated', { checked: wire.integer() });
+
+// value: a shared source this Mac follows: its name, its address, the folder of the repository its files are under,
+// and the commit its copy stands at.
+export type Followed = {
+    readonly commit: string;
+    readonly folder: string;
+    readonly name: string;
+    readonly url: string;
+};
+
+export const followed = wire.document('Followed', {
+    name: wire.text(),
+    url: wire.text(),
+    folder: wire.text(),
+    commit: wire.text(),
+});
+
+export type Sources = { readonly sources: readonly Followed[] };
+
+export const sources = wire.document('Sources', { sources: wire.list(followed) });
+
+// value: a source no longer followed, and the files of yours that still name one of its files; nothing is deleted.
+export type Removed = { readonly name: string; readonly pointed: readonly string[] };
+
+export const removed = wire.document('Removed', {
+    name: wire.text(),
+    pointed: wire.list(wire.text()),
+});
+
+// value: what a source moved by, file by file, from the commit its copy stood at to the one it stands at now.
+export type Moved = {
+    readonly changed: readonly string[];
+    readonly from: string;
+    readonly name: string;
+    readonly to: string;
+};
+
+export const moved = wire.document('Moved', {
+    name: wire.text(),
+    from: wire.text(),
+    to: wire.text(),
+    changed: wire.list(wire.text()),
+});
+
+export type Updated = { readonly sources: readonly Moved[] };
+
+export const updated = wire.document('Updated', { sources: wire.list(moved) });
