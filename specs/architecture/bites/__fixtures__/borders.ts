@@ -271,9 +271,9 @@ export const fixturesI09: readonly Fixture[] = [
     {
         rule: 'I-09',
         breaks: 'an adapter of an extension whose owner granted no host-files',
-        patch: { 'extensions/storage/internal/infrastructure/disk/disk.ts': "import { statfs } from 'node:fs';\n" },
+        patch: { 'extensions/example/internal/infrastructure/disk/disk.ts': "import { statfs } from 'node:fs';\n" },
         says: [
-            `extensions/storage/internal/infrastructure/disk/disk.ts: imports node:fs, and extensions/storage/extension.yaml grants no host-files: ${reachesHost}`,
+            `extensions/example/internal/infrastructure/disk/disk.ts: imports node:fs, and extensions/example/extension.yaml grants no host-files: ${reachesHost}`,
         ],
     },
     {
