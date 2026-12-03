@@ -83,14 +83,17 @@ describe('ended', () => {
         const holding = held?.invoke(background(), '{}');
         await hold.running;
         const waited = settled(acting?.invoke(yes, '{}'));
+        await Bun.sleep(5);
+        const early = at;
         at += 70_000;
         hold.free();
         await holding;
         await waited;
         await reads?.invoke(background(), '{}');
 
-        // Then - the act alone is handed, after the 50 s it ran alone, on its failure, the clock unread as it waited
-        expect([got, waiting]).toStrictEqual([
+        // Then - the act ran once the engine was free, handed alone after its 50 s, the clock unread as it waited
+        expect([early === Date.parse('2026-11-30T09:00:00Z'), got, waiting]).toStrictEqual([
+            true,
             [{ code: stalled.code, name: 'specimen.slow', took: 50_000 }],
             0,
         ]);
