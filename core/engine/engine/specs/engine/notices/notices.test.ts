@@ -252,16 +252,20 @@ describe('notices', () => {
         const [core, told] = await watched(s);
         const token = 'the hook answered 401 to Authorization: Bearer vq7correcthorsebattery';
 
-        // When - a need says a token, then one says a long line of whole characters of two bytes
+        // When - a need says a token, then one says a long line of characters of two bytes, then one whose 240th byte splits one
         s.says = [token];
         core.ended('machines.start', second, undefined);
         const screened = await told.next();
         s.says = [token, 'é'.repeat(400)];
         core.ended('machines.start', second, undefined);
         const cut = await told.next();
+        s.says = [token, 'é'.repeat(400), `a${'é'.repeat(400)}`];
+        core.ended('machines.start', second, undefined);
+        const whole = await told.next();
 
-        // Then - the token is never told, and the long line is cut to 240 bytes of whole characters and its mark
+        // Then - the token is never told, and each long line is cut to 240 bytes or fewer, on a whole character, and its mark
         expect(screened.body).not.toContain('vq7correcthorsebattery');
         expect(cut.body).toBe(`This Mac: ${'é'.repeat(115)}…`);
+        expect(whole.body).toBe(`This Mac: a${'é'.repeat(114)}…`);
     });
 });
