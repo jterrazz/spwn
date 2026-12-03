@@ -1,8 +1,21 @@
 import type { Local } from '@spwn/core/engine/system/contract';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import {
+    existsSync,
+    lstatSync,
+    mkdtempSync,
+    realpathSync,
+    renameSync,
+    rmSync,
+    statSync,
+    symlinkSync,
+} from 'node:fs';
+import { join } from 'node:path';
 
 import { enclaveOf } from '../enclaving.ts';
 import type { Opens } from '../enclaving.ts';
+import { answered as answering, endedWithin, startedIn, stateOf } from './__setup__/entry.ts';
+import { asked as askedOn } from './__setup__/ground.ts';
 
 type Files = Awaited<ReturnType<Local['files']>>;
 
@@ -97,7 +110,73 @@ function said(told: { readonly status: number } | { readonly value: Uint8Array }
     return 'value' in told ? decoder.decode(told.value) : String(told.status);
 }
 
+const homes: string[] = [];
+
+afterAll(() => {
+    for (const home of homes) {
+        rmSync(home, { force: true, recursive: true });
+    }
+});
+
+// invariant: a home of the proof's own under `/tmp` resolved, so the engine's socket path stays under 104 bytes.
+function homed(): string {
+    const home = realpathSync(mkdtempSync('/tmp/c'));
+    homes.push(home);
+    return home;
+}
+
+function modeOf(path: string): number | undefined {
+    const stat = statSync(path, { throwIfNoEntry: false });
+    return stat === undefined ? undefined : stat.mode % 0o1000;
+}
+
+// value: the fingerprint this Mac shows of itself, asked of the shipped engine started in the home, which then ends.
+async function shownIn(home: string): Promise<unknown> {
+    const opened = startedIn(home, home);
+    await answering(home);
+    const shown = await askedOn(
+        join(stateOf(home), 'engine.sock'),
+        '{"call":"devices.show","input":{}}',
+    );
+    await opened.stdin.end();
+    await endedWithin(opened);
+    const read: unknown = JSON.parse(shown);
+    const answer: unknown =
+        typeof read === 'object' && read !== null ? Reflect.get(read, 'answer') : undefined;
+    return typeof answer === 'object' && answer !== null
+        ? Reflect.get(answer, 'fingerprint')
+        : shown;
+}
+
 describe('enclaving', () => {
+    test("on a Mac the shipped engine's devices hold one key of its enclave, kept at 0600 and found again; a link at its file is no key", async () => {
+        // Given - the engine started in a home twice, then its file of the device key moved aside and a link left at its name
+        const home = homed();
+        const key = join(stateOf(home), 'device.key');
+        const first = await shownIn(home);
+        const mode = modeOf(key);
+        const second = await shownIn(home);
+        if (existsSync(key)) {
+            renameSync(key, join(home, 'moved.key'));
+            symlinkSync(join(home, 'moved.key'), key);
+        }
+        const linked = await shownIn(home);
+        const left = lstatSync(key, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+
+        // Then - a Mac shows its enclave's key at 0600, the same next start, none through a link left as it was; elsewhere none
+        expect([
+            typeof first === 'string' && first.startsWith('SHA256:'),
+            mode,
+            second === first,
+            linked,
+            left,
+        ]).toStrictEqual(
+            process.platform === 'darwin'
+                ? [true, 0o600, true, '', true]
+                : [false, undefined, true, '', false],
+        );
+    }, 30_000);
+
     test('the wrapping is kept in one file of the folder of state at 0600, through a system opened once', async () => {
         // Given - the device key's doors of an engine over a system that refuses its first opening
         const { asked, system } = refusingOnce();
