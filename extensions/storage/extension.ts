@@ -1,5 +1,6 @@
 import {
     asArgument,
+    asOption,
     asSwitch,
     dashboard,
     databaseIcon,
@@ -18,10 +19,7 @@ import { erase as erasing, move as moving } from './internal/application/acts.ts
 import { Disk, free as freed, nearlyFull, plan } from './internal/application/disk.ts';
 import { storage as drawn } from './internal/application/page.ts';
 import { Host } from './internal/infrastructure/local/folder.ts';
-import { within } from './internal/infrastructure/timer/bound.ts';
-
-// value: how long `du` may take to size one cache before it is named too slow, in milliseconds.
-const sizing = 30_000;
+import { sizing, within } from './internal/infrastructure/timer/bound.ts';
 
 type Commanded = Omit<Command, 'call'>;
 
@@ -36,7 +34,10 @@ const shown: Commanded = {
 const freeing: Commanded = {
     confirms: true,
     far: true,
-    inputs: [{ as: asArgument, many: true, name: 'plugin', of: 'plugins', owed: true }],
+    inputs: [
+        { as: asArgument, many: true, name: 'plugin', of: 'plugins', owed: true },
+        { among: ['.cache'], as: asOption, name: 'folder' },
+    ],
     on: onMachine,
     plans: true,
     question: {
@@ -44,7 +45,7 @@ const freeing: Commanded = {
         loses: 'Caches and downloads, which are fetched or built again.',
         title: 'Free this space?',
     },
-    refuses: ['storage.unreadable', 'storage.not-freed'],
+    refuses: ['storage.unreadable', 'storage.not-freed', 'storage.home-cache'],
 };
 
 const erasingData: Commanded = {

@@ -12,11 +12,25 @@ const line = 'sh -c for folder; do rm -rf -- "$HOME/$folder"; done sh .cache';
 const half =
     'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
 
-// value: This Mac, told what its disk holds and that the free it runs ends well.
-function thisMac(): Machine {
-    return newMachine(mac, storage())
+// value: a machine of that name, told what its disk holds and that the free it runs ends well.
+function answered(name: string): Machine {
+    return newMachine(name, storage())
         .answer(half, 0, 'df', '-Pk', '/')
-        .answer('', 0, 'sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...rebuilt);
+        .answer(
+            '',
+            0,
+            'sh',
+            '-c',
+            'for folder; do rm -rf -- "$HOME/$folder"; done',
+            'sh',
+            ...rebuilt,
+        );
+}
+
+// value: what a command answered, its exit and the start of what it refused, and what its machine ran.
+function told(said: readonly [number, string, string], machine: Machine): unknown {
+    const [exit, answer, refused] = said;
+    return { answer, exit, ran: machine.ran, refused: refused.split(':')[0] ?? '' };
 }
 
 describe('free', () => {
@@ -34,60 +48,60 @@ describe('free', () => {
         expect(dev.ran[0]).toBe(line);
     });
 
-    test("on This Mac a yes alone empties nothing: the home's .cache is emptied only once its name is typed again", async () => {
+    test("on This Mac a yes alone empties nothing: the home's .cache is emptied only once the owner types its name", async () => {
         // Given - This Mac, whose .cache holds the caches of every program of its owner
-        const yes = thisMac();
-        const flagged = thisMac();
-        const typed = thisMac();
-        const other = thisMac();
-
-        // When - it is freed with a yes, with the folder named and a yes, with the folder typed again, and with another
-        const said = [
-            await yes.command('storage', 'free', '--on', mac, '--yes'),
-            await flagged.command('storage', 'free', '--on', mac, '--folder', '.cache', '--yes'),
-            await typed.command(
-                'storage',
-                'free',
-                '--on',
-                mac,
-                '--folder',
-                '.cache',
-                '--confirm',
-                '.cache',
-            ),
-            await other.command('storage', 'free', '--on', mac, '--folder', '.npm', '--yes'),
+        const asked = [
+            ['--yes'],
+            ['--folder', '.cache'],
+            ['--folder', '.cache', '--yes'],
+            ['--folder', '.npm', '--yes'],
         ];
 
-        // Then - only the free whose folder was typed again ran, and the others say what they need
-        expect(said.map(([exit]) => exit)).toStrictEqual([2, 2, 0, 2]);
-        expect(said[0]?.[2]).toStartWith('storage.home-cache: ');
-        expect(said[1]?.[2]).toStartWith('confirmation.word-needed: .cache: ');
-        expect(said[2]?.[1]).toBe('{"machine":"This Mac","free":5120}\n');
-        expect(said[3]?.[2]).toStartWith('storage.home-cache: ');
-        expect([yes.ran, flagged.ran, typed.ran, other.ran]).toStrictEqual([
-            [],
-            [],
-            [line, 'df -Pk /'],
-            [],
+        // When - it is freed with a yes, with the folder typed and no yes, with both, and with another folder typed
+        const said: unknown[] = [];
+        for (const words of asked) {
+            const mine = answered(mac);
+            said.push(told(await mine.command('storage', 'free', '--on', mac, ...words), mine));
+        }
+
+        // Then - only the free whose folder was typed and confirmed ran, and the others say what they need
+        const freed = {
+            answer: '{"machine":"This Mac","free":5120}\n',
+            exit: 0,
+            ran: [line, 'df -Pk /'],
+            refused: '',
+        };
+        const refused = { answer: '', exit: 2, ran: [], refused: 'storage.home-cache' };
+        expect(said).toStrictEqual([
+            refused,
+            { answer: '', exit: 2, ran: [], refused: 'confirmation.needed' },
+            freed,
+            refused,
         ]);
     });
 
-    test('on another machine a free with the folder named asks its word too, and a yes alone frees it', async () => {
+    test('on another machine a yes frees it, with the folder typed or not, and another folder is refused', async () => {
         // Given - a machine of the fleet, told what its disk holds and that the free ends well
-        const answered = (): Machine =>
-            newMachine('dev', storage())
-                .answer(half, 0, 'df', '-Pk', '/')
-                .answer('', 0, 'sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...rebuilt);
-        const flagged = answered();
-        const plain = answered();
+        const asked = [['--yes'], ['--folder', '.cache', '--yes'], ['--folder', '.npm', '--yes']];
 
-        // When - it is freed with the folder named and a yes, and with a yes alone
-        const named = await flagged.command('storage', 'free', '--on', 'dev', '--folder', '.cache', '--yes');
-        const yes = await plain.command('storage', 'free', '--on', 'dev', '--yes');
+        // When - it is freed with a yes alone, with the folder typed, and with another folder typed
+        const said: unknown[] = [];
+        for (const words of asked) {
+            const dev = answered('dev');
+            said.push(told(await dev.command('storage', 'free', '--on', 'dev', ...words), dev));
+        }
 
-        // Then - the first asks the word, the second frees
-        expect(named[2]).toStartWith('confirmation.word-needed: .cache: ');
-        expect(yes).toStrictEqual([0, '{"machine":"dev","free":5120}\n', '']);
-        expect(plain.ran).toStrictEqual([line, 'df -Pk /']);
+        // Then - the first two free, the third runs nothing
+        const freed = {
+            answer: '{"machine":"dev","free":5120}\n',
+            exit: 0,
+            ran: [line, 'df -Pk /'],
+            refused: '',
+        };
+        expect(said).toStrictEqual([
+            freed,
+            freed,
+            { answer: '', exit: 2, ran: [], refused: 'storage.home-cache' },
+        ]);
     });
 });

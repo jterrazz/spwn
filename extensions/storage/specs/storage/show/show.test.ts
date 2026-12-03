@@ -1,5 +1,6 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
+import { thisMac } from '@spwn/core/extension';
 import type { Context, Extension, Machine as Handle } from '@spwn/core/extension';
 import { macos, settled, ubuntu } from '@spwn/test/double';
 import type { SystemDefinition } from '@spwn/test/double';
@@ -162,8 +163,19 @@ describe('show', () => {
         ]);
         expect(enough).toStrictEqual([]);
         expect(found).toStrictEqual([
-            { repair: 'run `storage free dev`', says: 'dev is nearly full: 740 MB free of 10240' },
+            { repair: 'run `storage free --on dev`', says: 'dev is nearly full: 740 MB free of 10240' },
         ]);
         expect(relaxed).toStrictEqual([]);
+    });
+
+    test('the check of a nearly full This Mac repairs by a free whose folder the owner types', async () => {
+        // Given - This Mac, whose disk of 10 GiB has 740 MB free
+        const tight = newMachine(thisMac, configured).on(bootable(full(ubuntu)));
+
+        // When - the check is read
+        const found = await nearlyFull(context, tight);
+
+        // Then - its repair names the home's .cache, which a yes alone never empties there
+        expect(found.map((one) => one.repair)).toStrictEqual(['run `storage free --folder .cache`']);
     });
 });

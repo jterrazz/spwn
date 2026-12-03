@@ -1,15 +1,24 @@
-import { configurationOf, writesUnknown } from '@spwn/core/extension';
+import { configurationOf, thisMac, writesUnknown } from '@spwn/core/extension';
 import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
 
 import { rebuilt } from '../../contract/acts.ts';
 import {
+    cacheFolder,
     configuration,
     couldNotRead,
+    homeCache,
     notFreed,
     tooSlow,
     unreadable,
 } from '../../contract/storage.ts';
-import type { Freed, Rebuildable, Unread, Usage, Wanted } from '../../contract/storage.ts';
+import type {
+    FolderInput,
+    Freed,
+    Rebuildable,
+    Unread,
+    Usage,
+    Wanted,
+} from '../../contract/storage.ts';
 import {
     absent,
     caches,
@@ -128,7 +137,14 @@ export class Disk {
     }
 }
 
-export async function free(context: Context, machine: Machine): Promise<Freed> {
+// invariant: on This Mac the home's `.cache` holds the caches of every program of its owner, so a free empties it only
+// when the owner types its name as `--folder .cache`, beside the yes the call asks; a yes alone empties nothing there.
+// A folder named is `.cache` on every machine, the one a free empties.
+export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
+    const named = input.folder === cacheFolder;
+    if ((input.folder !== '' && !named) || (machine.name() === thisMac && !named)) {
+        throw homeCache.of(`${machine.name()}: the home's .cache holds the caches of every program of its owner`);
+    }
     let exit: number;
     try {
         ({ exit } = await machine.run(context, ...clean));
@@ -174,7 +190,10 @@ export async function nearlyFull(context: Context, machine: Machine): Promise<re
     }
     return [
         {
-            repair: `run \`storage free ${machine.name()}\``,
+            repair:
+                machine.name() === thisMac
+                    ? `run \`storage free --folder ${cacheFolder}\``
+                    : `run \`storage free --on ${machine.name()}\``,
             says: `${machine.name()} is nearly full: ${String(disk.free)} MB free of ${String(disk.used + disk.free)}`,
         },
     ];

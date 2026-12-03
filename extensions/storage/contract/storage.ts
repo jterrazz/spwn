@@ -181,6 +181,8 @@ export const leftInput = {
 
 export type PluginInput = { readonly plugin: string };
 
+export type FolderInput = { readonly folder: string };
+
 export const usageOf = {
     answers: usage,
     errors: [unreadable],
@@ -192,14 +194,32 @@ export const usageOf = {
         "Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.",
 } as const;
 
+export const homeCache = new Mode({
+    code: 'storage.home-cache',
+    repair: 'run it again with --folder .cache and --yes to empty it whole',
+    type: refused,
+    when: "on This Mac a free empties the home's .cache only when the owner types --folder .cache, never on a yes alone",
+});
+
+// value: the folder of the home a free empties, the word the owner types on This Mac to name it.
+export const cacheFolder = '.cache';
+
+// value: what a free takes: the folder of the home it empties, typed by the owner on This Mac.
+export const folderInput = {
+    folder: {
+        help: 'the folder of the home a free empties, `.cache`: typed on This Mac, whose .cache holds every program of the owner',
+        how: 'flag',
+    },
+} as const;
+
 export const free = {
     answers: freed,
     confirm: () => ({
         consequence: 'the caches of the machine, which its tools rebuild at their next run',
     }),
-    errors: [unreadable, notFreed],
-    example: 'storage free dev --yes',
-    inputs: {},
+    errors: [unreadable, notFreed, homeCache],
+    example: 'storage free --on dev --yes',
+    inputs: folderInput,
     mark: 'confirm',
     name: 'storage.free',
     summary: 'Free what a machine can rebuild, and answer what is free after.',
@@ -211,7 +231,7 @@ export const erase = {
         consequence: `what ${input.plugin} keeps in the home, which nothing rebuilds: ${listed(input.plugin)}`,
     }),
     errors: [noData, linked, homeless, notErased],
-    example: "storage erase 'This Mac' npm --confirm npm",
+    example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
     mark: 'confirm',
     name: 'storage.erase',
@@ -226,7 +246,7 @@ export const move = {
         consequence: `the folder ${input.plugin} left in the home, each file copied, checked and only then removed: ${moving(input.plugin)}`,
     }),
     errors: [notLeft, linked, homeless, unsaid, held, notMoved],
-    example: "storage move 'This Mac' npm --confirm npm",
+    example: 'storage move npm --confirm npm',
     inputs: leftInput,
     mark: 'confirm',
     name: 'storage.move',

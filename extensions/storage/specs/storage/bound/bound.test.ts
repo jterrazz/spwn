@@ -3,10 +3,10 @@ import { settled } from '@spwn/test/double';
 import { sizing, within } from '../../../internal/infrastructure/timer/bound.ts';
 import { context } from '../__setup__/said.ts';
 
-// value: a wait of so many milliseconds of this host's clock.
-async function waited(milliseconds: number): Promise<void> {
+// value: the end of a context, waited for.
+async function ended(signal: AbortSignal): Promise<void> {
     await new Promise((resolve) => {
-        setTimeout(resolve, milliseconds);
+        signal.addEventListener('abort', resolve, { once: true });
     });
 }
 
@@ -14,21 +14,23 @@ describe('bound', () => {
     afterEach(settled);
 
     test('a cache is sized for 30 seconds of the host clock before it is named too slow', () => {
-        // Then - the bound the extension sizes each cache within is thirty seconds
-        expect(sizing).toBe(30_000);
+        // Given - the bound the extension sizes each cache within
+        const bound = sizing;
+
+        // Then - it is thirty seconds
+        expect(bound).toBe(30_000);
     });
 
     test('a bound of the host clock has not passed before its time, and has passed and ended its context after', async () => {
-        // Given - a bound of 20 ms on an open context
+        // Given - a bound of 20 ms on an open context, read before its time
         const [bounded, passed] = within(20)(context);
+        const before = [passed(), bounded.signal.aborted];
 
-        // Then - before its time it has not passed and the context it bounds runs on
-        expect([passed(), bounded.signal.aborted]).toStrictEqual([false, false]);
+        // When - its time goes by, and the context it bounds ends
+        await ended(bounded.signal);
 
-        // When - its time goes by
-        await waited(80);
-
-        // Then - it has passed, and the context it bounds has ended
+        // Then - before its time it had not passed, and after it has passed and its context has ended
+        expect(before).toStrictEqual([false, false]);
         expect([passed(), bounded.signal.aborted]).toStrictEqual([true, true]);
     });
 

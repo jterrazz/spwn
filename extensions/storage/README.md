@@ -40,7 +40,8 @@ spwn storage move npm --confirm npm
 - A folder another program keeps, or one of the roots the system gives a program: the tables of the erase and the move name none, the place a move lands at is the tool's own answer, and rules K-05 and M-05 refuse a file that names one.
 - A second place for images as a concept of the core: it is a contract here until a second place is asked for.
 - Building, keeping or removing an image: `image`, in the core.
-- Freeing without the word: `free` declares what is lost, and the core asks.
+- Freeing without the word: `free` declares what is lost, and the core asks. On This Mac, whose `.cache` holds the caches of every program of its owner, a yes alone frees nothing: the owner types `--folder .cache` beside it, and the page of This Mac offers no Free (plan amendment 97).
+- A link followed while the images are sized: `local/` walks the host's folder one listing at a time, counts a link as the link, and stops when the read's context ends. It is the one file listed by rule I-16 as still reading outside the door, which has no act that sizes a folder of the host.
 
 ## What is a seed here
 

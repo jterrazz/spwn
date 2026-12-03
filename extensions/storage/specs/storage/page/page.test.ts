@@ -32,7 +32,19 @@ describe('page', () => {
         );
     });
 
-    test("the page of This Mac offers no free, whose word a page cannot type: the home's .cache is the owner's to name", () => {
+    test('the table of what an erase takes answers no rows, never none, when no plugin of the answer has any', () => {
+        // Given - what storage show answered for a machine with nothing rebuildable
+        const answer =
+            '{"machine":"dev","used":5120,"free":5120,"images":2,"rebuilt":[],"unread":[]}';
+
+        // When - the page is drawn
+        const document = JSON.stringify(drawn(answer));
+
+        // Then - the table of what is erased for good holds an empty list of rows
+        expect(document).toContain('"none":"Nothing to erase.","rows":[],"title":"Erased for good"');
+    });
+
+    test("the page of This Mac offers no free, whose folder a page cannot type: the home's .cache is the owner's to name", () => {
         // Given - what storage show answered for This Mac with an npm cache
         const answer =
             '{"machine":"This Mac","used":5120,"free":5120,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3072}],"unread":[]}';
