@@ -45,6 +45,7 @@ import {
     fixturesD08,
     fixturesE07,
 } from './__fixtures__/extended.ts';
+import { fixturesD02, fixturesD04, fixturesD05 } from './__fixtures__/faced.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
@@ -130,6 +131,9 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD07,
     ...fixturesD08,
     ...fixturesE07,
+    ...fixturesD02,
+    ...fixturesD04,
+    ...fixturesD05,
 ];
 
 describe('bites', () => {
