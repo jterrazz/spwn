@@ -21,10 +21,14 @@ const level = { stories: { base: 0, now: 0 }, untranslated: { base: 0, now: 0 } 
 
 // value: the missing lines of the zone `core/solo`, one brick whose Go tests stand in its root (TestRoot) and in
 // internal/ (TestPlace), beside a brick `inner` of its own, given the tests of the TypeScript that ran and passed.
-function missing(ran: readonly Case[]): readonly string[] {
+function missing(
+    ran: readonly Case[],
+    more: Readonly<Record<string, string>> = {},
+): readonly string[] {
     const root = mkdtempSync(join(tmpdir(), 'port-bricks-'));
     folders.push(root);
     lay(root, {
+        ...more,
         '__legacy__/go/core/solo/internal/local/local_test.go': 'func TestPlace(t *testing.T) {}\n',
         '__legacy__/go/core/solo/solo_test.go': 'func TestRoot(t *testing.T) {}\n',
         'app/desktop/specs/pages/engine.json': '[]',
@@ -79,6 +83,23 @@ describe('bricks', () => {
         // Then - the Go name is refused for having two twins
         expect(missing(twice)).toStrictEqual([
             '__legacy__/go/core/solo/internal/local/local_test.go::TestPlace has 2 twins `testPlace` in core/solo: a Go name has one twin',
+        ]);
+    });
+
+    test('two Go tests of one name in a brick are refused, since one twin cannot satisfy both', () => {
+        // Given - TestPlace stands in two folders of the brick, and one twin of it passed
+        const once = cases(
+            { file: 'core/solo/specs/place.test.ts', name: 'testPlace' },
+            { file: 'core/solo/specs/root.test.ts', name: 'testRoot' },
+        );
+        const other = {
+            '__legacy__/go/core/solo/internal/other/other_test.go': 'func TestPlace(t *testing.T) {}\n',
+        };
+
+        // Then - each of the two names the other
+        expect(missing(once, other).toSorted()).toStrictEqual([
+            '__legacy__/go/core/solo/internal/local/local_test.go::TestPlace has the name of another Go test of core/solo, __legacy__/go/core/solo/internal/other/other_test.go: one twin cannot satisfy both',
+            '__legacy__/go/core/solo/internal/other/other_test.go::TestPlace has the name of another Go test of core/solo, __legacy__/go/core/solo/internal/local/local_test.go: one twin cannot satisfy both',
         ]);
     });
 });
