@@ -1,0 +1,80 @@
+import type {
+    Command,
+    Installed,
+    Installs,
+    Ran,
+    Runner,
+} from '../../../../../engine/system/contract/local.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { environment, route } from './home.ts';
+import { held } from './installed.ts';
+import type { On } from './installed.ts';
+import { refusal } from './said.ts';
+
+// value: what a run of `tart` is held to beside its runner: the system it runs on, and the wait between two looks of a
+// boot, which ends at once when its signal is aborted.
+export type Hosting = {
+    readonly on: On;
+    readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
+};
+
+// value: the engine's own `tart` as the door read it, which each run is held to: the door and the file as it was read,
+// and the check of its sum.
+export type Own = {
+    readonly installed: Installed;
+    readonly installs: Installs;
+    readonly sealed: (context: Context) => Promise<void>;
+};
+
+// value: the runs of one `tart`, by its absolute path, each told the engine's own folder of guests alone.
+export class Runs {
+    readonly binary: string;
+    readonly folder: string;
+    readonly hosting: Hosting;
+    readonly #runner: Runner;
+    #own: Own | undefined;
+
+    constructor(runner: Runner, folder: string, binary: string, hosting: Hosting) {
+        this.#runner = runner;
+        this.folder = folder;
+        this.binary = binary;
+        this.hosting = hosting;
+    }
+
+    holding(own: Own): void {
+        this.#own = own;
+    }
+
+    command(args: readonly string[]): Command {
+        return { args, env: environment(this.folder), program: this.binary };
+    }
+
+    // invariant: a run of `tart` is made only once its file was read again, is still the one the engine read, and
+    // still has the bytes summed at install.
+    async run(context: Context, command: Command): Promise<Ran> {
+        if (this.#own !== undefined) {
+            const { installed, installs, sealed } = this.#own;
+            await held(context, installs, { at: this.binary, on: this.hosting.on, was: installed });
+            await sealed(context);
+        }
+        return await this.#runner.run(context, command);
+    }
+
+    // value: a run that ended well, or the failure of one that did not.
+    async ask(context: Context, name: string, args: readonly string[]): Promise<Ran> {
+        const ran = await this.run(context, this.command(args));
+        if (ran.exit !== 0) {
+            throw refusal(name, args[0] ?? '', ran);
+        }
+        return ran;
+    }
+
+    // value: what the Mac's table of routes says of its default route, by the system's own program.
+    async route(context: Context): Promise<Ran> {
+        return await this.#runner.run(context, {
+            args: ['-n', 'get', 'default'],
+            env: environment(this.folder),
+            program: route,
+        });
+    }
+}

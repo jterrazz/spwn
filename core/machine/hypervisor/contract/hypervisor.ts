@@ -1,0 +1,100 @@
+import type { Context } from '../../../kernel/confirmation/context.ts';
+
+// value: where a run of a guest is: behind the Mac, on a network of the Mac's own that reaches nothing else of the
+// house, or bridged onto the network the Mac is on, where every device of the house reaches it.
+export type Network = 'behind' | 'bridged';
+
+export const behind: Network = 'behind';
+export const bridged: Network = 'bridged';
+
+// value: a guest as its hypervisor says it is now: its name, whether it runs, and the size of its disk in gigabytes,
+// zero when the hypervisor said none.
+export type Guest = { readonly disk: number; readonly name: string; readonly running: boolean };
+
+// value: what a guest is given to run: processors, memory in megabytes and disk in gigabytes; zero leaves each as it
+// is.
+export type Size = { readonly cpus: number; readonly disk: number; readonly memory: number };
+
+// value: what a dial into a guest read of its lockdown, on the run it dialed: `read` is true only when the marker the
+// lockdown leaves was read back there, by the key of this Mac.
+export type Marker = { readonly read: boolean };
+
+// value: the lockdown of a guest, run by the one who holds its key: it is run on the guest at its address, then its
+// marker is read back on that same run.
+export type Lockdown = {
+    readonly lock: (context: Context, guest: string, address: string) => Promise<Marker>;
+};
+
+// value: what a command run in a guest printed, and the status it ended with.
+export type Ran = { readonly exit: number; readonly output: string };
+
+// value: the system a guest runs: macOS or Linux.
+export type System = 'linux' | 'macos';
+
+export const linux: System = 'linux';
+
+// value: what a create made: a guest, stopped, of this system.
+export type Made = { readonly system: System };
+
+// value: a folder of the Mac shared into a guest for one run: its absolute path, the tag the guest mounts it by, and
+// whether the guest may only read it.
+export type Share = { readonly folder: string; readonly readOnly: boolean; readonly tag: string };
+
+// value: a guest an engine stopped as it opened, and why.
+export type Stopped = { readonly cause: string; readonly name: string };
+
+// value: how a guest is started: behind the Mac or onto the network, the lockdown a start onto the network runs, and
+// the folders of the Mac the run is handed.
+export type Start = {
+    readonly lockdown: Lockdown | undefined;
+    readonly network: Network;
+    readonly shares: readonly Share[];
+};
+
+// value: what runs the guests of this Mac, for the bricks above it.
+//
+// invariant: a start behind the Mac boots the guest at once. A start onto the network boots it behind the Mac first,
+// has the lockdown run and its marker read on that run, stops it, and only then boots it bridged; nothing else lets a
+// guest onto the network, and no guest is booted there with no lockdown to run. Each share is a folder of the Mac the
+// run is handed under its tag; a share that is no absolute clean path, or holds a word `tart` reads as its own, is
+// refused before anything boots.
+//
+// invariant: a guest is said stopped once its hypervisor says it no longer runs, and never on a stop that failed.
+//
+// invariant: a create makes a stopped guest from another, its image, under a name no guest holds, and says the system
+// it runs as the hypervisor wrote it; a name a guest holds is `taken`, and nothing is made over it. A fetch makes a
+// stopped guest from an image of a registry, named by its digest and never by a tag that moves: a source that is not
+// `<repository>@sha256:<64 hex>` is `unpinned`, and nothing runs.
+//
+// invariant: the console of a guest is the last meaningful lines of what it wrote on its serial console in its last
+// run, then the last of what its hypervisor said of that run, each at most lines long, zero being all; the escapes of
+// a terminal are left out. A guest that never ran here has none.
+//
+// invariant: a delete removes a stopped guest and its disk, a rename gives a stopped guest another name no guest
+// holds, and a resize gives a stopped guest the size it is told; a guest that runs is refused by each, never stopped
+// for it. A guest renamed holds no proof, under either name.
+//
+// invariant: a command that ran in the guest and failed is an answer, with its exit status; a failure is a command that
+// could not run there. The address a guest that runs is reached at is the one on the network when it runs there, else
+// behind the Mac, empty when it leased none; it proves nothing of who answers at it.
+//
+// invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
+// again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
+export type Hypervisor = {
+    readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;
+    readonly create: (context: Context, name: string, from: string) => Promise<Made>;
+    readonly delete: (context: Context, name: string) => Promise<void>;
+    readonly exec: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
+    readonly guests: (context: Context) => Promise<readonly Guest[]>;
+    readonly located: (context: Context, name: string) => Promise<string>;
+    readonly opened: (
+        context: Context,
+        onNetwork: readonly string[],
+        lockdown: Lockdown | undefined,
+    ) => Promise<readonly Stopped[]>;
+    readonly rename: (context: Context, from: string, to: string) => Promise<void>;
+    readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
+    readonly stop: (context: Context, name: string) => Promise<void>;
+};
