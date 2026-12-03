@@ -10,8 +10,8 @@ import type { Page } from '../../../../../extension/page.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { fits, sound } from '../../../../../kernel/page/document.ts';
-import { compose } from '../../../composition.ts';
 import { marker } from '../../../../../kernel/secret/value.ts';
+import { compose } from '../../../composition.ts';
 import { every, overview } from '../../../internal/infrastructure/page/overview.ts';
 
 // value: what the needs brick read of a machine in the proofs, ranked: a need this Mac fixes by a call, one fixed by
@@ -188,7 +188,9 @@ describe('overview', () => {
         [['far', 'near'], 'All machines · 2 machines not read'],
     ])('testTheHeadOfEveryMachineCountsTheMachinesNotRead: %j unread', (targets, says) => {
         // Given - a scope whose every machine could not be read
-        const rows = targets.map((target) => `{"target":"${target}","missed":{"why":"the machine does not answer"}}`);
+        const rows = targets.map(
+            (target) => `{"target":"${target}","missed":{"why":"the machine does not answer"}}`,
+        );
 
         // When - the page of every machine is drawn
         const document = every(`{"scope":"all","rows":[${rows.join(',')}]}`);

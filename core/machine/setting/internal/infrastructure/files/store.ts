@@ -31,7 +31,10 @@ function refused(path: string, says: string): TypeError {
 // invariant: a map or a list of a declaration carries no tag of its own writing, as no scalar does.
 function shaped(y: Yaml, kind: keyof typeof forms, path: string): readonly Yaml[] {
     if (y.explicit) {
-        throw refused(path, `is tagged \`${y.tag}\`: a declaration is read as it is written, with no tag`);
+        throw refused(
+            path,
+            `is tagged \`${y.tag}\`: a declaration is read as it is written, with no tag`,
+        );
     }
     if (y.kind !== kind) {
         throw refused(path, `is not ${forms[kind]}`);
@@ -40,19 +43,22 @@ function shaped(y: Yaml, kind: keyof typeof forms, path: string): readonly Yaml[
 }
 
 // value: what a map holds at a key, or nothing when the key is not written.
-function at(map: readonly Yaml[], key: string): Yaml | undefined {
+function at(map: readonly Yaml[], key: string): undefined | Yaml {
     const found = map.findIndex((one, index) => index % 2 === 0 && one.value === key);
     return found === -1 ? undefined : map[found + 1];
 }
 
 // invariant: a name or a value is a text as it is written: a scalar go-yaml reads as a number, a yes or no, a time or
 // nothing is not one, and neither is a map or a list, so each is refused for the owner to quote.
-function textOf(y: Yaml | undefined, path: string): string {
+function textOf(y: undefined | Yaml, path: string): string {
     if (y === undefined) {
         throw refused(path, 'is not written: a setting is named by a text');
     }
     if (y.kind !== 'scalar') {
-        throw refused(path, `is ${y.kind === 'mapping' ? forms.mapping : forms.sequence}, not a text: quote it`);
+        throw refused(
+            path,
+            `is ${y.kind === 'mapping' ? forms.mapping : forms.sequence}, not a text: quote it`,
+        );
     }
     if (y.tag !== '!!str' || (y.plain && timeOf(y.value) !== null)) {
         throw refused(path, `is written \`${y.value}\`, which is not a text: quote it`);

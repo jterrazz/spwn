@@ -178,13 +178,14 @@ describe('blocks', () => {
 
         // When - a value is set
         const [exit, , refused] = await dev.command('settings', 'set', '--on', 'dev', 'pair', 'hi');
+        const [, kept] = await store.get('dev', 'pair');
 
         // Then - it is refused at the second file, and the first holds the owner's bytes again, its value not kept
         expect([
             exit,
             refused.startsWith('settings.not-applied: pair: .ssh/authorized_keys: '),
             read(home, '.motd')[0],
-            (await store.get('dev', 'pair'))[1],
+            kept,
         ]).toStrictEqual([1, true, his, false]);
     });
 
@@ -196,9 +197,10 @@ describe('blocks', () => {
 
         // When - a value is set
         const said = await dev.command('settings', 'set', '--on', 'dev', 'open', 'hi');
+        const [, kept] = await store.get('dev', 'open');
 
         // Then - it is refused for its mode, nothing is written and the value is not kept
-        expect([said, tree(home), (await store.get('dev', 'open'))[1]]).toStrictEqual([
+        expect([said, tree(home), kept]).toStrictEqual([
             [
                 1,
                 '',

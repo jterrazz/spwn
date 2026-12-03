@@ -57,8 +57,8 @@ function countedOf(needs: number, unread: number): string {
     if (unread === 0) {
         return counted(needs);
     }
-    const missed = unread === 1 ? '1 machine not read' : `${String(unread)} machines not read`;
-    return needs === 0 ? missed : `${counted(needs)} · ${missed}`;
+    const unseen = unread === 1 ? '1 machine not read' : `${String(unread)} machines not read`;
+    return needs === 0 ? unseen : `${counted(needs)} · ${unseen}`;
 }
 
 // value: each need a notice in its tone, its title the need's words after `before`.
@@ -94,7 +94,9 @@ export function overview(answer: string): Document {
         blocks: [
             ...noticed(read.needs, ''),
             briefs({
-                briefs: read.lines.map((line) => brief({ says: kept(line.says), title: line.title })),
+                briefs: read.lines.map((line) =>
+                    brief({ says: kept(line.says), title: line.title }),
+                ),
                 none: `No page says anything of ${read.machine} yet.`,
             }),
         ],
