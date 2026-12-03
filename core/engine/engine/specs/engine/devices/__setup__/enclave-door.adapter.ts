@@ -39,12 +39,14 @@ function pointOf(key: KeyObject): Uint8Array {
 
 // value: the door's acts on an enclave, held in the memory of the process: a wrapping is the key sealed by its sum,
 // so one altered anywhere is refused as the token refuses it. `none` is a system with no enclave; `made` counts the
-// keys made, `asked` holds every reason the sheet was shown, and `answer` is what its owner answers.
+// keys made, `asked` holds every reason the sheet was shown, `answer` is what its owner answers, and `signs` false is an
+// enclave that refuses every signature.
 export class Enclave implements EnclaveDoor {
     answer: Asked = 'accepted';
     readonly asked: string[] = [];
     made = 0;
     none = false;
+    signs = true;
 
     async ask(reason: string): Promise<Asked> {
         this.asked.push(reason);
@@ -70,7 +72,7 @@ export class Enclave implements EnclaveDoor {
 
     async sign(wrapping: Uint8Array, message: Uint8Array): Promise<Kept<Uint8Array>> {
         const key = restored(wrapping);
-        if (key === undefined) {
+        if (key === undefined || !this.signs) {
             return await Promise.resolve(refusedByTheToken);
         }
         const signature = sign('sha256', message, { dsaEncoding: 'der', key });

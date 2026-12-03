@@ -1,6 +1,7 @@
 import type { Local } from '@spwn/core/engine/system/contract';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import {
+    chmodSync,
     existsSync,
     lstatSync,
     mkdirSync,
@@ -68,7 +69,7 @@ function refusingOnce(
                     return await Promise.resolve({ refused: 'the folder of state is not yours' });
                 }
                 const real = await local(home, state);
-                return { local: { enclave, files: real.files } };
+                return { local: { enclave, files: real.files, held: real.held, uid: real.uid } };
             },
         },
     };
@@ -132,13 +133,19 @@ describe('enclaving', () => {
             said(await acts.sign(wrapping, wrapping)),
         ];
         const mode = modeOf(key);
+        const refusals: unknown[] = [];
+        for (const open of [0o644, 0o666]) {
+            chmodSync(key, open);
+            refusals.push(await failed(async () => await kept.read(context)));
+        }
+        chmodSync(key, 0o600);
         renameSync(key, join(home, 'moved.key'));
         symlinkSync(join(home, 'moved.key'), key);
         const linked = await failed(async () => await kept.read(context));
         const moved = [...readFileSync(join(home, 'moved.key'))];
 
-        // Then - the refusal first, a file not there is none, the file its owner's alone, a link refused, never read
-        expect([answered, asked, mode, typeof linked, moved]).toStrictEqual([
+        // Then - the refusal first, a file not there is none, its owner's alone, one widened or a link refused
+        expect([answered, asked, mode, refusals, typeof linked, moved]).toStrictEqual([
             [
                 'the folder of state is not yours',
                 undefined,
@@ -152,6 +159,10 @@ describe('enclaving', () => {
             ],
             [`opened ${state} in ${home}`, `opened ${state} in ${home}`],
             0o600,
+            [
+                "device.no-key: this Mac: device.key is not its owner's alone at 0600",
+                "device.no-key: this Mac: device.key is not its owner's alone at 0600",
+            ],
             'string',
             [4, 5],
         ]);

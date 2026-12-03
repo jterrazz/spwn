@@ -6,7 +6,7 @@ import type { Anchor, Head, Key } from '../../../../device/composition.ts';
 import { noKey, unchecked } from '../../../../device/contract/modes.ts';
 import { noFile } from '../../../../system/contract/errors.ts';
 import type { Files, Read } from '../../../../system/contract/files.ts';
-import type { EnclaveDoor, KeychainDoor } from '../../../../system/contract/local.ts';
+import type { EnclaveDoor, KeychainDoor, Stat } from '../../../../system/contract/local.ts';
 import type { Doors } from '../../application/doors.ts';
 
 // value: where the program keeps the enclave's wrapping of this Mac's device key: one file of its folder of state,
@@ -23,20 +23,33 @@ const most = 8192;
 const mode = 0o600;
 const unseen = { sum: '', there: false };
 
+// value: a file of the folder of state as it stands there, judged with no link followed, and the user it must be of.
+export type Standing = { readonly owner: number; readonly stat: Stat | undefined };
+
 // invariant: the wrapping is kept in one file of the folder of state, made at 0600, read through the door's files,
 // which follow no link, and written whole over what was read, never over a file that changed since. A file that is
-// not there is no wrapping; every other refusal of the files is an error, never no wrapping.
-export function keptIn(files: () => Promise<Pick<Files, 'read' | 'write'>>): Wrapped {
+// not there is no wrapping; every other refusal of the files is an error, never no wrapping; and a file read that is
+// not its owner's alone at 0600, one others may have read or written, is no key.
+export function keptIn(
+    files: () => Promise<Pick<Files, 'read' | 'write'>>,
+    standing: (name: string) => Promise<Standing>,
+): Wrapped {
     const found = async (context: Context): Promise<Read | undefined> => {
         const below = await files();
+        let read: Read;
         try {
-            return await below.read(context, wrappedFile, most);
+            read = await below.read(context, wrappedFile, most);
         } catch (error) {
             if (failure(error)?.mode.code === noFile.code) {
                 return undefined;
             }
             throw error;
         }
+        const { owner, stat } = await standing(wrappedFile);
+        if (stat?.uid !== owner || stat.mode % 0o1000 !== mode) {
+            throw noKey.of(`this Mac: ${wrappedFile} is not its owner's alone at 0600`);
+        }
+        return read;
     };
     return {
         read: async (context) => {
@@ -95,9 +108,23 @@ function sum(bytes: Uint8Array): Uint8Array {
 
 type Held = { readonly line: string; readonly wrapping: Uint8Array };
 
+// value: the wrapping a file holds after its sum and its length, exactly that many bytes; none when the file holds
+// fewer or more.
+function whole(file: Uint8Array): Uint8Array | undefined {
+    const start = summed + 4;
+    const length =
+        file.length > start
+            ? new DataView(file.buffer, file.byteOffset + summed, 4).getUint32(0)
+            : 0;
+    if (length === 0 || file.length !== start + length) {
+        return undefined;
+    }
+    return file.subarray(start, start + length);
+}
+
 // invariant: this Mac's device key is one key of its Secure Enclave, for as long as the file of its wrapping stands.
-// The file holds the SHA-256 of the key's public point, then the wrapping: a wrapping the enclave refuses, one
-// altered, cut short, or made by another Mac's enclave, and a wrapping of any key but the one the file names are no
+// The file holds the SHA-256 of the key's public point, then the wrapping after its length: a wrapping the enclave
+// refuses, one altered, cut short, grown by bytes after it, or made by another Mac's enclave, and a wrapping of any key but the one the file names are no
 // key at all (`device.no-key`), and no key is ever made in the place of one that was kept, since a new key is a new
 // Mac to every device paired. A key is made only when no file stands, and where no enclave makes one this Mac holds
 // no device key. The private half is never asked of the door, which has no verb that answers it.
@@ -115,7 +142,7 @@ function keyOf(enclave: EnclaveDoor, kept: Wrapped): Key {
             throw noKey.of('this Mac');
         }
         const point = await proved(told.value, 'its Secure Enclave refuses the key it made');
-        await kept.write(context, Buffer.concat([sum(point), told.value]));
+        await kept.write(context, Buffer.concat([sum(point), field(told.value)]));
         return { line: lined(point), wrapping: told.value };
     };
     const found = async (context: Context): Promise<Held> => {
@@ -123,10 +150,10 @@ function keyOf(enclave: EnclaveDoor, kept: Wrapped): Key {
         if (file === undefined) {
             return await made(context);
         }
-        if (file.length <= summed) {
+        const wrapping = whole(file);
+        if (wrapping === undefined) {
             throw noKey.of('this Mac: the device key it kept is not whole');
         }
-        const wrapping = file.subarray(summed);
         const point = await proved(wrapping, 'its Secure Enclave refuses the device key it kept');
         if (!timingSafeEqual(sum(point), file.subarray(0, summed))) {
             throw noKey.of('this Mac: the device key it kept is not the key its file names');

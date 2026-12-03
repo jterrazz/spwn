@@ -76,7 +76,9 @@ describe('key', () => {
         const other = await mac.enclave.create();
         const kept = mac.file.held ?? new Uint8Array();
         const second = 'value' in other ? other.value : new Uint8Array();
-        mac.file.held = Uint8Array.from([...kept.subarray(0, 32), ...second]);
+        const length = new Uint8Array(4);
+        new DataView(length.buffer).setUint32(0, second.length);
+        mac.file.held = Uint8Array.from([...kept.subarray(0, 32), ...length, ...second]);
         const again = started(mac);
 
         // When - the key is asked
@@ -88,6 +90,38 @@ describe('key', () => {
             true,
             1,
         ]);
+    });
+
+    test('a wrapping grown by bytes after it is no key, and no key is made in its place', async () => {
+        // Given - a Mac that made its key, whose file then has one byte appended
+        const mac = newMac();
+        await mac.brick.own(context);
+        const grown = Uint8Array.from([...(mac.file.held ?? []), 0]);
+        mac.file.held = grown;
+        const again = started(mac);
+
+        // When - the key is asked
+        const refused = await thrown(async () => await again.brick.own(context));
+
+        // Then - it is refused, no key was made, and the file is as it was left
+        expect([refused, mac.enclave.made, mac.file.held]).toStrictEqual([
+            'device.no-key',
+            1,
+            grown,
+        ]);
+    });
+
+    test('a signature its enclave refuses is no key', async () => {
+        // Given - a Mac that made its key, whose enclave then refuses to sign
+        const mac = newMac();
+        await mac.brick.own(context);
+        mac.enclave.signs = false;
+
+        // When - a message is signed
+        const refused = await thrown(async () => await mac.brick.sign(context, Uint8Array.of(1)));
+
+        // Then - it is refused as no key
+        expect(refused).toBe('device.no-key');
     });
 
     test('a file cut short of its wrapping is no key', async () => {
