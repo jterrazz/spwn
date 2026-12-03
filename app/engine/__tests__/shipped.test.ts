@@ -12,6 +12,7 @@ import {
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
+import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 
 import { Life } from '../life.ts';
@@ -39,7 +40,12 @@ const kernel = realKernel((code) => {
 
 const app = 'Spwn Next.app';
 
-// value: the pid and the moment of opening of the status the engine answered, as the command line's data.
+// value: how many names the preferences file of the drain's proof holds: enough that the answer naming each one passes
+// what the system holds for a reader that does not read, on Linux and on macOS alike.
+const names = 20_000;
+
+// value: the pid and the moment of opening of the status the engine answered, in the data the command line prints
+// under `--json`.
 function opening(line: string): readonly unknown[] {
     const read: unknown = JSON.parse(line);
     const data: unknown =
@@ -241,6 +247,52 @@ describe('shipped', () => {
             ended,
         ]).toStrictEqual([true, opened.pid, opened.pid, true, 0]);
     }, 20_000);
+
+    test('an answer still waiting for a reader that reads nothing as the engine ends is handed whole once it reads', async () => {
+        // Given - a home whose preferences file names many keys Spwn does not read, and the engine's entry started in it
+        const home = realpathSync(mkdtempSync('/tmp/c'));
+        folders.push(home);
+        const folder = join(home, '.config', 'spwn-next');
+        mkdirSync(folder, { mode: 0o700, recursive: true });
+        const lines = Array.from({ length: names }, (_one, at) => `k${String(at)}: 1\n`);
+        writeFileSync(join(folder, 'preferences.yaml'), lines.join(''), { mode: 0o600 });
+        const opened = startedIn(home, home);
+        await statusAnswered(home);
+
+        // When - a client that reads nothing asks the preferences, the engine's stream ends, then the client reads
+        const client = createConnection({ path: join(stateOf(home), 'engine.sock') });
+        client.pause();
+        const chunks: Uint8Array[] = [];
+        const closed = Promise.withResolvers<undefined>();
+        client.on('data', (chunk: Uint8Array) => {
+            chunks.push(chunk);
+        });
+        client.on('close', () => {
+            closed.resolve(undefined);
+        });
+        client.write('{"call":"preferences.show","input":{}}\n');
+        await Bun.sleep(2000);
+        await opened.stdin.end();
+        await Bun.sleep(500);
+        client.resume();
+        await closed.promise;
+        const ended = await endedWithin(opened);
+        const said = Buffer.concat(chunks).toString('utf8');
+        const read: unknown = said.endsWith('}\n') ? JSON.parse(said) : undefined;
+        const answer: unknown =
+            typeof read === 'object' && read !== null ? Reflect.get(read, 'answer') : undefined;
+        const unread: unknown =
+            typeof answer === 'object' && answer !== null
+                ? Reflect.get(answer, 'unread')
+                : undefined;
+
+        // Then - the whole answer, every name said, past what the system held, and an engine ended well
+        expect([
+            said.length > 1_000_000,
+            Array.isArray(unread) ? unread.length : said.length,
+            ended,
+        ]).toStrictEqual([true, names, 0]);
+    }, 30_000);
 
     test('a program run from no app hands the uninstall no app: the folder of the apps is never reached', async () => {
         // Given - Spwn installed, the engine run from a program outside any app
