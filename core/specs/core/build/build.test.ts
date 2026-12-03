@@ -14,6 +14,10 @@ const decoder = new TextDecoder();
 const base =
     'ghcr.io/cirruslabs/ubuntu@sha256:2222222222222222222222222222222222222222222222222222222222222222';
 
+// value: a macOS base the same registry holds, by its repository and held to its digest.
+const macRepository = 'ghcr.io/cirruslabs/macos-tahoe-base';
+const macBase = `${macRepository}@sha256:${'3'.repeat(64)}`;
+
 // value: the Debian guests of the proofs, whose manager holds `tool` once apt installed it as root in that guest, as
 // the oracle's system of the proofs says after an install.
 function baking(rooted: string[]): Guests {
@@ -99,5 +103,47 @@ describe('build', () => {
         expect(recorded).toContain('tool');
         expect(current).toBe('{"built":[],"current":["base","kit"]}');
         expect([none, refused.startsWith('image.no-recipe')]).toStrictEqual([2, true]);
+    });
+
+    // invariant: a machine made from an image built here has no login by the password its base gave: from a Linux base,
+    // the build locked the password of `admin` as root, through the port of root of a guest Spwn made, before the image
+    // was made from the guest, and the machine starts behind the Mac; from a macOS base, the machine is held to the
+    // lockdown a machine of a fetched macOS image is, run at its start before it reaches the network, which keeps it
+    // off the network while no key of this Mac can take the password's place.
+    test('testAMachineMadeFromABuiltImageHasNoDefaultPasswordLogin: the Linux base locks admin before its image is made, and a machine of the macOS base is held to its lockdown at its start', async () => {
+        // Given - the composed core over a registry that holds the Ubuntu base and a macOS base, and a Machinefile of each
+        const rooted: string[] = [];
+        const on = await fleet(
+            [
+                { name: 'ubuntu', recorded: false, running: false, whole: true },
+                { name: 'macos', recorded: false, running: false, whole: true },
+            ],
+            {
+                besides: library,
+                guests: { ...baking(rooted), bases: { [macRepository]: { machine: 'macos', os: 'darwin' } } },
+            },
+        );
+        lay(join(on.project, 'machines/dev.yaml'), `vm:\n    image:\n        from: ${base}\n`);
+        lay(join(on.project, 'machines/xcode.yaml'), `vm:\n    image:\n        from: ${macBase}\n`);
+
+        // When - both are built, a machine is made from each, and each is started
+        const [built, , told] = await on.run('images', 'build', 'machines/dev.yaml', 'machines/xcode.yaml');
+        const locked = rooted.indexOf('build-dev: /usr/bin/passwd -l admin');
+        const inMac = rooted.filter((line) => line.startsWith('build-xcode: '));
+        const made = [
+            await on.run('machines', 'create', 'web', '--image', 'dev'),
+            await on.run('machines', 'create', 'mac', '--image', 'xcode'),
+        ].map(([exit]) => exit);
+        const [web, , webTold] = await on.run('machines', 'start', 'web');
+        const before = rooted.length;
+        const [mac, , macTold] = await on.run('machines', 'start', 'mac');
+
+        // Then - dev's admin was locked as root, nothing ran in the macOS guest, web starts, and mac is refused unlocked
+        // after its lockdown ran first
+        expect([built, told, locked >= 0, inMac]).toStrictEqual([0, '', true, []]);
+        expect(made).toStrictEqual([0, 0]);
+        expect([web, webTold]).toStrictEqual([0, '']);
+        expect([mac, macTold.startsWith('machine.unlocked')]).toStrictEqual([2, true]);
+        expect(rooted[before]).toBe('mac: /bin/cat /etc/ssh/ssh_host_ed25519_key.pub');
     });
 });

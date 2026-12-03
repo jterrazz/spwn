@@ -17,10 +17,13 @@ const unleased = 'no IP address found';
 // there boots it, held as the double holds a running guest until the proof ends, its address then the one given; and
 // the machine of the double that stands for every image a registry holds, which a fetch by digest clones, each clone
 // then holding in the engine's folder of guests the configuration of a Linux guest, where the engine reads its system;
-// and the commands a running guest never ends, which run until the engine ends their run.
+// the bases of other systems a registry holds beside it, each by its repository, with the machine of the double that
+// stands for it and the system a clone of it holds; and the commands a running guest never ends, which run until the
+// engine ends their run.
 export type Guests = {
     readonly address?: string;
     readonly answers?: (name: string, command: readonly string[]) => Ran | undefined;
+    readonly bases?: Readonly<Record<string, { readonly machine: string; readonly os: string }>>;
     readonly boots?: boolean;
     readonly holds?: (name: string, command: readonly string[]) => boolean;
     readonly registry?: string;
@@ -99,16 +102,19 @@ function addressed(stood: Stood, args: readonly string[]): Ran {
     return { errors: '', exit: 0, output: `${address}\n` };
 }
 
-// invariant: a fetch from a registry by digest is a clone of the machine of the double that stands for its images,
-// and every clone then holds a Linux guest's configuration where the engine reads its system.
+// invariant: a fetch from a registry by digest is a clone of the machine of the double that stands for its images, or
+// for the base of its repository where the proof lays one, and every clone then holds the configuration of that base's
+// system, a Linux guest's otherwise, where the engine reads its system.
 function cloned(stood: Stood, registry: string, args: readonly string[]): Ran {
     const [, source = '', name = ''] = args;
-    const from = source.includes('@sha256:') ? registry : source;
+    const digested = source.includes('@sha256:');
+    const base = digested ? stood.guests.bases?.[source.split('@sha256:')[0] ?? ''] : undefined;
+    const from = base?.machine ?? (digested ? registry : source);
     const said = asks(stood.double, ['clone', from, name]);
     if (said.exit === 0) {
         const folder = join(stood.folder, 'vms', name);
         mkdirSync(folder, { recursive: true });
-        writeFileSync(join(folder, 'config.json'), '{"os":"linux"}\n');
+        writeFileSync(join(folder, 'config.json'), `${JSON.stringify({ os: base?.os ?? 'linux' })}\n`);
     }
     return said;
 }
