@@ -10,6 +10,9 @@ const size = 256;
 // value: the most memory the program that moves it may hold, in mebibytes: below the file itself.
 const ceiling = 192;
 
+const movingTheFile = 20_000;
+const countingAroundTheAsks = 15_000;
+
 async function sumOf(path: string): Promise<string> {
     const sum = new Bun.CryptoHasher('sha256');
     for await (const part of Bun.file(path).stream()) {
@@ -23,6 +26,23 @@ function descriptors(): number {
     return readdirSync(existsSync('/proc/self/fd') ? '/proc/self/fd' : '/dev/fd').length;
 }
 
+// value: the descriptors this process holds once collected and stood still for a fifth of a second: the test shares
+// its process with the files before it, whose streams close when they are collected or a few milliseconds after their
+// answer, longer on a loaded host, so a count taken at once holds descriptors already on their way out.
+async function steady(): Promise<number> {
+    const deadline = Date.now() + 5000;
+    Bun.gc(true);
+    let last = descriptors();
+    let still = 0;
+    while (still < 10 && Date.now() < deadline) {
+        await Bun.sleep(20);
+        const now = descriptors();
+        still = now === last ? still + 1 : 0;
+        last = now;
+    }
+    return last;
+}
+
 describe('memory', () => {
     afterEach(settled);
 
@@ -34,16 +54,19 @@ describe('memory', () => {
             const local = await localOf(ground);
             const root = await ground.folder('root-');
             await local.files(root);
-            const before = descriptors();
+            const before = await steady();
 
             // When - they are asked 499 times more
             for (let asked = 1; asked < 500; asked += 1) {
                 await local.files(root);
             }
 
-            // Then - no descriptor more is held
-            expect(descriptors()).toBe(before);
+            const after = await steady();
+
+            // Then - no descriptor more is held once the count stands still
+            expect(after).toBe(before);
         },
+        countingAroundTheAsks,
     );
 
     test.each(realKernels())(
@@ -91,5 +114,6 @@ describe('memory', () => {
                 typeof peak === 'number' && peak > 0 && peak < ceiling * 1024,
             ]).toStrictEqual([0, 0, '', before, undefined, true]);
         },
+        movingTheFile,
     );
 });
