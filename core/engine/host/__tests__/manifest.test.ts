@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import { defineCall } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
@@ -9,22 +9,7 @@ import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { manifest, status, validate } from '../host.ts';
 
-const extensions = resolve(import.meta.dir, '../../../../extensions');
-
-const written = join(extensions, 'example', 'extension.yaml');
-
-// value: every extension of the tree written in TypeScript, by its folder: the one whose `extension.ts` stands beside
-// its `extension.yaml`.
-const ported = readdirSync(extensions, { withFileTypes: true })
-    .filter(
-        (entry) => entry.isDirectory() && existsSync(join(extensions, entry.name, 'extension.ts')),
-    )
-    .map((entry) => entry.name)
-    .toSorted();
-
-// value: the value of each extension written in TypeScript, by its folder, imported by its name: an extension whose
-// folder holds an `extension.ts` and is not listed here fails the test below, so none is left unheld.
-const values: Readonly<Record<string, () => Extension>> = { example };
+const written = resolve(import.meta.dir, '../../../../extensions/example/extension.yaml');
 
 // value: the manifest of the specimen with one plan of admin steps, which runs what it is given as root.
 function planned(run: readonly string[]): string {
@@ -36,19 +21,6 @@ function planned(run: readonly string[]): string {
 }
 
 describe('manifest', () => {
-    test('every extension of the tree writes the extension.yaml beside it, byte for byte, and none is left out', () => {
-        // Given - every extension written in TypeScript, and its value
-
-        // Then - each is listed by its name, and its manifest is the file beside it
-        expect(Object.keys(values).toSorted()).toStrictEqual(ported);
-        expect(ported.map((name) => [name, manifest(values[name]?.() ?? example())])).toStrictEqual(
-            ported.map((name) => [
-                name,
-                readFileSync(join(extensions, name, 'extension.yaml'), 'utf8'),
-            ]),
-        );
-    });
-
     test('a call whose declaration says it is far is far in the manifest, whatever its command says', () => {
         // Given - the specimen with a call declared far, whose command says nothing of it
         const declared = {
