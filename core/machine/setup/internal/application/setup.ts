@@ -14,13 +14,13 @@ export class Setup {
         this.#folders = folders;
     }
 
-    // invariant: the name is judged before anything is written. It is kept in the memory of the engine, then the
-    // folders of the program's data are made: a second run with the same name changes nothing, one with another name
-    // renames, and one with no name keeps the name kept.
+    // invariant: the name is judged before anything is written. The folders of the program's data are made, then the
+    // name is kept in the memory of the engine, so a run whose folders fail renames nothing: a second run with the same
+    // name changes nothing, one with another name renames, and one with no name keeps the name kept.
     async init(context: Context, input: Init): Promise<Done> {
         const named = await this.#named(context, input);
-        await this.#name.keep(context, named);
         const folders = await this.#folders.make(context);
+        await this.#name.keep(context, named);
         return { name: named, folders };
     }
 
@@ -30,8 +30,8 @@ export class Setup {
         const named = await this.#named(context, input);
         return {
             steps: [
-                `keep the name ${named} in the memory of the engine`,
                 "make each folder of the program's data that is not there, and keep the ones that are",
+                `keep the name ${named} in the memory of the engine`,
             ],
             writes: this.#folders.planned(),
         };

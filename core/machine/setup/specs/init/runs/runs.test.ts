@@ -148,14 +148,44 @@ describe('runs', () => {
     });
 
     test('testAFolderOfDataOutsideTheHomeIsRefused: a folder of data that is not below the home refuses the run', async () => {
-        // Given - a home whose data is its parent
+        // Given - a home whose data is its parent, and a memory that keeps this Mac's name
+        const shelf = inProcess();
+        const [, named] = program(shelf);
+        await named('init', '--name', 'macbook');
         const home = folder();
-        const run = runOf(inProcess(), home, dirname(home));
+        const run = runOf(shelf, home, dirname(home));
 
-        // When - it is run
-        const answer = await run('init', '--name', 'macbook');
+        // When - it is run with another name
+        const answer = await run('init', '--name', 'studio');
+        const received: unknown[] = [answer, await rows(shelf)];
 
-        // Then - it is refused, naming the home
-        expect(answer).toStrictEqual([2, '', `setup.no-home: ${home}`]);
+        // Then - it is refused, naming the home, and the name kept is the one it was
+        expect(received).toStrictEqual([
+            [2, '', `setup.no-home: ${home}`],
+            [`${store.name} this-mac {"kind":"this-mac","name":"macbook"}`],
+        ]);
+    });
+
+    test('testTheHomeItselfIsNoFolderOfData: a folder of data that is the home, written plain or with a trailing slash, refuses the run', async () => {
+        // Given - a home whose data is the home itself
+        const home = folder();
+        const shelf = inProcess();
+
+        // When - it is run, the data written as the home and as the home with a trailing slash
+        const answers = [
+            await runOf(shelf, home, home)('init', '--name', 'macbook'),
+            await runOf(shelf, home, `${home}/`)('init', '--name', 'macbook'),
+        ];
+        const received: unknown[] = [answers, await rows(shelf), listed(home)];
+
+        // Then - each is refused, naming the home, and nothing is kept or made
+        expect(received).toStrictEqual([
+            [
+                [2, '', `setup.no-home: ${home}`],
+                [2, '', `setup.no-home: ${home}`],
+            ],
+            [],
+            ['. folder'],
+        ]);
     });
 });
