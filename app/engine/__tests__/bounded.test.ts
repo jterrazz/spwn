@@ -1,0 +1,211 @@
+import type { Hold } from '@spwn/core/engine/system/contract';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { given } from '@spwn/core/kernel/confirmation/confirmation';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { lstatSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { agentSocket } from '../agent.ts';
+import { within } from '../bounded.ts';
+import type { Fields } from '../engine.ts';
+import { Process } from '../engine.ts';
+import { guarded, One } from '../guarded.ts';
+import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
+import { act, read, settled, watch } from './__setup__/specimens.ts';
+
+afterEach(() => {
+    cleared();
+});
+
+// value: what never ends, whatever ends around it.
+const never = Promise.withResolvers<undefined>().promise;
+
+// value: the grace a proof hands its engine, and the time past which a proof says the engine was held.
+const grace = 100;
+const heldPast = 3000;
+
+// value: an engine of the proof on the real system, the stream it is held by, and what its log said.
+function engine(fields: Partial<Fields>): {
+    readonly end: () => void;
+    readonly lines: () => string;
+    readonly process: Process;
+} {
+    const home = short();
+    const stream = Promise.withResolvers<undefined>();
+    const hold: Hold = {
+        ended: stream.promise,
+        release: async () => {
+            stream.resolve(undefined);
+            await stream.promise;
+        },
+    };
+    const log = kept();
+    return {
+        end: () => {
+            stream.resolve(undefined);
+        },
+        lines: log.lines,
+        process: new Process({
+            calls: [],
+            grace,
+            held: () => hold,
+            home,
+            log,
+            state: join(home, '.local', 'state', 'spwn-next'),
+            system: real,
+            ...fields,
+        }),
+    };
+}
+
+// value: the line asked of a socket once something listens there, its answer never awaited.
+async function begun(path: string, line: string): Promise<void> {
+    for (let tries = 0; tries < 100; tries += 1) {
+        if (lstatSync(path, { throwIfNoEntry: false }) !== undefined) {
+            void settled(asked(path, line));
+            await Bun.sleep(50);
+            return;
+        }
+        await Bun.sleep(20);
+    }
+}
+
+// value: how a run ended: what it answered, or `held` when it had not ended once the proof stopped waiting.
+async function late(): Promise<string> {
+    await Bun.sleep(heldPast);
+    return 'held';
+}
+
+async function endedOr(running: Promise<unknown>): Promise<unknown> {
+    return await Promise.race([running, late()]);
+}
+
+const stuck = (name: string): Handler =>
+    act(name, async () => {
+        await never;
+    });
+
+async function deaf(): Promise<void> {
+    await never;
+}
+
+describe('bounded', () => {
+    test('work is waited for to its end with no bound, and no longer than the grace with one, whose wait is let go once the work ended', async () => {
+        // Given - a wait that says when it was let go, work that ends, and work that never does
+        const waits: boolean[] = [];
+        const bound = {
+            grace: 20,
+            wait: async (ms: number, cancelled?: AbortSignal): Promise<void> => {
+                await Bun.sleep(ms);
+                waits.push(cancelled?.aborted ?? false);
+            },
+        };
+        const unbounded = await within(Promise.resolve(), undefined);
+        const inTime = await within(Promise.resolve(), bound);
+        const over = await within(never, bound);
+        await Bun.sleep(40);
+
+        // Then - the work that ended was in time and its wait was let go, the other was not and its wait ran whole
+        expect([unbounded, inTime, over, waits]).toStrictEqual([true, true, false, [true, false]]);
+    });
+
+    test('an act that never ends holds the engine no longer than its grace once its stream ended, and the log counts it', async () => {
+        // Given - an engine whose one act never ends, asked on its socket, then its stream ended
+        const one = engine({ calls: [stuck('stuck')] });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '{"call":"specimen.stuck","input":{},"confirmed":true}');
+        one.end();
+        const ended = await endedOr(running);
+
+        // Then - the run ended on nothing, its socket gone, and the log says one call had not ended
+        expect([
+            ended,
+            lstatSync(one.process.socket(), { throwIfNoEntry: false }),
+            one.lines().includes('\tengine\t1 call had not ended within 100 ms of the end\n'),
+        ]).toStrictEqual([undefined, undefined, true]);
+    });
+
+    test('an act asked of the engine whose journal never answers is answered once the engine grace has passed', async () => {
+        // Given - an engine whose journal never answers, and one act that ends at once
+        const quick = act('quick', async () => {
+            await Promise.resolve();
+        });
+        const one = engine({ calls: [quick], keep: deaf });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '');
+
+        // When - the act is asked on its socket
+        const answer = await Promise.race([
+            asked(one.process.socket(), '{"call":"specimen.quick","input":{},"confirmed":true}'),
+            late(),
+        ]);
+        one.end();
+        await endedOr(running);
+
+        // Then - it was answered, and the log says its line was not kept within the engine's grace
+        expect([
+            answer === 'held',
+            one
+                .lines()
+                .includes('quick ended, and its line of the journal was not kept within 100 ms'),
+        ]).toStrictEqual([false, true]);
+    });
+
+    test('a watch that never hears its end holds the engine no longer than its grace', async () => {
+        // Given - an engine whose one watch ignores the end of its context, asked on its socket, then its stream ended
+        const one = engine({ calls: [watch('deaf', deaf)] });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '{"call":"specimen.deaf","input":{}}');
+        one.end();
+        const ended = await endedOr(running);
+
+        // Then - the run ended on nothing
+        expect(ended).toBeUndefined();
+    });
+
+    test('an agent of ssh that never ends a connection holds the engine no longer than its grace', async () => {
+        // Given - an engine whose agent never ends the connection it serves, then its stream ended
+        const one = engine({ agent: deaf });
+        const running = one.process.run(background());
+        await begun(join(one.process.state, agentSocket), '');
+        one.end();
+        const ended = await endedOr(running);
+
+        // Then - the run ended on nothing, and the agent's socket is gone
+        expect([
+            ended,
+            lstatSync(join(one.process.state, agentSocket), { throwIfNoEntry: false }),
+        ]).toStrictEqual([undefined, undefined]);
+    });
+
+    test('an act whose journal never answers is answered once its grace has passed, and the log says its line was not kept', async () => {
+        // Given - the guarded calls handed a grace, a journal that never answers, and an act
+        const log = kept();
+        const [acting, reading] = guarded(new One(), background(), {
+            bound: {
+                grace,
+                wait: async (ms) => {
+                    await Bun.sleep(ms);
+                },
+            },
+            calls: [
+                act('quick', async () => await Promise.resolve({ quick: true })),
+                read('read', async () => await Promise.resolve({ read: true })),
+            ],
+            keep: deaf,
+            log,
+            now: () => 0,
+        });
+        const yes = given(background());
+        const asking = settled(acting?.invoke(yes, '{}'));
+        const answered = await endedOr(asking);
+        const after = await reading?.invoke(background(), '{}');
+
+        // Then - the act answered as it ended, a later call answered, and the log names the act alone
+        expect([answered, after, log.lines()]).toStrictEqual([
+            { quick: true },
+            { read: true },
+            '1970-01-01T00:00:00Z\tspecimen\tspecimen.quick ended, and its line of the journal was not kept within 100 ms\n',
+        ]);
+    });
+});
