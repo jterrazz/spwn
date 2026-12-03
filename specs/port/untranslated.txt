@@ -11,10 +11,7 @@ __legacy__/go/specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuest
 __legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder owed by T2-HYPERVISOR: the attestation runner, as above
 __legacy__/go/specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T2-HYPERVISOR: the attestation runner, as above
 __legacy__/go/specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T5-LIFE: the TypeScript engine of T0-WIRE takes the lock of its place before the socket, but writes no pid in it, which is what this test reads; the pid in the lock is the engine's process life
-__legacy__/go/app/engine/forget_test.go::TestTheEngineGivesBackTheRightsOnceWhenItStarts owed by T5-LIFE: the engine's trust at its start is its process life
 __legacy__/go/app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded owed by T5-GUESTS: the guest programs and their sums
-__legacy__/go/app/engine/log_test.go::TestTheLogOfTheEnginesFolderKeepsThePort owed by T5-LIFE: the TypeScript engine writes no log file yet; the log is its process life
 __legacy__/go/app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing owed by T5-LIFE: a recall reads the memory with Spwn closed, under the engine's lock; T0-WIRE takes that lock but has no recall and no memory to read
 __legacy__/go/app/engine/recall_test.go::TestARecallBesideAnEngineIsRefusedAndReadsNothing owed by T5-LIFE: a recall, as above
 __legacy__/go/app/engine/recall_test.go::TestARecallReadsInTheFolderUnderTheLockAndLeavesBoth owed by T5-LIFE: a recall, as above
@@ -112,9 +109,6 @@ __legacy__/go/core/engine/navigation/specs/navigation_test.go::TestTheTreeIsBuil
 __legacy__/go/core/engine/navigation/specs/navigation_test.go::TestAPageIsReadByTheNameItsEntryOpens dropped by DECISIONS "beta 1.0 is the Machine domain alone": its case of the page team of the Agent space listed under each machine leaves with that space; the rest is its twin testAPageIsReadByTheNameItsEntryOpens
 __legacy__/go/core/engine/navigation/specs/navigation_test.go::TestThePlaceOfAMachineIsReadUnderTheNameItsEntryOpens dropped by DECISIONS "beta 1.0 is the Machine domain alone": its case of the page team of the Agent space listed under each machine leaves with that space; the rest is its twin testThePlaceOfAMachineIsReadUnderTheNameItsEntryOpens
 __legacy__/go/core/specs/far_test.go::TestAPairedMacNeverSharesAFolderOfThisMac dropped by DECISIONS "beta 1.0 is the Machine domain alone": sandboxes.create leaves the port with the Agent space; the far refusal of a sandbox is owed on its return (__drafts__/README.md, the row core/agent)
-differential::.local/state/spwn-next/logs owed by T5-LIFE: the folder of the engine's log, which the port's engine writes on its stderr alone; the log is its process life
-differential::.local/state/spwn-next/logs/engine.log owed by T5-LIFE: the engine's log, as above
-differential::.local/state/spwn-next/engine.lock owed by T5-LIFE: the oracle writes its pid in the lock of its place (`__legacy__/go/app/engine/engine.go`), the port's engine of T0-WIRE takes the lock and writes nothing in it, as `__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock` above says; this line excuses that one difference, a pid against nothing, and no other content of the lock
 store::activity.samples owed by T4-ACTIVITY: a history of the activity extension, which the oracle's reset empties and the port's engine does not keep until its extension is composed (PLAN-TS amendment 76, refined again)
 store::awake.ends owed by T4-AUTOMATIONS: a history of the awake extension, emptied by the oracle's reset, kept by the port once its extension is composed (amendment 76, refined again)
 store::awake.lid owed by T4-AUTOMATIONS: a history of the awake extension, as above

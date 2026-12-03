@@ -152,20 +152,8 @@ export async function compare(
     const ours = port.left();
     const owed = (one: string, other: readonly string[]): boolean =>
         allowed.left.has(pathOf(one)) && !other.some((entry) => pathOf(entry) === pathOf(one));
-    const pidless = (oracleEntry: string, portEntry: string): boolean =>
-        allowed.left.has(pathOf(oracleEntry)) &&
-        oracleEntry.endsWith(` ${pidSum}`) &&
-        `${oracleEntry.slice(0, -pidSum.length)}${emptySum}` === portEntry;
-    const onlyTheirs = theirs.filter(
-        (one) =>
-            !ours.includes(one) && !owed(one, ours) && !ours.some((entry) => pidless(one, entry)),
-    );
-    const onlyOurs = ours.filter(
-        (one) =>
-            !theirs.includes(one) &&
-            !owed(one, theirs) &&
-            !theirs.some((entry) => pidless(entry, one)),
-    );
+    const onlyTheirs = theirs.filter((one) => !ours.includes(one) && !owed(one, ours));
+    const onlyOurs = ours.filter((one) => !theirs.includes(one) && !owed(one, theirs));
     const files = [
         ...onlyTheirs.map((one) => `the oracle left ${one}`),
         ...onlyOurs.map((one) => `the port left ${one}`),
@@ -224,11 +212,6 @@ export function listed(
 function sha(text: string): string {
     return createHash('sha256').update(text, 'latin1').digest('hex');
 }
-
-// value: the sum of a lock that holds a pid, and of a lock that holds nothing: the one difference a path the port owes
-// lets through where both engines leave it.
-const pidSum = sha('<pid>');
-const emptySum = sha('');
 
 // value: the sha256 of a file as `summed` reads it, its home written `ownHome`.
 function content(path: string, home: string): string {
