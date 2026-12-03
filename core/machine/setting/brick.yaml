@@ -7,6 +7,8 @@ needs:
     - core/kernel/call
     - core/kernel/confirmation
     - core/kernel/failure
+    - core/kernel/schema
+    - core/kernel/step
 publishes:
     calls:
         - settings.set
