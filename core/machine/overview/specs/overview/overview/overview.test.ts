@@ -171,7 +171,9 @@ describe('overview', () => {
         const answer =
             '{"machine":"dev","needs":[{"id":"aaaa0001","check":"disk","tone":"warn","says":"' +
             `full: ${token}` +
-            '","repair":"free it","fixes":false,"unread":false}],"lines":[{"page":"lamp","title":"Lamp","says":"' +
+            '","repair":"' +
+            `free it with ${token}` +
+            '","fixes":false,"unread":false}],"lines":[{"page":"lamp","title":"Lamp","says":"' +
             `lit by ${token}` +
             '"}]}';
         const scoped = `{"scope":"all","rows":[{"target":"far","missed":{"why":"refused ${token}"}}]}`;
@@ -180,7 +182,7 @@ describe('overview', () => {
         const pages = marshal([overview(answer), every(scoped)]);
 
         // Then - no page holds the token, and each says where it was withheld
-        expect([pages.includes(token), pages.split(marker).length - 1]).toStrictEqual([false, 3]);
+        expect([pages.includes(token), pages.split(marker).length - 1]).toStrictEqual([false, 4]);
     });
 
     test.each([

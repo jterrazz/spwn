@@ -173,6 +173,12 @@ describe('store', () => {
             'kind: plugin\nsettings:\n    - name: &n s\n',
             'an anchor (`&n`) is not read: write the value where it is used',
         ],
+        ['that is ~', '~\n', 'TypeError: `the declaration` is not a map'],
+        [
+            'whose values are ~',
+            'kind: plugin\nsettings:\n    - name: s\n      values: ~\n',
+            'TypeError: `settings[0].values` is not a list',
+        ],
     ])(
         'testADeclarationIsReadStrictly: a document %s is refused',
         async (_case, document, says) => {
@@ -205,6 +211,7 @@ describe('store', () => {
 
     test.each([
         ['null', 'null\n', 'TypeError: the values of a machine are no object of texts'],
+        ['a null value', '{"timezone": null}\n', 'TypeError: the value of timezone is no text'],
         ['a byte order mark', '﻿{"timezone": "utc"}\n', 'SyntaxError'],
     ])('testTheValuesOfAMachineAreAnObjectOfTexts: %s is refused', async (_case, kept, says) => {
         // Given - a project whose values of a machine are written so
