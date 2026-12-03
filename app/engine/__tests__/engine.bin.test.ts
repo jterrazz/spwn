@@ -98,7 +98,7 @@ describe('engine.bin', () => {
         expect([run.exitCode, run.stdout.toString(), run.stderr.toString()]).toStrictEqual([
             1,
             '',
-            "the engine has no place to answer on: \n  repair: set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again\n",
+            "the engine has no place to answer on\n  repair: set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again\n",
         ]);
     });
 
