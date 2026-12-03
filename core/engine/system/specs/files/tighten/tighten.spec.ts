@@ -17,8 +17,10 @@ describe('tighten', () => {
                 await disk.lay('loose', 'loose\n', 0o666);
                 await disk.ground.symlink(disk.at('loose'), disk.at('ssh/included'));
                 await disk.ground.symlink(disk.at('ssh'), disk.at('through'));
+                await disk.lay('pair', 'pair\n', 0o644);
+                await disk.ground.link(disk.at('pair'), disk.at('twice'));
 
-                // When - each is tightened
+                // When - each is tightened, then a file of two names and the loose file by a name of another case
                 const said = [];
                 for (const name of [
                     'ssh',
@@ -27,6 +29,8 @@ describe('tighten', () => {
                     'ssh/included',
                     'gone',
                     'through/config',
+                    'twice',
+                    'Loose',
                 ]) {
                     try {
                         await files.tighten(context, name);
@@ -36,16 +40,25 @@ describe('tighten', () => {
                     }
                 }
                 const modes = [];
-                for (const name of ['ssh', 'ssh/known_hosts', 'ssh/config', 'loose']) {
+                for (const name of ['ssh', 'ssh/known_hosts', 'ssh/config', 'loose', 'pair']) {
                     modes.push(await disk.modeOf(name));
                 }
                 return [said, modes];
             });
 
-            // Then - 0700 and 0600; the link, the name not there and the way through refused; the loose file still 0666
+            // Then - 0700 and 0600; the link, the name not there, the way through, two names and another case refused
             expect(result.value).toStrictEqual([
-                ['', '', '', 'system.link', 'system.no-file', 'system.link'],
-                [0o700, 0o600, 0o600, 0o666],
+                [
+                    '',
+                    '',
+                    '',
+                    'system.link',
+                    'system.no-file',
+                    'system.link',
+                    'system.two-names',
+                    'system.no-file',
+                ],
+                [0o700, 0o600, 0o600, 0o666, 0o644],
             ]);
         },
     );
