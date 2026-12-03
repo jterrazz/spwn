@@ -146,8 +146,7 @@ function spelled(grounds: Grounds, reach: Reach): { readonly ssh?: SSH } {
     };
 }
 
-// invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick was
-// asked.
+// invariant: a machine that is not there or cannot be reached is said in the API's words, whichever brick was asked.
 async function said<T>(name: string, asked: Promise<T>): Promise<T> {
     try {
         return await asked;
@@ -274,20 +273,22 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     });
     const shows = new Router();
     shows.list(...fleet.calls);
+    const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
+    const { find: located } = marked;
     return {
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => {
-            const { find: located } = fleet;
             await said(name, located(context, name));
         },
         made: fleet.made,
-        ...markedAlone(home, { names: fleet.names, spell: owned.spell }),
+        names: marked.names,
         pinned: owned.pinnedKey,
         place: async (context, name) => place(await ask(context, shows, read, { name })),
         run: async (context, name, command) => {
             const ran = await said(name, fleet.run(context, name, command));
             return { exit: ran.exit, output: ran.output };
         },
+        spell: marked.spell,
         unled: owned.unled,
     };
 }
