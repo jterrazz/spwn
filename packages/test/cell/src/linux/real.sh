@@ -72,7 +72,7 @@ for round in $(seq "$soak"); do
 	for pid in "${pids[@]}"; do
 		wait "$pid" || failed=1
 	done
-	bun packages/test/route/route.ts real --workers="$workers" "${paths[@]}" >".artifacts/real/worker-$round-route.log" 2>&1 || failed=1
+	bun packages/test/route/route.ts real --workers="$workers" ${REPORT:+--report="$REPORT"} "${paths[@]}" >".artifacts/real/worker-$round-route.log" 2>&1 || failed=1
 done
 
 lines() { (cat "$@" 2>/dev/null || true) | wc -l; }

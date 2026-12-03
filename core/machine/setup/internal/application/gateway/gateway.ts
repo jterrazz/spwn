@@ -1,0 +1,14 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+
+// value: the name of this Mac as Spwn keeps it in the memory of its engine: its state, never a file of the owner.
+export type Name = {
+    readonly get: (context: Context) => Promise<readonly [name: string, found: boolean]>;
+    readonly keep: (context: Context, name: string) => Promise<void>;
+};
+
+// value: the folders of the program's data, made below the home through the one door, each with every folder on its
+// way, none followed through a link; it answers each folder from `~/`.
+export type Folders = {
+    readonly make: (context: Context) => Promise<readonly string[]>;
+    readonly planned: () => readonly string[];
+};

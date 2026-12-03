@@ -1,11 +1,11 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 import { boxReport, currentRun, listingFolder, openCell } from '../cell/src/linux/cell.ts';
 import { declarationIn } from '../cell/src/service.ts';
 import type { Tier } from '../service.ts';
 import { specificationsOf, tiers } from '../tiers.ts';
-import { collected, failure, listedNames, pattern, ranIn, ranOnce, unrun } from './names.ts';
+import { collected, failure, listedNames, passedLine, pattern, ranIn, unrun } from './names.ts';
 import { tierRead } from './read.ts';
 
 const testFile = /\.(?:spec|test)\.ts$/u;
@@ -109,6 +109,8 @@ async function real(given: readonly string[]): Promise<number> {
             return { declared, file, name };
         });
     });
+    const reportAt = given.find((word) => word.startsWith('--report='))?.slice('--report='.length);
+    const cases: string[] = [];
     let failed = 0;
     let passed = 0;
     const next = async (): Promise<void> => {
@@ -129,17 +131,37 @@ async function real(given: readonly string[]): Promise<number> {
                 'ran',
                 `${one.file}\t${one.name}\t${String(Math.round(opened.ms))}\t${String(opened.code)}`,
             );
-            if (ranOnce(opened.code, opened.junit)) {
-                passed += 1;
-            } else {
+            const line = passedLine(one.file, opened);
+            if (line === undefined) {
                 failed += 1;
                 process.stderr.write(`${failure(one.name, opened, ranIn(opened.junit))}\n`);
+            } else {
+                passed += 1;
+                cases.push(line);
             }
         }
     };
     await Promise.all(Array.from({ length: Math.max(1, workers) }, next));
+    if (reportAt !== undefined) {
+        mkdirSync(dirname(resolve(reportAt)), { recursive: true });
+        writeFileSync(
+            resolve(reportAt),
+            `<?xml version="1.0"?>\n<testsuites name="route real">\n${cases.join('\n')}\n</testsuites>\n`,
+        );
+    }
     process.stdout.write(` ${String(passed)} pass\n ${String(failed)} fail\n`);
     return failed === 0 ? 0 : 1;
+}
+
+// invariant: `make real` is asked for a zone only when the zone holds a cell suite: this names them, one per line,
+// so a caller never starts a cell run that would find nothing.
+async function cells(given: readonly string[]): Promise<number> {
+    const suites = await routed(
+        given.filter((word) => !word.startsWith('-')),
+        (tier) => tier === 'cell',
+    );
+    process.stdout.write(suites.map((each) => `${each.file}\n`).join(''));
+    return 0;
 }
 
 // invariant: `make mac-real` runs every contract suite under the paths with bun test, in the marked macOS VM, and
@@ -167,13 +189,14 @@ async function contract(given: readonly string[]): Promise<number> {
 
 const [mode, ...rest] = process.argv.slice(2);
 const modes: Readonly<Record<string, (given: readonly string[]) => Promise<number>>> = {
+    cells,
     contract,
     real,
     test,
 };
 const chosen = modes[mode ?? ''];
 if (chosen === undefined) {
-    process.stderr.write('refused: the router runs test, real or contract\n');
+    process.stderr.write('refused: the router runs test, real, contract or cells\n');
     process.exitCode = 2;
 } else {
     process.exitCode = await chosen(rest);
