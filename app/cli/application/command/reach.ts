@@ -148,13 +148,22 @@ function reachOf(run: Run, meta: Meta, session: Session): readonly Handler[] {
     }
 }
 
-// value: whether the words ask no help, and run ssh where it cannot run: with no seat composed, where no session runs
-// at all, or a session a person types in with no person at this terminal.
-function personless(named: string, args: readonly string[], seat: Seat | undefined): boolean {
+// value: whether the words ask no help, and run ssh where it cannot run: with no seat or no ssh composed, where no
+// session runs at all, or a session a person types in with no person at this terminal.
+function personless(
+    named: string,
+    args: readonly string[],
+    seat: Seat | undefined,
+    ssh: string,
+): boolean {
     if (args.some(helps)) {
         return false;
     }
-    return seat === undefined || ((named === sshCall || named === unlockCall) && !seat.here());
+    return (
+        seat === undefined ||
+        ssh === '' ||
+        ((named === sshCall || named === unlockCall) && !seat.here())
+    );
 }
 
 // invariant: `machines ssh` and `machines exec` ask the engine the same call, which refuses what it declares, then run
@@ -162,7 +171,7 @@ function personless(named: string, args: readonly string[], seat: Seat | undefin
 // brick builds, `--` before the machine, so his own file never adds a forwarding to them and no machine nor word is
 // read as an option; the exit is ssh's, which is the command's. `machines ssh`, and `machines unlock`, whose password
 // is typed by a person, open a session only with a person at this terminal, and are refused otherwise before the
-// engine is asked; with no seat composed, all three are refused so, and none ends well having run nothing. `machines exec` hands the command as its words, each quoted whole for the machine's shell, as one
+// engine is asked; with no seat or no ssh composed, all three are refused so, and none ends well having run nothing. `machines exec` hands the command as its words, each quoted whole for the machine's shell, as one
 // word after the machine. No word of what the engine answered reaches ssh but the machine, its configuration and an
 // unlock's address and known hosts, and no environment is handed. A refusal of the engine, Spwn closed included, is
 // said before ssh runs.
@@ -183,10 +192,10 @@ export async function reached(
         name,
     });
     const [named, found] = program.named(args);
-    if (!found || ssh === '') {
+    if (!found) {
         return undefined;
     }
-    if (personless(named, args, seat)) {
+    if (personless(named, args, seat, ssh)) {
         return say(out, needsTerminal, 'refused');
     }
     let answered: 'helped' | number | undefined;

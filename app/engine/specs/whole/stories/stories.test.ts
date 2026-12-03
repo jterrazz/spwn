@@ -7,11 +7,6 @@ import {
     answers,
     endedWithin,
     homed,
-    identityOf,
-    inventory,
-    left,
-    listening,
-    moved,
     opened,
     pidOf,
     placed,
@@ -21,9 +16,10 @@ import {
     unmade,
 } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
+import { identityOf, inventory, left, listening, moved } from '../__setup__/kept.ts';
 
-afterAll(() => {
-    unmade();
+afterAll(async () => {
+    await unmade();
 });
 
 // value: what the engine says when a folder it works in is not its own, and when it has no place to answer on.

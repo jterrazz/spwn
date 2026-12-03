@@ -12,17 +12,55 @@ export const environmentAdapter =
     'core/engine/engine/internal/infrastructure/process/environment.ts';
 const home = 'HOME';
 
-// value: the globals the environment hangs from.
-const holders = new Set(['Bun', 'process']);
+// value: the globals the environment hangs from, and the two names of the module of the process.
+const holders = ['Bun', 'process'];
+const processModules = new Set(['node:process', 'process']);
 
-function holder(node: ts.Expression): boolean {
+function fromProcess(statement: ts.Statement): statement is ts.ImportDeclaration {
+    return (
+        ts.isImportDeclaration(statement) &&
+        ts.isStringLiteral(statement.moduleSpecifier) &&
+        processModules.has(statement.moduleSpecifier.text)
+    );
+}
+
+// value: every name the file holds the process by: the two globals, and the module of the process imported whole or
+// by its namespace, under any name.
+function holdersOf(source: ts.SourceFile): ReadonlySet<string> {
+    const names = new Set(holders);
+    for (const statement of source.statements.filter(fromProcess)) {
+        const clause = statement.importClause;
+        if (clause?.name !== undefined) {
+            names.add(clause.name.text);
+        }
+        if (clause?.namedBindings !== undefined && ts.isNamespaceImport(clause.namedBindings)) {
+            names.add(clause.namedBindings.name.text);
+        }
+    }
+    return names;
+}
+
+// value: an import of the module of the process that takes `env` out of it by its name, under any name.
+function importsEnv(node: ts.Node): boolean {
+    if (!ts.isImportDeclaration(node) || !fromProcess(node)) {
+        return false;
+    }
+    const bound = node.importClause?.namedBindings;
+    return (
+        bound !== undefined &&
+        ts.isNamedImports(bound) &&
+        bound.elements.some((element) => (element.propertyName ?? element.name).text === 'env')
+    );
+}
+
+function holder(node: ts.Expression, names: ReadonlySet<string>): boolean {
     const at = unwrapped(node);
     if (ts.isIdentifier(at)) {
-        return holders.has(at.text);
+        return names.has(at.text);
     }
     if (ts.isPropertyAccessExpression(at)) {
         return (
-            holders.has(at.name.text) &&
+            holders.includes(at.name.text) &&
             ts.isIdentifier(at.expression) &&
             at.expression.text === 'globalThis'
         );
@@ -39,23 +77,28 @@ function namedEnv(name: ts.Node): boolean {
 }
 
 // value: the node that reads the environment, as a reader would point at it: `process.env`, `Bun.env`,
-// `import.meta.env`, a key of the process named `env`, or `env` taken out of the process by its name.
-function reading(node: ts.Node): ts.Node | undefined {
-    if (ts.isPropertyAccessExpression(node) && namedEnv(node.name) && holder(node.expression)) {
-        return node;
-    }
-    if (
-        ts.isElementAccessExpression(node) &&
-        namedEnv(node.argumentExpression) &&
-        holder(node.expression)
-    ) {
+// `import.meta.env`, a key of the process named `env`, `env` taken out of the process by its name, or imported by it
+// from the module of the process.
+function envKeyed(node: ts.Node, names: ReadonlySet<string>): boolean {
+    return (
+        (ts.isPropertyAccessExpression(node) &&
+            namedEnv(node.name) &&
+            holder(node.expression, names)) ||
+        (ts.isElementAccessExpression(node) &&
+            namedEnv(node.argumentExpression) &&
+            holder(node.expression, names))
+    );
+}
+
+function reading(node: ts.Node, names: ReadonlySet<string>): ts.Node | undefined {
+    if (importsEnv(node) || envKeyed(node, names)) {
         return node;
     }
     if (
         ts.isVariableDeclaration(node) &&
         node.initializer !== undefined &&
         ts.isObjectBindingPattern(node.name) &&
-        holder(node.initializer) &&
+        holder(node.initializer, names) &&
         node.name.elements.some((element) => namedEnv(element.propertyName ?? element.name))
     ) {
         return node;
@@ -78,8 +121,10 @@ function homeRead(node: ts.Node): boolean {
 }
 
 function readings(tree: Tree, file: string): readonly string[] {
-    return nodesOf(sourceOf(tree, file)).flatMap((node) => {
-        const read = reading(node);
+    const source = sourceOf(tree, file);
+    const names = holdersOf(source);
+    return nodesOf(source).flatMap((node) => {
+        const read = reading(node, names);
         if (read === undefined || (file === environmentAdapter && homeRead(read))) {
             return [];
         }
@@ -91,7 +136,7 @@ function readings(tree: Tree, file: string): readonly string[] {
 
 // invariant: how the program runs is read once, in one place: the engine's process adapter reads the home and no
 // other variable, and no file of the product reads the environment by any of its names, the process's, Bun's or the
-// bundle's; a proof hands a program the variables it runs with, so it is not judged.
+// bundle's, the module of the process imported whole, by its namespace or for `env` alone, under any name; a proof hands a program the variables it runs with, so it is not judged.
 export const environment: Rule = {
     check: (tree) => productFiles(tree).flatMap((file) => readings(tree, file)),
     id: 'K-01',
@@ -105,7 +150,7 @@ function manifestOf(tree: Tree, extension: string): Readonly<Record<string, unkn
 }
 
 // value: each document of the store's kinds, by its path without `.yaml`: `store/plugins/timezone`.
-function entries(tree: Tree): readonly string[] {
+export function entries(tree: Tree): readonly string[] {
     return [...tree.zones.values()].flatMap((zone) =>
         zone.kinds.flatMap((kind) =>
             tree.files

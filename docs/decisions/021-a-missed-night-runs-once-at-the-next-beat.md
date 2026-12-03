@@ -9,7 +9,7 @@ An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 A machine that follows a Machinefile can be updated every night, at an hour the owner sets: `machinefile follow --nightly HH:MM`. The approved words (`rework/cli-target/COMMANDS.md`, `machinefile follow`) say that the hour exists, not what happens to a night the program was not running for. Spwn has no program of its own that stays to wake for a night: the update is a job of the engine, run at its beats, so only while the engine runs. A Mac asleep or a program quit at the hour misses it.
 
-Three answers were open: skip a missed night, run every missed night, or run the missed nights once. The released Spwn weighed them in its ADR-096 (Q2) and recommended the third: "a slot missed while it was quit runs once at the next launch". That record lives in the legacy tree, which the migration deletes, so the rule needs a record of this tree.
+Three answers were open: skip a missed night, run every missed night, or run the missed nights once. The program installed today weighed them in its ADR-096 (Q2) and recommended the third: "a slot missed while it was quit runs once at the next launch". That record lives in the legacy tree, which the migration deletes, so the rule needs a record of this tree.
 
 ## Decision
 

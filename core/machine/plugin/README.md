@@ -47,4 +47,3 @@ A guest Spwn made is the plugin's own wall (A-022, now `core/agent/agent`, a dra
 - A name the machine held before the install, the owner's or another app's: a removal never takes it.
 - A file of the Library rewritten: it reads plugins and names them, and writes none.
 - A setting's value or its effect: `core/machine/setting` owns them.
-- An install, an update, a move or a removal on a machine the released Spwn still holds, This Mac or one it runs: each asks a word or says it acts (`Acts`), so the core refuses it there before this brick is called (`extension.released`).

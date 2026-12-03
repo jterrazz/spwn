@@ -7,10 +7,6 @@ import {
     answers,
     endedWithin,
     homed,
-    identityOf,
-    inventory,
-    listening,
-    moved,
     opened,
     pidOf,
     placed,
@@ -19,9 +15,10 @@ import {
     told,
     unmade,
 } from '../__setup__/homes.ts';
+import { identityOf, inventory, listening, moved } from '../__setup__/kept.ts';
 
-afterAll(() => {
-    unmade();
+afterAll(async () => {
+    await unmade();
 });
 
 // value: the looking calls of the pages the desktop draws from the engine that the shipped engine composes: its
