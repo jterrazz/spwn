@@ -135,7 +135,7 @@ async function told(held: Kept): Promise<unknown> {
                 root: '/yours',
                 shipped: new Mapped(),
                 sources: record,
-            }),
+            }).calls,
             name: 'spwn',
         });
         const exits = [];
@@ -215,7 +215,7 @@ describe('record', () => {
                 sources: new Tampered([
                     { address: 'ext::sh -c touch% /tmp/x', commit: laid, folder: '', name: 'acme' },
                 ]),
-            }),
+            }).calls,
             name: 'spwn',
         });
 
