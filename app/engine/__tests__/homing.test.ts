@@ -41,7 +41,8 @@ function counting(): { readonly asked: string[]; readonly system: Opens } {
                 asked.push(`${state} in ${home}`);
                 return await Promise.resolve({
                     local: {
-                        files: async (root) => await Promise.reject(new Error(`the files of ${root}`)),
+                        files: async (root) =>
+                            await Promise.reject(new Error(`the files of ${root}`)),
                     },
                 });
             },

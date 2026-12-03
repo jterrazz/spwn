@@ -7,8 +7,8 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import { Router } from '../../../../../kernel/call/call.ts';
 import { typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { wire } from '../../../../../kernel/schema/schema.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
 import type { Histories } from '../gateway/histories.ts';
 import { composeParts } from '../parts.ts';
 

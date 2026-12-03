@@ -106,7 +106,12 @@ function withKeep(keep: Keep | undefined): { readonly keep?: Keep } {
 
 // invariant: the calls of the machines over a host, each page every part of the program shows on a machine answered
 // with a machine's detail; a start keeps the program this build ships, or, in a proof alone, the keep it is handed.
-function fleetOf(host: Host, pages: readonly Page[], given: Given, proved: Keep | undefined): Fleet {
+function fleetOf(
+    host: Host,
+    pages: readonly Page[],
+    given: Given,
+    proved: Keep | undefined,
+): Fleet {
     const guests = given.guests ?? undialed;
     const made = given.made ?? unmade;
     const machines: Machines = new Machines({

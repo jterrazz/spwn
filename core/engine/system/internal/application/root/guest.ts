@@ -2,8 +2,8 @@ import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { notMade, rootRefused, tooLong } from '../../../contract/errors.ts';
 import type { KernelClock } from '../../../contract/kernel.ts';
-import type { Ran } from '../../../contract/local.ts';
-import type { Admin, Authorized, Command, GuestRun, RootPort } from '../../../contract/root.ts';
+import type { Command, Ran } from '../../../contract/local.ts';
+import type { Admin, Authorized, GuestRun, RootPort } from '../../../contract/root.ts';
 import { argv, authorized, sound } from './steps.ts';
 
 // value: the clock a guest's root steps are bounded by: the time of the wall, and a timer to a time of it.

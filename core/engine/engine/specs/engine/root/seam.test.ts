@@ -201,7 +201,12 @@ describe('seam', () => {
 
     test('a far call a paired device asks never reaches root: the plan is refused before the port is asked', async () => {
         // Given - the engine over the one root of its composition and a part whose command a paired device may ask
-        const [starts, hosts, ran, made]: [string[], string[], string[], string[]] = [[], [], [], []];
+        const [starts, hosts, ran, made]: [string[], string[], string[], string[]] = [
+            [],
+            [],
+            [],
+            [],
+        ];
         const core = rootCore(
             undefined,
             lifter([runAsRoot], [raise('raise', 'pmset')], { far: true }),
@@ -230,9 +235,13 @@ describe('seam', () => {
         ];
 
         // Then - each refused in the words of root on This Mac's own engine; nothing ran, nothing was read or asked
-        expect([refused.map((one) => one.endsWith(farSaid)), ran, made, hosts, starts]).toStrictEqual(
-            [[true, true], [], [], [], []],
-        );
+        expect([
+            refused.map((one) => one.endsWith(farSaid)),
+            ran,
+            made,
+            hosts,
+            starts,
+        ]).toStrictEqual([[true, true], [], [], [], []]);
     });
 
     test('the port of root refuses a far caller whoever asks it, before it reads whether Spwn made the machine', async () => {

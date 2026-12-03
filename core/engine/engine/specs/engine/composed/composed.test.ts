@@ -222,7 +222,11 @@ describe('composed', () => {
         const said = [
             await refusal(
                 async () =>
-                    await reach?.deliver(presenting(background(), 'ssh-ed25519 AAAA'), 'dev', 'token'),
+                    await reach?.deliver(
+                        presenting(background(), 'ssh-ed25519 AAAA'),
+                        'dev',
+                        'token',
+                    ),
             ),
             await refusal(async () => await reach?.deliver(background(), 'dev', 'token')),
         ];
