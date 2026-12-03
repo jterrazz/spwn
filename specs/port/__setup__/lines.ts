@@ -127,6 +127,22 @@ export function askings(
     };
 }
 
+// invariant: a watch is compared by its refusals alone, the lines of `refused.txt` and the input built to be refused,
+// since a watch answers until its asker leaves, so an accepted one never closes; a watch the port declares with no line
+// of `refused.txt` is compared on nothing, and differs.
+export function watched(
+    call: string,
+    asked: readonly Asking[],
+): { readonly asked: readonly Asking[]; readonly refused: readonly string[] } {
+    const kept = asked.filter((one) => one.kind === 'refusal' || one.kind === 'refused');
+    return {
+        asked: kept,
+        refused: kept.some((one) => one.kind === 'refusal')
+            ? []
+            : [`${call} is a watch, compared by its refusals alone, and no line of refused.txt asks it`],
+    };
+}
+
 // value: whether an engine's answer to a line is an answer, not a failure.
 export function answered(told: string): boolean {
     const read = document(told.trim());

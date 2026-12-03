@@ -18,7 +18,7 @@ import {
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
 import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
-import { askings, judgedAskings, writtenAskings } from '../__setup__/lines.ts';
+import { askings, judgedAskings, watched, writtenAskings } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
 import { recordings } from '../__setup__/recordings.ts';
@@ -81,8 +81,9 @@ function askedOf(
                 refusals: (byRefusal.calls.get(call) ?? []).map((one) => one.line),
                 written: written.lines.get(call) ?? [],
             });
-            asked.set(call, made.asked);
-            refused.push(...made.refused);
+            const once = meta.watch ? watched(call, made.asked) : { asked: made.asked, refused: [] };
+            asked.set(call, once.asked);
+            refused.push(...made.refused, ...once.refused);
         }
     }
     return { asked, refused };

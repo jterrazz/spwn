@@ -12,6 +12,8 @@ import {
 } from '../__setup__/differential.ts';
 import type { Side, Told } from '../__setup__/differential.ts';
 import { frozen, recorded } from '../__setup__/frozen.ts';
+import { watched } from '../__setup__/lines.ts';
+import type { Asking } from '../__setup__/lines.ts';
 import { heldTo } from '../__setup__/sum.ts';
 
 const folders: string[] = [];
@@ -144,6 +146,34 @@ describe('harness', () => {
                 'untranslated.txt owes no.such, which the oracle does not compose',
             ],
             ['the port declares engine.extra, which the oracle does not compose'],
+        ]);
+    });
+
+    test('a watch is compared by its refusals alone, and a watch with no line of refused.txt is red', () => {
+        // Given - a watch asked its built input to accept, its built input to refuse and a line of refused.txt; then one with no such line
+        const accepted: Asking = { kind: 'accepted', line: '{"call":"engine.notices","input":{}}' };
+        const built: Asking = {
+            kind: 'refused',
+            line: '{"call":"engine.notices","input":{"undeclared":true}}',
+        };
+        const written: Asking = {
+            kind: 'refusal',
+            line: '{"call":"engine.notices","input":{"since":1}}',
+        };
+
+        // When - each is judged as a watch
+        const kept = watched('engine.notices', [accepted, built, written]);
+        const bare = watched('engine.notices', [accepted, built]);
+
+        // Then - the accepted input, which never closes, is never asked, and a watch with no line of refused.txt differs
+        expect([kept, bare]).toStrictEqual([
+            { asked: [built, written], refused: [] },
+            {
+                asked: [built],
+                refused: [
+                    'engine.notices is a watch, compared by its refusals alone, and no line of refused.txt asks it',
+                ],
+            },
         ]);
     });
 
