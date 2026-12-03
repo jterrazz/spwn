@@ -7,7 +7,7 @@ import {
 } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts';
+import { elsewhere, link, noFile, noFolder } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import { stillOpen, unremoved } from '../../contract/uninstall.ts';
 import type { Left, Uninstall } from '../../contract/uninstall.ts';
@@ -29,12 +29,16 @@ const sshBlock = '~/.ssh/config: the block of spwn ssh';
 // value: what an uninstall is handed: whether an engine answers, the home by its path and the door on it, the folder
 // of the apps by its path and the door on it, the app's name there and the path of the program inside it, the vault's
 // forgetting of the program's items in the keychain, and the taking back of its block from the owner's ssh
-// configuration with the path of that file; a part not handed is one this Mac does not have.
+// configuration with the path of that file; a part not handed is one this Mac does not have. Whether the home was
+// handed whole and clean, and the folders that hold the home and the apps, which tell whether either is itself a link.
 export type Install = {
     readonly answers: () => boolean;
     readonly app: string;
     readonly apps: Files | undefined;
+    readonly appsParent: Files | undefined;
     readonly at: string;
+    readonly homeParent: (() => Promise<Files>) | undefined;
+    readonly whole: boolean;
     readonly forget: (context: Context) => Promise<number>;
     readonly his: string;
     readonly home: (() => Promise<Files>) | undefined;
@@ -46,6 +50,11 @@ export type Install = {
 function is(error: unknown, ...codes: readonly string[]): boolean {
     const code = held(error)?.mode.code;
     return code !== undefined && codes.includes(code);
+}
+
+// value: a part of the program in the home as it is said: its path from the home, the root of the machine said once.
+function inHome(install: Install, part: string): string {
+    return `${install.path === '/' ? '' : install.path}/${part}`;
 }
 
 function escaped(name: string): string {
@@ -81,6 +90,7 @@ async function discard(context: Context, part: Part, taken: Taken): Promise<void
         }
     }
     let gone = false;
+    let kept = false;
     for (const name of names.filter((one) => one === base || discarding(base).test(one))) {
         try {
             await files.discard(context, parent === '.' ? name : `${parent}/${name}`);
@@ -89,19 +99,46 @@ async function discard(context: Context, part: Part, taken: Taken): Promise<void
             if (!is(error, noFolder.code)) {
                 throw unremoved.because(said, error);
             }
+            kept = kept || name === base;
         }
     }
     if (gone) {
         taken.removed.push(said);
     }
+    if (kept) {
+        taken.left.push({
+            path: said,
+            why: 'it is no folder, so it is not what Spwn made and was kept as it is; take it away by hand if it is not yours',
+        });
+    }
 }
 
-async function there(context: Context, files: Files, folder: string): Promise<boolean> {
+// invariant: a name is there when its folder lists it, whatever it is, a link included; a folder that cannot be read
+// for any cause but its absence is taken for one that holds it, since saying a place left that is not there harms
+// nobody and staying silent about one that is could.
+async function there(context: Context, files: Files, path: string): Promise<boolean> {
+    const at = path.lastIndexOf('/');
     try {
-        await files.list(context, folder);
-        return true;
-    } catch {
-        return false;
+        return (await files.list(context, at < 0 ? '.' : path.slice(0, at))).includes(
+            path.slice(at + 1),
+        );
+    } catch (error) {
+        return !is(error, noFolder.code);
+    }
+}
+
+// invariant: the home and the folder of the apps are each reached only when its own name is no link: the folder that
+// holds it lists it, and a listing refuses a link; the door on a root follows one, so the check is made beside it.
+async function plain(context: Context, parent: Files | undefined, path: string): Promise<void> {
+    if (parent === undefined) {
+        return;
+    }
+    try {
+        await parent.list(context, path.slice(path.lastIndexOf('/') + 1));
+    } catch (error) {
+        if (is(error, link.code)) {
+            throw unremoved.because(path, error);
+        }
     }
 }
 
@@ -113,7 +150,7 @@ async function unlinked(
     home: Files,
     taken: Taken,
 ): Promise<void> {
-    const said = `${install.path}/${command}`;
+    const said = inHome(install, command);
     try {
         await home.unlink(context, command, `${install.at}/${install.app}/${install.program}`);
         taken.removed.push(said);
@@ -147,21 +184,17 @@ async function local(context: Context, install: Install, taken: Taken): Promise<
     if (install.apps !== undefined) {
         await unlinked(context, install, home, taken);
     }
-    await discard(context, { files: home, folder: state, said: `${install.path}/${state}` }, taken);
-    await discard(
-        context,
-        { files: home, folder: caches, said: `${install.path}/${caches}` },
-        taken,
-    );
+    await discard(context, { files: home, folder: state, said: inHome(install, state) }, taken);
+    await discard(context, { files: home, folder: caches, said: inHome(install, caches) }, taken);
     if (await there(context, home, data)) {
         taken.left.push({
-            path: `${install.path}/${data}`,
+            path: inHome(install, data),
             why: 'the disks of your machines and what they hold; remove it by hand once you no longer want them',
         });
     }
     if (await there(context, home, settings)) {
         taken.left.push({
-            path: `${install.path}/${settings}`,
+            path: inHome(install, settings),
             why: 'your preferences, written by you; remove it by hand once you no longer want it',
         });
     }
@@ -196,6 +229,27 @@ async function forgotten(context: Context, install: Install, taken: Taken): Prom
     }
 }
 
+// invariant: nothing is taken from a home handed in part or written unclean, nor from a home or a folder of the apps
+// whose own name is a link; each is refused by its path before any part goes.
+async function sound(context: Context, install: Install): Promise<void> {
+    if (!install.whole) {
+        throw unremoved.because(
+            install.path,
+            new Error('the home is no whole path written clean, so nothing was reached'),
+        );
+    }
+    if (install.home !== undefined && install.homeParent !== undefined) {
+        let parent: Files;
+        try {
+            parent = await install.homeParent();
+        } catch (error) {
+            throw unremoved.because(install.path, error);
+        }
+        await plain(context, parent, install.path);
+    }
+    await plain(context, install.appsParent, install.at);
+}
+
 // invariant: an uninstall runs only while no engine answers, so nothing it takes away is in use. It takes away what is
 // the program's alone, by an exact list: the link of its command when it points into the app, its state, its caches,
 // its app, its block in the owner's ssh configuration and the items of its service in the keychain. A part already gone
@@ -204,8 +258,9 @@ async function forgotten(context: Context, install: Install, taken: Taken): Prom
 // preferences are never touched, and are said where they are.
 export async function uninstall(context: Context, install: Install): Promise<Uninstall> {
     if (install.answers()) {
-        throw stillOpen.of(`${install.path}/${state}/${socket}`);
+        throw stillOpen.of(`${inHome(install, state)}/${socket}`);
     }
+    await sound(context, install);
     const taken = new Taken();
     await local(context, install, taken);
     if (install.apps !== undefined) {
@@ -223,9 +278,9 @@ export function uninstallPlan(install: Install): Plan {
     const writes: string[] = [];
     if (install.home !== undefined) {
         if (install.apps !== undefined) {
-            writes.push(`${install.path}/${command}`);
+            writes.push(inHome(install, command));
         }
-        writes.push(`${install.path}/${state}`, `${install.path}/${caches}`);
+        writes.push(inHome(install, state), inHome(install, caches));
     }
     if (install.apps !== undefined) {
         writes.push(`${install.at}/${install.app}`);

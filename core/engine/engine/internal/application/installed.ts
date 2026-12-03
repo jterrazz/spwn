@@ -28,6 +28,8 @@ export type Installed = {
     readonly app: string;
     readonly apps?: Files;
     readonly at: string;
+    // value: the folder that holds the folder of the apps, which tells whether that folder is itself a link.
+    readonly parent?: Files;
     readonly program: string;
 };
 
@@ -40,7 +42,12 @@ const answering: Answering = { answers: () => true };
 
 // value: the home of the account as the engine is handed it: its path, and the door opened on it when it is first
 // asked.
-export type Home = { readonly files: () => Promise<Files>; readonly path: string };
+// The folder that holds it is asked the same way, which tells whether the home is itself a link.
+export type Home = {
+    readonly files: () => Promise<Files>;
+    readonly parent?: () => Promise<Files>;
+    readonly path: string;
+};
 
 // value: what the engine is handed that its keychain and its uninstall read: the keychain, the login keychain in a
 // file, the home, where the program is installed and the process it runs in.
@@ -79,15 +86,23 @@ export function forgettingOf(
 const nowhere: Installed = { app: '', at: '', program: '' };
 
 // invariant: the home is reached only when its path is whole and clean, and the owner's ssh configuration only by
-// the path of `.ssh/config` in that home.
-function homeOf(home: Home | undefined): Pick<Install, 'his' | 'home' | 'path'> {
-    if (home === undefined || !clean(home.path)) {
-        return { his: '', home: undefined, path: home?.path ?? '' };
+// the path of `.ssh/config` in that home; a home handed any other way is not reached and is said so, for the uninstall
+// refuses it.
+function homeOf(
+    home: Home | undefined,
+): Pick<Install, 'his' | 'home' | 'homeParent' | 'path' | 'whole'> {
+    if (home === undefined) {
+        return { his: '', home: undefined, homeParent: undefined, path: '', whole: true };
+    }
+    if (!clean(home.path)) {
+        return { his: '', home: undefined, homeParent: undefined, path: home.path, whole: false };
     }
     return {
         his: `${home.path === '/' ? '' : home.path}/.ssh/config`,
         home: home.files,
+        homeParent: home.parent,
         path: home.path,
+        whole: true,
     };
 }
 
@@ -103,6 +118,7 @@ export function uninstallCalls(
         answers: (given.process ?? answering).answers,
         app: installed.app,
         apps: installed.apps,
+        appsParent: installed.parent,
         at: installed.at,
         forget,
         program: installed.program,
