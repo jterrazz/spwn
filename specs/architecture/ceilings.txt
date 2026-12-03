@@ -26,4 +26,4 @@ specs/port/stories-dropped.txt ceiling 26
 specs/port/stories-passing.txt floor 0
 specs/port/untranslated.txt:calls ceiling 97
 specs/port/untranslated.txt:dropped ceiling 192
-specs/port/untranslated.txt:tests ceiling 33
+specs/port/untranslated.txt:tests ceiling 32
