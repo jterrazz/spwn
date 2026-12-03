@@ -126,26 +126,17 @@ function groups(text: string): boolean {
     return rest === '' && (filled < 16 ? ellipsis >= 0 : ellipsis < 0);
 }
 
-// invariant: the text between brackets is an address of version 6, never one of version 4 alone, as Go reads it: the
-// first of `.`, `:` and `%` it holds is a colon. A zone, after `%`, is refused here and by the check alike.
-function bracketed(text: string): boolean {
-    return /^[^%.:]*:/u.test(text) && !text.includes('%') && groups(text);
-}
-
 // value: the host of an authority with no brackets and no port, as Go's `Hostname` answers it for http and https;
-// undefined for an authority Go refuses: a bracket that opens past the first character, brackets that do not close or
-// hold no address of version 6, a port that is not digits, or a second colon outside brackets.
+// undefined for an authority Go refuses: brackets that do not close, or hold no address of version 6 (one of version 4
+// alone, a zone after `%`, which the check refuses alike), or a port that is not digits. A host is read to its first
+// colon outside brackets, so a second colon there is a port that is not digits.
 function hostOf(authority: string): string | undefined {
-    const opened = authority.lastIndexOf('[');
-    if (opened > 0) {
-        return undefined;
-    }
-    if (opened === 0) {
+    if (authority.startsWith('[')) {
         const closed = authority.lastIndexOf(']');
         const host = authority.slice(1, closed);
         return closed === -1 ||
             !/^(?::\d*)?$/u.test(authority.slice(closed + 1)) ||
-            !bracketed(host)
+            !groups(host)
             ? undefined
             : host;
     }
@@ -153,9 +144,7 @@ function hostOf(authority: string): string | undefined {
     if (colon === -1) {
         return authority;
     }
-    return colon === authority.lastIndexOf(':') && /^\d*$/u.test(authority.slice(colon + 1))
-        ? authority.slice(0, colon)
-        : undefined;
+    return /^\d*$/u.test(authority.slice(colon + 1)) ? authority.slice(0, colon) : undefined;
 }
 
 // invariant: a URL Go would refuse is none, and a user in its authority stays in its host, which the check then holds to
