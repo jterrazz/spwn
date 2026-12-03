@@ -69,6 +69,25 @@ describe('homing', () => {
         ]);
     });
 
+    test('the folder that holds the home is reached through the same opening, for an uninstall to tell a home that is a link', async () => {
+        // Given - a home read through a system opened once
+        const { asked, system } = counting();
+        const home = homeOf(
+            { opened: openedOnce(system.opened) },
+            '/home/you/.local/state/spwn-next',
+            '/home/you',
+        );
+
+        // When - the home's files, then the files of the folder that holds it, are asked
+        const said = [await failed(home.files), await failed(home.parent)];
+
+        // Then - the second is the folder above the home, read through the one opening
+        expect([said, asked]).toStrictEqual([
+            ['the files of /home/you', 'the files of /home'],
+            ['/home/you/.local/state/spwn-next in /home/you'],
+        ]);
+    });
+
     test('a system opened once that refused is asked again, and what it opens then is kept', async () => {
         // Given - one system that refuses its first opening, opened once for the engine and its home
         const { asked, system } = refusingOnce();

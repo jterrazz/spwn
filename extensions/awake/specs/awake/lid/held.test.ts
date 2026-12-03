@@ -43,7 +43,7 @@ describe('held', () => {
         // Then - the port refuses, naming the step and its command, nothing held the Mac, and the earlier keep holds
         expect([exit, answered, refused.includes('disablesleep 0')]).toStrictEqual([2, '', false]);
         expect(refused).toStartWith(
-            'awake.lid-refused: mac: system.root-refused: Spwn asks the rights of an administrator for this plan alone, to run keep the Mac awake with its lid closed (pmset -a disablesleep 1)',
+            'awake.lid-refused: mac: system.root-refused: no face of Spwn on this Mac draws the question of the rights of an administrator, so none was asked, for this plan: keep the Mac awake with its lid closed (pmset -a disablesleep 1)',
         );
         expect([
             mac.ran.some((ran) => ran.startsWith('caffeinate')),

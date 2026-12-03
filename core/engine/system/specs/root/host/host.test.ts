@@ -98,6 +98,21 @@ describe('host', () => {
         expect([withNoFace, started]).toStrictEqual([rootRefused.code, false]);
     });
 
+    test('a plan on a host with no face that draws the question is refused saying so, with its steps and no word of a prompt', async () => {
+        // Given - a host with no face that asks, and a plan of one admin step
+        const unasked = roots().hostOf(async () => await Promise.reject(new Error('started')), '');
+        const steps = [admin('install git', 'apt-get', 'install', 'git')];
+
+        // When - it is asked for the plan
+        const refused = held(await thrown(async () => await unasked.authorize(context, steps)));
+
+        // Then - the refusal says no face draws the question and names the step, never the question a face would draw
+        expect(refused?.mode.code).toBe(rootRefused.code);
+        expect(refused?.subject).toBe(
+            'no face of Spwn on this Mac draws the question of the rights of an administrator, so none was asked, for this plan: install git (apt-get install git)',
+        );
+    });
+
     test('testAnAuthorizationThatCannotBeGivenBackSaysSo', async () => {
         // Given - a host whose sudo cannot give the rights back
         const { start } = host(0, 1);

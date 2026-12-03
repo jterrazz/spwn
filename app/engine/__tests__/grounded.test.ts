@@ -1,0 +1,36 @@
+import { realKernel } from '@spwn/core/engine/system';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { userInfo } from 'node:os';
+import { join } from 'node:path';
+
+import { grounded } from '../grounded.ts';
+import { cleared, local, real, short } from './__setup__/ground.ts';
+
+afterEach(() => {
+    cleared();
+});
+
+describe('grounded', () => {
+    test("the home a machine shares folders of carries the account's own home from the system's list of users, whatever home it is handed", async () => {
+        // Given - the grounds of a core over the real system, handed a home of the proof's own, never the account's
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        const opened = await local(home, state);
+        const grounds = grounded(opened, {
+            data: join(home, '.local', 'share', 'spwn-next'),
+            home: { files: async () => await opened.files(home), path: home },
+            kernel: realKernel((code) => {
+                throw new Error('the process was asked to end', { cause: code });
+            }),
+            project: { files: await opened.files(home), path: home },
+            state,
+            system: real,
+        });
+
+        // When - the home is opened for a share
+        const homed = await grounds.home.homed?.(background());
+
+        // Then - it carries the account's own home as the system lists it, beside the home it was handed
+        expect([homed?.account, homed?.path]).toStrictEqual([userInfo().homedir, home]);
+    });
+});

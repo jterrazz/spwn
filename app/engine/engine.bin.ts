@@ -9,12 +9,13 @@ import {
     searched,
     sheetOf,
 } from '@spwn/core/engine/engine';
-import { createSystem, realKernel } from '@spwn/core/engine/system';
+import { createSystem, realKernel, rootPlan } from '@spwn/core/engine/system';
 import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
+import { configured, joined } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
 import { Process } from './engine.ts';
 import { extensions } from './extensions.ts';
@@ -24,6 +25,7 @@ import { homeOf, openedOnce } from './homing.ts';
 import { housing } from './housing.ts';
 import { keychainOf } from './keying.ts';
 import { heldOnce, Life, lived } from './life.ts';
+import { socketBytes } from './modes.ts';
 import { composedOr, handed, told } from './opening.ts';
 import { program } from './program.ts';
 import { stamped } from './stamped.ts';
@@ -75,15 +77,21 @@ function anew() {
 }
 
 // value: one run's composition: the data home looked at, then its system opened and the program grounded in the
-// folder it was started from, the journal and the Library beside the core and the extensions it lists, with the keep
-// the journal is handed every act that ended through, and the store the engine carries, embedded when it was built;
-// with neither, the engine is composed for its own calls alone, and keeps no journal.
+// folder it was started from, with the configuration.yaml of that folder read through its door (Go
+// `composition.go:507`), a file that holds no sections refusing the start, the journal and the Library beside the core
+// and the extensions it lists, with the keep the journal is handed every act that ended through, and the store the
+// engine carries, embedded when it was built; with neither, the engine is composed for its own calls alone, and keeps
+// no journal. Either way its link is joined. A place whose socket no one could dial opens nothing, so the start it
+// refuses has made nothing in the home (Go `app/specs/engine_test.go:574`).
 async function composing(
     made: ReturnType<typeof anew>,
     world: Parameters<typeof composeEngine>[0],
 ) {
     const { homed, system } = made;
-    const looked = await housing(system.looked, data(variable), home() ?? '');
+    const looked =
+        Buffer.byteLength(join(place, socket)) >= socketBytes
+            ? 'no socket can be bound at this place'
+            : await housing(system.looked, data(variable), home() ?? '');
     const opened =
         looked === undefined ? await system.opened(place, home() ?? '') : { refused: looked };
     const project =
@@ -94,7 +102,11 @@ async function composing(
                   () => undefined,
               );
     if ('refused' in opened || project === undefined) {
-        return { core: composedOr(() => composeEngine(world)) };
+        return { core: joined(composedOr(() => composeEngine(world))) };
+    }
+    const sections = await configured(project.files);
+    if (sections instanceof FailureError) {
+        return { core: sections };
     }
     const { local } = opened;
     const composed = program({
@@ -118,7 +130,11 @@ async function composing(
         system,
     });
     return {
-        core: composedOr(() => compose(world, grounds, ...extensions)),
+        core: joined(
+            composedOr(() =>
+                compose({ ...world, configuration: sections }, grounds, ...extensions),
+            ),
+        ),
         keep: composed.keep,
     };
 }
@@ -167,6 +183,20 @@ async function served(): Promise<FailureError | undefined> {
                   system,
               }).run(background());
     });
+}
+
+// invariant: started as `internal root-plan`, this program is the child of one plan the engine started for that plan
+// alone, as the oracle's is (Go `main.go:40`): it reads the engine on its input, answers on its output, opens no engine
+// and composes nothing; what it failed with is said on its stream of errors.
+const [first, second, ...rest] = process.argv.slice(2);
+if (first === 'internal' && second === 'root-plan' && rest.length === 0) {
+    try {
+        await rootPlan(kernel);
+    } catch (error) {
+        process.stderr.write(`error: ${error instanceof Error ? error.message : String(error)}\n`);
+        kernel.self.exit(1);
+    }
+    kernel.self.exit(0);
 }
 
 const old = await oldInstall(home() ?? '', async (path) => {
