@@ -1,6 +1,7 @@
 import type { Kind } from '../../extension/concepts.ts';
 import type { Entry } from '../../extension/machine.ts';
-import { byBytes, quote } from '../../kernel/call/json.ts';
+import { byBytes } from '../../kernel/call/json.ts';
+import { marshalPlain } from '../../kernel/call/plain.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held } from '../../kernel/failure/failure.ts';
 import { plain } from '../../kernel/schema/schema.ts';
@@ -74,29 +75,6 @@ async function door(context: Context, kind: Kind, project: Files): Promise<Shelf
     };
 }
 
-// value: a plain value as Go's `json.Marshal` writes what go-yaml decoded: a map's keys sorted by their bytes, a text
-// quoted with HTML escaped, an integer whole, and a float as Go writes it; a float that is no number is an error.
-function written(value: Plain): string {
-    if (value === null || typeof value === 'boolean' || typeof value === 'bigint') {
-        return String(value);
-    }
-    if (typeof value === 'string') {
-        return quote(value);
-    }
-    if (typeof value === 'number') {
-        if (!Number.isFinite(value)) {
-            const said = Number.isNaN(value) ? 'NaN' : value > 0 ? '+Inf' : '-Inf';
-            throw new Error(`json: unsupported value: ${said}`);
-        }
-        return Object.is(value, -0) ? '-0' : String(value);
-    }
-    if (isMap(value)) {
-        const keys = [...value.keys()].toSorted(byBytes);
-        return `{${keys.map((key) => `${quote(key)}:${written(value.get(key) ?? null)}`).join(',')}}`;
-    }
-    return `[${value.map(written).join(',')}]`;
-}
-
 function isMap(value: Plain): value is ReadonlyMap<string, Plain> {
     return value instanceof Map;
 }
@@ -117,7 +95,7 @@ function entry(on: Shelf, kind: Kind, name: string): string {
     }
     document.delete('kind');
     document.set('name', name);
-    const json = written(document);
+    const json = marshalPlain(document);
     const refusal = kind.accepts(json);
     if (refusal !== undefined) {
         throw refusal;

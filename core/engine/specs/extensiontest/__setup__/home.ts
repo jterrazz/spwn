@@ -107,6 +107,13 @@ async function opened(): Promise<Local> {
     return told.local;
 }
 
+// value: the files of a folder of the proof, through the engine's own door, the one the process opened.
+export async function filesAt(folder: string): Promise<Files> {
+    opening ??= opened();
+    const local = await opening;
+    return await local.files(folder);
+}
+
 // value: the files of a home that read as they are and fail every change with why, as a disk gone midway does.
 function failing(files: Files, why: Error): Files {
     return {
@@ -153,9 +160,7 @@ export async function heldAt(name: string, home: string, fails: Error | undefine
     if (home === '') {
         return unheld(name);
     }
-    opening ??= opened();
-    const local = await opening;
-    const files = await local.files(home);
+    const files = await filesAt(home);
     return heldHome(home, fails === undefined ? files : failing(files, fails));
 }
 
