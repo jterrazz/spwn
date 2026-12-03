@@ -50,7 +50,6 @@ extensions/example/skill/SKILL.md SWITCH-NAME
 extensions/ports/README.md WIKI-NOCOMPAT
 extensions/ports/skill/SKILL.md SWITCH-NAME
 extensions/servers/skill/SKILL.md SWITCH-NAME
-extensions/storage/README.md WIKI-NOCOMPAT
 extensions/storage/skill/SKILL.md SWITCH-NAME
 extensions/storage/specs/stories/__fixtures__/dev-running/home/.local/bin/station GO-DELETE
 extensions/storage/specs/stories/elsewhere.spec.yaml GO-DELETE
