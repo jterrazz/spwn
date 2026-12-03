@@ -13,7 +13,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { apart, homeless, ownHomes, shortRoot } from '../__setup__/apart.ts';
-import { alive, homed, soon, started, unmade } from '../__setup__/homes.ts';
+import { alive, homed, inTree, soon, started, unmade } from '../__setup__/homes.ts';
 
 const whole = fileURLToPath(new URL('../', import.meta.url));
 const strays: string[] = [];
@@ -260,14 +260,67 @@ describe('home', () => {
                     'journey.ts:2: spawned starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
                 ],
             ],
+            [
+                'a process started through the module of child processes',
+                "import { execFileSync } from 'node:child_process';\n\nexecFileSync('/bin/sh', ['-c', 'echo $HOME']);\n",
+                [
+                    'journey.ts:1: the file starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+                ],
+            ],
+            [
+                'the module of child processes required',
+                'const run = require("child_process");\n',
+                [
+                    'journey.ts:1: the file starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+                ],
+            ],
+            [
+                'the module of child processes imported later, its name on a line of its own',
+                "async function journey(): Promise<void> {\n    const { spawn } = await import(\n        `node:child_process`\n    );\n}\n",
+                [
+                    'journey.ts:3: journey starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+                ],
+            ],
+            [
+                "Bun's shell",
+                'function journey(): void {\n    void Bun.$`ls ~`;\n}\n',
+                [
+                    'journey.ts:2: journey starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+                ],
+            ],
+            [
+                'Bun taken apart',
+                'const { spawnSync } = Bun;\n',
+                [
+                    'journey.ts:1: the file starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+                ],
+            ],
+            [
+                "Bun's own module",
+                "import { spawn } from 'bun';\n",
+                [
+                    'journey.ts:1: the file starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+                ],
+            ],
+            [
+                'a word of a string that only names the module',
+                "const said = 'from child_process';\n",
+                [],
+            ],
         ];
 
-        // When - each is read
+        // When - each is read, and a tool of the build is handed an entry of the program by its path
         const said = journeys.map(([does, source]) => [does, bypasses('journey.ts', source)]);
+        const aimed = '/nowhere/app/engine/engine.bin.ts';
+        const handed = (): unknown => inTree(['bun', aimed], {});
 
-        // Then - the proofs bypass nothing, the homes are among them, and each journey is said as written
+        // Then - the proofs bypass nothing, the homes are among them, each journey is said as written, and the tool
+        // runs nothing
         expect(files).toContain(homes);
         expect(read).toStrictEqual([]);
         expect(said).toStrictEqual(journeys.map(([does, , want]) => [does, want]));
+        expect(handed).toThrow(
+            `bun ${aimed}: ${aimed} is an entry of the program, which told and the runners of the homes alone run`,
+        );
     });
 });
