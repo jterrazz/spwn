@@ -109,7 +109,7 @@ describe('stored', () => {
 
     // invariant: the module the engine imports holds the store's folder byte for byte, as the oracle's `go:embed` does
     // (PLAN-TS amendment 103 (b) refined): a file of the store changed and not generated again is red here.
-    test('the generated module holds every file the store carries, byte for byte as its folder', () => {
+    test('testTheStoreTheProgramCarriesIsTheFolderByteForByte: the generated module holds every file the store carries, byte for byte as its folder', () => {
         // Given - the module's files, and the store's folder read as it is generated
         const read = walked(folder);
 
