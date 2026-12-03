@@ -41,6 +41,18 @@ function tellers(key: Value): readonly ((command: Command) => Ran)[] {
     ];
 }
 
+// value: a clock whose timer reaches its time only once it is called off, so no run of `security` is cut short.
+const unhurried = {
+    now: (): number => 0,
+    timer: async (_at: number, cancelled?: AbortSignal): Promise<void> => {
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        cancelled?.addEventListener('abort', () => {
+            resolve(undefined);
+        });
+        await promise;
+    },
+};
+
 function wordsOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
@@ -49,7 +61,7 @@ function wordsOf(error: unknown): string {
 async function keychained(key: Value): Promise<Error> {
     const refused: string[] = [];
     for (const says of tellers(key)) {
-        const keys = loginOf(securityOf(says))('/keychains/login.keychain-db');
+        const keys = loginOf(securityOf(says), unhurried)('/keychains/login.keychain-db');
         const ended = await settled(keys.keep(background(), 'vault.deploy-token', key));
         if (ended !== undefined) {
             refused.push(wordsOf(ended));
