@@ -140,16 +140,6 @@ export function opened(
     return spawned([process.execPath, entry], home, adds, 'ignore');
 }
 
-// value: the engine's entry started in a home, its stdin the named pipe at that path, read through the shell's `<`.
-export function openedOn(home: string, pipe: string): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
-    return spawned(
-        ['/bin/sh', '-c', 'exec "$0" "$1" < "$2"', process.execPath, entry, pipe],
-        home,
-        {},
-        'ignore',
-    );
-}
-
 // value: what the command line said when asked in a home.
 export function told(
     home: string,

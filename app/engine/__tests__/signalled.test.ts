@@ -1,10 +1,11 @@
 import type { Hold, System } from '@spwn/core/engine/system/contract';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { lstatSync } from 'node:fs';
+import { lstatSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Fields } from '../engine.ts';
 import { Process } from '../engine.ts';
+import { answered, endedWithin, entry } from './__setup__/entry.ts';
 import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
 import { settled } from './__setup__/specimens.ts';
 
@@ -217,5 +218,31 @@ describe('signalled', () => {
 
         // Then - the first signal asked no end, the second asked the process to end with 0
         expect([first, second]).toStrictEqual([[], [0]]);
+    });
+
+    // invariant: SMOKE-REAL's F2 (plan amendment 108 (d)): an engine whose stdin is a named pipe ends once the one
+    // process that held its other end is gone, as the oracle's does (`__legacy__/go/app/engine/engine.go:110`).
+    test('an engine held by a named pipe ends within its grace once the process that held the pipe is killed', async () => {
+        // Given - a named pipe held open by a process, and the engine started reading it
+        const home = realpathSync(mkdtempSync('/tmp/c'));
+        const pipe = join(home, 'held');
+        Bun.spawnSync(['mkfifo', pipe]);
+        const holder = Bun.spawn(['/bin/sh', '-c', 'exec sleep 600 > "$0"', pipe], {
+            stdin: 'ignore',
+        });
+        const piped = Bun.spawn(
+            ['/bin/sh', '-c', 'exec "$0" "$1" < "$2"', process.execPath, entry, pipe],
+            { env: { HOME: home }, stderr: 'ignore', stdin: 'ignore', stdout: 'ignore' },
+        );
+        const said = await answered(home);
+
+        // When - the process that held the pipe is killed
+        holder.kill('SIGKILL');
+        await holder.exited;
+        const ended = await endedWithin(piped);
+        rmSync(home, { force: true, recursive: true });
+
+        // Then - the engine answered, then ended well within the grace
+        expect([said.exit, ended]).toStrictEqual([0, 0]);
     });
 });
