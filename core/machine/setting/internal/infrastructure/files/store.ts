@@ -3,8 +3,10 @@ import type { Files, Seen } from '../../../../../engine/system/contract/files.ts
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { composerOf, decode } from '../../../../../kernel/schema/composer.ts';
+import type { Yaml } from '../../../../../kernel/schema/composer.ts';
 import { plain } from '../../../../../kernel/schema/schema.ts';
-import type { Plain } from '../../../../../kernel/schema/schema.ts';
+import { timeOf } from '../../../../../kernel/schema/time.ts';
 import type { Shelf, Values } from '../../application/gateway/contract.ts';
 import type { Declared } from '../../domain/setting.ts';
 
@@ -20,40 +22,75 @@ function missing(error: unknown): boolean {
     return code === noFile.code || code === noFolder.code;
 }
 
-function isMap(value: Plain | undefined): value is ReadonlyMap<string, Plain> {
-    return value instanceof Map;
+const forms = { mapping: 'a map', sequence: 'a list' } as const;
+
+function refused(path: string, says: string): TypeError {
+    return new TypeError(`\`${path}\` ${says}`);
 }
 
-// value: a scalar of a declaration as text, as go-yaml writes one into a text field: nothing is empty.
-function textOf(value: Plain | undefined): string {
-    if (value === null || value === undefined || typeof value === 'object') {
-        return '';
+// invariant: a map or a list of a declaration carries no tag of its own writing, as no scalar does.
+function shaped(y: Yaml, kind: keyof typeof forms, path: string): readonly Yaml[] {
+    if (y.explicit) {
+        throw refused(path, `is tagged \`${y.tag}\`: a declaration is read as it is written, with no tag`);
     }
-    return String(value);
+    if (y.kind !== kind) {
+        throw refused(path, `is not ${forms[kind]}`);
+    }
+    return y.content;
 }
 
-// invariant: the settings an entry of the store declares, read by the strict tree every file of the program is read
-// by: the list under `settings`, each a name and the values it takes; whatever else the entry says is the plugin's.
+// value: what a map holds at a key, or nothing when the key is not written.
+function at(map: readonly Yaml[], key: string): Yaml | undefined {
+    const found = map.findIndex((one, index) => index % 2 === 0 && one.value === key);
+    return found === -1 ? undefined : map[found + 1];
+}
+
+// invariant: a name or a value is a text as it is written: a scalar go-yaml reads as a number, a yes or no, a time or
+// nothing is not one, and neither is a map or a list, so each is refused for the owner to quote.
+function textOf(y: Yaml | undefined, path: string): string {
+    if (y === undefined) {
+        throw refused(path, 'is not written: a setting is named by a text');
+    }
+    if (y.kind !== 'scalar') {
+        throw refused(path, `is ${y.kind === 'mapping' ? forms.mapping : forms.sequence}, not a text: quote it`);
+    }
+    if (y.tag !== '!!str' || (y.plain && timeOf(y.value) !== null)) {
+        throw refused(path, `is written \`${y.value}\`, which is not a text: quote it`);
+    }
+    return y.value;
+}
+
+// invariant: the settings an entry of the store declares, read strictly: one document, no anchor, alias, merge key or
+// tag; `settings`, when written, a list of maps, each a `name` and, when written, `values`, a list; the name and every
+// value a text. Whatever else an entry says is the plugin's.
 function declaredIn(read: Uint8Array): readonly Declared[] {
-    const document = plain(read);
-    const settings = isMap(document) ? document.get('settings') : undefined;
-    if (!Array.isArray(settings)) {
+    plain(read);
+    const decoded = decode(composerOf(read));
+    const [document] = decoded.kind === 'node' ? decoded.node.content : [];
+    if (document === undefined) {
         return [];
     }
-    const entries: readonly Plain[] = settings;
-    return entries.filter(isMap).map((entry) => {
-        const values = entry.get('values');
-        const listed: readonly Plain[] = Array.isArray(values) ? values : [];
-        return { name: textOf(entry.get('name')), values: listed.map((one) => textOf(one)) };
+    const settings = at(shaped(document, 'mapping', 'the declaration'), 'settings');
+    if (settings === undefined) {
+        return [];
+    }
+    return shaped(settings, 'sequence', 'settings').map((entry, index) => {
+        const path = `settings[${String(index)}]`;
+        const map = shaped(entry, 'mapping', path);
+        const values = at(map, 'values');
+        const listed = values === undefined ? [] : shaped(values, 'sequence', `${path}.values`);
+        return {
+            name: textOf(at(map, 'name'), `${path}.name`),
+            values: listed.map((one, place) => textOf(one, `${path}.values[${String(place)}]`)),
+        };
     });
 }
 
+// invariant: the values of a machine are an object of texts, read as Go's JSON reads them: a byte order mark is no
+// JSON; `null` is no object of texts.
 function valuesIn(read: Uint8Array): Map<string, string> {
-    const parsed: unknown = JSON.parse(new TextDecoder().decode(read));
-    if (parsed === null) {
-        return new Map();
-    }
-    if (typeof parsed !== 'object' || Array.isArray(parsed)) {
+    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { ignoreBOM: true }).decode(read));
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
         throw new TypeError('the values of a machine are no object of texts');
     }
     return new Map(
@@ -144,19 +181,21 @@ export class Store implements Shelf, Values {
     }
 
     // invariant: the values of a machine are replaced whole, held against what was read of them, their names sorted,
-    // two spaces deep, as Go writes a map.
+    // two spaces deep, as Go writes a map; never past the bytes they are read at, so a file written is a file read.
     async #write(machine: string, kept: ReadonlyMap<string, string>, seen: Seen): Promise<void> {
         const sorted = [...kept].toSorted(([a], [b]) => (a < b ? -1 : 1));
         const raw =
             sorted.length === 0
                 ? '{}'
                 : `{\n${sorted.map(([name, value]) => `  ${marshal(name)}: ${marshal(value)}`).join(',\n')}\n}`;
+        const data = new TextEncoder().encode(`${raw}\n`);
+        if (data.byteLength > most) {
+            throw new RangeError(
+                `the values of ${machine} would hold ${String(data.byteLength)} bytes, more than the ${String(most)} they are read at`,
+            );
+        }
         const context = background();
         await this.#files.make(context, folder);
-        await this.#files.write(context, this.#file(machine), {
-            data: new TextEncoder().encode(`${raw}\n`),
-            mode: 0o644,
-            seen,
-        });
+        await this.#files.write(context, this.#file(machine), { data, mode: 0o644, seen });
     }
 }
