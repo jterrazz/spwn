@@ -202,12 +202,13 @@ function ranTimed(chain: Chain, argv: readonly string[]): readonly [string, bool
 // sh.spwn.next.engine (PLAN-TS amendment 90), so an item a build keeps holds every later build to that identity and
 // that identifier: a build of changed source signed by the same identity finds the item, changes it and forgets it;
 // an ad hoc build, and a build signed by another identity, are refused it as `keychain.untrusted`, at once and with no
-// prompt. No item is opened to another program. macOS holds the item's owner, whose right a forget needs, to the path
+// prompt. A name that is no identity of the search list whole, though one holds it in part, leaves the build ad hoc,
+// as codesign alone would sign with the identity holding it in part. macOS holds the item's owner, whose right a forget needs, to the path
 // of the program that kept it, so every build runs from the engine's one path, as an install leaves it. The
 // identities and keychains are the chain's, never the owner's.
 describe('signed', () => {
     test('a build signed by the identity that kept an item finds it, changes it and forgets it; an ad hoc build and another identity are refused', async () => {
-        // Given - two throwaway identities, and four builds: a and b, of changed source, by the first, c ad hoc, d by the second
+        // Given - two identities; a and b (changed source) by the first, c by none, d by the second, e by a name none holds whole
         const result = await integration.call(async ({ vm }) => {
             const vault = vm.keychain();
             const home = realpathSync(vm.folder('home'));
@@ -216,7 +217,7 @@ describe('signed', () => {
             const rebuilt = fileURLToPath(new URL('__fixtures__/rebuilt.ts', import.meta.url));
             const [dev, other] = ['Spwn Dev proof', 'Spwn Other proof'];
             const signing = identities(vm, [dev, other]);
-            const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((name) => join(builds, name));
+            const [a, b, c, d, e] = ['a', 'b', 'c', 'd', 'e'].map((name) => join(builds, name));
             let said: readonly string[];
             try {
                 said = [
@@ -224,11 +225,12 @@ describe('signed', () => {
                     built(vm, b ?? '', rebuilt, dev),
                     built(vm, c ?? '', keeper, undefined),
                     built(vm, d ?? '', keeper, other),
+                    built(vm, e ?? '', keeper, 'Spwn Dev'),
                 ];
             } finally {
                 vm.run([security, 'delete-keychain', signing]);
             }
-            const signatures = [a, b, c, d].map((program) => signature(vm, program ?? ''));
+            const signatures = [a, b, c, d, e].map((program) => signature(vm, program ?? ''));
             const engine = join(builds, 'engine');
             const ran = (program: string | undefined, ...act: readonly string[]) => {
                 copyFileSync(program ?? '', `${engine}.next`);
@@ -239,11 +241,11 @@ describe('signed', () => {
 
             // When - each build, moved in turn to the engine's one path, keeps, opens, changes or forgets the item
             return {
-                adhoc: c ?? '',
+                adhoc: [c ?? '', e ?? ''],
                 said,
                 signatures: {
                     adhoc: signatures.map((one) => one.adhoc),
-                    hashes: new Set(signatures.map((one) => one.hash)).size,
+                    hashes: new Set(signatures.slice(0, 4).map((one) => one.hash)).size,
                     identified: signatures.map((one) => one.identifier === 'sh.spwn.next.engine'),
                     sameRequirement: [
                         signatures[0]?.requirement === signatures[1]?.requirement,
@@ -265,15 +267,16 @@ describe('signed', () => {
             };
         });
 
-        // Then - b is the same signer to the item, c and d are refused it, and c's build said in one line it is ad hoc
+        // Then - b is the same signer to the item, c and d are refused it, and c and e said in one line they are ad hoc
         const untrusted = `keychain.untrusted: vault.a in ${result.value.vault}`;
+        const [unnamed = '', unfound = ''] = result.value.adhoc;
         expect(result.value).toStrictEqual({
             adhoc: result.value.adhoc,
-            said: ['', '', `${adhoc(result.value.adhoc)}\n`, ''],
+            said: ['', '', `${adhoc(unnamed)}\n`, '', `${adhoc(unfound)}\n`],
             signatures: {
-                adhoc: [false, false, true, false],
+                adhoc: [false, false, true, false, true],
                 hashes: 4,
-                identified: [true, true, false, true],
+                identified: [true, true, false, true, false],
                 sameRequirement: [true, false],
             },
             stillSearched: false,

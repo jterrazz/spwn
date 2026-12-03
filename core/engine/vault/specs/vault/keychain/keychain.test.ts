@@ -85,6 +85,30 @@ describe('keychain', () => {
         expect(said).toBe('the keychain refused to keep vault.deploy-token (status -34)');
     });
 
+    test('a keep over an item it may read overwrites the value it read before it keeps the new one', async () => {
+        // Given - a door holding an item, which hands each value it reads in a buffer the proof keeps
+        const door = new Keys();
+        door.items.set('vault.a', encoder.encode('the value kept before'));
+        const handed: Uint8Array[] = [];
+        const reading = door.read.bind(door);
+        door.read = async (path, item) => {
+            const told = await reading(path, item);
+            if ('value' in told) {
+                handed.push(told.value);
+            }
+            return told;
+        };
+
+        // When - another value is kept over it
+        await keychainFile(door, file).keep(context, 'vault.a', hold('a', encoder.encode('new')));
+
+        // Then - the one value read is all zeros, and the new value is kept
+        expect([
+            handed.map((value) => value.every((byte) => byte === 0)),
+            new TextDecoder().decode(door.items.get('vault.a')),
+        ]).toStrictEqual([[true], 'new']);
+    });
+
     test('testAnItemNotKeptByTheVaultIsRefusedByItsNameAlone', async () => {
         // Given - a door whose item holds no bytes, which the vault never keeps
         const door = new Keys();
