@@ -56,6 +56,7 @@ export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
 export { channels, guards } from './internal/application/channels.ts';
+export { told } from './internal/application/notices.ts';
 export { forgetRoot, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
 

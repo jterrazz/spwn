@@ -1,0 +1,179 @@
+import type { Command, Ran, Runner } from '@spwn/core/engine/system/contract';
+import { bind, bindWatch } from '@spwn/core/kernel/call/call';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import type { Dialled } from '@spwn/core/kernel/command/lines';
+import type { Action } from '@spwn/core/kernel/confirmation/confirmation';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { failed, refused } from '@spwn/core/kernel/failure/failure';
+import { Mode } from '@spwn/core/kernel/failure/mode';
+import { wire } from '@spwn/core/kernel/schema/schema';
+
+export const leaked = new Mode({
+    code: 'specimen.leaked',
+    repair: 'ask it again',
+    type: failed,
+    when: 'the tool refused',
+});
+
+export const inner = new Mode({
+    code: 'specimen.inner',
+    repair: 'fix the inner step',
+    type: refused,
+    when: 'the inner step refused',
+});
+
+export const stalled = new Mode({
+    code: 'specimen.stalled',
+    repair: 'ask it again',
+    type: failed,
+    when: 'the tool stalled',
+});
+
+const anything = wire.any();
+
+// value: what a promise ended on: its value, or what it was refused with.
+export async function settled(promise: Promise<unknown> | undefined): Promise<unknown> {
+    try {
+        return await promise;
+    } catch (error) {
+        return error;
+    }
+}
+
+export function confirmed(name: string): () => Action {
+    return () => ({ consequence: `the specimen ${name} runs` });
+}
+
+// value: an act of the specimen brick, which asks the word and runs `run`.
+export function act(
+    name: string,
+    run: () => Promise<unknown>,
+    errors: readonly Mode[] = [leaked],
+): Handler {
+    return bind(
+        {
+            answers: anything,
+            confirm: confirmed(name),
+            errors,
+            example: `specimen ${name}`,
+            inputs: {},
+            mark: 'confirm',
+            name: `specimen.${name}`,
+            summary: `Run the specimen ${name}.`,
+        },
+        run,
+    );
+}
+
+// value: an act of the specimen brick that fails on what `made` makes each time it runs.
+export function failing(name: string, made: () => Error, errors?: readonly Mode[]): Handler {
+    return act(
+        name,
+        async () => {
+            await Promise.resolve();
+            throw made();
+        },
+        errors,
+    );
+}
+
+// value: a read of the specimen brick, which asks no word, so is no act.
+export function read(name: string, run: () => Promise<unknown>): Handler {
+    return bind(
+        {
+            answers: anything,
+            errors: [leaked],
+            example: `specimen ${name}`,
+            inputs: {},
+            mark: 'reads',
+            name: `specimen.${name}`,
+            summary: `Read the specimen ${name}.`,
+        },
+        run,
+    );
+}
+
+// value: a watch of the specimen brick, which runs `run` with the hand it says each document by.
+export function watch(
+    name: string,
+    run: (context: Context, each: (document: unknown) => void) => Promise<void>,
+): Handler {
+    return bindWatch(
+        {
+            answers: anything,
+            errors: [leaked],
+            example: `specimen ${name}`,
+            inputs: {},
+            mark: 'reads',
+            name: `specimen.${name}`,
+            summary: `Watch the specimen ${name}.`,
+        },
+        async (context, _input, each) => {
+            await run(context, each);
+        },
+    );
+}
+
+type Queue = {
+    readonly chunks: Uint8Array[];
+    closed: boolean;
+    readonly waiting: ((chunk?: Uint8Array) => void)[];
+};
+
+function pushed(queue: Queue, chunk: Uint8Array): void {
+    if (queue.closed) {
+        return;
+    }
+    const waiting = queue.waiting.shift();
+    if (waiting === undefined) {
+        queue.chunks.push(chunk);
+    } else {
+        waiting(chunk);
+    }
+}
+
+async function pulled(queue: Queue): Promise<Uint8Array | undefined> {
+    const chunk = queue.chunks.shift();
+    if (chunk !== undefined || queue.closed) {
+        return chunk;
+    }
+    return await new Promise((resolve) => {
+        queue.waiting.push(resolve);
+    });
+}
+
+function shut(queue: Queue): void {
+    queue.closed = true;
+    for (const waiting of queue.waiting.splice(0)) {
+        waiting();
+    }
+}
+
+// value: the two ends of a connection held in memory: what one writes the other reads, and closing one ends both ways.
+export function joined(): readonly [Dialled, Dialled] {
+    const toHere: Queue = { chunks: [], closed: false, waiting: [] };
+    const toThere: Queue = { chunks: [], closed: false, waiting: [] };
+    const end = (inbound: Queue, outbound: Queue): Dialled => ({
+        close: () => {
+            shut(outbound);
+            shut(inbound);
+        },
+        read: async () => await pulled(inbound),
+        write: (bytes) => {
+            pushed(outbound, bytes);
+        },
+    });
+    return [end(toHere, toThere), end(toThere, toHere)];
+}
+
+// value: the programs of a Mac whose one program, `/usr/bin/security`, answers what `says` makes it say.
+export function securityOf(says: (command: Command) => Ran): Runner {
+    return {
+        run: async (_context, command) => {
+            if (command.program !== '/usr/bin/security') {
+                throw new Error(`no program ${command.program}`);
+            }
+            return await Promise.resolve(says(command));
+        },
+    };
+}
