@@ -1,3 +1,4 @@
+import type { Held } from '../../../contract/local.ts';
 import {
     held as heldBy,
     trusted as trustedBy,
@@ -5,6 +6,13 @@ import {
 import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 import { held, homed, trusted } from './__setup__/held.ts';
+
+function folderOf(told: Held | string): Held {
+    if (typeof told === 'string') {
+        throw new TypeError(told);
+    }
+    return told;
+}
 
 describe('locks', () => {
     test.each(kernels(marked))(
@@ -218,6 +226,70 @@ describe('locks', () => {
                 { busy: true, holder: '4242' },
                 true,
                 { refused: `refused: ${state}/linked is a link` },
+            ]);
+        },
+    );
+
+    test.each(kernels(marked))(
+        "%s: a lock read shared with a second name, another user's, or swapped while it is taken is refused, and the file it took is let go",
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a lock of two names, one another user's, and one replaced just before it is taken
+                const ground = await open(kernelName, machines);
+                const { door, kernel } = ground;
+                const { home, state } = await homed(ground);
+                await trusted(ground, state, home);
+                await ground.write(`${state}/named`, '');
+                await ground.link(`${state}/named`, `${state}/second`);
+                await ground.write(`${state}/owned`, '');
+                await ground.write(`${state}/engine.lock`, '');
+                const foreign = {
+                    ...kernel,
+                    boot: {
+                        ...kernel.boot,
+                        fstat: async (fd: number) => {
+                            const told = await kernel.boot.fstat(fd);
+                            return 'value' in told && told.value.kind === 'file'
+                                ? { value: { ...told.value, uid: told.value.uid + 1 } }
+                                : told;
+                        },
+                    },
+                };
+                let swapped = false;
+                const swapping = {
+                    ...door,
+                    flock: async (fd: number, operation: number) => {
+                        if (!swapped) {
+                            swapped = true;
+                            await ground.rename(`${state}/engine.lock`, `${state}/aside`);
+                            await ground.write(`${state}/engine.lock`, '');
+                        }
+                        return await door.flock(fd, operation);
+                    },
+                };
+                const plain = folderOf(await held(ground, state));
+                const owner = folderOf(await heldBy(foreign, door, state));
+                const moving = folderOf(await heldBy(kernel, swapping, state));
+                const named = await plain.shared('named');
+                const owned = await owner.shared('owned');
+                const taken = await moving.shared('engine.lock');
+                const aside = await plain.lock('aside');
+                if ('release' in aside) {
+                    await aside.release();
+                }
+                for (const folder of [plain, owner, moving]) {
+                    await folder.close();
+                }
+                return { evidence: [named, owned, taken, 'release' in aside], state };
+            });
+
+            // Then - each refused by what it is, and the file the swapped take locked is free to a writer
+            const { state } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                { refused: `refused: ${state}/named is not a lock of its own` },
+                { refused: `refused: ${state}/owned is not a lock of its own` },
+                { refused: `refused: ${state}/engine.lock was swapped while it was taken` },
+                true,
             ]);
         },
     );

@@ -12,7 +12,7 @@ import {
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { answered, endedWithin, entry, startedIn, stateOf, told } from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
@@ -121,25 +121,34 @@ describe('engine.bin', () => {
         ]);
     });
 
-    test('an engine whose home still holds the old program refuses to open, says to remove it first, and makes nothing', () => {
-        // Given - a home where the old program's command stands
-        const home = homed();
-        const command = oldPlaces(home).at(-1) ?? '';
-        mkdirSync(join(home, '.local', 'bin'), { mode: 0o700, recursive: true });
-        writeFileSync(command, '#!/bin/sh\n', { mode: 0o700 });
-        const run = ranIn(home);
+    test.each([
+        ['still holds the old program', 0o700],
+        ['holds the old program where its user may not look', 0o000],
+    ] as const)(
+        'an engine whose home %s refuses to open, says to remove it first, and makes nothing',
+        (_case, mode) => {
+            // Given - a home where the old program's command stands, its folder then set at that mode
+            const home = homed();
+            const command = oldPlaces(home).at(-1) ?? '';
+            const commands = dirname(command);
+            mkdirSync(commands, { mode: 0o700, recursive: true });
+            writeFileSync(command, '#!/bin/sh\n', { mode: 0o700 });
+            chmodSync(commands, mode);
+            const run = ranIn(home);
+            chmodSync(commands, 0o700);
 
-        // Then - it is refused, the command named with the repair, and no folder of state was made
-        expect([
-            run.exitCode,
-            run.stderr.toString(),
-            existsSync(join(home, '.local', 'state')),
-        ]).toStrictEqual([
-            2,
-            `${oldStands.when}: ${command}\n  repair: ${oldStands.repair}\n`,
-            false,
-        ]);
-    });
+            // Then - it is refused, the command named with the repair, and no folder of state was made
+            expect([
+                run.exitCode,
+                run.stderr.toString(),
+                existsSync(join(home, '.local', 'state')),
+            ]).toStrictEqual([
+                2,
+                `${oldStands.when}: ${command}\n  repair: ${oldStands.repair}\n`,
+                false,
+            ]);
+        },
+    );
 
     test('a call asked with Spwn closed says it is not open, and exits 3', () => {
         // Given - a home where no engine answers
