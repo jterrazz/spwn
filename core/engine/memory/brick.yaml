@@ -5,6 +5,7 @@ language: go
 decided-by: chair, to confirm
 needs:
     - core/kernel/call
+    - core/kernel/configuration
     - core/kernel/confirmation
     - core/kernel/failure
     - core/kernel/record

@@ -1,8 +1,8 @@
 import type { Extension } from '../../extension/extension.ts';
-import { bind, brick, Router } from '../../kernel/call/call.ts';
+import { Router } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
-import { of } from '../../kernel/channel/channel.ts';
-import type { Description } from '../../kernel/channel/channel.ts';
+import type { Build, Description } from '../../kernel/channel/channel.ts';
+import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
@@ -20,7 +20,8 @@ import {
     store as findingsStore,
 } from '../findings/composition.ts';
 import type { Findings } from '../findings/composition.ts';
-import { refused, unanswered } from '../host/host.ts';
+import { compose as composeLink } from '../link/composition.ts';
+import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory } from '../memory/composition.ts';
 import { compose as composeNavigation } from '../navigation/composition.ts';
@@ -28,21 +29,17 @@ import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
 import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
 import type { Keychain, Presence, Vault } from '../vault/composition.ts';
-import { configurationOf } from './contract/configuration.ts';
-import { preferencesOf } from './contract/preferences.ts';
 import type { Status } from './contract/status.ts';
-import { statusOf } from './contract/status.ts';
-import { shown } from './internal/application/configuration.ts';
-import type { Resolved } from './internal/application/configuration.ts';
 import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
 import { forgettingOf, keychainOf, uninstallCalls } from './internal/application/installed.ts';
 import type { Answering, Home, Installed } from './internal/application/installed.ts';
-import { linked } from './internal/application/linked.ts';
-import type { Linked } from './internal/application/linked.ts';
+import { judged } from './internal/application/judged.ts';
+import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Parts, Spaces } from './internal/application/parts.ts';
-import { homed, showPreferences } from './internal/application/preferences.ts';
+import { homed } from './internal/application/preferences.ts';
+import { reporting } from './internal/application/reporting.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
@@ -50,25 +47,14 @@ import { preferenceNames } from './internal/infrastructure/process/preferences.t
 export type { Port } from './internal/application/handle.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { loginOf, sheetOf } from './internal/application/installed.ts';
+export { channels, guards } from './internal/application/judged.ts';
 export type { Fleet, Given, Made, Reach, Spaces } from './internal/application/parts.ts';
+export { reporting } from './internal/application/reporting.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
 export { forgetRoot, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
-
-// value: the channels of security, the families whose difference between two engines refuses a whole link: the
-// identity of a device, what a part was granted, the permissions of this Mac and the vault.
-export const guards: readonly string[] = ['device', 'grants', 'permissions', 'vault'];
-
-// invariant: the channels of a program are the families of its far calls alone, each described and marked once, the
-// four of security marked guards; a program whose wire names one document twice is refused here.
-export function channels(program: readonly Handler[]): readonly Description[] {
-    return of(
-        program.map((handler) => handler.meta()).filter((meta) => meta.far),
-        guards,
-    );
-}
 
 // value: the doors of this Mac the devices are handed: its device key, the sheet that asks its owner to let a device
 // in, and the keychain item that keeps the head of the book.
@@ -111,11 +97,57 @@ export type World = {
 // owner's own ssh signs a login to a machine of this Mac through, over one connection the engine took: this Mac's
 // device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else. `open` is what
 // the parts set right on This Mac as the engine opens, before it takes a call.
-export type Core = Linked & {
+export type Core = {
+    readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
+    readonly link: (
+        build: Build,
+        channels: readonly Description[],
+        program: readonly Handler[],
+    ) => Link;
     readonly open: (context: Context) => Promise<void>;
     readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
 };
+
+// value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
+async function unpinned(): Promise<boolean> {
+    return await Promise.resolve(false);
+}
+
+// invariant: the link of this Mac and its ssh agent hold the device key and the book the devices hold, and the needs
+// are told what a device tried; the link last joined is the one whose far Macs report their needs here.
+function linked(
+    devices: Device,
+    needs: Findings,
+    joined: (link: Link) => Link,
+): Pick<Core, 'agent' | 'link'> {
+    return {
+        agent: async (context, connection) => {
+            await composeLink({
+                build: { commit: '', version: '' },
+                calls: [],
+                channels: [],
+                own: devices.own,
+                recognize: devices.recognize,
+                sign: devices.sign,
+            }).agent(context, connection, unpinned);
+        },
+        link: (build, described, answered) =>
+            joined(
+                composeLink({
+                    build,
+                    calls: devices.door(answered),
+                    channels: described,
+                    named: devices.named,
+                    own: devices.own,
+                    proves: devices.proves,
+                    recognize: devices.recognize,
+                    sign: devices.sign,
+                    tried: needs.tried,
+                }),
+            ),
+    };
+}
 
 // invariant: the devices are handed the three doors by name and nothing else of the object that holds them, so no
 // wider object replaces the engine's clock, its families or its shelf.
@@ -178,16 +210,18 @@ export function over(
         ...(keychain === undefined ? {} : { keychain }),
         ...(world.presence === undefined ? {} : { presence: world.presence }),
     });
+    let last: Link | undefined;
     const needs = composeFindings({
         machines: held.machines,
         peers,
+        reporters: () => reporting(last),
         shelf: () => remembered.shelf,
     });
     const program = listed(world, spaces, { devices, held, needs, remembered, secrets });
     families = judged(held.parts, program);
     peers.list(...program);
     return {
-        ...linked(devices, needs),
+        ...linked(devices, needs, (link) => (last = link)),
         calls: program,
         open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
@@ -208,7 +242,7 @@ type Bricks = {
 function listed(world: World, spaces: Spaces | undefined, bricks: Bricks): readonly Handler[] {
     const { devices, held, needs, remembered, secrets } = bricks;
     return [
-        ...own(world, spaces, held.configuration),
+        ...own(world.started, spaces !== undefined, held.configuration, namesOf(world.home)),
         ...uninstallCalls(world, secrets.forget, held.unled),
         ...composePermissions(world.programs),
         ...held.calls,
@@ -228,34 +262,6 @@ function namesOf(home: World['home']): Names | undefined {
     return home === undefined || home.path === ''
         ? undefined
         : homed(home.path, preferences(), preferenceNames(home.files, preferences()));
-}
-
-// value: the engine's own calls of how it runs: its status, its configuration over a space, and the owner's
-// preferences. A program handed no space declares no configuration: the sections of the Machine space and of the
-// faces are the composition's that names them (PLAN-TS amendment 76), and it is never answered short of them.
-function own(world: World, spaces: Spaces | undefined, settled: Resolved): readonly Handler[] {
-    return [
-        bind(statusOf, async () => await Promise.resolve({ open: true, ...world.started })),
-        ...(spaces === undefined
-            ? []
-            : [bind(configurationOf, async () => await Promise.resolve(shown(settled)))]),
-        bind(preferencesOf, showPreferences(`~/${preferences()}`, namesOf(world.home))),
-    ];
-}
-
-// invariant: an act a part of the core offers is a call of the program, and the program's wire names no document
-// twice; then its far calls give the families of its channels, each once.
-function judged(parts: readonly Extension[], program: readonly Handler[]): readonly string[] {
-    const acted = unanswered(parts, program);
-    if (acted !== '') {
-        throw refused.of(acted);
-    }
-    channels(program);
-    return [
-        ...new Set(
-            program.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
-        ),
-    ];
 }
 
 // value: the place the memory opens in: the folder the engine holds, and the user it runs as.
