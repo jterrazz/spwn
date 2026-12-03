@@ -91,7 +91,8 @@ function imported(tree: Tree): readonly string[] {
 }
 
 // value: whether a file may be what a zone hands the others: a contract or a composition of a brick, a brick of the
-// kernel, a file of an API, the composed core, or what a proof of another zone runs.
+// kernel, a file of an API, the one `store.ts` of a zone of effects, which lists them, the composed core, or what a
+// proof of another zone runs.
 function handed(tree: Tree, path: string): boolean {
     const brick = brickOf(tree, path);
     if (path === coreFile || underSpecs(path)) {
@@ -99,7 +100,12 @@ function handed(tree: Tree, path: string): boolean {
     }
     if (brick === '') {
         const folder = path.slice(0, path.lastIndexOf('/'));
-        return tree.zones.get(folder)?.api === true || folder === api;
+        const zone = tree.zones.get(folder);
+        return (
+            zone?.api === true ||
+            folder === api ||
+            (zone?.effects === true && path === `${folder}/store.ts`)
+        );
     }
     const door = path.slice(brick.length + 1);
     return (

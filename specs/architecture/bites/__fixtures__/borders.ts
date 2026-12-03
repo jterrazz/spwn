@@ -83,6 +83,19 @@ export const fixturesI04: readonly Fixture[] = [
     },
     {
         rule: 'I-04',
+        breaks: 'a zone of effects that exports an effect around the list that names it, and not the list',
+        patch: {
+            'pnpm-workspace.yaml': `${workspace}    - 'store'\n`,
+            'store/package.json': member('@spwn/store', {
+                exports: { '.': './store.ts', './effect': './plugins/timezone/effect.ts' },
+            }),
+            'store/plugins/timezone/effect.ts': 'export const effect = 1;\n',
+            'store/store.ts': "export { effect } from './plugins/timezone/effect.ts';\n",
+        },
+        says: [`store/package.json: exports ./plugins/timezone/effect.ts: ${exportsAlone}`],
+    },
+    {
+        rule: 'I-04',
         breaks: 'a zone that exports, through a pattern, what is behind a contract',
         patch: { 'core/package.json': member('@spwn/core', { exports: { ...coreExports, './machine/*': './machine/*.ts' } }) },
         says: [`core/package.json: exports ./machine/setting/internal/application/set.ts: ${exportsAlone}`],
