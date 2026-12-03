@@ -80,6 +80,7 @@ export class Folders {
             'filed.ts',
             'holding.ts',
             'kernel.ts',
+            'keychain.ts',
             'listened.ts',
             'placed.ts',
             'promised.ts',

@@ -37,12 +37,12 @@ It is a Rust library built into an addon of Node-API, one per system, which a pr
 
 The keychain's acts take the whole path of one keychain file and, but for `keychainForget`, the account of one item, and answer a status of the Security framework below zero when they refuse. Each is asked of a generic password of the service `sh.spwn.next`, in that file alone (`kSecMatchSearchList` or `kSecUseKeychain`), with `kSecUseAuthenticationUIFail` and the framework's user interaction turned off for the act and set back after it.
 
-| Verb             | Answers                                                                                                     | The calls of the system                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `keychainFind`   | the value of an item, in a `Buffer`; the bytes the door held are overwritten                                | `SecKeychainOpen`, `SecKeychainGetStatus`, `SecItemCopyMatching`     |
-| `keychainKeep`   | nothing: the item's value is changed, or the item added, labelled by its account                            | `SecItemUpdate`, then `SecItemAdd` when none was found               |
-| `keychainDelete` | nothing: the item is deleted                                                                                | `SecItemDelete`                                                      |
-| `keychainForget` | how many items of the service were deleted, each the item a search answered                                 | `SecItemCopyMatching` of them all, then `SecItemDelete` of each      |
+| Verb             | Answers                                                                          | The calls of the system                                          |
+| ---------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `keychainFind`   | the value of an item, in a `Buffer`; the bytes the door held are overwritten     | `SecKeychainOpen`, `SecKeychainGetStatus`, `SecItemCopyMatching` |
+| `keychainKeep`   | nothing: the item's value is changed, or the item added, labelled by its account | `SecItemUpdate`, then `SecItemAdd` when none was found           |
+| `keychainDelete` | nothing: the item is deleted                                                     | `SecItemDelete`                                                  |
+| `keychainForget` | how many items of the service were deleted, each the item a search answered      | `SecItemCopyMatching` of them all, then `SecItemDelete` of each  |
 
 Beside them it hands `constants`: every number the program names a flag, a kind of file or a refusal by, as the system it runs on numbers it. What a descriptor then reads, writes, flushes, has its mode set or closes goes through `node:fs`, which takes a descriptor as it is; a program is started, a signal sent and a terminal recognised through Bun and `node:*`, which do it on both systems (the kernel's `Kernel`, in `core/engine/system/contract/kernel.ts`, names which verb comes from where). The account is the door's, since `node:os`'s `userInfo` answers HOME and USER when they are set.
 

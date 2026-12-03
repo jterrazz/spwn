@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
 import { homeOf } from './homing.ts';
+import { keychainOf } from './keying.ts';
 import { composedOr, told } from './opening.ts';
 import { stamped } from './stamped.ts';
 
@@ -25,14 +26,13 @@ const place = state(variable);
 const system = createSystem(kernel);
 const keychain = loginKeychain(variable);
 const mac = process.platform === 'darwin';
+const login = loginOf(keychainOf(system, place, home() ?? ''));
 const core = composedOr(() =>
     compose({
         home: homeOf(system, place, home() ?? ''),
         programs: system.programs,
         started: { pid: kernel.self.pid, since, socket: join(place, socket) },
-        ...(mac && keychain !== ''
-            ? { keychain: loginOf(system.programs, kernel.clock)(keychain) }
-            : {}),
+        ...(mac && keychain !== '' ? { keychain: login(keychain) } : {}),
         ...(mac ? { presence: sheetOf(system.programs) } : {}),
     }),
 );

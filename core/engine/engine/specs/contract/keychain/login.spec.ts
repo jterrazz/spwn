@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -46,13 +47,18 @@ function values(): readonly Uint8Array[] {
     ];
 }
 
-// value: the keychain the engine opens in a file, reached by the real `security` through the one door over the real
-// kernel, each run bounded on the kernel's clock, as the shipped engine has it.
-function opened(path: string): Keychain {
+// value: the keychain the engine opens in a file, reached through the keychain acts of the real door, which the system
+// over the real kernel loads for a folder of state in a home of the chain's own, as the shipped engine has it.
+async function opened(chain: Chain, path: string): Promise<Keychain> {
     const kernel = realKernel((code) => {
         throw new Error('the process was asked to end', { cause: code });
     });
-    return loginOf(createSystem(kernel).programs, kernel.clock)(path);
+    const home = realpathSync(chain.folder('home'));
+    const told = await createSystem(kernel).opened(join(home, '.local/state/spwn-next'), home);
+    if ('refused' in told) {
+        throw new Error(told.refused);
+    }
+    return loginOf(told.local.keychain)(path);
 }
 
 // invariant: the keychain of a chain is a file of its folder, never `login.keychain-db`, which macOS unlocks with the
@@ -118,6 +124,16 @@ async function failure(act: () => Promise<unknown>): Promise<string> {
     return 'no failure';
 }
 
+// value: the longest an act of a locked keychain may take: one that asks a person waits on a prompt for good.
+const atOnce = 2000;
+
+// value: what an act said, and whether it answered at once.
+async function timed(act: () => Promise<unknown>): Promise<readonly [string, boolean]> {
+    const start = performance.now();
+    const said = await failure(act);
+    return [said, performance.now() - start < atOnce];
+}
+
 async function readBack(keys: Keychain, item: string): Promise<string> {
     const value = await keys.open(background(), item);
     return Buffer.from(value.reveal() ?? new Uint8Array()).toString('base64');
@@ -136,7 +152,7 @@ describe('login', () => {
             const path = keychainOf(vm);
             const context = background();
             try {
-                const keys = opened(path);
+                const keys = await opened(vm, path);
 
                 // When - each value is kept and opened, one kept again, dropped twice, then the rest forgotten twice
                 const read: string[] = [];
@@ -174,26 +190,35 @@ describe('login', () => {
             const path = keychainOf(vm);
             const context = background();
             try {
-                const keys = opened(path);
+                const keys = await opened(vm, path);
                 await keys.keep(context, 'vault.a', hold('a', bytes('mine')));
                 await keys.keep(context, 'vault.b', hold('b', bytes('mine')));
                 const locked = vm.run([security, 'lock-keychain', path]).exitCode;
 
-                // When - a value is kept and an item opened while it is locked, one dropped, the rest forgotten
+                // When - while it is locked, a value is kept, one changed, one opened and dropped, the rest forgotten
                 const refused = [
-                    await failure(async () => {
+                    await timed(async () => {
                         await keys.keep(context, 'vault.c', hold('c', bytes('v')));
                     }),
-                    await failure(async () => await keys.open(context, 'vault.a')),
+                    await timed(async () => {
+                        await keys.keep(context, 'vault.b', hold('b', bytes('changed')));
+                    }),
+                    await timed(async () => await keys.open(context, 'vault.a')),
                 ];
-                await keys.drop(context, 'vault.a');
-                const forgotten = await keys.forget(context);
+                const dropped = await timed(async () => {
+                    await keys.drop(context, 'vault.a');
+                });
+                let forgotten = -1;
+                const forgetting = await timed(async () => {
+                    forgotten = await keys.forget(context);
+                });
                 const unlocked = vm.run([security, 'unlock-keychain', '-p', 'throwaway', path]);
                 const left = await failure(async () => await keys.open(context, 'vault.b'));
                 return {
                     forgotten,
                     held: lookalikesHold(vm, path),
                     left,
+                    letGo: [dropped, forgetting],
                     locked,
                     path,
                     refused,
@@ -204,15 +229,23 @@ describe('login', () => {
             }
         });
 
-        // Then - both refused as locked, one item forgotten, none left, and every lookalike whole
+        // Then - each refused as locked at once, both let go at once, one item forgotten, none left, every lookalike whole
         const said = `keychain.locked: ${result.value.path}`;
         expect(result.value).toStrictEqual({
             forgotten: 1,
             held: whole(),
             left: 'the keychain holds no vault.b',
+            letGo: [
+                ['no failure', true],
+                ['no failure', true],
+            ],
             locked: 0,
             path: result.value.path,
-            refused: [said, said],
+            refused: [
+                [said, true],
+                [said, true],
+                [said, true],
+            ],
             unlocked: 0,
         });
     }, 60_000);

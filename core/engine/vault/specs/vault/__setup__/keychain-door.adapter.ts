@@ -1,8 +1,8 @@
-import type { KeychainDoor, Kept } from '../../../../system/contract/local.ts';
+import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 
 // value: one act the door was asked: its name, the keychain's path, the item, and the value as it was handed.
 export type Act = {
-    readonly act: 'delete' | 'find' | 'forget' | 'keep';
+    readonly act: 'delete' | 'forget' | 'keep' | 'read';
     readonly item?: string;
     readonly path: string;
     readonly value?: Uint8Array;
@@ -22,7 +22,7 @@ export class Keys implements KeychainDoor {
     readonly items = new Map<string, Uint8Array>();
     refuses: Partial<Record<Act['act'], number>> = {};
 
-    #refused(act: Act): { readonly status: number } | undefined {
+    #refused(act: Act): undefined | { readonly status: number } {
         this.asked.push(act);
         const status = this.refuses[act.act];
         return status === undefined ? undefined : { status };
@@ -35,14 +35,6 @@ export class Keys implements KeychainDoor {
         }
         return await Promise.resolve(
             this.items.delete(item) ? { value: undefined } : { status: notFound },
-        );
-    }
-
-    async find(path: string, item: string): Promise<Kept<Uint8Array>> {
-        const kept = this.items.get(item);
-        return await Promise.resolve(
-            this.#refused({ act: 'find', item, path }) ??
-                (kept === undefined ? { status: notFound } : { value: Uint8Array.from(kept) }),
         );
     }
 
@@ -61,5 +53,13 @@ export class Keys implements KeychainDoor {
             this.items.set(item, Uint8Array.from(value));
         }
         return await Promise.resolve(refused ?? { value: undefined });
+    }
+
+    async read(path: string, item: string): Promise<Kept<Uint8Array>> {
+        const kept = this.items.get(item);
+        return await Promise.resolve(
+            this.#refused({ act: 'read', item, path }) ??
+                (kept === undefined ? { status: notFound } : { value: Uint8Array.from(kept) }),
+        );
     }
 }

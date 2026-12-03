@@ -1,9 +1,9 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
 import type { Files } from './files.ts';
-import type { Connection, Hold, Listener, Stat } from './kernel.ts';
+import type { Connection, Hold, Kept, KeychainDoor, Listener, Stat } from './kernel.ts';
 
-export type { Connection, Hold, Listener, Stat };
+export type { Connection, Hold, Kept, KeychainDoor, Listener, Stat };
 
 // value: what a file is, whatever its name: the device it is on and its number there.
 export type Identity = { readonly dev: bigint; readonly ino: bigint };
@@ -53,13 +53,15 @@ export type Housed = { readonly data: string; readonly home: string; readonly na
 // answering every ask of the same folder, or `system.no-folder` thrown; the process's number and its user's, the time of the wall in milliseconds, and a wait of
 // so many, which ends at once when its signal is aborted. `housed` makes the folder of the data as the folder of the
 // state is made and judged, then the folder `name` in it at 0700 through its descriptor, opened with no link followed:
-// nothing when both are the user's alone at 0700, else the sentence that refuses.
+// nothing when both are the user's alone at 0700, else the sentence that refuses. `keychain` is the door's own acts on
+// a keychain file, which reach spwn's items alone and never draw a prompt.
 export type Local = {
     readonly dial: (path: string) => Promise<{ readonly end: () => void }>;
     readonly exit: (code: number) => never;
     readonly files: (root: string) => Promise<Files>;
     readonly held: (state: string) => Promise<Held | string>;
     readonly housed: (where: Housed) => Promise<string | undefined>;
+    readonly keychain: KeychainDoor;
     readonly now: () => number;
     readonly peer: Peer;
     readonly pid: number;

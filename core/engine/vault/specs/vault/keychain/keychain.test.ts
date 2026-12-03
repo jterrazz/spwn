@@ -7,11 +7,30 @@ import {
     interactionNotAllowed,
     Keys,
     noKeychain,
-} from '../__setup__/door.adapter.ts';
-import { Runner } from '../__setup__/runner.adapter.ts';
+} from '../__setup__/keychain-door.adapter.ts';
 
 const context = background();
 const encoder = new TextEncoder();
+
+// value: the programs of a Mac as a proof hands them to the sheet, each by its absolute path, and every command they
+// were run with, in order. A program the proof did not lay is no program, and runs nothing.
+class Runner {
+    readonly asked: Command[] = [];
+    readonly #programs: ReadonlyMap<string, (command: Command) => Ran>;
+
+    constructor(programs: Readonly<Record<string, (command: Command) => Ran>>) {
+        this.#programs = new Map(Object.entries(programs));
+    }
+
+    async run(_context: unknown, command: Command): Promise<Ran> {
+        this.asked.push(command);
+        const answers = this.#programs.get(command.program);
+        if (answers === undefined) {
+            throw new Error(`no program ${command.program}`);
+        }
+        return await Promise.resolve(answers(command));
+    }
+}
 
 // value: the path of the keychain the proofs of the adapter hand it; the fake door reaches no file.
 const file = '/tmp/t1-vault-proof/login.keychain-db';
@@ -41,7 +60,7 @@ describe('keychain', () => {
         // Then - each act names the file and the item, the value reaches the door as its bytes, and no program runs
         expect(door.asked).toStrictEqual([
             { act: 'keep', item: 'vault.deploy-token', path: file, value: plain },
-            { act: 'find', item: 'vault.deploy-token', path: file },
+            { act: 'read', item: 'vault.deploy-token', path: file },
             { act: 'delete', item: 'vault.deploy-token', path: file },
             { act: 'forget', path: file },
         ]);
@@ -89,7 +108,11 @@ describe('keychain', () => {
                 await keychainFile(door, file).keep(context, 'vault.a -w b', v);
             }),
             await failure(async () => {
-                await keychainFile(door, file).keep(context, 'vault.a', hold('x', new Uint8Array()));
+                await keychainFile(door, file).keep(
+                    context,
+                    'vault.a',
+                    hold('x', new Uint8Array()),
+                );
             }),
             await failure(async () => {
                 await keychainFile(door, 'Library/login.keychain-db').keep(context, 'vault.a', v);
@@ -113,7 +136,7 @@ describe('keychain', () => {
     test('testAKeychainThatIsNotThereIsNeverReadAsOneThatHoldsNothing', async () => {
         // Given - a door that answers errSecNoSuchKeychain to every act, as macOS does of a path no keychain stands at
         const door = new Keys();
-        door.refuses = { delete: noKeychain, find: noKeychain, forget: noKeychain };
+        door.refuses = { delete: noKeychain, forget: noKeychain, read: noKeychain };
         const keys = keychainFile(door, file);
 
         // When - an item is opened and dropped, and the program's items forgotten
@@ -156,7 +179,7 @@ describe('keychain', () => {
         const said: string[] = [];
         for (const status of [authFailed, interactionNotAllowed]) {
             const door = new Keys();
-            door.refuses = { delete: status, find: status, forget: status, keep: status };
+            door.refuses = { delete: status, forget: status, keep: status, read: status };
             const keys = keychainFile(door, file);
 
             // When - a value is kept, an item opened and dropped, and the items forgotten

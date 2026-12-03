@@ -84,7 +84,7 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 # invariant: the proofs that hand a bin of emulated programs to a built engine run in a marked throwaway guest alone
 # (tmp-bench3, tmp-desktop1-build), by their own target: the Go oracle runs some programs by a pinned path, which no
 # bin shadows; so do the device's fingerprints held to the real ssh-keygen, and the vault's keychain held to the real
-# security in keychains of the run's own home, which only such a guest may run. Every other target leaves them by
+# keychain through the door in keychains of the run's own home, which only such a guest may reach. Every other target leaves them by
 # their path above.
 GUEST_TESTS := ./packages/test/specs/oracle/engine ./specs/adapters/ssh-keygen ./specs/adapters/security
 PORT_GUEST  := ./specs/port/differential

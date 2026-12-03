@@ -34,6 +34,7 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
                 files: async (root) => await folder(kernel, door, root, kept),
                 held: async (at) => await held(kernel, door, at),
                 housed: async (where) => await housed(kernel, door, where),
+                keychain: door.keychain,
                 now: () => kernel.clock.now(),
                 peer: async (connection) => await door.peercred(connection),
                 pid: kernel.self.pid,
