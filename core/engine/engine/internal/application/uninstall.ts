@@ -1,5 +1,10 @@
 import type { Plan } from '../../../../kernel/call/meta.ts';
-import { leaf, program, keychain as service, socket } from '../../../../kernel/configuration/place.ts';
+import {
+    leaf,
+    program,
+    keychain as service,
+    socket,
+} from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts';
