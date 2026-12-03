@@ -32,26 +32,3 @@ export class Store implements Shelf, Values {
         await Promise.resolve();
     };
 }
-
-// value: a store that reads, and refuses to keep a value while it is told to.
-export class Refusing implements Shelf, Values {
-    refuses = true;
-    readonly #store = new Store();
-
-    readonly setting = async (name: string): Promise<readonly [Declared, boolean]> =>
-        await this.#store.setting(name);
-
-    readonly set = async (machine: string, name: string, value: string): Promise<void> => {
-        if (this.refuses) {
-            throw new Error('the disk is full');
-        }
-        await this.#store.set(machine, name, value);
-    };
-
-    readonly get = async (machine: string, name: string): Promise<readonly [string, boolean]> =>
-        await this.#store.get(machine, name);
-
-    readonly unset = async (machine: string, name: string): Promise<void> => {
-        await this.#store.unset(machine, name);
-    };
-}

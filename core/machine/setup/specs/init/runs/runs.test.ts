@@ -7,7 +7,7 @@ import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
-import { compose } from '../../../composition.ts';
+import { compose, here, store } from '../../../composition.ts';
 
 function folder(): string {
     const made = mkdtempSync(join(tmpdir(), 'setup-'));
@@ -17,7 +17,7 @@ function folder(): string {
     return made;
 }
 
-type Run = (...args: readonly string[]) => Promise<readonly [number, string, string]>;
+type Run = (...args: readonly string[]) => Promise<readonly unknown[]>;
 
 function runOf(shelf: Shelf, home: string, data: string): Run {
     const calls = compose({ data, home, open: filesAt, shelf });
@@ -45,15 +45,21 @@ async function rows(shelf: Shelf): Promise<readonly string[]> {
 
 // value: every path below a folder, each said a folder or a file, sorted.
 function listed(root: string, below = '.'): readonly string[] {
-    const here = join(root, below);
-    const kind = statSync(here).isDirectory() ? 'folder' : 'file';
-    const inner = kind === 'folder' ? readdirSync(here).flatMap((name) => listed(root, below === '.' ? name : `${below}/${name}`)) : [];
+    const at = join(root, below);
+    const kind = statSync(at).isDirectory() ? 'folder' : 'file';
+    const inner =
+        kind === 'folder'
+            ? readdirSync(at).flatMap((name) =>
+                  listed(root, below === '.' ? name : `${below}/${name}`),
+              )
+            : [];
     return [`${below} ${kind}`, ...inner].toSorted();
 }
 
-const folders = '"folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]';
+const folders =
+    '"folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]';
 
-describe('init', () => {
+describe('runs', () => {
     test('testInitNamesThisMacAndMakesTheFoldersOfItsData: one record and the folders of the data, the same again, a rename', async () => {
         // Given - a fresh home and an empty memory
         const shelf = inProcess();
@@ -63,15 +69,26 @@ describe('init', () => {
         const first = await run('init', '--name', 'macbook');
         const tree = listed(home);
         const memory = await rows(shelf);
+        const kept = await here(shelf)(background());
         const again = [await run('init'), await run('init', '--name', 'macbook')];
         const treeAgain = listed(home);
         const memoryAgain = await rows(shelf);
         const renamed = await run('init', '--name', 'studio');
+        const received: unknown[] = [
+            first,
+            tree,
+            memory,
+            kept,
+            again,
+            treeAgain,
+            memoryAgain,
+            renamed,
+            await rows(shelf),
+        ];
 
         // Then - one record, the folders and nothing else; nothing changed by a run again; the rename kept alone
-        const want = [0, `{"name":"macbook",${folders}}`, ''];
-        expect([first, tree, memory, again, treeAgain, memoryAgain, renamed[1].startsWith('{"name":"studio",'), await rows(shelf)]).toStrictEqual([
-            want,
+        expect(received).toStrictEqual([
+            [0, `{"name":"macbook",${folders}}`, ''],
             [
                 '. folder',
                 '.local folder',
@@ -80,11 +97,15 @@ describe('init', () => {
                 '.local/share/spwn-next/sources folder',
                 '.local/share/spwn-next/vms folder',
             ],
-            ['setup.name this-mac {"kind":"this-mac","name":"macbook"}'],
-            [want, want],
+            [`${store.name} this-mac {"kind":"this-mac","name":"macbook"}`],
+            ['macbook', true],
+            [
+                [0, `{"name":"macbook",${folders}}`, ''],
+                [0, `{"name":"macbook",${folders}}`, ''],
+            ],
             tree,
             memory,
-            true,
+            [0, `{"name":"studio",${folders}}`, ''],
             ['setup.name this-mac {"kind":"this-mac","name":"studio"}'],
         ]);
     });
@@ -100,9 +121,10 @@ describe('init', () => {
 
         // When - a run is refused
         const answer = await run(...args);
+        const received: unknown[] = [answer, await rows(shelf), listed(home)];
 
         // Then - nothing is kept and the home holds what it held
-        expect([answer, await rows(shelf), listed(home)]).toStrictEqual([[2, '', refused], [], ['. folder']]);
+        expect(received).toStrictEqual([[2, '', refused], [], ['. folder']]);
     });
 
     test('testThePlanOfInitKeepsAndMakesNothing: the plan says the name and the folders, and keeps and makes nothing', async () => {
@@ -112,15 +134,17 @@ describe('init', () => {
 
         // When - the plan of a first run is asked
         const [exit, answered] = await run('init', '--name', 'macbook', '--plan');
-
-        // Then - it says the name and the folders, and nothing is kept or made
-        expect([
+        const said = String(answered);
+        const received: unknown[] = [
             exit,
-            answered.includes('keep the name macbook in the memory of the engine'),
-            answered.includes('"~/.local/share/spwn-next/vms"'),
+            said.includes('keep the name macbook in the memory of the engine'),
+            said.includes('"~/.local/share/spwn-next/vms"'),
             await rows(shelf),
             listed(home),
-        ]).toStrictEqual([0, true, true, [], ['. folder']]);
+        ];
+
+        // Then - it says the name and the folders, and nothing is kept or made
+        expect(received).toStrictEqual([0, true, true, [], ['. folder']]);
     });
 
     test('testAFolderOfDataOutsideTheHomeIsRefused: a folder of data that is not below the home refuses the run', async () => {

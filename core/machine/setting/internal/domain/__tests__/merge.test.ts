@@ -1,3 +1,4 @@
+import { marshal } from '../../../../../kernel/call/json.ts';
 import { merge, owner, unmerge } from '../merge.ts';
 import type { Entry } from '../merge.ts';
 
@@ -26,7 +27,7 @@ function refusal(run: () => unknown): string {
 }
 
 describe('merge', () => {
-    test("testAMergeKeepsTheOwnersTreeAndTheTakingBackGivesBackHisFile: what the file does not hold is added, and the taking back gives his file again", () => {
+    test('testAMergeKeepsTheOwnersTreeAndTheTakingBackGivesBackHisFile: what the file does not hold is added, and the taking back gives his file again', () => {
         // Given - the owner's file and a fragment that overlaps it
         const [merged, wrote, kept] = merge(his, fragment, new Map());
 
@@ -96,7 +97,7 @@ describe('merge', () => {
         const [file] = merge('', '{"hooks":{"Stop":"rtk"}}', new Map());
 
         // When - a fragment gives that key another value
-        const [, , kept] = merge(
+        const { 2: kept } = merge(
             file,
             '{"hooks":{"Stop":"other"}}',
             new Map<string, readonly Entry[]>([['rtk-hook', theirs]]),
@@ -138,7 +139,7 @@ describe('merge', () => {
         const [, wrote] = merge('', fragment, new Map());
 
         // When - it is written as JSON and read back
-        const read: unknown = JSON.parse(JSON.stringify(wrote));
+        const read: unknown = JSON.parse(marshal(wrote));
 
         // Then - it reads back the same
         expect(read).toStrictEqual(wrote);

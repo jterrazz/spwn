@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
+import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
-import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
 import { over } from '../../../composition.ts';
 import {
     doorOf,
@@ -12,6 +12,7 @@ import {
     loosen,
     modeOf,
     motd,
+    othersWrite,
     overwrite,
     painted,
     publicKey,
@@ -20,7 +21,26 @@ import {
     tree,
     wallpaper,
 } from '../__setup__/proofs.ts';
-import { Refusing, Store } from '../__setup__/store.adapter.ts';
+import { Store } from '../__setup__/shelf.adapter.ts';
+
+// value: values that read, and refuse to keep a value while they are told to.
+class Refusing extends Store {
+    refuses = true;
+
+    override readonly set = async (machine: string, name: string, value: string): Promise<void> => {
+        if (this.refuses) {
+            throw new Error('the disk is full');
+        }
+        await this.kept.set(machine, name, value);
+    };
+
+    readonly kept = new Store();
+
+    override readonly get = async (
+        machine: string,
+        name: string,
+    ): Promise<readonly [string, boolean]> => await this.kept.get(machine, name);
+}
 
 function block(byte: number): string {
     return `# >>> spwn setting key >>>\n${publicKey(byte)}\n# <<< spwn setting key <<<\n`;
@@ -61,8 +81,10 @@ describe('blocks', () => {
             ['dev', fresh],
             ['lab', loose],
         ]);
-        const doors = async (_context: unknown, machine: { readonly name: () => string }): Promise<Files> =>
-            await filesAt(homes.get(machine.name()) ?? '');
+        const doors = async (
+            _context: unknown,
+            machine: { readonly name: () => string },
+        ): Promise<Files> => await filesAt(homes.get(machine.name()) ?? '');
         const store = new Store();
         const kept = over(store, store, doors, [key]);
         const dev = newMachine('dev', kept);
@@ -70,7 +92,7 @@ describe('blocks', () => {
 
         // When - a key is set on each, then the block edited by the owner and the key taken back
         const set = await dev.command('settings', 'set', '--on', 'dev', 'key', publicKey(5));
-        const made = [modeOf(fresh, '.ssh/authorized_keys'), modeOf(fresh, '.ssh') & 0o022];
+        const made = [modeOf(fresh, '.ssh/authorized_keys'), othersWrite(fresh, '.ssh')];
         const seen = tree(loose);
         const refused = await lab.command('settings', 'set', '--on', 'lab', 'key', publicKey(5));
         const labKept = await store.get('lab', 'key');
@@ -90,7 +112,7 @@ describe('blocks', () => {
             read(fresh, '.ssh/authorized_keys')[0].includes('edited@mac'),
         ]).toStrictEqual([
             0,
-            [0o600, 0],
+            [0o600, false],
             1,
             true,
             seen,
@@ -127,7 +149,7 @@ describe('blocks', () => {
         ]);
     });
 
-    test("testThisMacsHomeIsUntouchedBeforeTheSwap: a setting by steps or by blocks is refused on This Mac, and its home stays", async () => {
+    test('testThisMacsHomeIsUntouchedBeforeTheSwap: a setting by steps or by blocks is refused on This Mac, and its home stays', async () => {
         // Given - This Mac's home with the owner's configuration of git and his keys
         const home = seed({
             '.gitconfig': '[user]\n\tname = Owner\n',

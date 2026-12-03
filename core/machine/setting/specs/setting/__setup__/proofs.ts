@@ -1,4 +1,13 @@
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -50,18 +59,24 @@ export const wallpaper = new Effect({
 export function painted(name: string, part: Extension, glued = false): Proved {
     return newMachine(name, part)
         .answer('', 0, 'paint', 'blue')
-        .answer('', 0, 'paint', 'utc')
         .answer('paint: no red paint\n', 1, 'paint', 'red')
         .answer(glued ? 'strip: the paper is glued\n' : '', glued ? 1 : 0, 'strip');
 }
 
-export const errFull = new Error('the disk is full');
-
 // value: values that refuse every read and every write.
 export const full: Values = {
-    get: async () => await Promise.reject(errFull),
-    set: async () => await Promise.reject(errFull),
-    unset: async () => await Promise.reject(errFull),
+    get: async () => {
+        await Promise.resolve();
+        throw new Error('the disk is full');
+    },
+    set: async () => {
+        await Promise.resolve();
+        throw new Error('the disk is full');
+    },
+    unset: async () => {
+        await Promise.resolve();
+        throw new Error('the disk is full');
+    },
 };
 
 // value: a folder of the proofs, removed as the proof process exits.
@@ -107,8 +122,14 @@ function base64(bytes: readonly number[]): string {
     return Buffer.from(bytes).toString('base64');
 }
 
+// value: a count as four bytes, the highest first.
 function length(count: number): readonly number[] {
-    return [(count >>> 24) & 0xff, (count >>> 16) & 0xff, (count >>> 8) & 0xff, count & 0xff];
+    return [2 ** 24, 2 ** 16, 2 ** 8, 1].map((place) => Math.floor(count / place) % 256);
+}
+
+// value: the permission bits of a mode.
+function permissions(mode: number): number {
+    return mode % 0o1000;
 }
 
 // value: a public key of the kind ed25519 as `ssh-keygen` writes it, its body made of the byte given.
@@ -132,7 +153,8 @@ export function tree(home: string, below = ''): Readonly<Record<string, string>>
         if (stat.isDirectory()) {
             Object.assign(held, tree(home, path));
         } else {
-            held[path] = `${(stat.mode & 0o777).toString(8)} ${readFileSync(join(home, path), 'utf8')}`;
+            held[path] =
+                `${permissions(stat.mode).toString(8)} ${readFileSync(join(home, path), 'utf8')}`;
         }
     }
     return held;
@@ -141,7 +163,7 @@ export function tree(home: string, below = ''): Readonly<Record<string, string>>
 // value: the bytes of a file of a home, and its permission bits.
 export function read(home: string, name: string): readonly [string, number] {
     const at = join(home, name);
-    return [readFileSync(at, 'utf8'), statSync(at).mode & 0o777];
+    return [readFileSync(at, 'utf8'), permissions(statSync(at).mode)];
 }
 
 export function overwrite(home: string, name: string, content: string): void {
@@ -153,7 +175,15 @@ export function loosen(home: string, name: string): void {
 }
 
 export function modeOf(home: string, name: string): number {
-    return statSync(join(home, name)).mode & 0o777;
+    return permissions(statSync(join(home, name)).mode);
+}
+
+// value: whether the group or the others of a name may write it: a digit of its mode that holds the write bit.
+export function othersWrite(home: string, name: string): boolean {
+    const mode = modeOf(home, name);
+    return [Math.floor(mode / 0o10) % 0o10, mode % 0o10].some((digit) =>
+        [2, 3, 6, 7].includes(digit),
+    );
 }
 
 export function fails(error: unknown): string {

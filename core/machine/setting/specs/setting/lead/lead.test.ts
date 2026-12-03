@@ -13,7 +13,7 @@ describe('lead', () => {
         ['his file, ended', `${hisConfig}\n`],
         ['his file, empty', ''],
         ['his file, CRLF lines', hisConfig.replaceAll('\n', '\r\n')],
-    ])("testTheOwnersSSHConfigurationKeepsEveryByteAroundSpwnsBlock: %s", (_name, his) => {
+    ])('testTheOwnersSSHConfigurationKeepsEveryByteAroundSpwnsBlock: %s', (_name, his) => {
         // Given - the block of Spwn's ssh configuration, led and taken back
         const [led, unled] = lead('ssh', 'include', '#');
 

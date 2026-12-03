@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import type { Need } from '../../../../../engine/findings/contract/findings.ts';
-import { conformances } from '../../../../../engine/specs/extensiontest/host/__setup__/conforms.ts';
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { conformances } from '../../../../../engine/specs/extensiontest/host/__setup__/conforms.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
@@ -17,12 +17,50 @@ import { every } from '../../../page/overview.ts';
 // hand, a check that could not be read, and one that holds a call yet was read on another Mac.
 async function needs(_context: unknown, machine: string): Promise<readonly Need[]> {
     const fix = { arguments: { permission: 'Local Network' }, call: 'permissions.ask' };
-    const read = (given: Omit<Need, 'cleared' | 'machine'>): Need => ({ ...given, cleared: false, machine });
+    const read = (given: Omit<Need, 'cleared' | 'machine'>): Need => ({
+        ...given,
+        cleared: false,
+        machine,
+    });
     return await Promise.resolve([
-        read({ check: 'permissions', fix, from: thisMac, id: 'aaaa0001', repair: 'give it in System Settings', says: 'Local Network is refused to Spwn', tone: 'bad', unread: false }),
-        read({ check: 'lights', from: thisMac, id: 'aaaa0002', repair: 'turn them off', says: `the lights of ${machine} are on`, tone: 'warn', unread: false }),
-        read({ check: 'windows', from: thisMac, id: 'aaaa0003', repair: 'list what needs you again', says: 'this check could not be read: the room is dark', tone: 'warn', unread: true }),
-        read({ check: 'disk', fix, from: 'Mac mini', id: 'aaaa0004', repair: 'rm -rf ~', says: 'full', tone: 'warn', unread: false }),
+        read({
+            check: 'permissions',
+            fix,
+            from: thisMac,
+            id: 'aaaa0001',
+            repair: 'give it in System Settings',
+            says: 'Local Network is refused to Spwn',
+            tone: 'bad',
+            unread: false,
+        }),
+        read({
+            check: 'lights',
+            from: thisMac,
+            id: 'aaaa0002',
+            repair: 'turn them off',
+            says: `the lights of ${machine} are on`,
+            tone: 'warn',
+            unread: false,
+        }),
+        read({
+            check: 'windows',
+            from: thisMac,
+            id: 'aaaa0003',
+            repair: 'list what needs you again',
+            says: 'this check could not be read: the room is dark',
+            tone: 'warn',
+            unread: true,
+        }),
+        read({
+            check: 'disk',
+            fix,
+            from: 'Mac mini',
+            id: 'aaaa0004',
+            repair: 'rm -rf ~',
+            says: 'full',
+            tone: 'warn',
+            unread: false,
+        }),
     ]);
 }
 
@@ -30,7 +68,8 @@ async function needs(_context: unknown, machine: string): Promise<readonly Need[
 const briefs: readonly Page[] = [
     {
         answers: 'lamp.read',
-        brief: async (_context, machine: Machine) => await Promise.resolve(`the lamp of ${machine.name()} is lit`),
+        brief: async (_context, machine: Machine) =>
+            await Promise.resolve(`the lamp of ${machine.name()} is lit`),
         icon: 'grid',
         id: 'lamp',
         order: 1,
@@ -60,7 +99,9 @@ async function drawn(part: Extension): Promise<string> {
     }
     const answered = await read(newMachine('dev', part)).invoke(background(), '{}');
     const document = page.blocks(marshal(answered));
-    return [sound(document), fits(document, page.pattern), marshal(document)].filter((one) => one !== '').join('\n');
+    return [sound(document), fits(document, page.pattern), marshal(document)]
+        .filter((one) => one !== '')
+        .join('\n');
 }
 
 describe('overview', () => {

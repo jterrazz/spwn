@@ -41,7 +41,9 @@ function split(text: string): readonly string[] {
 }
 
 function goneFirst(script: readonly Line[]): boolean {
-    return script.every((line, at) => at === 0 || !(script[at - 1]?.op === come && line.op === gone));
+    return script.every(
+        (line, at) => at === 0 || !(script[at - 1]?.op === come && line.op === gone),
+    );
 }
 
 describe('diff', () => {

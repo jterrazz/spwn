@@ -20,7 +20,7 @@ import {
     tree,
     wallpaper,
 } from '../__setup__/proofs.ts';
-import { Store } from '../__setup__/store.adapter.ts';
+import { Store } from '../__setup__/shelf.adapter.ts';
 
 const his = "# the owner's greeting\nhello\n";
 
@@ -38,18 +38,19 @@ async function carried(
     }
     try {
         const prepared = await settings.prepare(background(), machine, wanted, gone);
-        const [, failed] =
-            (await prepared.carry?.(background(), async () => await Promise.reject(new Error('no root')))) ?? [
-                [],
-                undefined,
-            ];
+        const [, failed] = (await prepared.carry?.(
+            background(),
+            async () => await Promise.reject(new Error('no root')),
+        )) ?? [[], undefined];
         return [prepared, failed === undefined ? '' : fails(failed)];
     } catch (error) {
         return [undefined, fails(error)];
     }
 }
 
-function planned(prepared: Prepared | undefined): readonly (readonly [string, readonly string[]])[] {
+function planned(
+    prepared: Prepared | undefined,
+): readonly (readonly [string, readonly string[]])[] {
     return (prepared?.steps ?? []).map((step) => [step.does(), step.files()]);
 }
 
@@ -69,7 +70,14 @@ describe('key', () => {
         const [, unknown] = await carried(part, dev, '{"motd":"hi","nothing":"at all"}');
 
         // Then - one step that writes the file, the block between its markers, nothing planned again, the stranger refused
-        expect([planned(first), failed, read(home, '.motd')[0], planned(again), failedAgain, unknown]).toStrictEqual([
+        expect([
+            planned(first),
+            failed,
+            read(home, '.motd')[0],
+            planned(again),
+            failedAgain,
+            unknown,
+        ]).toStrictEqual([
             [['set motd to hi', ['.motd']]],
             '',
             `${his}# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n`,
@@ -90,6 +98,7 @@ describe('key', () => {
 
         // When - both are asked to be taken back
         const [prepared, failed] = await carried(part, dev, '{}', 'motd', 'key');
+        const { 1: stillKept } = await store.get('dev', 'motd');
 
         // Then - motd alone is taken back, and its file is his again
         expect([
@@ -97,7 +106,7 @@ describe('key', () => {
             failed,
             read(home, '.motd')[0],
             tree(home)['.ssh/authorized_keys'],
-            (await store.get('dev', 'motd'))[1],
+            stillKept,
         ]).toStrictEqual([['motd'], '', his, keys, false]);
     });
 
@@ -112,16 +121,17 @@ describe('key', () => {
 
         // When - the file changes the value
         const [, failed] = await carried(part, dev, '{"motd":"hey"}');
+        const [last] = await store.get('dev', 'motd');
 
         // Then - it is refused, the file stays his, and the kept value stays the last
-        expect([failed, read(home, '.motd')[0], (await store.get('dev', 'motd'))[0]]).toStrictEqual([
+        expect([failed, read(home, '.motd')[0], last]).toStrictEqual([
             'settings.deleted-block: motd: .motd',
             his,
             'hi',
         ]);
     });
 
-    test("testThisMacsHomeIsUntouchedByTheKey: a file that sets by steps or blocks for This Mac refuses its plan, and its home stays", async () => {
+    test('testThisMacsHomeIsUntouchedByTheKey: a file that sets by steps or blocks for This Mac refuses its plan, and its home stays', async () => {
         // Given - This Mac's home with the owner's configuration of git, and a value of motd kept for it
         const home = seed({ '.gitconfig': '[user]\n\tname = Owner\n' });
         const seen = tree(home);
