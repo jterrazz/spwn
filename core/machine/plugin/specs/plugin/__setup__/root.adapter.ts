@@ -68,7 +68,7 @@ export class Root implements RootPort {
         const line = said(command);
         this.first ??= await this.#shelf.rows(context);
         this.ran.push(line);
-        if (line === 'apt-get install -y -qq tool') {
+        if (line === 'apt-get install -y -qq tool=1.0') {
             this.hold('tool', true);
         }
         if (line.startsWith('apt-get remove -y -qq ')) {

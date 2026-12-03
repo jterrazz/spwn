@@ -3,6 +3,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { recordUnwritten } from '../../contract/modes.ts';
+import { still } from './exact.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { errorOf, recordsOf } from './reading.ts';
@@ -30,7 +31,8 @@ type Plan = {
     readonly removing: readonly Install[];
 };
 
-// invariant: the plan carried as an install and a removal carry theirs: the guards first, every record begun written
+// invariant: the plan carried as an install and a removal carry theirs: the guards first, then each manager asked
+// again for every package the plan named, at the version it named, before the first step; every record begun written
 // before a manager runs, each read again after, then the removals, which a failure of the installs never reaches; a
 // guard of an admin step killed stops it whole, leaves every record it began begun, and every removal's as it was.
 async function carriedOut(
@@ -44,6 +46,7 @@ async function carriedOut(
     const acts = [...plan.installs, ...plan.removes];
     asUser(handed, acts);
     const mac = await onMac(context, handed, machine, acts);
+    await still(context, machine, plan.installs);
     for (const record of plan.begun) {
         try {
             await handed.records.put(context, record);

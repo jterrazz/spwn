@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Step } from '../../../../kernel/step/step.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { named, quoted } from '../domain/places.ts';
 
@@ -129,4 +130,64 @@ export async function exactly(
         confirmed.set(name, at);
     }
     return confirmed;
+}
+
+// value: a name a step asks its manager for, the way it asks it by, and the version the plan named it at.
+export type Exact = { readonly name: string; readonly version: string; readonly way: string };
+
+// value: the acts of a plugin's steps, one per name its manager is asked, in order, each keeping that name and the
+// version the plan named it at, which the manager is asked again for before the step runs.
+export function acted(
+    plugin: string,
+    steps: readonly Step[],
+    given: {
+        readonly names: readonly string[];
+        readonly held: ReadonlyMap<string, string>;
+        readonly way: string;
+        readonly fetched: boolean;
+    },
+): readonly {
+    readonly plugin: string;
+    readonly step: Step;
+    readonly fetched: boolean;
+    readonly exact?: Exact;
+}[] {
+    return steps.map((step, index) => {
+        const name = given.names[index];
+        const at = name === undefined ? undefined : given.held.get(name);
+        return {
+            fetched: given.fetched,
+            plugin,
+            step,
+            ...(name === undefined || at === undefined
+                ? {}
+                : { exact: { name, version: at, way: given.way } }),
+        };
+    });
+}
+
+// invariant: a plan shown is carried out only while each manager still holds every name its steps ask at the version
+// the plan named: each is asked again, as the user, before the first step of the carry runs, so a list refreshed
+// between the plan and the owner's word never turns a root step into another package. A name held at another
+// version, as another package or as none refuses the carry before any record is written and any step runs.
+export async function still(
+    context: Context,
+    machine: Machine,
+    acts: readonly { readonly plugin: string; readonly exact?: Exact }[],
+): Promise<void> {
+    for (const act of acts) {
+        const shown = act.exact;
+        if (shown !== undefined) {
+            const asked = await exactly(context, machine, { plugin: act.plugin, way: shown.way }, [
+                shown.name,
+            ]);
+            const now = asked.get(shown.name) ?? '';
+            if (now !== shown.version) {
+                const says = managers.get(shown.way)?.says ?? shown.way;
+                throw noSuchPackage.of(
+                    `${act.plugin}: ${says} holds ${quoted(shown.name)} at ${now}, not at the ${shown.version} the plan showed`,
+                );
+            }
+        }
+    }
 }
