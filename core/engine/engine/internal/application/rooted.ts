@@ -1,0 +1,38 @@
+import { thisMac } from '../../../../extension/machine.ts';
+import { forgetRoot as forgetRootOf, guest } from '../../../system/composition.ts';
+import type { Kernel } from '../../../system/contract/kernel.ts';
+import type { Root } from '../../../system/contract/root.ts';
+import type { Port } from './handle.ts';
+import type { Made } from './parts.ts';
+
+// value: the program that asks the owner for the rights of an administrator on This Mac: none, while no face draws
+// its question.
+const askpass = '';
+
+// value: whether a plan with an admin step can run on This Mac, so that a child of one may have been killed holding
+// sudo's ticket; while none can, the engine has no ticket to give back, and runs no `sudo` at its start.
+export const rootOnThisMac: boolean = askpass.length > 0;
+
+// value: what the engine runs at its start to give back the rights of an administrator a killed child of a plan may
+// have left: nothing while no plan with an admin step runs on This Mac.
+export const forgetRoot: ((kernel: Kernel) => Promise<void>) | undefined = rootOnThisMac
+    ? forgetRootOf
+    : undefined;
+
+// invariant: root is reached through the one port of the system, over the one root of the composition, made once by
+// its root: This Mac is a host, and no face draws its question yet, so every plan with an admin step is refused there
+// before any child of a plan starts. Every other machine is a guest; whether Spwn made it is read from the record the
+// engine of this Mac wrote when it made it, never from the guest.
+export function rooted(root: Root): (made: Made) => Port {
+    return (made) => async (context, machine) => {
+        const name = machine.name();
+        if (name === thisMac) {
+            return root.host(askpass);
+        }
+        const spwns = await made(context, name);
+        return guest(name, spwns, async (running, argv) => {
+            const ran = await machine.run(running, ...argv);
+            return { errors: '', exit: ran.exit, output: ran.output };
+        });
+    };
+}

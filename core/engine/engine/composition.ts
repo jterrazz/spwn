@@ -7,6 +7,7 @@ import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
 import type {
     Device,
@@ -51,10 +52,12 @@ import { store as switchesStore } from './internal/application/switches.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
-export type { Fleet, Given, Reach, Spaces } from './internal/application/parts.ts';
+export type { Port } from './internal/application/handle.ts';
+export type { Fleet, Given, Made, Reach, Spaces } from './internal/application/parts.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
+export { forgetRoot, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
 
 // value: the channels of security, the families whose difference between two engines refuses a whole link: the
@@ -101,6 +104,8 @@ export type World = {
     readonly clock?: { readonly now: () => Date };
     readonly configuration?: Sections;
     readonly devices?: Doors;
+    // value: the effects of the plugins of the store, which the engine holds for the spaces; none when none is handed.
+    readonly effects?: readonly Effect[];
     readonly faces?: readonly Section[];
     readonly home?: { readonly files: () => Promise<Files>; readonly path: string };
     readonly keychain?: Keychain;
@@ -113,7 +118,8 @@ export type World = {
 // its lock, which answers what closes it. `link` is the link of this Mac, joined once the program knows every call it
 // answers and their channels: its door answers those calls behind the book of devices. `agent` is the ssh agent the
 // owner's own ssh signs a login to a machine of this Mac through, over one connection the engine took: this Mac's
-// device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else.
+// device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else. `open` is what
+// the parts set right on This Mac as the engine opens, before it takes a call.
 export type Core = {
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
@@ -122,6 +128,7 @@ export type Core = {
         channels: readonly Description[],
         program: readonly Handler[],
     ) => Link;
+    readonly open: (context: Context) => Promise<void>;
     readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
 };
 
@@ -192,6 +199,7 @@ export function over(
     const clock = world.clock ?? processClock;
     const remembered = composeMemory({ driver: disk, stores });
     const held = composeParts({
+        effects: world.effects ?? [],
         extensions,
         faces: world.faces ?? [],
         file: world.configuration,
@@ -236,6 +244,7 @@ export function over(
     return {
         ...linked(devices, needs),
         calls: program,
+        open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
 }
