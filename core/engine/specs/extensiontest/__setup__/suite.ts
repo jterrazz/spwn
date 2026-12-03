@@ -8,4 +8,4 @@ export { background } from '../../../../kernel/confirmation/context.ts';
 export { manifest, scoped } from '../../../host/host.ts';
 export { conformances } from './conforms.ts';
 export { newMachine } from './machine.adapter.ts';
-export type { Machine } from './machine.adapter.ts';
+export type { Machine, System } from './machine.adapter.ts';

@@ -6,6 +6,8 @@
     "type": "module",
     "exports": {
         "./accounts": "./accounts/extension.ts",
+        "./automations": "./automations/extension.ts",
+        "./awake": "./awake/extension.ts",
         "./example": "./example/extension.ts",
         "./servers": "./servers/extension.ts"
     },
@@ -13,6 +15,7 @@
         "@spwn/core": "workspace:*"
     },
     "devDependencies": {
+        "@spwn/test": "workspace:*",
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5"
     }
