@@ -11,8 +11,8 @@ The script that puts the program on a Mac, and checks the release it fetched bef
 ## Never
 
 - Runs with sudo, or writes anything outside the home of whoever runs it.
-- Replaces a name already taken: an app of its name, or anything at its link's name, the released Spwn's `station` and `tart` beside it included, refuses the run before anything is fetched.
-- Upgrades or uninstalls: once installed, `spwn-next upgrade` and `spwn-next uninstall` are the program's own.
+- Replaces a name already taken: an app of its name, or anything at its link's name, refuses the run before anything is fetched.
+- Uninstalls: once installed, `spwn-next uninstall` is the program's own. No upgrade exists before V1 (plan amendment 72).
 
 ## Proved
 
