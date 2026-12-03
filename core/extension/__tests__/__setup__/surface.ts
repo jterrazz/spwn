@@ -96,6 +96,23 @@ export function declarations(api: string): readonly Declared[] {
 
 // value: a Go name in camelCase, as the port names an exported value or a field: its leading capitals lowered, the
 // last of them kept when a word follows (`API` is `api`, `OSSpace` is `osSpace`, `ThisMac` is `thisMac`).
+// value: the names `renamed.txt` gives, one `<Go name> <port name>` a line: the only place a rename is written. A line
+// of another shape is refused, never skipped.
+export function renamesOf(text: string): ReadonlyMap<string, string> {
+    return new Map(
+        text
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => {
+                const words = /^(?<go>[A-Z]\w*) (?<port>[a-z]\w*)$/u.exec(line)?.groups;
+                if (words?.go === undefined || words.port === undefined) {
+                    throw new Error(`renamed.txt: \`${line}\` is no \`<Go name> <port name>\``);
+                }
+                return [words.go, words.port] as const;
+            }),
+    );
+}
+
 export function camel(name: string): string {
     const lead = /^[A-Z]+/u.exec(name)?.[0] ?? '';
     if (lead.length === name.length) {

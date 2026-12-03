@@ -262,6 +262,14 @@ export const fixturesI09: readonly Fixture[] = [
     },
     {
         rule: 'I-09',
+        breaks: "an extension that loads the host by the runtime's process read through a chain of the global object",
+        patch: {
+            'extensions/accounts/internal/domain/signin.ts': "export const fs = global.globalThis.self.process.getBuiltinModule('fs');\n",
+        },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports fs: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
         breaks: 'an extension that names another in a type',
         patch: { 'extensions/accounts/contract/list.ts': "export type Other = typeof import('../../storage/extension.ts');\n" },
         says: ['extensions/accounts/contract/list.ts: imports extensions/storage/extension.ts: an extension never imports another'],

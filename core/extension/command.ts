@@ -1,8 +1,12 @@
 import type { Machine } from './machine.ts';
 import type { Handler } from './vocabulary.ts';
 
-// value: one declared act of the extension, for one machine. The core derives its command, its wire, its skill.
-export type Call = (machine: Machine) => Handler;
+// value: one declared act of the extension, for one machine, with the command it carries, named by its call. The core
+// derives its wire and its skill.
+export type Call = {
+    (machine: Machine): Handler;
+    readonly command?: Command;
+};
 
 // value: what a text is held to, of a closed list: an input that takes text says which, so a name is refused where
 // it is typed and never where it is used.
@@ -97,7 +101,8 @@ export type Input = {
 };
 
 // value: how the command line offers one call of the extension: what the call acts on, and the marks its options and
-// its refusals are derived from. The words of the command are the name of the call; nothing else of it is written.
+// its refusals are derived from. The words of the command are the name of the call; nothing else of it is written. A
+// written call carries its command, given to `defineCall`; `Extension.commands` lists the commands of the calls it owes.
 export type Command = {
     // invariant: the name of a call the extension gives, or of one it owes, always `<extension>.<verb>`: an extension
     // commands its own noun alone, and the core refuses any other when it is composed.

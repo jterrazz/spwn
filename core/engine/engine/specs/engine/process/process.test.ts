@@ -1,4 +1,4 @@
-import { bind } from '../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
@@ -21,13 +21,13 @@ const engined = {
 function watcher(): Extension {
     return {
         calls: [
-            bind(
-                engined,
-                async (_context, machine) =>
+            defineCall({
+                declaration: engined,
+                run: async (_context, machine) =>
                     await Promise.resolve({ engine: machine.engine(), guest: machine.guest() }),
-            ),
+                command: { on: 'machine', refuses: [] },
+            }),
         ],
-        commands: [{ call: engined.name, on: 'machine', refuses: [] }],
         name: 'watcher',
         space: machineSpace,
         summary: 'A part of the proofs that says the process of the engine.',

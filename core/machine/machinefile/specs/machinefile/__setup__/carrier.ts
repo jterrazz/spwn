@@ -1,4 +1,4 @@
-import { preparedOf } from '../../../../../extension/bind.ts';
+import { defineKey } from '../../../../../extension/key.ts';
 import type { AsRoot, Carried, Key, Prepared, Removal } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -32,14 +32,16 @@ export class Carrier {
         Object.assign(this, told);
     }
 
-    key(): Key {
-        return preparedOf(
-            listOfWords,
-            'carried',
-            eachWord,
-            async (_context, machine, wanted, given) =>
+    // value: the key that carries its own steps, waiting on the keys named.
+    key(after: readonly string[] = []): Key {
+        return defineKey({
+            after,
+            name: 'carried',
+            wanted: listOfWords,
+            prepare: async (_context, machine, wanted, given) =>
                 await Promise.resolve(this.#prepared(machine, wanted ?? [], given)),
-        );
+            items: eachWord,
+        });
     }
 
     #prepared(machine: Machine, wanted: readonly string[], given: readonly string[]): Prepared {

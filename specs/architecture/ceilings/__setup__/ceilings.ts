@@ -247,9 +247,9 @@ function listCount(files: Files, path: string): Measured {
 
 function apiNumber(files: Files, path: string): number {
     const text = needed(files, path, 'its API number is a count of the ratchet');
-    const number = /^const API = (?<number>\d+)$/mu.exec(text)?.groups?.number;
+    const number = /^api: (?<number>\d+)\n/u.exec(text)?.groups?.number;
     if (number === undefined) {
-        throw new Error(`${path} says no \`const API = <number>\``);
+        throw new Error(`${path} opens with no \`api: <number>\``);
     }
     return Number(number);
 }

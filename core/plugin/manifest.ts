@@ -14,7 +14,9 @@ import {
 } from '../kernel/schema/schema.ts';
 import type { Fault, Type } from '../kernel/schema/schema.ts';
 import { app } from './app.ts';
+import type { App } from './app.ts';
 import { service, setting, skill } from './contents.ts';
+import type { Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
 import { retired } from './retired.ts';
 import { filled, names, permissions, references } from './words.ts';
@@ -71,10 +73,23 @@ function sentences(fault: Fault): string {
     }
 }
 
-const settings = list(setting);
-const skills = list(skill);
+// value: the document of a plugin, its `<name>.yaml`, as the manifest reads it.
+export type Manifest = {
+    readonly provides?: readonly string[];
+    readonly requires?: readonly string[];
+    readonly permissions?: readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[];
+    readonly app?: App;
+    readonly settings?: readonly Setting[];
+    readonly skills?: readonly Skill[];
+    readonly service?: Service;
+    readonly summary: string;
+    readonly internal: boolean;
+};
 
-const plugin = object(
+const settings: Type<readonly Setting[]> = list(setting);
+const skills: Type<readonly Skill[]> = list(skill);
+
+const plugin: Type<Manifest> = object(
     'a plugin',
     'The document of a plugin, its `<name>.yaml`: everything a plugin may hold and declare.',
     {
@@ -128,14 +143,16 @@ const plugin = object(
     ),
 );
 
-export type Manifest = typeof plugin extends Type<infer V> ? V : never;
-
 // value: the one description of the manifest: its reading, its refusals, its page, its JSON Schema and the table of
 // what it owes are all derived from it.
-export const document = new Document({
-    address: 'docs/reference/plugin-manifest.md',
-    kind: 'plugin',
-    retired,
-    root: plugin,
-    sentences,
-});
+function described(): Document<Manifest> {
+    return new Document({
+        address: 'docs/reference/plugin-manifest.md',
+        kind: 'plugin',
+        retired,
+        root: plugin,
+        sentences,
+    });
+}
+
+export const document: Document<Manifest> = described();

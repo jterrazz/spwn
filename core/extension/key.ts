@@ -1,5 +1,8 @@
 import type { Context } from '../kernel/confirmation/context.ts';
+import type { Wired } from '../kernel/schema/schema.ts';
+import { closed } from './closed.ts';
 import type { Machine, Ran } from './machine.ts';
+import { refusal, strict } from './strict.ts';
 import type { Step } from './vocabulary.ts';
 
 // value: the part of a machine's life a key of its Machinefile is planned in, one of three.
@@ -114,14 +117,97 @@ export class Key {
         this.update = key.update;
         this.prepare = key.prepare;
     }
+}
 
-    // value: the same key, planned in another part of a machine's life.
-    in(phase: Phase): Key {
-        return new Key(this, { phase });
-    }
+// value: what every key is defined with: its name, the wanted document it reads, the part of a machine's life it is
+// planned in, none being `phaseApply`, and the keys whose steps its steps wait on.
+type KeyBase<Wanted> = {
+    readonly name: string;
+    readonly wanted: Wired<Wanted>;
+    readonly phase?: Phase;
+    readonly after?: readonly string[];
+};
 
-    // value: the same key, whose steps wait on the steps of the keys named.
-    after(...keys: readonly string[]): Key {
-        return new Key(this, { waits: [...this.waits, ...keys] });
+// value: a key whose steps the core runs one by one; with `items` and `remove` together, it also takes back by name
+// the items its last document listed and the wanted one does not.
+type PlannedKey<Wanted> = KeyBase<Wanted> & {
+    readonly plan: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly Step[]>;
+    readonly items?: (document: Wanted) => readonly string[];
+    readonly remove?: (
+        context: Context,
+        machine: Machine,
+        items: readonly string[],
+    ) => Promise<readonly Removal[]>;
+    readonly prepare?: never;
+};
+
+// value: a key whose owner carries out its own steps: items names what a document lists, and prepare answers one plan
+// for the wanted document, none when the file no longer holds the key, and the items to take back. Its plan is the
+// steps prepare answers for the wanted document alone, so `diff` and a validation read it as any other key.
+type PreparedKey<Wanted> = KeyBase<Wanted> & {
+    readonly prepare: (
+        context: Context,
+        machine: Machine,
+        wanted: undefined | Wanted,
+        gone: readonly string[],
+    ) => Promise<Prepared>;
+    readonly items: (document: Wanted) => readonly string[];
+    readonly plan?: never;
+    readonly remove?: never;
+};
+
+const keyFields = ['after', 'items', 'name', 'phase', 'plan', 'prepare', 'remove', 'wanted'];
+
+function prepared<Wanted>(definition: PreparedKey<Wanted>): Key {
+    const { after = [], items, name, phase, prepare, wanted } = definition;
+    const read = (raw: string): undefined | Wanted =>
+        raw === '' || raw === 'null' ? undefined : strict(raw, wanted);
+    const carried = async (
+        context: Context,
+        machine: Machine,
+        raw: string,
+        gone: readonly string[],
+    ): Promise<Prepared> => await prepare(context, machine, read(raw), gone);
+    return new Key({
+        accepts: (raw) => refusal(() => read(raw)),
+        items: (raw) => {
+            const document = read(raw);
+            return document === undefined ? [] : items(document);
+        },
+        name,
+        phase,
+        plan: async (context, machine, raw) => {
+            const planned = await carried(context, machine, raw, []);
+            return planned.steps;
+        },
+        prepare: carried,
+        waits: after,
+    });
+}
+
+// invariant: a wanted document that is not the key's own is refused before the plan is asked; `items` and `remove`
+// are given together or not at all, and `prepare` with neither `plan` nor `remove`.
+export function defineKey<Wanted>(definition: PlannedKey<Wanted> | PreparedKey<Wanted>): Key {
+    closed('defineKey', 'a key', definition, keyFields);
+    if (definition.prepare !== undefined) {
+        if (definition.plan !== undefined || definition.remove !== undefined) {
+            throw new TypeError(
+                'defineKey: a key that prepares its own plan takes no `plan` and no `remove`',
+            );
+        }
+        return prepared(definition);
     }
+    const { after = [], items, name, phase, plan, remove, wanted } = definition;
+    if ((items === undefined) !== (remove === undefined)) {
+        throw new TypeError('defineKey: `items` and `remove` are given together, or neither is');
+    }
+    return new Key({
+        accepts: (raw) => refusal(() => strict(raw, wanted)),
+        items: items === undefined ? undefined : (raw) => items(strict(raw, wanted)),
+        name,
+        phase,
+        plan: async (context, machine, raw) => await plan(context, machine, strict(raw, wanted)),
+        remove,
+        waits: after,
+    });
 }

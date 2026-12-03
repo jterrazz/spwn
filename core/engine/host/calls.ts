@@ -1,4 +1,4 @@
-import type { Call } from '../../extension/command.ts';
+import type { Call, Command } from '../../extension/command.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { thisMac } from '../../extension/machine.ts';
 import type { Machine } from '../../extension/machine.ts';
@@ -53,6 +53,14 @@ export const nowhere: Machine = {
     turnedOn: absent,
 };
 
+// value: every command of an extension: the one each written call carries, then the ones of the calls it owes.
+export function commandsOf(e: Extension): readonly Command[] {
+    const carried = (e.calls ?? []).flatMap((call) =>
+        call.command === undefined ? [] : [call.command],
+    );
+    return [...carried, ...(e.commands ?? [])];
+}
+
 // invariant: a call whose command asks a name typed and whose declaration names none, though it asks before it runs,
 // asks the machine's: what it changes is the machine itself, and the name typed again is the one `--on` gives.
 function namesMachine(e: Extension, meta: Meta): boolean {
@@ -60,7 +68,7 @@ function namesMachine(e: Extension, meta: Meta): boolean {
         meta.confirms &&
         meta.names === '' &&
         meta.word === '' &&
-        (e.commands ?? []).some((one) => one.call === meta.name && (one.names ?? false))
+        commandsOf(e).some((one) => one.call === meta.name && (one.names ?? false))
     );
 }
 
@@ -100,9 +108,7 @@ function metaOf(e: Extension, bound: Call): Meta {
     return {
         ...own,
         errors: [...own.errors, noMachine, unreachable],
-        far:
-            own.far ||
-            (e.commands ?? []).some((one) => one.call === own.name && (one.far ?? false)),
+        far: own.far || commandsOf(e).some((one) => one.call === own.name && (one.far ?? false)),
         here: names === undefined ? undefined : hereOf(names),
         inputs: [
             {

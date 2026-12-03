@@ -1,7 +1,8 @@
 import type { Files } from '../../engine/system/contract/files.ts';
-import { bind, preparedOf } from '../../extension/bind.ts';
+import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
+import { defineKey } from '../../extension/key.ts';
 import { wire } from '../../kernel/schema/schema.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { get, set, unset } from './contract/settings.ts';
@@ -28,27 +29,28 @@ export function over(
             'The settings of a machine, each one a named value that is set, read and taken back.',
         grants: [runOnMachine],
         calls: [
-            bind(
-                set,
-                async (context, machine, input) => await settings.set(context, machine, input),
-            ),
-            bind(
-                get,
-                async (context, machine, input) => await settings.get(context, machine, input),
-            ),
-            bind(
-                unset,
-                async (context, machine, input) => await settings.unset(context, machine, input),
-            ),
+            defineCall({
+                declaration: set,
+                run: async (context, machine, input) => await settings.set(context, machine, input),
+            }),
+            defineCall({
+                declaration: get,
+                run: async (context, machine, input) => await settings.get(context, machine, input),
+            }),
+            defineCall({
+                declaration: unset,
+                run: async (context, machine, input) =>
+                    await settings.unset(context, machine, input),
+            }),
         ],
         keys: [
-            preparedOf(
-                wire.map(wire.text()),
-                'settings',
-                named,
-                async (_context, machine, wanted, gone) =>
+            defineKey({
+                name: 'settings',
+                wanted: wire.map(wire.text()),
+                prepare: async (_context, machine, wanted, gone) =>
                     await prepare(settings, machine, wanted, gone),
-            ),
+                items: named,
+            }),
         ],
     };
 }
