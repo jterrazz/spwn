@@ -1,4 +1,5 @@
-import { notMade } from '../../../../../engine/system/contract/errors.ts';
+import { admitting } from '../../../../../engine/device/contract/presented.ts';
+import { notMade, rootRefused } from '../../../../../engine/system/contract/errors.ts';
 import type { Admin } from '../../../../../engine/system/contract/root.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
@@ -155,6 +156,31 @@ describe('lockdown', () => {
             .filter((line) => line.startsWith('as-root '))
             .map((line) => line.slice(8));
         expect(lists).toStrictEqual([list, list]);
+    });
+
+    test('amendment 101: a paired device that starts a machine whose image declares a lockdown is refused system.root-refused before any step, and the same start on This Mac runs the lockdown', async () => {
+        // Given - a machine made from an image that declares a lockdown, and a start a paired Mac asked
+        const l = lockable();
+        await l.host.create(context, order);
+        const far = admitting(context, {
+            channels: [],
+            fingerprint: 'SHA256:paired',
+            name: 'mini',
+            paired: '',
+        });
+        const before = l.technology.asked().length;
+
+        // When - the paired Mac starts it, then This Mac does
+        const refused = await code(l.host.start(far, 'mac-1'));
+        const between = [[...l.ran], [...l.handed], l.technology.asked().slice(before)];
+        await l.host.start(context, 'mac-1');
+
+        // Then - refused with nothing run, root never handed, the hypervisor asked nothing; This Mac's start locked it
+        expect([refused, between, l.ran]).toStrictEqual([
+            rootRefused.code,
+            [[], [], []],
+            lockedDown,
+        ]);
     });
 
     test('testALockdownDroppedAfterItsPrintKeepsThePinAndStopsTheMachine', async () => {
