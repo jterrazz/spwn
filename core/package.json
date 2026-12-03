@@ -23,7 +23,6 @@
         "./engine/system/contract": "./engine/system/contract/local.ts",
         "./engine/vault": "./engine/vault/composition.ts",
         "./extension": "./extension/index.ts",
-        "./machine/hypervisor/contract/*": "./machine/hypervisor/contract/*.ts",
         "./machine/machine": "./machine/machine/composition.ts",
         "./machine/machine/contract/*": "./machine/machine/contract/*.ts",
         "./machine/machinefile/contract/*": "./machine/machinefile/contract/*.ts",

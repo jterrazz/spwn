@@ -1,8 +1,14 @@
 import type { Asked, Cell, PageDocument, Pick, Tone } from '@spwn/core/extension/display';
-import { fetcher, technology, unpacker } from '@spwn/core/machine/hypervisor/contract/rests';
 
 import { AROUND } from '../../../application/navigation/state.ts';
 import { badge, call, opening, plain, pressed, quiet } from '../demo/cells.ts';
+
+// value: the hypervisor in use and the programs its copy is placed with, as the hypervisor brick's `tart/place.ts`
+// value: runs them; a face reaches no brick of a space (rules I-04 and I-15), so they are said here until an engine
+// value: call says them (T5-DESKTOP-3).
+const technology = 'Tart';
+const fetcher = '/usr/bin/curl';
+const unpacker = '/usr/bin/tar';
 
 type Granted = readonly [
     name: string,

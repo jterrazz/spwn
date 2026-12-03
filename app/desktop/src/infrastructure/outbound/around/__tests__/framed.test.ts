@@ -1,5 +1,4 @@
 import type { Asked, PageRead } from '@spwn/core/extension/display';
-import { fetcher, unpacker } from '@spwn/core/machine/hypervisor/contract/rests';
 import { describe, expect, test } from 'vitest';
 
 import type { Engine } from '../../../../application/gateway/engine.ts';
@@ -100,7 +99,7 @@ describe('framed', () => {
         ]).toStrictEqual([runsNot, runsNot]);
     });
 
-    test('the engine path draws Settings with the hypervisor in use, unread, and what it rests on as its brick names it', () => {
+    test('the engine path draws Settings with the hypervisor in use, unread, and what it rests on', () => {
         // Given - Settings on the engine path, as first asked and under its tab Hypervisor
         const engine = asking();
         const first = read(framed(engine.engine, undefined), 'around/settings');
@@ -119,8 +118,8 @@ describe('framed', () => {
             'In use · trust not read',
             'KVM',
             'After the beta',
-            fetcher,
-            unpacker,
+            '/usr/bin/curl',
+            '/usr/bin/tar',
         ];
         expect(said.filter((one) => !text.includes(one))).toStrictEqual([]);
         expect([text.includes('"kind":"action"'), text.includes('2.42')]).toStrictEqual([

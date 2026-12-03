@@ -3,7 +3,6 @@ import type { Runner } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { unplaced } from '../../../contract/modes.ts';
-import { fetcher, unpacker } from '../../../contract/rests.ts';
 import { programs } from './home.ts';
 import { programBound, programIn, sumIn, summed } from './installed.ts';
 
@@ -21,7 +20,10 @@ export const pinned: Release = {
 // the runner its two programs are run by.
 export type Placing = { readonly data: string; readonly files: Files; readonly runner: Runner };
 
-// value: how much is fetched: the archive of 2.42.0 is 22,983,178 bytes.
+// value: the programs that fetch the release and unpack it, by their absolute paths, and how much is fetched: the
+// archive of 2.42.0 is 22,983,178 bytes.
+export const fetcher = '/usr/bin/curl';
+export const unpacker = '/usr/bin/tar';
 const fetchBound = 32 * 1024 * 1024;
 
 // value: the folder the release is placed in, from the engine's folder of data.
