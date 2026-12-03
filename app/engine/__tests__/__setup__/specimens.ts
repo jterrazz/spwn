@@ -76,7 +76,8 @@ export function failing(name: string, made: () => Error, errors?: readonly Mode[
     );
 }
 
-// value: a change of the specimen brick that asks no word, as a build or a create: an act all the same.
+// value: a call marked `acts` that asks no word, under the whole name it is declared by, as `images.build` or
+// `engine.beat`.
 export function change(
     name: string,
     run: () => Promise<unknown>,
@@ -86,11 +87,11 @@ export function change(
         {
             answers: anything,
             errors,
-            example: `specimen ${name}`,
+            example: name.replace('.', ' '),
             inputs: {},
             mark: 'acts',
-            name: `specimen.${name}`,
-            summary: `Change the specimen ${name}.`,
+            name,
+            summary: `Change ${name}.`,
         },
         run,
     );
