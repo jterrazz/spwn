@@ -130,3 +130,32 @@ export async function exactly(
     }
     return confirmed;
 }
+
+// value: a name a step asks its manager for, the way it asks it by, and the version the plan named it at.
+export type Exact = { readonly name: string; readonly version: string; readonly way: string };
+
+// invariant: a plan shown is carried out only while each manager still holds every name its steps ask at the version
+// the plan named: each is asked again, as the user, before the first step of the carry runs, so a list refreshed
+// between the plan and the owner's word never turns a root step into another package. A name held at another
+// version, as another package or as none refuses the carry before any record is written and any step runs.
+export async function still(
+    context: Context,
+    machine: Machine,
+    acts: readonly { readonly plugin: string; readonly exact?: Exact }[],
+): Promise<void> {
+    for (const act of acts) {
+        const shown = act.exact;
+        if (shown !== undefined) {
+            const held = await exactly(context, machine, { plugin: act.plugin, way: shown.way }, [
+                shown.name,
+            ]);
+            const now = held.get(shown.name) ?? '';
+            if (now !== shown.version) {
+                const says = managers.get(shown.way)?.says ?? shown.way;
+                throw noSuchPackage.of(
+                    `${act.plugin}: ${says} holds ${quoted(shown.name)} at ${now}, not at the ${shown.version} the plan showed`,
+                );
+            }
+        }
+    }
+}
