@@ -74,10 +74,16 @@ export class Images {
         return [opened, guests.find((one) => one.name === name)];
     }
 
+    // invariant: a record is an image's only when it is kept under the name it says of itself.
+    async #record(context: Context, name: string): Promise<ImageRecord | undefined> {
+        const [kept, found] = await this.#book.get(context, name);
+        return found && kept?.name === name ? kept : undefined;
+    }
+
     async held(context: Context, name: string): Promise<readonly [Held, boolean]> {
         const [, guest] = await this.#guest(context, name);
-        const [kept, found] = await this.#book.get(context, name);
-        if (!found || kept === undefined || guest === undefined || kept.fetched === '') {
+        const kept = await this.#record(context, name);
+        if (kept === undefined || guest === undefined || kept.fetched === '') {
             return [noneHeld, false];
         }
         return [heldOf(kept), true];
@@ -91,7 +97,12 @@ export class Images {
         const found = new Map<string, Held>();
         for (const entry of entries) {
             const kept = entry.document;
-            if (named(entry.key) && (kept.machinefile ?? '') !== '' && kept.fetched !== '') {
+            if (
+                named(entry.key) &&
+                kept.name === entry.key &&
+                (kept.machinefile ?? '') !== '' &&
+                kept.fetched !== ''
+            ) {
                 found.set(entry.key, heldOf(kept));
             }
         }
@@ -99,8 +110,8 @@ export class Images {
     }
 
     async recorded(context: Context, name: string): Promise<readonly [Held, boolean]> {
-        const [kept, found] = await this.#book.get(context, name);
-        return found && kept !== undefined ? [heldOf(kept), true] : [noneHeld, false];
+        const kept = await this.#record(context, name);
+        return kept === undefined ? [noneHeld, false] : [heldOf(kept), true];
     }
 
     // invariant: a build runs in a guest of its own, a machine of the engine's making by its record, written before the
@@ -113,8 +124,8 @@ export class Images {
         }
         const guest = recipe.guest();
         const [opened, image] = await this.#guest(context, recipe.name);
-        const [, kept] = await this.#book.get(context, recipe.name);
-        if (image !== undefined && !kept) {
+        const kept = await this.#record(context, recipe.name);
+        if (image !== undefined && kept === undefined) {
             throw taken.of(recipe.name);
         }
         if (image?.running === true) {
@@ -146,7 +157,7 @@ export class Images {
     // no record, is never deleted for it: the fetch is refused as the name taken.
     async fetch(context: Context, image: Known): Promise<void> {
         const [opened, guest] = await this.#guest(context, image.name);
-        const [, found] = await this.#book.get(context, image.name);
+        const found = (await this.#record(context, image.name)) !== undefined;
         if (guest !== undefined) {
             await replaced(context, opened, { found, guest });
         }

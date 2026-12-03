@@ -221,6 +221,9 @@ function extensionOf(file: string): string {
 // image's, or is the name of an image this build fetches, makes none. A file that says no `vm.image.from` makes none
 // either; the base it names is pinned by the hypervisor's own rule, never here.
 export function recipeOf(file: string, vm: string | undefined, digest: string): Recipe {
+    if (file.includes('\u0000')) {
+        throw noRecipe.of(`${file.replaceAll('\u0000', '')}: its path holds a NUL`);
+    }
     const base = baseOf(file);
     const extension = extensionOf(file);
     const name =
