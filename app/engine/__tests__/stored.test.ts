@@ -1,4 +1,5 @@
 import {
+    existsSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -52,6 +53,7 @@ function built(): string {
 async function askedOfBuilt(
     name: string,
     lines: readonly string[],
+    path?: string,
 ): Promise<{ readonly answers: readonly string[]; readonly ended: number }> {
     const home = join(above, `${name}-h`);
     const project = join(above, `${name}-p`);
@@ -59,7 +61,7 @@ async function askedOfBuilt(
     mkdirSync(project, { mode: 0o700 });
     const engine = Bun.spawn([built()], {
         cwd: project,
-        env: { HOME: home },
+        env: { HOME: home, ...(path === undefined ? {} : { PATH: path }) },
         stderr: 'pipe',
         stdin: 'pipe',
         stdout: 'ignore',
@@ -105,6 +107,31 @@ describe('stored', () => {
 
         // Then - the journal holds the removal, and the engine ended well
         expect([answers[1]?.includes('sources.remove'), ended]).toStrictEqual([true, 0]);
+    }, 120_000);
+
+    // invariant: the git the engine runs is searched for in fixed folders of the system alone, never on the PATH it was
+    // started with (the ruling on K-01): a git planted first on that PATH is never run, whatever the call that runs git.
+    test('a git planted first on the PATH the built engine starts with is never run', async () => {
+        // Given - a folder whose `git` leaves a mark when run, first on the engine's PATH, and a source to add
+        const planted = join(above, 'planted');
+        const mark = join(above, 'planted-ran');
+        mkdirSync(planted, { mode: 0o700 });
+        writeFileSync(join(planted, 'git'), `#!/bin/sh\necho ran > '${mark}'\nexit 1\n`, {
+            mode: 0o700,
+        });
+        const lines = [
+            '{"call":"sources.add","input":{"name":"acme","url":"https://127.0.0.1:9/acme.git"},"confirmed":true}',
+        ];
+
+        // When - the source is added, which runs git
+        const { answers, ended } = await askedOfBuilt('planted', lines, `${planted}:/usr/bin:/bin`);
+
+        // Then - the call reached git and failed there, the planted git left no mark, and the engine ended well
+        expect([
+            answers[0]?.includes('"code":"library.unreachable"'),
+            existsSync(mark),
+            ended,
+        ]).toStrictEqual([true, false, 0]);
     }, 120_000);
 
     // invariant: the module the engine imports holds the store's folder byte for byte, as the oracle's `go:embed` does

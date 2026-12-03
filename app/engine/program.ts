@@ -15,9 +15,20 @@ import type { Keep } from './ended.ts';
 import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 
+// invariant: git is searched for in fixed folders of the system alone, `/usr/bin` then `/opt/homebrew/bin` on a Mac and
+// `/usr/bin` on Linux, never on a PATH of the environment, so no variable chooses which git runs (a DIVERGENT row of
+// specs/port/divergences.md: the oracle took it from PATH).
+const searchedFor: Readonly<Partial<Record<NodeJS.Platform, string>>> = {
+    darwin: '/usr/bin:/opt/homebrew/bin',
+};
+
+export function gitSearched(platform: NodeJS.Platform): string {
+    return searchedFor[platform] ?? '/usr/bin';
+}
+
 // value: where the Library and the journal of the program stand, as the composition root hands them: the clock the
 // journal reads; the folder of the project; the folder of the program's data, which holds the copies in `sources/`;
-// the PATH and the home git runs with; the store the program carries, embedded when it was built, none for a program
+// the folders git is searched for in and the home it runs with; the store the program carries, embedded when it was built, none for a program
 // that carries none; the programs of this computer, run through the one door; and the files below a folder, through
 // the same door.
 export type Grounds = {

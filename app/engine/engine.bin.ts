@@ -6,7 +6,6 @@ import {
     home,
     loginOf,
     oldInstall,
-    searched,
     sheetOf,
 } from '@spwn/core/engine/engine';
 import { createSystem, realKernel, rootPlan } from '@spwn/core/engine/system';
@@ -27,7 +26,7 @@ import { keychainOf } from './keying.ts';
 import { heldOnce, Life, lived } from './life.ts';
 import { socketBytes } from './modes.ts';
 import { composedOr, handed, told } from './opening.ts';
-import { program } from './program.ts';
+import { gitSearched, program } from './program.ts';
 import { stamped } from './stamped.ts';
 import { store } from './stored.ts';
 
@@ -114,7 +113,7 @@ async function composing(
         data: data(variable),
         files: async (root) => await local.files(root),
         home: home() ?? '',
-        path: searched() ?? '',
+        path: gitSearched(process.platform),
         programs: system.programs,
         project: project.path,
         store: store(),
