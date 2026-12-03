@@ -79,10 +79,13 @@ function ranIn(home: string): Bun.SyncSubprocess<'pipe', 'pipe'> {
     });
 }
 
+// value: the fields of the status in the data the command line prints under `--json`.
 function fields(line: string): readonly unknown[] {
     const read: unknown = JSON.parse(line);
+    const data: unknown =
+        typeof read === 'object' && read !== null ? Reflect.get(read, 'data') : undefined;
     return ['open', 'pid', 'since', 'socket'].map((name): unknown =>
-        typeof read === 'object' && read !== null ? Reflect.get(read, name) : undefined,
+        typeof data === 'object' && data !== null ? Reflect.get(data, name) : undefined,
     );
 }
 

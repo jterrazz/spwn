@@ -1,0 +1,47 @@
+import { exit } from '@spwn/core/kernel/failure/failure';
+import type { FailureError } from '@spwn/core/kernel/failure/failure';
+import { from } from '@spwn/core/kernel/failure/mode';
+import { kept } from '@spwn/core/kernel/secret/screen';
+
+import type { Message, Output, Refusal } from '../gateway/output.ts';
+
+// value: a failure as the command line tells it: its subject and its cause screened, a cause that is a declared
+// failure told as a refusal of its own, and the status of its type.
+function refusalOf(failure: FailureError): Refusal {
+    const cause = failure.unwrap();
+    const told = {
+        cause: cause === undefined ? '' : failure.said(),
+        code: failure.mode.code,
+        exit: exit(failure.mode.type),
+        repair: failure.mode.repair,
+        subject: kept(failure.subject),
+        type: failure.mode.type,
+        when: failure.mode.when,
+    };
+    return cause === undefined || from(cause).mode.code === 'failure.unexpected'
+        ? told
+        : { ...told, because: refusalOf(from(cause)) };
+}
+
+// invariant: a command refused tells why through its one output, and exits with the status of the type of the failure.
+export function refuse(out: Output, error: unknown): number {
+    const refusal = refusalOf(from(error));
+    out.refuse(refusal);
+    return refusal.exit;
+}
+
+// invariant: a sentence the command line says by itself is told as a refusal of its own id, which is its code and its
+// type, and exits with its status; `type` names another type when the sentence has one.
+export function say(out: Output, message: Message | undefined, type = '', cause = ''): number {
+    const said = message ?? { exit: 1, id: '', says: '' };
+    out.refuse({
+        cause: kept(cause),
+        code: said.id,
+        exit: said.exit,
+        repair: '',
+        subject: '',
+        type: type === '' ? said.id : type,
+        when: said.says,
+    });
+    return said.exit;
+}
