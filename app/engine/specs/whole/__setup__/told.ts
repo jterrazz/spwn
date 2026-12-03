@@ -28,7 +28,7 @@ export function bypasses(file: string, source: string): readonly string[] {
         const name = declared.exec(line)?.groups?.['name'];
         if (name !== undefined) {
             within = name;
-        } else if (/^\S/u.test(line) && !line.startsWith('}')) {
+        } else if (/^[^\s})]/u.test(line)) {
             within = '';
         }
         if (line.trimStart().startsWith('//')) {

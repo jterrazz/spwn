@@ -20,9 +20,9 @@ afterAll(() => {
     rmSync(built, { force: true, recursive: true });
 });
 
-// value: a program of the tree built as the Makefile builds one to ship, from the entry given, over a runtime struck
+// value: a program of the tree built as the Makefile builds one to ship, from the source given, over a runtime struck
 // of its switches or the Bun of the proof as it is: its file and the bundler's metafile beside it.
-function shipping(entry: string, name: string, struck: boolean): string {
+function shipping(source: string, name: string, struck: boolean): string {
     const runtime = join(built, `${name}-runtime`);
     if (struck) {
         expect(inTree(['bun', 'specs/shipped/__setup__/strike.ts', host, runtime]).exit).toBe(0);
@@ -37,7 +37,7 @@ function shipping(entry: string, name: string, struck: boolean): string {
         `--target=${host}`,
         `--metafile=${program}.json`,
         `--outfile=${program}`,
-        entry,
+        source,
     ]);
     expect(run.exit).toBe(0);
     return program;

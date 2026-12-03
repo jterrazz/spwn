@@ -22,7 +22,9 @@ describe('life', () => {
         // Given - an engine open in its home
         const place = placed();
         const engine = opened(place.home);
-        const opening = await soon(async () => await answers(place.socket));
+        const opening = await soon(
+            async () => (await answers(place.socket)) && pidOf(place) === engine.pid,
+        );
         const pid = pidOf(place);
         const openedLine = `"from":"engine","says":"opened, pid ${String(pid)}"`;
         const refused = '"says":"engine.quit refused: confirmation.needed"';
