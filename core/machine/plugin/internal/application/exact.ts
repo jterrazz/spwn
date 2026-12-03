@@ -38,25 +38,20 @@ function text(of: object | undefined, key: string): string {
     return typeof value === 'string' ? value : '';
 }
 
-// value: the version apt holds a name at, when its archive holds exactly one package of that very name: every
-// package `apt-cache show` answers is named so. A pattern, a name with apt's mark of an install or a removal, a
-// name of an architecture or of a release each answer a package named otherwise, and a virtual package none.
+// value: the version apt holds a name at, when every package `apt-cache show` answers is named that very name: a
+// pattern, apt's mark of an install, an architecture or a release answer one named otherwise, a virtual one none.
 function aptHolds(name: string, output: string): string {
     const packages = fields(output, 'Package');
-    return packages.length > 0 && packages.every((one) => one === name)
-        ? (fields(output, 'Version')[0] ?? '')
-        : '';
+    return packages.every((one) => one === name) ? (fields(output, 'Version')[0] ?? '') : '';
 }
 
-// value: the version Homebrew holds a cask at, when it answers exactly one cask whose token and full token are that
-// very name: a cask renamed answers its new token, and one of another tap a full token `owner/tap/cask`.
+// value: the version Homebrew holds a cask at, when it answers exactly one cask whose full token is that very name:
+// a cask renamed answers its new token, and one of another tap the full token `owner/tap/cask`.
 function brewHolds(name: string, output: string): string {
     const casks: unknown = Reflect.get(printed(output) ?? {}, 'casks');
     const listed: readonly unknown[] = Array.isArray(casks) ? casks : [];
     const one = listed.length === 1 ? held(listed[0]) : undefined;
-    return text(one, 'token') === name && text(one, 'full_token') === name
-        ? text(one, 'version')
-        : '';
+    return text(one, 'full_token') === name ? text(one, 'version') : '';
 }
 
 // value: the version Bun's registry holds a package at, when the package it answers is named that very name.

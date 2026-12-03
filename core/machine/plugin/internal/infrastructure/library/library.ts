@@ -4,7 +4,6 @@ import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { source } from '../../application/source.ts';
-import type { Taken } from '../../application/source.ts';
 import { quoted, unreached } from '../../domain/places.ts';
 
 // value: a plugin's file of the Library by its name, as the program hands it: its bytes, and whether a source holds
@@ -31,8 +30,8 @@ async function taken(
     kept: Kept | undefined,
     name: string,
     manifest: Manifest,
-): Promise<readonly [files: readonly Taken[], said: readonly string[]]> {
-    const held: Taken[] = [];
+): Promise<readonly [files: readonly Uint8Array[], said: readonly string[]]> {
+    const held: Uint8Array[] = [];
     const said: string[] = [];
     for (const file of (manifest.settings ?? []).flatMap((setting) => setting.files ?? [])) {
         const bytes = await kept?.(context, name, file.from).catch(() => undefined);
@@ -41,7 +40,7 @@ async function taken(
                 `its file ${quoted(file.from)} is not read from the store's folder, so what it puts on a machine cannot be consented to`,
             );
         } else {
-            held.push({ bytes, from: file.from });
+            held.push(bytes);
         }
     }
     return [held, said];

@@ -4,6 +4,7 @@ import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
+import { exactly } from '../../../internal/application/exact.ts';
 import {
     aMac,
     archived,
@@ -12,6 +13,7 @@ import {
     confine,
     escalates,
     installing,
+    recordOf,
     Shelf,
 } from '../__setup__/bench.ts';
 
@@ -64,6 +66,7 @@ describe('exact', () => {
             0,
         ],
         ['no package', 'nosuch', 'E: No packages found\n', 100],
+        ['the package, in an answer that failed', 'half', 'Package: half\nVersion: 1.0\n', 100],
         ['nothing, as it answers a virtual package', 'awk', '', 0],
         [
             'the package among others',
@@ -289,6 +292,63 @@ describe('exact', () => {
                     'plugins.no-such-package: bunned: Bun holds no package named exactly "tool"',
                 ],
                 false,
+            ]);
+        },
+    );
+
+    test('a move asks the manager it moves to for each name first: one it does not hold as one package is refused before the old copy is removed', async () => {
+        // Given - tool installed, then its data gone from the archive, where a pattern now answers for it
+        const { dev, root, shelf } = bench();
+        await dev.command(...installing('tool'));
+        dev.answer(
+            'Package: tool-database\nVersion: 1.0\n',
+            0,
+            'apt-cache',
+            'show',
+            '--no-all-versions',
+            'tool-data',
+        );
+        const ran = root.ran.length;
+
+        // When - it is moved to apt
+        const told = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
+        const record = await recordOf(shelf, context, 'tool');
+
+        // Then - refused by name; nothing was removed, and its record is as its install left it
+        expect([told, root.ran.length - ran, record?.added, record?.begun]).toStrictEqual([
+            [
+                2,
+                '',
+                'plugins.no-such-package: tool: apt holds no package named exactly "tool-data"',
+            ],
+            0,
+            ['tool'],
+            undefined,
+        ]);
+    });
+
+    test.each([
+        ['apt', '-oDPkg::Pre-Invoke::=id'],
+        ['apt', 'sudo-'],
+        ['cask', 'evil/tap/x'],
+        ['bun', 'https://evil.example/x.tgz'],
+    ])(
+        'the manager of the way %s is never handed %s, no name of one package, even to be asked whether it holds it',
+        async (way, name) => {
+            // Given - a machine of the proofs that would answer anything it is asked
+            const { dev } = bench();
+            dev.ran.splice(0);
+
+            // When - the name is confirmed for a plugin
+            const refused = await exactly(context, dev, { plugin: 'evil', way }, [name]).then(
+                () => '',
+                (error: unknown) => (error instanceof Error ? error.message : ''),
+            );
+
+            // Then - refused, and the machine ran nothing
+            expect([refused.startsWith('plugins.no-such-package: evil: '), dev.ran]).toStrictEqual([
+                true,
+                [],
             ]);
         },
     );

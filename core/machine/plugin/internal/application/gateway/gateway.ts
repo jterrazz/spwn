@@ -8,8 +8,10 @@ import type { Install } from '../../../contract/documents.ts';
 // the names of every plugin it holds.
 export type Library = {
     // invariant: a plugin is given with the digest of all the owner consents to when he installs it: every byte of its
-    // file as a source holds it, and every byte of each file it takes from the store. One byte of either changed is
-    // another digest, whatever the byte says and whether any reading of the file keeps it.
+    // file as a source holds it, and every byte of each file it takes from the store. Nothing of the plugin is left
+    // out by a list of fields, since none is kept: a permission, a `requires`, a service, a field a later API adds, or
+    // a byte no reading keeps is another digest. A record keeps it, and a plugin whose digest is no longer its
+    // record's has changed at its source.
     readonly plugin: (
         context: Context,
         name: string,
