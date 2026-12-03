@@ -1,4 +1,6 @@
+import { accounts } from '@spwn/extensions/accounts';
 import { example } from '@spwn/extensions/example';
+import { servers } from '@spwn/extensions/servers';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -24,7 +26,7 @@ const ported = readdirSync(extensions, { withFileTypes: true })
 
 // value: the value of each extension written in TypeScript, by its folder, imported by its name: an extension whose
 // folder holds an `extension.ts` and is not listed here fails the test below, so none is left unheld.
-const values: Readonly<Record<string, () => Extension>> = { example };
+const values: Readonly<Record<string, () => Extension>> = { accounts, example, servers };
 
 // value: the manifest of the specimen with one plan of admin steps, which runs what it is given as root.
 function planned(run: readonly string[]): string {
