@@ -6,10 +6,11 @@ A repository writes its own rules over its own tree; the engine knows no tree. T
 
 ## Read it in five minutes
 
-1. `contract/rule.go`: a rule (its id, its name, what it protects, its check), a family, and the report of one fixture.
-2. `internal/domain/catalogue.go`: a catalogue held sound, judged on a tree, written as a page; the reports written and read as one text.
-3. `composition.go`: all a repository knows of the engine.
-4. `__legacy__/go/primitives/quality/specs/qualitytest/`: the harness a repository's proofs run, which holds every rule to its fixtures and their reports.
+1. `contract/rule.ts`: a rule (its id, its name, what it protects, its check), a family, and the report of one fixture.
+2. `internal/domain/catalogue.ts`: a catalogue held sound, judged on a tree, written as a page; the reports written and read as one text.
+3. `internal/domain/debt.ts`: the debts a repository still owes its rules, read from its baseline, and what a rule says once they are held.
+4. `composition.ts`: all a repository knows of the engine.
+5. `__legacy__/go/primitives/quality/specs/qualitytest/`: the harness a repository's proofs run, which holds every rule to its fixtures and their reports; not ported, since no TypeScript repository proof reads it yet.
 
 ## Owns
 
