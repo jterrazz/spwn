@@ -102,7 +102,7 @@ describe('properties', () => {
             'kind: recipe\nname: soup\nsteps:\n    - boil: water\n',
             '`name` owes no `twice`',
         ],
-    ])('testThePropertiesAndWhatEachOwes: %s %s', (path, obligation, given, refused) => {
+    ])('testThePropertiesAndWhatEachOwes: %s %s (case %#)',(path, obligation, given, refused) => {
         // Given - a claim of a case and the document it is proved by
         const [root, refusals] = recipes.judge('soup.yaml', given);
 
