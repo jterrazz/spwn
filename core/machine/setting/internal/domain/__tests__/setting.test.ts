@@ -1,4 +1,4 @@
-import { accept, effect } from '../setting.ts';
+import { accept, effect, named } from '../setting.ts';
 
 function refusal(run: () => void): string {
     try {
@@ -39,5 +39,24 @@ describe('setting', () => {
 
         // Then - each says what was done
         expect(said).toStrictEqual(['kept', 'stop the clock, then set it']);
+    });
+
+    test('testASettingIsNamedInLowercaseWordsAndDashes: a name of the rule is taken, any other is no setting', () => {
+        // Given - names that fit the rule, then names that do not
+        const sound = ['a', 'git-signing', '0clock', 'x'.repeat(63)];
+        const unsound = ['Timezone', '-zone', 'time_zone', '../zone', 'zone.x', 'x'.repeat(64)];
+
+        // When - each is named
+        const said = [...sound, ...unsound].map((one) =>
+            refusal(() => {
+                named(one);
+            }),
+        );
+
+        // Then - the sound names are taken, and each other is refused as no setting the store holds
+        expect(said).toStrictEqual([
+            ...sound.map(() => ''),
+            ...unsound.map((one) => `settings.unknown-setting: ${one}`),
+        ]);
     });
 });

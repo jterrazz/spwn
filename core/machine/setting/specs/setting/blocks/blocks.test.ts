@@ -4,6 +4,8 @@ import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/hom
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
+import { Block } from '../../../../../plugin/block.ts';
+import { Effect } from '../../../../../plugin/plugin.ts';
 import { over } from '../../../composition.ts';
 import {
     doorOf,
@@ -41,6 +43,23 @@ class Refusing extends Store {
         name: string,
     ): Promise<readonly [string, boolean]> => await this.kept.get(machine, name);
 }
+
+// value: a setting that writes its value in two files, the owner's greeting first, then his keys.
+const pair = new Effect({
+    blocks: (value) => [
+        new Block({ comment: '#', file: '.motd', lines: [value], mode: 0o600 }),
+        new Block({ comment: '#', file: '.ssh/authorized_keys', lines: [value], mode: 0o600 }),
+    ],
+    name: 'pair',
+    summary: 'The words of the greeting and of the keys.',
+});
+
+// value: a setting whose block would make a file every user may read.
+const open = new Effect({
+    blocks: (value) => [new Block({ comment: '#', file: '.open', lines: [value], mode: 0o644 })],
+    name: 'open',
+    summary: 'A file open to all.',
+});
 
 function block(byte: number): string {
     return `# >>> spwn setting key >>>\n${publicKey(byte)}\n# <<< spwn setting key <<<\n`;
@@ -146,6 +165,47 @@ describe('blocks', () => {
             his,
             0,
             `${his}# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n`,
+        ]);
+    });
+
+    test('testAWriteThatFailsPutsBackTheFilesWrittenBeforeIt: the second block refused by the door, the first file is his again', async () => {
+        // Given - the owner's greeting, and a `.ssh` others may write, under a setting that writes a block in each
+        const his = "# the owner's greeting\nhello\n";
+        const home = seed({ '.motd': his, '.ssh/known_hosts': 'dev ssh-ed25519 AAAA\n' });
+        loosen(home, '.ssh');
+        const store = new Store();
+        const dev = newMachine('dev', over(store, store, doorOf(home), [pair]));
+
+        // When - a value is set
+        const [exit, , refused] = await dev.command('settings', 'set', '--on', 'dev', 'pair', 'hi');
+
+        // Then - it is refused at the second file, and the first holds the owner's bytes again, its value not kept
+        expect([
+            exit,
+            refused.startsWith('settings.not-applied: pair: .ssh/authorized_keys: '),
+            read(home, '.motd')[0],
+            (await store.get('dev', 'pair'))[1],
+        ]).toStrictEqual([1, true, his, false]);
+    });
+
+    test('testABlockOfAnUnsoundFileIsRefusedBeforeAnythingIsWritten: a block whose file others may read refuses the value', async () => {
+        // Given - a fresh home, under a setting whose block makes a file others may read
+        const home = folder();
+        const store = new Store();
+        const dev = newMachine('dev', over(store, store, doorOf(home), [open]));
+
+        // When - a value is set
+        const said = await dev.command('settings', 'set', '--on', 'dev', 'open', 'hi');
+
+        // Then - it is refused for its mode, nothing is written and the value is not kept
+        expect([said, tree(home), (await store.get('dev', 'open'))[1]]).toStrictEqual([
+            [
+                1,
+                '',
+                "settings.not-applied: open: its file .open takes the mode 644, and a file a setting makes is its user's to read and write alone",
+            ],
+            {},
+            false,
         ]);
     });
 
