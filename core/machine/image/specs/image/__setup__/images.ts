@@ -40,6 +40,11 @@ export function plant(shelf: Process, kept: ImageRecord): void {
     shelf.plant(store.name, kept.name, written(kept));
 }
 
+// value: a record laid on the shelf under a key that is not its own name, as a memory edited by hand may hold one.
+export function plantAt(shelf: Process, key: string, kept: ImageRecord): void {
+    shelf.plant(store.name, key, written(kept));
+}
+
 // value: the code a failure carries, empty when it answered.
 export async function code(done: Promise<unknown>): Promise<string> {
     try {

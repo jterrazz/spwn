@@ -6,7 +6,14 @@ import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { locks } from '../../../composition.ts';
 import { here } from '../../../contract/images.ts';
-import { buildFailed, hostFailed, noRecipe, unpinned } from '../../../contract/modes.ts';
+import {
+    buildFailed,
+    hostFailed,
+    noImage,
+    noRecipe,
+    running,
+    unpinned,
+} from '../../../contract/modes.ts';
 import {
     base,
     bookOn,
@@ -16,6 +23,7 @@ import {
     devGuest,
     from,
     plant,
+    plantAt,
     tagged,
 } from '../__setup__/images.ts';
 import type { Project } from '../__setup__/images.ts';
@@ -282,6 +290,93 @@ describe('build', () => {
             ]);
         },
     );
+
+    test('testABuildWhoseImageRunsIsRefusedAndNothingIsAsked', async () => {
+        // Given - the dev image built, and its guest running
+        const technology = new Technology();
+        const [i, b] = builder(technology, inProcess(), project([devFile, from(base)]));
+        await i.build(context, { machinefile: devFile });
+        await fake(technology).start(context, 'dev', {
+            lockdown: undefined,
+            network: 'behind',
+            shares: [],
+        });
+        const before = technology.asked().length;
+
+        // When - it is built again
+        const built = await code(i.build(context, { machinefile: devFile }));
+
+        // Then - the build is refused as running, and no guest was asked for or marked
+        expect([built, technology.asked().slice(before), [...b.made.keys()]]).toStrictEqual([
+            running.code,
+            [],
+            [],
+        ]);
+    });
+
+    test('testARecordWhoseBuildHasNotEndedIsNoImageToRebuildFrom', async () => {
+        // Given - the record of a build that has not ended, its time empty, and the Machinefile it names
+        const technology = new Technology();
+        const shelf = inProcess();
+        const [i] = builder(technology, shelf, project([devFile, from(base)]));
+        plant(shelf, { fetched: '', machinefile: devFile, name: 'dev', source: base });
+
+        // When - a bare build runs and the images are listed
+        const built = await i.build(context, { machinefile: '' });
+        const listed = await i.list(context, {});
+
+        // Then - nothing was built, and the image is not listed
+        expect([built, technology.asked(), listed.images.map((one) => one.name)]).toStrictEqual([
+            { built: [], current: [] },
+            [],
+            ['macos'],
+        ]);
+    });
+
+    test('testARecordKeptUnderAnotherNameThanItsOwnIsNoImageBuilt', async () => {
+        // Given - a guest named dev, and under that key the record of an image named other, built from the dev file
+        const technology = new Technology();
+        const shelf = inProcess();
+        const [i] = builder(technology, shelf, project([devFile, from(base)]));
+        await fake(technology).fetch(context, 'dev', base);
+        plantAt(shelf, 'dev', {
+            fetched: '2026-10-01T09:00:00Z',
+            machinefile: devFile,
+            name: 'other',
+            source: base,
+        });
+        const before = technology.asked().length;
+
+        // When - a bare build runs, the images are listed, and the image is shown
+        const built = await i.build(context, { machinefile: '' });
+        const listed = await i.list(context, {});
+        const shown = await code(i.show(context, { image: 'dev' }));
+
+        // Then - nothing was built, the image is not listed, and it is no image
+        expect([
+            built,
+            technology.asked().slice(before),
+            listed.images.map((one) => one.name),
+            shown,
+        ]).toStrictEqual([{ built: [], current: [] }, [], ['macos'], noImage.code]);
+    });
+
+    test('testAMachinefilePathWithANulIsRefusedBeforeAnything', async () => {
+        // Given - a Machinefile whose path holds a NUL, under a project that holds it
+        const technology = new Technology();
+        const file = 'ma\u0000chines/dev.yaml';
+        const [i, b] = builder(technology, inProcess(), project([file, from(base)]));
+
+        // When - it is built
+        const built = await code(i.build(context, { machinefile: file }));
+
+        // Then - it makes no image, and nothing was asked or marked
+        expect([built, technology.asked(), [...b.made.keys()]]).toStrictEqual([
+            noRecipe.code,
+            [],
+            [],
+        ]);
+    });
 
     test('testABuildWhoseImageIsTakenLeavesNoBuildGuest', async () => {
         // Given - a hypervisor that refuses every make as the name taken
