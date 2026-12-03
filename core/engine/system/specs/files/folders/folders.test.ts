@@ -1,14 +1,14 @@
 import { code, context, fresh } from '../__setup__/disk.ts';
-import { kernels, settled } from '../__setup__/kernels.ts';
-
-const title = 'testTheDoorHoldsFilesAsTheContractSays';
+import { held, settled } from '../__setup__/kernels.ts';
 
 describe('folders', () => {
     afterEach(settled);
 
-    test.each(kernels())(
-        `${title}: a folder is listed by the names right under it, sorted, the root as . (%s)`,
-        async (_name, open) => {
+    const worlds = held();
+
+    test.each(worlds)(
+        `%s: a folder is listed by the names right under it, sorted, the root as . (%s)`,
+        async (_title, _name, open) => {
             // Given - folders and a file under a store
             const [files, disk] = await fresh(await open());
             await disk.lay('store/plugins/zsh/entry.yaml', 'x', 0o644);
@@ -26,9 +26,9 @@ describe('folders', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a folder not there, or a file, is no folder to list, and a name that leaves is refused (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a folder not there, or a file, is no folder to list, and a name that leaves is refused (%s)`,
+        async (_title, _name, open) => {
             // Given - a plain file
             const [files, disk] = await fresh(await open());
             await disk.lay('plain', 'x', 0o644);
@@ -49,9 +49,9 @@ describe('folders', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a folder is made with every folder on its way, and one there is kept with what it holds (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a folder is made with every folder on its way, and one there is kept with what it holds (%s)`,
+        async (_title, _name, open) => {
             // Given - a folder holding a file
             const [files, disk] = await fresh(await open());
             await disk.lay('.spwn/kept', 'kept', 0o644);
@@ -66,9 +66,9 @@ describe('folders', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a folder is never made over a file nor through one, and a name that leaves is refused (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a folder is never made over a file nor through one, and a name that leaves is refused (%s)`,
+        async (_title, _name, open) => {
             // Given - a plain file
             const [files, disk] = await fresh(await open());
             await disk.lay('plain', 'plain', 0o644);

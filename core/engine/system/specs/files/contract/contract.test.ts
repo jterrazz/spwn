@@ -1,23 +1,12 @@
 import { bytes, code, context, fresh, text, textOf } from '../__setup__/disk.ts';
-import { kernels, settled } from '../__setup__/kernels.ts';
+import { held, settled } from '../__setup__/kernels.ts';
 
 const none = { sum: '', there: false };
-
-// invariant: the files contract is held by the door on every kernel this host holds it to, and by the port's fake, which
-// is the emulated kernel, on the emulated kernels alone: the same cases, each answering as the real folder does.
-const holders = [
-    ['testTheDoorHoldsFilesAsTheContractSays', false],
-    ['testTheFakeHoldsFilesAsAFolderDoes', true],
-] as const;
 
 describe('contract', () => {
     afterEach(settled);
 
-    const worlds = holders.flatMap(([title, emulatedOnly]) =>
-        kernels()
-            .filter(([name]) => !emulatedOnly || name !== 'real')
-            .map(([name, open]) => [title, name, open] as const),
-    );
+    const worlds = held();
 
     test.each(worlds)(
         `%s: a file is read with what was seen of it (%s)`,

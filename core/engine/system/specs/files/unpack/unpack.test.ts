@@ -2,9 +2,8 @@ import { tarGz, zip } from '../__setup__/archives.ts';
 import type { Entry } from '../__setup__/archives.ts';
 import { bytes, code, context, fresh } from '../__setup__/disk.ts';
 import type { Ground } from '../__setup__/disk.ts';
-import { kernels, settled } from '../__setup__/kernels.ts';
+import { held, settled } from '../__setup__/kernels.ts';
 
-const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const bounds = { entries: 64, most: 1_048_576, mostEach: 65_536 };
 const small = { entries: 64, most: 1000, mostEach: 400 };
 const plain: readonly Entry[] = [
@@ -43,9 +42,11 @@ async function inForms(
 describe('unpack', () => {
     afterEach(settled);
 
-    test.each(kernels())(
-        `${title}: a zip and a tar.gz of plain files land whole where nothing is (%s)`,
-        async (_name, open) => {
+    const worlds = held();
+
+    test.each(worlds)(
+        `%s: a zip and a tar.gz of plain files land whole where nothing is (%s)`,
+        async (_title, _name, open) => {
             // Given - a folder for skills, for each form
             const told = await inForms(open, async (form, ground) => {
                 const [files, disk] = await fresh(ground);
@@ -71,9 +72,9 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a zip and a tar.gz entry asked setuid and setgid land at the bits they run with alone (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a zip and a tar.gz entry asked setuid and setgid land at the bits they run with alone (%s)`,
+        async (_title, _name, open) => {
             // Given - an archive whose entries ask setuid and setgid, for each form
             const raised: readonly Entry[] = [
                 { body: '#!/bin/sh\n', name: 'run', runs: true, setuid: true },
@@ -99,9 +100,9 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a zip and a tar.gz never land over a name taken (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a zip and a tar.gz never land over a name taken (%s)`,
+        async (_title, _name, open) => {
             // Given - a name taken by a file of another, for each form
             const told = await inForms(open, async (form, ground) => {
                 const [files, disk] = await fresh(ground);
@@ -120,9 +121,9 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a zip and a tar.gz with an entry that climbs, is absolute, climbs from inside, is a link, is written twice, holds a backslash or is under a file are refused, and nothing of them lands (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a zip and a tar.gz with an entry that climbs, is absolute, climbs from inside, is a link, is written twice, holds a backslash or is under a file are refused, and nothing of them lands (%s)`,
+        async (_title, _name, open) => {
             // Given - a folder for skills, for each form and each hostile entry
             const told: unknown[] = [];
             for (const [does, entry] of hostiles) {
@@ -152,9 +153,9 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a zip and a tar.gz past their bound in all are refused, though each entry is within its own (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a zip and a tar.gz past their bound in all are refused, though each entry is within its own (%s)`,
+        async (_title, _name, open) => {
             // Given - five entries each within its own bound, and the five past the bound in all, for each form
             const many = ['a', 'b', 'c', 'd', 'e'].map((name) => ({
                 body: 'x'.repeat(300),
@@ -177,9 +178,9 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a zip and a tar.gz with one entry past its own bound are refused (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a zip and a tar.gz with one entry past its own bound are refused (%s)`,
+        async (_title, _name, open) => {
             // Given - an entry past the bound of one entry, for each form
             const told = await inForms(open, async (form, ground) => {
                 const [files, disk] = await fresh(ground);
@@ -201,9 +202,9 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a zip and a tar.gz past their count of entries are refused (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a zip and a tar.gz past their count of entries are refused (%s)`,
+        async (_title, _name, open) => {
             // Given - more entries than the bound counts, for each form
             const told = await inForms(open, async (form, ground) => {
                 const [files, disk] = await fresh(ground);
@@ -223,9 +224,9 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a tar with an entry that is a second name of a file before it is refused, and nothing of it lands (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a tar with an entry that is a second name of a file before it is refused, and nothing of it lands (%s)`,
+        async (_title, _name, open) => {
             // Given - a tar whose last entry is a second name of a file before it
             const [files, disk] = await fresh(await open());
             await disk.folder('skills');
@@ -244,9 +245,9 @@ describe('unpack', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: bytes that are no archive are refused (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: bytes that are no archive are refused (%s)`,
+        async (_title, _name, open) => {
             // Given - a folder for skills
             const [files, disk] = await fresh(await open());
             await disk.folder('skills');

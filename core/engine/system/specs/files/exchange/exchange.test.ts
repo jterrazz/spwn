@@ -1,15 +1,16 @@
 import { code, context, fresh } from '../__setup__/disk.ts';
-import { kernels, settled } from '../__setup__/kernels.ts';
+import { held, kernels, settled } from '../__setup__/kernels.ts';
 
-const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const target = '/Applications/Spwn.app/spwn';
 
 describe('exchange', () => {
     afterEach(settled);
 
-    test.each(kernels())(
-        `${title}: a folder is discarded whole, and what is beside it is kept (%s)`,
-        async (_name, open) => {
+    const worlds = held();
+
+    test.each(worlds)(
+        `%s: a folder is discarded whole, and what is beside it is kept (%s)`,
+        async (_title, _name, open) => {
             // Given - two agents side by side
             const [files, disk] = await fresh(await open());
             await disk.lay('agents/neo/agent.yaml', 'name: neo\n', 0o644);
@@ -50,9 +51,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a file is never discarded, and both it and nothing are no folder (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a file is never discarded, and both it and nothing are no folder (%s)`,
+        async (_title, _name, open) => {
             // Given - a file where an agent would be
             const [files, disk] = await fresh(await open());
             await disk.lay('agents/neo', 'a file', 0o644);
@@ -76,9 +77,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a folder named to leave its folder by its letters is neither listed nor discarded (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a folder named to leave its folder by its letters is neither listed nor discarded (%s)`,
+        async (_title, _name, open) => {
             // Given - a folder kept
             const [files, disk] = await fresh(await open());
             await disk.lay('kept/file', 'kept', 0o644);
@@ -112,9 +113,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: two folders of one folder trade places, and trade back (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: two folders of one folder trade places, and trade back (%s)`,
+        async (_title, _name, open) => {
             // Given - the app and its next version beside it
             const [files, disk] = await fresh(await open());
             await disk.lay('apps/Spwn.app/version', '1', 0o644);
@@ -137,9 +138,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a name that is not there trades with nothing, and nothing moves (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a name that is not there trades with nothing, and nothing moves (%s)`,
+        async (_title, _name, open) => {
             // Given - the app alone
             const [files, disk] = await fresh(await open());
             await disk.lay('apps/Spwn.app/version', '1', 0o644);
@@ -157,9 +158,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: two names of two folders do not trade (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: two names of two folders do not trade (%s)`,
+        async (_title, _name, open) => {
             // Given - one name in each of two folders
             const [files, disk] = await fresh(await open());
             await disk.lay('apps/Spwn.app/version', '1', 0o644);
@@ -175,9 +176,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a name that leaves its folder by its letters trades with nothing (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a name that leaves its folder by its letters trades with nothing (%s)`,
+        async (_title, _name, open) => {
             // Given - the app alone
             const [files, disk] = await fresh(await open());
             await disk.lay('apps/Spwn.app/version', '1', 0o644);
@@ -192,9 +193,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a folder discarded leaves nothing under its name, and its neighbours stay (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a folder discarded leaves nothing under its name, and its neighbours stay (%s)`,
+        async (_title, _name, open) => {
             // Given - a state folder beside another
             const [files, disk] = await fresh(await open());
             await disk.lay('state/spwn/logs/engine.log', 'line', 0o600);
@@ -212,9 +213,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a file is never discarded, nor a name that is not there (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a file is never discarded, nor a name that is not there (%s)`,
+        async (_title, _name, open) => {
             // Given - a file in a state folder
             const [files, disk] = await fresh(await open());
             await disk.lay('state/notes', 'mine', 0o600);
@@ -238,9 +239,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a file or a folder at the name of a link is kept, and a name that is not there is said absent (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a file or a folder at the name of a link is kept, and a name that is not there is said absent (%s)`,
+        async (_title, _name, open) => {
             // Given - a file and a folder where a link would be
             const [files, disk] = await fresh(await open());
             await disk.lay('bin/spwn', 'theirs', 0o755);
