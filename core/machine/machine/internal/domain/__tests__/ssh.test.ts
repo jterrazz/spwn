@@ -1,4 +1,4 @@
-import { config, declared, include, knownHosts, undeclared } from '../ssh.ts';
+import { config, declared, include, knownHosts, own, undeclared } from '../ssh.ts';
 
 const key = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKdHCmQ1nX6E1rIw7Bp4Ag8Fz2uJ3c5Wl3P5vXy5S8bN';
 
@@ -104,5 +104,52 @@ describe('ssh', () => {
 
         // Then - each is refused, and nothing is written
         expect(said).toStrictEqual(Array.from({ length: 8 }, () => 'refused'));
+    });
+
+    test('the own configuration of Spwn ends closed, and the file his Include reads ends with a bare Host *', () => {
+        // Given - one machine pinned
+        const machines = [{ hostKey: key, name: 'build' }];
+
+        // When - Spwn's own configuration and the one his Include reads are written
+        const tail = own(machines, places).split('Host *\n')[1];
+
+        // Then - a name with no block has no way, no key, no agent, no password and no host key; his tail is bare
+        expect([tail, config(machines, places).endsWith('\nHost *\n')]).toStrictEqual([
+            [
+                '  ProxyCommand /usr/bin/false',
+                '  StrictHostKeyChecking yes',
+                '  UserKnownHostsFile /dev/null',
+                '  GlobalKnownHostsFile none',
+                '  IdentityAgent none',
+                '  IdentitiesOnly yes',
+                '  PasswordAuthentication no',
+                '  KbdInteractiveAuthentication no',
+                '',
+            ].join('\n'),
+            true,
+        ]);
+    });
+
+    test('a % in a place is doubled, and a place of the state holding a dollar or a backtick is refused', () => {
+        // Given - places holding a %, and places of the state holding a dollar or a backtick
+        const machines = [{ hostKey: key, name: 'build' }];
+        const cent = { ...places, known: '/state/50%/known_hosts', program: '/app/50%/spwn' };
+
+        // When - each is written
+        const written = own(machines, cent);
+        const said = [
+            outcome(() => own(machines, { ...places, agent: '/state/$HOME/agent.sock' })),
+            outcome(() => own(machines, { ...places, device: '/state/`id`/device.pub' })),
+            outcome(() => own(machines, { ...places, known: '/state/$PWD/known_hosts' })),
+            outcome(() => include('/state/$x/included')),
+            outcome(() => include('/state/50%/included')),
+        ];
+
+        // Then - each % read as itself, %h the one token; every dollar or backtick of the state refused
+        expect([
+            written.includes('  ProxyCommand "/app/50%%/spwn" internal pipe %h\n'),
+            written.includes('  UserKnownHostsFile "/state/50%%/known_hosts"\n'),
+            said,
+        ]).toStrictEqual([true, true, Array.from({ length: 5 }, () => 'refused')]);
     });
 });

@@ -1,0 +1,232 @@
+import { rootUnsupervised as unsupervisedBySystem } from '../../../../engine/system/contract/errors.ts';
+import type { Command } from '../../../../engine/system/contract/local.ts';
+import type { Admin, Authorized } from '../../../../engine/system/contract/root.ts';
+import type { AsRoot } from '../../../../extension/key.ts';
+import type { Machine, Ran } from '../../../../extension/machine.ts';
+import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import type { Step } from '../../../../kernel/step/step.ts';
+import type { Changed, Done } from '../../contract/documents.ts';
+import {
+    escalates,
+    rootKept,
+    rootRefused,
+    rootUnsupervised,
+    stepFailed,
+    unknownWrites,
+} from '../../contract/modes.ts';
+import type { Act } from './planning.ts';
+import type { Handed } from './reading.ts';
+
+// value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, and whether
+// that failure is a guard of an admin step killed, after which nothing of the machine is read again.
+export type Carried = {
+    readonly changed: Changed;
+    readonly outputs: readonly string[];
+    readonly failed: Error | undefined;
+    readonly unsupervised: boolean;
+};
+
+export function command(step: Step): Command {
+    const [program = '', ...args] = step.run();
+    return { args, program };
+}
+
+// invariant: a plan that holds a step whose writes cannot be said runs only once the owner gave the word for it.
+export function asked(context: Context, acts: readonly Act[]): void {
+    for (const act of acts) {
+        const [why, unknown] = act.step.unknown();
+        if (unknown && !isGiven(context)) {
+            throw unknownWrites.of(`${act.plugin}: ${act.step.does()}: ${why}`);
+        }
+    }
+}
+
+// value: the names in a shell's words: `curl x | /usr/bin/sudo sh` names /usr/bin/sudo.
+function namesIn(word: string): readonly string[] {
+    return word.split(/[^\p{L}\p{Nd}._/+-]+/u).filter((one) => one !== '');
+}
+
+// invariant: a step that is no admin step runs as the user, judged by the guard of `core/engine/system` that judges
+// the engine's own steps. One whose program, or any name in the words it runs, is a program that reaches root by
+// itself refuses the whole plan before anything runs; with no guard handed, every such step does.
+export function asUser(handed: Handed, acts: readonly Act[]): void {
+    for (const act of acts.filter((one) => !one.step.root())) {
+        const guard = handed.escalates;
+        const words = act.fetched ? act.step.run().slice(0, -1) : act.step.run();
+        if (guard === undefined || words.some((word) => namesIn(word).some(guard))) {
+            throw escalates.of(`${act.plugin}: ${act.step.does()}`);
+        }
+    }
+}
+
+// value: whether a step runs confined on a Mac: a script, whose writes are not declared, that is no admin step.
+function confined(act: Act): boolean {
+    return act.step.unknown()[1] && !act.step.root();
+}
+
+// value: whether the plan's scripts run on a Mac, read once and only when the plan has one; on a Mac with no
+// confinement handed, the plan is refused.
+export async function onMac(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    acts: readonly Act[],
+): Promise<boolean> {
+    const first = acts.find(confined);
+    if (first === undefined) {
+        return false;
+    }
+    const ran = await machine.run(context, 'uname', '-s');
+    if (ran.output.trim() !== 'Darwin') {
+        return false;
+    }
+    if (handed.confine === undefined) {
+        throw escalates.of(`${first.plugin}: ${first.step.does()}`);
+    }
+    return true;
+}
+
+// value: whether a failure says, along its chain, that the guard of an admin step was killed before it ended what
+// the step started.
+function unsupervised(error: unknown): boolean {
+    for (let at: unknown = error; held(at) !== undefined; at = held(at)?.unwrap()) {
+        if (held(at)?.mode.code === unsupervisedBySystem.code) {
+            return true;
+        }
+    }
+    return false;
+}
+
+async function ranOf(
+    context: Context,
+    given: {
+        readonly handed: Handed;
+        readonly machine: Machine;
+        readonly mac: boolean;
+        readonly root: AsRoot;
+    },
+    act: Act,
+): Promise<Ran> {
+    if (act.step.root()) {
+        return await given.root(context, act.step);
+    }
+    const { confine } = given.handed;
+    if (given.mac && confined(act) && confine !== undefined) {
+        return await given.machine.run(context, ...confine(act.step.run()));
+    }
+    return await given.machine.run(context, ...act.step.run());
+}
+
+// invariant: the steps run in order, an admin step through root alone and on a Mac a script confined, and the first
+// that does not succeed stops the rest; what ran is answered with the failure. An admin step whose guard was killed
+// is `plugins.root-unsupervised`: nothing runs after it.
+export async function carry(
+    context: Context,
+    given: {
+        readonly handed: Handed;
+        readonly machine: Machine;
+        readonly mac: boolean;
+        readonly root: AsRoot;
+    },
+    acts: readonly Act[],
+): Promise<Carried> {
+    const steps: Done[] = [];
+    const outputs: string[] = [];
+    const answer = (failed: Error | undefined, killed = false): Carried => ({
+        changed: { machine: given.machine.name(), steps },
+        failed,
+        outputs,
+        unsupervised: killed,
+    });
+    for (const act of acts) {
+        let ran: Ran;
+        try {
+            ran = await ranOf(context, given, act);
+        } catch (error) {
+            return unsupervised(error)
+                ? answer(rootUnsupervised.because(given.machine.name(), error), true)
+                : answer(stepFailed.because(`${act.plugin}: ${act.step.does()}`, error));
+        }
+        if (ran.exit !== 0) {
+            return answer(
+                stepFailed.of(`${act.plugin}: ${act.step.does()} (exit ${String(ran.exit)})`),
+            );
+        }
+        const [why, unknown] = act.step.unknown();
+        steps.push({
+            does: act.step.does(),
+            plugin: act.plugin,
+            writes: act.step.files(),
+            ...(act.step.root() ? { root: true } : {}),
+            ...(unknown ? { unknown: why } : {}),
+        });
+        outputs.push(ran.output.trim());
+    }
+    return answer(undefined);
+}
+
+async function authorized(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    acts: readonly Act[],
+): Promise<Authorized | undefined> {
+    const admin: Admin[] = acts
+        .filter((act) => act.step.root())
+        .map((act) => ({ command: command(act.step), does: `${act.plugin}: ${act.step.does()}` }));
+    if (admin.length === 0) {
+        return undefined;
+    }
+    if (handed.root === undefined) {
+        throw rootRefused.of(machine.name());
+    }
+    try {
+        const port = await handed.root(context, machine);
+        return await port.authorize(context, admin);
+    } catch (error) {
+        throw rootRefused.because(machine.name(), error);
+    }
+}
+
+// invariant: a plan with admin steps names them all and asks the port of root of the machine named, once, before its
+// first step: refused, no step runs. Its steps run in order, the first that does not succeed stops the rest, and the
+// rights are given back when it ends, however it ends. On a Mac every script that is no admin step runs confined by
+// the sandbox of macOS, so a program it starts by itself, at any depth, never reaches root nor draws a password
+// dialog; with no confinement handed, a plan with such a step is refused there before anything runs. A step of a
+// manager, brew or apt, runs the program its words name and is not confined: Homebrew starts a sandbox of its own,
+// which macOS refuses inside another.
+export async function run(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    acts: readonly Act[],
+): Promise<Carried> {
+    asUser(handed, acts);
+    const mac = await onMac(context, handed, machine, acts);
+    const rights = await authorized(context, handed, machine, acts);
+    const root: AsRoot = async (ran, step) => {
+        if (rights === undefined) {
+            throw rootRefused.of(`${machine.name()}: ${step.does()}`);
+        }
+        const done = await rights.run(ran, command(step));
+        return { exit: done.exit, output: done.output };
+    };
+    const did = await carry(context, { handed, mac, machine, root }, acts);
+    try {
+        await rights?.end(context);
+    } catch (error) {
+        return did.failed === undefined
+            ? { ...did, failed: rootKept.because(machine.name(), error) }
+            : did;
+    }
+    return did;
+}
+
+// value: whether every step of a plugin ran to its end in a plan.
+export function finished(acts: readonly Act[], changed: Changed): (plugin: string) => boolean {
+    return (plugin) =>
+        changed.steps.filter((step) => step.plugin === plugin).length ===
+        acts.filter((act) => act.plugin === plugin).length;
+}

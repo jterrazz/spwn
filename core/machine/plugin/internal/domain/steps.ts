@@ -1,0 +1,237 @@
+import { writesUnknown, writes as writing } from '../../../../kernel/step/step.ts';
+import type { Step } from '../../../../kernel/step/step.ts';
+import { root } from '../../../../plugin/manifest.ts';
+import type { App, Method, Script } from '../../../../plugin/manifest.ts';
+import { way } from './method.ts';
+
+// value: the manager a way is known by to the owner, as `--manager` and `--to` name it.
+export function manager(given: string): string {
+    return given === 'cask' ? 'brew' : given;
+}
+
+// value: the names a method asks of its manager, which an install record keeps; none for a way that keeps no
+// record, whose install the owner alone may take back.
+export function names(method: Method): readonly string[] {
+    switch (way(method)) {
+        case 'apt': {
+            return [...(method.apt ?? [])];
+        }
+        case 'cask': {
+            return [method.cask ?? ''];
+        }
+        default: {
+            return [];
+        }
+    }
+}
+
+// value: every name a method asks of a manager, Bun's included, which keeps no record: the names a manager must hold
+// exactly before a step asks it for one.
+export function managed(method: Method): readonly string[] {
+    const { bun } = method;
+    return way(method) === 'bun' && bun !== undefined ? [bun] : names(method);
+}
+
+// value: the files a manager writes as it installs, which its steps say: its own folders, never the owner's home.
+const writes = new Map<string, readonly string[]>([
+    ['apt', ['/usr', '/etc', '/var/lib/dpkg']],
+    ['cask', ['/Applications', '/opt/homebrew']],
+    ['bun', ['.bun']],
+]);
+
+function written(given: string): readonly string[] {
+    return writes.get(given) ?? [];
+}
+
+// value: the most bytes a fetched script's body may hold: Linux takes no word of a command longer than 128 KiB.
+export const mostBody = 128 * 1024;
+
+// value: what a script install asked, its record's one name: the address it fetches, or the words it runs.
+export function asked(script: Script): string {
+    return (script.run ?? '') === '' ? (script.url ?? '') : (script.run ?? '');
+}
+
+function rooted(steps: readonly Step[], asRoot: boolean): readonly Step[] {
+    return asRoot ? steps.map((step) => step.asRoot()) : steps;
+}
+
+// value: what an install's steps are built from besides its method: the body a script fetched, none for every other
+// way, and the version its manager holds each name at, as the manager itself answered.
+export type Confirmed = {
+    readonly body: string;
+    readonly held: ReadonlyMap<string, string>;
+};
+
+// value: a package as a plan names it: its name, and the version its manager holds it at.
+function exact(pkg: string, held: ReadonlyMap<string, string>): string {
+    return `${pkg} (${held.get(pkg) ?? 'no version'})`;
+}
+
+// invariant: the steps of an install, one per name its manager is asked, each saying what it may change; a script
+// cannot say its writes, so its step says why, and the plan that holds it asks the owner. A script fetched from its
+// address runs the very bytes that were fetched and hashed, handed to `sh -c` whole, never fetched or read again. A
+// method the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone. A step
+// that asks a manager names the package at the version the manager holds it at, so the plan shows the exact package.
+export function installs(
+    name: string,
+    app: App,
+    method: Method,
+    confirmed: Confirmed,
+): readonly Step[] {
+    const { body, held } = confirmed;
+    const steps: Step[] = [];
+    switch (way(method)) {
+        case 'apt': {
+            for (const pkg of method.apt ?? []) {
+                steps.push(
+                    writing(
+                        `install ${exact(pkg, held)} with apt for ${name}`,
+                        ['apt-get', 'install', '-y', '-qq', pkg],
+                        ...written('apt'),
+                    ),
+                );
+            }
+            break;
+        }
+        case 'cask': {
+            const cask = method.cask ?? '';
+            steps.push(
+                writing(
+                    `install the cask ${exact(cask, held)} for ${name}`,
+                    ['brew', 'install', '--cask', cask],
+                    ...written('cask'),
+                ),
+            );
+            break;
+        }
+        case 'bun': {
+            const bun = method.bun ?? '';
+            steps.push(
+                writing(
+                    `install ${exact(bun, held)} with bun for ${name}`,
+                    ['bun', 'add', '-g', bun],
+                    ...written('bun'),
+                ),
+            );
+            break;
+        }
+        case 'script': {
+            const run = method.script?.run ?? '';
+            steps.push(
+                writesUnknown(
+                    `run the install script of ${name}`,
+                    ['sh', '-c', run === '' ? body : run],
+                    'it runs a script, whose writes are not declared',
+                ),
+            );
+            break;
+        }
+        default: {
+            break;
+        }
+    }
+    return rooted(steps, root(app, method));
+}
+
+// invariant: the steps of an update, one per name the record holds, through the manager it was installed by.
+export function updates(
+    name: string,
+    app: App,
+    method: Method,
+    held: readonly string[],
+): readonly Step[] {
+    const steps: Step[] = [];
+    for (const pkg of held) {
+        if (way(method) === 'apt') {
+            steps.push(
+                writing(
+                    `update ${pkg} with apt for ${name}`,
+                    ['apt-get', 'install', '-y', '-qq', '--only-upgrade', pkg],
+                    ...written('apt'),
+                ),
+            );
+        }
+        if (way(method) === 'cask') {
+            steps.push(
+                writing(
+                    `update the cask ${pkg} for ${name}`,
+                    ['brew', 'upgrade', '--cask', pkg],
+                    ...written('cask'),
+                ),
+            );
+        }
+    }
+    return rooted(steps, root(app, method));
+}
+
+// value: what the manager says a removal would take, read as the user first; none for a way that simulates nothing.
+export function simulation(given: string, taken: readonly string[]): readonly string[] {
+    return given === 'apt' && taken.length > 0 ? ['apt-get', '-s', 'remove', ...taken] : [];
+}
+
+// invariant: a removal never widens: every program the simulation would remove that is not one of the names is
+// named, and one named refuses the removal before anything runs.
+export function widened(simulated: string, taken: readonly string[]): readonly string[] {
+    const wider: string[] = [];
+    for (const line of simulated.split('\n')) {
+        const fields = line.split(/\s+/u).filter((one) => one !== '');
+        const named = fields[1];
+        if (
+            fields[0] === 'Remv' &&
+            named !== undefined &&
+            !taken.includes(named) &&
+            !wider.includes(named)
+        ) {
+            wider.push(named);
+        }
+    }
+    return wider;
+}
+
+// invariant: a removal runs as root only where the manifest says `needs: sudo`: on the app, or on the method of the
+// record's way that asks its manager for the names the record holds. The way alone never makes it an admin step.
+export function removesAsRoot(app: App, given: string, held: readonly string[]): boolean {
+    const same = (method: Method): boolean => {
+        const its = names(method);
+        return its.length === held.length && its.every((one, at) => one === held[at]);
+    };
+    return (
+        app.methods.some((method) => way(method) === given && same(method) && root(app, method)) ||
+        root(app, {})
+    );
+}
+
+// invariant: the step of a removal takes the names given and nothing else: no automatic removal of what they pulled
+// in ever runs, so what they alone brought stays.
+export function removes(
+    name: string,
+    given: string,
+    taken: readonly string[],
+    asRoot: boolean,
+): readonly Step[] {
+    if (taken.length === 0) {
+        return [];
+    }
+    const steps: Step[] = [];
+    if (given === 'apt') {
+        steps.push(
+            writing(
+                `remove ${taken.join(', ')} with apt for ${name}`,
+                ['apt-get', 'remove', '-y', '-qq', ...taken],
+                ...written('apt'),
+            ),
+        );
+    }
+    if (given === 'cask') {
+        for (const cask of taken) {
+            steps.push(
+                writing(
+                    `remove the cask ${cask} for ${name}`,
+                    ['brew', 'uninstall', '--cask', cask],
+                    ...written('cask'),
+                ),
+            );
+        }
+    }
+    return rooted(steps, asRoot);
+}

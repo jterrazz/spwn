@@ -1,78 +1,8 @@
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
-import { createSystem } from '../../../composition.ts';
-import type { Files } from '../../../contract/files.ts';
-import type { Door, Kernel } from '../../../contract/kernel.ts';
-import { bytes, code, context, Disk } from '../__setup__/disk.ts';
-import type { Ground } from '../__setup__/disk.ts';
+import { bytes, code, context } from '../__setup__/disk.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
-
-// value: what another does on the ground the moment the door is asked a verb: told the verb, the name it is handed and
-// its flags, before the verb runs.
-type Hook = (
-    verb: 'fstatat' | 'mkdirat' | 'openat' | 'renameat',
-    name: string,
-    flags: number,
-) => Promise<void>;
-
-function interposed(door: Door, hook: Hook): Door {
-    return {
-        ...door,
-        fstatat: async (dir, path, flags) => {
-            await hook('fstatat', path, flags);
-            return await door.fstatat(dir, path, flags);
-        },
-        mkdirat: async (dir, name, mode) => {
-            await hook('mkdirat', name, 0);
-            return await door.mkdirat(dir, name, mode);
-        },
-        openat: async (dir, name, flags, mode) => {
-            await hook('openat', name, flags);
-            return await door.openat(dir, name, flags, mode);
-        },
-        renameat: async (dir, from, to, flags) => {
-            await hook('renameat', from, flags);
-            return await door.renameat(dir, from, to, flags);
-        },
-    };
-}
-
-// value: the files of a fresh home of the ground, reached through a door whose verbs another acts between, and the
-// disk the home is read back by.
-async function raced(ground: Ground, hook: Hook): Promise<readonly [Files, Disk]> {
-    const state = await ground.folder('state-');
-    const root = await ground.folder('home-');
-    const kernel: Kernel = {
-        ...ground.kernel,
-        boot: {
-            ...ground.kernel.boot,
-            load: async (fd, path) => {
-                const told = await ground.kernel.boot.load(fd, path);
-                return 'door' in told ? { door: interposed(told.door, hook) } : told;
-            },
-        },
-    };
-    const opened = await createSystem(kernel).opened(state, state.slice(0, state.lastIndexOf('/')));
-    if ('refused' in opened) {
-        throw new Error(opened.refused);
-    }
-    return [await opened.local.files(root), new Disk(ground, root)];
-}
-
-// value: a hook that acts once, the first time its verb is asked a name that matches.
-function once(
-    verb: Parameters<Hook>[0],
-    matches: (name: string, flags: number) => boolean,
-    act: (name: string) => Promise<void>,
-): Hook {
-    let done = false;
-    return async (asked, name, flags) => {
-        if (!done && asked === verb && matches(name, flags)) {
-            done = true;
-            await act(name);
-        }
-    };
-}
+import { once, raced } from './__setup__/raced.ts';
 
 const none = { sum: '', there: false };
 const later: { act: (name: string) => Promise<void> } = { act: async () => undefined };
@@ -331,6 +261,41 @@ describe('races', () => {
 
             // Then - the move fails, nothing landed, and the source is whole
             expect(result.value).toStrictEqual(['system.failed', 'ours', ['from']]);
+        },
+    );
+
+    test.each(kernels(marked))(
+        'a file swapped for a link between its judging and its opening is not tightened, nor what the link names (%s)',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a file at 0644, a loose one at 0666, and another that links its name to the loose one as it opens
+                const ground = await open(kernelName, machines);
+                const [files, home] = await raced(
+                    ground,
+                    once(
+                        'openat',
+                        (name) => name === 'config',
+                        async () => {
+                            await later.act('config');
+                        },
+                    ),
+                );
+                await home.lay('config', 'ours', 0o644);
+                await home.lay('loose', 'theirs', 0o666);
+                later.act = async () => {
+                    await ground.rename(home.at('config'), home.at('kept'));
+                    await ground.symlink(home.at('loose'), home.at('config'));
+                };
+
+                // When - it is tightened
+                const told = await code(async () => {
+                    await files.tighten(context, 'config');
+                });
+                return [told, await home.modeOf('loose'), await home.modeOf('kept')];
+            });
+
+            // Then - refused as a link, and both files keep their modes
+            expect(result.value).toStrictEqual(['system.link', 0o666, 0o644]);
         },
     );
 
