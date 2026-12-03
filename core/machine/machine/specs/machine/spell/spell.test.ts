@@ -145,7 +145,7 @@ describe('spell', () => {
         ]).toStrictEqual(['system.link', 'his own\n', '644']);
     });
 
-    test('a login runs /usr/bin/ssh alone, on Spwn\'s own configuration, with -- before every word it is handed', () => {
+    test("a login runs /usr/bin/ssh alone, on Spwn's own configuration, with -- before every word it is handed", () => {
         // Given - a machine reached, and a command whose words a shell would read as more
         const reached = { address: '192.168.64.9', config: '/state/ssh/config', machine: 'build' };
         const words = ['sh', '-c', 'exit 7', 'a b', '$(id)', "it's", ''];

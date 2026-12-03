@@ -6,6 +6,7 @@ import {
     badName,
     badSize,
     kept,
+    noImage,
     noMachine,
     notRunning,
     running as runningMode,
@@ -190,6 +191,16 @@ export function named(raw: string): string {
     }
     if (!name.test(raw)) {
         throw badName.of(raw);
+    }
+    return raw;
+}
+
+// invariant: an image of the engine's own is a guest of its folder, named by the machines' grammar, so a name outside
+// it, a path that climbs or a word read as a flag among them, is no image of this Mac and is refused before the
+// hypervisor is asked anything.
+export function imageNamed(raw: string): string {
+    if (!name.test(raw)) {
+        throw noImage.of(raw);
     }
     return raw;
 }
