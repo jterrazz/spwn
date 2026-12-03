@@ -1,0 +1,60 @@
+import type { Family, Rule } from '../../../contract/rule.ts';
+import { read, sound, written } from '../catalogue.ts';
+
+const families: readonly Family[] = [
+    { letter: 'I', name: 'imports' },
+    { letter: 'V', name: 'vocabulary' },
+];
+
+function rule(id: string, name: string): Rule<string> {
+    return { check: () => [], id, name, protects: 'it' };
+}
+
+const order = 'the rules come family by family, each by its numbers';
+
+describe('catalogue', () => {
+    test('testACatalogueComesFamilyByFamilyEachByItsNumbers', () => {
+        // Given - a catalogue in order, and six that are not, each with the sentence that refuses it
+        const refusals: readonly (readonly [readonly Rule<string>[], string])[] = [
+            [[rule('V-01', 'a'), rule('I-01', 'b')], `I-01: ${order}`],
+            [[rule('I-02', 'a'), rule('I-01', 'b')], `I-01: ${order}`],
+            [[rule('I-01', 'a'), rule('I-01', 'b')], `I-01: ${order}`],
+            [[rule('X-01', 'a')], 'X-01: no family has the letter X'],
+            [[rule('I-1', 'a')], '"I-1": an id is the letter of a family, a dash and two digits'],
+            [[rule('I-01', 'a'), rule('I-02', 'a')], 'I-02: its name is the name of I-01'],
+        ];
+
+        // When - each is held sound
+        const refused = refusals.map(([rules]) => {
+            try {
+                sound(families, rules);
+                return undefined;
+            } catch (error) {
+                return error instanceof Error ? error.message : String(error);
+            }
+        });
+
+        // Then - the one in order is sound, and each of the others is refused in its sentence
+        expect(() => {
+            sound(families, [rule('I-01', 'a'), rule('I-03', 'b'), rule('V-01', 'c')]);
+        }).not.toThrow();
+        expect(refused).toStrictEqual(refusals.map(([, says]) => says));
+    });
+
+    test('testReportsReadAsTheyWereWritten', () => {
+        // Given - two reports, one with two sentences and one with none
+        const reports = [
+            { breaks: 'two sentences', says: ['a: one', 'b: two'] },
+            { breaks: 'nothing said', says: [] },
+        ];
+
+        // When - they are written, and read back, and a stray line is read
+        const text = written(reports);
+        const stray = () => read('a line before any crossing\n');
+
+        // Then - the text is exact, the reading answers the same reports, and a stray line is refused
+        expect(text).toBe('-- two sentences --\na: one\nb: two\n-- nothing said --\n');
+        expect(read(text)).toStrictEqual(reports);
+        expect(stray).toThrow(new Error('line 1: a report opens with `-- <breaks> --`'));
+    });
+});
