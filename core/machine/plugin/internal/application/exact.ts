@@ -154,14 +154,14 @@ export function acted(
 }[] {
     return steps.map((step, index) => {
         const name = given.names[index];
-        const version = name === undefined ? undefined : given.held.get(name);
+        const at = name === undefined ? undefined : given.held.get(name);
         return {
             fetched: given.fetched,
             plugin,
             step,
-            ...(name === undefined || version === undefined
+            ...(name === undefined || at === undefined
                 ? {}
-                : { exact: { name, version, way: given.way } }),
+                : { exact: { name, version: at, way: given.way } }),
         };
     });
 }
