@@ -125,6 +125,27 @@ describe('bounded', () => {
         ]).toStrictEqual([undefined, undefined, true]);
     });
 
+    test('an act asked of the engine whose journal never answers is answered once the engine grace has passed', async () => {
+        // Given - an engine whose journal never answers, and one act that ends at once
+        const one = engine({ calls: [act('quick', async () => await Promise.resolve())], keep: deaf });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '');
+
+        // When - the act is asked on its socket
+        const answer = await Promise.race([
+            asked(one.process.socket(), '{"call":"specimen.quick","input":{},"confirmed":true}'),
+            late(),
+        ]);
+        one.end();
+        await endedOr(running);
+
+        // Then - it was answered, and the log says its line was not kept within the engine's grace
+        expect([
+            answer === 'held',
+            one.lines().includes('quick ended, and its line of the journal was not kept within 100 ms'),
+        ]).toStrictEqual([false, true]);
+    });
+
     test('a watch that never hears its end holds the engine no longer than its grace', async () => {
         // Given - an engine whose one watch ignores the end of its context, asked on its socket, then its stream ended
         const one = engine({ calls: [watch('deaf', deaf)] });

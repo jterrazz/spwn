@@ -1,6 +1,6 @@
 import type { Hold } from '@spwn/core/engine/system/contract';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Process } from '../engine.ts';
@@ -77,6 +77,62 @@ describe('marked', () => {
         expect([mark, second?.message]).toStrictEqual([
             `${String(process.pid)}\n`,
             `${held.code}: ${first.socket()}: pid ${String(process.pid)}`,
+        ]);
+    });
+
+    test('a pid the lock refuses to hold unbinds the socket, and refuses the start', async () => {
+        // Given - a held folder, and a lock whose mark the system refuses
+        const g = await grounded();
+        const refusing = { mark: async () => await Promise.resolve('the disk is full') };
+
+        // When - the engine binds its socket and marks the lock
+        const opening = await g.p.opened(g.folder, refusing, 4242);
+        const left = lstatSync(g.p.socket(), { throwIfNoEntry: false });
+        await g.folder.close();
+
+        // Then - the start is refused with the sentence, and no socket is left at its place
+        expect(['refused' in opening && opening.refused.message, left]).toStrictEqual([
+            `engine.unplaced: ${g.p.state}: the disk is full`,
+            undefined,
+        ]);
+    });
+
+    test('an engine that took the lock and has not bound yet is never named by the pid of a dead engine, nor by none', async () => {
+        // Given - a lock a dead engine marked, and an engine that took it and waits in the opening of its memory
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        mkdirSync(state, { mode: 0o700, recursive: true });
+        writeFileSync(join(state, 'engine.lock'), '777777\n', { mode: 0o600 });
+        const gate = Promise.withResolvers<undefined>();
+        const reached = Promise.withResolvers<undefined>();
+        const first = new Process({
+            calls: [],
+            home,
+            remember: async () => {
+                reached.resolve(undefined);
+                await gate.promise;
+                return async () => {
+                    await Promise.resolve();
+                };
+            },
+            state,
+            system: real,
+        });
+        const running = first.run(background());
+        await reached.promise;
+
+        // When - a second engine starts on the same state, and the first is let go
+        const second = await new Process({ calls: [], home, state, system: real }).run(
+            background(),
+        );
+        const mark = readFileSync(join(state, 'engine.lock'), 'utf8');
+        gate.resolve(undefined);
+        await running;
+
+        // Then - the second is refused as held, naming the socket alone, and the lock holds no dead pid
+        expect([second?.message, mark.trim()]).toStrictEqual([
+            `${held.code}: ${first.socket()}`,
+            '',
         ]);
     });
 
