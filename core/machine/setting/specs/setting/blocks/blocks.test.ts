@@ -1,0 +1,156 @@
+import { settled } from '@spwn/test/double';
+
+import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Files } from '../../../../../engine/system/contract/files.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
+import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
+import { over } from '../../../composition.ts';
+import {
+    doorOf,
+    folder,
+    key,
+    loosen,
+    modeOf,
+    motd,
+    overwrite,
+    painted,
+    publicKey,
+    read,
+    seed,
+    tree,
+    wallpaper,
+} from '../__setup__/proofs.ts';
+import { Refusing, Store } from '../__setup__/store.adapter.ts';
+
+function block(byte: number): string {
+    return `# >>> spwn setting key >>>\n${publicKey(byte)}\n# <<< spwn setting key <<<\n`;
+}
+
+describe('blocks', () => {
+    afterEach(settled);
+
+    test("testTheOwnersLinesAroundTheBlockStayTheSameBytes: the owner's lines around the block stay, and taken back the file is his", async () => {
+        // Given - the owner's keys, with a block Spwn wrote between his lines, and its value kept
+        const before = `# the owner's own keys\n${publicKey(1)}\n`;
+        const after = `# added by hand, later\n${publicKey(2)}\n`;
+        const home = seed({ '.ssh/authorized_keys': before + block(3) + after });
+        const store = new Store();
+        await store.set('dev', 'key', publicKey(3));
+        const dev = newMachine('dev', over(store, store, doorOf(home), [key]));
+
+        // When - another key is set, then the setting taken back
+        const set = await dev.command('settings', 'set', '--on', 'dev', 'key', publicKey(4));
+        const replaced = read(home, '.ssh/authorized_keys');
+        const unset = await dev.command('settings', 'unset', '--on', 'dev', 'key', '--yes');
+
+        // Then - only the block changed, and taken back the file is his bytes with his mode
+        expect([set[0], replaced[0], unset[0], read(home, '.ssh/authorized_keys')]).toStrictEqual([
+            0,
+            before + block(4) + after,
+            0,
+            [before + after, 0o600],
+        ]);
+    });
+
+    test('testAKeyIsWrittenClosedAndOnlyThroughTheDoor: a file made is closed, a loose folder refuses, an edited block is left', async () => {
+        // Given - a fresh home, and one whose `.ssh` others may write
+        const fresh = folder();
+        const loose = seed({ '.ssh/known_hosts': 'dev ssh-ed25519 AAAA\n' });
+        loosen(loose, '.ssh');
+        const homes = new Map([
+            ['dev', fresh],
+            ['lab', loose],
+        ]);
+        const doors = async (_context: unknown, machine: { readonly name: () => string }): Promise<Files> =>
+            await filesAt(homes.get(machine.name()) ?? '');
+        const store = new Store();
+        const kept = over(store, store, doors, [key]);
+        const dev = newMachine('dev', kept);
+        const lab = newMachine('lab', kept);
+
+        // When - a key is set on each, then the block edited by the owner and the key taken back
+        const set = await dev.command('settings', 'set', '--on', 'dev', 'key', publicKey(5));
+        const made = [modeOf(fresh, '.ssh/authorized_keys'), modeOf(fresh, '.ssh') & 0o022];
+        const seen = tree(loose);
+        const refused = await lab.command('settings', 'set', '--on', 'lab', 'key', publicKey(5));
+        const labKept = await store.get('lab', 'key');
+        const [mine] = read(fresh, '.ssh/authorized_keys');
+        overwrite(fresh, '.ssh/authorized_keys', mine.replace('owner@mac', 'edited@mac'));
+        const unset = await dev.command('settings', 'unset', '--on', 'dev', 'key', '--yes');
+
+        // Then - the file is closed, the loose folder refused with nothing written, and the edited block left and said
+        expect([
+            set[0],
+            made,
+            refused[0],
+            refused[2].startsWith('settings.not-applied: key: .ssh/authorized_keys: '),
+            tree(loose),
+            labKept[1],
+            unset,
+            read(fresh, '.ssh/authorized_keys')[0].includes('edited@mac'),
+        ]).toStrictEqual([
+            0,
+            [0o600, 0],
+            1,
+            true,
+            seen,
+            false,
+            [
+                0,
+                '{"machine":"dev","name":"key","effect":"leave the block of .ssh/authorized_keys, which the owner edited"}\n',
+                '',
+            ],
+            true,
+        ]);
+    });
+
+    test('testABlockWhoseValueIsNotKeptIsTakenBack: a block whose value is not kept is put back, and the next set writes it whole', async () => {
+        // Given - the owner's greeting, and values that refuse to keep
+        const his = "# the owner's greeting\nhello\n";
+        const home = seed({ '.motd': his });
+        const store = new Refusing();
+        const dev = newMachine('dev', over(store, store, doorOf(home), [motd]));
+
+        // When - a value is set while it cannot be kept, then once it can
+        const first = await dev.command('settings', 'set', '--on', 'dev', 'motd', 'hi');
+        const left = read(home, '.motd')[0];
+        store.refuses = false;
+        const second = await dev.command('settings', 'set', '--on', 'dev', 'motd', 'hi');
+
+        // Then - the file was put back, and the retry wrote the block as on a file that never held one
+        expect([first[0], first[2], left, second[0], read(home, '.motd')[0]]).toStrictEqual([
+            1,
+            'settings.store-failed: motd: the disk is full',
+            his,
+            0,
+            `${his}# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n`,
+        ]);
+    });
+
+    test("testThisMacsHomeIsUntouchedBeforeTheSwap: a setting by steps or by blocks is refused on This Mac, and its home stays", async () => {
+        // Given - This Mac's home with the owner's configuration of git and his keys
+        const home = seed({
+            '.gitconfig': '[user]\n\tname = Owner\n',
+            '.ssh/authorized_keys': `${publicKey(6)}\n`,
+        });
+        const seen = tree(home);
+        const store = new Store();
+        const mac = painted(thisMac, over(store, store, doorOf(home), [wallpaper, key]));
+
+        // When - a setting by steps and one by blocks are set there
+        const refused = [
+            await mac.command('settings', 'set', '--on', thisMac, 'wallpaper', 'blue'),
+            await mac.command('settings', 'set', '--on', thisMac, 'key', publicKey(7)),
+        ];
+
+        // Then - each is refused, nothing ran, and every file is the same bytes with the same mode
+        expect([refused, mac.ran, tree(home)]).toStrictEqual([
+            [
+                [2, '', 'settings.not-here-yet: wallpaper'],
+                [2, '', 'settings.not-here-yet: key'],
+            ],
+            [],
+            seen,
+        ]);
+    });
+});
