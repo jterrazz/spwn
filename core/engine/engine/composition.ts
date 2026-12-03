@@ -30,12 +30,7 @@ import { compose as composeNavigation } from '../navigation/composition.ts';
 import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Files } from '../system/contract/files.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
-import {
-    compose as composeVault,
-    keychainFile,
-    sheet,
-    store as vaultStore,
-} from '../vault/composition.ts';
+import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
 import type { Keychain, Presence } from '../vault/composition.ts';
 import { configurationOf } from './contract/configuration.ts';
 import { preferencesOf } from './contract/preferences.ts';
@@ -47,12 +42,16 @@ import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Spaces } from './internal/application/parts.ts';
+import { keychainOf, uninstallCalls } from './internal/application/installed.ts';
+import type { Answering, Installed } from './internal/application/installed.ts';
 import { homed, showPreferences } from './internal/application/preferences.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
 export type { Port } from './internal/application/handle.ts';
+export type { Answering, Installed } from './internal/application/installed.ts';
+export { loginOf, sheetOf } from './internal/application/installed.ts';
 export type { Fleet, Given, Made, Reach, Spaces } from './internal/application/parts.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
@@ -71,18 +70,6 @@ export function channels(program: readonly Handler[]): readonly Description[] {
         program.map((handler) => handler.meta()).filter((meta) => meta.far),
         guards,
     );
-}
-
-// value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
-// programs of this Mac.
-export function loginOf(programs: Runner): (file: string) => Keychain {
-    return (file) => keychainFile(programs, file);
-}
-
-// value: the sheet of this Mac that asks its owner, Touch ID or the account's password, through the door to its
-// programs.
-export function sheetOf(programs: Runner): Presence {
-    return sheet(programs);
 }
 
 // value: the doors of this Mac the devices are handed: its device key, the sheet that asks its owner to let a device
@@ -108,8 +95,14 @@ export type World = {
     readonly effects?: readonly Effect[];
     readonly faces?: readonly Section[];
     readonly home?: { readonly files: () => Promise<Files>; readonly path: string };
+    // value: where the program is installed, which `uninstall` takes away; none for a program that runs from no app.
+    readonly install?: Installed;
     readonly keychain?: Keychain;
+    // value: the keychain in a file, opened on the login keychain of the home when no keychain is handed.
+    readonly login?: (file: string) => Keychain;
     readonly presence?: Presence;
+    // value: whether an engine answers on the socket, which `uninstall` asks; none for the engine that answers.
+    readonly process?: Answering;
     readonly programs?: Runner;
     readonly started: Omit<Status, 'open'>;
 };
@@ -197,7 +190,14 @@ export function over(
     ...extensions: readonly Extension[]
 ): Core {
     const clock = world.clock ?? processClock;
-    const remembered = composeMemory({ driver: disk, stores });
+    const keychain = keychainOf(world.keychain, world.login, world.home?.path ?? '');
+    const remembered = composeMemory({
+        driver: disk,
+        stores,
+        ...(keychain === undefined
+            ? {}
+            : { forget: async (context: Context) => await secrets.forget(context) }),
+    });
     const held = composeParts({
         effects: world.effects ?? [],
         extensions,
@@ -219,7 +219,7 @@ export function over(
         clock,
         machines: held.machines,
         shelf: remembered.shelf,
-        ...(world.keychain === undefined ? {} : { keychain: world.keychain }),
+        ...(keychain === undefined ? {} : { keychain }),
         ...(world.presence === undefined ? {} : { presence: world.presence }),
     });
     const needs = composeFindings({
@@ -229,6 +229,13 @@ export function over(
     });
     const program: readonly Handler[] = [
         ...own(world, spaces, held.configuration),
+        ...uninstallCalls({
+            forget: secrets.forget,
+            ...(world.home === undefined ? {} : { home: world.home }),
+            ...(world.install === undefined ? {} : { install: world.install }),
+            ...(world.process === undefined ? {} : { process: world.process }),
+            ...(held.unled === undefined ? {} : { unled: held.unled }),
+        }),
         ...composePermissions(world.programs),
         ...held.calls,
         ...needs.calls,

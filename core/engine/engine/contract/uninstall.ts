@@ -1,0 +1,47 @@
+import type { Plans } from '../../../kernel/call/call.ts';
+import { failed, refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+import { wire } from '../../../kernel/schema/schema.ts';
+
+// value: what an uninstall left on this Mac, by where it is, and why.
+export type Left = { readonly path: string; readonly why: string };
+
+// value: what an uninstall took away from this Mac, and what it left there and why, each by where it is.
+export type Uninstall = { readonly removed: readonly string[]; readonly left: readonly Left[] };
+
+export const stillOpen = new Mode({
+    code: 'engine.still-open',
+    repair: 'quit Spwn, then run it again',
+    type: refused,
+    when: 'Spwn is open, so nothing was taken away',
+});
+
+export const unremoved = new Mode({
+    code: 'engine.unremoved',
+    repair: 'run it again: what is already gone is skipped',
+    type: failed,
+    when: 'a part of Spwn could not be taken away; the parts before it are gone, and it stays with the parts after it',
+});
+
+const left = wire.document('Left', { path: wire.text(), why: wire.text() });
+
+const uninstall = wire.document('Uninstall', {
+    removed: wire.list(wire.text()),
+    left: wire.list(left),
+});
+
+export const uninstallOf: Plans<Readonly<Record<never, never>>, Uninstall> = {
+    answers: uninstall,
+    confirm: () => ({
+        consequence:
+            'the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain',
+    }),
+    errors: [stillOpen, unremoved],
+    example: 'uninstall --confirm uninstall',
+    inputs: {},
+    mark: 'plans',
+    name: 'engine.uninstall',
+    summary:
+        'Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.',
+    word: 'uninstall',
+};

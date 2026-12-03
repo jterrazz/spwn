@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
 import { marshal } from '../../kernel/call/json.ts';
 import type { Shelf, Store } from '../../kernel/record/record.ts';
 import { wireShape } from '../../kernel/schema/schema.ts';
@@ -45,6 +46,9 @@ export function check(stores: readonly Store[], table: ReadonlyMap<string, strin
 // the program unless a proof hands its own.
 export type Given = {
     readonly driver: Driver;
+    // value: the vault's forgetting of the program's items in the keychain, which a fresh start asks first; none on a
+    // computer with no keychain, where a fresh start empties the memory alone.
+    readonly forget?: (context: Context) => Promise<number>;
     readonly shapes?: ReadonlyMap<string, string>;
     readonly stores: readonly Store[];
 };
@@ -70,7 +74,7 @@ export function compose(given: Given): Memory {
     const table = given.shapes ?? shapes;
     check(given.stores, table);
     const held = new Held();
-    const memory = new Answers(given.stores, held);
+    const memory = new Answers(given.stores, held, given.forget);
     const stamped = stamp(table);
     return {
         calls: [

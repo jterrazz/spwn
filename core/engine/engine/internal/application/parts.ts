@@ -29,6 +29,8 @@ export type Made = (context: Context, machine: string) => Promise<boolean>;
 export type Fleet = Partial<Reached> & {
     readonly made?: Made;
     readonly names?: (context: Context) => Promise<readonly string[]>;
+    // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
+    readonly unled?: (context: Context) => Promise<void>;
 };
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept: the keys of a file,
@@ -69,6 +71,7 @@ export type Parts = {
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
     readonly parts: readonly Extension[];
+    readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
 
 // invariant: a page is listed on a machine where its part is on; a part of a space, which no switch turns, is on
@@ -251,5 +254,6 @@ export function composeParts(given: {
                 ? undefined
                 : parts.flatMap((part) => shownOf(part, open(part), switches)),
         parts,
+        unled: fleet.unled,
     };
 }

@@ -1,4 +1,5 @@
 import type { Confirms, Reads } from '../../../kernel/call/call.ts';
+import { keychain } from '../../../kernel/configuration/place.ts';
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -80,12 +81,33 @@ export const print: Reads<typeof dumpInputs, Dump> = {
     summary: 'Print what the program remembers, as sorted text: every document of every store.',
 };
 
-export const empty: Confirms<Readonly<Record<never, never>>, Reset> = {
+export const keychainKept = new Mode({
+    code: 'memory.keychain-kept',
+    repair: `unlock this Mac's keychain, or remove the items under ${keychain} in Keychain Access, then start fresh again`,
+    type: failed,
+    when: "the keychain could not be reached, or did not let Spwn's items go, so nothing was emptied",
+});
+
+const resetInputs = {
+    fresh: {
+        help: 'start fresh: empty the whole memory and take the items Spwn keeps in the keychain; the disks of your machines stay',
+        how: 'switch',
+    },
+} as const;
+
+// value: what a reset takes, by its form: the refilled stores alone, or, started fresh, everything the program keeps.
+export function emptiedBy(fresh: string): string {
+    return fresh === 'true'
+        ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under ${keychain}; the disks of your machines stay`
+        : 'what the program remembers and fills again by itself';
+}
+
+export const empty: Confirms<typeof resetInputs, Reset> = {
     answers: reset,
-    confirm: () => ({ consequence: 'what the program remembers and fills again by itself' }),
-    errors: [closed],
+    confirm: (input) => ({ consequence: emptiedBy(input.fresh) }),
+    errors: [closed, keychainKept],
     example: 'reset --confirm reset',
-    inputs: {},
+    inputs: resetInputs,
     mark: 'confirm',
     name: 'memory.reset',
     summary:
