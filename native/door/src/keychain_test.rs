@@ -14,6 +14,27 @@ fn an_unsound_path_or_item_is_refused_before_the_framework_is_asked() {
     assert_eq!(refused, [Some(PARAM); 7]);
 }
 
+#[test]
+fn a_path_through_a_dot_or_ending_in_a_link_is_refused_before_the_framework_is_asked() {
+    let folder = std::env::temp_dir().join(format!("door-keychain-link-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("the folder of the proof is made");
+    let link = folder.join("link.keychain-db");
+    let _ = std::fs::remove_file(&link);
+    std::os::unix::fs::symlink(folder.join("proof.keychain-db"), &link).expect("a link is made");
+    let link = link.to_string_lossy().into_owned();
+    let refused = [
+        keychain::find(&link, "vault.a").err(),
+        keychain::keep(&link, "vault.a", b"v").err(),
+        keychain::delete(&link, "vault.a").err(),
+        keychain::forget(&link).err(),
+        keychain::forget("/tmp/../tmp/proof.keychain-db").err(),
+        keychain::forget("/tmp/./proof.keychain-db").err(),
+        keychain::find("/tmp/proof.keychain-db/..", "vault.a").err(),
+    ];
+    let _ = std::fs::remove_dir_all(&folder);
+    assert_eq!(refused, [Some(PARAM); 7]);
+}
+
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn every_act_answers_unimplemented_where_no_keychain_is() {
@@ -108,12 +129,63 @@ mod mac {
         LOOKALIKES.iter().map(|(service, _)| format!("kept by {service}\n")).collect()
     }
 
+    type Ref = *const core::ffi::c_void;
+
+    extern "C" {
+        static kSecClass: Ref;
+        static kSecClassGenericPassword: Ref;
+        static kSecUseAuthenticationUI: Ref;
+        static kSecUseAuthenticationUIFail: Ref;
+        fn CFDictionaryGetValue(dictionary: Ref, key: Ref) -> Ref;
+        fn SecKeychainGetUserInteractionAllowed(allowed: *mut u8) -> i32;
+        fn SecKeychainSetUserInteractionAllowed(allowed: u8) -> i32;
+    }
+
+    fn interaction() -> u8 {
+        let mut now = 2;
+        assert_eq!(unsafe { SecKeychainGetUserInteractionAllowed(&mut now) }, 0);
+        now
+    }
+
     // invariant: both halves of the door's refusal to ask a person hold on their own: a query tells the framework to
     // fail rather than ask, and the framework's user interaction is off for an act and set back after it.
     #[test]
     fn every_act_is_asked_of_a_generic_password_with_no_person_to_ask() {
         let _one = serial();
-        assert_eq!(keychain::asking(), Ok((true, true, 0, 1)));
+        assert_eq!(unsafe { SecKeychainSetUserInteractionAllowed(1) }, 0);
+        let query = keychain::unprompted(&[]).expect("a query is made");
+        let names = |key: Ref, value: Ref| unsafe { CFDictionaryGetValue(query.0, key) } == value;
+        let asked = unsafe {
+            (names(kSecClass, kSecClassGenericPassword), names(kSecUseAuthenticationUI, kSecUseAuthenticationUIFail))
+        };
+        let during = keychain::unasked(|| Ok(interaction()));
+        assert_eq!((asked, during, interaction()), ((true, true), Ok(0), 1));
+    }
+
+    // invariant: the interaction is the process's, so acts asked from two threads at once take it one at a time, and
+    // it is set back as it was once they end.
+    #[test]
+    fn acts_asked_from_two_threads_at_once_leave_the_interaction_as_it_was() {
+        let _one = serial();
+        let proof = Proof::made();
+        assert_eq!(unsafe { SecKeychainSetUserInteractionAllowed(1) }, 0);
+        let threads: Vec<_> = ["vault.a", "vault.b"]
+            .into_iter()
+            .map(|item| {
+                let path = proof.path.clone();
+                std::thread::spawn(move || {
+                    (0..25)
+                        .map(|at| {
+                            let value = format!("{item} {at}");
+                            keychain::keep(&path, item, value.as_bytes())?;
+                            keychain::find(&path, item).map(|found| found == value.as_bytes())
+                        })
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        let answered: Vec<_> = threads.into_iter().flat_map(|one| one.join().expect("a thread ends")).collect();
+        assert_eq!((answered, interaction()), (vec![Ok(true); 50], 1));
     }
 
     #[test]

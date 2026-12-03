@@ -1,4 +1,46 @@
+import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { keychainOf } from '../keychain.ts';
+import { loadedDoor } from './__setup__/door.ts';
+import { onGuest, settled } from './__setup__/guest.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
+
+const { door, state } = loadedDoor(temporaryFolder);
+
+afterAll(() => {
+    rmSync(state, { force: true, recursive: true });
+});
+
+onGuest('keychain of the loaded door', () => {
+    afterEach(settled);
+
+    test("the addon's forgetting of a path that holds no keychain is a status below zero, never a count", () => {
+        // Given - a folder, a plain file, a missing file, a link to the plain file, and a path through a dot
+        const made = mkdtempSync(join(tmpdir(), 'door-keychain-'));
+        const root = realpathSync(made);
+        writeFileSync(join(root, 'plain.keychain-db'), 'no keychain');
+        symlinkSync(join(root, 'plain.keychain-db'), join(root, 'link.keychain-db'));
+        const paths = [
+            root,
+            join(root, 'plain.keychain-db'),
+            join(root, 'missing.keychain-db'),
+            join(root, 'link.keychain-db'),
+            `${root}/./plain.keychain-db`,
+        ];
+
+        // When - the program's items are forgotten at each, through the loaded door
+        const answered = paths.map((path) => door.keychain.forget(path));
+        rmSync(root, { force: true, recursive: true });
+
+        // Then - each is refused below zero, and the link and the dotted path before the framework is asked
+        expect(answered.map((one) => 'status' in one && one.status < 0)).toStrictEqual(
+            paths.map(() => true),
+        );
+        expect(answered.slice(3)).toStrictEqual([{ status: -50 }, { status: -50 }]);
+    });
+});
 
 describe('keychain', () => {
     test("the door's statuses are answered as they are, and its values as values", () => {
