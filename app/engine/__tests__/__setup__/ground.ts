@@ -57,6 +57,16 @@ export async function local(home: string, state: string): Promise<Local> {
     return told.local;
 }
 
+// value: the folder of a state held as an engine holds it, by a system of the proof's own.
+export async function heldAt(home: string, state: string): Promise<Held> {
+    const system = await local(home, state);
+    const folder = await system.held(state);
+    if (typeof folder === 'string') {
+        throw new TypeError(folder);
+    }
+    return folder;
+}
+
 export async function grounded(): Promise<Ground> {
     const home = short();
     const state = join(home, 's');

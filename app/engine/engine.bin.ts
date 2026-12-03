@@ -1,4 +1,4 @@
-import { compose, forgetRoot, home, loginOf, sheetOf } from '@spwn/core/engine/engine';
+import { compose, forgetRoot, home, loginOf, oldInstall, sheetOf } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
 import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -16,7 +16,8 @@ import { stamped } from './stamped.ts';
 // another; a world of fake systems is composed by a proof, never here. The time it opened, its number and the stream
 // it is held by are the kernel's. A program that cannot be composed refuses the start as the others do. The home that
 // places it is the one the owner's preferences are read in, through the door that system opens, opened once for the
-// start, the home and the keychain alike. The process it runs gives back, before anything, the rights a killed child
+// start, the home and the keychain alike. Before anything is composed, a home where the old program still stands refuses
+// the start, read with no link followed and failing closed on anything but a path not there. The process it runs gives back, before anything, the rights a killed child
 // of a plan may have left, which it has none of while no plan with an admin step runs on This Mac. Once the run has
 // answered, the process is ended through the kernel, so nothing a call left pending holds it open.
 const kernel = realKernel((code) => process.exit(code));
@@ -28,15 +29,21 @@ const system = { ...created, opened: openedOnce(created.opened) };
 const keychain = loginKeychain(variable);
 const mac = process.platform === 'darwin';
 const login = loginOf(keychainOf(system, place, home() ?? ''));
-const core = composedOr(() =>
-    compose({
-        home: homeOf(system, place, home() ?? ''),
-        programs: system.programs,
-        started: { pid: kernel.self.pid, since, socket: join(place, socket) },
-        ...(mac && keychain !== '' ? { keychain: login(keychain) } : {}),
-        ...(mac ? { presence: sheetOf(system.programs) } : {}),
-    }),
-);
+const old = await oldInstall(home() ?? '', async (path) => {
+    const read = await kernel.boot.lstat(path);
+    return 'value' in read || !['ENOENT', 'ENOTDIR'].includes(kernel.named(read.errno));
+});
+const core =
+    old ??
+    composedOr(() =>
+        compose({
+            home: homeOf(system, place, home() ?? ''),
+            programs: system.programs,
+            started: { pid: kernel.self.pid, since, socket: join(place, socket) },
+            ...(mac && keychain !== '' ? { keychain: login(keychain) } : {}),
+            ...(mac ? { presence: sheetOf(system.programs) } : {}),
+        }),
+    );
 const refused =
     core instanceof FailureError
         ? core

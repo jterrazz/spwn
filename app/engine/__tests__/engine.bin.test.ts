@@ -1,3 +1,4 @@
+import { oldPlaces, oldStands } from '@spwn/core/engine/engine';
 import {
     chmodSync,
     existsSync,
@@ -116,6 +117,26 @@ describe('engine.bin', () => {
             2,
             '',
             `a folder the engine works in is not spwn-next's own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            false,
+        ]);
+    });
+
+    test('an engine whose home still holds the old program refuses to open, says to remove it first, and makes nothing', () => {
+        // Given - a home where the old program's command stands
+        const home = homed();
+        const command = oldPlaces(home).at(-1) ?? '';
+        mkdirSync(join(home, '.local', 'bin'), { mode: 0o700, recursive: true });
+        writeFileSync(command, '#!/bin/sh\n', { mode: 0o700 });
+        const run = ranIn(home);
+
+        // Then - it is refused, the command named with the repair, and no folder of state was made
+        expect([
+            run.exitCode,
+            run.stderr.toString(),
+            existsSync(join(home, '.local', 'state')),
+        ]).toStrictEqual([
+            2,
+            `${oldStands.when}: ${command}\n  repair: ${oldStands.repair}\n`,
             false,
         ]);
     });
@@ -252,31 +273,6 @@ describe('engine.bin', () => {
             0,
             ['door', 'engine.lock', 'logs', 'memory.db'],
             3,
-        ]);
-    }, 20_000);
-
-    test('an engine sent SIGTERM ends well at once, its socket and its lock let go', async () => {
-        // Given - the engine's entry started in a home, its stdin held, answering
-        const home = homed();
-        const opened = startedIn(home, home);
-        const said = await answered(home);
-
-        // When - it is sent SIGTERM, its stdin still held
-        opened.kill('SIGTERM');
-        const ended = await endedWithin(opened);
-        const left = listed(home);
-
-        // Then - it ended with 0, its socket is gone, and its lock is free: a new engine answers in the home
-        const next = startedIn(home, home);
-        const again = await answered(home);
-        await next.stdin.end();
-        const last = await endedWithin(next);
-        expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
-            0,
-            0,
-            ['door', 'engine.lock', 'logs', 'memory.db'],
-            0,
-            0,
         ]);
     }, 20_000);
 

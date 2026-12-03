@@ -1,12 +1,15 @@
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { oldInstall, oldPlaces, oldStands } from '../old-install.ts';
 
+// value: a look at the home that finds something at the paths given alone.
+function standing(at: readonly string[]): (path: string) => Promise<boolean> {
+    return async (path) => await Promise.resolve(at.includes(path));
+}
+
 describe('old-install', () => {
     test('the engine refuses to open while the old station stands in its home, and says to remove the old Spwn first', async () => {
         // Given - a home where nothing of the old program stands, then one where its state stands, then one where its command stands
         const home = '/home/owner';
-        const standing = (at: readonly string[]) => async (path: string) =>
-            await Promise.resolve(at.includes(path));
         const none = await oldInstall(home, standing([]));
         const state = await oldInstall(home, standing(['/home/owner/.local/state/station']));
         const command = await oldInstall(home, standing(['/home/owner/.local/bin/station']));

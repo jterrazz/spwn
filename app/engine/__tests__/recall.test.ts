@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { held } from '../modes.ts';
 import { recall } from '../recall.ts';
 import type { Read } from '../recall.ts';
-import { cleared, local, real, short } from './__setup__/ground.ts';
+import { cleared, heldAt, real, short } from './__setup__/ground.ts';
 
 afterEach(() => {
     cleared();
@@ -24,15 +24,6 @@ function stated(made: boolean): { readonly home: string; readonly state: string 
     return { home, state };
 }
 
-// value: the folder of the state held as an engine holds it, by a system of the proof's own.
-async function holding(home: string, state: string): Promise<Held> {
-    const folder = await (await local(home, state)).held(state);
-    if (typeof folder === 'string') {
-        throw new TypeError(folder);
-    }
-    return folder;
-}
-
 async function closed(): Promise<void> {
     await Promise.resolve();
 }
@@ -41,9 +32,9 @@ describe('recall', () => {
     test('testARecallWithNoFolderMakesNothing', async () => {
         // Given - a home with no folder of the program's state
         const { home, state } = stated(false);
-        let handed: Held | 'none' | undefined = 'none';
+        const handed: (Held | undefined)[] = [];
         const read: Read = async (_context, place) => {
-            handed = place?.folder;
+            handed.push(place?.folder);
             return await Promise.resolve([[], closed] as const);
         };
 
@@ -51,14 +42,14 @@ describe('recall', () => {
         const [, done] = await recall(background(), { home, state, system: real }, read);
         await done();
 
-        // Then - the reader is handed no folder, and nothing is made in the home
-        expect([handed, readdirSync(home)]).toStrictEqual([undefined, []]);
+        // Then - the reader is handed no folder, once, and nothing is made in the home
+        expect([handed, readdirSync(home)]).toStrictEqual([[undefined], []]);
     });
 
     test('testARecallBesideAnEngineIsRefusedAndReadsNothing', async () => {
         // Given - a folder of state whose lock an engine holds
         const { home, state } = stated(true);
-        const folder = await holding(home, state);
+        const folder = await heldAt(home, state);
         const lock = await folder.lock('engine.lock');
         let read = false;
 
@@ -87,7 +78,7 @@ describe('recall', () => {
         // Given - a folder of state with its lock, and the folder the process stands in
         const { home, state } = stated(true);
         const before = process.cwd();
-        const other = await holding(home, state);
+        const other = await heldAt(home, state);
         let inside: string | undefined;
         let lockedMeanwhile = false;
         let madeMode: number | string | undefined;
