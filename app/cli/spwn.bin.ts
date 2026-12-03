@@ -21,6 +21,7 @@ import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
 import { Drawn, pipe } from './infrastructure/outbound/terminal/terminal.ts';
+import { present } from './presentation/presenter/presenters.ts';
 
 // invariant: the one timer of the command line, the bound of the dial that asks whether the engine is open: the
 // runtime's clock is reached here, at the program's own level, and let go when its signal is aborted.
@@ -91,7 +92,7 @@ const data = new Json(out);
 const run = new Run({
     closed: closedCommands,
     data,
-    drawn: new Drawn({ answers: pipe, data, err, out, refusals: pipe, said }),
+    drawn: new Drawn({ answers: pipe, data, err, out, present, refusals: pipe, said }),
     desktop: {
         open: async () => {
             await Promise.reject(new Error('this build of the command line starts no app yet'));

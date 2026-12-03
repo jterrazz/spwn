@@ -1,0 +1,212 @@
+import { renames, unkept, useFolder } from '@spwn/core/engine/engine/contract/use';
+import type { Choice } from '@spwn/core/engine/engine/contract/use';
+import type { Local } from '@spwn/core/engine/system/contract';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { from } from '@spwn/core/kernel/failure/mode';
+import { isAbsolute, join, relative } from 'node:path';
+
+import type { Uses } from '../../../application/gateway/uses.ts';
+
+// value: the files below one folder, through the door.
+export type Files = Awaited<ReturnType<Local['files']>>;
+
+// value: the most bytes the choice of one terminal is read at, and the most the file of renames beside them is.
+const most = 1 << 12;
+const mostRenames = 1 << 16;
+
+// value: the codes of a name with nothing at it, which reads as nothing kept.
+const absentCodes: ReadonlySet<string> = new Set(['system.no-file', 'system.no-folder']);
+
+function absent(error: unknown): boolean {
+    return absentCodes.has(from(error).mode.code);
+}
+
+// value: what the bytes of a file hold as JSON, none when they are not JSON.
+function parsed(bytes: Uint8Array): unknown {
+    try {
+        return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    } catch {
+        return undefined;
+    }
+}
+
+// value: a choice as a file keeps it, none for anything that is not one.
+function choiceOf(held: unknown): Choice | undefined {
+    if (typeof held !== 'object' || held === null || Array.isArray(held)) {
+        return undefined;
+    }
+    const choice: Record<string, string> = {};
+    for (const key of ['machine', 'before', 'since']) {
+        const value: unknown = Reflect.get(held, key);
+        if (typeof value === 'string' && value !== '') {
+            choice[key] = value;
+        }
+    }
+    return choice;
+}
+
+// value: the choice of each terminal, kept below the home in the folder `use` of the program's state, as the released
+// program kept it, through the door opened on the home at each read and write; and whether the terminal a name was
+// kept for is gone, so its choice goes with it.
+export class Folder implements Uses {
+    readonly gone: ((terminal: string) => Promise<boolean>) | undefined;
+    readonly home: string;
+    readonly open: (root: string) => Promise<Files>;
+    readonly state: string;
+
+    constructor(folder: {
+        readonly gone?: (terminal: string) => Promise<boolean>;
+        readonly home: string;
+        readonly open: (root: string) => Promise<Files>;
+        readonly state: string;
+    }) {
+        this.gone = folder.gone;
+        this.home = folder.home;
+        this.open = folder.open;
+        this.state = folder.state;
+    }
+
+    // invariant: a terminal that chose nothing, or whose file is not one choice, reads as no choice; a file of the
+    // folder is reached by the name of its terminal alone, never outside the folder.
+    async read(context: Context, terminal: string): Promise<Choice | undefined> {
+        const [files, name] = await this.opened(terminal);
+        const bytes = await this.bytes(context, files, name, most);
+        return bytes === undefined ? undefined : choiceOf(parsed(bytes));
+    }
+
+    // invariant: a machine is renamed when the file of renames, which the engine writes beside the choices, keeps a new
+    // name for it; a file absent or that is not one map of names keeps none.
+    async renamed(context: Context, machine: string): Promise<string | undefined> {
+        const [files, name] = await this.opened(renames);
+        const bytes = await this.bytes(context, files, name, mostRenames);
+        const held = bytes === undefined ? undefined : parsed(bytes);
+        const now: unknown =
+            typeof held === 'object' && held !== null && !Array.isArray(held) && Object.hasOwn(held, machine)
+                ? Reflect.get(held, machine)
+                : undefined;
+        return typeof now === 'string' && now !== '' ? now : undefined;
+    }
+
+    // invariant: the folders of the state and of the choices are made as the engine makes them, closed to others, before
+    // anything is kept there; the file is replaced whole at 0600, or taken away when the choice is none, This Mac with
+    // nothing before. The file of every other terminal whose session is gone is taken away after.
+    async write(context: Context, terminal: string, choice: Choice): Promise<void> {
+        const [files, name] = await this.opened(terminal);
+        const kept = join(relative(this.home, this.state), useFolder);
+        const seen = await this.seen(context, files, name);
+        await this.kept(name, async () => {
+            if ((choice.machine ?? '') === '' && (choice.before ?? '') === '') {
+                if (seen.there) {
+                    await files.remove(context, name, seen);
+                }
+                return;
+            }
+            await files.private(context, kept);
+            const data = new TextEncoder().encode(`${JSON.stringify(choice)}\n`);
+            await files.write(context, name, { data, mode: 0o600, seen });
+        });
+        await this.pruned(context, files, kept, terminal);
+    }
+
+    // invariant: the file of a terminal whose session is gone is taken away, as it was seen; one taken away meanwhile
+    // is no failure, and the terminal that writes is never judged gone.
+    private async pruned(context: Context, files: Files, kept: string, terminal: string): Promise<void> {
+        const { gone } = this;
+        if (gone === undefined) {
+            return;
+        }
+        let names: readonly string[] = [];
+        await this.kept(kept, async () => {
+            try {
+                names = await files.list(context, kept);
+            } catch (error) {
+                if (!absent(error)) {
+                    throw error;
+                }
+            }
+        });
+        for (const other of names) {
+            if (other !== terminal && (await gone(other))) {
+                const name = join(kept, other);
+                const seen = await this.seen(context, files, name);
+                await this.kept(name, async () => {
+                    try {
+                        await files.remove(context, name, seen);
+                    } catch (error) {
+                        if (!absent(error)) {
+                            throw error;
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    // value: what was seen of a file, not there when nothing is at its name.
+    private async seen(
+        context: Context,
+        files: Files,
+        name: string,
+    ): Promise<Awaited<ReturnType<Files['read']>>['seen']> {
+        let seen = { sum: '', there: false };
+        await this.kept(name, async () => {
+            try {
+                ({ seen } = await files.read(context, name, most));
+            } catch (error) {
+                if (!absent(error)) {
+                    throw error;
+                }
+            }
+        });
+        return seen;
+    }
+
+    // value: the bytes of a file, none when nothing is at its name; any other refusal is the choice unkept.
+    private async bytes(
+        context: Context,
+        files: Files,
+        name: string,
+        bound: number,
+    ): Promise<Uint8Array | undefined> {
+        try {
+            return (await files.read(context, name, bound)).bytes;
+        } catch (error) {
+            if (absent(error)) {
+                return undefined;
+            }
+            throw unkept.because(name, error);
+        }
+    }
+
+    // value: a step on the folder of choices, any refusal of it the choice unkept.
+    private async kept(name: string, step: () => Promise<void>): Promise<void> {
+        try {
+            await step();
+        } catch (error) {
+            throw unkept.because(name, error);
+        }
+    }
+
+    // value: the door on the home and the name of the terminal's file below it; a folder of state that is not below a
+    // home written clean has nowhere to keep a choice.
+    private async opened(terminal: string): Promise<readonly [files: Files, name: string]> {
+        const below = relative(this.home, this.state);
+        if (
+            this.home === '' ||
+            !isAbsolute(this.home) ||
+            below === '' ||
+            below === '..' ||
+            below.startsWith('../') ||
+            isAbsolute(below)
+        ) {
+            throw unkept.of(this.state);
+        }
+        let files: Files;
+        try {
+            files = await this.open(this.home);
+        } catch (error) {
+            throw unkept.because(this.home, error);
+        }
+        return [files, join(below, useFolder, terminal)];
+    }
+}

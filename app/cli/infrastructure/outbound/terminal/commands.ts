@@ -1,3 +1,4 @@
+import type { Extension } from '@spwn/core/extension';
 import type { Program } from '@spwn/core/kernel/command/command';
 import { written } from '@spwn/core/kernel/command/usage';
 
@@ -6,6 +7,25 @@ import { entries, text } from './messages.ts';
 
 function yes(entry: unknown, key: string): boolean {
     return typeof entry === 'object' && entry !== null && Reflect.get(entry, key) === true;
+}
+
+// value: the bare nouns the extensions declare: the noun of each call whose command is declared `bare`, written or
+// owed, is that call.
+export function bare(extensions: readonly Extension[]): Readonly<Record<string, string>> {
+    const nouns: Record<string, string> = {};
+    for (const extension of extensions) {
+        const declared = [
+            ...(extension.calls ?? []).flatMap((call) => (call.command === undefined ? [] : [call.command])),
+            ...(extension.commands ?? []),
+        ];
+        for (const command of declared) {
+            const [noun = ''] = command.call.split('.', 1);
+            if (command.bare === true && noun !== '') {
+                nouns[noun] = command.call;
+            }
+        }
+    }
+    return nouns;
 }
 
 // value: what the command line reads of its list of commands, `commands.yaml`: the commands whose call has another
