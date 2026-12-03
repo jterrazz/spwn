@@ -38,7 +38,7 @@ function built(bytes: string, sum: string): { readonly guard: string; readonly i
     const folder = mkdtempSync(join(scratch, 'door-'));
     const guard = join(folder, 'darwin-arm64.supervise');
     writeFileSync(guard, bytes);
-    chmodSync(guard, 0o755);
+    chmodSync(guard, 0o644);
     writeFileSync(`${guard}.sha256`, `${sum}\n`);
     const into = join(folder, 'bun');
     mkdirSync(into);
