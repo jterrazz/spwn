@@ -8,6 +8,7 @@ import { keychainFile, sheet } from '../../../vault/composition.ts';
 import type { Keychain, Presence } from '../../../vault/composition.ts';
 import { uninstallOf } from '../../contract/uninstall.ts';
 import { uninstall, uninstallPlan } from './uninstall.ts';
+import type { Install } from './uninstall.ts';
 
 // value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
 // programs of this Mac.
@@ -37,46 +38,76 @@ export type Answering = { readonly answers: () => boolean };
 // process that says no engine answers lets one run.
 const answering: Answering = { answers: () => true };
 
+// value: the home of the account as the engine is handed it: its path, and the door opened on it when it is first
+// asked.
+export type Home = { readonly files: () => Promise<Files>; readonly path: string };
+
+// value: what the engine is handed that its keychain and its uninstall read: the keychain, the login keychain in a
+// file, the home, where the program is installed and the process it runs in.
+export type Given = {
+    readonly home?: Home;
+    readonly install?: Installed;
+    readonly keychain?: Keychain;
+    readonly login?: (file: string) => Keychain;
+    readonly process?: Answering;
+};
+
 // invariant: the keychain handed is the vault's; with none, the login keychain of the home the engine is handed, and
 // only of a home that is a whole path written clean, so no keychain is reached under a home that names none or names
 // it in part.
-export function keychainOf(
-    keychain: Keychain | undefined,
-    login: ((file: string) => Keychain) | undefined,
-    home: string,
-): Keychain | undefined {
-    if (keychain !== undefined || login === undefined || !clean(home)) {
-        return keychain;
+export function keychainOf(given: Given): Keychain | undefined {
+    const home = given.home?.path ?? '';
+    if (given.keychain !== undefined || given.login === undefined || !clean(home)) {
+        return given.keychain;
     }
     const file = loginKeychain((name) => (name === 'HOME' ? home : undefined));
-    return file === '' ? undefined : login(file);
+    return file === '' ? undefined : given.login(file);
 }
 
-// value: what the engine hands its uninstall: where the program is installed, the process, the home by its path and
-// the door on it, the vault's forgetting, and the taking back of its block from the owner's ssh configuration.
-export type Uninstalled = {
-    readonly forget: (context: Context) => Promise<number>;
-    readonly home?: { readonly files: () => Promise<Files>; readonly path: string };
-    readonly install?: Installed;
-    readonly process?: Answering;
-    readonly unled?: (context: Context) => Promise<void>;
-};
+// value: the memory's forgetting of the keychain's items on a fresh start, the vault's, asked when the vault is
+// composed; none on a Mac with no keychain.
+export function forgettingOf(
+    keychain: Keychain | undefined,
+    vault: () => { readonly forget: (context: Context) => Promise<number> },
+): { readonly forget?: (context: Context) => Promise<number> } {
+    return keychain === undefined
+        ? {}
+        : { forget: async (context: Context) => await vault().forget(context) };
+}
 
-// invariant: the uninstall reaches the home only through the door it is handed on it, and the owner's ssh
-// configuration only by the path of `.ssh/config` in that home, a whole path.
-export function uninstallCalls(given: Uninstalled): readonly Handler[] {
-    const path = given.home?.path ?? '';
-    const install = {
+// value: where nothing is installed: no folder of apps, no app, no program.
+const nowhere: Installed = { app: '', at: '', program: '' };
+
+// invariant: the home is reached only when its path is whole and clean, and the owner's ssh configuration only by
+// the path of `.ssh/config` in that home.
+function homeOf(home: Home | undefined): Pick<Install, 'his' | 'home' | 'path'> {
+    if (home === undefined || !clean(home.path)) {
+        return { his: '', home: undefined, path: home?.path ?? '' };
+    }
+    return {
+        his: `${home.path === '/' ? '' : home.path}/.ssh/config`,
+        home: home.files,
+        path: home.path,
+    };
+}
+
+// invariant: the uninstall reaches the home only through the door it is handed on it, and an engine composed with no
+// process is taken as the engine that answers.
+export function uninstallCalls(
+    given: Given,
+    forget: (context: Context) => Promise<number>,
+    unled: ((context: Context) => Promise<void>) | undefined,
+): readonly Handler[] {
+    const installed = given.install ?? nowhere;
+    const install: Install = {
         answers: (given.process ?? answering).answers,
-        app: given.install?.app ?? '',
-        at: given.install?.at ?? '',
-        forget: given.forget,
-        his: clean(path) ? `${path === '/' ? '' : path}/.ssh/config` : '',
-        path,
-        program: given.install?.program ?? '',
-        ...(given.install?.apps === undefined ? {} : { apps: given.install.apps }),
-        ...(given.home === undefined || !clean(path) ? {} : { home: given.home.files }),
-        ...(given.unled === undefined ? {} : { unled: given.unled }),
+        app: installed.app,
+        apps: installed.apps,
+        at: installed.at,
+        forget,
+        program: installed.program,
+        unled,
+        ...homeOf(given.home),
     };
     return [
         bindPlan(

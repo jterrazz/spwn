@@ -28,14 +28,14 @@ const sshBlock = '~/.ssh/config: the block of spwn ssh';
 export type Install = {
     readonly answers: () => boolean;
     readonly app: string;
-    readonly apps?: Files;
+    readonly apps: Files | undefined;
     readonly at: string;
     readonly forget: (context: Context) => Promise<number>;
     readonly his: string;
-    readonly home?: () => Promise<Files>;
+    readonly home: (() => Promise<Files>) | undefined;
     readonly path: string;
     readonly program: string;
-    readonly unled?: (context: Context) => Promise<void>;
+    readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
 
 function is(error: unknown, ...codes: readonly string[]): boolean {
@@ -47,8 +47,7 @@ function escaped(name: string): string {
     return name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 }
 
-// value: the names a folder of the program goes by while the door discards it: renamed away beside itself under a
-// mark of eight random bytes, then emptied. A run killed between the two leaves it there under that name.
+// value: a folder the door discards, renamed beside itself under 8 random bytes, which a killed run leaves there.
 function discarding(name: string): RegExp {
     return new RegExp(`^\\.${escaped(name)}\\.spwn-[0-9a-f]{16}$`, 'u');
 }
@@ -59,15 +58,13 @@ class Taken {
     readonly left: Left[] = [];
 }
 
+// value: a folder of the program as an uninstall takes it: the door it lies behind, its path there, and how it is said.
+type Part = { readonly files: Files; readonly folder: string; readonly said: string };
+
 // invariant: a folder of the program goes whole, with what a run killed while discarding it left beside it under its
 // discarding name; a folder already gone is skipped, and any other refusal stops the uninstall there, said by path.
-async function discard(
-    context: Context,
-    files: Files,
-    folder: string,
-    said: string,
-    taken: Taken,
-): Promise<void> {
+async function discard(context: Context, part: Part, taken: Taken): Promise<void> {
+    const { files, folder, said } = part;
     const parent = folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '.';
     const base = folder.slice(folder.lastIndexOf('/') + 1);
     let names: readonly string[] = [];
@@ -145,8 +142,12 @@ async function local(context: Context, install: Install, taken: Taken): Promise<
     if (install.apps !== undefined) {
         await unlinked(context, install, home, taken);
     }
-    await discard(context, home, state, `${install.path}/${state}`, taken);
-    await discard(context, home, caches, `${install.path}/${caches}`, taken);
+    await discard(context, { files: home, folder: state, said: `${install.path}/${state}` }, taken);
+    await discard(
+        context,
+        { files: home, folder: caches, said: `${install.path}/${caches}` },
+        taken,
+    );
     if (await there(context, home, data)) {
         taken.left.push({
             path: `${install.path}/${data}`,
@@ -203,7 +204,8 @@ export async function uninstall(context: Context, install: Install): Promise<Uni
     const taken = new Taken();
     await local(context, install, taken);
     if (install.apps !== undefined) {
-        await discard(context, install.apps, install.app, `${install.at}/${install.app}`, taken);
+        const said = `${install.at}/${install.app}`;
+        await discard(context, { files: install.apps, folder: install.app, said }, taken);
     }
     await unled(context, install, taken);
     await forgotten(context, install, taken);

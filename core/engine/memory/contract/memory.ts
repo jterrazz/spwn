@@ -90,7 +90,7 @@ export const keychainKept = new Mode({
 
 const resetInputs = {
     fresh: {
-        help: 'start fresh: empty the whole memory and take the items Spwn keeps in the keychain; the disks of your machines stay',
+        help: 'start fresh: empty the whole memory and take the items Spwn keeps in the keychain; the disks of your machines and your preferences stay',
         how: 'switch',
     },
 } as const;
@@ -98,7 +98,7 @@ const resetInputs = {
 // value: what a reset takes, by its form: the refilled stores alone, or, started fresh, everything the program keeps.
 export function emptiedBy(fresh: string): string {
     return fresh === 'true'
-        ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under ${keychain}; the disks of your machines stay`
+        ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`
         : 'what the program remembers and fills again by itself';
 }
 

@@ -6,16 +6,17 @@ import { declare, kept as keeps, refillable } from '../../../../../kernel/record
 import type { Shelf } from '../../../../../kernel/record/record.ts';
 import { Document, label, object, required, string } from '../../../../../kernel/schema/schema.ts';
 import { emptiedBy, keychainKept } from '../../../contract/memory.ts';
-import { Memory } from '../memory.ts';
+import { Memory } from '../../../internal/application/memory.ts';
 
 const context = background();
 const encoder = new TextEncoder();
+const text = string();
 
 const described = new Document({
     address: 'docs/reference/probe.md',
     kind: 'probe',
     root: object('a probe', 'one thing it says', {
-        says: required(string(), 'what it says', label),
+        says: required(text, 'what it says', label),
     }),
 });
 
@@ -122,8 +123,8 @@ describe('fresh', () => {
         const refused = await code(async () => await memory.reset(context, { fresh: 'true' }));
 
         // Then - it is refused, and every row is still there
-        expect(refused).toBe(keychainKept.code);
-        expect(await shelf.all(context)).toHaveLength(3);
+        const rows = await shelf.all(context);
+        expect([refused, rows.length]).toStrictEqual([keychainKept.code, 3]);
     });
 
     test('a computer with no keychain starts fresh with the memory alone, and says no keychain', async () => {
@@ -135,8 +136,11 @@ describe('fresh', () => {
         const reset = await memory.reset(context, { fresh: 'true' });
 
         // Then - every store is emptied, and no keychain is said
-        expect(reset.emptied).toStrictEqual(['probe.kept', 'probe.seen', 'probe.undeclared']);
-        await expect(shelf.all(context)).resolves.toStrictEqual([]);
+        const rows = await shelf.all(context);
+        expect([reset.emptied, rows]).toStrictEqual([
+            ['probe.kept', 'probe.seen', 'probe.undeclared'],
+            [],
+        ]);
     });
 
     test('a fresh start killed between the keychain and the memory is finished by the next run', async () => {
@@ -147,17 +151,18 @@ describe('fresh', () => {
 
         // When - it starts fresh, is cut, and starts fresh again
         const first = await code(async () => await memory.reset(context, { fresh: 'true' }));
-        const between = [items.count, (await shelf.all(context)).length];
+        const between = await shelf.all(context);
+        const counted = [items.count, between.length];
         const second = await memory.reset(context, { fresh: 'true' });
 
         // Then - the first left the items gone and the memory whole, the second emptied it and found no item left
         expect(first).not.toBe('');
-        expect(between).toStrictEqual([0, 3]);
+        expect(counted).toStrictEqual([0, 3]);
         expect(second.emptied).toStrictEqual(['probe.kept', 'probe.seen', 'probe.undeclared']);
         expect([items.asked, await shelf.all(context)]).toStrictEqual([2, []]);
     });
 
-    test('the word of a fresh start says everything it takes, and that the disks stay', () => {
+    test('the word of a fresh start says everything it takes, and that the disks and the preferences stay', () => {
         // Given - the two forms of a reset
 
         // When - each says what it takes
@@ -166,7 +171,7 @@ describe('fresh', () => {
         // Then - the plain one takes what is filled again, the fresh one everything, the keychain's items included
         expect(said).toStrictEqual([
             'what the program remembers and fills again by itself',
-            "everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under sh.spwn.next; the disks of your machines stay",
+            "everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay",
         ]);
     });
 });

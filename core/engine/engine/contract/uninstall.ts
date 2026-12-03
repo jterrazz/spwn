@@ -1,4 +1,5 @@
 import type { Plans } from '../../../kernel/call/call.ts';
+import { keychain } from '../../../kernel/configuration/place.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -33,8 +34,7 @@ const uninstall = wire.document('Uninstall', {
 export const uninstallOf: Plans<Readonly<Record<never, never>>, Uninstall> = {
     answers: uninstall,
     confirm: () => ({
-        consequence:
-            'the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain',
+        consequence: `the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`,
     }),
     errors: [stillOpen, unremoved],
     example: 'uninstall --confirm uninstall',

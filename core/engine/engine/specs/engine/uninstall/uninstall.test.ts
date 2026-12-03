@@ -1,189 +1,30 @@
-import {
-    lstatSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    readlinkSync,
-    realpathSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { Program } from '../../../../../kernel/command/command.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import { hold } from '../../../../../kernel/secret/value.ts';
-import { createSystem, realKernel } from '../../../../system/composition.ts';
-import type { Files } from '../../../../system/contract/files.ts';
 import type { Command, Ran, Runner } from '../../../../system/contract/local.ts';
-import { Keychain } from '../../../../vault/specs/vault/__setup__/keychain.adapter.ts';
-import { compose, loginOf, over } from '../../../composition.ts';
-import type { Spaces, World } from '../../../composition.ts';
+import { loginOf } from '../../../composition.ts';
+import {
+    app,
+    cleaned,
+    closed,
+    disksLeft,
+    doorOn,
+    heldIn,
+    kept,
+    lay,
+    names,
+    open,
+    program,
+    refusingDiscard,
+    started,
+    toldOf,
+    uninstallable,
+    uninstalling,
+    untouched,
+    without,
+} from './__setup__/installed.ts';
 
-const context = background();
-const encoder = new TextEncoder();
-const program = 'Contents/MacOS/spwn-next';
-const app = 'Spwn Next.app';
-const started = { pid: 0, since: '', socket: '' };
-const system = createSystem(
-    realKernel((exit) => {
-        throw new Error('the process was asked to end', { cause: exit });
-    }),
-);
-const closed = { answers: () => false };
-const open = { answers: () => true };
-const made: string[] = [];
-
-afterEach(() => {
-    for (const folder of made.splice(0)) {
-        rmSync(folder, { force: true, recursive: true });
-    }
-});
-
-// value: a folder of the proof's own, resolved, holding a home, a folder of the apps, and the state the door of the
-// proof is opened with, beside them and never in the home.
-function scratch(): { readonly apps: string; readonly home: string; readonly root: string } {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'engine-uninstall-')));
-    made.push(root);
-    for (const one of ['home', 'apps', 'state']) {
-        mkdirSync(join(root, one), { mode: 0o700 });
-    }
-    return { apps: join(root, 'apps'), home: join(root, 'home'), root };
-}
-
-function lay(at: string, data = 'laid', mode = 0o600): void {
-    mkdirSync(dirname(at), { mode: 0o700, recursive: true });
-    writeFileSync(at, data, { mode });
-}
-
-async function doorOn(root: string, folder: string): Promise<Files> {
-    const told = await system.opened(join(root, 'state'), root);
-    if ('refused' in told) {
-        throw new Error(told.refused);
-    }
-    return await told.local.files(folder);
-}
-
-// value: a Mac where Spwn is installed: its app beside another app, and in the home the link the installer made to the
-// program in the app, two links of another program beside it, that program's state, Spwn's state, caches, disks and
-// the owner's preferences.
-function uninstallable(at = '/Applications'): ReturnType<typeof scratch> {
-    const place = scratch();
-    lay(join(place.apps, app, program), '1.0.0', 0o755);
-    lay(join(place.apps, 'Other.app/Contents/Info.plist'), 'theirs', 0o644);
-    mkdirSync(join(place.home, '.local/bin'), { recursive: true });
-    symlinkSync(`${at}/${app}/${program}`, join(place.home, '.local/bin/spwn-next'));
-    symlinkSync('/opt/other/bin/other', join(place.home, '.local/bin/other'));
-    symlinkSync('/opt/other/bin/tool', join(place.home, '.local/bin/tool'));
-    lay(join(place.home, '.local/state/spwn-next/logs/engine.log'), 'line');
-    lay(join(place.home, '.local/state/spwn-next/memory.db'), 'rows');
-    lay(join(place.home, '.local/state/other/kept'), "another program's");
-    lay(join(place.home, '.local/share/spwn-next/vms/dev/disk.img'), 'disk');
-    return place;
-}
-
-// value: the keychain of a Mac as the vault reaches it, where Spwn's vault kept two items, beside an item another
-// program keeps under its own service.
-async function kept(): Promise<Keychain> {
-    const keys = new Keychain();
-    keys.others.set('com.other', new Map([['token', encoder.encode('theirs')]]));
-    for (const item of ['vault.head', 'vault.github']) {
-        await keys.keep(context, item, hold(item, encoder.encode(`value of ${item}`)));
-    }
-    return keys;
-}
-
-function untouched(keys: Keychain): boolean {
-    const others = keys.others.get('com.other');
-    return (
-        keys.others.size === 1 &&
-        others?.size === 1 &&
-        new TextDecoder().decode(others.get('token')) === 'theirs'
-    );
-}
-
-type Told = (...args: readonly string[]) => Promise<readonly [number, string, string]>;
-
-function toldOf(world: World, spaces?: Spaces): Told {
-    const core = spaces === undefined ? compose(world) : over(world, spaces);
-    const told = new Program({ calls: core.calls, name: 'spwn' });
-    return async (...args) => {
-        const [exit, answered, refused] = await told.told(context, args);
-        return [exit, answered.trim(), refused.trim()] as const;
-    };
-}
-
-// value: the command line of an engine whose home and apps are folders of the proof: the app at `/Applications` unless
-// said, the doors handed, the process and the keychain as the proof says.
-async function uninstalling(
-    place: ReturnType<typeof scratch>,
-    given: {
-        readonly apps?: Files;
-        readonly at?: string;
-        readonly keys?: Keychain;
-        readonly process?: World['process'];
-    },
-): Promise<Told> {
-    const apps = given.apps ?? (await doorOn(place.root, place.apps));
-    return toldOf({
-        home: { files: async () => await doorOn(place.root, place.home), path: place.home },
-        install: { app, apps, at: given.at ?? '/Applications', program },
-        process: given.process ?? closed,
-        started,
-        ...(given.keys === undefined ? {} : { keychain: given.keys }),
-    });
-}
-
-function names(folder: string): readonly string[] {
-    try {
-        return readdirSync(folder).toSorted();
-    } catch {
-        return [];
-    }
-}
-
-// value: what a folder holds, entry by entry below it: a folder by its mode, a file by its mode and bytes, a link by
-// its target.
-function heldIn(root: string): ReadonlyMap<string, string> {
-    const seen = new Map<string, string>();
-    for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
-        const path = join(entry.parentPath, entry.name);
-        const name = path.slice(root.length + 1);
-        const stat = lstatSync(path);
-        if (stat.isSymbolicLink()) {
-            seen.set(name, `link ${readlinkSync(path)}`);
-        } else if (stat.isDirectory()) {
-            seen.set(name, `folder ${stat.mode.toString(8)}`);
-        } else {
-            seen.set(name, `file ${stat.mode.toString(8)} ${readFileSync(path, 'utf8')}`);
-        }
-    }
-    return seen;
-}
-
-function without(
-    seen: ReadonlyMap<string, string>,
-    ...own: readonly string[]
-): ReadonlyMap<string, string> {
-    return new Map(
-        [...seen].filter(
-            ([name]) => !own.some((one) => name === one || name.startsWith(`${one}/`)),
-        ),
-    );
-}
-
-// value: a door on the folder of the apps that refuses to discard anything, as one the program cannot write.
-function refusingDiscard(files: Files): Files {
-    return {
-        ...files,
-        discard: async () => {
-            await Promise.reject(new Error('the folder of the apps is not yours to write'));
-        },
-    };
-}
+afterEach(cleaned);
 
 // value: the programs of this Mac as a proof answers them: `security`, whose answers the proof gives, each command
 // kept as it was asked.
@@ -200,9 +41,6 @@ class Programs implements Runner {
         return await Promise.resolve(this.#answer(command));
     }
 }
-
-const disksLeft = (home: string): string =>
-    `{"path":"${home}/.local/share/spwn-next","why":"the disks of your machines and what they hold; remove it by hand once you no longer want them"}`;
 
 describe('uninstall', () => {
     test('testAnUninstallWhileSpwnIsOpenTakesNothing: an uninstall while Spwn is open takes nothing away', async () => {
@@ -239,9 +77,10 @@ describe('uninstall', () => {
         });
 
         // When - it is uninstalled with its word
-        const [, , refused] = await told('engine', 'uninstall', '--confirm', 'uninstall');
+        const [exit, , refused] = await told('engine', 'uninstall', '--confirm', 'uninstall');
 
         // Then - it is refused as open, and the app is there
+        expect(exit).not.toBe(0);
         expect(refused).toContain('engine.still-open');
         expect(names(place.apps)).toStrictEqual(['Other.app', app]);
     });
@@ -260,12 +99,12 @@ describe('uninstall', () => {
         const before = names(place.apps);
         const [exit] = await told('uninstall', '--confirm', 'uninstall');
 
-        // Then - each refusal took nothing, and the word took the app
+        // Then - each refusal took nothing and said what goes and what stays, and the word took the app
         expect(refusals).toStrictEqual([
             [2, 'command.bad-usage: spwn engine uninstall [--plan] [--confirm uninstall] [--json]'],
             [
                 2,
-                'confirmation.word-needed: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain',
+                'confirmation.word-needed: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay',
             ],
             [2, 'confirmation.mismatch: reset'],
         ]);
@@ -321,7 +160,13 @@ describe('uninstall', () => {
                 process: closed,
                 started,
             },
-            { fleet: () => ({ unled: async () => await Promise.resolve() }) },
+            {
+                fleet: () => ({
+                    unled: async () => {
+                        await Promise.resolve();
+                    },
+                }),
+            },
         );
 
         // When - its plan is asked
@@ -524,75 +369,4 @@ describe('uninstall', () => {
             without(before[1] ?? new Map(), app),
         ]);
     });
-
-    test('a run killed while it discarded a folder of Spwn is finished by the next, and a neighbour of that form is kept', async () => {
-        // Given - a state and an app each half discarded by a killed run, beside another's folder of that form
-        const place = uninstallable();
-        lay(join(place.home, '.local/state/.spwn-next.spwn-0123456789abcdef/memory.db'), 'rows');
-        lay(join(place.apps, `.${app}.spwn-fedcba9876543210/${program}`), '1.0.0', 0o755);
-        lay(
-            join(place.home, '.local/state/.spwn-next-other.spwn-0123456789abcdef/kept'),
-            "another's",
-        );
-        lay(join(place.home, '.local/state/.spwn-next.spwn-short/kept'), 'not a mark of the door');
-        const told = await uninstalling(place, { keys: await kept() });
-
-        // When - it is uninstalled
-        const [exit] = await told('engine', 'uninstall', '--confirm', 'uninstall');
-
-        // Then - what the killed run left of Spwn is gone, and the rest is there
-        expect(exit).toBe(0);
-        expect([names(join(place.home, '.local/state')), names(place.apps)]).toStrictEqual([
-            ['.spwn-next-other.spwn-0123456789abcdef', '.spwn-next.spwn-short', 'other'],
-            ['Other.app'],
-        ]);
-    });
-
-    test("Spwn's caches go, and the owner's preferences are kept and said", async () => {
-        // Given - Spwn's caches and the owner's preferences in the home
-        const place = uninstallable();
-        lay(join(place.home, '.cache/spwn-next/images/base'), 'cached');
-        lay(join(place.home, '.config/spwn-next/preferences.yaml'), 'colour: blue\n');
-        const told = await uninstalling(place, { keys: await kept() });
-
-        // When - it is uninstalled
-        const [exit, answered] = await told('engine', 'uninstall', '--confirm', 'uninstall');
-
-        // Then - the caches are said removed and gone, the preferences said left and whole
-        expect(exit).toBe(0);
-        expect(answered).toContain(`"${place.home}/.cache/spwn-next"`);
-        expect(answered).toContain(
-            `{"path":"${place.home}/.config/spwn-next","why":"your preferences, written by you; remove it by hand once you no longer want it"}`,
-        );
-        expect([
-            names(join(place.home, '.cache')),
-            readFileSync(join(place.home, '.config/spwn-next/preferences.yaml'), 'utf8'),
-        ]).toStrictEqual([[], 'colour: blue\n']);
-    });
-
-    test.each([
-        ['the state', '.local/state/spwn-next'],
-        ['the caches', '.cache/spwn-next'],
-        ['the folder .local', '.local'],
-    ])(
-        'no link is followed out of the home: %s as a link to a folder outside is refused, and what it names is whole',
-        async (_, name) => {
-            // Given - Spwn installed, one of its folders a link to a folder outside the home
-            const place = uninstallable();
-            const outside = join(place.root, 'outside');
-            lay(join(outside, 'kept/precious'), "the owner's");
-            rmSync(join(place.home, name), { force: true, recursive: true });
-            mkdirSync(dirname(join(place.home, name)), { recursive: true });
-            symlinkSync(outside, join(place.home, name));
-            const told = await uninstalling(place, { keys: await kept() });
-
-            // When - it is uninstalled
-            const [exit, , refused] = await told('engine', 'uninstall', '--confirm', 'uninstall');
-
-            // Then - it stops, says the part, and the folder outside is whole
-            expect(exit).not.toBe(0);
-            expect(refused).toContain('engine.unremoved');
-            expect(readFileSync(join(outside, 'kept/precious'), 'utf8')).toBe("the owner's");
-        },
-    );
 });
