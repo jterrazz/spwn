@@ -5,7 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { integration } from '../contract.specification.ts';
 
 const security = '/usr/bin/security';
-const tree = fileURLToPath(new URL('../../../../../../', import.meta.url));
+
+// value: the subject of a certificate of the proof, its one common name, as openssl takes it.
+function subject(name: string): string {
+    return ['', `CN=${name}`].join('/');
+}
 
 // value: what a chain of the contract hands the proof: a folder of its own, a keychain file of its own that no search
 // list holds, and a run of a program of the VM.
@@ -59,7 +63,7 @@ function identities(chain: Chain, names: readonly string[]): string {
                     '-days',
                     '1',
                     '-subj',
-                    `/CN=${name}`,
+                    subject(name),
                     '-addext',
                     'basicConstraints=critical,CA:false',
                     '-addext',
@@ -146,6 +150,7 @@ function built(
         identity === undefined
             ? ['-u', 'SPWN_SIGNING_IDENTITY']
             : [`SPWN_SIGNING_IDENTITY=${identity}`];
+    const tree = fileURLToPath(new URL('../../../../../../', import.meta.url));
     const signed = chain.run([
         '/usr/bin/env',
         ...named,
