@@ -46,16 +46,16 @@ describe('around', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('the Guide checks this Mac before it is named, and says when nothing was read of it', async () => {
-        // Given - the step of the Guide that checks this Mac, in a proof whose shell read nothing
+    test('the Guide checks this Mac before it is named, and says what the shell read of it', async () => {
+        // Given - the step of the Guide that checks this Mac, in a proof whose shell read Apple silicon and 182 GB free
         const result = await website.visit('/proof.html?page=around/guide/this-mac', async (visitor) => {
             // When - the step is drawn
             await visitor.see(content('Step 4 of 6 · needed to run machines'));
         });
 
-        // Then - it asks for Apple silicon and room on the disk, and says it was not read
+        // Then - it asks for Apple silicon and room on the disk, and says what was found
         expect(result.content.text).toContain('Spwn runs its machines on Apple silicon, on the disk of this Mac.');
-        expect(result.content.text).toContain('Not read');
+        expect(result.content.text).toContain('Apple silicon · 182 GB free');
         expect(result.errors.text).toBe('');
     });
 
