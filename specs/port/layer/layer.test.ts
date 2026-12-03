@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { reported } from '../../../packages/test/route/names.ts';
 import { facts, judged, withMac } from '../__setup__/layer.ts';
@@ -8,6 +8,7 @@ import type { Facts } from '../__setup__/layer.ts';
 import { oracleFile } from '../__setup__/oracle.ts';
 import { passed, passedElsewhere } from '../__setup__/report.ts';
 import type { Case } from '../__setup__/report.ts';
+import { junit, lay } from './__setup__/junit.ts';
 
 const folders: string[] = [];
 
@@ -16,32 +17,6 @@ afterAll(() => {
         rmSync(folder, { force: true, recursive: true });
     }
 });
-
-function lay(root: string, files: Readonly<Record<string, string>>): void {
-    for (const [path, text] of Object.entries(files)) {
-        mkdirSync(dirname(join(root, path)), { recursive: true });
-        writeFileSync(join(root, path), text);
-    }
-}
-
-type Ran = {
-    readonly assertions: number;
-    readonly file: string;
-    readonly name: string;
-    readonly outcome?: 'failure' | 'skipped';
-};
-
-// value: the JUnit report of a `bun test` run as bun writes it: one case each, with its assertions, and a child when it
-// failed or was skipped (a todo is skipped).
-function junit(ran: readonly Ran[]): string {
-    const cases = ran.map((one) => {
-        const open = `<testcase name="${one.name}" classname="" time="0" file="${one.file}" line="1" assertions="${String(one.assertions)}"`;
-        return one.outcome === undefined
-            ? `${open} />`
-            : `${open}><${one.outcome} message="x" /></testcase>`;
-    });
-    return `<?xml version="1.0"?>\n<testsuites name="bun test">\n${cases.join('\n')}\n</testsuites>\n`;
-}
 
 // value: a repository of four zones: `core/one`, whose three Go tests are one twinned, one owed and one a row of
 // divergences.md drops, and whose call the port declares; `core/two`, whose Go test has no twin and whose call the port
@@ -72,10 +47,6 @@ function repository(): string {
         '__legacy__/go/core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
         '__legacy__/go/core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
         'core/one/__tests__/one.test.ts': "const stray = 'testGamma';\n",
-        '__legacy__/go/core/solo/internal/local/local_test.go': 'func TestPlace(t *testing.T) {}\n',
-        '__legacy__/go/core/solo/solo_test.go': 'func TestRoot(t *testing.T) {}\n',
-        'core/solo/brick.yaml': 'name: solo\n',
-        'core/solo/inner/brick.yaml': 'name: inner\n',
         'core/multi/a/brick.yaml': 'name: a\n',
         'core/multi/b/brick.yaml': 'name: b\n',
         'specs/port/compared.txt':
@@ -312,53 +283,6 @@ describe('layer', () => {
         // Then - the cell's test is counted with its assertions, and the zone matches
         expect(found.passed).toContainEqual({ assertions: 2, file, name: 'testAlpha: a' });
         expect(judged(found, green, level).missing).toStrictEqual([]);
-    });
-
-    test('a twin under the specs of the same brick counts, though the Go test stands in another folder of it', () => {
-        // Given - the zone `core/solo`, one brick whose Go tests stand in its root and in internal/, and whose twins are under specs/
-        const here = passed(
-            junit([
-                { assertions: 1, file: 'core/solo/specs/terminal/place.test.ts', name: 'testPlace' },
-                { assertions: 1, file: 'core/solo/specs/root.test.ts', name: 'testRoot: x' },
-            ]),
-            '/repository',
-        );
-
-        // Then - both Go tests are twinned
-        expect(judged(zone('core/solo', here), green, level).missing).toStrictEqual([]);
-    });
-
-    test('a twin in a sibling brick does not count', () => {
-        // Given - the zone `core/solo`, the twin of TestRoot passed in the brick `inner` beside it
-        const there = passed(
-            junit([
-                { assertions: 1, file: 'core/solo/specs/place.test.ts', name: 'testPlace' },
-                { assertions: 1, file: 'core/solo/inner/specs/root.test.ts', name: 'testRoot' },
-            ]),
-            '/repository',
-        );
-
-        // Then - TestRoot is missing, in brick `core/solo`
-        expect(judged(zone('core/solo', there), green, level).missing).toStrictEqual([
-            '__legacy__/go/core/solo/solo_test.go::TestRoot has no twin `testRoot` that ran and passed in core/solo, and no line of untranslated.txt',
-        ]);
-    });
-
-    test('two twins of one Go name in a brick are refused', () => {
-        // Given - the zone `core/solo`, TestPlace twinned twice by the same name in its brick
-        const twice = passed(
-            junit([
-                { assertions: 1, file: 'core/solo/specs/one.test.ts', name: 'testPlace' },
-                { assertions: 1, file: 'core/solo/specs/two.test.ts', name: 'testPlace' },
-                { assertions: 1, file: 'core/solo/specs/root.test.ts', name: 'testRoot' },
-            ]),
-            '/repository',
-        );
-
-        // Then - the Go name is refused for having two twins
-        expect(judged(zone('core/solo', twice), green, level).missing).toStrictEqual([
-            '__legacy__/go/core/solo/internal/local/local_test.go::TestPlace has 2 twins `testPlace` in core/solo: a Go name has one twin',
-        ]);
     });
 
     test('a zone that is no folder of the repository is refused', () => {
