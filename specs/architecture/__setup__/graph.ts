@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-import { formOf, globalReached } from './globals.ts';
+import { formOf, globalObject, globalReached } from './globals.ts';
 import { literal, membersAt } from './member.ts';
 import type { Member } from './member.ts';
 import { coreFile, isScript, walk, zoneScripts } from './place.ts';
@@ -124,7 +124,7 @@ function declared(reading: Reading, node: ts.Node): boolean {
 }
 
 // value: the loaders a call is read as by the name it is reached through: `require`, Bun's `import.meta.require` and the
-// runtime's `process.getBuiltinModule`, each of which loads a module no import names; `globalThis.process` is `process`.
+// runtime's `process.getBuiltinModule`, each of which loads a module no import names; `process` reached through any chain of `globalThis`, `global` and `self` is `process`.
 function hidden(callee: ts.Expression): boolean {
     if (!ts.isPropertyAccessExpression(callee)) {
         return false;
@@ -143,9 +143,8 @@ function isProcess(node: ts.Expression): boolean {
     }
     return (
         ts.isPropertyAccessExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'globalThis' &&
-        node.name.text === 'process'
+        node.name.text === 'process' &&
+        globalObject(node.expression)
     );
 }
 

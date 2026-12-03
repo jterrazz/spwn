@@ -262,9 +262,9 @@ export const fixturesI09: readonly Fixture[] = [
     },
     {
         rule: 'I-09',
-        breaks: "an extension that loads the host by the runtime's process read through globalThis",
+        breaks: "an extension that loads the host by the runtime's process read through a chain of the global object",
         patch: {
-            'extensions/accounts/internal/domain/signin.ts': "export const fs = globalThis.process.getBuiltinModule('fs');\n",
+            'extensions/accounts/internal/domain/signin.ts': "export const fs = global.globalThis.self.process.getBuiltinModule('fs');\n",
         },
         says: [`extensions/accounts/internal/domain/signin.ts: imports fs: ${reachesHost}`],
     },

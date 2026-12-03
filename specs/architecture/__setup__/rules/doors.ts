@@ -154,14 +154,13 @@ function reachOf(global: string): string | undefined {
 
 // value: what is said of an extension that reaches the runtime around the API.
 const extensionAlone =
-    'an extension reaches the runtime through the API alone: no member of Bun, no process.env, and of import.meta the names of its own module';
+    'an extension reaches the runtime through the API alone: no member of Bun or of process, no Worker, and of import.meta the names of its own module';
 
 // value: the globals and forms of `import.meta` an extension's code may not say, whatever they reach: an allow-list,
 // so a member of Bun or of `import.meta` the doors do not list yet is refused all the same.
 function aroundTheApi(facts: Facts): readonly Crossing[] {
     const globals = facts.globals.filter(
-        (global) =>
-            reachOf(global) !== keyed && (/^Bun\b/u.test(global) || global === 'process.env'),
+        (global) => reachOf(global) !== keyed && /^(?:Bun|process|Worker)\b/u.test(global),
     );
     const metas = facts.metas.filter((meta) => !metaNames.has(meta.slice('import.meta.'.length)));
     return [...globals, ...metas].map((name) => ({ name, reach: extensionAlone }));
@@ -185,8 +184,8 @@ function said(facts: Facts): readonly Crossing[] {
 
 // invariant: product code reaches a real system through one door each, and the native door through its one adapter;
 // a proof is no product code. No adapter is outside its door: the oracle's two lists of those still outside start
-// empty in the port, so a later need is a list of its own with its fixture. An extension's code says no member of Bun,
-// no `process.env` and no `import.meta` but a name of its own module, whatever the doors list.
+// empty in the port, so a later need is a list of its own with its fixture. An extension's code says no member of Bun or of
+// `process`, no `Worker` and no `import.meta` but a name of its own module, whatever the doors list.
 export const doors: Rule = {
     check(tree) {
         return zoneScripts(tree)

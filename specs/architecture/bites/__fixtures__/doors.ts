@@ -34,7 +34,7 @@ const doorPath = '../../../../../core/engine/system/internal/infrastructure/loca
 // value: the ways around the door's rule a read found, each refused: a global reached by a binding or a key, the
 // door's own adapter exporting it again, the runtime's other loaders, and the face named by its built file.
 const extensionAlone =
-    'an extension reaches the runtime through the API alone: no member of Bun, no process.env, and of import.meta the names of its own module';
+    'an extension reaches the runtime through the API alone: no member of Bun or of process, no Worker, and of import.meta the names of its own module';
 
 const extensionDomain = 'extensions/accounts/internal/domain/signin.ts';
 
@@ -52,6 +52,54 @@ export const aroundTheApi: readonly Fixture[] = [
         breaks: 'an extension that reads the environment',
         patch: { [extensionDomain]: 'export const home = process.env.HOME;\n' },
         says: [`${extensionDomain}: says process.env: ${extensionAlone}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an extension that reaches the native bindings of the runtime',
+        patch: { [extensionDomain]: "export const bound = process.binding('fs');\n" },
+        says: [`${extensionDomain}: says process.binding: ${extensionAlone}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an extension that signals a process',
+        patch: { [extensionDomain]: "process.kill(1, 'SIGTERM');\n" },
+        says: [`${extensionDomain}: says process.kill: ${extensionAlone}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an extension that moves the working folder of the engine',
+        patch: { [extensionDomain]: "process.chdir('/');\n" },
+        says: [`${extensionDomain}: says process.chdir: ${extensionAlone}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an extension that writes a report of the process',
+        patch: { [extensionDomain]: "process.report.writeReport('/tmp/r.json');\n" },
+        says: [`${extensionDomain}: says process.report: ${extensionAlone}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an extension that runs code of its own in a worker',
+        patch: { [extensionDomain]: "export const worker = new Worker('data:text/javascript,1');\n" },
+        says: [`${extensionDomain}: says Worker: ${extensionAlone}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an extension that runs a program through a chain of globalThis',
+        patch: { [extensionDomain]: "globalThis.globalThis.Bun.spawn(['id']);\n" },
+        says: [`${extensionDomain}: says Bun.spawn: ${extensionAlone}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an extension that reads the environment through self and global',
+        patch: { [extensionDomain]: 'export const home = self.global.process.env.HOME;\n' },
+        says: [`${extensionDomain}: says process.env: ${extensionAlone}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'a brick that runs a program through a chain of global',
+        patch: { 'core/machine/machine/composition.ts': "global.globalThis.Bun.spawn(['true']);\n" },
+        says: ["core/machine/machine/composition.ts: says Bun.spawn: a program is run behind core/engine/system alone"],
     },
     {
         rule: 'I-16',
