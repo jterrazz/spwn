@@ -5,7 +5,7 @@
     "description": "The command line on Bun, and its stories, run by the cli specification of @jterrazz/test on the built Go binary.",
     "type": "module",
     "scripts": {
-        "test": "vitest --run"
+        "test": "vitest --run --project cli"
     },
     "dependencies": {
         "@spwn/core": "workspace:*"
