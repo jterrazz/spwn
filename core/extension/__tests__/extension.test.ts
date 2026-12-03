@@ -25,7 +25,8 @@ const beside = new Set(['blocks.ts', 'display.ts', 'index.ts', 'navigation.ts', 
 // value: the names of api.txt that left the API with the Agent and OS spaces (divergences.md, "The two APIs", dropped by
 // beta 1.0), and the values the face gives beyond the Go's: the makers of the page vocabulary, which Go wrote as struct
 // literals; `wire` and `Mode`, the declared values a document and a failure are made with; `strict`, the reader of a
-// document by its declared value (design/API.md changes 1 and 3).
+// document by its declared value (design/API.md changes 1 and 3); `defineExtension`, the one entry a program lists,
+// which Go wrote as a struct literal (design/API.md section 3).
 const dropped = new Set(['AgentSpace', 'OSSpace', 'OnAgent', 'OnProject']);
 const beyond = new Set([
     'amount',
@@ -93,6 +94,7 @@ const beyond = new Set([
     'wire',
     'Mode',
     'strict',
+    'defineExtension',
 ]);
 const sources = files
     .filter((file) => !beside.has(file))

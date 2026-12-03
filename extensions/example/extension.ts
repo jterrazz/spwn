@@ -2,6 +2,7 @@ import {
     configurationOf,
     defineCall,
     defineConfiguration,
+    defineExtension,
     defineKey,
     defineKind,
     document,
@@ -183,7 +184,7 @@ async function welcomed(
 // `extensions/example/extension.go` and written against `@spwn/core/extension` alone. The proofs of the core run on
 // it, so that none of them names an extension a program ships.
 export function example(): Extension {
-    return {
+    return defineExtension({
         calls: [
             defineCall({
                 declaration: read,
@@ -220,5 +221,5 @@ export function example(): Extension {
         ],
         space: machineSpace,
         summary: 'The smallest extension that gives one of everything.',
-    };
+    });
 }

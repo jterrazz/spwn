@@ -1,4 +1,5 @@
 import type { Context } from '../kernel/confirmation/context.ts';
+import { closed } from './closed.ts';
 import type { Call, Command } from './command.ts';
 import type { Check, History, Job, Kind } from './concepts.ts';
 import type { Key } from './key.ts';
@@ -92,3 +93,33 @@ export type Extension = {
     // an outline: a program lists it, the core keeps its names from every other, and holds nothing else of it.
     readonly outline?: Outline;
 };
+
+// value: every field an extension is, in the order the value says them.
+const extensionFields = [
+    'name',
+    'summary',
+    'space',
+    'opt',
+    'grants',
+    'admin',
+    'home',
+    'kinds',
+    'calls',
+    'commands',
+    'keys',
+    'pages',
+    'checks',
+    'jobs',
+    'histories',
+    'opens',
+    'ends',
+    'configuration',
+    'outline',
+];
+
+// value: the one entry a program lists for an extension: the value as it is written, its literal names kept, and a
+// field it does not name refused in a sentence.
+export function defineExtension<const E extends Extension>(extension: E): E {
+    closed('defineExtension', 'an extension', extension, extensionFields);
+    return extension;
+}

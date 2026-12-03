@@ -1,4 +1,11 @@
-import { defineCall, defineConfiguration, defineKey, defineKind, wire } from '../../../index.ts';
+import {
+    defineCall,
+    defineConfiguration,
+    defineExtension,
+    defineKey,
+    defineKind,
+    wire,
+} from '../../../index.ts';
 
 // value: a declaration of a call the makers are handed, which no test runs.
 const said = {
@@ -63,6 +70,16 @@ describe('makers', () => {
         // Then - the maker refuses it, saying the field and the ones it takes
         expect(() => defineConfiguration(given)).toThrow(
             'defineConfiguration: `keys` is no field of a configuration; it takes fields, summary',
+        );
+    });
+
+    test('(e) defineExtension refuses a field it does not name, in a sentence that names the fields it takes', () => {
+        // Given - an extension defined with `call`, where its field is `calls`
+        const given = misspelt({ name: 'example', summary: 'An example.' }, 'call');
+
+        // Then - the maker refuses it, saying the field and the ones it takes
+        expect(() => defineExtension(given)).toThrow(
+            'defineExtension: `call` is no field of an extension; it takes name, summary, space, opt, grants, admin, home, kinds, calls, commands, keys, pages, checks, jobs, histories, opens, ends, configuration, outline',
         );
     });
 });
