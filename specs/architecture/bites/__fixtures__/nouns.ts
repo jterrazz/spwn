@@ -69,8 +69,8 @@ export const fixturesV02: readonly Fixture[] = [
     },
 ];
 
-// value: what V-02 leaves alone: a call under the name of a brick of the kernel, and a noun two bricks share when one
-// needs the other.
+// value: what V-02 leaves alone: a call under the name of a brick of the kernel or of a brick it needs, and a noun two
+// bricks share when one needs the other, whichever comes first.
 export const nounsKept: Readonly<Record<string, string>> = {
     'core/machine/machine/brick.yaml': brick(
         'machine',
@@ -82,6 +82,12 @@ export const nounsKept: Readonly<Record<string, string>> = {
         'image',
         'outline',
         'needs: [core/machine/machine]\n',
-        'publishes:\n    calls: [machines.pull, call.trace]\n',
+        'publishes:\n    calls: [machines.pull, call.trace, images.pull]\n',
+    ),
+    'core/machine/setting/brick.yaml': brick(
+        'setting',
+        'living',
+        'needs: [core/kernel/call, core/machine/machine, core/machine/image]\n',
+        'publishes:\n    calls: [images.set, machine.pin]\n',
     ),
 };

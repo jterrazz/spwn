@@ -367,8 +367,8 @@ describe('bites', () => {
         expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
     });
 
-    test('a call under the name of a brick of the kernel, and a noun two bricks share when one needs the other, are refused by no rule of the nouns', () => {
-        // Given - the sound tree where the machine and the image both give calls under `machines`, the image needing the machine, and the image a call under the kernel's `call`
+    test('a call under the name of a brick of the kernel or of a brick it needs, and a noun two bricks share when one needs the other, are refused by no rule of the nouns', () => {
+        // Given - the sound tree where the machine and the image give calls under `machines` and the image and the setting under `images`, each pair one needing the other, the image a call under the kernel's `call` and the setting one under `machine`, which it needs
         const files = { ...sound(), ...nounsKept };
 
         // Then - the rule of the nouns says nothing of it

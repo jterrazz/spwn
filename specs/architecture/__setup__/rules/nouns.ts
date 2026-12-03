@@ -34,7 +34,7 @@ function owners(bricks: readonly Brick[]): {
 function given(tree: Tree, named: ReadonlyMap<string, string>, bricks: readonly Brick[]): string[] {
     const said: string[] = [];
     const givers = new Map<string, string[]>();
-    for (const brick of bricks.filter((each) => !each.extension)) {
+    for (const brick of bricks) {
         for (const published of brick.publishes) {
             const [noun = ''] = published.split('.');
             const holder = named.get(noun);
