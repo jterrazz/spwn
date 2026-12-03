@@ -122,6 +122,69 @@ async function endedInTime(): Promise<boolean> {
     return performance.now() - from < 5000;
 }
 
+function real(home: string): string {
+    return `the home of the run, ${home}, is the real home of whoever runs the proof`;
+}
+
+function unhomed(home: string): string {
+    return `the home of the run, ${home}, is in no folder homed made in ${shortRoot()}`;
+}
+
+// value: every environment a run may be handed beside a home made for the proof and the real one, each with the
+// sentence it is refused with, or nothing when it may go.
+function environments(
+    made: string,
+    own: string,
+): readonly (readonly [string, readonly string[] | undefined, string])[] {
+    const linked = linkTo(own);
+    const unhomedFolder = aside('made-');
+    const shortFolders = [stray('x', 0o700), stray('w', 0o755), stray('w-long', 0o700)];
+    return [
+        [
+            'the environment of the proof, inherited',
+            undefined,
+            'the run inherits the environment of the proof, and with it its home',
+        ],
+        [
+            'the environment of the proof, written out',
+            ['PATH=/usr/bin:/bin', `HOME=${own}`, `TMPDIR=${tmpdir()}`],
+            real(own),
+        ],
+        ['the real home, named', ['PATH=/bin', `HOME=${own}`], real(own)],
+        ['the real home, through a link', ['PATH=/bin', `HOME=${linked}`], real(linked)],
+        ['no home', ['PATH=/bin'], 'the run names 0 homes, and a run names one, made for it'],
+        [
+            'two homes, the last of which a program reads',
+            [`HOME=${made}`, `HOME=${own}`],
+            'the run names 2 homes, and a run names one, made for it',
+        ],
+        ['a home outside the short root', ['HOME=/'], unhomed('/')],
+        ['a folder the proof made, not homed', apart(unhomedFolder), unhomed(unhomedFolder)],
+        [
+            'a folder of the system outside the home',
+            [...apart(made), `XDG_CONFIG_HOME=${own}/.config`],
+            `the run keeps XDG_CONFIG_HOME at ${own}/.config, outside its home`,
+        ],
+        [
+            'the agent of keys of the proof',
+            [...apart(made), 'SSH_AUTH_SOCK=/tmp/agent.sock'],
+            'the run carries SSH_AUTH_SOCK, which leads out of its home',
+        ],
+        ['the short root itself', ['PATH=/bin', 'HOME=/tmp'], unhomed('/tmp')],
+        ...['named otherwise', 'open to others', 'named w and more than six'].map(
+            (does, at) =>
+                [
+                    `a folder of the short root ${does}`,
+                    apart(shortFolders[at] ?? ''),
+                    unhomed(shortFolders[at] ?? ''),
+                ] as const,
+        ),
+        ['the home a story is handed', apart(made, { PATH: '/usr/bin:/bin' }), ''],
+        ['a home made in the short root', apart(homed()), ''],
+        ['a folder inside a home made in the short root', apart(join(homed(), 'deeper')), ''],
+    ];
+}
+
 describe('home', () => {
     test('testARunThatOutlivesItsProofIsKilled: a run that ignores SIGTERM is killed two seconds after its proof ends', async () => {
         // Given - a run that ignores SIGTERM and keeps going
@@ -149,52 +212,14 @@ describe('home', () => {
         // Given - a home made for the proof, the real ones, and every environment a run may be handed
         const made = homed();
         const [own = ''] = ownHomes();
-        const cases: readonly (readonly [string, readonly string[] | undefined, boolean])[] = [
-            ['the environment of the proof, inherited', undefined, false],
-            [
-                'the environment of the proof, written out',
-                ['PATH=/usr/bin:/bin', `HOME=${own}`, `TMPDIR=${tmpdir()}`],
-                false,
-            ],
-            ['the real home, named', ['PATH=/bin', `HOME=${own}`], false],
-            ['the real home, through a link', ['PATH=/bin', `HOME=${linkTo(own)}`], false],
-            ['no home', ['PATH=/bin'], false],
-            [
-                'two homes, the last of which a program reads',
-                [`HOME=${made}`, `HOME=${own}`],
-                false,
-            ],
-            ['a home outside the short root', ['HOME=/'], false],
-            ['a folder the proof made, not homed', apart(aside('made-')), false],
-            [
-                'a folder of the system outside the home',
-                [...apart(made), `XDG_CONFIG_HOME=${own}/.config`],
-                false,
-            ],
-            [
-                'the agent of keys of the proof',
-                [...apart(made), 'SSH_AUTH_SOCK=/tmp/agent.sock'],
-                false,
-            ],
-            ['the short root itself', ['PATH=/bin', 'HOME=/tmp'], false],
-            ['a folder of the short root named otherwise', apart(stray('x', 0o700)), false],
-            ['a folder of the short root open to others', apart(stray('w', 0o755)), false],
-            [
-                'a folder of the short root named w and more than six',
-                apart(stray('w-long', 0o700)),
-                false,
-            ],
-            ['the home a story is handed', apart(made, { PATH: '/usr/bin:/bin' }), true],
-            ['a home made in the short root', apart(homed()), true],
-            ['a folder inside a home made in the short root', apart(join(homed(), 'deeper')), true],
-        ];
+        const cases = environments(made, own);
 
         // When - each is judged
-        const judged = cases.map(([does, env]) => [does, homeless(env) === '']);
+        const judged = cases.map(([does, env]) => [does, homeless(env)]);
 
-        // Then - only the homes made for the runs pass
+        // Then - only the homes made for the runs pass, and each other is refused in its own sentence
         expect(own).not.toBe('');
-        expect(judged).toStrictEqual(cases.map(([does, , passes]) => [does, passes]));
+        expect(judged).toStrictEqual(cases.map(([does, , said]) => [does, said]));
     });
 
     test('testEveryRunOfTheProgramIsTold: no file of the proofs starts a process or names the program outside the runners of the homes', () => {
