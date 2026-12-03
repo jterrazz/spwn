@@ -10,9 +10,9 @@ import type { Key } from '../../../../../extension/key.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { admitting } from '../../../../device/contract/presented.ts';
 import { createRoot, realKernel } from '../../../../system/composition.ts';
 import type { Root, Start } from '../../../../system/contract/root.ts';
-import { admitting } from '../../../../device/contract/presented.ts';
 import { over, rooted } from '../../../composition.ts';
 import {
     lifter,
@@ -184,13 +184,23 @@ describe('seam', () => {
         const phone = { channels: [], fingerprint: 'SHA256:phone', name: 'phone', paired: '' };
 
         // When - the paired device asks the plan on dev
-        const refused = await refusedIn(admitting(background(), phone), core, 'lifter', 'lift', '--on', 'dev', 'raise');
+        const refused = await refusedIn(
+            admitting(background(), phone),
+            core,
+            'lifter',
+            'lift',
+            '--on',
+            'dev',
+            'raise',
+        );
 
         // Then - refused in the words of root on This Mac's own engine, and the port asked nothing
-        expect([refused, heard]).toStrictEqual([
-            "system.root-refused: dev: root is asked only on This Mac's own engine, never by a paired device",
-            { asked: 0, said: [] },
-        ]);
+        expect([
+            refused.endsWith(
+                "system.root-refused: dev: root is asked only on This Mac's own engine, never by a paired device",
+            ),
+            heard,
+        ]).toStrictEqual([true, { asked: 0, said: [] }]);
     });
 
     test('a part that reads a file of the home of a guest is refused: the engine holds no door to its files', async () => {

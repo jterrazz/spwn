@@ -6,6 +6,7 @@ import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
 import { Process } from './engine.ts';
+import { forgetting } from './forgetting.ts';
 import { homeOf } from './homing.ts';
 import { composedOr, told } from './opening.ts';
 import { stamped } from './stamped.ts';
@@ -17,9 +18,7 @@ import { stamped } from './stamped.ts';
 // gives back the rights a killed child of a plan may have left, which it has none of while no plan with an admin step
 // runs on This Mac.
 const kernel = realKernel((code) => process.exit(code));
-if (forgetRoot !== undefined) {
-    await forgetRoot(kernel);
-}
+await forgetting(forgetRoot, kernel);
 const since = stamped(kernel.clock.now());
 const variable = (name: string): string | undefined => (name === 'HOME' ? home() : undefined);
 const place = state(variable);

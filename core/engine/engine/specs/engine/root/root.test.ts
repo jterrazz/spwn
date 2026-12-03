@@ -108,6 +108,22 @@ async function messageOf(done: Promise<unknown>): Promise<string> {
     }
 }
 
+// value: what the removal of one item on dev answered: the refusal, or nothing.
+async function removed(key: Key | undefined, item: string): Promise<string> {
+    const remove = key?.remove;
+    return remove === undefined
+        ? 'no removal'
+        : await messageOf(remove(background(), named('dev'), [item]));
+}
+
+// value: what the update to one document on dev answered: the refusal, or nothing.
+async function updated(key: Key | undefined, document: string): Promise<string> {
+    const update = key?.update;
+    return update === undefined
+        ? 'no update'
+        : await messageOf(update(background(), named('dev'), JSON.stringify(document)));
+}
+
 function thrownBy(act: () => unknown): string {
     try {
         act();
@@ -352,16 +368,12 @@ describe('root', () => {
     test('a removal or an update a key plans runs as the user: one that reaches root by itself or claims it is refused', async () => {
         // Given - the key the engine gives for a part whose removals and updates name a step of each kind
         const drop = handed().keys.find((key) => key.name === 'drop');
+        const kinds = ['sudo', 'claim', 'plain'];
 
         // When - each removal and each update is asked on dev
-        const said = await Promise.all([
-            messageOf(drop?.remove?.(background(), named('dev'), ['sudo']) ?? Promise.resolve()),
-            messageOf(drop?.remove?.(background(), named('dev'), ['claim']) ?? Promise.resolve()),
-            messageOf(drop?.remove?.(background(), named('dev'), ['plain']) ?? Promise.resolve()),
-            messageOf(drop?.update?.(background(), named('dev'), '"sudo"') ?? Promise.resolve()),
-            messageOf(drop?.update?.(background(), named('dev'), '"claim"') ?? Promise.resolve()),
-            messageOf(drop?.update?.(background(), named('dev'), '"plain"') ?? Promise.resolve()),
-        ]);
+        const removals = await Promise.all(kinds.map(async (kind) => await removed(drop, kind)));
+        const updates = await Promise.all(kinds.map(async (kind) => await updated(drop, kind)));
+        const said = [...removals, ...updates];
 
         // Then - a step that reaches root by itself or claims it is refused, in removals and updates alike
         expect(said).toStrictEqual([
