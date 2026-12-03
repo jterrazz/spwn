@@ -3,11 +3,9 @@ import type {
     Listener as Listening,
     Peer,
 } from '@spwn/core/engine/system/contract';
-import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { serve as answer } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { from } from '@spwn/core/kernel/failure/mode';
 
 import { stamped } from './stamped.ts';
 
@@ -81,26 +79,6 @@ export function tracked(set: Set<Promise<void>>, work: () => Promise<void>): voi
 // value: the log as the engine writes it, with the time of the wall it reads its lines at.
 export type Logged = { readonly log: Log; readonly now: () => number };
 
-// invariant: a call that fails is a line of the log, said under the noun of its call, by its code alone, never its
-// input.
-function logging(handler: Handler, logged: Logged): Handler {
-    return {
-        invoke: async (context, input, each) => {
-            try {
-                return await handler.invoke(context, input, each);
-            } catch (error) {
-                const meta = handler.meta();
-                write(logged.log, logged.now(), {
-                    about: brick(meta),
-                    says: `${meta.name} refused: ${from(error).mode.code}`,
-                });
-                throw error;
-            }
-        },
-        meta: () => handler.meta(),
-    };
-}
-
 async function answered(
     context: Context,
     connection: Accepted,
@@ -119,8 +97,9 @@ async function answered(
 
 // invariant: beside the socket's mode, a connection is answered only when the kernel says its peer runs as the
 // engine's own user: a peer of another user, one whose user cannot be read, or any peer when no reader of a peer is
-// handed, is closed unanswered, and the log says so in one line. Each connection answers one call, and is closed when
-// it has answered or when the engine ends; this ends once the socket is let go and every connection taken answered.
+// handed, is closed unanswered, and the log says so in one line. Each connection answers one call of those handed, as
+// `guarded` guards them, and is closed when it has answered or when the engine ends; this ends once the socket is let
+// go and every connection taken answered.
 export async function serve(
     context: Context,
     listener: Listening,
@@ -130,7 +109,7 @@ export async function serve(
         readonly user: number;
     },
 ): Promise<void> {
-    const handlers = asked.calls.map((handler) => logging(handler, asked));
+    const handlers = asked.calls;
     const unwatch = closedOn(context, () => {
         listener.stop();
     });

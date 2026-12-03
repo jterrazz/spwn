@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
 import { homeOf, openedOnce } from './homing.ts';
-import { composedOr, told } from './opening.ts';
+import { composedOr, handed, told } from './opening.ts';
 import { stamped } from './stamped.ts';
 
 // invariant: the composition root of the shipped engine: it names the real kernel, and nothing it runs can choose
@@ -42,8 +42,7 @@ const refused =
     core instanceof FailureError
         ? core
         : await new Process({
-              agent: core.agent,
-              calls: core.calls,
+              ...handed(core),
               data: data(variable),
               held: kernel.self.held,
               home: home() ?? '',
@@ -52,7 +51,6 @@ const refused =
                       process.stderr.write(line);
                   },
               },
-              remember: core.remember,
               state: place,
               system,
           }).run(background());

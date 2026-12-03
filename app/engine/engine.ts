@@ -18,6 +18,8 @@ import { join } from 'node:path';
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { answers } from './answers.ts';
+import type { Acts } from './ended.ts';
+import { guarded, One } from './guarded.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
 import { remembered } from './remembered.ts';
@@ -50,10 +52,10 @@ export const unplaced = new Mode({
 // the smallest. The engine binds on a bare name, but whoever asks it dials the whole path.
 export const socketBytes = 104;
 
-// value: the engine as the program runs it while it is open: the calls it answers, the home, the folders of its state
-// and of its data, each empty when the home gives none, the stream whose end closes it, the system it opens, the agent
-// it serves beside its socket, the reader of a connection's peer, and its log.
-export type Fields = {
+// value: the engine as the program runs it while it is open: the calls it answers and what it does with each act that
+// ended (`Acts`), the home, the folders of its state and of its data, each empty when the home gives none, the stream
+// whose end closes it, the system it opens, the agent it serves, the reader of a connection's peer, and its log.
+export type Fields = Acts & {
     readonly agent?: Agent | undefined;
     readonly calls: readonly Handler[];
     readonly data?: string | undefined;
@@ -70,8 +72,6 @@ export type Fields = {
     // program, never chosen at run time.
     readonly system?: System | undefined;
 };
-
-const nowhere: Log = { write: () => undefined };
 
 function same(one: Identity, other: Identity): boolean {
     return one.dev === other.dev && one.ino === other.ino;
@@ -102,10 +102,6 @@ export class Process {
 
     get state(): string {
         return this.fields.state;
-    }
-
-    get home(): string {
-        return this.fields.home;
     }
 
     with(changes: Partial<Fields>): Process {
@@ -220,8 +216,8 @@ export class Process {
         if ('refused' in bound) {
             return bound.refused;
         }
-        const { calls, peer } = this.fields;
-        const log = this.fields.log ?? nowhere;
+        const { calls, clock, ended, keep, peer } = this.fields;
+        const log = this.fields.log ?? { write: () => undefined };
         const { now, uid: user } = local;
         const [serving, end] = withCancel(context);
         const unsignalled = local.signalled(() => local.exit(0));
@@ -231,7 +227,7 @@ export class Process {
             write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
             await besideAgent(serving, folder, bound.listener, {
                 agent: this.fields.agent,
-                calls,
+                calls: guarded(new One(), serving, { calls, clock, ended, keep, log, now }),
                 log,
                 now,
                 peer,

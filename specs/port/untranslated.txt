@@ -1,25 +1,23 @@
-__legacy__/go/specs/systems/real/real_test.go::TestACaseTheGuestAgreedWithKeepsItsBytesAndLeavesThePendingListOnceEachSystemAttestedIt owed by T2-HYPERVISOR: the attestation runner (__legacy__/go/specs/systems/real, 856 lines) stays the Go one while ATTEST-MACOS and CLAIMS-ARGV run it on the frozen tree (PLAN-TS section 4, interleaved), and a port of it is proved only by a run in a throwaway guest, which T2-HYPERVISOR's tart adapter makes
-__legacy__/go/specs/systems/real/real_test.go::TestACaseTheGuestDisagreedWithSaysWhatTheGuestSaidAndIsAttestedAsItNowIs owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestACaseOfAProgramBothSystemsHaveWaitsUntilEachAttestedIt owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestACaseEditedAfterItsRunWaitsAgain owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheGuestIsDeletedWhenItWasNotMadeAndWhenItsCasesDidNotRun owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestAGuestIsMadeNATOnlyOfTheSystemsImage owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheGuestIsHandedEveryCaseWithItsFixturesAndTheRunnerWholly owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfStartedOutsideAGuestTheRunnerMadeRefusesBeforeAnyCaseRuns owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheHostRefusesACaseRunAsRootAndNeverCallsSudo owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBeforeAnyRun owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T2-HYPERVISOR: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T2-HYPERVISOR: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestACaseTheGuestAgreedWithKeepsItsBytesAndLeavesThePendingListOnceEachSystemAttestedIt owed by T2-CORE-1: the attestation runner (__legacy__/go/specs/systems/real, 856 lines) stays the Go one while ATTEST-MACOS and CLAIMS-ARGV run it on the frozen tree (PLAN-TS section 4, interleaved), and a port of it is proved only by a run in a throwaway guest, which T2-HYPERVISOR's tart adapter makes
+__legacy__/go/specs/systems/real/real_test.go::TestACaseTheGuestDisagreedWithSaysWhatTheGuestSaidAndIsAttestedAsItNowIs owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestACaseOfAProgramBothSystemsHaveWaitsUntilEachAttestedIt owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestACaseEditedAfterItsRunWaitsAgain owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheGuestIsDeletedWhenItWasNotMadeAndWhenItsCasesDidNotRun owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestAGuestIsMadeNATOnlyOfTheSystemsImage owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheGuestIsHandedEveryCaseWithItsFixturesAndTheRunnerWholly owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfStartedOutsideAGuestTheRunnerMadeRefusesBeforeAnyCaseRuns owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheHostRefusesACaseRunAsRootAndNeverCallsSudo owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBeforeAnyRun owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T2-CORE-1: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T2-CORE-1: the attestation runner, as above
 __legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T5-LIFE: the TypeScript engine of T0-WIRE takes the lock of its place before the socket, but writes no pid in it, which is what this test reads; the pid in the lock is the engine's process life
-__legacy__/go/app/engine/ended_test.go::TestEveryActThatEndedIsHandedWithTheTimeItRanAlone owed by T1-ENGINE-SECRET: the guarded calls (alone, watched, timed, journaled) are not in the socket T0-WIRE landed; the engine's `Core.ended` hands the notices every act that ended (T1-ENGINE-1B3B), and the socket wires it from the process over the real journal primitive, T1-ENGINE-SECRET (amendment 82 (b))
 __legacy__/go/app/engine/forget_test.go::TestTheEngineGivesBackTheRightsOnceWhenItStarts owed by T5-LIFE: the engine's trust at its start is its process life
 __legacy__/go/app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded owed by T5-GUESTS: the guest programs and their sums
 __legacy__/go/app/engine/log_test.go::TestTheLogOfTheEnginesFolderKeepsThePort owed by T5-LIFE: the TypeScript engine writes no log file yet; the log is its process life
 __legacy__/go/app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing owed by T5-LIFE: a recall reads the memory with Spwn closed, under the engine's lock; T0-WIRE takes that lock but has no recall and no memory to read
 __legacy__/go/app/engine/recall_test.go::TestARecallBesideAnEngineIsRefusedAndReadsNothing owed by T5-LIFE: a recall, as above
 __legacy__/go/app/engine/recall_test.go::TestARecallReadsInTheFolderUnderTheLockAndLeavesBoth owed by T5-LIFE: a recall, as above
-__legacy__/go/app/engine/secret_test.go::TestNoSecretHeldAsAValueCrossesTheEngine owed by T1-ENGINE-SECRET: it walks every call of the composed engine through the guarded calls of the socket, journaled by the journal primitive (T3-PRIM-2), which has no stand-in, T1-ENGINE-SECRET (amendment 82 (b))
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade and its trial leave the port until V1 (amendment 71 (f)), saved to __drafts__/ at GO-DELETE
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
 __legacy__/go/app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above

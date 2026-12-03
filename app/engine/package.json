@@ -5,7 +5,8 @@
     "description": "The process of the program on Bun, built into its own single file by `bun build --compile`.",
     "type": "module",
     "dependencies": {
-        "@spwn/core": "workspace:*"
+        "@spwn/core": "workspace:*",
+        "@spwn/primitives": "workspace:*"
     },
     "devDependencies": {
         "@types/bun": "1.4.5",

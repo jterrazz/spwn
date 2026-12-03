@@ -43,8 +43,8 @@ export function told(name: string, took: number, error: unknown): Notice | undef
         const known = from(error);
         ended =
             known.mode.type === refused
-                ? `was refused: ${known.mode.code}`
-                : `failed: ${known.mode.code}`;
+                ? `was refused: ${kept(known.mode.code)}`
+                : `failed: ${kept(known.mode.code)}`;
     }
     return {
         body: `${name} ${ended}, after ${lasted(took)}`,
