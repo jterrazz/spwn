@@ -8,8 +8,8 @@ import { unproved } from '../__setup__/unproved.ts';
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const built = mkdtempSync(join(tmpdir(), 'unproved-'));
 const engine = '.artifacts/bun/engine';
-const unbundled = (
-    /^UNBUNDLED = (?<flags>.+)$/mu.exec(readFileSync(join(tree, 'Makefile'), 'utf8'))?.groups
+const sealed = (
+    /^SEALED = (?<flags>.+)$/mu.exec(readFileSync(join(tree, 'Makefile'), 'utf8'))?.groups
         ?.flags ?? ''
 )
     .split(' ')
@@ -40,7 +40,7 @@ function build(
             process.execPath,
             'build',
             '--compile',
-            ...unbundled,
+            ...sealed,
             `--metafile=${meta}`,
             `--outfile=${program}`,
             entry,

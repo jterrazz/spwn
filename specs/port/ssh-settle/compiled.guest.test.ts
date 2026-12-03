@@ -1,5 +1,5 @@
 import { settled } from '@spwn/test/double';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -40,28 +40,20 @@ const built = async (name: string, flags: string[]): Promise<{ exit: number; sai
     ]);
 
 // invariant: the engine ships as a program built by `bun build --compile`, so the transport is proved there too: ssh2's
-// optional native addon `cpu-features` cannot be bundled and the build fails on it unless it is marked external, which
-// is a finding the Makefile's build bodies carry; marked, the program builds and tells the same capabilities, the same
-// story against the real sshd, and the same link with the Go oracle as the harness does.
+// optional native addon `cpu-features` cannot be bundled, and a module left out of the bundle is one the program asks
+// its working folder for as it runs, so the patch takes ssh2's `require` of it away (PLAN-TS amendment 94). The
+// program builds with no module left out, names that module nowhere, and tells the same capabilities, the same story
+// against the real sshd, and the same link with the Go oracle as the harness does.
 describe('compiled.guest', () => {
     afterEach(settled);
 
-    test('a build that does not mark cpu-features external fails on its native require', async () => {
+    test('the harness builds with no module left out, and the program asks for no cpu-features', async () => {
         // Given - the harness built as the engine is, with no flag
+        const made = await built('settle', []);
 
-        const made = await built('unflagged', []);
-
-        // Then - the build fails on the addon's file
-        expect(made.exit).not.toBe(0);
-        expect(made.said).toContain('cpufeatures.node');
-    });
-
-    test('a build that marks cpu-features external builds', async () => {
-        // Given - the same build with the flag the Makefile's build bodies carry
-        const made = await built('settle', ['--external', 'cpu-features']);
-
-        // Then - it builds
+        // Then - it builds, and the program holds no require of the addon
         expect(made.exit).toBe(0);
+        expect(readFileSync(join(folder, 'settle')).includes('cpu-features')).toBe(false);
     });
 
     test('the built program tells the capabilities, and none fails', async () => {

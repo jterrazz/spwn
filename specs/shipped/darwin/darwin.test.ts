@@ -25,4 +25,26 @@ describe('darwin', () => {
             ),
         );
     });
+
+    test('builds every program from a runtime struck of its switches, reading nothing of a working folder and leaving no module out', () => {
+        // Given - the recipes that build a program, printed and not run
+        const sealed =
+            '--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json';
+        const lines = ['darwin', 'port-differential'].flatMap((target) =>
+            Bun.spawnSync(['make', '--no-print-directory', '-n', target], { cwd: tree })
+                .stdout.toString()
+                .split('\n')
+                .filter((line) => /^bun (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line)),
+        );
+
+        // Then - each folder's runtime is struck first, and each program is built from it with the four flags alone
+        const folder = '.artifacts/bun/darwin-arm64';
+        expect(lines).toStrictEqual([
+            `bun specs/shipped/__setup__/strike.ts bun-darwin-arm64 ${folder}/runtime`,
+            `bun build --compile ${sealed} --compile-executable-path=${folder}/runtime --target=bun-darwin-arm64 --metafile=${folder}/engine.json --outfile=${folder}/engine app/engine/engine.bin.ts`,
+            `bun build --compile ${sealed} --compile-executable-path=${folder}/runtime --target=bun-darwin-arm64 --metafile=${folder}/spwn.json --outfile=${folder}/spwn app/cli/spwn.bin.ts`,
+            'bun specs/shipped/__setup__/strike.ts host .artifacts/port/runtime',
+            `bun build --compile ${sealed} --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts`,
+        ]);
+    });
 });

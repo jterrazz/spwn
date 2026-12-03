@@ -176,8 +176,20 @@ function signature(chain: Chain, program: string) {
         .run(['/usr/bin/codesign', '-d', '-r-', program])
         .stdout.replace(/^designated => /u, '')
         .trim();
+    const entitled = chain.run([
+        '/usr/bin/codesign',
+        '-d',
+        '--entitlements',
+        '-',
+        '--xml',
+        program,
+    ]).stdout;
     return {
         adhoc: /flags=\S*\badhoc\b/u.test(shown),
+        hardened:
+            /flags=\S*\bruntime\b/u.test(shown) &&
+            entitled.includes('com.apple.security.cs.allow-jit') &&
+            !entitled.includes('allow-dyld-environment-variables'),
         hash: field('CDHash'),
         identifier: field('Identifier'),
         requirement,
@@ -204,8 +216,10 @@ function ranTimed(chain: Chain, argv: readonly string[]): readonly [string, bool
 // an ad hoc build, and a build signed by another identity, are refused it as `keychain.untrusted`, at once and with no
 // prompt. A name that is no identity of the search list whole, though one holds it in part, leaves the build ad hoc,
 // as codesign alone would sign with the identity holding it in part. macOS holds the item's owner, whose right a forget needs, to the path
-// of the program that kept it, so every build runs from the engine's one path, as an install leaves it. The
-// identities and keychains are the chain's, never the owner's.
+// of the program that kept it, so every build runs from the engine's one path, as an install leaves it. A build an
+// identity signs runs under the hardened runtime, entitled to its JIT and never to the variables of dyld (PLAN-TS
+// amendment 94), and still loads its door and reads its item. The identities and keychains are the chain's, never
+// the owner's.
 describe('signed', () => {
     test('a build signed by the identity that kept an item finds it, changes it and forgets it; an ad hoc build and another identity are refused', async () => {
         // Given - two identities; a and b (changed source) by the first, c by none, d by the second, e by a name none holds whole
@@ -245,6 +259,7 @@ describe('signed', () => {
                 said,
                 signatures: {
                     adhoc: signatures.map((one) => one.adhoc),
+                    hardened: signatures.map((one) => one.hardened),
                     hashes: new Set(signatures.slice(0, 4).map((one) => one.hash)).size,
                     identified: signatures.map((one) => one.identifier === 'sh.spwn.next.engine'),
                     sameRequirement: [
@@ -275,6 +290,7 @@ describe('signed', () => {
             said: ['', '', `${adhoc(unnamed)}\n`, '', `${adhoc(unfound)}\n`],
             signatures: {
                 adhoc: [false, false, true, false, true],
+                hardened: [true, true, false, true, false],
                 hashes: 4,
                 identified: [true, true, false, true, false],
                 sameRequirement: [true, false],
