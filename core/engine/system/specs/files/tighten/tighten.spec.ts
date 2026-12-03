@@ -49,4 +49,31 @@ describe('tighten', () => {
             ]);
         },
     );
+
+    test.each(kernels(marked))(
+        'a mode is only lowered: a bit the owner lacks is never given, and the right to run a file is taken (%s)',
+        async (kernelName) => {
+            // Given - a file at 0400, a file at 0750, a folder at 0500 and a folder at 0751
+            const result = await integration.call(async (machines) => {
+                const [files, disk] = await fresh(await open(kernelName, machines));
+                await disk.lay('read-only', 'kept\n', 0o400);
+                await disk.lay('runs', 'ran\n', 0o750);
+                await disk.folder('shut');
+                await disk.ground.chmod(disk.at('shut'), 0o500);
+                await disk.folder('open');
+                await disk.ground.chmod(disk.at('open'), 0o751);
+
+                // When - each is tightened
+                const modes = [];
+                for (const name of ['read-only', 'runs', 'shut', 'open']) {
+                    await files.tighten(context, name);
+                    modes.push(await disk.modeOf(name));
+                }
+                return modes;
+            });
+
+            // Then - 0400 kept, 0750 lowered to 0600, 0500 kept, 0751 lowered to 0700
+            expect(result.value).toStrictEqual([0o400, 0o600, 0o500, 0o700]);
+        },
+    );
 });
