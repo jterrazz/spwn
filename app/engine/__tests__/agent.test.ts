@@ -1,3 +1,4 @@
+import { channels, compose } from '@spwn/core/engine/engine';
 import type { Peer } from '@spwn/core/engine/system/contract';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { lstatSync } from 'node:fs';
@@ -45,7 +46,71 @@ async function answered(peer: Peer | undefined): Promise<readonly [string, numbe
     return [read, served, log.lines().includes(`\tengine\t${agentSocket}: ${unanswered}\n`)];
 }
 
+// value: what one client of the agent's socket reads to a request the agent does not know: the bytes of its answer,
+// joined by commas, or the system's word for why it could not connect.
+async function failure(path: string): Promise<string> {
+    const ended = Promise.withResolvers<string>();
+    const read: number[] = [];
+    try {
+        const socket = await Bun.connect({
+            socket: {
+                close: () => {
+                    ended.resolve(read.join(','));
+                },
+                data: (one, chunk) => {
+                    read.push(...chunk);
+                    if (read.length >= 5) {
+                        one.end();
+                    }
+                },
+                error: (_one, error) => {
+                    ended.resolve(`error ${error.message}`);
+                },
+            },
+            unix: path,
+        });
+        socket.write(Uint8Array.of(0, 0, 0, 1, 99));
+    } catch (error) {
+        return `refused ${error instanceof Error ? error.message : String(error)}`;
+    }
+    return await ended.promise;
+}
+
 describe('agent', () => {
+    test('the agent of the composed engine, its link joined once, answers 400 clients at once on its socket', async () => {
+        // Given - the engine composed, its link joined once, its agent served on its socket with the system's own peer
+        const g = await grounded();
+        process.chdir(g.p.state);
+        const core = compose({ started: { pid: 0, since: '', socket: '' } });
+        core.link({ commit: '', version: '' }, channels(core.calls), core.calls);
+        const [context, cancel] = withCancel(background());
+        const unagent = await agent(context, g.folder, {
+            agent: core.agent,
+            log: kept(),
+            now: () => 0,
+            peer: g.local.peer,
+            user,
+        });
+        const path = join(g.p.state, agentSocket);
+
+        // When - 400 clients each ask it one request it does not know, all at once
+        const answers = await Promise.all(
+            Array.from({ length: 400 }, async () => await failure(path)),
+        );
+        cancel();
+        if (typeof unagent !== 'string') {
+            await unagent();
+        }
+        await g.folder.close();
+
+        // Then - every client was answered the agent's failure, none refused
+        const tally = new Map<string, number>();
+        for (const one of answers) {
+            tally.set(one, (tally.get(one) ?? 0) + 1);
+        }
+        expect([...tally]).toStrictEqual([['0,0,0,1,5', 400]]);
+    });
+
     test('testTheAgentAnswersAPeerOfTheEnginesOwnUser', async () => {
         // Given - a connection whose peer is read as the engine's own user
         const told = await answered(async () => await Promise.resolve({ value: user }));
