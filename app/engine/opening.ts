@@ -1,9 +1,8 @@
-import type { Core } from '@spwn/core/engine/engine';
+import type { Core as Composed } from '@spwn/core/engine/engine';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 
-// value: what the process that holds the engine is handed of the engine composed: its ssh agent, the calls it answers,
-// the hand every act that ended is told through, and the opening of its memory.
-export function handed(core: Core): Pick<Core, 'agent' | 'calls' | 'ended' | 'remember'> {
+// value: what the process is handed of the engine composed: its agent, calls, `ended`, and memory.
+export function handed(core: Composed): Pick<Composed, 'agent' | 'calls' | 'ended' | 'remember'> {
     return { agent: core.agent, calls: core.calls, ended: core.ended, remember: core.remember };
 }
 

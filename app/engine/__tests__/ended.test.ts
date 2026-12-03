@@ -7,10 +7,10 @@ import { from } from '@spwn/core/kernel/failure/mode';
 import { join } from 'node:path';
 
 import { Process } from '../engine.ts';
+import { guarded, One } from '../guarded.ts';
 import { handed } from '../opening.ts';
-import { guarded, One } from '../serve.ts';
 import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
-import { act, joined, read, stalled, watch } from './__setup__/specimens.ts';
+import { act, failing, joined, read, settled, stalled, watch } from './__setup__/specimens.ts';
 
 afterEach(() => {
     cleared();
@@ -24,7 +24,11 @@ function handedOf(name: string, took: number, error: unknown): Handed {
 }
 
 // value: a turn of the engine a proof holds until it lets it go.
-function holder(): { readonly call: Handler; readonly free: () => void; readonly running: Promise<void> } {
+function holder(): {
+    readonly call: Handler;
+    readonly free: () => void;
+    readonly running: Promise<undefined>;
+} {
     const freed = Promise.withResolvers<undefined>();
     const began = Promise.withResolvers<undefined>();
     return {
@@ -40,12 +44,14 @@ function holder(): { readonly call: Handler; readonly free: () => void; readonly
     };
 }
 
-const never = new Promise<never>(() => undefined);
+const logged = { log: kept(), now: () => 0 };
+
+// value: the context an act is asked in with its word given.
+const yes = given(background());
 
 describe('ended', () => {
     test('testEveryActThatEndedIsHandedWithTheTimeItRanAlone', async () => {
-        // Given - a call that holds the engine while the clock runs 70 s, an act that waits for it then runs 50 s and
-        // fails, and a read that asks no word
+        // Given - a call that holds the engine 70 s, an act that waits for it then fails after 50 s, and a read
         const one = new One();
         let at = Date.parse('2026-11-30T09:00:00Z');
         let waiting = 0;
@@ -57,38 +63,33 @@ describe('ended', () => {
         };
         const hold = holder();
         const got: Handed[] = [];
-        const handlers = guarded(one, background(), {
-            calls: [
-                hold.call,
-                act(
-                    'slow',
-                    async () => {
-                        at += 50_000;
-                        return await Promise.reject(stalled.of(''));
-                    },
-                    [stalled],
-                ),
-                read('read', async () => await Promise.resolve({})),
-            ],
-            clock,
-            ended: (name, took, error) => {
-                got.push(handedOf(name, took, error));
+        const slow = act(
+            'slow',
+            async () => {
+                at += 50_000;
+                return await Promise.reject(stalled.of(''));
             },
-            log: kept(),
-            now: () => 0,
+            [stalled],
+        );
+        const ended = (name: string, took: number, error: unknown): void => {
+            got.push(handedOf(name, took, error));
+        };
+        const [held, acting, reads] = guarded(one, background(), {
+            ...logged,
+            calls: [hold.call, slow, read('read', async () => await Promise.resolve({}))],
+            clock,
+            ended,
         });
-        const [held, slow, reads] = handlers;
         const holding = held?.invoke(background(), '{}');
         await hold.running;
-        const acting = slow?.invoke(given(background()), '{}').catch(() => undefined);
+        const waited = settled(acting?.invoke(yes, '{}'));
         at += 70_000;
         hold.free();
         await holding;
-        await acting;
+        await waited;
         await reads?.invoke(background(), '{}');
 
-        // Then - the act alone is handed, after the 50 s it ran alone, on its failure, and the clock was never read
-        // while it waited for the engine
+        // Then - the act alone is handed, after the 50 s it ran alone, on its failure, the clock unread as it waited
         expect([got, waiting]).toStrictEqual([
             [{ code: stalled.code, name: 'specimen.slow', took: 50_000 }],
             0,
@@ -100,29 +101,27 @@ describe('ended', () => {
         const [watching, end] = withCancel(background());
         const hold = holder();
         const said: unknown[] = [];
-        const handlers = guarded(new One(), watching, {
-            calls: [
-                hold.call,
-                watch('follow', async (context, each) => {
-                    each({ seen: 1 });
-                    await new Promise((resolve) => {
-                        context.signal.addEventListener('abort', resolve, { once: true });
-                    });
-                }),
-            ],
-            log: kept(),
-            now: () => 0,
+        const follow = watch('follow', async (context, each) => {
+            each({ seen: 1 });
+            const { promise, resolve } = Promise.withResolvers<undefined>();
+            context.signal.addEventListener('abort', () => {
+                resolve(undefined);
+            });
+            await promise;
         });
-        const [held, follow] = handlers;
+        const [held, following] = guarded(new One(), watching, {
+            ...logged,
+            calls: [hold.call, follow],
+        });
         const holding = held?.invoke(background(), '{}');
         await hold.running;
-        const following = follow?.invoke(background(), '{}', (document) => {
+        const watched = following?.invoke(background(), '{}', (document) => {
             said.push(document);
         });
         await Bun.sleep(10);
         const before = [...said];
         end();
-        const ended = await following;
+        const ended = await watched;
         hold.free();
         await holding;
 
@@ -130,17 +129,23 @@ describe('ended', () => {
         expect([before, ended]).toStrictEqual([[{ seen: 1 }], undefined]);
     });
 
-    test('an act is answered as it ended whatever the journal and the hand of its end do, and a journal that never answers holds no other call back', async () => {
-        // Given - an act whose journal never answers, an act whose journal and hand of its end throw, and a read
+    test('an act answers as it ended whatever its journal and its hand do, and a journal that never answers holds no call back', async () => {
+        // Given - an act whose journal never answers, an act whose journal and hand throw, and a read
         const journaled: string[] = [];
+        const never = Promise.withResolvers<undefined>().promise;
         const keeps = [
-            async (): Promise<void> => await never,
-            async (): Promise<void> => await Promise.reject(new Error('the journal is full')),
+            async (): Promise<void> => {
+                await never;
+            },
+            async (): Promise<void> => {
+                await Promise.reject(new Error('the journal is full'));
+            },
         ];
-        const handlers = guarded(new One(), background(), {
+        const [stuck, throws, reads] = guarded(new One(), background(), {
+            ...logged,
             calls: [
                 act('stuck', async () => await Promise.resolve({ stuck: true })),
-                act('throws', async () => await Promise.reject(stalled.of('')), [stalled]),
+                failing('throws', () => stalled.of(''), [stalled]),
                 read('read', async () => await Promise.resolve({ read: true })),
             ],
             ended: () => {
@@ -148,33 +153,51 @@ describe('ended', () => {
             },
             keep: async (_context, name) => {
                 journaled.push(name);
-                await (keeps.shift() ?? (async () => undefined))();
+                await keeps.shift()?.();
             },
-            log: kept(),
-            now: () => 0,
         });
-        const [stuck, throws, reads] = handlers;
-        void stuck?.invoke(given(background()), '{}');
-        const failed = await throws
-            ?.invoke(given(background()), '{}')
-            .then(() => '')
-            .catch((error: unknown) => from(error).mode.code);
+        void stuck?.invoke(yes, '{}');
+        const failed = await settled(throws?.invoke(yes, '{}'));
         const answered = await reads?.invoke(background(), '{}');
 
         // Then - the act failed on its own failure, the read answered, and each act asked the journal once
-        expect([failed, answered, journaled]).toStrictEqual([
+        expect([from(failed).mode.code, answered, journaled]).toStrictEqual([
             stalled.code,
             { read: true },
             ['specimen.stuck', 'specimen.throws'],
         ]);
     });
 
-    test('an act that panics is handed nothing and journaled nothing, and what it threw passes on as it is', async () => {
-        // Given - an act that throws a value no code throws on purpose
-        const thrown = { held: 'a value' };
+    test('an act whose asker goes is journaled in a context its asker going never ends', async () => {
+        // Given - an act whose asker goes while it runs
+        const [asking, gone] = withCancel(yes);
+        const seen: boolean[] = [];
+        const [goes] = guarded(new One(), background(), {
+            ...logged,
+            calls: [
+                act('goes', async () => {
+                    gone();
+                    return await Promise.resolve({});
+                }),
+            ],
+            keep: async (context) => {
+                seen.push(context.signal.aborted);
+                await Promise.resolve();
+            },
+        });
+        await goes?.invoke(asking, '{}');
+
+        // Then - the journal was asked in a context that had not ended
+        expect(seen).toStrictEqual([false]);
+    });
+
+    test('an act that slips is handed nothing and journaled nothing, and what it threw passes on as it is', async () => {
+        // Given - an act that breaks by a slip of the code, holding a value
+        const slip = new TypeError('the specimen broke', { cause: { held: 'a value' } });
         const seen: string[] = [];
-        const [panics] = guarded(new One(), background(), {
-            calls: [act('panics', async () => await Promise.reject(thrown))],
+        const [slips] = guarded(new One(), background(), {
+            ...logged,
+            calls: [failing('slips', () => slip)],
             ended: (name) => {
                 seen.push(`ended ${name}`);
             },
@@ -182,48 +205,42 @@ describe('ended', () => {
                 seen.push(`kept ${name}`);
                 await Promise.resolve();
             },
-            log: kept(),
-            now: () => 0,
         });
-        const caught = await panics?.invoke(given(background()), '{}').catch((error: unknown) => error);
+        const caught = await settled(slips?.invoke(yes, '{}'));
 
         // Then - neither the hand of its end nor the journal heard of it
-        expect([caught, seen]).toStrictEqual([thrown, []]);
+        expect([caught, seen]).toStrictEqual([slip, []]);
     });
 
     test('a watch of the notices nobody reads never holds back an act, whose long end the engine tells', async () => {
-        // Given - the engine composed, its process handed what it composed, a watch of its notices whose reader
-        // never reads, then forty acts that each run 31 s
+        // Given - the engine composed and handed to its process, an unread watch of its notices, then 40 acts of 31 s
         const core = compose({ started: { pid: 1, since: '', socket: '' } });
         let at = 0;
         const [watching, end] = withCancel(background());
+        const long = act('long', async () => {
+            at += 31_000;
+            return await Promise.resolve({});
+        });
         const handlers = guarded(new One(), watching, {
+            ...logged,
             ...handed(core),
-            calls: [
-                ...handed(core).calls,
-                act('long', async () => {
-                    at += 31_000;
-                    return await Promise.resolve({});
-                }),
-            ],
+            calls: [...handed(core).calls, long],
             clock: () => at,
-            log: kept(),
-            now: () => 0,
         });
         const [here, there] = joined();
-        const watched = answer(watching, there, handlers);
+        const watched = settled(answer(watching, there, handlers));
         here.write(new TextEncoder().encode('{"call":"engine.notices","input":{}}\n'));
-        const long = handlers.find((one) => one.meta().name === 'specimen.long');
+        const acting = handlers.find((one) => one.meta().name === 'specimen.long');
         let answered = 0;
         for (let acts = 0; acts < 40; acts += 1) {
-            await long?.invoke(given(background()), '{}');
+            await acting?.invoke(yes, '{}');
             answered += 1;
         }
         await Bun.sleep(10);
         const first = new TextDecoder().decode(await here.read());
         end();
         here.close();
-        await watched.catch(() => undefined);
+        await watched;
 
         // Then - every act answered, and the watch, read at last, tells a long act that ended
         expect([answered, first.includes('specimen.long is done, after 31 s')]).toStrictEqual([
@@ -255,23 +272,21 @@ describe('ended', () => {
             system: real,
         });
         const running = engine.run(background());
+        const line = '{"call":"specimen.quick","input":{},"confirmed":true}';
+        const path = engine.socket();
         let said = '';
         for (let tries = 0; tries < 100 && said === ''; tries += 1) {
-            said = await asked(
-                engine.socket(),
-                '{"call":"specimen.quick","input":{},"confirmed":true}',
-            ).catch(() => '');
-            if (said === '') {
-                await Bun.sleep(50);
-            }
+            said = String(await settled(asked(path, line)));
+            said = said.startsWith('{') ? said : '';
+            await Bun.sleep(said === '' ? 50 : 0);
         }
         stream.resolve(undefined);
         await running;
 
         // Then - the act answered on the socket, and was handed once, by its name, on no failure
-        expect([said.startsWith('{"answer":{"quick":true}'), got.map((one) => [one.name, one.code])]).toStrictEqual([
-            true,
-            [['specimen.quick', '']],
-        ]);
+        expect([
+            said.startsWith('{"answer":{"quick":true}'),
+            got.map((one) => [one.name, one.code]),
+        ]).toStrictEqual([true, [['specimen.quick', '']]]);
     });
 });

@@ -29,9 +29,16 @@ export const stalled = new Mode({
     when: 'the tool stalled',
 });
 
-export const nothing = wire.document('', {});
+const anything = wire.any();
 
-export const anything = wire.any();
+// value: what a promise ended on: its value, or what it was refused with.
+export async function settled(promise: Promise<unknown> | undefined): Promise<unknown> {
+    try {
+        return await promise;
+    } catch (error) {
+        return error;
+    }
+}
 
 export function confirmed(name: string): () => Action {
     return () => ({ consequence: `the specimen ${name} runs` });
@@ -55,6 +62,18 @@ export function act(
             summary: `Run the specimen ${name}.`,
         },
         run,
+    );
+}
+
+// value: an act of the specimen brick that fails on what `made` makes each time it runs.
+export function failing(name: string, made: () => Error, errors?: readonly Mode[]): Handler {
+    return act(
+        name,
+        async () => {
+            await Promise.resolve();
+            throw made();
+        },
+        errors,
     );
 }
 

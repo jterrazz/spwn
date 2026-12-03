@@ -89,7 +89,7 @@ describe('engine', () => {
     test('testALinkSwappedInBeforeTheBindLandsNothingInAnothersFolder', async () => {
         // Given - an engine holding its folder by its descriptor, then a link swapped in at the folder's path
         const g = await grounded();
-        process.chdir(g.p.home);
+        process.chdir(g.p.fields.home);
         swapped(g);
         const bound = await g.p.bound(g.folder);
         await g.folder.close();

@@ -18,12 +18,14 @@ import { join } from 'node:path';
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { answers } from './answers.ts';
+import type { Acts } from './ended.ts';
+import { guarded, One } from './guarded.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
 import { write } from './serve.ts';
-import type { Ended, Keep, Log } from './serve.ts';
+import type { Log } from './serve.ts';
 
 export const held = new Mode({
     code: 'engine.held',
@@ -50,22 +52,16 @@ export const unplaced = new Mode({
 // the smallest. The engine binds on a bare name, but whoever asks it dials the whole path.
 export const socketBytes = 104;
 
-// value: the engine as the program runs it while it is open: the calls it answers, the home, the folders of its state
-// and of its data, each empty when the home gives none, the stream whose end closes it, the system it opens, the agent
-// it serves beside its socket, the reader of a connection's peer, and its log.
-export type Fields = {
+// value: the engine as the program runs it while it is open: the calls it answers and what it does with each act that
+// ended (`Acts`), the home, the folders of its state and of its data, each empty when the home gives none, the stream
+// whose end closes it, the system it opens, the agent it serves, the reader of a connection's peer, and its log.
+export type Fields = Acts & {
     readonly agent?: Agent | undefined;
     readonly calls: readonly Handler[];
-    // value: the clock an act is timed on, in milliseconds; none reads the one of the system the engine opened.
-    readonly clock?: (() => number) | undefined;
     readonly data?: string | undefined;
-    // value: what is handed every act that ended, with how long it ran once it ran alone; none is handed nothing.
-    readonly ended?: Ended | undefined;
     // value: the stream the engine is held by, taken once it holds its place, so an engine refused before reads none.
     readonly held?: (() => Hold) | undefined;
     readonly home: string;
-    // value: what keeps a line of the journal for each act that ended; none keeps nothing.
-    readonly keep?: Keep | undefined;
     readonly log?: Log | undefined;
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
@@ -76,8 +72,6 @@ export type Fields = {
     // program, never chosen at run time.
     readonly system?: System | undefined;
 };
-
-const nowhere: Log = { write: () => undefined };
 
 function same(one: Identity, other: Identity): boolean {
     return one.dev === other.dev && one.ino === other.ino;
@@ -108,10 +102,6 @@ export class Process {
 
     get state(): string {
         return this.fields.state;
-    }
-
-    get home(): string {
-        return this.fields.home;
     }
 
     with(changes: Partial<Fields>): Process {
@@ -227,7 +217,7 @@ export class Process {
             return bound.refused;
         }
         const { calls, clock, ended, keep, peer } = this.fields;
-        const log = this.fields.log ?? nowhere;
+        const log = this.fields.log ?? { write: () => undefined };
         const { now, uid: user } = local;
         const [serving, end] = withCancel(context);
         const unsignalled = local.signalled(() => local.exit(0));
@@ -237,10 +227,7 @@ export class Process {
             write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
             await besideAgent(serving, folder, bound.listener, {
                 agent: this.fields.agent,
-                calls,
-                clock,
-                ended,
-                keep,
+                calls: guarded(new One(), serving, { calls, clock, ended, keep, log, now }),
                 log,
                 now,
                 peer,
