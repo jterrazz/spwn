@@ -141,6 +141,13 @@ export const tooLoud = new Mode({
     when: 'the program said more than its bound, and it was ended with what it started',
 });
 
+export const tooLong = new Mode({
+    code: 'system.too-long',
+    repair: 'run the step in the machine yourself, or plan it as smaller steps',
+    type: failedType,
+    when: 'a step run as root in a machine ran past its bound, so its run was ended; what it started there may still run, since no guard runs in a machine',
+});
+
 export const notMade = new Mode({
     code: 'system.not-made',
     repair: 'run the step on a machine Spwn made, or run it there yourself',

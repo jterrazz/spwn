@@ -1,6 +1,6 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import { admittedFor } from '../../../device/contract/presented.ts';
-import { forgetRoot as forgetRootOf, guest } from '../../../system/composition.ts';
+import { forgetRoot as forgetRootOf } from '../../../system/composition.ts';
 import { rootRefused } from '../../../system/contract/errors.ts';
 import type { Kernel } from '../../../system/contract/kernel.ts';
 import type { Root } from '../../../system/contract/root.ts';
@@ -39,7 +39,7 @@ export function rooted(root: Root): (made: Made) => Port {
             return root.host(askpass);
         }
         const spwns = await made(context, name);
-        return guest(name, spwns, async (running, argv) => {
+        return root.guest(name, spwns, async (running, argv) => {
             const ran = await machine.run(running, ...argv);
             return { errors: '', exit: ran.exit, output: ran.output };
         });

@@ -47,7 +47,10 @@ export type Start = (context: Context) => Promise<Child>;
 
 // value: root on the hosts of one engine, whose plans hold it one at a time: on this host, its child of a plan this same
 // program, or a host whose child of a plan its start starts; each asks the owner through the program `askpass` names.
+// And root in a guest, by `sudo -n` over the machine's own run where the record the host keeps says Spwn made it, each
+// step bounded by the engine's clock.
 export type Root = {
+    readonly guest: (name: string, made: boolean, run: GuestRun | undefined) => RootPort;
     readonly host: (askpass: string) => RootPort;
     readonly hostOf: (start: Start | undefined, askpass: string) => RootPort;
 };

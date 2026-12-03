@@ -52,6 +52,7 @@ function counted(starts: string[], hosts: string[]): Root {
         return await Promise.reject(new Error('no child of a plan in this proof'));
     };
     return {
+        guest: root.guest,
         host: (askpass) => {
             hosts.push(askpass);
             return root.hostOf(start, askpass);
