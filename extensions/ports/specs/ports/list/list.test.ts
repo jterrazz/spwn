@@ -1,8 +1,9 @@
 import { background } from '@spwn/core/extensiontest';
 
-import { audience } from '../../contract/ports.ts';
-import { Ports } from '../../internal/application/ports.ts';
-import { failure, listed, listening, share, shared, signedIn } from './__setup__/machines.ts';
+import { audience } from '../../../contract/ports.ts';
+import { Ports } from '../../../internal/application/ports.ts';
+import { brief } from '../../../internal/application/table.ts';
+import { failure, listed, listening, share, shared, signedIn } from '../__setup__/machines.ts';
 
 const heard = listening(
     { address: '127.0.0.1', port: 3000 },
@@ -86,27 +87,27 @@ describe('list', () => {
         expect(declared.declared).toStrictEqual([
             { port: 8080, url: 'https://example.com', via: 'cloudflare-tunnel' },
         ]);
-        expect(nameless).toBe('ports.unknown-route: carrier-pigeon');
         expect(undeclared.declared).toStrictEqual([]);
-        expect(twice).toBe('ports.not-declared: box: 8080');
-        expect(unshared).toBe('ports.not-shared: box: 8080');
+        expect([nameless, twice, unshared]).toStrictEqual([
+            'ports.unknown-route: carrier-pigeon',
+            'ports.not-declared: box: 8080',
+            'ports.not-shared: box: 8080',
+        ]);
         expect(box.machine.ran).toStrictEqual([]);
     });
 
     test('testTheBriefCountsTheSharesAndThePublicOnes', async () => {
-        // Given - a Mac that shares nothing
+        // Given - a Mac that shares nothing, and the line the page says of it
         const p = new Ports();
         const box = signedIn();
-        const before = await p.brief(background(), box.handle);
+        const before = await brief(background(), box.handle);
 
         // When - it shares a port to the internet and another to the tailnet
         await share(p, box.handle, '3000', audience.public);
         await share(p, box.handle, '4000', audience.private);
+        const after = await brief(background(), box.handle);
 
         // Then - the line counts both, and the public one
-        expect([before, await p.brief(background(), box.handle)]).toStrictEqual([
-            'Nothing shared',
-            '2 shared · 1 public',
-        ]);
+        expect([before, after]).toStrictEqual(['Nothing shared', '2 shared · 1 public']);
     });
 });

@@ -16,12 +16,12 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 
 ## Read it in five minutes
 
-1. `extension.go`: the declaration: six calls, the page, the job `tailnet` and the history `ports`.
-2. `contract/ports.go`: the calls, their documents, each way they fail and its repair, and the word a public share asks.
-3. `internal/domain/ports.go`: the rules, pure: a port Spwn shares, the table it keeps, what `tailscale serve status --json` reads as, which entry is Spwn's, which port a share may take, and what `ss` and `lsof` read as and who reaches each address.
-4. `internal/application/ports.go`: one use case per call, the beat that takes back what is owed, the line of the overview.
-5. `page/ports.go`: the presenter, which folds what `ports.list` answered into the Ports page of one machine; it asks for nothing.
-6. `__legacy__/go/extensions/ports/specs/ports_test.go`: the conformance suite of the API, the word of a public share, then the table of K11, every path that drops a share by the mode it was served in, on the fake Mac of `__legacy__/go/specs/systems` and its `tailscale` model.
+1. `extension.ts`: the declaration: six calls, the page, the job `tailnet` and the history `ports`.
+2. `contract/ports.ts`: the calls, their documents, each way they fail and its repair, and the word a public share asks.
+3. `internal/domain/ports.ts` and `address.ts`: the rules, pure: a port Spwn shares, the table it keeps, what `tailscale serve status --json` reads as, which entry is Spwn's, which port a share may take, and what `ss` and `lsof` read as and who reaches each address.
+4. `internal/application/ports.ts`: one use case per call, the beat that takes back what is owed, the line of the overview.
+5. `page/ports.ts`: the presenter, which folds what `ports.list` answered into the Ports page of one machine; it asks for nothing.
+6. `specs/ports/`: the conformance suite of the API, the word of a public share, then the table of K11, every path that drops a share by the mode it was served in, on a machine of the extension harness (`@spwn/core/extensiontest`) on the emulator's Ubuntu and macOS and their `tailscale` model.
 
 `extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
 
@@ -39,8 +39,7 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 - Running a command by itself: the handle is its only way to a machine. It declares no plan of root: on Linux, Tailscale lets the machine's user serve only as its operator, which the owner sets once (`sudo tailscale set --operator=<user>`); until then a share is refused as `ports.refused`, in Tailscale's words.
 - Sharing the machine's ssh, 22, or a port of the system, below 1024.
 - Serving a share again by itself: a share whose entry the network no longer serves is forgotten at the next beat, so a share never outlives the machine that served it.
-- Reading or writing the port records of the released product: its leases and declarations are its own, and stay where they are (`__legacy__/go/extensions/ports/specs/ports_test.go` proves the released tree untouched).
-- Writing the table of Tailscale of a machine the released Spwn still holds (`Machine.Released().Tailnet`): This Mac, which shares that table with it, and every machine it runs, until Spwn Next replaces it: a share, an unshare and `ports https` are refused as `ports.released` before Tailscale is asked anything, and a beat asks nothing of it.
+- Reading a file of a home: its one grant is `run-on-machine`.
 
 ## What is a seed here
 

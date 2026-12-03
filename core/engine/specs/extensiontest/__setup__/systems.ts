@@ -2,7 +2,7 @@ import { packageData } from '@spwn/test/data';
 import { composeMachine, defineSeed, defineSystem, macos, ubuntu } from '@spwn/test/double';
 import type { SystemDefinition } from '@spwn/test/double';
 
-import type { Ground, System } from '../../__setup__/machine.adapter.ts';
+import type { Ground, System } from './machine.adapter.ts';
 
 function accountsOf(definition: SystemDefinition, ground: Ground): Record<string, unknown> {
     return {
@@ -25,7 +25,10 @@ export function systemOf(
 ): System {
     return {
         boot: (ground) => {
-            const laid = { ...(ground === undefined ? {} : accountsOf(definition, ground)), ...states };
+            const laid = {
+                ...(ground === undefined ? {} : accountsOf(definition, ground)),
+                ...states,
+            };
             const seeds =
                 Object.keys(laid).length === 0
                     ? []

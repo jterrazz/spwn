@@ -4,7 +4,7 @@
 // machine of the harness on a system of the emulator with the states a proof lays, and the context a call is asked in.
 export { manifest, scoped } from '../../../host/host.ts';
 export { background } from '../../../../kernel/confirmation/context.ts';
-export { conformances } from '../host/__setup__/conforms.ts';
-export { systemsOf } from '../host/__setup__/systems.ts';
+export { conformances } from './conforms.ts';
+export { systemsOf } from './systems.ts';
 export { newMachine } from './machine.adapter.ts';
 export type { Machine, System } from './machine.adapter.ts';

@@ -1,36 +1,54 @@
 import { background } from '@spwn/core/extensiontest';
 
-import { audience } from '../../contract/ports.ts';
-import { Ports } from '../../internal/application/ports.ts';
-import { failure, share, shared, signedIn, signedOut, tailnet } from './__setup__/machines.ts';
+import { audience } from '../../../contract/ports.ts';
+import { Ports } from '../../../internal/application/ports.ts';
+import { failure, share, shared, signedIn, signedOut, tailnet } from '../__setup__/machines.ts';
+import type { Flaky } from '../__setup__/machines.ts';
 
 // value: the bound the proofs of a program that never answers cut it off at, in milliseconds.
 const bound = 50;
+
+// value: whether `ports share 3000` on box, with the words given, was refused with each part said.
+async function refusedWith(
+    box: Flaky,
+    words: readonly string[],
+    parts: readonly string[],
+): Promise<boolean> {
+    const [exit, , told] = await box.machine.command(
+        'ports',
+        'share',
+        '--on',
+        'box',
+        '3000',
+        ...words,
+    );
+    return parts.every((part) => exit !== 0 && told.includes(part));
+}
 
 describe('share', () => {
     test('testAPublicShareAsksItsAudienceTypedAgain', async () => {
         // Given - a Mac signed in to a tailnet that serves nothing
         const box = signedIn();
-        const refusals = [
-            [['--to', 'public'], ['confirmation.word-needed: public', 'anyone on the internet']],
-            [['--to', 'public', '--confirm', '3000'], ['confirmation.mismatch: 3000']],
-            [['--to', 'public', '--yes'], ['command.bad-usage']],
-            [['--to', 'private', '--confirm', 'public'], ['command.bad-usage']],
-        ] as const;
 
-        // When - a public share is asked with no word, another word or a yes, and a private one with the word
-        const said = [];
-        for (const [words, refused] of refusals) {
-            const [exit, , told] = await box.machine.command(
-                'ports',
-                'share',
-                '--on',
-                'box',
-                '3000',
-                ...words,
-            );
-            said.push(refused.every((part) => exit !== 0 && told.includes(part)));
-        }
+        // When - shares asked with no word, another word, a yes or a private word, then one given its word
+        const refused = [
+            await refusedWith(
+                box,
+                ['--to', 'public'],
+                ['confirmation.word-needed: public', 'anyone on the internet'],
+            ),
+            await refusedWith(
+                box,
+                ['--to', 'public', '--confirm', '3000'],
+                ['confirmation.mismatch: 3000'],
+            ),
+            await refusedWith(box, ['--to', 'public', '--yes'], ['command.bad-usage']),
+            await refusedWith(
+                box,
+                ['--to', 'private', '--confirm', 'public'],
+                ['command.bad-usage'],
+            ),
+        ];
         const servedAfterRefusals = await tailnet(box.machine);
         const [exit, answered, told] = await box.machine.command(
             'ports',
@@ -44,15 +62,15 @@ describe('share', () => {
             'public',
         );
 
+        const served = await tailnet(box.machine);
+
         // Then - each refused share serves nothing, and the share given its word is served on 443 to the internet
-        expect(said).toStrictEqual([true, true, true, true]);
+        expect(refused).toStrictEqual([true, true, true, true]);
         expect(servedAfterRefusals).toStrictEqual([]);
-        expect([exit, answered.includes('"link":"https://box.tail0.ts.net/"'), told]).toStrictEqual([
-            0,
-            true,
-            '',
-        ]);
-        expect(await tailnet(box.machine)).toStrictEqual(['443 http://127.0.0.1:3000 funnel']);
+        expect([exit, answered.includes('"link":"https://box.tail0.ts.net/"'), told]).toStrictEqual(
+            [0, true, ''],
+        );
+        expect(served).toStrictEqual(['443 http://127.0.0.1:3000 funnel']);
     });
 
     test('testAShareThatNamesNoAudienceReachesThePrivateNetwork', async () => {
@@ -63,15 +81,24 @@ describe('share', () => {
 
         // When - a share names no audience, by the use case and by the command, and one names the machine alone
         const answered = shared(await share(new Ports(), box.handle, '3000', ''));
-        const [exit, command] = await asked.machine.command('ports', 'share', '--on', 'box', '4000');
+        const [exit, command] = await asked.machine.command(
+            'ports',
+            'share',
+            '--on',
+            'box',
+            '4000',
+        );
         await share(new Ports(), alone.handle, '3000', audience.local);
+        const served = [await tailnet(box.machine), await tailnet(asked.machine)];
 
         // Then - the first two reach the private network, and the share of the machine alone runs nothing
         expect(answered).toStrictEqual(['3000 private https://box.tail0.ts.net:3000/']);
-        expect(await tailnet(box.machine)).toStrictEqual(['3000 http://127.0.0.1:3000']);
         expect([exit, command.includes('"to":"private"')]).toStrictEqual([0, true]);
-        expect(await tailnet(asked.machine)).toStrictEqual(['4000 http://127.0.0.1:4000']);
         expect(alone.machine.ran).toStrictEqual([]);
+        expect(served).toStrictEqual([
+            ['3000 http://127.0.0.1:3000'],
+            ['4000 http://127.0.0.1:4000'],
+        ]);
     });
 
     test('testReservedPortsAndWordsThatAreNoPortAreRefused', async () => {
@@ -87,13 +114,11 @@ describe('share', () => {
         ] as const;
 
         // When - each is shared to the internet on a machine of its own, and a port to an audience of no name
-        const said = [];
+        const said: (readonly [string, number])[] = [];
         for (const [port] of cases) {
             const box = signedIn();
-            said.push([
-                await failure(share(new Ports(), box.handle, port, audience.public)),
-                box.machine.ran.length,
-            ]);
+            const refusal = await failure(share(new Ports(), box.handle, port, audience.public));
+            said.push([refusal, box.machine.ran.length]);
         }
         const nameless = await failure(share(new Ports(), signedIn().handle, '3000', 'everyone'));
 
@@ -107,15 +132,14 @@ describe('share', () => {
         const box = signedOut();
         const p = new Ports();
 
-        // When - a port is shared with the private network
+        // When - a port is shared with the private network, then with the machine alone
         const refused = await failure(share(p, box.handle, '3000', audience.private));
+        const ran = [...box.machine.ran];
+        const alone = shared(await share(p, box.handle, '3000', audience.local));
 
-        // Then - it is refused once Tailscale says it is logged out, and the machine alone is still offered
-        expect(refused).toBe('ports.signed-out: box');
-        expect(box.machine.ran).toStrictEqual(['tailscale status']);
-        expect(shared(await share(p, box.handle, '3000', audience.local))).toStrictEqual([
-            '3000 local http://localhost:3000',
-        ]);
+        // Then - the first is refused once Tailscale says it is logged out, and the machine alone is still offered
+        expect([refused, ran]).toStrictEqual(['ports.signed-out: box', ['tailscale status']]);
+        expect(alone).toStrictEqual(['3000 local http://localhost:3000']);
     });
 
     test('testATailnetNeverReadGivesOutNoPort', async () => {
@@ -153,7 +177,10 @@ describe('share', () => {
             'tailscale serve --bg --https 3000 http://127.0.0.1:3000',
             'ports.unreadable: box: `tailscale serve --bg --https 3000 http://127.0.0.1:3000` did not answer within 50ms',
         ],
-        ['tailscale serve --https 3000 off', 'ports.still-shared: box: 3000, still reached by private'],
+        [
+            'tailscale serve --https 3000 off',
+            'ports.still-shared: box: 3000, still reached by private',
+        ],
     ])('testAProgramThatNeverAnswersIsCutOffAtTheBound: %s', async (hung, want) => {
         // Given - a Mac signed in, whose one program never answers, with a share when that program takes one back
         const p = new Ports(bound);
@@ -174,7 +201,9 @@ describe('share', () => {
                 : await p.share(context, box.handle, { port: '3000', to: '' });
         };
 
+        const refused = await failure(call());
+
         // Then - it is cut off at the bound, and says which program did not answer
-        expect(await failure(call())).toBe(want);
+        expect(refused).toBe(want);
     });
 });

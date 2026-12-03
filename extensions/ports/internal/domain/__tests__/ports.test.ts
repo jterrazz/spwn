@@ -1,4 +1,5 @@
-import { read, target } from '../ports.ts';
+import { target } from '../ports.ts';
+import { read } from '../tailnet.ts';
 
 const plain = read(
     '{"TCP":{"3000":{"HTTP":true}},"Web":{"box.tail0.ts.net:3000":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3000"}}}}}',

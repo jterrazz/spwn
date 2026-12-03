@@ -7,14 +7,14 @@ import { ports } from '../../../extension.ts';
 import type { Ports } from '../../../internal/application/ports.ts';
 
 // value: the name the node of every signed-in machine is reached at on its tailnet.
-export const node = 'box.tail0.ts.net';
+const node = 'box.tail0.ts.net';
 
 // value: what the tailnet serves on one port: the port of the machine's loopback it proxies to, whether the internet
 // reaches it, and whether it is served over plain http.
-export type Served = { readonly funnel: boolean; readonly plain?: boolean; readonly port: number };
+type Served = { readonly funnel: boolean; readonly plain?: boolean; readonly port: number };
 
 // value: one listener a program of the machine holds: its address and its port.
-export type Listener = { readonly address: string; readonly port: number };
+type Listener = { readonly address: string; readonly port: number };
 
 // value: a machine whose commands may be made to fail: a command named in `down` could not run, as on a machine whose
 // Tailscale does not answer, until it is taken out; one named in `hung` never ends until it is told to stop. `machine`
@@ -26,8 +26,8 @@ export type Flaky = {
     readonly machine: Machine;
 };
 
-function hanging(context: Context): Promise<never> {
-    return new Promise((_resolve, reject) => {
+async function hanging(context: Context): Promise<never> {
+    return await new Promise((_resolve, reject) => {
         context.signal.addEventListener(
             'abort',
             () => {
@@ -79,11 +79,11 @@ function on(system: System | undefined): Flaky {
 
 function systems(
     shares: Readonly<Record<string, Served>>,
-    listening: readonly Listener[],
+    listeners: readonly Listener[],
 ): readonly System[] {
     return systemsOf({
         network: {
-            listening: listening.map((one) => ({ address: one.address, http: 0, port: one.port })),
+            listening: listeners.map((one) => ({ address: one.address, http: 0, port: one.port })),
             node,
             shares: Object.fromEntries(
                 Object.entries(shares).map(([port, served]) => [
@@ -105,9 +105,10 @@ export function signedOut(): Flaky {
     return on(systemsOf({})[0]);
 }
 
-// value: each system of the harness by its name, signed in to a tailnet, whose programs listen on each address and
-// port said.
-export function listening(...listeners: readonly Listener[]): readonly (readonly [string, () => Flaky])[] {
+// value: each system by its name, signed in, its programs listening on each address and port said.
+export function listening(
+    ...listeners: readonly Listener[]
+): readonly (readonly [string, () => Flaky])[] {
     return systems({}, listeners).map((system) => [system.name, () => on(system)] as const);
 }
 
@@ -118,22 +119,24 @@ export async function tailnet(machine: Machine): Promise<readonly string[]> {
     if (ran.exit !== 0) {
         throw new Error(`the tailnet was not read: ${JSON.stringify(ran)}`);
     }
-    const said = JSON.parse(ran.output) as {
-        readonly AllowFunnel?: Readonly<Record<string, boolean>>;
-        readonly TCP?: Readonly<Record<string, { readonly HTTP?: boolean }>>;
-        readonly Web?: Readonly<
-            Record<string, { readonly Handlers: Readonly<Record<string, { readonly Proxy: string }>> }>
-        >;
-    };
-    const web = said.Web ?? {};
+    const said = fields(JSON.parse(ran.output));
+    const web = fields(said.Web);
     return Object.keys(web)
         .toSorted()
         .map((at) => {
             const port = at.slice(at.indexOf(':') + 1);
-            const funnel = said.AllowFunnel?.[at] === true ? ' funnel' : '';
-            const http = said.TCP?.[port]?.HTTP === true ? ' http' : '';
-            return `${port} ${web[at]?.Handlers['/']?.Proxy ?? ''}${funnel}${http}`;
+            const proxy = fields(fields(fields(web[at]).Handlers)['/']).Proxy;
+            const funnel = fields(said.AllowFunnel)[at] === true ? ' funnel' : '';
+            const http = fields(fields(said.TCP)[port]).HTTP === true ? ' http' : '';
+            return `${port} ${typeof proxy === 'string' ? proxy : ''}${funnel}${http}`;
         });
+}
+
+function fields(value: unknown): Readonly<Record<string, unknown>> {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        return {};
+    }
+    return Object.fromEntries(Object.entries(value));
 }
 
 // value: each share of an answer, one line: its port, its audience and its link.
@@ -143,9 +146,7 @@ export function shared(answered: Answered): readonly string[] {
 
 // value: each port of an answer that listens, one line: its port, who reaches it and where it listens.
 export function listed(answered: Answered): readonly string[] {
-    return answered.listening.map(
-        (one) => `${String(one.port)} ${one.reach} ${one.on.join(',')}`,
-    );
+    return answered.listening.map((one) => `${String(one.port)} ${one.reach} ${one.on.join(',')}`);
 }
 
 // value: what a call failed with, or `answered` when it did not.
