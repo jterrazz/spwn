@@ -47,7 +47,9 @@ import { linked } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
+export type { Line } from './contract/life.ts';
 export type { Doors } from './internal/application/doors.ts';
+export type { Log } from './internal/application/gateway/log.ts';
 export { devicesOf, keptIn } from './internal/infrastructure/devices/devices.ts';
 export type { Mac, Wrapped } from './internal/infrastructure/devices/devices.ts';
 export type { Port } from './internal/application/handle.ts';

@@ -7,6 +7,8 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import { serve as answer } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
+import { within } from './bounded.ts';
+import type { Bound } from './bounded.ts';
 import { stamped } from './stamped.ts';
 
 // value: what the engine writes its log to, a line at a time.
@@ -79,6 +81,23 @@ export function tracked(set: Set<Promise<void>>, work: () => Promise<void>): voi
 // value: the log as the engine writes it, with the time of the wall it reads its lines at.
 export type Logged = { readonly log: Log; readonly now: () => number };
 
+// invariant: once the engine ends, what it took is waited for no longer than its grace: what has not ended by then is
+// counted in one line of the log, by its number alone, and holds the engine no more.
+export async function drained(
+    taken: ReadonlySet<Promise<void>>,
+    asked: Logged & { readonly bound?: Bound | undefined },
+    what: string,
+): Promise<void> {
+    if (await within(Promise.all(taken), asked.bound)) {
+        return;
+    }
+    const left = taken.size;
+    write(asked.log, asked.now(), {
+        about: 'engine',
+        says: `${String(left)} ${what}${left === 1 ? '' : 's'} had not ended within ${String(asked.bound?.grace)} ms of the end`,
+    });
+}
+
 async function answered(
     context: Context,
     connection: Accepted,
@@ -99,11 +118,12 @@ async function answered(
 // engine's own user: a peer of another user, one whose user cannot be read, or any peer when no reader of a peer is
 // handed, is closed unanswered, and the log says so in one line. Each connection answers one call of those handed, as
 // `guarded` guards them, and is closed when it has answered or when the engine ends; this ends once the socket is let
-// go and every connection taken answered.
+// go and every connection taken answered, or once the grace it is handed has passed since.
 export async function serve(
     context: Context,
     listener: Listening,
     asked: Logged & {
+        readonly bound?: Bound | undefined;
         readonly calls: readonly Handler[];
         readonly peer: Peer | undefined;
         readonly user: number;
@@ -130,5 +150,5 @@ export async function serve(
         }
     }
     unwatch();
-    await Promise.all(taken);
+    await drained(taken, asked, 'call');
 }

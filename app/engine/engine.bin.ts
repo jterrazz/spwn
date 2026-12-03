@@ -18,11 +18,10 @@ import { stamped } from './stamped.ts';
 // it is held by are the kernel's. A program that cannot be composed refuses the start as the others do. The home that
 // places it is the one the owner's preferences are read in, through the door that system opens, opened once for the
 // start, the home, the keychain and the device key alike: on a Mac the devices are handed the doors of a real one,
-// its Secure Enclave, its sheet and its login keychain. Before anything, it
-// gives back the rights a killed child of a plan may have left, which it has none of while no plan with an admin step
-// runs on This Mac.
+// its Secure Enclave, its sheet and its login keychain. The process it runs gives back, before anything, the rights a
+// killed child of a plan may have left, which it has none of while no plan with an admin step runs on This Mac. Once
+// the run has answered, the process is ended through the kernel, so nothing a call left pending holds it open.
 const kernel = realKernel((code) => process.exit(code));
-await forgetting(forgetRoot, kernel);
 const since = stamped(kernel.clock.now());
 const variable = (name: string): string | undefined => (name === 'HOME' ? home() : undefined);
 const place = state(variable);
@@ -51,17 +50,15 @@ const refused =
         : await new Process({
               ...handed(core),
               data: data(variable),
+              forget: async () => {
+                  await forgetting(forgetRoot, kernel);
+              },
               held: kernel.self.held,
               home: home() ?? '',
-              log: {
-                  write: (line) => {
-                      process.stderr.write(line);
-                  },
-              },
               state: place,
               system,
           }).run(background());
 if (refused !== undefined) {
     process.stderr.write(told(refused));
 }
-process.exitCode = refused === undefined ? 0 : exit(refused.mode.type);
+kernel.self.exit(refused === undefined ? 0 : exit(refused.mode.type));
