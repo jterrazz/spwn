@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const packer = fileURLToPath(new URL('../__setup__/packed.ts', import.meta.url));
 const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
+const folder = '.artifacts/guest-programs';
 
 // value: the recipe of a target, printed and not run, line by line, with the variables given.
 function recipe(target: string, ...variables: readonly string[]): readonly string[] {
@@ -30,22 +31,48 @@ describe('guests', () => {
             return program === undefined ? [] : [{ next: lines.slice(at + 1, at + 3), program }];
         });
 
-        // Then - it builds the command line for each guest's system, checks it, then packs it beside its sum
+        // Then - it strikes each guest's runtime, builds the command line from it, checks it, then packs it beside its sum
         expect(programs).toStrictEqual(
             ['linux-arm64', 'darwin-arm64'].map((system) => ({
                 next: [
-                    `bun specs/shipped/__setup__/check.ts .artifacts/guests/${system}/spwn .artifacts/guests/${system}/spwn.json`,
-                    `bun specs/shipped/__setup__/packed.ts .artifacts/guests/${system}/spwn .artifacts/guests/${system}`,
+                    `bun specs/shipped/__setup__/check.ts ${folder}/${system}/spwn ${folder}/${system}/spwn.json`,
+                    `bun specs/shipped/__setup__/packed.ts ${folder}/${system}/spwn ${folder}/${system}`,
                 ],
-                program: `.artifacts/guests/${system}/spwn`,
+                program: `${folder}/${system}/spwn`,
             })),
         );
-        expect(lines.filter((line) => line.startsWith('bun build '))).toStrictEqual(
-            ['linux-arm64', 'darwin-arm64'].map(
-                (system) =>
-                    `bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --compile-executable-path=.artifacts/guests/${system}/runtime --target=bun-${system} --metafile=.artifacts/guests/${system}/spwn.json --outfile=.artifacts/guests/${system}/spwn app/cli/spwn.bin.ts`,
-            ),
+        expect(
+            lines.filter((line) => /^bun (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line)),
+        ).toStrictEqual(
+            ['linux-arm64', 'darwin-arm64'].flatMap((system) => [
+                `bun specs/shipped/__setup__/strike.ts bun-${system} ${folder}/${system}/runtime`,
+                `bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --compile-executable-path=${folder}/${system}/runtime --target=bun-${system} --metafile=${folder}/${system}/spwn.json --outfile=${folder}/${system}/spwn app/cli/spwn.bin.ts`,
+            ]),
         );
+    });
+
+    // invariant: the packs are laid in a folder of their own, never in the oracle's `.artifacts/guests`, where `make
+    // guests` writes a file under each name a pack would make a folder of.
+    test("make guest-programs writes nothing where the oracle's make guests writes its programs", () => {
+        // Given - the recipes of both, printed and not run
+        const ours = recipe('guest-programs').join('\n');
+
+        // Then - the oracle's folder is named by its own recipe alone
+        expect(recipe('guests').join('\n')).toContain(' .artifacts/guests/linux-arm64 ');
+        expect(ours).not.toContain('.artifacts/guests/');
+        expect(ours).not.toMatch(/\.artifacts\/guests(?:\s|$)/u);
+    });
+
+    test('the guests the engine embeds are never read from the environment', () => {
+        // Given - the recipe of make darwin run with GUESTS in its environment, naming a file of the system
+        const run = Bun.spawnSync(['make', '--no-print-directory', '-n', 'darwin'], {
+            cwd: tree,
+            env: { GUESTS: '/etc/hosts', PATH: '/usr/bin:/bin' },
+        });
+
+        // Then - the engine's build embeds no file the environment named
+        expect(run.exitCode).toBe(0);
+        expect(run.stdout.toString()).not.toContain('/etc/hosts');
     });
 
     test("the program a guest runs answers its hello, `--version`, with this build's version alone", () => {
@@ -98,7 +125,7 @@ describe('guests', () => {
         // Given - the recipe of make darwin, with two packed programs and their sums laid
         const lines = recipe(
             'darwin',
-            'GUESTS=.artifacts/guests/linux-arm64.program.zst .artifacts/guests/linux-arm64.sha256',
+            `GUESTS=${folder}/linux-arm64.program.zst ${folder}/linux-arm64.sha256`,
         );
         const builds = lines.filter((line) => line.startsWith('bun build '));
 
@@ -108,7 +135,7 @@ describe('guests', () => {
             '.artifacts/bun/darwin-arm64/spwn',
         ]);
         expect(builds[0]).toEndWith(
-            ' app/engine/engine.bin.ts --asset-naming=[name].[ext] .artifacts/guests/linux-arm64.program.zst .artifacts/guests/linux-arm64.sha256',
+            ` app/engine/engine.bin.ts --asset-naming=[name].[ext] ${folder}/linux-arm64.program.zst ${folder}/linux-arm64.sha256`,
         );
         expect(builds[1]).toEndWith(' app/cli/spwn.bin.ts');
     });

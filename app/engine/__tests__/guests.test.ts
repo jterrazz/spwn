@@ -1,7 +1,12 @@
 import { version } from '@spwn/core/kernel/configuration/place';
 import { createHash } from 'node:crypto';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { guests, shipped, unpacked } from '../guests.ts';
+
+const carrying = fileURLToPath(new URL('__setup__/carrying.ts', import.meta.url));
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -66,6 +71,45 @@ describe('guests', () => {
         expect(
             shippedOnes.map((one) => ({ ...one, bytes: decoder.decode(one.bytes) })),
         ).toStrictEqual([{ arch: 'arm64', bytes: 'linux program', os: 'linux', version }]);
+    });
+
+    // invariant: a program built with packed guests embedded ships each, read from what its build embedded by their own
+    // names; a proof that hands `shipped` its own list proves nothing of the program built.
+    test('a program built with two packed programs embedded ships both, read from what it embeds', () => {
+        // Given - two programs packed beside their sums, and a program built with them embedded by their own names
+        const folder = realpathSync(mkdtempSync('/tmp/g'));
+        const laid = ['linux-arm64', 'darwin-arm64'].flatMap((system) => {
+            const program = `${system.split('-')[0] ?? ''} program`;
+            writeFileSync(
+                join(folder, `${system}.program.zst`),
+                Bun.zstdCompressSync(bytesOf(program)),
+            );
+            writeFileSync(join(folder, `${system}.sha256`), `${sumOf(program)}\n`);
+            return [join(folder, `${system}.program.zst`), join(folder, `${system}.sha256`)];
+        });
+        const built = Bun.spawnSync(
+            [
+                process.execPath,
+                'build',
+                '--compile',
+                `--outfile=${join(folder, 'carrying')}`,
+                carrying,
+                '--asset-naming=[name].[ext]',
+                ...laid,
+            ],
+            { env: { PATH: '/usr/bin:/bin' } },
+        );
+
+        // When - the program built is run
+        const run = Bun.spawnSync([join(folder, 'carrying')], { env: {} });
+        rmSync(folder, { force: true, recursive: true });
+
+        // Then - it ships both programs, each with its bytes unpacked and the version of this build
+        expect({ built: built.exitCode, exit: run.exitCode }).toStrictEqual({ built: 0, exit: 0 });
+        expect(JSON.parse(run.stdout.toString())).toStrictEqual([
+            { arch: 'arm64', bytes: 'darwin program', os: 'darwin', version },
+            { arch: 'arm64', bytes: 'linux program', os: 'linux', version },
+        ]);
     });
 
     test('a build of the sources embeds no program, and ships none', async () => {
