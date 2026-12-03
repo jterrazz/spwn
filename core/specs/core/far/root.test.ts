@@ -1,4 +1,3 @@
-import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,7 +10,7 @@ import { given, named } from '../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
-import { fleet } from '../__setup__/machines.ts';
+import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { debian, library } from './__setup__/library.ts';
 import { pairedMac } from './__setup__/paired.ts';
@@ -96,7 +95,7 @@ function lines(rooted: readonly string[]): readonly string[] {
 }
 
 describe('root', () => {
-    afterEach(settled);
+    afterEach(released);
 
     test("the port the core hands the plugins refuses a paired Mac whoever hands it the call: a far call of the program that passes its own context to `plugins install` is answered system.root-refused, and the owner's install runs as root", async () => {
         // Given - the composed core, and a far call of the program that asks `plugins install` in the context its door made

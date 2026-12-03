@@ -1,4 +1,3 @@
-import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -8,7 +7,7 @@ import { defineKey } from '../../../extension/key.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { writes } from '../../../kernel/step/step.ts';
 import type { Step } from '../../../kernel/step/step.ts';
-import { fleet } from '../__setup__/machines.ts';
+import { fleet, released } from '../__setup__/machines.ts';
 
 // value: a part of the proofs whose key `alarm` waits on `chores`, though its name comes first.
 async function plan(
@@ -33,7 +32,7 @@ function orderly(): Extension {
 }
 
 describe('waits', () => {
-    afterEach(settled);
+    afterEach(released);
 
     test('testAKeyOfAnExtensionThatWaitsOnAFailedKeyIsNotRun: what a key waits on crosses the engine to the Machinefile: the plan puts the key waited on first, and a key whose wait failed is never run', async () => {
         // Given - the core over dev with the part, and a Machinefile whose key named first waits on the other

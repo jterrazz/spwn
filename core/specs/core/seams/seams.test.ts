@@ -1,9 +1,8 @@
-import { settled } from '@spwn/test/double';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../kernel/confirmation/context.ts';
-import { fleet } from '../__setup__/machines.ts';
+import { fleet, released } from '../__setup__/machines.ts';
 
 const core = join(import.meta.dir, '../../..');
 
@@ -14,7 +13,7 @@ function filesUnder(folder: string): readonly string[] {
 }
 
 describe('seams', () => {
-    afterEach(settled);
+    afterEach(released);
 
     test('the vault delivery is handed to no brick: no file of the Machine space and not core.ts names it', () => {
         // Given - every source of the Machine space, and the file that composes it

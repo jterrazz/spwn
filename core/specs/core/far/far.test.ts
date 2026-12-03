@@ -1,8 +1,7 @@
-import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { fleet } from '../__setup__/machines.ts';
+import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { debian, library } from './__setup__/library.ts';
 import { pairedMac } from './__setup__/paired.ts';
@@ -123,7 +122,7 @@ function verbs(on: Fleet, from = 0): readonly string[] {
 }
 
 describe('far', () => {
-    afterEach(settled);
+    afterEach(released);
 
     test('testAPairedMacNeverCopiesAPathOfThisMac: a copy with an end on the Mac that answers is link.local, whichever end; one between two of its machines is served', async () => {
         // Given - the composed core over machines that answer, asked by a paired Mac over the link

@@ -1,8 +1,7 @@
-import { settled } from '@spwn/test/double';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { fleet } from '../__setup__/machines.ts';
+import { fleet, released } from '../__setup__/machines.ts';
 
 const machine = join(import.meta.dir, '../../../machine');
 
@@ -44,7 +43,7 @@ function declarations(): readonly (readonly [
 }
 
 describe('declared', () => {
-    afterEach(settled);
+    afterEach(released);
 
     test('each brick of the Machine space declares far the calls the composed core answers a paired Mac, and their here, no more and no less', async () => {
         // Given - the composed core, and each brick's declaration

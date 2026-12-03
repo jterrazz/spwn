@@ -1,9 +1,8 @@
 import { example } from '@spwn/extensions/example';
-import { settled } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
 
 import type { Row } from '../../../kernel/record/record.ts';
-import { fleet } from '../__setup__/machines.ts';
+import { fleet, released } from '../__setup__/machines.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -78,7 +77,7 @@ function read(
 }
 
 describe('rename', () => {
-    afterEach(settled);
+    afterEach(released);
 
     test('testARenameLeavesNoRowOfTheOldName: a machine renamed leaves no row that names it by its old name, through every store the program carries, and the rows of another machine stay', async () => {
         // Given - the core over dev and lab, both stopped, every store holding a row of each

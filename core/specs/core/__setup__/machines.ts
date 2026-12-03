@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import type { Machine } from '@spwn/test/double';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,18 +25,28 @@ import type { Laid } from './laid.ts';
 import { tartOf } from './tart.ts';
 import type { Guests, Seen } from './tart.ts';
 
-// value: every memory a proof opened, closed after it, and every folder it made, removed then.
+// value: every memory a proof opened, closed after it, every folder it made, removed then, and the runs of `tart` the
+// double of each of its fleets did not answer.
 const closing: (() => Promise<void>)[] = [];
 const made: string[] = [];
+const unheard: (readonly string[])[] = [];
 
-afterEach(async () => {
+// invariant: what every file of proofs over a fleet runs after each proof, registered in that file: a hook of this
+// module would be bound to the first file that loads it alone. The memories are closed and the folders removed first,
+// then the proof fails if the double of `tart` was asked a run it did not answer, or if the double was left unsettled.
+export async function released(): Promise<void> {
     for (const closed of closing.splice(0).toReversed()) {
         await closed();
     }
     for (const folder of made.splice(0)) {
         rmSync(folder, { force: true, recursive: true });
     }
-});
+    const left = unheard.splice(0).flat();
+    if (left.length > 0) {
+        throw new Error(`the double of tart was asked runs it did not answer: ${left.join('; ')}`);
+    }
+    settled();
+}
 
 // value: what a proof ends with, before the memories opened before it are closed.
 export function ending(end: () => Promise<void> | void): void {
@@ -196,6 +207,7 @@ export async function fleet(laid: readonly Laid[], options: Options = {}): Promi
     const found = placed(data);
     const double = guestsOf(data, laid);
     const seen: Seen = { asked: [], ending: [], unanswered: [] };
+    unheard.push(seen.unanswered);
     const spied: Spied = { folders: [], kernel: [] };
     const { held, local } = await openedIn(home);
     const given: { shelf?: Shelf } = {};
