@@ -9,6 +9,9 @@ needs:
     - core/kernel/schema
     - core/kernel/secret
     - core/engine/findings
+handed:
+    - briefs
+    - needs
 publishes:
     calls:
         - overview.read

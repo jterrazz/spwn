@@ -13,6 +13,23 @@ needs:
     - core/kernel/schema
     - core/kernel/secret
     - core/machine/hypervisor
+handed:
+    - carries
+    - clock
+    - follow
+    - home
+    - key
+    - locks
+    - open
+    - pages
+    - paired
+    - programs
+    - reach
+    - root
+    - shelf
+    - ssh
+    - state
+    - tell
 publishes:
     calls:
         - machines.list

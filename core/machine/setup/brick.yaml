@@ -11,6 +11,11 @@ needs:
     - core/kernel/failure
     - core/kernel/record
     - core/kernel/schema
+handed:
+    - data
+    - home
+    - open
+    - shelf
 publishes:
     calls:
         - setup.init
