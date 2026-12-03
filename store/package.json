@@ -1,0 +1,18 @@
+{
+    "name": "@spwn/store",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The built-in source of what a machine or an agent can have: the plugins' manifests, the effects of the few that need a procedure, and the folders the program carries, on Bun.",
+    "type": "module",
+    "exports": {
+        ".": "./store.ts"
+    },
+    "dependencies": {
+        "@spwn/core": "workspace:*"
+    },
+    "devDependencies": {
+        "@spwn/test": "workspace:*",
+        "@types/bun": "1.4.5",
+        "bun-types": "1.4.5"
+    }
+}

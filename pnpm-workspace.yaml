@@ -10,6 +10,7 @@ packages:
     - 'packages/test'
     - 'primitives'
     - 'specs'
+    - 'store'
 
 minimumReleaseAgeExclude:
     - '@jterrazz/*'

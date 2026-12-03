@@ -44,6 +44,7 @@ describe('systems', () => {
         expect(Object.keys(laid)).toStrictEqual([
             'du/one-block',
             'gh/refused',
+            'git/identified',
             'git/included',
             'git/signed',
             'npm/elsewhere',

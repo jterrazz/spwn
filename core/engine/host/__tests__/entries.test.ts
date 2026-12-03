@@ -156,9 +156,15 @@ function stores(): readonly Case[] {
             .filter((shelf) => existsSync(shelf)),
     ];
     for (const shelf of shelves) {
-        const files = readdirSync(shelf, { recursive: true, withFileTypes: true }).filter(
-            (one) => one.isFile() && one.name.endsWith('.yaml') && one.name !== 'zone.yaml',
-        );
+        const under = readdirSync(shelf, { withFileTypes: true });
+        const files = [
+            ...under,
+            ...under
+                .filter((one) => one.isDirectory() && one.name !== 'node_modules')
+                .flatMap((one) =>
+                    readdirSync(join(shelf, one.name), { recursive: true, withFileTypes: true }),
+                ),
+        ].filter((one) => one.isFile() && one.name.endsWith('.yaml') && one.name !== 'zone.yaml');
         for (const file of files) {
             const bytes = readFileSync(join(file.parentPath, file.name));
             const kind = /^kind: (?<kind>\S+)$/mu.exec(bytes.toString())?.groups?.kind ?? 'none';
