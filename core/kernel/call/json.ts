@@ -244,6 +244,26 @@ export function keys(raw: string): readonly Written[] | undefined {
     return read;
 }
 
+// invariant: the entries of a list are read as they are written, in their order, each by the text it is written with:
+// what a reader is handed of an entry is the entry's own bytes, never a value read and written again. A text that is no
+// JSON list has none.
+export function items(raw: string): readonly string[] | undefined {
+    if (!Array.isArray(parses(raw))) {
+        return undefined;
+    }
+    const read: string[] = [];
+    let at = past(raw, past(raw, 0) + 1);
+    while (at < raw.length && raw.charAt(at) !== ']') {
+        const closed = valueEnd(raw, at);
+        read.push(raw.slice(at, closed));
+        at = past(raw, closed);
+        if (raw.charAt(at) === ',') {
+            at = past(raw, at + 1);
+        }
+    }
+    return read;
+}
+
 // invariant: two keys name one input when they are equal in any case, as Go's encoding/json matches a key to a field
 // by `bytes.EqualFold`: ASCII letters fold, and so do the two letters Unicode folds into ASCII, the Kelvin sign into
 // `k` and the long s into `s`.

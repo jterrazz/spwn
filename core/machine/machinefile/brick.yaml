@@ -7,6 +7,9 @@ needs:
     - core/kernel/call
     - core/kernel/confirmation
     - core/kernel/failure
+    - core/kernel/page
+    - core/kernel/schema
+    - core/kernel/step
 publishes:
     calls:
         - machinefile.plan
@@ -94,6 +97,7 @@ publishes:
                 machinefile.plan-changed,
                 machinefile.root-refused,
                 machinefile.root-kept,
+                machinefile.root-unsupervised,
                 machinefile.bad-phase,
                 machinefile.waits-on-itself,
                 machinefile.bad-extends,
@@ -114,6 +118,7 @@ publishes:
                 machinefile.plan-changed,
                 machinefile.root-refused,
                 machinefile.root-kept,
+                machinefile.root-unsupervised,
                 machinefile.waits-on-itself,
                 machinefile.bad-extends,
                 extension.no-machine,
@@ -153,7 +158,6 @@ publishes:
                 machinefile.unreadable,
                 machinefile.unknown-key,
                 machinefile.bad-nightly,
-                machinefile.nightly-released,
                 machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
