@@ -9,6 +9,7 @@ import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
 import { homeOf, openedOnce } from './homing.ts';
 import { keychainOf } from './keying.ts';
+import { heldOnce, Life, lived } from './life.ts';
 import { composedOr, handed, told } from './opening.ts';
 import { stamped } from './stamped.ts';
 
@@ -17,8 +18,9 @@ import { stamped } from './stamped.ts';
 // it is held by are the kernel's. A program that cannot be composed refuses the start as the others do. The home that
 // places it is the one the owner's preferences are read in, through the door that system opens, opened once for the
 // start, the home and the keychain alike. The process it runs gives back, before anything, the rights a killed child
-// of a plan may have left, which it has none of while no plan with an admin step runs on This Mac. Once the run has
-// answered, the process is ended through the kernel, so nothing a call left pending holds it open.
+// of a plan may have left, which it has none of while no plan with an admin step runs on This Mac. A run that ended on
+// a restart is composed and run again in this process, held by the same stream. Once the last run has answered, the
+// process is ended through the kernel, so nothing a call left pending holds it open.
 const kernel = realKernel((code) => process.exit(code));
 const since = stamped(kernel.clock.now());
 const variable = (name: string): string | undefined => (name === 'HOME' ? home() : undefined);
@@ -28,17 +30,33 @@ const system = { ...created, opened: openedOnce(created.opened) };
 const keychain = loginKeychain(variable);
 const mac = process.platform === 'darwin';
 const login = loginOf(keychainOf(system, place, home() ?? ''));
-const core = composedOr(() =>
-    compose({
-        home: homeOf(system, place, home() ?? ''),
-        programs: system.programs,
-        started: { pid: kernel.self.pid, since, socket: join(place, socket) },
-        ...(mac && keychain !== '' ? { keychain: login(keychain) } : {}),
-        ...(mac ? { presence: sheetOf(system.programs) } : {}),
-    }),
-);
-const refused =
-    core instanceof FailureError
+const held = heldOnce(kernel.self.held);
+const life = new Life({
+    foreign: async () => {
+        const opened = await system.opened(place, home() ?? '');
+        return 'refused' in opened ? opened.refused : '';
+    },
+    senses: {
+        dial: kernel.dial,
+        executable: kernel.self.executable,
+        lstat: kernel.boot.lstat,
+        stat: kernel.boot.stat,
+    },
+    state: place,
+});
+const refused = await lived(life, async () => {
+    const core = composedOr(() =>
+        compose({
+            home: homeOf(system, place, home() ?? ''),
+            log: life.log(),
+            process: life,
+            programs: system.programs,
+            started: { pid: kernel.self.pid, since, socket: join(place, socket) },
+            ...(mac && keychain !== '' ? { keychain: login(keychain) } : {}),
+            ...(mac ? { presence: sheetOf(system.programs) } : {}),
+        }),
+    );
+    return core instanceof FailureError
         ? core
         : await new Process({
               ...handed(core),
@@ -46,11 +64,13 @@ const refused =
               forget: async () => {
                   await forgetting(forgetRoot, kernel);
               },
-              held: kernel.self.held,
+              held,
               home: home() ?? '',
+              life,
               state: place,
               system,
           }).run(background());
+});
 if (refused !== undefined) {
     process.stderr.write(told(refused));
 }

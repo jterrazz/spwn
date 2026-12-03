@@ -30,10 +30,13 @@ import { doorsOf } from './internal/application/doors.ts';
 import type { Doors } from './internal/application/doors.ts';
 import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Histories } from './internal/application/gateway/histories.ts';
+import type { Log } from './internal/application/gateway/log.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
+import type { Process } from './internal/application/gateway/process.ts';
 import { homedOf } from './internal/application/handle.ts';
 import { forgettingOf, keychainOf, uninstallCalls } from './internal/application/installed.ts';
-import type { Answering, Home, Installed } from './internal/application/installed.ts';
+import type { Home, Installed } from './internal/application/installed.ts';
+import { lifeCalls } from './internal/application/life.ts';
 import { composeNotices } from './internal/application/notices.ts';
 import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
@@ -50,6 +53,7 @@ import { preferenceNames } from './internal/infrastructure/process/preferences.t
 export type { Line } from './contract/life.ts';
 export type { Doors } from './internal/application/doors.ts';
 export type { Log } from './internal/application/gateway/log.ts';
+export type { Process } from './internal/application/gateway/process.ts';
 export type { Port } from './internal/application/handle.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { loginOf, sheetOf } from './internal/application/installed.ts';
@@ -91,8 +95,10 @@ export type World = {
     // value: the keychain in a file, opened on the login keychain of the home when no keychain is handed.
     readonly login?: (file: string) => Keychain;
     readonly presence?: Presence;
-    // value: whether an engine answers on the socket, which `uninstall` asks; none for the engine that answers.
-    readonly process?: Answering;
+    // value: the log the engine writes, which `engine.logs` reads; the process the program runs in, which the calls of
+    // its life ask, and `uninstall` asks whether an engine answers: none is the engine that answers to it.
+    readonly log?: Log;
+    readonly process?: Process;
     readonly programs?: Runner;
     readonly started: Omit<Status, 'open'>;
 };
@@ -209,6 +215,10 @@ function listed(world: World, spaces: Spaces | undefined, bricks: Bricks): reado
     const { devices, held, needs, notices, remembered, secrets } = bricks;
     return [
         ...own(world.started, spaces !== undefined, held.configuration, namesOf(world.home)),
+        ...lifeCalls(
+            { ...world, clock: world.clock ?? processClock, pid: world.started.pid },
+            { jobs: held.jobs, machines: { ...held.reached, names: held.machines } },
+        ),
         ...notices.calls,
         ...uninstallCalls(world, secrets.forget, held.unled),
         ...composePermissions(world.programs),

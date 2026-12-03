@@ -1,0 +1,113 @@
+import { program } from '../../../../kernel/configuration/place.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { FailureError } from '../../../../kernel/failure/failure.ts';
+import { kept } from '../../../../kernel/secret/screen.ts';
+import type { Doctor, Finding } from '../../contract/life.ts';
+import type { Process } from './gateway/process.ts';
+
+// value: a failure as a person reads it in a finding: its sentence, what it is about, then why, a cause that is a
+// failure itself told by its own sentence, and never by its code. Every word a tool or a caller wrote is screened.
+export function sentence(error: unknown): string {
+    if (!(error instanceof FailureError)) {
+        return kept(error instanceof Error ? error.message : String(error));
+    }
+    let said = error.mode.when;
+    if (error.subject !== '') {
+        said += `: ${kept(error.subject)}`;
+    }
+    const cause = error.unwrap();
+    if (cause !== undefined) {
+        said += `: ${sentence(cause)}`;
+    }
+    return said;
+}
+
+async function installed(path: string, process: Process): Promise<readonly Finding[]> {
+    const { own, path: first } = (await process.first?.(program, path.split(':'))) ?? {
+        own: false,
+        path: '',
+    };
+    if (first === '') {
+        return [
+            {
+                check: 'install',
+                repair: "put the folder of Spwn's command on PATH, then run doctor again",
+                says: `no program named ${program} is on PATH, so a terminal cannot run Spwn`,
+            },
+        ];
+    }
+    return own
+        ? []
+        : [
+              {
+                  check: 'path',
+                  repair: 'remove that program, or put the folder of this Spwn before its folder on PATH',
+                  says: `another program comes first on PATH under the name of Spwn, so a terminal runs it instead: ${first}`,
+              },
+          ];
+}
+
+async function unopened(process: Process): Promise<readonly Finding[]> {
+    if (process.answers()) {
+        return [];
+    }
+    const socket = (await process.stale?.()) ?? '';
+    return [
+        ...(socket === ''
+            ? []
+            : [
+                  {
+                      check: 'socket',
+                      repair: 'open Spwn: its engine removes a socket that answers nobody before it binds its own',
+                      says: `a socket is left at the place of the engine, and no engine answers on it: ${socket}`,
+                  },
+              ]),
+        {
+            check: 'open',
+            repair: 'open Spwn, then run doctor again',
+            says: 'Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked',
+        },
+    ];
+}
+
+// invariant: the doctor writes nothing, and starts no program but the one that runs the machines, asked to list them
+// by the engine alone: it reads the place of the program's state, the program the caller's terminal finds first by
+// its name in the PATH the caller sends, never the PATH of the process that answers, then, in the engine, whether the
+// program that runs the machines answers, and otherwise whether an engine answers. It says each thing that is wrong
+// with its repair, in the order of the checks.
+export async function doctor(
+    context: Context,
+    input: { readonly path: string },
+    given: {
+        readonly names: (context: Context) => Promise<readonly string[]>;
+        readonly process: Process;
+    },
+): Promise<Doctor> {
+    const { process } = given;
+    const foreign = (await process.foreign?.()) ?? '';
+    const findings: Finding[] = [
+        ...(foreign === ''
+            ? []
+            : [
+                  {
+                      check: 'state',
+                      repair: 'move aside what stands at that place, then open Spwn: its engine makes its own folder there',
+                      says: `the folder of Spwn's state is not its own: ${foreign}`,
+                  },
+              ]),
+        ...(await installed(input.path, process)),
+    ];
+    if (process.held?.() !== true) {
+        return { findings: [...findings, ...(await unopened(process))] };
+    }
+    try {
+        await given.names(context);
+    } catch (error) {
+        findings.push({
+            check: 'hypervisor',
+            repair: 'check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again',
+            says: `the program that runs the machines does not answer: ${sentence(error)}`,
+        });
+    }
+    return { findings };
+}

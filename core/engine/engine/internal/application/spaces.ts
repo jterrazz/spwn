@@ -29,6 +29,8 @@ export type Fleet = Partial<Reached> & {
     // value: whether a host key is pinned for a machine of this Mac, which the agent of the owner's ssh asks before it
     // keeps a binding; none says no host key is.
     readonly pinned?: Pinned;
+    // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
+    readonly stop?: (context: Context, machine: string) => Promise<boolean>;
     // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
     readonly unled?: (context: Context) => Promise<void>;
 };

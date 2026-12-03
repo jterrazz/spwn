@@ -1,0 +1,23 @@
+// value: the process the program runs in, as the calls of its own life ask it: the engine held open by Spwn Next, or
+// the command line that answers a call by itself. Only `answers` is asked of every process; a process that gives no
+// other is no engine held open: it ignores an end, holds nothing, finds nothing foreign, left or first.
+export type Process = {
+    // value: whether an engine answers on the socket at the engine's place.
+    readonly answers: () => boolean;
+    // invariant: asked once a call answered: the engine ends after every call it took has answered, then starts again
+    // in the same process when `again`. A process that is no engine held open ignores it.
+    readonly end?: (again: boolean) => void;
+    // value: the program of that name the system finds first in the folders it searches, and whether it is this
+    // program's own file, links followed; an empty path when none is found. Nothing is run to read it.
+    readonly first?: (
+        name: string,
+        search: readonly string[],
+    ) => Promise<{ readonly own: boolean; readonly path: string }>;
+    // value: what stands at the place of the program's state that is not its own folder, read without writing
+    // anything; empty when it is, or when it is not made yet.
+    readonly foreign?: () => Promise<string>;
+    // value: whether this process is the engine, held open by Spwn Next.
+    readonly held?: () => boolean;
+    // value: the socket left at the engine's place when no engine answers on it; empty when there is none.
+    readonly stale?: () => Promise<string>;
+};

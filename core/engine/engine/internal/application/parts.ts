@@ -6,7 +6,7 @@ import type { Section } from '../../../../kernel/configuration/configuration.ts'
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
-import { calls, hold, refused, scoped, section, validate } from '../../../host/host.ts';
+import { calls, hold, noMachine, refused, scoped, section, validate } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { off, on } from '../../contract/switches.ts';
@@ -17,6 +17,7 @@ import type { Histories } from './gateway/histories.ts';
 import { handle, noFleet } from './handle.ts';
 import type { Fleet as Reached } from './handle.ts';
 import { later } from './later.ts';
+import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
 import { heldEffects, heldKeys, opensOf } from './planned.ts';
 import type { Opened } from './planned.ts';
@@ -33,7 +34,11 @@ export type Parts = {
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
     readonly checks: readonly Check[];
     readonly configuration: Resolved;
+    // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
+    readonly jobs: readonly Job[];
     readonly machines: (context: Context) => Promise<readonly string[]>;
+    // value: one machine the space gives found, and stopped, its disk kept.
+    readonly reached: Pick<Machines, 'locate' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
     readonly parts: readonly Extension[];
@@ -253,11 +258,34 @@ export function composeParts(given: Holding): Parts {
         ],
         checks: checksOf(parts, opened),
         configuration,
+        jobs: jobsOf(parts, opened),
         machines: async (context) => await (settled.fleet.names?.(context) ?? Promise.resolve([])),
         opens: opensOf(parts, opened),
         pages: pagesOf(given, parts, open, switches),
         parts,
         pinned: settled.fleet.pinned ?? unpinned,
+        reached: {
+            locate: reachedOf(() => settled.fleet).locate,
+            stop: async (context, machine) => {
+                const { stop } = settled.fleet;
+                if (stop === undefined) {
+                    throw noMachine.of(machine);
+                }
+                return await stop(context, machine);
+            },
+        },
         unled: settled.fleet.unled,
     };
+}
+
+// invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared.
+function jobsOf(parts: readonly Extension[], open: Opened): readonly Job[] {
+    return parts.flatMap((part) =>
+        (part.jobs ?? []).map((job): Job => ({
+            name: `${part.name}.${job.name}`,
+            run: async (context, machine, at) => {
+                await job.run(context, await open(part)(context, machine), at);
+            },
+        })),
+    );
 }

@@ -38,12 +38,18 @@ type Asking = {
 // invariant: a call that waited the bound of its turn is refused `engine.busy`, by the name of the call that holds the
 // engine and the moment it took it, and keeps its place in the turn, so no call asked after it runs before the holder
 // ended. With no bound, the turn is waited for whole.
+// invariant: a turn closed is taken by no call after: each is refused `engine.busy` in the words it was closed with.
 export class One {
     #tail: Promise<void> = Promise.resolve();
     #holder: Holder | undefined;
+    #closed: string | undefined;
 
     held(): boolean {
         return this.#holder !== undefined;
+    }
+
+    close(why: string): void {
+        this.#closed ??= why;
     }
 
     async alone<T>(work: () => Promise<T>, asking?: Asking): Promise<T> {
@@ -53,6 +59,10 @@ export class One {
         if (!(await within(before, asking?.turn))) {
             resolve(undefined);
             throw busy.of(waited(this.#holder, asking?.turn?.grace ?? 0));
+        }
+        if (this.#closed !== undefined) {
+            resolve(undefined);
+            throw busy.of(this.#closed);
         }
         this.#holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
         try {
