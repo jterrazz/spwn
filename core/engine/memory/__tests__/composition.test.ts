@@ -161,22 +161,29 @@ describe('composition', () => {
         const said = async (input: string): Promise<string> =>
             await reset.invoke(context, input).then(
                 () => 'answered',
-                (error: unknown) => failure(error)?.mode.code ?? 'no code',
+                (error: unknown) => {
+                    const refused = failure(error);
+                    return refused === undefined
+                        ? 'no code'
+                        : [refused.mode.code, refused.said()].filter((one) => one !== '').join(': ');
+                },
             );
 
-        // When - it is asked to start fresh with no word, with a field it does not read beside it, and with the form unset
+        // When - it is asked to start fresh with no word, with a value that is no switch, and with a field it does not read
         const told = [
             await said('{"fresh":"true"}'),
+            await said('{"fresh":"spwn"}'),
             await said('{"fresh":"true","undeclared":true}'),
             await said('{"undeclared":true}'),
         ];
         await shut();
 
-        // Then - the fresh form waits for its word, and a field no input names is refused as bad input
+        // Then - the fresh form waits for its word, and a value that is no switch or a field no input names is bad input, said
         expect(told).toStrictEqual([
             'confirmation.word-needed',
-            'call.bad-input',
-            'call.bad-input',
+            'call.bad-input: json: fresh is a switch, true or false',
+            'call.bad-input: json: unknown field "undeclared"',
+            'call.bad-input: json: unknown field "undeclared"',
         ]);
     });
 
