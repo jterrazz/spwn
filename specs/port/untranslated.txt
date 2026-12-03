@@ -172,12 +172,12 @@ call::images.show owed by T2-CORE: the oracle composes it and the port's engine 
 call::images.update owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/image/composition.ts, T2-IMAGE) and the engine composes it at T2-CORE
 call::journal.kept owed by T3-PRIM-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
 call::journal.show owed by T3-PRIM-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
-call::library.copy owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::library.edit owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::library.list owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::library.new owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::library.show owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::library.validate owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::library.copy owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
+call::library.edit owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
+call::library.list owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
+call::library.new owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
+call::library.show owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
+call::library.validate owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
 call::machinefile.apply owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
 call::machinefile.diff owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
 call::machinefile.explain owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
@@ -244,10 +244,10 @@ call::skills.create dropped by DECISIONS "beta 1.0 is the Machine domain alone":
 call::skills.delete dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
 call::skills.list dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
 call::skills.show dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
-call::sources.add owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::sources.list owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::sources.remove owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::sources.update owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
+call::sources.add owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
+call::sources.list owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
+call::sources.remove owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
+call::sources.update owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (primitives/library/composition.ts, T3-PRIM-1) and the engine composes it at T2-CORE
 call::storage.erase owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE
 call::storage.free owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE
 call::storage.move owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE

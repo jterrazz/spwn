@@ -2,7 +2,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 
 import { read } from '../../../internal/application/layout.ts';
 import { addressed, same } from '../../../internal/domain/address.ts';
-import { said } from '../../../internal/domain/layout.ts';
+import { references, said, summary } from '../../../internal/domain/layout.ts';
 import { named } from '../../../internal/domain/name.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
 import { shipped } from '../__setup__/sources.ts';
@@ -212,5 +212,20 @@ describe('rules', () => {
             'packs/listed.yaml: it is no YAML: the document is a list, not a map of keys',
             'packs/said.yaml: it is no YAML: the document is a value, not a map of keys',
         ]);
+    });
+
+    // invariant: a summary and a name are texts as the kernel's reader reads a document: a summary written as a number
+    // is none, and a name written as a date is that time, which is no name of the Library.
+    test('a summary or a name a file writes as no text is read as the kernel reads it', () => {
+        // Given - a plugin whose summary is a number, and a pack whose image is a date
+        const encoder = new TextEncoder();
+        const numbered = encoder.encode('kind: plugin\nsummary: 5\n');
+        const dated = encoder.encode('kind: pack\nimage: 2001-12-14\n');
+
+        // When - each is read
+        const told = [summary(numbered), references(dated)];
+
+        // Then - the summary is none, and the name is the time as Go's JSON writes it
+        expect(told).toStrictEqual(['', ['2001-12-14T00:00:00Z']]);
     });
 });
