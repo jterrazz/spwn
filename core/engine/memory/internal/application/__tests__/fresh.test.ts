@@ -55,7 +55,21 @@ function planted(): ReturnType<typeof inProcess> {
 function cutOnce(shelf: Shelf): Shelf {
     let cut = false;
     return {
-        ...shelf,
+        all: async (asked) => await shelf.all(asked),
+        amend: async (asked, store, key, change) => {
+            await shelf.amend(asked, store, key, change);
+        },
+        delete: async (asked, store, key) => {
+            await shelf.delete(asked, store, key);
+        },
+        get: async (asked, store, key) => await shelf.get(asked, store, key),
+        list: async (asked, store) => await shelf.list(asked, store),
+        put: async (asked, store, key, document) => {
+            await shelf.put(asked, store, key, document);
+        },
+        rekey: async (asked, moves) => {
+            await shelf.rekey(asked, moves);
+        },
         empty: async (asked, ...stores) => {
             if (!cut) {
                 cut = true;

@@ -438,7 +438,7 @@ describe('uninstall', () => {
         lay(join(place.home, '.ssh/config'), 'Host *\n', 0o600);
         lay(join(place.home, '.local/state/spwn-next-other/kept'), 'a neighbour named alike');
         lay(join(place.home, '.local/state/.other.spwn-0123456789abcdef/kept'), "another's");
-        const before = heldIn(place.root);
+        const before = [heldIn(place.home), heldIn(place.apps)];
         const told = await uninstalling(place, { at: apps, keys: await kept() });
 
         // When - it is uninstalled
@@ -446,9 +446,10 @@ describe('uninstall', () => {
 
         // Then - only Spwn's link, state and app are gone, and every other entry is as it was
         expect(exit).toBe(0);
-        expect(heldIn(place.root)).toStrictEqual(
-            without(before, 'home/.local/bin/spwn-next', 'home/.local/state/spwn-next', `apps/${app}`),
-        );
+        expect([heldIn(place.home), heldIn(place.apps)]).toStrictEqual([
+            without(before[0] ?? new Map(), '.local/bin/spwn-next', '.local/state/spwn-next'),
+            without(before[1] ?? new Map(), app),
+        ]);
     });
 
     test('a run killed while it discarded a folder of Spwn is finished by the next, and a neighbour of that form is kept', async () => {

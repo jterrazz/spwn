@@ -202,7 +202,7 @@ export async function uninstall(context: Context, install: Install): Promise<Uni
     }
     await unled(context, install, taken);
     await forgotten(context, install, taken);
-    return { left: taken.left, removed: taken.removed };
+    return { removed: taken.removed, left: taken.left };
 }
 
 // invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away; nothing is read

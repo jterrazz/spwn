@@ -49,6 +49,7 @@ describe('composed', () => {
             'devices.pair',
             'devices.show',
             'engine.status',
+            'engine.uninstall',
             'extensions.off',
             'extensions.on',
             'memory.dump',
