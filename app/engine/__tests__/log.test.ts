@@ -170,7 +170,10 @@ describe('log', () => {
         const seen: Line[] = [];
 
         // When - the log is read
-        const read = await new Log({ every: 10, folder: g.folder, wait: async () => await Promise.resolve() })
+        const wait = async (): Promise<void> => {
+            await Promise.resolve();
+        };
+        const read = await new Log({ every: 10, folder: g.folder, wait })
             .read(background(), false, (lines) => {
                 seen.push(...lines);
             })
