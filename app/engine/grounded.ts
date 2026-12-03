@@ -13,9 +13,10 @@ type Home = {
 // invariant: the grounds of the shipped core are the composition root's alone: the kernel and the system it made, the
 // folders of the program's data and state, this very program, the home the engine opened once, the folder it runs in as
 // the project, each folder opened through the one door of the system opened for the state, and no guest program until
-// T5-GUESTS hands them. The account a share is held to is none until the system's list of users is read here.
+// T5-GUESTS hands them. The account a share is held to is the home the system's list of users gives the engine's
+// account, read through the same door each time the home is opened, so a HOME set above it shares nothing of it.
 export function grounded(
-    local: Pick<Local, 'files' | 'wait'>,
+    local: Pick<Local, 'account' | 'files' | 'wait'>,
     given: {
         readonly data: string;
         readonly home: Home;
@@ -31,7 +32,7 @@ export function grounded(
         folder,
         home: {
             homed: async () => ({
-                account: '',
+                account: await local.account(),
                 files: await given.home.files(),
                 path: given.home.path,
             }),

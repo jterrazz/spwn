@@ -23,7 +23,15 @@ import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
 import { briefsOf, toldOf } from './pages.ts';
-import { checksOf, heldEffects, heldKeys, jobsOf, opensOf, spelledFirst } from './planned.ts';
+import {
+    checksOf,
+    endsOf,
+    heldEffects,
+    heldKeys,
+    jobsOf,
+    opensOf,
+    spelledFirst,
+} from './planned.ts';
 import type { Check, Opened } from './planned.ts';
 import type { Fleet, Given, Made, Pinned, Reach, Spaces } from './spaces.ts';
 import { openSwitches, Switches } from './switches.ts';
@@ -38,6 +46,8 @@ export type Parts = {
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
     readonly checks: readonly Check[];
     readonly configuration: Resolved;
+    // value: what every part lets go as the engine ends, each in turn.
+    readonly ends: (context: Context) => Promise<void>;
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
     readonly machines: (context: Context) => Promise<readonly string[]>;
@@ -264,6 +274,7 @@ export function composeParts(given: Holding): Parts {
         ],
         checks: checksOf(parts, opened),
         configuration,
+        ends: endsOf(parts),
         jobs: jobsOf(parts, opened),
         machines: async (context) => await (settled.fleet.names?.(context) ?? Promise.resolve([])),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),

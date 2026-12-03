@@ -2,6 +2,7 @@ import { noFolder } from '../../../contract/errors.ts';
 import type { Files as Door } from '../../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../../contract/kernel.ts';
 import type { Opened } from '../../../contract/local.ts';
+import { account } from '../../application/account.ts';
 import { Files } from '../../application/files.ts';
 import { found, held, trusted } from './held.ts';
 import { housed } from './housed.ts';
@@ -48,6 +49,7 @@ async function composed(kernel: Kernel, state: string): Promise<Opened> {
     const kept = new Map<string, Door>();
     return {
         local: {
+            account: async () => await account(door),
             dial: async (path) => {
                 const dialled = await kernel.dial(path);
                 return 'errno' in dialled
