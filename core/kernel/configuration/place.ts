@@ -9,6 +9,9 @@ export const lock = 'engine.lock';
 export const machines = 'vms';
 export const keychain = 'sh.spwn.next';
 
+// value: the version the program was built as, which a release sets as it builds it; `dev` is a build of the sources.
+export const version = 'dev';
+
 // value: the roots the system gives a program in a home, by their path from it: the root of its state first, then of
 // its data, its settings and its caches. A folder beside the leaf in the root of state is another program's, and so is
 // the folder of its name in each root.

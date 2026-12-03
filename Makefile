@@ -103,7 +103,7 @@ ROUTE        := bun packages/test/route/route.ts
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests fix lint test stories check generate skeleton darwin sign skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -181,18 +181,42 @@ skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's ga
 SEALED = --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json
 STRIKE := bun specs/shipped/__setup__/strike.ts
 
-# value: one program built for a target and checked at the line after, given the target, the folder and `<name>:<entry>`.
+# value: one program built for a target and checked at the line after, given the target, the folder, `<name>:<entry>`
+# and the files it embeds by their own names, if any.
 define shipped
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile $(SEALED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
+bun build --compile $(SEALED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] --loader=.zst:file --loader=.sha256:file $(strip $(4)))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
 
 endef
 
-darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
+# invariant: each guest's program is the command line built for the system of a guest and the arm64 of Apple silicon,
+# from a runtime struck of its switches, checked at the line after its build like every program built to ship, then laid
+# beside the sum of its bytes and compressed (`specs/shipped/__setup__/packed.ts`). The engine `make darwin` builds
+# embeds what this folder holds, each file by its own name, and holds each program to its sum before it ships it
+# (`app/engine/guests.ts`); with nothing packed, the engine ships none. A Linux bench builds both, since the door of
+# each system is linked there; the command line embeds no guest.
+GUEST_FOLDER := .artifacts/guests
+GUESTS ?= $(wildcard $(GUEST_FOLDER)/*.zst $(GUEST_FOLDER)/*.sha256)
+PACK := bun specs/shipped/__setup__/packed.ts
+
+# value: one guest's program built for its system, checked, then packed beside its sum, given `<os>-<arch>`.
+define guest
+mkdir -p $(GUEST_FOLDER)/$(1)
+$(STRIKE) bun-$(1) $(GUEST_FOLDER)/$(1)/runtime
+$(call shipped,bun-$(1),$(GUEST_FOLDER)/$(1),spwn:app/cli/spwn.bin.ts)$(PACK) $(GUEST_FOLDER)/$(1)/spwn $(GUEST_FOLDER)/$(1)
+endef
+
+guest-programs: bun door ## On a Linux bench: build the guest's own program, the command line, for Linux and macOS on arm64, check it, and pack it beside its sum into .artifacts/guests, which make darwin then embeds in the engine
+	rm -rf $(GUEST_FOLDER)
+	$(call guest,linux-arm64)
+	$(call guest,darwin-arm64)
+
+darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, the guest programs packed in .artifacts/guests embedded in the engine, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
 	$(STRIKE) bun-darwin-arm64 .artifacts/bun/darwin-arm64/runtime
-	$(foreach program,$(PROGRAMS),$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,$(program)))
+	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,engine:app/engine/engine.bin.ts,$(GUESTS))
+	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,spwn:app/cli/spwn.bin.ts)
 	$(call signed,.artifacts/bun/darwin-arm64/engine)
 
 # invariant: an engine built on a Mac is signed by the identity SPWN_SIGNING_IDENTITY names, with the one identifier

@@ -11,7 +11,6 @@ __legacy__/go/specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuest
 __legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder owed by T5-LIFE: the attestation runner, as above
 __legacy__/go/specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T5-LIFE: the attestation runner, as above
 __legacy__/go/specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T5-LIFE: the attestation runner, as above
-__legacy__/go/app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded owed by T5-GUESTS: the guest programs and their sums
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade and its trial leave the port until V1 (amendment 71 (f)), saved to __drafts__/ at GO-DELETE
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
 __legacy__/go/app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above

@@ -1,4 +1,5 @@
 import { compose } from '@spwn/core';
+import type { Guest } from '@spwn/core';
 import {
     compose as composeEngine,
     devicesOf,
@@ -19,6 +20,7 @@ import { enclaveOf } from './enclaving.ts';
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
 import { grounded } from './grounded.ts';
+import { shipped } from './guests.ts';
 import { homeOf, openedOnce } from './homing.ts';
 import { housing } from './housing.ts';
 import { keychainOf } from './keying.ts';
@@ -44,6 +46,11 @@ const place = state(variable);
 const keychain = loginKeychain(variable);
 const mac = process.platform === 'darwin';
 const held = heldOnce(kernel.self.held);
+
+// invariant: the guest programs this build embeds are unpacked and held to their sums once for the process, when a run
+// first composes the program, and handed to every run's core: a build of the sources hands none.
+let unpacking: Promise<readonly Guest[]> | undefined;
+const guestsOnce = async (): Promise<readonly Guest[]> => await (unpacking ??= shipped());
 
 // value: what one run of the engine makes for itself: the system, its door opened once for the run, the home, the
 // keychain and the device key read through it, the world they are composed in, and the time the run opened.
@@ -97,12 +104,14 @@ async function composing(
     if (sections instanceof FailureError) {
         return sections;
     }
+    const guests = await guestsOnce();
     return joined(
         composedOr(() =>
             compose(
                 { ...world, configuration: sections },
                 grounded(opened.local, {
                     data: data(variable),
+                    guests,
                     home: homed,
                     kernel,
                     project,
