@@ -27,8 +27,10 @@ export type Compared = {
 export const ownHome = '<home of the proof>';
 
 // value: what two engines never share, said once: the process each runs as and the moment it started, which
-// `engine.status` answers; each is written as the recording of the oracle writes it, with no process of its own.
+// `engine.status` answers, and the process `engine.restart` answers; each is written as the recording of the oracle
+// writes it, with no process of its own.
 export const unshared: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+    'engine.restart': { pid: 0 },
     'engine.status': { pid: 0, since: '0001-01-01T00:00:00Z' },
 };
 

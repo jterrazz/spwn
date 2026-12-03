@@ -6,7 +6,7 @@ import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import type { Page } from './contract/documents.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
-import { unmarked } from './contract/modes.ts';
+import { noMachine, unmarked } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
 import type { Fleet, Given } from './internal/application/fleet.ts';
 import type { Host } from './internal/application/gateway/host.ts';
@@ -105,18 +105,27 @@ export function behindTheMarker<Opened>(
 }
 
 // invariant: in a home that holds no marker the engine has no machine of its own: it names none, so nothing of a machine
-// needs the owner there, and it spells no ssh file, as the oracle on a Mac whose machines are not its own; a call that
-// names a machine still answers `machine.unmarked`, in the sentence that says what to do.
+// needs the owner there, and it spells no ssh file, as the oracle on a Mac whose machines are not its own. A machine
+// looked up by its name there is none, `machine.no-machine` as the oracle answers, and the hypervisor is never asked;
+// a call that would open the hypervisor, a list, a create or an image, still answers `machine.unmarked`, in the
+// sentence that says what to do.
 export function markedAlone(
     home: ((context: Context) => Promise<Home>) | undefined,
-    fleet: Pick<Fleet, 'names'> & Pick<OwnFleet, 'spell'>,
-): Pick<Fleet, 'names'> & Pick<OwnFleet, 'spell'> {
+    fleet: Pick<Fleet, 'find' | 'names'> & Pick<OwnFleet, 'spell'>,
+): Pick<Fleet, 'find' | 'names'> & Pick<OwnFleet, 'spell'> {
     const marked = async (context: Context): Promise<boolean> =>
         await allowed(context, home).then(
             () => true,
             () => false,
         );
     return {
+        find: async (context, name) => {
+            if (!(await marked(context))) {
+                throw noMachine.of(name);
+            }
+            const { find: located } = fleet;
+            await located(context, name);
+        },
         names: async (context) => ((await marked(context)) ? await fleet.names(context) : []),
         spell: async (context) => {
             if (await marked(context)) {

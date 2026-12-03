@@ -9,6 +9,7 @@ import type { Vault } from '../../../vault/composition.ts';
 import type { Status } from '../../contract/status.ts';
 import type { Names } from './gateway/preferences.ts';
 import { uninstallCalls } from './installed.ts';
+import { lifeCalls } from './life.ts';
 import { own } from './own.ts';
 import type { Parts } from './parts.ts';
 
@@ -23,20 +24,25 @@ export type Bricks = {
 };
 
 // value: what of the engine's world the program's list reads: how it started, whether a space gives the machines, the
-// names of the owner's preferences, and what `uninstall` and the permissions are handed.
+// names of the owner's preferences, what its life is handed, and what `uninstall` and the permissions are handed.
 export type Listing = Parameters<typeof uninstallCalls>[0] & {
+    readonly life: Parameters<typeof lifeCalls>[0];
     readonly names: Names | undefined;
     readonly programs?: Runner;
     readonly spaced: boolean;
     readonly started: Omit<Status, 'open'>;
 };
 
-// value: the calls of the program: the engine's own, its notices, its uninstall, the permissions of this Mac, the
-// parts', the needs', the tree's over a space, then the memory's, the devices' and the vault's.
+// value: the calls of the program: the engine's own, its life's, its notices, its uninstall, the permissions of this
+// Mac, the parts', the needs', the tree's over a space, then the memory's, the devices' and the vault's.
 export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
     const { devices, held, needs, notices, remembered, secrets } = bricks;
     return [
         ...own(world.started, world.spaced, held.configuration, world.names),
+        ...lifeCalls(world.life, {
+            jobs: held.jobs,
+            machines: { ...held.reached, names: held.machines },
+        }),
         ...notices.calls,
         ...uninstallCalls(world, secrets.forget, held.unled),
         ...composePermissions(world.programs),

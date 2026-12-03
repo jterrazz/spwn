@@ -1,2 +1,3 @@
+engine.quit {} confirmed planned
 memory.dump {}
 memory.reset {} typed=reset

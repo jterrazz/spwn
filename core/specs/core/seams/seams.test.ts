@@ -1,3 +1,4 @@
+import { example } from '@spwn/extensions/example';
 import { settled } from '@spwn/test/double';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -154,6 +155,25 @@ describe('seams', () => {
         // Then - no need and no machine counted, no ssh file in the state folder, `tart` never run
         expect(needs).toStrictEqual([0, '{"needs":[],"counts":[]}', '']);
         expect([existsSync(join(on.state, 'ssh')), on.asked]).toStrictEqual([false, []]);
+    });
+
+    test('in a home with no marker a machine named is none of its own: the beat and a lookup by name answer extension.no-machine, as the oracle does, and tart is never run', async () => {
+        // Given - the composed core with the specimen over a home with no marker, whose tart holds a running guest
+        const on = await fleet([{ name: 'dev', running: true }], {
+            extensions: [example()],
+            unmarked: true,
+        });
+
+        // When - dev is beaten, then read by the specimen, which looks it up by its name
+        const beat = await on.run('engine', 'beat', 'dev');
+        const read = await on.run('example', 'read', '--on', 'dev');
+
+        // Then - both say no machine of that name, and `tart` never ran
+        expect([beat, read, on.asked]).toStrictEqual([
+            [2, '', 'extension.no-machine: dev'],
+            [2, '', 'extension.no-machine: dev'],
+            [],
+        ]);
     });
 
     test('the core opens by spelling the ssh files of this Mac in the state folder, before any part opens', async () => {

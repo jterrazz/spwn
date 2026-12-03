@@ -107,7 +107,11 @@ export async function besideAgent(
     context: Context,
     folder: Held,
     listener: Listening,
-    asked: Parameters<typeof serve>[2] & { readonly agent: Agent | undefined },
+    asked: Parameters<typeof serve>[2] & {
+        readonly agent: Agent | undefined;
+        // value: the line the log closes with once the calls end; none says `closed`.
+        readonly closing?: (() => string) | undefined;
+    },
 ): Promise<void> {
     const { log, now } = asked;
     const unagent = await agent(context, folder, asked);
@@ -119,7 +123,7 @@ export async function besideAgent(
             });
         }
         await serve(context, listener, asked);
-        write(log, now(), { about: 'engine', says: 'closed' });
+        write(log, now(), { about: 'engine', says: asked.closing?.() ?? 'closed' });
     } finally {
         if (typeof unagent !== 'string') {
             await unagent();

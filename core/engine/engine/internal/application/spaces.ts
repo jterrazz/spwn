@@ -38,6 +38,8 @@ export type Fleet = Partial<Reached> & {
     readonly pinned?: Pinned;
     readonly place?: (context: Context, machine: string) => Promise<Document>;
     readonly spell?: (context: Context) => Promise<void>;
+    // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
+    readonly stop?: (context: Context, machine: string) => Promise<boolean>;
     // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
     readonly unled?: (context: Context) => Promise<void>;
 };

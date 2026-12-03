@@ -9,9 +9,43 @@ import { Effect, said } from '../../../../plugin/plugin.ts';
 import { refused } from '../../../host/host.ts';
 import { escalates } from '../../../system/composition.ts';
 import { escalates as escalating, notAdmin } from '../../../system/contract/errors.ts';
+import type { Job } from './life.ts';
 
 // value: the handle of a part on the machine of that name, scoped by what the part declared.
 export type Opened = (part: Extension) => (context: Context, machine: string) => Promise<Machine>;
+
+// value: a check a part gave, as the needs read it on a machine by its name.
+export type Check = {
+    readonly name: string;
+    readonly read: (
+        context: Context,
+        machine: string,
+    ) => Promise<readonly { readonly repair: string; readonly says: string }[]>;
+};
+
+// invariant: the checks of every part, each read through the handle the part is opened with on the machine named,
+// scoped by what the part declared: a check reaches no more than its part's grants.
+export function checksOf(parts: readonly Extension[], open: Opened): readonly Check[] {
+    return parts.flatMap((part) =>
+        (part.checks ?? []).map((check): Check => ({
+            name: check.name,
+            read: async (context, machine) =>
+                await check.read(context, await open(part)(context, machine)),
+        })),
+    );
+}
+
+// invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared.
+export function jobsOf(parts: readonly Extension[], open: Opened): readonly Job[] {
+    return parts.flatMap((part) =>
+        (part.jobs ?? []).map((job): Job => ({
+            name: `${part.name}.${job.name}`,
+            run: async (context, machine, at) => {
+                await job.run(context, await open(part)(context, machine), at);
+            },
+        })),
+    );
+}
 
 type Planned = NonNullable<Key['plan']>;
 
