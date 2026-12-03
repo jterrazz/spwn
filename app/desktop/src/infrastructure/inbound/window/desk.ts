@@ -5,8 +5,11 @@ import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Begin, Work } from '../../../application/gateway/work.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
+import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
 import type { Act } from './moves.ts';
+import { reader, under, UNREAD } from './reader.ts';
+import type { Reader } from './reader.ts';
 
 /**
  * What the window says of the last declared button pressed: nothing yet; or what its call became, `done` or
@@ -56,43 +59,8 @@ export type Desk = {
 /** The line held until the engine says its first: nothing was heard yet. */
 export const WAITING: EngineLine = { state: 'connecting' };
 
-// value: the open page as held until the engine answers for it.
-const UNREAD: PageRead = { state: 'loading' };
-
 // value: what is said of a declared button before any is pressed.
 const SILENT: Told = { says: '', state: 'none' };
-
-type Reader = {
-    readonly close: () => void;
-    readonly turn: (page: string, asked: Asked) => PageRead;
-};
-
-const still = (): void => undefined;
-
-// invariant: one page is read at a time. Turning to a page stops the reading of the one before, and gives what
-// invariant: the engine answers at once; every later answer is `heard`, under the name of its page.
-function reader(engine: Engine, heard: (page: string, read: PageRead) => void): Reader {
-    let leave = still;
-    return {
-        close: () => {
-            leave();
-        },
-        turn: (page, asked) => {
-            leave();
-            let first = UNREAD;
-            let turned = false;
-            leave = engine.read(page, asked, (read) => {
-                if (turned) {
-                    heard(page, read);
-                } else {
-                    first = read;
-                }
-            });
-            turned = true;
-            return first;
-        },
-    };
-}
 
 function settled(outcome: Outcome): Told {
     return outcome.state === 'done'
@@ -172,16 +140,6 @@ function answering(engine: Engine, act: Act, holding: Holding): Desk['answer'] {
     };
 }
 
-// invariant: a page drawn over another leaves that one drawn behind it, read as any open page is; any other page
-// invariant: has none beneath it, and the reading of the one there was stops.
-function under(state: Navigated, below: Reader): PageRead | undefined {
-    if (over(state.page)) {
-        return below.turn(beneath(state), {});
-    }
-    below.close();
-    return undefined;
-}
-
 // invariant: a move inside the open page keeps what was read and picked; a move to another reads it, asked nothing,
 // invariant: and leaves the question of a sheet behind.
 function moved(held: Held, next: Navigated, reading: Reader, below: Reader): Held {
@@ -226,7 +184,7 @@ function started(shell: Shell): Held {
         asking: undefined,
         beneath: undefined,
         line: WAITING,
-        navigation: { agent: [], machine: [], os: [] },
+        navigation: drafted({ agent: [], machine: [], os: [] }),
         pending: [],
         read: UNREAD,
         state: restored(shell.kept()),
@@ -258,7 +216,7 @@ export function desk(engine: Engine, shell: Shell, work: Work): Desk {
         hold({ ...held, line });
     });
     const unnavigate = engine.navigate((navigation) => {
-        hold({ ...held, navigation });
+        hold({ ...held, navigation: drafted(navigation) });
     });
     const act: Act = (step) => {
         const next = step(held.state);

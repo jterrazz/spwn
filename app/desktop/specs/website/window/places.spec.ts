@@ -116,18 +116,22 @@ describe('places', () => {
         expect(`${devices.errors.text}${permissions.errors.text}`).toBe('');
     });
 
-    test('a source says what changed in it, and Agent and OS each have a Library of their own', async () => {
-        // Given - the shared source of Machine, a team of Agent and the Library of OS
+    test('a source says what changed in it, and a page of the Library of Agent or OS is opened by nothing', async () => {
+        // Given - the shared source of Machine, and a page under the Library of Agent and of OS, which the beta leaves
         const source = await website.visit(`${LIBRARY}/studio`, async (visitor) => {
             await visitor.see(content('What changed'));
         });
         const team = await website.visit('/proof.html?page=agent/library/yours/teams/core');
         const work = await website.visit('/proof.html?page=os/library');
 
-        // Then - three changes wait for a pull; the team holds its agents; a project holds its workflows
+        // Then - three changes wait for a pull; the pages of Agent and OS say nothing opens them, and draw none of theirs
         expect(source.content.text).toContain('3 changes since your last pull, 2 days ago');
-        expect(team.content.text).toContain('Team · core · your folder');
-        expect(work.content.text).toContain('Project · spwn · your folder');
+        expect(
+            [team, work].map((one) =>
+                one.content.text.includes('Nothing opens this page any more'),
+            ),
+        ).toStrictEqual([true, true]);
+        expect(team.content.text).not.toContain('Team · core');
         expect(`${source.errors.text}${team.errors.text}${work.errors.text}`).toBe('');
     });
 });
