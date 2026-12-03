@@ -127,6 +127,24 @@ describe('begun', () => {
         ]).toStrictEqual([0, '', ['apt-get remove -y -qq tool'], true, undefined]);
     });
 
+    test('the key killed at its first apt step keeps its record begun, holding none of the names no step began', async () => {
+        // Given - dev, whose port kills the guard of the first step of tool
+        const benched = bench();
+        const { root, shelf } = benched;
+        root.unsupervised = 'apt-get install -y -qq tool';
+
+        // When - the key is carried for tool
+        const failed = await carriedByKey(benched, '["tool"]');
+        const record = await recordOf(shelf, context, 'tool');
+
+        // Then - unsupervised, and the record is begun with tool alone
+        expect([failed?.message, record?.begun, record?.added]).toStrictEqual([
+            'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
+            true,
+            ['tool'],
+        ]);
+    });
+
     test('a removal takes only what the manager confirms it holds now: a name dpkg-query answers with no version is not taken', async () => {
         // Given - a record of plain, which dpkg-query knows of with no version
         const { dev, root, shelf } = bench();
