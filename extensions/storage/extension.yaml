@@ -33,9 +33,14 @@ commands:
             of: plugins
             many: true
             owed: true
+          - name: folder
+            as: option
+            among:
+                - '.cache'
       refuses:
           - storage.unreadable
           - storage.not-freed
+          - storage.home-cache
       question:
           title: 'Free this space?'
           detail: 'What the machine can rebuild is deleted from its disk.'
