@@ -24,7 +24,7 @@ import {
     signIn as signingIn,
     signOut as signingOut,
 } from './internal/application/signins.ts';
-import { signIns } from './page/signins.ts';
+import { signIns } from './internal/domain/page.ts';
 import gh from './store/sign-in/gh.yaml' with { type: 'text' };
 import npm from './store/sign-in/npm.yaml' with { type: 'text' };
 

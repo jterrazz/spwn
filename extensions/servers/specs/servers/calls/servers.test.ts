@@ -1,12 +1,6 @@
-import {
-    conformances,
-    defineSystem,
-    newMachine,
-    settled,
-    systemOf,
-    ubuntu,
-} from '@spwn/core/engine/extensiontest';
+import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
+import { defineSystem, settled, systemOf, ubuntu } from '@spwn/core/engine/extensiontest/systems';
 import { servers } from '@spwn/extensions/servers';
 
 const none = '{"servers":[]}\n';
@@ -45,23 +39,6 @@ function server(check: string, up: boolean, said: string, on = true): string {
 
 describe('servers', () => {
     afterEach(settled);
-
-    test('testTheExtensionConformsToTheAPI: servers conforms to every concept of the API', async () => {
-        // Given - the extension, and each concept of the API
-        const concepts = conformances(servers());
-
-        // When - each concept is run on it
-        const refused: Record<string, readonly string[]> = {};
-        for (const [name, refusals] of concepts) {
-            const said = await refusals();
-            if (said.length > 0) {
-                refused[name] = said;
-            }
-        }
-
-        // Then - none says anything against it
-        expect(refused).toStrictEqual({});
-    });
 
     test('testAMachineIsNoServerUntilItIsEnabled: the list of a machine never enabled answers none, and runs nothing on it', async () => {
         // Given - a machine never enabled

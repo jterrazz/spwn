@@ -1,13 +1,7 @@
-import {
-    background,
-    defineSystem,
-    given,
-    macos,
-    newMachine,
-    systemOf,
-    ubuntu,
-} from '@spwn/core/engine/extensiontest';
-import type { Machine, SystemDefinition } from '@spwn/core/engine/extensiontest';
+import { background, given, newMachine } from '@spwn/core/engine/extensiontest';
+import type { Machine } from '@spwn/core/engine/extensiontest';
+import { defineSystem, macos, systemOf, ubuntu } from '@spwn/core/engine/extensiontest/systems';
+import type { SystemDefinition } from '@spwn/core/engine/extensiontest/systems';
 import type { Finding, Step } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
@@ -63,33 +57,23 @@ export async function planned(dev: Machine, wanted: string): Promise<readonly St
     return await plan(given(background()), dev, wanted);
 }
 
-function said(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 async function found(dev: Machine): Promise<readonly string[]> {
-    try {
-        const read = await findings(dev);
-        return read.flatMap((finding) => [finding.says, finding.repair]);
-    } catch (error) {
-        return [said(error)];
-    }
+    const read = await findings(dev);
+    return read.flatMap((finding) => [finding.says, finding.repair]);
 }
 
 async function steps(dev: Machine): Promise<readonly string[]> {
-    try {
-        const plan = await planned(dev, '["gh","npm"]');
-        return plan.flatMap((step) => [step.does(), step.run().join(' ')]);
-    } catch (error) {
-        return [said(error)];
-    }
+    const plan = await planned(dev, '["gh","npm"]');
+    return plan.flatMap((step) => [step.does(), step.run().join(' ')]);
 }
 
 // value: what a machine answers, as every face is handed it: the command's document and its refusal, the page folded
-// from the answer, the check's findings, the key's plan, and every command the machine was asked to run.
+// from the answer, the check's findings, the key's plan, and every command the machine was asked to run. A check or a
+// plan that fails fails the proof, where Go kept its sentence among what it searched: stricter, and none fails here.
 export async function everything(dev: Machine): Promise<string> {
     const [exit, answered, refused] = await dev.command('accounts', 'list', '--on', 'dev');
     const page = exit === 0 ? [drawn(answered)] : [];
-    const told = [answered, refused, ...page, ...(await found(dev)), ...(await steps(dev))];
-    return [...told, ...dev.ran].join('\n');
+    const checked = await found(dev);
+    const plan = await steps(dev);
+    return [answered, refused, ...page, ...checked, ...plan, ...dev.ran].join('\n');
 }

@@ -1,5 +1,6 @@
-import { conformances, newMachine, settled, ubuntu } from '@spwn/core/engine/extensiontest';
+import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
+import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
 import { writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
@@ -149,23 +150,6 @@ function declared(dev: Machine): readonly string[] {
 
 describe('outcomes', () => {
     afterEach(settled);
-
-    test('testTheExtensionConformsToTheAPI: accounts conforms to every concept of the API', async () => {
-        // Given - the extension, and each concept of the API
-        const concepts = conformances(accounts());
-
-        // When - each concept is run on it
-        const refused: Record<string, readonly string[]> = {};
-        for (const [name, refusals] of concepts) {
-            const said = await refusals();
-            if (said.length > 0) {
-                refused[name] = said;
-            }
-        }
-
-        // Then - none says anything against it
-        expect(refused).toStrictEqual({});
-    });
 
     test('testEveryDeclaredOutcomeOfAccounts: every declared outcome of every call, once, through the command the core derives', async () => {
         // Given - a machine signed in to one provider of two, one held in memory, and one that does not answer

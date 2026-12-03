@@ -1,5 +1,5 @@
-import { settled } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
+import { settled } from '@spwn/core/engine/extensiontest/systems';
 import { strict } from '@spwn/core/extension';
 
 import { signIns } from '../../../contract/signins.ts';

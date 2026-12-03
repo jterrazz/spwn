@@ -17,7 +17,7 @@ import {
 } from '@spwn/core/extension';
 import type { Badge, Block, Cell, Document } from '@spwn/core/extension';
 
-import { signIns as answered, signIn, signOut } from '../contract/signins.ts';
+import { signIns as answered, signIn, signOut } from '../../contract/signins.ts';
 
 type Shown = {
     readonly badge: Badge;

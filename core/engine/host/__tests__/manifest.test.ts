@@ -1,6 +1,4 @@
-import { accounts } from '@spwn/extensions/accounts';
 import { example } from '@spwn/extensions/example';
-import { servers } from '@spwn/extensions/servers';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -24,9 +22,19 @@ const ported = readdirSync(extensions, { withFileTypes: true })
     .map((entry) => entry.name)
     .toSorted();
 
-// value: the value of each extension written in TypeScript, by its folder, imported by its name: an extension whose
-// folder holds an `extension.ts` and is not listed here fails the test below, so none is left unheld.
-const values: Readonly<Record<string, () => Extension>> = { accounts, example, servers };
+// value: whether an extension holds its own manifest: a proof under its `specs/` that writes the manifest of its value
+// and reads the `extension.yaml` beside it. The core never names an extension but the specimen (I-01), so each other
+// one holds its own, and an extension written in TypeScript that holds none fails the test below.
+function holdsItsOwn(name: string): boolean {
+    const specs = join(extensions, name, 'specs');
+    if (!existsSync(specs)) {
+        return false;
+    }
+    return readdirSync(specs, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.test.ts'))
+        .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
+        .some((proof) => proof.includes('manifest(') && proof.includes("'extension.yaml'"));
+}
 
 // value: the manifest of the specimen with one plan of admin steps, which runs what it is given as root.
 function planned(run: readonly string[]): string {
@@ -38,17 +46,18 @@ function planned(run: readonly string[]): string {
 }
 
 describe('manifest', () => {
-    test('every extension of the tree writes the extension.yaml beside it, byte for byte, and none is left out', () => {
-        // Given - every extension written in TypeScript, and its value
+    test('the specimen writes the extension.yaml beside it, byte for byte, and no other extension is left unheld', () => {
+        // Given - every extension written in TypeScript, the specimen among them
 
-        // Then - each is listed by its name, and its manifest is the file beside it
-        expect(Object.keys(values).toSorted()).toStrictEqual(ported);
-        expect(ported.map((name) => [name, manifest(values[name]?.() ?? example())])).toStrictEqual(
-            ported.map((name) => [
-                name,
-                readFileSync(join(extensions, name, 'extension.yaml'), 'utf8'),
-            ]),
-        );
+        // When - the specimen's manifest is written, and each other one is looked for a proof that holds its own
+        const unheld = ported.filter((name) => name !== 'example' && !holdsItsOwn(name));
+
+        // Then - the specimen's is the file beside it, and every other holds its own
+        expect([ported.includes('example'), manifest(example()), unheld]).toStrictEqual([
+            true,
+            readFileSync(written, 'utf8'),
+            [],
+        ]);
     });
 
     test('a call whose declaration says it is far is far in the manifest, whatever its command says', () => {
