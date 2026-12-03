@@ -1,3 +1,4 @@
+import { badInput } from '../../../kernel/call/call.ts';
 import type { Confirms, Reads } from '../../../kernel/call/call.ts';
 import { keychain } from '../../../kernel/configuration/place.ts';
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
@@ -95,9 +96,18 @@ const resetInputs = {
     },
 } as const;
 
+// invariant: a switch is written nothing, `false` or `true`: any other word is bad input, refused before a word is
+// asked for it, and a reset is the fresh form only for `true`.
+export function fresher(fresh: string): boolean {
+    if (fresh !== '' && fresh !== 'false' && fresh !== 'true') {
+        throw badInput.because('memory.reset', new TypeError('json: fresh is a switch, true or false'));
+    }
+    return fresh === 'true';
+}
+
 // value: what a reset takes, by its form: the refilled stores alone, or, started fresh, everything the program keeps.
 export function emptiedBy(fresh: string): string {
-    return fresh === 'true'
+    return fresher(fresh)
         ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`
         : 'what the program remembers and fills again by itself';
 }

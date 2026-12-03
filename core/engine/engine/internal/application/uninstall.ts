@@ -6,11 +6,11 @@ import {
     socket,
 } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../kernel/failure/failure.ts';
-import { elsewhere, link, noFile, noFolder } from '../../../system/contract/errors.ts';
+import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import { stillOpen, unremoved } from '../../contract/uninstall.ts';
 import type { Left, Uninstall } from '../../contract/uninstall.ts';
+import { discarding, is, plain, there } from './places.ts';
 
 // value: where the program keeps its parts in the home, by their path from it: the command on PATH, the state, which
 // holds its memory, its log, its socket and its lock, the caches, the data, which holds the disks of the machines, and
@@ -47,23 +47,9 @@ export type Install = {
     readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
 
-function is(error: unknown, ...codes: readonly string[]): boolean {
-    const code = held(error)?.mode.code;
-    return code !== undefined && codes.includes(code);
-}
-
 // value: a part of the program in the home as it is said: its path from the home, the root of the machine said once.
 function inHome(install: Install, part: string): string {
     return `${install.path === '/' ? '' : install.path}/${part}`;
-}
-
-function escaped(name: string): string {
-    return name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
-}
-
-// value: a folder the door discards, renamed beside itself under 8 random bytes, which a killed run leaves there.
-function discarding(name: string): RegExp {
-    return new RegExp(`^\\.${escaped(name)}\\.spwn-[0-9a-f]{16}$`, 'u');
 }
 
 // value: one uninstall as it runs: what it took away and what it left, in the order it reached them.
@@ -99,7 +85,7 @@ async function discard(context: Context, part: Part, taken: Taken): Promise<void
             if (!is(error, noFolder.code)) {
                 throw unremoved.because(said, error);
             }
-            kept = kept || name === base;
+            kept ||= name === base;
         }
     }
     if (gone) {
@@ -113,34 +99,6 @@ async function discard(context: Context, part: Part, taken: Taken): Promise<void
     }
 }
 
-// invariant: a name is there when its folder lists it, whatever it is, a link included; a folder that cannot be read
-// for any cause but its absence is taken for one that holds it, since saying a place left that is not there harms
-// nobody and staying silent about one that is could.
-async function there(context: Context, files: Files, path: string): Promise<boolean> {
-    const at = path.lastIndexOf('/');
-    try {
-        return (await files.list(context, at < 0 ? '.' : path.slice(0, at))).includes(
-            path.slice(at + 1),
-        );
-    } catch (error) {
-        return !is(error, noFolder.code);
-    }
-}
-
-// invariant: the home and the folder of the apps are each reached only when its own name is no link: the folder that
-// holds it lists it, and a listing refuses a link; the door on a root follows one, so the check is made beside it.
-async function plain(context: Context, parent: Files | undefined, path: string): Promise<void> {
-    if (parent === undefined) {
-        return;
-    }
-    try {
-        await parent.list(context, path.slice(path.lastIndexOf('/') + 1));
-    } catch (error) {
-        if (is(error, link.code)) {
-            throw unremoved.because(path, error);
-        }
-    }
-}
 
 // invariant: the link the installer made is taken away only when it is a link to the program in the app; a file or a
 // link to anything else at its name was put there by another program or by hand, and is kept and said.

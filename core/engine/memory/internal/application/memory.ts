@@ -1,13 +1,9 @@
-import { badInput } from '../../../../kernel/call/call.ts';
 import { keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refillable } from '../../../../kernel/record/record.ts';
 import type { Shelf, Store } from '../../../../kernel/record/record.ts';
-import { closed, keychainKept, noStore } from '../../contract/memory.ts';
+import { closed, fresher, keychainKept, noStore } from '../../contract/memory.ts';
 import type { Dump, Reset } from '../../contract/memory.ts';
-
-// value: what a switch is written as, set or not: nothing, `false` or `true`; any other word is no switch.
-const switches: ReadonlySet<string> = new Set(['', 'false', 'true']);
 
 const valid = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
@@ -116,10 +112,7 @@ export class Memory {
     // invariant: a reset empties, in one step, every store declared as filled again by the program, and reaches no
     // store that is kept and no row of a store the program does not declare.
     async reset(context: Context, input: { readonly fresh: string }): Promise<Reset> {
-        if (!switches.has(input.fresh)) {
-            throw badInput.because('memory.reset', new TypeError('json: fresh is a switch, true or false'));
-        }
-        if (input.fresh === 'true') {
+        if (fresher(input.fresh)) {
             return await this.#fresh(context);
         }
         const emptied = this.stores

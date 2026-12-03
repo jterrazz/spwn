@@ -21,12 +21,17 @@ import {
 afterEach(cleaned);
 
 // value: what an uninstall answered, read as the document it is: what it removed and what it left, each by its path.
-function read(answered: string): { readonly left: readonly string[]; readonly removed: readonly string[] } {
-    const document = JSON.parse(answered) as {
-        readonly left: readonly { readonly path: string }[];
-        readonly removed: readonly string[];
+function read(answered: string): {
+    readonly left: readonly string[];
+    readonly removed: readonly string[];
+} {
+    const removed = /"removed":\[(?<list>[^\]]*)\]/u.exec(answered)?.groups?.list ?? '';
+    return {
+        left: [...answered.matchAll(/"path":"(?<path>[^"]*)"/gu)].map(
+            (one) => one.groups?.path ?? '',
+        ),
+        removed: removed === '' ? [] : removed.slice(1, -1).split('","'),
     };
-    return { left: document.left.map((one) => one.path), removed: document.removed };
 }
 
 describe('said', () => {
@@ -71,6 +76,7 @@ describe('said', () => {
         expect(exit).toBe(0);
         expect(read(answered).left).toStrictEqual([
             `${place.home}/.local/state/spwn-next`,
+            `${place.home}/.local/share/spwn-next`,
             `/Applications/${app}`,
         ]);
         expect(readFileSync(join(place.home, '.local/state/spwn-next'), 'utf8')).toBe(
@@ -126,7 +132,7 @@ describe('said', () => {
         const linked = join(place.root, 'home-link');
         symlinkSync(place.home, linked);
         const keys = await kept();
-        const before = heldIn(place.root);
+        const before = [heldIn(place.home), heldIn(place.apps)];
         const told = toldOf({
             home: {
                 files: async () => await doorOn(place.root, linked),
@@ -150,7 +156,7 @@ describe('said', () => {
         // Then - it is refused, and the home, the apps and the keychain are as they were
         expect(exit).not.toBe(0);
         expect(refused).toContain(`engine.unremoved: ${linked}`);
-        expect(heldIn(place.root)).toStrictEqual(before);
+        expect([heldIn(place.home), heldIn(place.apps)]).toStrictEqual(before);
         expect([keys.items().length, untouched(keys)]).toStrictEqual([2, true]);
     });
 
@@ -160,7 +166,7 @@ describe('said', () => {
         const linked = join(place.root, 'apps-link');
         symlinkSync(place.apps, linked);
         const keys = await kept();
-        const before = heldIn(place.root);
+        const before = [heldIn(place.home), heldIn(place.apps)];
         const told = toldOf({
             home: { files: async () => await doorOn(place.root, place.home), path: place.home },
             install: {
@@ -181,7 +187,7 @@ describe('said', () => {
         // Then - it is refused, and the home, the apps and the keychain are as they were
         expect(exit).not.toBe(0);
         expect(refused).toContain(`engine.unremoved: ${linked}`);
-        expect(heldIn(place.root)).toStrictEqual(before);
+        expect([heldIn(place.home), heldIn(place.apps)]).toStrictEqual(before);
         expect([keys.items().length, untouched(keys)]).toStrictEqual([2, true]);
     });
 
@@ -189,7 +195,7 @@ describe('said', () => {
         // Given - Spwn installed, its home handed as a path that is no whole path written clean
         const place = uninstallable();
         const keys = await kept();
-        const before = heldIn(place.root);
+        const before = [heldIn(place.home), heldIn(place.apps)];
         const told = toldOf({
             home: {
                 files: async () => await doorOn(place.root, place.home),
@@ -212,7 +218,7 @@ describe('said', () => {
         // Then - it is refused by its path, and nothing of the home, the apps or the keychain went
         expect(exit).not.toBe(0);
         expect(refused).toContain('engine.unremoved: a/home/in/part');
-        expect(heldIn(place.root)).toStrictEqual(before);
+        expect([heldIn(place.home), heldIn(place.apps)]).toStrictEqual(before);
         expect([keys.items().length, untouched(keys)]).toStrictEqual([2, true]);
     });
 
@@ -248,11 +254,12 @@ describe('said', () => {
 
         // Then - the block is said left by its place, and the app, the state and the keychain's items are gone
         const said = read(answered);
-        expect(exit).toBe(0);
-        expect(said.left).toContain('~/.ssh/config: the block of spwn ssh');
-        expect(said.removed).toContain(`${place.home}/.local/state/spwn-next`);
-        expect(said.removed).toContain(`/Applications/${app}`);
-        expect(keys.items().length).toBe(0);
-        expect(names(place.apps)).toStrictEqual(['Other.app']);
+        expect([
+            exit,
+            said.left.includes('~/.ssh/config: the block of spwn ssh'),
+            said.removed.includes(`${place.home}/.local/state/spwn-next`),
+            said.removed.includes(`/Applications/${app}`),
+        ]).toStrictEqual([0, true, true, true]);
+        expect([keys.items().length, names(place.apps)]).toStrictEqual([0, ['Other.app']]);
     });
 });

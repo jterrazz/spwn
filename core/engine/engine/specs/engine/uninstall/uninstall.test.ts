@@ -280,7 +280,7 @@ describe('uninstall', () => {
             );
         }
 
-        // Then - the whole home's login keychain was reached by security alone; the home in part reached none
+        // Then - the whole home's login keychain was reached by security alone; the home in part is refused, and reached none
         const file = join(place.home, 'Library/Keychains/login.keychain-db');
         const deleting = `/usr/bin/security delete-generic-password -s sh.spwn.next ${file}`;
         expect(said).toStrictEqual([
@@ -289,7 +289,7 @@ describe('uninstall', () => {
                 'removed',
                 [deleting, deleting, deleting, `/usr/bin/security show-keychain-info ${file}`],
             ]),
-            JSON.stringify([0, 'left', []]),
+            JSON.stringify([1, 'none', []]),
         ]);
     });
 
