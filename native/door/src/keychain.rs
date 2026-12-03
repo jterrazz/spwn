@@ -84,6 +84,8 @@ mod acts {
         fn CFDataGetBytePtr(data: Ref) -> *const u8;
         fn CFDataGetLength(data: Ref) -> isize;
         fn CFDataGetTypeID() -> usize;
+        #[cfg(test)]
+        fn CFDictionaryGetValue(dictionary: Ref, key: Ref) -> Ref;
         fn CFGetTypeID(any: Ref) -> usize;
         fn CFRelease(any: Ref);
         fn CFStringCreateWithBytes(allocator: Ref, bytes: *const u8, length: isize, encoding: u32, external: u8) -> Ref;
@@ -181,11 +183,18 @@ mod acts {
         Ok(keychain)
     }
 
+    // invariant: every dictionary the framework is asked with names a generic password, and tells it to fail rather
+    // than ask a person.
+    fn unprompted(pairs: &[(Ref, Ref)]) -> Answer<Held> {
+        let mut all = unsafe { vec![(kSecClass, kSecClassGenericPassword), (kSecUseAuthenticationUI, kSecUseAuthenticationUIFail)] };
+        all.extend_from_slice(pairs);
+        dictionary(&all)
+    }
+
     // invariant: no act draws a prompt. In a session with a screen, a keychain file that is locked makes securityd ask
     // SecurityAgent to unlock it on an add, whatever kSecUseAuthenticationUIFail says (macOS 26.6.2, T1-ENGINE-2B's
     // proof), so the framework's user interaction is turned off for the act, then set back as it was: a keychain
-    // locked, or an item another program holds, answers errSecInteractionNotAllowed at once, never a dialog that waits
-    // on a person.
+    // locked answers errSecAuthFailed at once, never a dialog that waits on a person.
     fn unasked<T>(act: impl FnOnce() -> Answer<T>) -> Answer<T> {
         let mut allowed = 0;
         status(unsafe { SecKeychainGetUserInteractionAllowed(&mut allowed) })?;
@@ -207,19 +216,12 @@ mod acts {
         let list = held(unsafe { CFArrayCreate(null(), &keychain.0, 1, &raw const kCFTypeArrayCallBacks) })?;
         let service = text(SERVICE)?;
         let account = item.map(text).transpose()?;
-        let mut pairs = unsafe {
-            vec![
-                (kSecClass, kSecClassGenericPassword),
-                (kSecAttrService, service.0),
-                (kSecMatchSearchList, list.0),
-                (kSecUseAuthenticationUI, kSecUseAuthenticationUIFail),
-            ]
-        };
+        let mut pairs = unsafe { vec![(kSecAttrService, service.0), (kSecMatchSearchList, list.0)] };
         if let Some(account) = &account {
             pairs.push((unsafe { kSecAttrAccount }, account.0));
         }
         pairs.extend_from_slice(more);
-        let query = dictionary(&pairs)?;
+        let query = unprompted(&pairs)?;
         act(query.0, keychain.0)
     }
 
@@ -261,14 +263,12 @@ mod acts {
             let service = text(SERVICE)?;
             let account = text(item)?;
             let made = unsafe {
-                dictionary(&[
-                    (kSecClass, kSecClassGenericPassword),
+                unprompted(&[
                     (kSecAttrService, service.0),
                     (kSecAttrAccount, account.0),
                     (kSecAttrLabel, account.0),
                     (kSecValueData, data.0),
                     (kSecUseKeychain, keychain),
-                    (kSecUseAuthenticationUI, kSecUseAuthenticationUIFail),
                 ])
             }?;
             status(unsafe { SecItemAdd(made.0, null_mut()) })
@@ -294,21 +294,34 @@ mod acts {
             let mut deleted = 0;
             for at in 0..unsafe { CFArrayGetCount(found.0) } {
                 let item = unsafe { CFArrayGetValueAtIndex(found.0, at) };
-                let one = unsafe {
-                    dictionary(&[
-                        (kSecClass, kSecClassGenericPassword),
-                        (kSecValueRef, item),
-                        (kSecUseAuthenticationUI, kSecUseAuthenticationUIFail),
-                    ])
-                }?;
+                let one = unprompted(&[(unsafe { kSecValueRef }, item)])?;
                 status(unsafe { SecItemDelete(one.0) })?;
                 deleted += 1;
             }
             Ok(deleted)
         })
     }
+
+    // value: what a proof reads of the door's own asking, with the user interaction allowed first: whether a query
+    // names a generic password, whether it fails rather than asks, and the interaction during an act and after it.
+    #[cfg(test)]
+    pub fn asking() -> Answer<(bool, bool, u8, u8)> {
+        status(unsafe { SecKeychainSetUserInteractionAllowed(1) })?;
+        let query = unprompted(&[])?;
+        let names = |key: Ref, value: Ref| unsafe { CFDictionaryGetValue(query.0, key) } == value;
+        let generic = unsafe { names(kSecClass, kSecClassGenericPassword) };
+        let failing = unsafe { names(kSecUseAuthenticationUI, kSecUseAuthenticationUIFail) };
+        let allowed = || {
+            let mut now = 2;
+            status(unsafe { SecKeychainGetUserInteractionAllowed(&mut now) }).map(|()| now)
+        };
+        let during = unasked(allowed)?;
+        Ok((generic, failing, during, allowed()?))
+    }
 }
 
 pub use acts::{delete, find, forget, keep};
 #[cfg(all(test, not(target_os = "macos")))]
 pub use acts::UNIMPLEMENTED;
+#[cfg(all(test, target_os = "macos"))]
+pub use acts::asking;

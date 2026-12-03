@@ -108,6 +108,14 @@ mod mac {
         LOOKALIKES.iter().map(|(service, _)| format!("kept by {service}\n")).collect()
     }
 
+    // invariant: both halves of the door's refusal to ask a person hold on their own: a query tells the framework to
+    // fail rather than ask, and the framework's user interaction is off for an act and set back after it.
+    #[test]
+    fn every_act_is_asked_of_a_generic_password_with_no_person_to_ask() {
+        let _one = serial();
+        assert_eq!(keychain::asking(), Ok((true, true, 0, 1)));
+    }
+
     #[test]
     fn a_value_is_kept_found_replaced_deleted_and_forgotten_and_no_lookalike_is_reached() {
         let _one = serial();
