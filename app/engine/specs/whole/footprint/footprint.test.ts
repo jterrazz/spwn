@@ -7,10 +7,6 @@ import {
     answers,
     endedWithin,
     homed,
-    identityOf,
-    inventory,
-    listening,
-    moved,
     opened,
     pidOf,
     placed,
@@ -19,6 +15,7 @@ import {
     told,
     unmade,
 } from '../__setup__/homes.ts';
+import { identityOf, inventory, listening, moved } from '../__setup__/kept.ts';
 
 afterAll(async () => {
     await unmade();

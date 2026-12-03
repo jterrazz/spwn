@@ -23,7 +23,7 @@ describe('acceptance', () => {
 
         // When - every identifier of Spwn the page writes is read
         const named = [...page.matchAll(identifier)]
-            .map((found) => found.groups?.['named'] ?? '')
+            .map((found) => found.groups?.named ?? '')
             .filter((one) => one.includes('spwn'));
 
         // Then - the bundle declares one, the page names it, and names no other of Spwn

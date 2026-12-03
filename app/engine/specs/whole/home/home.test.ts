@@ -12,33 +12,96 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { alive, apart, homed, homeless, ownHomes, soon, started, unmade } from '../__setup__/homes.ts';
-import { bypasses, homes } from '../__setup__/told.ts';
+import { apart, homeless, ownHomes, shortRoot } from '../__setup__/apart.ts';
+import { alive, homed, soon, started, unmade } from '../__setup__/homes.ts';
 
 const whole = fileURLToPath(new URL('../', import.meta.url));
 const strays: string[] = [];
 
 afterAll(async () => {
     await unmade();
-    for (const stray of strays) {
-        rmSync(stray, { force: true, recursive: true });
+    for (const folder of strays) {
+        rmSync(folder, { force: true, recursive: true });
     }
 });
 
+// value: the functions of the homes that may start a process: `spawned` a run that keeps going, `toldBy` a run that
+// ends, `inTree` a tool of the build from the root of the tree.
+const starters = new Set(['spawned', 'toldBy', 'inTree']);
+
+// value: the functions of the homes that run the program, the engine's entry or the command line's, each through a
+// starter and its guard.
+const runners = new Set(['refusedIn', 'opened', 'told', 'following']);
+
+// value: the file that holds the starters and the runners.
+const homes = '__setup__/homes.ts';
+
+const spawning = /\bBun\.(?:spawn|spawnSync|\$)\b|\bchild[_]process\b/u;
+const entries = /\b(?:en[t]ry|c[l]i)\b/u;
+const declaring = /^const (?:en[t]ry|c[l]i) = /u;
+const declared = /^(?:export )?(?:async )?function (?<name>\w+)/u;
+const quoted = /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/gu;
+
+// value: the function a line declares, or goes on with indented or closing, or none at the top of the file.
+function belonging(line: string, before: string): string {
+    return declared.exec(line)?.groups?.name ?? (/^[^\s})]/u.test(line) ? '' : before);
+}
+
+// value: what one line of code does that only the homes may, in one sentence each.
+function bypassed(file: string, code: string, within: string): readonly string[] {
+    const found: string[] = [];
+    if (spawning.test(code) && !(file === homes && starters.has(within))) {
+        found.push(
+            `${within === '' ? 'the file' : within} starts a process: only ${[...starters].join(', ')} do, so a run of the program goes through told and its home`,
+        );
+    }
+    const allowed = file === homes && (runners.has(within) || declaring.test(code));
+    if (entries.test(code) && !allowed) {
+        found.push('the program is run outside told, so its run escapes the home it is handed');
+    }
+    return found;
+}
+
+// invariant: the program is run by `told`, `following`, `opened` and `refusedIn` alone, so no run of it escapes the
+// home it is handed and the guard that holds it: no function of a file of the proofs but the starters of the homes
+// starts a process, and the program's entries, by the names the homes declare them under, are named by the runners
+// of the homes alone, where they are declared; a path of the program written anywhere else runs nothing but through
+// a process, which only a starter starts. What a file does otherwise is said at its line; a comment, and the words of
+// a string, say nothing.
+function bypasses(file: string, source: string): readonly string[] {
+    let within = '';
+    return source.split('\n').flatMap((line, at) => {
+        within = belonging(line, within);
+        if (line.trimStart().startsWith('//')) {
+            return [];
+        }
+        return bypassed(file, line.replaceAll(quoted, "''"), within).map(
+            (said) => `${file}:${String(at + 1)}: ${said}`,
+        );
+    });
+}
+
 // value: a folder of the short root that `homed` did not make, named with the prefix and open with the mode given.
 function stray(prefix: string, mode: number): string {
-    const folder = realpathSync(mkdtempSync(join(realpathSync('/tmp'), prefix)));
+    const made = mkdtempSync(join(shortRoot(), prefix));
+    const folder = realpathSync(made);
     chmodSync(folder, mode);
+    strays.push(folder);
+    return folder;
+}
+
+// value: a folder of the system's temporary files, removed when the proof ends.
+function aside(prefix: string): string {
+    const folder = mkdtempSync(join(tmpdir(), prefix));
     strays.push(folder);
     return folder;
 }
 
 // value: a link to the folder given, in a folder of the system's temporary files.
 function linkTo(folder: string): string {
-    const at = mkdtempSync(join(tmpdir(), 'link-'));
-    strays.push(at);
-    symlinkSync(folder, join(at, 'home'));
-    return join(at, 'home');
+    const at = join(aside('link-'), 'home');
+    symlinkSync(folder, at);
+    return at;
 }
 
 // value: every file of the proofs of the whole program, by its path from their folder.
@@ -50,6 +113,13 @@ function proofs(folder = whole): readonly string[] {
         }
         return one.name.endsWith('.ts') ? [relative(whole, at)] : [];
     });
+}
+
+// value: whether the end of the proof, which kills every run still going, took less than five seconds.
+async function endedInTime(): Promise<boolean> {
+    const from = performance.now();
+    await unmade();
+    return performance.now() - from < 5000;
 }
 
 describe('home', () => {
@@ -64,12 +134,10 @@ describe('home', () => {
         const starting = await soon(() => existsSync(join(home, 'started')));
 
         // When - the proof ends
-        const from = Date.now();
-        await unmade();
-        const took = Date.now() - from;
+        const inTime = await endedInTime();
 
-        // Then - it started, and the end of the proof waited on it no more than five seconds, the run gone
-        expect([starting, took < 5000, alive(run.pid), run.signalCode]).toStrictEqual([
+        // Then - it started, and the end of the proof waited on it no more than five seconds, the run killed
+        expect([starting, inTime, alive(run.pid), run.signalCode]).toStrictEqual([
             true,
             true,
             false,
@@ -83,19 +151,39 @@ describe('home', () => {
         const [own = ''] = ownHomes();
         const cases: readonly (readonly [string, readonly string[] | undefined, boolean])[] = [
             ['the environment of the proof, inherited', undefined, false],
-            ['the environment of the proof, written out', [`PATH=/usr/bin:/bin`, `HOME=${own}`, `TMPDIR=${tmpdir()}`], false],
+            [
+                'the environment of the proof, written out',
+                ['PATH=/usr/bin:/bin', `HOME=${own}`, `TMPDIR=${tmpdir()}`],
+                false,
+            ],
             ['the real home, named', ['PATH=/bin', `HOME=${own}`], false],
             ['the real home, through a link', ['PATH=/bin', `HOME=${linkTo(own)}`], false],
             ['no home', ['PATH=/bin'], false],
-            ['two homes, the last of which a program reads', [`HOME=${made}`, `HOME=${own}`], false],
+            [
+                'two homes, the last of which a program reads',
+                [`HOME=${made}`, `HOME=${own}`],
+                false,
+            ],
             ['a home outside the short root', ['HOME=/'], false],
-            ['a folder the proof made, not homed', apart(mkdtempSync(join(tmpdir(), 'made-'))), false],
-            ['a folder of the system outside the home', [...apart(made), `XDG_CONFIG_HOME=${own}/.config`], false],
-            ['the agent of keys of the proof', [...apart(made), 'SSH_AUTH_SOCK=/tmp/agent.sock'], false],
+            ['a folder the proof made, not homed', apart(aside('made-')), false],
+            [
+                'a folder of the system outside the home',
+                [...apart(made), `XDG_CONFIG_HOME=${own}/.config`],
+                false,
+            ],
+            [
+                'the agent of keys of the proof',
+                [...apart(made), 'SSH_AUTH_SOCK=/tmp/agent.sock'],
+                false,
+            ],
             ['the short root itself', ['PATH=/bin', 'HOME=/tmp'], false],
             ['a folder of the short root named otherwise', apart(stray('x', 0o700)), false],
             ['a folder of the short root open to others', apart(stray('w', 0o755)), false],
-            ['a folder of the short root named w and more than six', apart(stray('w-long', 0o700)), false],
+            [
+                'a folder of the short root named w and more than six',
+                apart(stray('w-long', 0o700)),
+                false,
+            ],
             ['the home a story is handed', apart(made, { PATH: '/usr/bin:/bin' }), true],
             ['a home made in the short root', apart(homed()), true],
             ['a folder inside a home made in the short root', apart(join(homed(), 'deeper')), true],
@@ -111,7 +199,8 @@ describe('home', () => {
 
     test('testEveryRunOfTheProgramIsTold: no file of the proofs starts a process or names the program outside the runners of the homes', () => {
         // Given - every file of the proofs of the whole program, and journeys written as a proof would write them
-        const read = proofs().flatMap((file) =>
+        const files = proofs();
+        const read = files.flatMap((file) =>
             bypasses(file, readFileSync(join(whole, file), 'utf8')),
         );
         const journeys: readonly (readonly [string, string, readonly string[]])[] = [
@@ -152,7 +241,7 @@ describe('home', () => {
         const said = journeys.map(([does, source]) => [does, bypasses('journey.ts', source)]);
 
         // Then - the proofs bypass nothing, the homes are among them, and each journey is said as written
-        expect(proofs()).toContain(homes);
+        expect(files).toContain(homes);
         expect(read).toStrictEqual([]);
         expect(said).toStrictEqual(journeys.map(([does, , want]) => [does, want]));
     });

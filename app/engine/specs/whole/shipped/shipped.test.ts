@@ -22,11 +22,15 @@ afterAll(() => {
 
 // value: a program of the tree built as the Makefile builds one to ship, from the source given, over a runtime struck
 // of its switches or the Bun of the proof as it is: its file and the bundler's metafile beside it.
-function shipping(source: string, name: string, struck: boolean): string {
+function shipping(
+    source: string,
+    name: string,
+    struck: boolean,
+): { readonly built: number; readonly program: string } {
     const runtime = join(built, `${name}-runtime`);
-    if (struck) {
-        expect(inTree(['bun', 'specs/shipped/__setup__/strike.ts', host, runtime]).exit).toBe(0);
-    }
+    const striking = struck
+        ? inTree(['bun', 'specs/shipped/__setup__/strike.ts', host, runtime]).exit
+        : 0;
     const program = join(built, name);
     const run = inTree([
         'bun',
@@ -39,8 +43,7 @@ function shipping(source: string, name: string, struck: boolean): string {
         `--outfile=${program}`,
         source,
     ]);
-    expect(run.exit).toBe(0);
-    return program;
+    return { built: striking + run.exit, program };
 }
 
 // value: what the check the builds run said of a program and the metafile given.
@@ -55,20 +58,24 @@ describe('shipped', () => {
     // builds it passes in silence.
     test('testAShippedEngineCarriesNoSeamOfAProof: built from a file of the proofs or over a runtime not struck is refused, built as it ships passes', () => {
         // Given - the engine built as it ships, a program built from a file of the proofs, and the engine over Bun as it is
-        const engine = shipping('app/engine/engine.bin.ts', 'engine', true);
-        const seamed = shipping('app/engine/specs/whole/__setup__/told.ts', 'seamed', true);
-        const unstruck = shipping('app/engine/engine.bin.ts', 'unstruck', false);
+        const builds = [
+            shipping('app/engine/engine.bin.ts', 'engine', true),
+            shipping('app/engine/specs/whole/__setup__/apart.ts', 'seamed', true),
+            shipping('app/engine/engine.bin.ts', 'unstruck', false),
+        ];
+        const [engine = '', seamed = '', unstruck = ''] = builds.map(({ program }) => program);
 
         // When - the check reads each
         const [plain, seam, switches] = [checked(engine), checked(seamed), checked(unstruck)];
 
-        // Then - the engine passes in silence, the seam is named, and the switch is refused
+        // Then - each was built, the engine passes in silence, the seam is named, and the switch is refused
+        expect(builds.map(({ built: exit }) => exit)).toStrictEqual([0, 0, 0]);
         expect([plain, seam]).toStrictEqual([
             [0, '', ''],
             [
                 1,
                 '',
-                `refused: ${seamed} was built from app/engine/specs/whole/__setup__/told.ts, a seam of a proof, which no shipped program carries\n`,
+                `refused: ${seamed} was built from app/engine/specs/whole/__setup__/apart.ts, a seam of a proof, which no shipped program carries\n`,
             ],
         ]);
         expect([switches[0], switches[1]]).toStrictEqual([1, '']);
@@ -86,7 +93,7 @@ describe('shipped', () => {
             const lines = run.stdout.split('\n');
             const programs = lines.flatMap((line, at) => {
                 const program = /^bun build --compile .*--outfile=(?<program>\S+) /u.exec(line)
-                    ?.groups?.['program'];
+                    ?.groups?.program;
                 return program === undefined ? [] : [{ next: lines[at + 1] ?? '', program }];
             });
 
