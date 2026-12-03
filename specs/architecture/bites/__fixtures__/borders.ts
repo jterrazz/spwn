@@ -232,7 +232,7 @@ export const fixturesI09: readonly Fixture[] = [
             `extensions/accounts/internal/infrastructure/local/local.ts: imports node:fs, and extensions/accounts/extension.yaml grants no host-files: ${reachesHost}`,
         ],
     },
-    ...['node:vm', 'node:worker_threads', 'node:cluster', 'node:inspector', 'node:dns', 'node:process'].map(
+    ...['node:vm', 'node:worker_threads', 'node:cluster', 'node:inspector', 'node:dns', 'undici', 'node:process'].map(
         (module): Fixture => ({
             rule: 'I-09',
             breaks: `an adapter granted host-files that imports ${module}`,
@@ -240,12 +240,6 @@ export const fixturesI09: readonly Fixture[] = [
             says: [`${localAdapter}: imports ${module}: ${hostAlone}`],
         }),
     ),
-    {
-        rule: 'I-09',
-        breaks: 'an adapter granted host-files that imports undici',
-        patch: { [localAdapter]: "import * as reached from 'undici';\n" },
-        says: [`${localAdapter}: imports undici: ${theApi}`],
-    },
     {
         rule: 'I-09',
         breaks: "an extension's code that imports its own test, which reaches the host",

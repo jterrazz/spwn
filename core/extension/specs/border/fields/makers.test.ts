@@ -132,7 +132,7 @@ describe('makers', () => {
         );
         expect(() =>
             defineCall({
-                command: { ...base, inputs: [input] },
+                command: { inputs: [input], on: 'machine' as const, refuses: [] },
                 declaration: said,
                 run: async () => await Promise.resolve('word'),
             }),
