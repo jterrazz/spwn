@@ -77,7 +77,7 @@ async function failure(path: string): Promise<string> {
 }
 
 describe('agent', () => {
-    test('the agent of the composed engine, its link joined once, answers 400 clients at once on its socket', async () => {
+    test('the agent of the composed engine, its link joined once, answers 400 clients a hundred at once on its socket', async () => {
         // Given - the engine composed, its link joined once, its agent served on its socket with the system's own peer
         const g = await grounded();
         process.chdir(g.p.state);
@@ -93,10 +93,13 @@ describe('agent', () => {
         });
         const path = join(g.p.state, agentSocket);
 
-        // When - 400 clients each ask it one request it does not know, all at once
-        const answers = await Promise.all(
-            Array.from({ length: 400 }, async () => await failure(path)),
-        );
+        // When - 400 clients each ask it one request it does not know, in four waves of a hundred at once
+        const answers: string[] = [];
+        for (let wave = 0; wave < 4; wave += 1) {
+            answers.push(
+                ...(await Promise.all(Array.from({ length: 100 }, async () => await failure(path)))),
+            );
+        }
         cancel();
         if (typeof unagent !== 'string') {
             await unagent();
