@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { brick, coreExports, manifest, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
+import { brick, coreExports, localAdapter, manifest, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const patchFile = 'specs/port/ssh-settle/ssh2@1.17.0.patch';
@@ -31,6 +31,8 @@ const theApi =
     'an extension imports the two faces of the API (core/extension/index.ts, core/extension/display.ts) and itself';
 
 const reachesHost = 'an extension reaches the host in internal/infrastructure/ alone, under the grant host-files';
+
+const hostAlone = 'host-files reaches node:fs, node:fs/promises, node:path, node:os alone';
 
 const notListed = 'a library the skeleton does not list for it';
 
@@ -229,6 +231,20 @@ export const fixturesI09: readonly Fixture[] = [
         says: [
             `extensions/accounts/internal/infrastructure/local/local.ts: imports node:fs, and extensions/accounts/extension.yaml grants no host-files: ${reachesHost}`,
         ],
+    },
+    ...['node:vm', 'node:worker_threads', 'node:cluster', 'node:inspector', 'node:dns', 'node:process'].map(
+        (module): Fixture => ({
+            rule: 'I-09',
+            breaks: `an adapter granted host-files that imports ${module}`,
+            patch: { [localAdapter]: `import * as reached from '${module}';\n` },
+            says: [`${localAdapter}: imports ${module}: ${hostAlone}`],
+        }),
+    ),
+    {
+        rule: 'I-09',
+        breaks: 'an adapter granted host-files that imports undici',
+        patch: { [localAdapter]: "import * as reached from 'undici';\n" },
+        says: [`${localAdapter}: imports undici: ${theApi}`],
     },
     {
         rule: 'I-09',

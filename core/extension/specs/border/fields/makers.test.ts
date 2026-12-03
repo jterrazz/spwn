@@ -116,6 +116,48 @@ describe('makers', () => {
         ).toThrow('defineExtension: `nmae` is no field of a page; it takes id, title,');
     });
 
+    test('(e) defineExtension refuses a field an input or a question of a command does not name', () => {
+        // Given - the specimen with a command whose input says `nmae`, and another whose question says `titel`
+        const specimen = example();
+        const input = misspelt({ as: 'argument' as const, name: 'word' }, 'nmae');
+        const question = misspelt({ detail: 'Say it.', loses: 'Nothing.', title: 'Say it?' }, 'titel');
+        const base = { call: 'example.owed', on: 'machine' as const, owed: true, refuses: [] };
+
+        // Then - each is refused in a sentence that names what it is and the fields it takes
+        expect(() => defineExtension({ ...specimen, commands: [{ ...base, inputs: [input] }] })).toThrow(
+            'defineExtension: `nmae` is no field of an input; it takes name, as, of,',
+        );
+        expect(() => defineExtension({ ...specimen, commands: [{ ...base, question }] })).toThrow(
+            'defineExtension: `titel` is no field of a question; it takes title, detail, loses',
+        );
+        expect(() =>
+            defineCall({
+                command: { ...base, inputs: [input] },
+                declaration: said,
+                run: async () => await Promise.resolve('word'),
+            }),
+        ).toThrow('defineCall: `nmae` is no field of an input; it takes name, as, of,');
+    });
+
+    test('(e) defineExtension refuses a field a check, a history or an outline does not name', () => {
+        // Given - the specimen with a check saying `nmae`, a history saying `keep`, and an outline saying `call`
+        const specimen = example();
+        const check = misspelt({ name: 'stale', read: async () => await Promise.resolve([]) }, 'nmae');
+        const history = misspelt({ description: 'Words said.', keeps: 3, name: 'said' }, 'keep');
+        const outline = misspelt({ calls: ['example.say'] }, 'call');
+
+        // Then - each is refused in a sentence that names what it is and the fields it takes
+        expect(() => defineExtension({ ...specimen, checks: [check] })).toThrow(
+            'defineExtension: `nmae` is no field of a check; it takes name, read',
+        );
+        expect(() => defineExtension({ ...specimen, histories: [history] })).toThrow(
+            'defineExtension: `keep` is no field of a history; it takes name, description, keeps',
+        );
+        expect(() => defineExtension({ ...specimen, outline })).toThrow(
+            'defineExtension: `call` is no field of an outline; it takes kinds, calls, keys, pages, checks, configuration, awaits',
+        );
+    });
+
     test('(e) defineExtension refuses a field it does not name, in a sentence that names the fields it takes', () => {
         // Given - an extension defined with `call`, where its field is `calls`
         const given = misspelt({ name: 'example', summary: 'An example.' }, 'call');
