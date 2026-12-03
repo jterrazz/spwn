@@ -1,22 +1,22 @@
 import { join } from 'node:path';
 import type { Duplex } from 'node:stream';
 
-import { Anchor } from '../../../../engine/device/specs/device/__setup__/anchor.adapter.ts';
-import { Key } from '../../../../engine/device/specs/device/__setup__/key.ts';
-import { ask } from '../../../../engine/device/specs/device/__setup__/mac.ts';
-import { Presence } from '../../../../engine/device/specs/device/__setup__/presence.ts';
-import { channels, compose } from '../../../../engine/engine/composition.ts';
-import type { Core } from '../../../../engine/engine/composition.ts';
-import type { Link } from '../../../../engine/link/composition.ts';
-import { connection } from '../../../../engine/link/specs/link/__setup__/linktest.ts';
-import { anything } from '../../../../engine/link/specs/link/__setup__/specimen.ts';
-import { createSystem, realKernel } from '../../../../engine/system/composition.ts';
-import type { Handler } from '../../../../kernel/call/call.ts';
-import { given } from '../../../../kernel/confirmation/confirmation.ts';
-import { background, withCancel } from '../../../../kernel/confirmation/context.ts';
-import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { ending, scratch } from '../../__setup__/machines.ts';
-import type { Fleet } from '../../__setup__/machines.ts';
+import { Anchor } from '../../../engine/device/specs/device/__setup__/anchor.adapter.ts';
+import { Key } from '../../../engine/device/specs/device/__setup__/key.ts';
+import { ask } from '../../../engine/device/specs/device/__setup__/mac.ts';
+import { Presence } from '../../../engine/device/specs/device/__setup__/presence.ts';
+import { channels, compose } from '../../../engine/engine/composition.ts';
+import type { Core } from '../../../engine/engine/composition.ts';
+import type { Link } from '../../../engine/link/composition.ts';
+import { connection } from '../../../engine/link/specs/link/__setup__/linktest.ts';
+import { anything } from '../../../engine/link/specs/link/__setup__/specimen.ts';
+import { createSystem, realKernel } from '../../../engine/system/composition.ts';
+import type { Handler } from '../../../kernel/call/call.ts';
+import { given } from '../../../kernel/confirmation/confirmation.ts';
+import { background, withCancel } from '../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../kernel/confirmation/context.ts';
+import { ending, scratch } from './machines.ts';
+import type { Fleet } from './machines.ts';
 
 const system = createSystem(
     realKernel((code) => {
@@ -73,21 +73,37 @@ async function answering(link: Link, context: Context, far: Duplex): Promise<voi
     }
 }
 
+// value: the calls of the core with those of the families named said far, so both links put their channels on: the one
+// way a Mac that asks sends a call of a family that holds no far call, and the Mac that answers judges it alone.
+function sending(calls: readonly Handler[], families: RegExp | undefined): readonly Handler[] {
+    if (families === undefined) {
+        return calls;
+    }
+    return calls.map((handler) =>
+        families.test(handler.meta().name)
+            ? { ...handler, meta: () => ({ ...handler.meta(), far: true }) }
+            : handler,
+    );
+}
+
 // invariant: a far call of these proofs is asked as a paired Mac asks it and no other way: a second engine, paired
 // both ways on the owner's word for every channel, dials the composed core over one connection of this host's loopback,
 // which the core's own link answers: the transport's proof of the key, the door of the book of devices, then the call
 // under the context that door made. Nothing here builds that context. The link is answered with no word of the owner,
 // as the shipped engine answers it, unless the proof gives one to the loop that answers: no link carries a word, so
-// that is the one way a proof reaches what stands behind a confirmation.
+// that is the one way a proof reaches what stands behind a confirmation. The families a proof names have their channels
+// put on at both ends, so the Mac that answers is the one that refuses their calls.
 export async function pairedMac(
     on: Fleet,
     worded: (context: Context) => Context = (context) => context,
+    families?: RegExp,
 ): Promise<Far> {
     const far = await mini();
     await pair(on.calls, await far.key.public(background()), 'mini');
     await pair(far.core.calls, await on.key.public(background()), 'studio');
-    const answers = on.core.link(build, channels(on.calls), on.calls);
-    const asks = far.core.link(build, channels(on.calls), far.core.calls);
+    const described = channels(sending(on.calls, families));
+    const answers = on.core.link(build, described, on.calls);
+    const asks = far.core.link(build, described, far.core.calls);
     const [context, cancel] = withCancel(background());
     ending(cancel);
     const [near, end] = await connection();

@@ -1,8 +1,8 @@
-import type { Besides } from '../../../../core.ts';
-import type { Ran } from '../../../../engine/system/contract/local.ts';
-import { resolved } from '../../../../machine/machinefile/composition.ts';
-import type { Options } from '../../__setup__/machines.ts';
-import type { Guests } from '../../__setup__/tart.ts';
+import type { Besides } from '../../../core.ts';
+import type { Ran } from '../../../engine/system/contract/local.ts';
+import { resolved } from '../../../machine/machinefile/composition.ts';
+import type { Options } from './machines.ts';
+import type { Guests } from './tart.ts';
 
 const encoder = new TextEncoder();
 
