@@ -1,5 +1,5 @@
 import type { Need as Found } from '../../engine/findings/contract/findings.ts';
-import { bind } from '../../extension/bind.ts';
+import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { thisMac } from '../../extension/machine.ts';
 import type { Page } from '../../extension/page.ts';
@@ -50,8 +50,14 @@ export function compose(needs: Read | undefined, briefs: readonly Page[]): Exten
         name: 'overview',
         summary: 'One read of everything a machine needs from its owner.',
         calls: [
-            bind(read, async (context, machine) => await overviews.read(context, machine)),
-            bind(brief, async (context, machine) => await overviews.brief(context, machine)),
+            defineCall({
+                declaration: read,
+                run: async (context, machine) => await overviews.read(context, machine),
+            }),
+            defineCall({
+                declaration: brief,
+                run: async (context, machine) => await overviews.brief(context, machine),
+            }),
         ],
         pages: [
             {

@@ -1,4 +1,4 @@
-import { bind } from '../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
@@ -87,7 +87,13 @@ const probed = {
 
 function noticer(s: Sayer): Extension {
     return {
-        calls: [bind(probed, async () => await Promise.resolve({}))],
+        calls: [
+            defineCall({
+                declaration: probed,
+                run: async () => await Promise.resolve({}),
+                command: { on: 'machine', refuses: [] },
+            }),
+        ],
         checks: [
             {
                 name: 'disk',
@@ -99,7 +105,6 @@ function noticer(s: Sayer): Extension {
                 },
             },
         ],
-        commands: [{ call: probed.name, on: 'machine', refuses: [] }],
         name: 'noticer',
         space: machineSpace,
         summary: 'A part of the proofs whose check says what the proof sets.',

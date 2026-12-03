@@ -1,4 +1,4 @@
-import { bind, keyOf } from '../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../extension/bind.ts';
 import {
     homeFiles,
     machineSpace,
@@ -6,6 +6,7 @@ import {
     runOnMachine,
 } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
+import { defineKey } from '../../../../../extension/key.ts';
 import type { Key } from '../../../../../extension/key.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -77,12 +78,15 @@ const fetched = {
 function reader(): Extension {
     return {
         calls: [
-            bind(fetched, async (context, machine) => {
-                await machine.read(context, 'notes', 'a.txt');
-                return {};
+            defineCall({
+                declaration: fetched,
+                run: async (context, machine) => {
+                    await machine.read(context, 'notes', 'a.txt');
+                    return {};
+                },
+                command: { on: 'machine', refuses: [] },
             }),
         ],
-        commands: [{ call: fetched.name, on: 'machine', refuses: [] }],
         grants: [homeFiles],
         home: ['notes'],
         name: 'reader',
@@ -96,9 +100,13 @@ function prober(): Extension {
     return {
         grants: [runOnMachine],
         keys: [
-            keyOf(wire.text(), 'probe', async (context, machine) => {
-                await machine.read(context, 'notes', 'a.txt');
-                return [];
+            defineKey({
+                name: 'probe',
+                wanted: wire.text(),
+                plan: async (context, machine) => {
+                    await machine.read(context, 'notes', 'a.txt');
+                    return [];
+                },
             }),
         ],
         name: 'prober',

@@ -6,26 +6,51 @@ import { declare, read as readSection } from '../kernel/configuration/configurat
 import type { Fields, Shaped } from '../kernel/configuration/configuration.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
 import type { Wired } from '../kernel/schema/schema.ts';
-import type { Call } from './command.ts';
+import { closed, closedCommand, commandFields } from './closed.ts';
+import type { Call, Command } from './command.ts';
 import type { Kind } from './concepts.ts';
-import { Key } from './key.ts';
-import type { Prepared, Removal } from './key.ts';
 import type { Machine } from './machine.ts';
 import { named, refusal, strict } from './strict.ts';
-import type { Section, Step } from './vocabulary.ts';
+import type { Handler, Section } from './vocabulary.ts';
+
+// value: a call as it is defined: its declaration, what answers it, and how the command line offers it, the name of the
+// call written once, by its declaration.
+type CallDefinition<I extends Inputs, Out> = {
+    readonly declaration: Unplanned<I, Out>;
+    readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
+    readonly command?: Omit<Command, 'call'>;
+};
 
 // invariant: a handler reads a document and the machine it is called for, and answers a document.
-export function bind<const I extends Inputs, Out>(
-    declared: Unplanned<I, Out>,
-    run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>,
-): Call {
-    return (machine) =>
-        bindCall(declared, async (context, input) => await run(context, machine, input));
+export function defineCall<const I extends Inputs, Out>(definition: CallDefinition<I, Out>): Call {
+    closed('defineCall', 'a call', definition, ['command', 'declaration', 'run']);
+    const { command, declaration, run } = definition;
+    if (command !== undefined) {
+        closedCommand(
+            'defineCall',
+            command,
+            commandFields.filter((field) => field !== 'call'),
+        );
+    }
+    const bound = (machine: Machine): Handler =>
+        bindCall(declaration, async (context, input) => await run(context, machine, input));
+    return command === undefined
+        ? bound
+        : Object.assign(bound, { command: { ...command, call: declaration.name } });
 }
 
+// value: a section as it is defined: its keys, and what it is for in one sentence.
+type ConfigurationDefinition<F extends Fields> = {
+    readonly fields: F;
+    readonly summary: string;
+};
+
 // value: the section an extension declares by its keys, which the core names after the extension.
-export function configured<const F extends Fields>(fields: F, summary: string): Section<F> {
-    return declare('', summary, fields);
+export function defineConfiguration<const F extends Fields>(
+    definition: ConfigurationDefinition<F>,
+): Section<F> {
+    closed('defineConfiguration', 'a configuration', definition, ['fields', 'summary']);
+    return declare('', definition.summary, definition.fields);
 }
 
 // value: the configuration of the extension a handler is called for, in the shape that declared it.
@@ -36,75 +61,18 @@ export function configurationOf<F extends Fields>(
     return readSection(section, machine.configuration());
 }
 
-// invariant: a wanted document that is not the key's own is refused before the plan is asked.
-export function keyOf<Wanted>(
-    wanted: Wired<Wanted>,
-    name: string,
-    plan: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly Step[]>,
-): Key {
-    return new Key({
-        accepts: (raw) => refusal(() => strict(raw, wanted)),
-        name,
-        plan: async (context, machine, raw) => await plan(context, machine, strict(raw, wanted)),
-    });
-}
+// value: a kind as it is defined: its name, the document an entry of it is, and the entries it ships, each file by its
+// path below `store/<kind>/`.
+type KindDefinition<Document> = {
+    readonly name: string;
+    readonly document: Wired<Document>;
+    readonly shipped: ReadonlyMap<string, Uint8Array>;
+};
 
-// value: the same key, which also takes back by name the items its last document listed and the wanted one does not.
-export function removingOf<Wanted>(
-    wanted: Wired<Wanted>,
-    k: Key,
-    items: (document: Wanted) => readonly string[],
-    remove: (
-        context: Context,
-        machine: Machine,
-        items: readonly string[],
-    ) => Promise<readonly Removal[]>,
-): Key {
-    return new Key(k, { items: (raw) => items(strict(raw, wanted)), remove });
-}
-
-// value: a key whose owner carries out its own steps: items names what a document lists, and prepare answers one plan
-// for the wanted document, none when the file no longer holds the key, and the items to take back. Its plan is the
-// steps prepare answers for the wanted document alone, so `diff` and a validation read it as any other key.
-export function preparedOf<Wanted>(
-    wanted: Wired<Wanted>,
-    name: string,
-    items: (document: Wanted) => readonly string[],
-    prepare: (
-        context: Context,
-        machine: Machine,
-        wanted: undefined | Wanted,
-        gone: readonly string[],
-    ) => Promise<Prepared>,
-): Key {
-    const read = (raw: string): undefined | Wanted =>
-        raw === '' || raw === 'null' ? undefined : strict(raw, wanted);
-    const prepared = async (
-        context: Context,
-        machine: Machine,
-        raw: string,
-        gone: readonly string[],
-    ): Promise<Prepared> => await prepare(context, machine, read(raw), gone);
-    return new Key({
-        accepts: (raw) => refusal(() => read(raw)),
-        items: (raw) => {
-            const document = read(raw);
-            return document === undefined ? [] : items(document);
-        },
-        name,
-        plan: async (context, machine, raw) => {
-            const planned = await prepared(context, machine, raw, []);
-            return planned.steps;
-        },
-        prepare: prepared,
-    });
-}
-
-export function kindOf<Document>(
-    document: Wired<Document>,
-    name: string,
-    shipped: ReadonlyMap<string, Uint8Array>,
-): Kind {
+// invariant: an entry is one of the kind when its document is read strictly as the kind's.
+export function defineKind<Document>(definition: KindDefinition<Document>): Kind {
+    closed('defineKind', 'a kind', definition, ['document', 'name', 'shipped']);
+    const { document, name, shipped } = definition;
     return { accepts: (raw) => refusal(() => strict(raw, document)), name, shipped };
 }
 

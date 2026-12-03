@@ -1,0 +1,540 @@
+api: 31
+
+const (
+	AsArgument	Place	= "argument"
+
+	AsOption	Place	= "option"
+
+	AsSwitch	Place	= "switch"
+)
+
+const (
+	Dashboard	= page.Dashboard
+	Listing		= page.Listing
+	Object		= page.Object
+	Gallery		= page.Gallery
+	Prose		= page.Prose
+	Settings	= page.Settings
+
+	ArrowsIcon	= page.ArrowsIcon
+	ChecklistIcon	= page.ChecklistIcon
+	DatabaseIcon	= page.DatabaseIcon
+	GridIcon	= page.GridIcon
+	KeyIcon		= page.KeyIcon
+	LayersIcon	= page.LayersIcon
+	LinkIcon	= page.LinkIcon
+	PlugIcon	= page.PlugIcon
+	PulseIcon	= page.PulseIcon
+	ServerIcon	= page.ServerIcon
+	ShapesIcon	= page.ShapesIcon
+	SunIcon		= page.SunIcon
+
+	Bad	= page.Bad
+	Busy	= page.Busy
+	New	= page.New
+	OK	= page.OK
+	Plain	= page.Plain
+	Warn	= page.Warn
+
+	AsksNothing	= page.AsksNothing
+	AsksYes		= page.AsksYes
+	AsksName	= page.AsksName
+
+	LineAdded	= page.LineAdded
+	LineChanged	= page.LineChanged
+	LinePlain	= page.LinePlain
+
+	Count		= page.Count
+	Gigabytes	= page.Gigabytes
+	Megabytes	= page.Megabytes
+	MegabytesASec	= page.MegabytesASec
+	Minutes		= page.Minutes
+	Percent		= page.Percent
+)
+
+const (
+	MachineSpace	Space	= "machine"
+
+	AgentSpace	Space	= "agent"
+
+	OSSpace	Space	= "os"
+)
+
+const (
+	NameGrammar	Grammar	= "name"
+
+	AddressGrammar	Grammar	= "address"
+
+	CommandGrammar	Grammar	= "command"
+
+	WordsGrammar	Grammar	= "words"
+
+	FreeGrammar	Grammar	= "free"
+)
+
+const (
+	OnMachine	Target	= "machine"
+
+	OnDevice	Target	= "device"
+
+	OnAgent	Target	= "agent"
+
+	OnProject	Target	= "project"
+)
+
+const (
+	PhaseImage	Phase	= "image"
+
+	PhaseBoot	Phase	= "boot"
+
+	PhaseApply	Phase	= "apply"
+)
+
+const (
+	Refused		= failure.Refused
+	NotFound	= failure.NotFound
+	Failed		= failure.Failed
+)
+
+const (
+	RunOnMachine	Grant	= "run-on-machine"
+
+	HostFiles	Grant	= "host-files"
+
+	RunAsRoot	Grant	= "run-as-root"
+
+	HomeFiles	Grant	= "home-files"
+)
+
+const (
+	TakesText	Value	= "text"
+	TakesNumber	Value	= "number"
+	TakesSize	Value	= "size"
+	TakesDuration	Value	= "duration"
+	TakesTime	Value	= "time"
+	TakesPath	Value	= "path"
+	TakesURL	Value	= "url"
+	TakesJSON	Value	= "json"
+
+	TakesSecret	Value	= "secret"
+)
+
+const API = 31
+
+const Everywhere = page.Everywhere
+
+const ThisMac = "This Mac"
+
+func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
+
+func ConfigurationOf[Shape any](machine Machine) Shape
+
+func Configured[Shape any](summary string) Section
+
+func EntriesOf[Document any](ctx context.Context, machine Machine, kind string) ([]Document, error)
+
+func HistoryOf[Document any](ctx context.Context, machine Machine, history string) ([]Document, error)
+
+func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) ([]Step, error)) Key
+
+func KindOf[Document any](name string, shipped fs.FS) Kind
+
+func MachinePlace(machine string) string
+
+func PreparedOf[Wanted any](name string, items func(Wanted) []string, prepare func(ctx context.Context, machine Machine, wanted *Wanted, gone []string) (Prepared, error)) Key
+
+func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
+
+func RemovingOf[Wanted any](k Key, items func(Wanted) []string, remove func(ctx context.Context, machine Machine, items []string) ([]Removal, error)) Key
+
+func Writes(does string, run []string, files ...string) Step
+
+func WritesUnknown(does string, run []string, why string) Step
+
+type (
+	Declaration[In, Out any]	= call.Declaration[In, Out]
+	Handler				= call.Handler
+	Mode				= failure.Mode
+	Action				= confirmation.Action
+	Section				= configuration.Section
+	Values				= configuration.Values
+
+	Step	= step.Step
+)
+
+type (
+	Document	= page.Document
+	Pattern		= page.Pattern
+	Icon		= page.Icon
+	Block		= page.Block
+	Notice		= page.Notice
+	Tiles		= page.Tiles
+	Tile		= page.Tile
+	Briefs		= page.Briefs
+	Brief		= page.Brief
+	Table		= page.Table
+	Cell		= page.Cell
+	Pressed		= page.Pressed
+	Amount		= page.Amount
+	Meter		= page.Meter
+	Spark		= page.Spark
+	Instant		= page.Instant
+	Badge		= page.Badge
+	Duration	= page.Duration
+	Named		= page.Named
+	Text		= page.Text
+	Reading		= page.Reading
+	Measured	= page.Measured
+	Said		= page.Said
+	Quantity	= page.Quantity
+	Series		= page.Series
+	Button		= page.Button
+	Ask		= page.Ask
+	Open		= page.Open
+	Pick		= page.Pick
+	Option		= page.Option
+	Tone		= page.Tone
+	Unit		= page.Unit
+	Asks		= page.Asks
+	Stamp		= page.Stamp
+	Cards		= page.Cards
+	Card		= page.Card
+	Shares		= page.Shares
+	Share		= page.Share
+	Figure		= page.Figure
+	Preview		= page.Preview
+	Rest		= page.Rest
+	Screen		= page.Screen
+	Trend		= page.Trend
+	Swatches	= page.Swatches
+	Glyphs		= page.Glyphs
+	Sketch		= page.Sketch
+	Code		= page.Code
+	Written		= page.Written
+	Holds		= page.Holds
+	Held		= page.Held
+	Part		= page.Part
+	Chip		= page.Chip
+	Word		= page.Word
+	Words		= page.Words
+	Browser		= page.Browser
+	Twig		= page.Twig
+	Waits		= page.Waits
+	Panel		= page.Panel
+	Sought		= page.Sought
+	Facts		= page.Facts
+	Fact		= page.Fact
+	Split		= page.Split
+	Steps		= page.Steps
+	Stage		= page.Stage
+	Stepped		= page.Stepped
+	Field		= page.Field
+	Form		= page.Form
+	Setting		= page.Setting
+	Control		= page.Control
+	Choice		= page.Choice
+	Choosing	= page.Choosing
+	Switch		= page.Switch
+	List		= page.List
+	Item		= page.Item
+)
+
+type AdminPlan struct {
+	Name	string
+
+	Does	[]Step
+
+	Undo	[]Step
+}
+
+type AsRoot func(ctx context.Context, admin Step) (Ran, error)
+
+type Call func(Machine) Handler
+
+type Carried struct {
+	Does	string
+	Output	string
+}
+
+type Check struct {
+	Name	string
+	Read	func(ctx context.Context, machine Machine) ([]Finding, error)
+}
+
+type Command struct {
+	Call	string
+
+	On	Target
+
+	Bare	bool
+
+	Far	bool
+
+	Plans	bool
+
+	Confirms	bool
+
+	Names	bool
+
+	Fans	bool
+
+	Watches	bool
+
+	Terminal	bool
+
+	Owed	bool
+
+	Inputs	[]Input
+
+	Refuses	[]string
+
+	Question	Question
+}
+
+type Entry struct {
+	Name		string		`json:"name"`
+	Document	json.RawMessage	`json:"document"`
+}
+
+type Extension struct {
+	Name	string
+
+	Summary	string
+
+	Space	Space
+
+	Opt	bool
+	Grants	[]Grant
+
+	Admin	[]AdminPlan
+
+	Home		[]string
+	Kinds		[]Kind
+	Calls		[]Call
+	Commands	[]Command
+	Keys		[]Key
+	Pages		[]Page
+	Checks		[]Check
+	Jobs		[]Job
+	Histories	[]History
+
+	Opens	func(ctx context.Context, machine Machine) error
+
+	Ends	func(ctx context.Context)
+
+	Configuration	Section
+
+	Outline	*Outline
+}
+
+type Finding struct {
+	Says	string	`json:"says"`
+	Repair	string	`json:"repair"`
+}
+
+type Grammar string
+
+type Grant string
+
+type History struct {
+	Name		string
+	Description	string
+	Keeps		int
+}
+
+type Home interface {
+	Holds(ctx context.Context, folder string) (bool, error)
+
+	Make(ctx context.Context, folder string) error
+
+	Erase(ctx context.Context, folder string) error
+
+	Move(ctx context.Context, from, to string) error
+
+	Read(ctx context.Context, file string) ([]byte, bool, error)
+
+	Within(ctx context.Context, path string) (string, bool, error)
+}
+
+type Input struct {
+	Name	string
+	As	Place
+	Of	string
+	Takes	Value
+	Among	[]string
+
+	Required	bool
+
+	Many	bool
+
+	Owed	bool
+
+	Subject	bool
+
+	Default	string
+
+	Without	[]string
+
+	Shape	string
+
+	Grammar	Grammar
+}
+
+type Job struct {
+	Name	string
+	Run	func(ctx context.Context, machine Machine, at time.Time) error
+}
+
+type Key struct {
+	Name	string
+
+	Phase	Phase
+
+	Waits	[]string
+	Plan	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+
+	Remove	func(ctx context.Context, machine Machine, items []string) ([]Removal, error)
+
+	Items	func(document json.RawMessage) ([]string, error)
+
+	Accepts	func(wanted json.RawMessage) error
+
+	Update	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+
+	Prepare	func(ctx context.Context, machine Machine, wanted json.RawMessage, gone []string) (Prepared, error)
+}
+
+type Kind struct {
+	Name	string
+	Shipped	fs.FS
+	Accepts	func(document json.RawMessage) error
+}
+
+type Machine interface {
+	Name() string
+
+	Run(ctx context.Context, command ...string) (Ran, error)
+
+	Entries(ctx context.Context, kind string) ([]Entry, error)
+
+	Configuration() Values
+
+	Remember(ctx context.Context, history string, document json.RawMessage) error
+
+	History(ctx context.Context, history string) ([]json.RawMessage, error)
+
+	TurnedOn(ctx context.Context) (bool, error)
+
+	Turn(ctx context.Context, on bool) (file string, err error)
+
+	Engine() int
+
+	Guest() bool
+
+	Home(ctx context.Context) (Home, error)
+
+	Root(ctx context.Context, plan string) (Rooted, error)
+
+	Read(ctx context.Context, folder, name string) ([]byte, error)
+
+	Remove(ctx context.Context, folder, name string) error
+
+	Installed(ctx context.Context, path string) (bool, error)
+}
+
+type Missed struct {
+	Code	string	`json:"code,omitempty"`
+	Why	string	`json:"why"`
+}
+
+type Outline struct {
+	Kinds		[]string
+	Calls		[]string
+	Keys		[]string
+	Pages		[]Outlined
+	Checks		[]string
+	Configuration	[]string
+	Awaits		[]string
+}
+
+type Outlined struct {
+	ID	string
+	Title	string
+	Icon	Icon
+	Order	int
+}
+
+type Page struct {
+	ID	string
+	Title	string
+
+	Icon	Icon
+
+	Order	int
+
+	Pattern	Pattern
+
+	Answers	string
+
+	Acts	[]string
+
+	Blocks	func(answer json.RawMessage) (Document, error)
+
+	Every	func(scoped json.RawMessage) (Document, error)
+
+	Code	string
+
+	Brief	func(ctx context.Context, machine Machine) (string, error)
+}
+
+type Phase string
+
+type Place string
+
+type Prepared struct {
+	Steps	[]Step
+	Removes	[]Removal
+
+	Carry	func(ctx context.Context, root AsRoot) ([]Carried, error)
+}
+
+type Question struct {
+	Title	string
+	Detail	string
+	Loses	string
+}
+
+type Ran struct {
+	Output	string	`json:"output"`
+	Exit	int	`json:"exit"`
+}
+
+type Removal struct {
+	Item	string
+	Steps	[]Step
+}
+
+type Rooted interface {
+	Run(ctx context.Context) error
+
+	End(ctx context.Context) error
+}
+
+type Row[Out any] struct {
+	Target	string	`json:"target"`
+	Answer	*Out	`json:"answer,omitempty"`
+	Missed	*Missed	`json:"missed,omitempty"`
+}
+
+type Scoped[Out any] struct {
+	Scope	string		`json:"scope"`
+	Rows	[]Row[Out]	`json:"rows"`
+}
+
+type Space string
+
+type Target string
+
+type Value string
+
+var Icons = page.Icons

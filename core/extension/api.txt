@@ -1,540 +1,1983 @@
 api: 31
 
-const (
-	AsArgument	Place	= "argument"
+face core/extension/index.ts
+    Action  core/kernel/confirmation/confirmation.ts
+    AdminPlan  core/extension/machine.ts
+    Amount  core/kernel/page/cells.ts
+    AsRoot  core/extension/key.ts
+    Ask  core/kernel/page/button.ts
+    Asks  core/kernel/page/button.ts
+    Badge  core/kernel/page/cells.ts
+    Block  core/kernel/page/block.ts
+    Brief  core/kernel/page/tile.ts
+    Briefs  core/kernel/page/blocks.ts
+    Browser  core/kernel/page/tree.ts
+    Button  core/kernel/page/button.ts
+    Call  core/extension/command.ts
+    Card  core/kernel/page/cards.ts
+    Cards  core/kernel/page/cards.ts
+    Carried  core/extension/key.ts
+    Cell  core/kernel/page/cells.ts
+    Check  core/extension/concepts.ts
+    Chip  core/kernel/page/files.ts
+    Choice  core/kernel/page/form.ts
+    Choosing  core/kernel/page/form.ts
+    Code  core/kernel/page/files.ts
+    Command  core/extension/command.ts
+    Context  core/kernel/confirmation/context.ts
+    Control  core/kernel/page/form.ts
+    Declaration  core/kernel/call/declaration.ts
+    Document  core/kernel/page/document.ts
+    Duration  core/kernel/page/cells.ts
+    Entry  core/extension/machine.ts
+    Extension  core/extension/extension.ts
+    Fact  core/kernel/page/facts.ts
+    Facts  core/kernel/page/facts.ts
+    Field  core/kernel/page/walk.ts
+    Figure  core/kernel/page/cards.ts
+    Finding  core/extension/concepts.ts
+    Form  core/kernel/page/form.ts
+    Glyphs  core/kernel/page/cards.ts
+    Grammar  core/extension/command.ts
+    Grant  core/extension/extension.ts
+    Handler  core/kernel/call/meta.ts
+    Held  core/kernel/page/files.ts
+    History  core/extension/concepts.ts
+    Holds  core/kernel/page/files.ts
+    Home  core/extension/machine.ts
+    Icon  core/kernel/page/icon.ts
+    Input  core/extension/command.ts
+    Instant  core/kernel/page/cells.ts
+    Item  core/kernel/page/facts.ts
+    Job  core/extension/concepts.ts
+    Key  core/extension/key.ts
+    Kind  core/extension/concepts.ts
+    List  core/kernel/page/facts.ts
+    Machine  core/extension/machine.ts
+    Measured  core/kernel/page/tile.ts
+    Meter  core/kernel/page/cells.ts
+    Missed  core/extension/scoped.ts
+    Mode  core/kernel/failure/mode.ts
+    Named  core/kernel/page/cells.ts
+    Notice  core/kernel/page/blocks.ts
+    Open  core/kernel/page/button.ts
+    Option  core/kernel/page/document.ts
+    Outline  core/extension/extension.ts
+    Outlined  core/extension/extension.ts
+    Page  core/extension/page.ts
+    Panel  core/kernel/page/tree.ts
+    Part  core/kernel/page/files.ts
+    Pattern  core/kernel/page/pattern.ts
+    Phase  core/extension/key.ts
+    Pick  core/kernel/page/document.ts
+    Place  core/extension/command.ts
+    Prepared  core/extension/key.ts
+    Pressed  core/kernel/page/cells.ts
+    Preview  core/kernel/page/cards.ts
+    Quantity  core/kernel/page/quantity.ts
+    Question  core/extension/command.ts
+    Ran  core/extension/machine.ts
+    Reading  core/kernel/page/tile.ts
+    Removal  core/extension/key.ts
+    Rest  core/kernel/page/cards.ts
+    Rooted  core/extension/machine.ts
+    Row  core/extension/scoped.ts
+    Said  core/kernel/page/tile.ts
+    Scoped  core/extension/scoped.ts
+    Screen  core/kernel/page/cards.ts
+    Section  core/kernel/configuration/configuration.ts
+    Series  core/kernel/page/quantity.ts
+    Setting  core/kernel/page/form.ts
+    Share  core/kernel/page/facts.ts
+    Shares  core/kernel/page/facts.ts
+    Sketch  core/kernel/page/cards.ts
+    Sought  core/kernel/page/tree.ts
+    Space  core/extension/extension.ts
+    Spark  core/kernel/page/cells.ts
+    Split  core/kernel/page/block.ts
+    Stage  core/kernel/page/walk.ts
+    Stamp  core/kernel/page/cards.ts
+    Step  core/kernel/step/step.ts
+    Stepped  core/kernel/page/walk.ts
+    Steps  core/kernel/page/walk.ts
+    Swatches  core/kernel/page/cards.ts
+    Switch  core/kernel/page/form.ts
+    Table  core/kernel/page/blocks.ts
+    Target  core/extension/command.ts
+    Text  core/kernel/page/cells.ts
+    Tile  core/kernel/page/tile.ts
+    Tiles  core/kernel/page/blocks.ts
+    Tone  core/kernel/page/words.ts
+    Trend  core/kernel/page/cards.ts
+    Twig  core/kernel/page/tree.ts
+    Unit  core/kernel/page/words.ts
+    Value  core/extension/command.ts
+    Values  core/kernel/configuration/configuration.ts
+    Waits  core/kernel/page/tree.ts
+    Word  core/kernel/page/files.ts
+    Words  core/kernel/page/files.ts
+    Written  core/kernel/page/files.ts
+    addressGrammar  core/extension/command.ts
+    amount  core/kernel/page/cells.ts
+    api  core/extension/display.ts
+    arrowsIcon  core/extension/page.ts
+    asArgument  core/extension/command.ts
+    asOption  core/extension/command.ts
+    asSwitch  core/extension/command.ts
+    ask  core/kernel/page/button.ts
+    asks  core/kernel/page/button.ts
+    asksName  core/extension/page.ts
+    asksNothing  core/extension/page.ts
+    asksYes  core/extension/page.ts
+    bad  core/extension/page.ts
+    badge  core/kernel/page/cells.ts
+    brief  core/kernel/page/tile.ts
+    briefs  core/kernel/page/blocks.ts
+    browser  core/kernel/page/tree.ts
+    busy  core/extension/page.ts
+    card  core/kernel/page/cards.ts
+    cards  core/kernel/page/cards.ts
+    checklistIcon  core/extension/page.ts
+    chip  core/kernel/page/files.ts
+    choice  core/kernel/page/form.ts
+    choosing  core/kernel/page/form.ts
+    code  core/kernel/page/files.ts
+    commandGrammar  core/extension/command.ts
+    configurationOf  core/extension/bind.ts
+    count  core/extension/page.ts
+    dashboard  core/extension/page.ts
+    databaseIcon  core/extension/page.ts
+    defineCall  core/extension/bind.ts
+    defineConfiguration  core/extension/bind.ts
+    defineExtension  core/extension/extension.ts
+    defineKey  core/extension/key.ts
+    defineKind  core/extension/bind.ts
+    document  core/kernel/page/document.ts
+    duration  core/kernel/page/cells.ts
+    entriesOf  core/extension/bind.ts
+    everywhere  core/kernel/page/navigation.ts
+    fact  core/kernel/page/facts.ts
+    facts  core/kernel/page/facts.ts
+    failed  core/kernel/failure/failure.ts
+    field  core/kernel/page/walk.ts
+    figure  core/kernel/page/cards.ts
+    form  core/kernel/page/form.ts
+    freeGrammar  core/extension/command.ts
+    gallery  core/extension/page.ts
+    gigabytes  core/extension/page.ts
+    glyphs  core/kernel/page/cards.ts
+    gridIcon  core/extension/page.ts
+    held  core/kernel/page/files.ts
+    historyOf  core/extension/bind.ts
+    homeFiles  core/extension/extension.ts
+    hostFiles  core/extension/extension.ts
+    icons  core/kernel/page/icon.ts
+    instant  core/kernel/page/cells.ts
+    item  core/kernel/page/facts.ts
+    keyIcon  core/extension/page.ts
+    layersIcon  core/extension/page.ts
+    lineAdded  core/extension/page.ts
+    lineChanged  core/extension/page.ts
+    linePlain  core/extension/page.ts
+    linkIcon  core/extension/page.ts
+    list  core/kernel/page/facts.ts
+    listing  core/extension/page.ts
+    machinePlace  core/kernel/page/navigation.ts
+    machineSpace  core/extension/extension.ts
+    measured  core/kernel/page/tile.ts
+    megabytes  core/extension/page.ts
+    megabytesASec  core/extension/page.ts
+    meter  core/kernel/page/cells.ts
+    minutes  core/extension/page.ts
+    nameGrammar  core/extension/command.ts
+    named  core/kernel/page/cells.ts
+    new  core/extension/page.ts
+    notFound  core/kernel/failure/failure.ts
+    notice  core/kernel/page/blocks.ts
+    object  core/extension/page.ts
+    ok  core/extension/page.ts
+    onDevice  core/extension/command.ts
+    onMachine  core/extension/command.ts
+    open  core/kernel/page/button.ts
+    option  core/kernel/page/document.ts
+    panel  core/kernel/page/tree.ts
+    percent  core/extension/page.ts
+    phaseApply  core/extension/key.ts
+    phaseBoot  core/extension/key.ts
+    phaseImage  core/extension/key.ts
+    pick  core/kernel/page/document.ts
+    plain  core/extension/page.ts
+    plugIcon  core/extension/page.ts
+    pressed  core/kernel/page/cells.ts
+    prose  core/extension/page.ts
+    pulseIcon  core/extension/page.ts
+    quantity  core/kernel/page/quantity.ts
+    refused  core/kernel/failure/failure.ts
+    remember  core/extension/bind.ts
+    rest  core/kernel/page/cards.ts
+    runAsRoot  core/extension/extension.ts
+    runOnMachine  core/extension/extension.ts
+    said  core/kernel/page/tile.ts
+    screen  core/kernel/page/cards.ts
+    series  core/kernel/page/quantity.ts
+    serverIcon  core/extension/page.ts
+    setting  core/kernel/page/form.ts
+    settings  core/extension/page.ts
+    shapesIcon  core/extension/page.ts
+    share  core/kernel/page/facts.ts
+    shares  core/kernel/page/facts.ts
+    sketch  core/kernel/page/cards.ts
+    sought  core/kernel/page/tree.ts
+    spark  core/kernel/page/cells.ts
+    split  core/kernel/page/block.ts
+    stage  core/kernel/page/walk.ts
+    stamp  core/kernel/page/cards.ts
+    stepped  core/kernel/page/walk.ts
+    steps  core/kernel/page/walk.ts
+    strict  core/extension/strict.ts
+    sunIcon  core/extension/page.ts
+    swatches  core/kernel/page/cards.ts
+    switcher  core/kernel/page/form.ts
+    table  core/kernel/page/blocks.ts
+    takesDuration  core/extension/command.ts
+    takesJSON  core/extension/command.ts
+    takesNumber  core/extension/command.ts
+    takesPath  core/extension/command.ts
+    takesSecret  core/extension/command.ts
+    takesSize  core/extension/command.ts
+    takesText  core/extension/command.ts
+    takesTime  core/extension/command.ts
+    takesURL  core/extension/command.ts
+    text  core/kernel/page/cells.ts
+    thisMac  core/extension/machine.ts
+    tile  core/kernel/page/tile.ts
+    tiles  core/kernel/page/blocks.ts
+    trend  core/kernel/page/cards.ts
+    twig  core/kernel/page/tree.ts
+    waits  core/kernel/page/tree.ts
+    warn  core/extension/page.ts
+    wire  core/kernel/schema/described.ts
+    word  core/kernel/page/files.ts
+    words  core/kernel/page/files.ts
+    wordsGrammar  core/extension/command.ts
+    writes  core/kernel/step/step.ts
+    writesUnknown  core/kernel/step/step.ts
+    written  core/kernel/page/files.ts
+face core/extension/display.ts
+    Action  core/extension/values.ts
+    Aside  core/extension/blocks.ts
+    Ask  core/extension/values.ts
+    Asked  core/extension/navigation.ts
+    Asks  core/extension/values.ts
+    Block  core/extension/blocks.ts
+    Brief  core/extension/values.ts
+    CallLine  core/extension/display.ts
+    Card  core/extension/blocks.ts
+    Cell  core/extension/values.ts
+    Choosing  core/extension/blocks.ts
+    Client  core/extension/display.ts
+    CodedPage  core/extension/display.ts
+    Control  core/extension/blocks.ts
+    Icon  core/extension/values.ts
+    Item  core/extension/blocks.ts
+    ListedPage  core/extension/navigation.ts
+    Navigation  core/extension/navigation.ts
+    NavigationBack  core/extension/navigation.ts
+    NavigationEntry  core/extension/navigation.ts
+    NavigationGroup  core/extension/navigation.ts
+    NavigationInbox  core/extension/navigation.ts
+    NavigationNote  core/extension/navigation.ts
+    NavigationPlace  core/extension/navigation.ts
+    NavigationUnread  core/extension/navigation.ts
+    NavigationWaiting  core/extension/navigation.ts
+    Outcome  core/extension/values.ts
+    Page  core/extension/display.ts
+    PageDocument  core/extension/display.ts
+    PageLine  core/extension/navigation.ts
+    PageRead  core/extension/display.ts
+    Panel  core/extension/blocks.ts
+    Part  core/extension/blocks.ts
+    Pattern  core/extension/values.ts
+    Pick  core/extension/values.ts
+    Preview  core/extension/blocks.ts
+    Quantity  core/extension/values.ts
+    Question  core/extension/display.ts
+    Reading  core/extension/values.ts
+    Series  core/extension/values.ts
+    Setting  core/extension/blocks.ts
+    Share  core/extension/blocks.ts
+    Stage  core/extension/blocks.ts
+    Stamp  core/extension/blocks.ts
+    Stepped  core/extension/blocks.ts
+    Switch  core/extension/blocks.ts
+    Tile  core/extension/values.ts
+    Tone  core/extension/values.ts
+    Twig  core/extension/blocks.ts
+    Unit  core/extension/values.ts
+    Written  core/extension/blocks.ts
+    api  core/extension/display.ts
+    definePage  core/extension/display.ts
+    escaped  core/extension/display.ts
+    isDocument  core/extension/display.ts
 
-	AsOption	Place	= "option"
+file core/extension/bind.ts
+export declare function configurationOf<F extends Fields>(section: Section<F>, machine: Machine): Shaped<F>;
+export declare function defineCall<const I extends Inputs, Out>(definition: CallDefinition<I, Out>): Call;
+export declare function defineConfiguration<const F extends Fields>(definition: ConfigurationDefinition<F>): Section<F>;
+export declare function defineKind<Document>(definition: KindDefinition<Document>): Kind;
+export declare function entriesOf<Document>(document: Wired<Document>, context: Context, machine: Machine, kind: string): Promise<Document[]>;
+export declare function historyOf<Document>(document: Wired<Document>, context: Context, machine: Machine, history: string): Promise<Document[]>;
+export declare function remember(context: Context, machine: Machine, history: string, document: unknown): Promise<void>;
+type CallDefinition<I extends Inputs, Out> = {
+    readonly declaration: Unplanned<I, Out>;
+    readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
+    readonly command?: Omit<Command, 'call'>;
+};
+type ConfigurationDefinition<F extends Fields> = {
+    readonly fields: F;
+    readonly summary: string;
+};
+type KindDefinition<Document> = {
+    readonly name: string;
+    readonly document: Wired<Document>;
+    readonly shipped: ReadonlyMap<string, Uint8Array>;
+};
 
-	AsSwitch	Place	= "switch"
-)
+file core/extension/blocks.ts
+export type Aside = {
+    readonly kind: 'badge';
+    readonly text: string;
+    readonly tone: Tone;
+} | {
+    readonly kind: 'text';
+    readonly quiet: boolean;
+    readonly text: string;
+};
+export type Block = {
+    readonly action?: Action;
+    readonly detail: string;
+    readonly kind: 'notice';
+    readonly title: string;
+    readonly tone: Tone;
+} | {
+    readonly aside?: Aside;
+    readonly cards: readonly Card[];
+    readonly kind: 'cards';
+    readonly title: string;
+} | {
+    readonly aside?: Aside;
+    readonly columns: readonly string[];
+    readonly kind: 'table';
+    readonly none: string;
+    readonly rows: readonly (readonly Cell[])[];
+    readonly title: string;
+} | {
+    readonly aside?: Aside;
+    readonly items: readonly Item[];
+    readonly kind: 'list';
+    readonly title: string;
+} | {
+    readonly aside?: Aside;
+    readonly kind: 'code';
+    readonly lines: readonly Written[];
+    readonly title: string;
+} | {
+    readonly aside?: Aside;
+    readonly kind: 'form';
+    readonly rows: readonly Setting[];
+    readonly title: string;
+} | {
+    readonly aside?: Aside;
+    readonly kind: 'holds';
+    readonly rows: readonly {
+        readonly label: string;
+        readonly parts: readonly Part[];
+    }[];
+    readonly title: string;
+} | {
+    readonly aside?: Aside;
+    readonly kind: 'words';
+    readonly text: string;
+    readonly title: string;
+} | {
+    readonly beside: Panel;
+    readonly kind: 'browser';
+    readonly none: string;
+    readonly rows: readonly Twig[];
+    readonly sought: {
+        readonly label: string;
+        readonly text: string;
+    };
+} | {
+    readonly briefs: readonly Brief[];
+    readonly kind: 'briefs';
+    readonly none: string;
+} | {
+    readonly facts: readonly {
+        readonly label: string;
+        readonly value: Cell;
+    }[];
+    readonly kind: 'facts';
+    readonly title: string;
+} | {
+    readonly foot: string;
+    readonly kind: 'steps';
+    readonly on: Stepped;
+    readonly steps: readonly Stage[];
+    readonly title: string;
+} | {
+    readonly kind: 'shares';
+    readonly parts: readonly Share[];
+    readonly rest: Share;
+} | {
+    readonly kind: 'split';
+    readonly main: readonly Block[];
+    readonly side: readonly Block[];
+} | {
+    readonly kind: 'tiles';
+    readonly tiles: readonly Tile[];
+};
+export type Card = {
+    readonly badge?: Stamp;
+    readonly figures?: readonly {
+        readonly reads: Reading;
+        readonly title: string;
+    }[];
+    readonly label: string;
+    readonly line: string;
+    readonly mark: string;
+    readonly nested: boolean;
+    readonly opens?: string;
+    readonly preview?: Preview;
+    readonly switch?: Switch;
+    readonly trailing?: string;
+};
+export type Choosing = {
+    readonly action: Action;
+    readonly picked: boolean;
+};
+export type Control = Switch | {
+    readonly kind: 'choice';
+    readonly options: readonly Choosing[];
+};
+export type Item = {
+    readonly label: string;
+    readonly tone: Tone;
+    readonly value?: Cell;
+};
+export type Panel = {
+    readonly actions: readonly Action[];
+    readonly badge?: Stamp;
+    readonly blocks: readonly Block[];
+    readonly label: string;
+    readonly mark: string;
+    readonly says: string;
+};
+export type Part = {
+    readonly kind: 'chip';
+    readonly label: string;
+    readonly mark: string;
+    readonly opens?: string;
+    readonly quiet: boolean;
+} | {
+    readonly kind: 'word';
+    readonly text: string;
+};
+export type Preview = {
+    readonly at: string;
+    readonly kind: 'rest';
+    readonly says: string;
+    readonly state: string;
+} | {
+    readonly at: string;
+    readonly kind: 'screen';
+} | {
+    readonly colours: readonly string[];
+    readonly kind: 'colours';
+    readonly says: string;
+} | {
+    readonly kind: 'marks';
+    readonly marks: readonly string[];
+    readonly says: string;
+} | {
+    readonly kind: 'series';
+    readonly measured: string;
+    readonly series: Series;
+    readonly span: number;
+} | {
+    readonly kind: 'sketch';
+    readonly says: string;
+};
+export type Setting = {
+    readonly control: Control;
+    readonly detail: string;
+    readonly label: string;
+};
+export type Share = {
+    readonly amount: Quantity;
+    readonly label: string;
+};
+export type Stage = {
+    readonly current: boolean;
+    readonly label: string;
+    readonly opens: string;
+    readonly tone?: Tone;
+};
+export type Stamp = {
+    readonly text: string;
+    readonly tone: Tone;
+};
+export type Stepped = {
+    readonly actions: readonly Action[];
+    readonly badge?: Stamp;
+    readonly detail: string;
+    readonly field?: {
+        readonly argument: string;
+        readonly label: string;
+        readonly text: string;
+    };
+    readonly label: string;
+    readonly needed: string;
+    readonly says: string;
+};
+export type Switch = {
+    readonly kind: 'switch';
+    readonly on: boolean;
+    readonly press: Action;
+};
+export type Twig = {
+    readonly current: boolean;
+    readonly deep: 0 | 1 | 2;
+    readonly id: string;
+    readonly label: string;
+    readonly note?: {
+        readonly amount: Quantity;
+        readonly urgent: boolean;
+    };
+    readonly page?: string;
+    readonly small?: string;
+    readonly unfolded?: boolean;
+};
+export type Written = {
+    readonly change: 'added' | 'changed' | 'plain';
+    readonly text: string;
+};
 
-const (
-	Dashboard	= page.Dashboard
-	Listing		= page.Listing
-	Object		= page.Object
-	Gallery		= page.Gallery
-	Prose		= page.Prose
-	Settings	= page.Settings
+file core/extension/command.ts
+export declare const addressGrammar: Grammar;
+    = "address"
+export declare const asArgument: Place;
+    = "argument"
+export declare const asOption: Place;
+    = "option"
+export declare const asSwitch: Place;
+    = "switch"
+export declare const commandGrammar: Grammar;
+    = "command"
+export declare const freeGrammar: Grammar;
+    = "free"
+export declare const nameGrammar: Grammar;
+    = "name"
+export declare const onDevice: Target;
+    = "device"
+export declare const onMachine: Target;
+    = "machine"
+export declare const takesDuration: Value;
+    = "duration"
+export declare const takesJSON: Value;
+    = "json"
+export declare const takesNumber: Value;
+    = "number"
+export declare const takesPath: Value;
+    = "path"
+export declare const takesSecret: Value;
+    = "secret"
+export declare const takesSize: Value;
+    = "size"
+export declare const takesText: Value;
+    = "text"
+export declare const takesTime: Value;
+    = "time"
+export declare const takesURL: Value;
+    = "url"
+export declare const wordsGrammar: Grammar;
+    = "words"
+export type Call = {
+    (machine: Machine): Handler;
+    readonly command?: Command;
+};
+export type Command = {
+    readonly call: string;
+    readonly on: Target;
+    readonly bare?: boolean;
+    readonly far?: boolean;
+    readonly plans?: boolean;
+    readonly confirms?: boolean;
+    readonly names?: boolean;
+    readonly fans?: boolean;
+    readonly watches?: boolean;
+    readonly terminal?: boolean;
+    readonly owed?: boolean;
+    readonly inputs?: readonly Input[];
+    readonly refuses: readonly string[];
+    readonly question?: Question;
+};
+export type Grammar = 'address' | 'command' | 'free' | 'name' | 'words';
+export type Input = {
+    readonly name: string;
+    readonly as: Place;
+    readonly of?: string;
+    readonly takes?: Value;
+    readonly among?: readonly string[];
+    readonly required?: boolean;
+    readonly many?: boolean;
+    readonly owed?: boolean;
+    readonly subject?: boolean;
+    readonly default?: string;
+    readonly without?: readonly string[];
+    readonly shape?: string;
+    readonly grammar?: Grammar;
+};
+export type Place = 'argument' | 'option' | 'switch';
+export type Question = {
+    readonly title: string;
+    readonly detail: string;
+    readonly loses: string;
+};
+export type Target = 'device' | 'machine';
+export type Value = 'duration' | 'json' | 'number' | 'path' | 'secret' | 'size' | 'text' | 'time' | 'url';
 
-	ArrowsIcon	= page.ArrowsIcon
-	ChecklistIcon	= page.ChecklistIcon
-	DatabaseIcon	= page.DatabaseIcon
-	GridIcon	= page.GridIcon
-	KeyIcon		= page.KeyIcon
-	LayersIcon	= page.LayersIcon
-	LinkIcon	= page.LinkIcon
-	PlugIcon	= page.PlugIcon
-	PulseIcon	= page.PulseIcon
-	ServerIcon	= page.ServerIcon
-	ShapesIcon	= page.ShapesIcon
-	SunIcon		= page.SunIcon
+file core/extension/concepts.ts
+export type Check = {
+    readonly name: string;
+    readonly read: (context: Context, machine: Machine) => Promise<readonly Finding[]>;
+};
+export type Finding = {
+    readonly says: string;
+    readonly repair: string;
+};
+export type History = {
+    readonly name: string;
+    readonly description: string;
+    readonly keeps: number;
+};
+export type Job = {
+    readonly name: string;
+    readonly run: (context: Context, machine: Machine, at: Date) => Promise<void>;
+};
+export type Kind = {
+    readonly name: string;
+    readonly shipped: ReadonlyMap<string, Uint8Array>;
+    readonly accepts: (document: string) => Error | undefined;
+};
 
-	Bad	= page.Bad
-	Busy	= page.Busy
-	New	= page.New
-	OK	= page.OK
-	Plain	= page.Plain
-	Warn	= page.Warn
+file core/extension/display.ts
+export declare const api = 31;
+    = 31
+export declare function definePage<Document>(code: string, is: (document: unknown) => document is Document, draw: (document: Document) => string): CodedPage;
+export declare function escaped(text: string): string;
+export declare function isDocument(value: unknown): value is object;
+export type CallLine = {
+    readonly arguments: Readonly<Record<string, string>>;
+    readonly call: string;
+    readonly target?: string;
+};
+export type Client = {
+    readonly act: (call: CallLine) => Promise<Outcome>;
+    readonly read: (call: string, asked: Asked) => Promise<unknown>;
+};
+export type CodedPage = {
+    readonly code: string;
+    readonly draw: (document: unknown) => string | undefined;
+};
+export type Page = {
+    readonly call: string;
+    readonly code?: string;
+    readonly icon: Icon;
+    readonly id: string;
+    readonly order: number;
+    readonly pattern: Pattern;
+    readonly title: string;
+};
+export type PageDocument = {
+    readonly actions?: readonly Action[];
+    readonly blocks: readonly Block[];
+    readonly none?: string;
+    readonly says: string;
+    readonly scope?: Pick;
+    readonly span?: Pick;
+    readonly tabs?: Pick;
+};
+export type PageRead = {
+    readonly after: number;
+    readonly document?: PageDocument;
+    readonly remedy?: Action;
+    readonly state: 'unanswered';
+} | {
+    readonly at?: string;
+    readonly document: PageDocument;
+    readonly kept: boolean;
+    readonly state: 'read';
+} | {
+    readonly marked?: string;
+    readonly state: 'unread';
+    readonly why?: string;
+} | {
+    readonly state: 'absent';
+} | {
+    readonly state: 'loading';
+};
+export type Question = {
+    readonly detail: string;
+    readonly loses: string;
+    readonly title: string;
+};
 
-	AsksNothing	= page.AsksNothing
-	AsksYes		= page.AsksYes
-	AsksName	= page.AsksName
+file core/extension/extension.ts
+export declare const homeFiles: Grant;
+    = "home-files"
+export declare const hostFiles: Grant;
+    = "host-files"
+export declare const machineSpace: Space;
+    = "machine"
+export declare const runAsRoot: Grant;
+    = "run-as-root"
+export declare const runOnMachine: Grant;
+    = "run-on-machine"
+export declare function defineExtension<const E extends Extension>(extension: E): E;
+export type Extension = {
+    readonly name: string;
+    readonly summary: string;
+    readonly space?: Space;
+    readonly opt?: boolean;
+    readonly grants?: readonly Grant[];
+    readonly admin?: readonly AdminPlan[];
+    readonly home?: readonly string[];
+    readonly kinds?: readonly Kind[];
+    readonly calls?: readonly Call[];
+    readonly commands?: readonly Command[];
+    readonly keys?: readonly Key[];
+    readonly pages?: readonly Page[];
+    readonly checks?: readonly Check[];
+    readonly jobs?: readonly Job[];
+    readonly histories?: readonly History[];
+    readonly opens?: (context: Context, machine: Machine) => Promise<void>;
+    readonly ends?: (context: Context) => Promise<void>;
+    readonly configuration?: Section;
+    readonly outline?: Outline;
+};
+export type Grant = 'home-files' | 'host-files' | 'run-as-root' | 'run-on-machine';
+export type Outline = {
+    readonly kinds?: readonly string[];
+    readonly calls?: readonly string[];
+    readonly keys?: readonly string[];
+    readonly pages?: readonly Outlined[];
+    readonly checks?: readonly string[];
+    readonly configuration?: readonly string[];
+    readonly awaits?: readonly string[];
+};
+export type Outlined = {
+    readonly id: string;
+    readonly title: string;
+    readonly icon: Icon;
+    readonly order: number;
+};
+export type Space = 'machine';
 
-	LineAdded	= page.LineAdded
-	LineChanged	= page.LineChanged
-	LinePlain	= page.LinePlain
+file core/extension/key.ts
+export declare class Key {
+    readonly name: string;
+    readonly phase: Phase | undefined;
+    readonly waits: readonly string[];
+    readonly plan: Planned | undefined;
+    readonly remove: Removes | undefined;
+    readonly items: Keyed['items'];
+    readonly accepts: Keyed['accepts'];
+    readonly update: Planned | undefined;
+    readonly prepare: Prepares | undefined;
+    constructor(given: Keyed, changed?: Partial<Keyed>);
+}
+export declare const phaseApply: Phase;
+    = "apply"
+export declare const phaseBoot: Phase;
+    = "boot"
+export declare const phaseImage: Phase;
+    = "image"
+export declare function defineKey<Wanted>(definition: PlannedKey<Wanted> | PreparedKey<Wanted>): Key;
+export type AsRoot = (context: Context, admin: Step) => Promise<Ran>;
+export type Carried = {
+    readonly does: string;
+    readonly output: string;
+};
+export type Phase = 'apply' | 'boot' | 'image';
+export type Prepared = {
+    readonly steps: readonly Step[];
+    readonly removes: readonly Removal[];
+    readonly carry?: (context: Context, root: AsRoot) => Promise<readonly [
+        readonly Carried[],
+        Error | undefined
+    ]>;
+};
+export type Removal = {
+    readonly item: string;
+    readonly steps: readonly Step[];
+};
+type KeyBase<Wanted> = {
+    readonly name: string;
+    readonly wanted: Wired<Wanted>;
+    readonly phase?: Phase;
+    readonly after?: readonly string[];
+};
+type Keyed = {
+    readonly accepts?: ((wanted: string) => Error | undefined) | undefined;
+    readonly items?: ((document: string) => readonly string[]) | undefined;
+    readonly name: string;
+    readonly phase?: Phase | undefined;
+    readonly plan?: Planned | undefined;
+    readonly prepare?: Prepares | undefined;
+    readonly remove?: Removes | undefined;
+    readonly update?: Planned | undefined;
+    readonly waits?: readonly string[];
+};
+type Planned = (context: Context, machine: Machine, wanted: string) => Promise<readonly Step[]>;
+type PlannedKey<Wanted> = KeyBase<Wanted> & {
+    readonly plan: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly Step[]>;
+    readonly items?: (document: Wanted) => readonly string[];
+    readonly remove?: (context: Context, machine: Machine, items: readonly string[]) => Promise<readonly Removal[]>;
+    readonly prepare?: never;
+};
+type PreparedKey<Wanted> = KeyBase<Wanted> & {
+    readonly prepare: (context: Context, machine: Machine, wanted: undefined | Wanted, gone: readonly string[]) => Promise<Prepared>;
+    readonly items: (document: Wanted) => readonly string[];
+    readonly plan?: never;
+    readonly remove?: never;
+};
+type Prepares = (context: Context, machine: Machine, wanted: string, gone: readonly string[]) => Promise<Prepared>;
+type Removes = (context: Context, machine: Machine, items: readonly string[]) => Promise<readonly Removal[]>;
 
-	Count		= page.Count
-	Gigabytes	= page.Gigabytes
-	Megabytes	= page.Megabytes
-	MegabytesASec	= page.MegabytesASec
-	Minutes		= page.Minutes
-	Percent		= page.Percent
-)
+file core/extension/machine.ts
+export declare const thisMac = "This Mac";
+    = "This Mac"
+export type AdminPlan = {
+    readonly name: string;
+    readonly does: readonly Step[];
+    readonly undo?: readonly Step[];
+};
+export type Entry = {
+    readonly name: string;
+    readonly document: string;
+};
+export type Home = {
+    readonly holds: (context: Context, folder: string) => Promise<boolean>;
+    readonly make: (context: Context, folder: string) => Promise<void>;
+    readonly erase: (context: Context, folder: string) => Promise<void>;
+    readonly move: (context: Context, from: string, to: string) => Promise<void>;
+    readonly read: (context: Context, file: string) => Promise<readonly [
+        Uint8Array,
+        boolean
+    ]>;
+    readonly within: (context: Context, path: string) => Promise<readonly [
+        string,
+        boolean
+    ]>;
+};
+export type Machine = {
+    readonly name: () => string;
+    readonly run: (context: Context, ...command: readonly string[]) => Promise<Ran>;
+    readonly entries: (context: Context, kind: string) => Promise<readonly Entry[]>;
+    readonly configuration: () => Values;
+    readonly remember: (context: Context, history: string, document: string) => Promise<void>;
+    readonly history: (context: Context, history: string) => Promise<readonly string[]>;
+    readonly turnedOn: (context: Context) => Promise<boolean>;
+    readonly turn: (context: Context, on: boolean) => Promise<string>;
+    readonly engine: () => number;
+    readonly guest: () => boolean;
+    readonly home: (context: Context) => Promise<Home>;
+    readonly root: (context: Context, plan: string) => Promise<Rooted>;
+    readonly read: (context: Context, folder: string, name: string) => Promise<Uint8Array>;
+    readonly remove: (context: Context, folder: string, name: string) => Promise<void>;
+    readonly installed: (context: Context, path: string) => Promise<boolean>;
+};
+export type Ran = {
+    readonly output: string;
+    readonly exit: number;
+};
+export type Rooted = {
+    readonly run: (context: Context) => Promise<void>;
+    readonly end: (context: Context) => Promise<void>;
+};
 
-const (
-	MachineSpace	Space	= "machine"
+file core/extension/navigation.ts
+export type Asked = {
+    readonly scope?: string;
+    readonly sought?: string;
+    readonly span?: string;
+    readonly tabs?: string;
+    readonly unfolded?: string;
+};
+export type ListedPage = {
+    readonly page: string;
+    readonly reading?: PageLine;
+    readonly title: string;
+};
+export type Navigation<Spaces extends string = 'machine'> = Readonly<Record<Spaces, readonly NavigationGroup[]>> & {
+    readonly inbox?: NavigationInbox;
+    readonly places?: readonly NavigationPlace[];
+    readonly waiting?: NavigationWaiting;
+};
+export type NavigationBack = {
+    readonly label: string;
+    readonly page: string;
+};
+export type NavigationEntry = {
+    readonly label: string;
+    readonly mark: string;
+    readonly nested: boolean;
+    readonly note?: NavigationNote;
+    readonly page: string;
+};
+export type NavigationGroup = {
+    readonly entries: readonly NavigationEntry[];
+    readonly title?: string;
+    readonly unread?: NavigationUnread;
+};
+export type NavigationInbox = {
+    readonly needs: readonly NavigationEntry[];
+    readonly waits: readonly NavigationEntry[];
+};
+export type NavigationNote = {
+    readonly amount: Quantity;
+    readonly urgent: boolean;
+};
+export type NavigationPlace = {
+    readonly back: NavigationBack;
+    readonly badge?: Stamp;
+    readonly entry: NavigationEntry;
+    readonly groups: readonly NavigationGroup[];
+};
+export type NavigationUnread = {
+    readonly why?: string;
+};
+export type NavigationWaiting = {
+    readonly inbox: number;
+    readonly settings: number;
+};
+export type PageLine = {
+    readonly says: string;
+    readonly state?: Stamp;
+};
 
-	AgentSpace	Space	= "agent"
+file core/extension/page.ts
+declare const fresh: Tone;
+    = "new"
+export declare const arrowsIcon: Icon;
+    = "arrows"
+export declare const asksName = "name";
+    = "name"
+export declare const asksNothing = "none";
+    = "none"
+export declare const asksYes = "yes";
+    = "yes"
+export declare const bad: Tone;
+    = "bad"
+export declare const busy: Tone;
+    = "busy"
+export declare const checklistIcon: Icon;
+    = "checklist"
+export declare const count: Unit;
+    = "count"
+export declare const dashboard: Pattern;
+    = "dashboard"
+export declare const databaseIcon: Icon;
+    = "database"
+export declare const gallery: Pattern;
+    = "gallery"
+export declare const gigabytes: Unit;
+    = "GB"
+export declare const gridIcon: Icon;
+    = "grid"
+export declare const keyIcon: Icon;
+    = "key"
+export declare const layersIcon: Icon;
+    = "layers"
+export declare const lineAdded = "added";
+    = "added"
+export declare const lineChanged = "changed";
+    = "changed"
+export declare const linePlain = "plain";
+    = "plain"
+export declare const linkIcon: Icon;
+    = "link"
+export declare const listing: Pattern;
+    = "table"
+export declare const megabytes: Unit;
+    = "MB"
+export declare const megabytesASec: Unit;
+    = "MB/s"
+export declare const minutes: Unit;
+    = "min"
+export declare const object: Pattern;
+    = "object"
+export declare const ok: Tone;
+    = "ok"
+export declare const percent: Unit;
+    = "percent"
+export declare const plain: Tone;
+    = "plain"
+export declare const plugIcon: Icon;
+    = "plug"
+export declare const prose: Pattern;
+    = "document"
+export declare const pulseIcon: Icon;
+    = "pulse"
+export declare const serverIcon: Icon;
+    = "server"
+export declare const settings: Pattern;
+    = "settings"
+export declare const shapesIcon: Icon;
+    = "shapes"
+export declare const sunIcon: Icon;
+    = "sun"
+export declare const warn: Tone;
+    = "warn"
+export type Page = {
+    readonly id: string;
+    readonly title: string;
+    readonly icon: Icon;
+    readonly order: number;
+    readonly pattern: Pattern;
+    readonly answers: string;
+    readonly acts?: readonly string[];
+    readonly blocks?: (answer: string) => Document;
+    readonly every?: (scoped: string) => Document;
+    readonly code?: string;
+    readonly brief?: (context: Context, machine: Machine) => Promise<string>;
+};
 
-	OSSpace	Space	= "os"
-)
+file core/extension/scoped.ts
+export type Missed = {
+    readonly code?: string;
+    readonly why: string;
+};
+export type Row<Out> = {
+    readonly target: string;
+    readonly answer?: Out;
+    readonly missed?: Missed;
+};
+export type Scoped<Out> = {
+    readonly scope: string;
+    readonly rows: readonly Row<Out>[];
+};
 
-const (
-	NameGrammar	Grammar	= "name"
+file core/extension/strict.ts
+export declare function strict<T>(raw: string, declared: Wired<T>): T;
 
-	AddressGrammar	Grammar	= "address"
+file core/extension/values.ts
+export type Action = {
+    readonly arguments?: Readonly<Record<string, string>>;
+    readonly asks: Asks;
+    readonly call: string;
+    readonly kind: 'call';
+    readonly label: string;
+    readonly target?: string;
+    readonly waits?: string;
+    readonly weight: 'danger' | 'plain' | 'primary';
+} | {
+    readonly kind: 'open';
+    readonly label: string;
+    readonly page: string;
+    readonly weight: 'danger' | 'plain' | 'primary';
+};
+export type Ask = (words: string[]) => unknown;
+export type Asks = {
+    readonly input: string;
+    readonly kind: 'name';
+} | {
+    readonly kind: 'none' | 'yes';
+};
+export type Brief = {
+    readonly says: string;
+    readonly title: string;
+};
+export type Cell = {
+    readonly action: Action;
+    readonly kind: 'action';
+} | {
+    readonly amount: Quantity;
+    readonly kind: 'amount';
+} | {
+    readonly amount: Quantity;
+    readonly kind: 'meter';
+    readonly measure: number;
+    readonly whole?: boolean;
+} | {
+    readonly amount: Quantity;
+    readonly kind: 'spark';
+    readonly series: Series;
+} | {
+    readonly at: string;
+    readonly kind: 'instant';
+} | {
+    readonly kind: 'badge';
+    readonly text: string;
+    readonly tone: Tone;
+} | {
+    readonly kind: 'duration';
+    readonly seconds: number;
+} | {
+    readonly kind: 'named';
+    readonly label: string;
+    readonly mark: string;
+    readonly nested: boolean;
+    readonly opens?: string;
+} | {
+    readonly kind: 'text';
+    readonly quiet: boolean;
+    readonly text: string;
+};
+export type Icon = 'arrows' | 'checklist' | 'database' | 'grid' | 'key' | 'layers' | 'link' | 'plug' | 'pulse' | 'server' | 'shapes' | 'sun';
+export type Outcome = {
+    readonly opens?: string;
+    readonly says: string;
+    readonly state: 'done';
+} | {
+    readonly state: 'refused';
+    readonly why: string;
+};
+export type Pattern = 'dashboard' | 'document' | 'gallery' | 'object' | 'settings' | 'table';
+export type Pick = {
+    readonly options: readonly {
+        readonly id: string;
+        readonly label: string;
+    }[];
+    readonly picked: string;
+};
+export type Quantity = {
+    readonly note?: string;
+    readonly of?: number;
+    readonly things?: string;
+    readonly unit: Unit;
+    readonly value: number;
+};
+export type Reading = {
+    readonly amount: Quantity;
+    readonly kind: 'amount';
+} | {
+    readonly figure?: string;
+    readonly kind: 'said';
+    readonly words: string;
+};
+export type Series = {
+    readonly ceiling: number;
+    readonly measure: number;
+    readonly points: readonly number[];
+};
+export type Tile = {
+    readonly line: string;
+    readonly reads: Reading;
+    readonly series?: Series;
+    readonly title: string;
+};
+export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
+export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
 
-	CommandGrammar	Grammar	= "command"
+file core/kernel/call/declaration.ts
+export type Acts<I extends Inputs, Out> = NoWord & Stated<I, Out> & {
+    readonly mark: 'acts';
+};
+export type Confirms<I extends Inputs, Out> = Stated<I, Out> & Worded & {
+    readonly confirm: Destroys<I>;
+    readonly mark: 'confirm';
+};
+export type Declaration<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Plans<I, Out> | Reads<I, Out>;
+export type Plans<I extends Inputs, Out> = Stated<I, Out> & Worded & {
+    readonly confirm?: Destroys<I>;
+    readonly mark: 'plans';
+};
+export type Reads<I extends Inputs, Out> = NoWord & Stated<I, Out> & {
+    readonly mark: 'reads';
+};
+export type Unplanned<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Reads<I, Out>;
+type Destroys<I extends Inputs> = (input: InputOf<I>) => Action;
+type Here<I extends Inputs> = [
+    PathOf<I>
+] extends [
+    never
+] ? {
+    readonly here?: (input: InputOf<I>) => boolean;
+} : {
+    readonly here: (input: InputOf<I>) => boolean;
+};
+type NoWord = {
+    readonly confirm?: never;
+    readonly erases?: never;
+    readonly names?: never;
+    readonly when?: never;
+    readonly word?: never;
+};
+type PathOf<I extends Inputs> = {
+    [K in keyof I]: I[K] extends {
+        readonly path: true;
+    } ? true : never;
+}[keyof I];
+type Stated<I extends Inputs, Out> = Here<I> & {
+    readonly answers: Wired<Out>;
+    readonly errors: readonly Mode[];
+    readonly example: string;
+    readonly far?: boolean;
+    readonly inputs: I;
+    readonly name: string;
+    readonly summary: string;
+};
+type Worded = {
+    readonly erases?: string;
+    readonly names?: string;
+    readonly when?: string;
+    readonly word?: string;
+};
 
-	WordsGrammar	Grammar	= "words"
+file core/kernel/call/inputs.ts
+export type How = 'argument' | 'argument-optional' | 'flag' | 'on' | 'switch' | 'words';
+export type Input = {
+    readonly argument: boolean;
+    readonly help: string;
+    readonly many: boolean;
+    readonly name: string;
+    readonly on: boolean;
+    readonly optional: boolean;
+    readonly rest: boolean;
+    readonly short: string;
+    readonly switch: boolean;
+};
+export type InputOf<I extends Inputs> = {
+    readonly [K in keyof I]: ValueOf<I[K]>;
+};
+export type Inputs = Readonly<Record<string, Declared>>;
+type Declared = {
+    readonly help?: string;
+    readonly held?: Held;
+    readonly how: How;
+    readonly path?: true;
+    readonly short?: string;
+};
+type Held = 'list' | 'optional' | 'text';
+type ValueOf<D extends Declared> = D extends {
+    readonly held: 'list';
+} ? null | readonly string[] : D extends {
+    readonly held: 'optional';
+} ? null | string : string;
 
-	FreeGrammar	Grammar	= "free"
-)
+file core/kernel/call/meta.ts
+export type Handler = {
+    invoke: (context: Context, raw: string, each?: (document: unknown) => void) => Promise<unknown>;
+    meta: () => Meta;
+};
+export type Meta = {
+    readonly acts: boolean;
+    readonly answers: Wired<unknown>;
+    readonly confirms: boolean;
+    readonly declared: Inputs;
+    readonly erases: string;
+    readonly errors: readonly Mode[];
+    readonly example: string;
+    readonly far: boolean;
+    readonly follows: boolean;
+    readonly here: ((raw: string) => boolean) | undefined;
+    readonly inputs: readonly Input[];
+    readonly name: string;
+    readonly names: string;
+    readonly plans: boolean;
+    readonly reads: Wired<unknown>;
+    readonly summary: string;
+    readonly watch: boolean;
+    readonly when: string;
+    readonly word: string;
+};
 
-const (
-	OnMachine	Target	= "machine"
+file core/kernel/configuration/configuration.ts
+export declare class Section<F extends Fields = Fields> {
+    readonly name: string;
+    readonly summary: string;
+    readonly keys: readonly Key[];
+    readonly fields: F;
+    constructor(name: string, summary: string, fields: F);
+    sound(): void;
+    variable(key: string): string;
+    shown(values: Values): Values;
+}
+export type Field = {
+    readonly default?: string;
+    readonly help?: string;
+    readonly json: string;
+    readonly kind: Kind;
+    readonly secret?: boolean;
+};
+export type Fields = Readonly<Record<string, Field>>;
+export type Key = {
+    readonly default: string;
+    readonly kind: string;
+    readonly name: string;
+    readonly secret: boolean;
+    readonly summary: string;
+};
+export type Kind = 'number' | 'text' | 'yes-or-no';
+export type Shaped<F extends Fields> = {
+    readonly [K in keyof F]: F[K]['kind'] extends 'number' ? number : F[K]['kind'] extends 'yes-or-no' ? boolean : string;
+};
+export type Values = ReadonlyMap<string, string>;
 
-	OnDevice	Target	= "device"
+file core/kernel/confirmation/confirmation.ts
+export type Action = {
+    readonly consequence: string;
+};
 
-	OnAgent	Target	= "agent"
+file core/kernel/confirmation/context.ts
+export type Context = {
+    readonly signal: AbortSignal;
+    readonly values: ReadonlyMap<symbol, unknown>;
+};
 
-	OnProject	Target	= "project"
-)
+file core/kernel/failure/failure.ts
+export declare class FailureError extends Error {
+    #private;
+    readonly mode: Mode;
+    readonly subject: string;
+    constructor(mode: Mode, subject: string, cause?: unknown);
+    error(): string;
+    said(): string;
+    unwrap(): unknown;
+}
+export declare const failed: Type;
+    = "failed"
+export declare const notFound: Type;
+    = "not-found"
+export declare const refused: Type;
+    = "refused"
+export type Code = string;
+export type Type = 'failed' | 'needs-confirmation' | 'not-found' | 'refused';
 
-const (
-	PhaseImage	Phase	= "image"
-
-	PhaseBoot	Phase	= "boot"
-
-	PhaseApply	Phase	= "apply"
-)
-
-const (
-	Refused		= failure.Refused
-	NotFound	= failure.NotFound
-	Failed		= failure.Failed
-)
-
-const (
-	RunOnMachine	Grant	= "run-on-machine"
-
-	HostFiles	Grant	= "host-files"
-
-	RunAsRoot	Grant	= "run-as-root"
-
-	HomeFiles	Grant	= "home-files"
-)
-
-const (
-	TakesText	Value	= "text"
-	TakesNumber	Value	= "number"
-	TakesSize	Value	= "size"
-	TakesDuration	Value	= "duration"
-	TakesTime	Value	= "time"
-	TakesPath	Value	= "path"
-	TakesURL	Value	= "url"
-	TakesJSON	Value	= "json"
-
-	TakesSecret	Value	= "secret"
-)
-
-const API = 31
-
-const Everywhere = page.Everywhere
-
-const ThisMac = "This Mac"
-
-func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
-
-func ConfigurationOf[Shape any](machine Machine) Shape
-
-func Configured[Shape any](summary string) Section
-
-func EntriesOf[Document any](ctx context.Context, machine Machine, kind string) ([]Document, error)
-
-func HistoryOf[Document any](ctx context.Context, machine Machine, history string) ([]Document, error)
-
-func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) ([]Step, error)) Key
-
-func KindOf[Document any](name string, shipped fs.FS) Kind
-
-func MachinePlace(machine string) string
-
-func PreparedOf[Wanted any](name string, items func(Wanted) []string, prepare func(ctx context.Context, machine Machine, wanted *Wanted, gone []string) (Prepared, error)) Key
-
-func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
-
-func RemovingOf[Wanted any](k Key, items func(Wanted) []string, remove func(ctx context.Context, machine Machine, items []string) ([]Removal, error)) Key
-
-func Writes(does string, run []string, files ...string) Step
-
-func WritesUnknown(does string, run []string, why string) Step
-
-type (
-	Declaration[In, Out any]	= call.Declaration[In, Out]
-	Handler				= call.Handler
-	Mode				= failure.Mode
-	Action				= confirmation.Action
-	Section				= configuration.Section
-	Values				= configuration.Values
-
-	Step	= step.Step
-)
-
-type (
-	Document	= page.Document
-	Pattern		= page.Pattern
-	Icon		= page.Icon
-	Block		= page.Block
-	Notice		= page.Notice
-	Tiles		= page.Tiles
-	Tile		= page.Tile
-	Briefs		= page.Briefs
-	Brief		= page.Brief
-	Table		= page.Table
-	Cell		= page.Cell
-	Pressed		= page.Pressed
-	Amount		= page.Amount
-	Meter		= page.Meter
-	Spark		= page.Spark
-	Instant		= page.Instant
-	Badge		= page.Badge
-	Duration	= page.Duration
-	Named		= page.Named
-	Text		= page.Text
-	Reading		= page.Reading
-	Measured	= page.Measured
-	Said		= page.Said
-	Quantity	= page.Quantity
-	Series		= page.Series
-	Button		= page.Button
-	Ask		= page.Ask
-	Open		= page.Open
-	Pick		= page.Pick
-	Option		= page.Option
-	Tone		= page.Tone
-	Unit		= page.Unit
-	Asks		= page.Asks
-	Stamp		= page.Stamp
-	Cards		= page.Cards
-	Card		= page.Card
-	Shares		= page.Shares
-	Share		= page.Share
-	Figure		= page.Figure
-	Preview		= page.Preview
-	Rest		= page.Rest
-	Screen		= page.Screen
-	Trend		= page.Trend
-	Swatches	= page.Swatches
-	Glyphs		= page.Glyphs
-	Sketch		= page.Sketch
-	Code		= page.Code
-	Written		= page.Written
-	Holds		= page.Holds
-	Held		= page.Held
-	Part		= page.Part
-	Chip		= page.Chip
-	Word		= page.Word
-	Words		= page.Words
-	Browser		= page.Browser
-	Twig		= page.Twig
-	Waits		= page.Waits
-	Panel		= page.Panel
-	Sought		= page.Sought
-	Facts		= page.Facts
-	Fact		= page.Fact
-	Split		= page.Split
-	Steps		= page.Steps
-	Stage		= page.Stage
-	Stepped		= page.Stepped
-	Field		= page.Field
-	Form		= page.Form
-	Setting		= page.Setting
-	Control		= page.Control
-	Choice		= page.Choice
-	Choosing	= page.Choosing
-	Switch		= page.Switch
-	List		= page.List
-	Item		= page.Item
-)
-
-type AdminPlan struct {
-	Name	string
-
-	Does	[]Step
-
-	Undo	[]Step
+file core/kernel/failure/mode.ts
+export declare class Mode {
+    readonly code: Code;
+    readonly type: Type;
+    readonly when: string;
+    readonly repair: string;
+    constructor(declared: {
+        readonly code: Code;
+        readonly repair: string;
+        readonly type: Type;
+        readonly when: string;
+    });
+    of(subject: string): FailureError;
+    because(subject: string, cause: unknown): FailureError;
 }
 
-type AsRoot func(ctx context.Context, admin Step) (Ran, error)
+file core/kernel/page/block.ts
+export declare function split(given?: Init<Split>): Split;
+export type Block = Briefs | Browser | Cards | Code | Facts | Form | Holds | List | Notice | Shares | Split | Steps | Table | Tiles | Words;
+export type Split = {
+    readonly kind: 'split';
+    readonly main: readonly Block[];
+    readonly side: readonly Block[];
+};
 
-type Call func(Machine) Handler
+file core/kernel/page/blocks.ts
+export declare function briefs(given?: Init<Briefs>): Briefs;
+export declare function notice(given: Init<Notice, 'tone'>): Notice;
+export declare function table(given?: Init<Table>): Table;
+export declare function tiles(given?: Init<Tiles>): Tiles;
+export type Briefs = {
+    readonly briefs: readonly Brief[];
+    readonly kind: 'briefs';
+    readonly none: string;
+};
+export type Notice = {
+    readonly action?: Button | undefined;
+    readonly detail: string;
+    readonly kind: 'notice';
+    readonly title: string;
+    readonly tone: Tone;
+};
+export type Table = {
+    readonly aside?: Cell | undefined;
+    readonly columns: readonly string[];
+    readonly kind: 'table';
+    readonly none: string;
+    readonly rows: readonly (readonly Cell[])[];
+    readonly title: string;
+};
+export type Tiles = {
+    readonly kind: 'tiles';
+    readonly tiles: readonly Tile[];
+};
 
-type Carried struct {
-	Does	string
-	Output	string
+file core/kernel/page/button.ts
+export declare function ask(given?: Init<Ask>): Ask;
+export declare function asks(given?: Init<Asks>): Asks;
+export declare function open(given?: Init<Open>): Open;
+export type Ask = {
+    readonly arguments?: Readonly<Record<string, string>> | undefined;
+    readonly asks: Asks;
+    readonly call: string;
+    readonly kind: 'call';
+    readonly label: string;
+    readonly target?: string | undefined;
+    readonly waits?: string | undefined;
+    readonly weight: string;
+};
+export type Asks = {
+    readonly input?: string | undefined;
+    readonly kind: string;
+};
+export type Button = Ask | Open;
+export type Open = {
+    readonly kind: 'open';
+    readonly label: string;
+    readonly page: string;
+    readonly weight: string;
+};
+
+file core/kernel/page/cards.ts
+export declare function card(given?: Init<Card>): Card;
+export declare function cards(given?: Init<Cards>): Cards;
+export declare function figure(given?: Init<Figure>): Figure;
+export declare function glyphs(given?: Init<Glyphs>): Glyphs;
+export declare function rest(given?: Init<Rest>): Rest;
+export declare function screen(given?: Init<Screen>): Screen;
+export declare function sketch(given?: Init<Sketch>): Sketch;
+export declare function stamp(given: Init<Stamp, 'tone'>): Stamp;
+export declare function swatches(given?: Init<Swatches>): Swatches;
+export declare function trend(given?: Init<Trend>): Trend;
+export type Card = {
+    readonly badge?: Stamp | undefined;
+    readonly figures?: readonly Figure[] | undefined;
+    readonly label: string;
+    readonly line: string;
+    readonly mark: string;
+    readonly nested: boolean;
+    readonly opens?: string | undefined;
+    readonly preview?: Preview | undefined;
+    readonly switch?: Switch | undefined;
+    readonly trailing?: string | undefined;
+};
+export type Cards = {
+    readonly aside?: Cell | undefined;
+    readonly cards: readonly Card[];
+    readonly kind: 'cards';
+    readonly title: string;
+};
+export type Figure = {
+    readonly reads: null | Reading;
+    readonly title: string;
+};
+export type Glyphs = {
+    readonly kind: 'marks';
+    readonly marks: readonly string[];
+    readonly says: string;
+};
+export type Preview = Glyphs | Rest | Screen | Sketch | Swatches | Trend;
+export type Rest = {
+    readonly at: string;
+    readonly kind: 'rest';
+    readonly says: string;
+    readonly state: string;
+};
+export type Screen = {
+    readonly at: string;
+    readonly kind: 'screen';
+};
+export type Sketch = {
+    readonly kind: 'sketch';
+    readonly says: string;
+};
+export type Stamp = {
+    readonly text: string;
+    readonly tone: Tone;
+};
+export type Swatches = {
+    readonly colours: readonly string[];
+    readonly kind: 'colours';
+    readonly says: string;
+};
+export type Trend = {
+    readonly kind: 'series';
+    readonly measured: string;
+    readonly series: Series;
+    readonly span: number;
+};
+
+file core/kernel/page/cells.ts
+export declare function amount(given: Init<Amount, 'amount'>): Amount;
+export declare function badge(given: Init<Badge, 'tone'>): Badge;
+export declare function duration(given?: Init<Duration>): Duration;
+export declare function instant(given?: Init<Instant>): Instant;
+export declare function meter(given: Init<Meter, 'amount'>): Meter;
+export declare function named(given?: Init<Named>): Named;
+export declare function pressed(given?: Init<Pressed>): Pressed;
+export declare function spark(given: Init<Spark, 'amount'>): Spark;
+export declare function text(given?: Init<Text>): Text;
+export type Amount = {
+    readonly amount: Quantity;
+    readonly kind: 'amount';
+};
+export type Badge = {
+    readonly kind: 'badge';
+    readonly text: string;
+    readonly tone: Tone;
+};
+export type Cell = Amount | Badge | Duration | Instant | Meter | Named | Pressed | Spark | Text;
+export type Duration = {
+    readonly kind: 'duration';
+    readonly seconds: number;
+};
+export type Instant = {
+    readonly at: string;
+    readonly kind: 'instant';
+};
+export type Meter = {
+    readonly amount: Quantity;
+    readonly kind: 'meter';
+    readonly measure: number;
+    readonly whole?: boolean | undefined;
+};
+export type Named = {
+    readonly kind: 'named';
+    readonly label: string;
+    readonly mark: string;
+    readonly nested: boolean;
+    readonly opens?: string | undefined;
+};
+export type Pressed = {
+    readonly action: Button | null;
+    readonly kind: 'action';
+};
+export type Spark = {
+    readonly amount: Quantity;
+    readonly kind: 'spark';
+    readonly series: Series;
+};
+export type Text = {
+    readonly kind: 'text';
+    readonly quiet: boolean;
+    readonly text: string;
+};
+
+file core/kernel/page/document.ts
+export declare function document(given?: Init<Document>): Document;
+export declare function option(given?: Init<Option>): Option;
+export declare function pick(given?: Init<Pick>): Pick;
+export type Document = {
+    readonly actions?: readonly Button[] | undefined;
+    readonly blocks: readonly Block[];
+    readonly none?: string | undefined;
+    readonly says: string;
+    readonly scope?: Pick | undefined;
+    readonly span?: Pick | undefined;
+    readonly tabs?: Pick | undefined;
+};
+export type Option = {
+    readonly id: string;
+    readonly label: string;
+};
+export type Pick = {
+    readonly options: readonly Option[];
+    readonly picked: string;
+};
+
+file core/kernel/page/facts.ts
+export declare function fact(given?: Init<Fact>): Fact;
+export declare function facts(given?: Init<Facts>): Facts;
+export declare function item(given: Init<Item, 'tone'>): Item;
+export declare function list(given?: Init<List>): List;
+export declare function share(given: Init<Share, 'amount'>): Share;
+export declare function shares(given: Init<Shares, 'rest'>): Shares;
+export type Fact = {
+    readonly label: string;
+    readonly value: Cell | null;
+};
+export type Facts = {
+    readonly facts: readonly Fact[];
+    readonly kind: 'facts';
+    readonly title: string;
+};
+export type Item = {
+    readonly label: string;
+    readonly tone: Tone;
+    readonly value?: Cell | undefined;
+};
+export type List = {
+    readonly aside?: Cell | undefined;
+    readonly items: readonly Item[];
+    readonly kind: 'list';
+    readonly title: string;
+};
+export type Share = {
+    readonly amount: Quantity;
+    readonly label: string;
+};
+export type Shares = {
+    readonly kind: 'shares';
+    readonly parts: readonly Share[];
+    readonly rest: Share;
+};
+
+file core/kernel/page/fields.ts
+export type Init<T, R extends keyof Free<T> = never> = Partial<Omit<Free<T>, R>> & Pick<Free<T>, R>;
+type Free<T> = {
+    [K in keyof T as K extends 'kind' | 'state' ? (Said<T[K]> extends true ? K : never) : K]: T[K];
+};
+type Said<V> = V extends string ? (string extends V ? true : false) : true;
+
+file core/kernel/page/files.ts
+export declare function chip(given?: Init<Chip>): Chip;
+export declare function code(given?: Init<Code>): Code;
+export declare function held(given?: Init<Held>): Held;
+export declare function word(given?: Init<Word>): Word;
+export declare function words(given?: Init<Words>): Words;
+export declare function written(given?: Init<Written>): Written;
+export type Chip = {
+    readonly kind: 'chip';
+    readonly label: string;
+    readonly mark: string;
+    readonly opens?: string | undefined;
+    readonly quiet: boolean;
+};
+export type Code = {
+    readonly aside?: Cell | undefined;
+    readonly kind: 'code';
+    readonly lines: readonly Written[];
+    readonly title: string;
+};
+export type Held = {
+    readonly label: string;
+    readonly parts: readonly Part[];
+};
+export type Holds = {
+    readonly aside?: Cell | undefined;
+    readonly kind: 'holds';
+    readonly rows: readonly Held[];
+    readonly title: string;
+};
+export type Part = Chip | Word;
+export type Word = {
+    readonly kind: 'word';
+    readonly text: string;
+};
+export type Words = {
+    readonly aside?: Cell | undefined;
+    readonly kind: 'words';
+    readonly text: string;
+    readonly title: string;
+};
+export type Written = {
+    readonly change: string;
+    readonly text: string;
+};
+
+file core/kernel/page/form.ts
+export declare function choice(given?: Init<Choice>): Choice;
+export declare function choosing(given?: Init<Choosing>): Choosing;
+export declare function form(given?: Init<Form>): Form;
+export declare function setting(given?: Init<Setting>): Setting;
+export declare function switcher(given?: Init<Switch>): Switch;
+export type Choice = {
+    readonly kind: 'choice';
+    readonly options: readonly Choosing[];
+};
+export type Choosing = {
+    readonly action: Button | null;
+    readonly picked: boolean;
+};
+export type Control = Choice | Switch;
+export type Form = {
+    readonly aside?: Cell | undefined;
+    readonly kind: 'form';
+    readonly rows: readonly Setting[];
+    readonly title: string;
+};
+export type Setting = {
+    readonly control: Control | null;
+    readonly detail: string;
+    readonly label: string;
+};
+export type Switch = {
+    readonly kind: 'switch';
+    readonly on: boolean;
+    readonly press: Button | null;
+};
+
+file core/kernel/page/icon.ts
+export declare const icons: readonly Icon[];
+export type Icon = 'arrows' | 'checklist' | 'database' | 'grid' | 'key' | 'layers' | 'link' | 'plug' | 'pulse' | 'server' | 'shapes' | 'sun';
+
+file core/kernel/page/navigation.ts
+export declare const everywhere = "all";
+    = "all"
+export declare function machinePlace(machine: string): string;
+
+file core/kernel/page/pattern.ts
+export type Pattern = 'dashboard' | 'document' | 'gallery' | 'object' | 'settings' | 'table';
+
+file core/kernel/page/quantity.ts
+export declare function quantity(given: Init<Quantity, 'unit'>): Quantity;
+export declare function series(given?: Init<Series>): Series;
+export type Quantity = {
+    readonly note?: string | undefined;
+    readonly of?: number | undefined;
+    readonly things?: string | undefined;
+    readonly unit: Unit;
+    readonly value: number;
+};
+export type Series = {
+    readonly ceiling: number;
+    readonly measure: number;
+    readonly points: readonly number[];
+};
+
+file core/kernel/page/tile.ts
+export declare function brief(given?: Init<Brief>): Brief;
+export declare function measured(given: Init<Measured, 'amount'>): Measured;
+export declare function said(given?: Init<Said>): Said;
+export declare function tile(given?: Init<Tile>): Tile;
+export type Brief = {
+    readonly says: string;
+    readonly title: string;
+};
+export type Measured = {
+    readonly amount: Quantity;
+    readonly kind: 'amount';
+};
+export type Reading = Measured | Said;
+export type Said = {
+    readonly figure?: string | undefined;
+    readonly kind: 'said';
+    readonly words: string;
+};
+export type Tile = {
+    readonly line: string;
+    readonly reads: null | Reading;
+    readonly series?: Series | undefined;
+    readonly title: string;
+};
+
+file core/kernel/page/tree.ts
+export declare function browser(given?: Init<Browser>): Browser;
+export declare function panel(given?: Init<Panel>): Panel;
+export declare function sought(given?: Init<Sought>): Sought;
+export declare function twig(given?: Init<Twig>): Twig;
+export declare function waits(given: Init<Waits, 'amount'>): Waits;
+export type Browser = {
+    readonly beside: Panel;
+    readonly kind: 'browser';
+    readonly none: string;
+    readonly rows: readonly Twig[];
+    readonly sought: Sought;
+};
+export type Panel = {
+    readonly actions: readonly Button[];
+    readonly badge?: Stamp | undefined;
+    readonly blocks: readonly Block[];
+    readonly label: string;
+    readonly mark: string;
+    readonly says: string;
+};
+export type Sought = {
+    readonly label: string;
+    readonly text: string;
+};
+export type Twig = {
+    readonly current: boolean;
+    readonly deep: number;
+    readonly id: string;
+    readonly label: string;
+    readonly note?: undefined | Waits;
+    readonly page?: string | undefined;
+    readonly small?: string | undefined;
+    readonly unfolded?: boolean | undefined;
+};
+export type Waits = {
+    readonly amount: Quantity;
+    readonly urgent: boolean;
+};
+
+file core/kernel/page/walk.ts
+export declare function field(given?: Init<Field>): Field;
+export declare function stage(given?: Init<Stage>): Stage;
+export declare function stepped(given?: Init<Stepped>): Stepped;
+export declare function steps(given?: Init<Steps>): Steps;
+export type Field = {
+    readonly argument: string;
+    readonly label: string;
+    readonly text: string;
+};
+export type Stage = {
+    readonly current: boolean;
+    readonly label: string;
+    readonly opens: string;
+    readonly tone?: Tone | undefined;
+};
+export type Stepped = {
+    readonly actions: readonly Button[];
+    readonly badge?: Stamp | undefined;
+    readonly detail: string;
+    readonly field?: Field | undefined;
+    readonly label: string;
+    readonly needed: string;
+    readonly says: string;
+};
+export type Steps = {
+    readonly foot: string;
+    readonly kind: 'steps';
+    readonly on: Stepped;
+    readonly steps: readonly Stage[];
+    readonly title: string;
+};
+
+file core/kernel/page/words.ts
+export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
+export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
+
+file core/kernel/schema/described.ts
+declare const carries: unique symbol;
+export declare const wire: {
+    any: () => Wired<unknown>;
+    bool: () => Wired<boolean>;
+    bytes: () => Wired<string>;
+    document: <const F extends Keyed>(name: string, fields: F) => Wired<DocumentOf<F>>;
+    instant: () => Wired<string>;
+    integer: () => Wired<number>;
+    lazy: <T>(held: () => Wired<T>) => Wired<T>;
+    list: <T>(of: Wired<T>) => Wired<readonly T[]>;
+    map: <T>(of: Wired<T>) => Wired<Readonly<Record<string, T>>>;
+    number: () => Wired<number>;
+    sometimes: <T>(held: Wired<T>) => Sometimes<T>;
+    text: () => Wired<string>;
+    unsigned: () => Wired<number>;
+    variants: <const K extends string, const V extends Readonly<Record<string, Wired<object>>>>(key: K, variants: V) => Wired<{
+        [W in keyof V & string]: Flat<Carried<V[W]> & Readonly<Record<K, W>>>;
+    }[keyof V & string]>;
+    vocabulary: <const F extends Keyed>(name: string, fields: F) => Wired<DocumentOf<F>>;
+    words: <const W extends string>(...listed: readonly W[]) => Wired<W>;
+};
+    .any = a value
+    .bool = a value
+    .bytes = a value
+    .document = a value
+    .instant = a value
+    .integer = a value
+    .lazy = a value
+    .list = a value
+    .map = a value
+    .number = a value
+    .sometimes = a value
+    .text = a value
+    .unsigned = a value
+    .variants = a value
+    .vocabulary = a value
+    .words = a value
+export type Carried<W> = W extends Wired<infer T> ? T : never;
+export type Holding = {
+    readonly held: readonly Wired<unknown>[];
+    readonly named: Named | undefined;
+    readonly opens: undefined | Wired<unknown>;
+};
+export type Named = {
+    readonly kernel: boolean;
+    readonly name: string;
+};
+export type Wired<T> = {
+    readonly [carries]?: T;
+    readonly described: (seen: readonly string[], written: Readonly<Record<string, string>>) => Shape;
+    readonly holds: () => Holding;
+};
+type Always<F extends Keyed> = {
+    readonly [K in keyof F as F[K] extends Sometimes<unknown> ? never : K]: Carried<F[K]>;
+};
+type DocumentOf<F extends Keyed> = Flat<Always<F> & Maybe<F>>;
+type Flat<T> = {
+    [K in keyof T]: T[K];
+};
+type Keyed = Readonly<Record<string, Sometimes<unknown> | Wired<unknown>>>;
+type Maybe<F extends Keyed> = {
+    readonly [K in keyof F as F[K] extends Sometimes<unknown> ? K : never]?: F[K] extends Sometimes<infer T> ? T : never;
+};
+type Sometimes<T> = {
+    readonly sometimes: Wired<T>;
+};
+
+file core/kernel/schema/shape.ts
+export declare const always = "required";
+    = "required"
+export declare const effect = 2;
+    = 2
+export declare const fallback = "defaulted";
+    = "defaulted"
+export declare const label = 0;
+    = 0
+export declare const link = 1;
+    = 1
+export declare const oneOf = "one of a group";
+    = "one of a group"
+export declare const sometimes = "optional";
+    = "optional"
+export type Across = {
+    readonly at: string;
+    readonly id: string;
+};
+export type Choice = {
+    readonly arms: readonly string[];
+    readonly id: string;
+    readonly says: string;
+};
+export type Field = {
+    readonly default: string;
+    readonly group: string;
+    readonly key: string;
+    readonly presence: Presence;
+    readonly role: Role;
+    readonly says: string;
+    readonly shape: Shape;
+};
+export type Limit = {
+    readonly min: number;
+    readonly pattern: string;
+    readonly rule: string;
+    readonly says: string;
+};
+export type Meaning = {
+    readonly says: string;
+    readonly value: string;
+};
+export type Presence = typeof always | typeof fallback | typeof oneOf | typeof sometimes;
+export type Role = typeof effect | typeof label | typeof link;
+export type Shape = {
+    readonly fields: readonly Field[];
+    readonly form: string;
+    readonly groups: readonly Choice[];
+    readonly limits: readonly Limit[];
+    readonly noun: string;
+    readonly of: null | Shape;
+    readonly rules: readonly Across[];
+    readonly says: string;
+    readonly words: readonly Meaning[];
+};
+
+file core/kernel/step/step.ts
+export declare class Step {
+    #private;
+    private constructor();
+    static writes(does: string, run: readonly string[], files: readonly string[]): Step;
+    static writesUnknown(does: string, run: readonly string[], why: string): Step;
+    asRoot(): Step;
+    does(): string;
+    run(): string[];
+    root(): boolean;
+    files(): string[];
+    unknown(): readonly [
+        why: string,
+        unknown: boolean
+    ];
+    sound(): Error | undefined;
 }
-
-type Check struct {
-	Name	string
-	Read	func(ctx context.Context, machine Machine) ([]Finding, error)
-}
-
-type Command struct {
-	Call	string
-
-	On	Target
-
-	Bare	bool
-
-	Far	bool
-
-	Plans	bool
-
-	Confirms	bool
-
-	Names	bool
-
-	Fans	bool
-
-	Watches	bool
-
-	Terminal	bool
-
-	Owed	bool
-
-	Inputs	[]Input
-
-	Refuses	[]string
-
-	Question	Question
-}
-
-type Entry struct {
-	Name		string		`json:"name"`
-	Document	json.RawMessage	`json:"document"`
-}
-
-type Extension struct {
-	Name	string
-
-	Summary	string
-
-	Space	Space
-
-	Opt	bool
-	Grants	[]Grant
-
-	Admin	[]AdminPlan
-
-	Home		[]string
-	Kinds		[]Kind
-	Calls		[]Call
-	Commands	[]Command
-	Keys		[]Key
-	Pages		[]Page
-	Checks		[]Check
-	Jobs		[]Job
-	Histories	[]History
-
-	Opens	func(ctx context.Context, machine Machine) error
-
-	Ends	func(ctx context.Context)
-
-	Configuration	Section
-
-	Outline	*Outline
-}
-
-type Finding struct {
-	Says	string	`json:"says"`
-	Repair	string	`json:"repair"`
-}
-
-type Grammar string
-
-type Grant string
-
-type History struct {
-	Name		string
-	Description	string
-	Keeps		int
-}
-
-type Home interface {
-	Holds(ctx context.Context, folder string) (bool, error)
-
-	Make(ctx context.Context, folder string) error
-
-	Erase(ctx context.Context, folder string) error
-
-	Move(ctx context.Context, from, to string) error
-
-	Read(ctx context.Context, file string) ([]byte, bool, error)
-
-	Within(ctx context.Context, path string) (string, bool, error)
-}
-
-type Input struct {
-	Name	string
-	As	Place
-	Of	string
-	Takes	Value
-	Among	[]string
-
-	Required	bool
-
-	Many	bool
-
-	Owed	bool
-
-	Subject	bool
-
-	Default	string
-
-	Without	[]string
-
-	Shape	string
-
-	Grammar	Grammar
-}
-
-type Job struct {
-	Name	string
-	Run	func(ctx context.Context, machine Machine, at time.Time) error
-}
-
-type Key struct {
-	Name	string
-
-	Phase	Phase
-
-	Waits	[]string
-	Plan	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
-
-	Remove	func(ctx context.Context, machine Machine, items []string) ([]Removal, error)
-
-	Items	func(document json.RawMessage) ([]string, error)
-
-	Accepts	func(wanted json.RawMessage) error
-
-	Update	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
-
-	Prepare	func(ctx context.Context, machine Machine, wanted json.RawMessage, gone []string) (Prepared, error)
-}
-
-type Kind struct {
-	Name	string
-	Shipped	fs.FS
-	Accepts	func(document json.RawMessage) error
-}
-
-type Machine interface {
-	Name() string
-
-	Run(ctx context.Context, command ...string) (Ran, error)
-
-	Entries(ctx context.Context, kind string) ([]Entry, error)
-
-	Configuration() Values
-
-	Remember(ctx context.Context, history string, document json.RawMessage) error
-
-	History(ctx context.Context, history string) ([]json.RawMessage, error)
-
-	TurnedOn(ctx context.Context) (bool, error)
-
-	Turn(ctx context.Context, on bool) (file string, err error)
-
-	Engine() int
-
-	Guest() bool
-
-	Home(ctx context.Context) (Home, error)
-
-	Root(ctx context.Context, plan string) (Rooted, error)
-
-	Read(ctx context.Context, folder, name string) ([]byte, error)
-
-	Remove(ctx context.Context, folder, name string) error
-
-	Installed(ctx context.Context, path string) (bool, error)
-}
-
-type Missed struct {
-	Code	string	`json:"code,omitempty"`
-	Why	string	`json:"why"`
-}
-
-type Outline struct {
-	Kinds		[]string
-	Calls		[]string
-	Keys		[]string
-	Pages		[]Outlined
-	Checks		[]string
-	Configuration	[]string
-	Awaits		[]string
-}
-
-type Outlined struct {
-	ID	string
-	Title	string
-	Icon	Icon
-	Order	int
-}
-
-type Page struct {
-	ID	string
-	Title	string
-
-	Icon	Icon
-
-	Order	int
-
-	Pattern	Pattern
-
-	Answers	string
-
-	Acts	[]string
-
-	Blocks	func(answer json.RawMessage) (Document, error)
-
-	Every	func(scoped json.RawMessage) (Document, error)
-
-	Code	string
-
-	Brief	func(ctx context.Context, machine Machine) (string, error)
-}
-
-type Phase string
-
-type Place string
-
-type Prepared struct {
-	Steps	[]Step
-	Removes	[]Removal
-
-	Carry	func(ctx context.Context, root AsRoot) ([]Carried, error)
-}
-
-type Question struct {
-	Title	string
-	Detail	string
-	Loses	string
-}
-
-type Ran struct {
-	Output	string	`json:"output"`
-	Exit	int	`json:"exit"`
-}
-
-type Removal struct {
-	Item	string
-	Steps	[]Step
-}
-
-type Rooted interface {
-	Run(ctx context.Context) error
-
-	End(ctx context.Context) error
-}
-
-type Row[Out any] struct {
-	Target	string	`json:"target"`
-	Answer	*Out	`json:"answer,omitempty"`
-	Missed	*Missed	`json:"missed,omitempty"`
-}
-
-type Scoped[Out any] struct {
-	Scope	string		`json:"scope"`
-	Rows	[]Row[Out]	`json:"rows"`
-}
-
-type Space string
-
-type Target string
-
-type Value string
-
-var Icons = page.Icons
+export declare function writes(does: string, run: readonly string[], ...files: readonly string[]): Step;
+export declare function writesUnknown(does: string, run: readonly string[], why: string): Step;

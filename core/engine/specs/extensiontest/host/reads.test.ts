@@ -1,4 +1,4 @@
-import { bind } from '../../../../extension/bind.ts';
+import { defineCall } from '../../../../extension/bind.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Page } from '../../../../extension/page.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
@@ -37,12 +37,15 @@ function listing(blocks: (answer: string) => Document): Page {
 function reading(shown: Page): Extension {
     return {
         calls: [
-            bind(spanned, async (_context, machine, input) => ({
-                machine: machine.name(),
-                span: input.span ?? 'none',
-            })),
+            defineCall({
+                declaration: spanned,
+                run: async (_context, machine, input) => ({
+                    machine: machine.name(),
+                    span: input.span ?? 'none',
+                }),
+                command: { on: 'machine', refuses: [] },
+            }),
         ],
-        commands: [{ call: spanned.name, on: 'machine', refuses: [] }],
         name: 'shelf',
         pages: [shown],
         space: 'machine',

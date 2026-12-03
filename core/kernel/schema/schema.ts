@@ -15,7 +15,7 @@ export { object, rule } from './object.ts';
 export type { Property } from './properties.ts';
 export { exercises } from './properties.ts';
 export { bites } from './proof.ts';
-export type { Field, Limit, Presence, Shape } from './shape.ts';
+export type { Field, Hint, Limit, Presence, Shape } from './shape.ts';
 export { always, effect, fallback, label, link, sometimes, wireShape } from './shape.ts';
 export { largest } from './tree.ts';
 export type { Plain } from './values.ts';

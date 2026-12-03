@@ -10,9 +10,10 @@ const zone = join(import.meta.dir, '..');
 const sources = ['block.ts', 'plugin.ts', 'quote.ts'].map((file) =>
     readFileSync(join(zone, file), 'utf8'),
 );
-const api = readFileSync(join(zone, 'api.txt'), 'utf8');
+// value: the surface the Go wrote of the plugin API, frozen where the port keeps the Go's lists.
+const api = readFileSync(join(zone, '../../specs/port/api/plugin.txt'), 'utf8');
 
-// value: what `plugin.go` declares of the plugin API, by its Go names: the rest of `api.txt`, the manifest, is
+// value: what `plugin.go` declares of the plugin API, by its Go names: the rest of the Go's surface, the manifest, is
 // T3-API's to port (PLAN-TS amendment 49).
 const ported = ['API', 'Block', 'Effect', 'Said', 'Step', 'Writes'];
 

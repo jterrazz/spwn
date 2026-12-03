@@ -3,14 +3,14 @@ import { join } from 'node:path';
 
 import { unknown as unknownCall } from '../../kernel/call/call.ts';
 import { wire } from '../../kernel/schema/schema.ts';
-import { bind } from '../bind.ts';
+import { defineCall } from '../bind.ts';
 import { onMachine } from '../command.ts';
 import { api } from '../extension.ts';
 import type { Extension } from '../extension.ts';
 import { thisMac } from '../machine.ts';
 import { writes, writesUnknown } from '../vocabulary.ts';
 import type { Action, Declaration, Mode } from '../vocabulary.ts';
-import { camel, declarations, imported, ported } from './__setup__/surface.ts';
+import { camel, declarations, imported, ported, renamesOf } from './__setup__/surface.ts';
 import { mismatches } from './__setup__/types.ts';
 
 const zone = join(import.meta.dir, '..');
@@ -25,7 +25,8 @@ const beside = new Set(['blocks.ts', 'display.ts', 'index.ts', 'navigation.ts', 
 // value: the names of api.txt that left the API with the Agent and OS spaces (divergences.md, "The two APIs", dropped by
 // beta 1.0), and the values the face gives beyond the Go's: the makers of the page vocabulary, which Go wrote as struct
 // literals; `wire` and `Mode`, the declared values a document and a failure are made with; `strict`, the reader of a
-// document by its declared value (design/API.md changes 1 and 3).
+// document by its declared value (design/API.md changes 1 and 3); `defineExtension`, the one entry a program lists,
+// which Go wrote as a struct literal (design/API.md section 3).
 const dropped = new Set(['AgentSpace', 'OSSpace', 'OnAgent', 'OnProject']);
 const beyond = new Set([
     'amount',
@@ -93,14 +94,20 @@ const beyond = new Set([
     'wire',
     'Mode',
     'strict',
+    'defineExtension',
 ]);
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));
-// value: `Mode` is the Go's type alias, given by the face as the class it is in the kernel, so among the values.
-const go = declarations(readFileSync(join(zone, 'api.txt'), 'utf8')).filter(
+// value: the surface the Go wrote, frozen where the port keeps the Go's lists, and the names the port gives its values
+// by in place of the Go's in camelCase, written in `renamed.txt` alone. `Mode` is the Go's type alias, given by the face
+// as the class it is in the kernel, so among the values.
+const lists = join(zone, '../../specs/port/api');
+const go = declarations(readFileSync(join(lists, 'extension.txt'), 'utf8')).filter(
     (one) => !dropped.has(one.name) && !(one.kind === 'type' && one.name === 'Mode'),
 );
+const renamed = renamesOf(readFileSync(join(lists, 'renamed.txt'), 'utf8'));
+const portName = (name: string): string => renamed.get(name) ?? camel(name);
 // value: the type the face names beyond the Go's: `Context`, which every function of a concept is handed, and which Go
 // took from its standard library.
 const port = sources.flatMap((source) => ported(source)).filter((one) => one.name !== 'Context');
@@ -148,6 +155,7 @@ describe('extension', () => {
         expect(files).toStrictEqual([
             'bind.ts',
             'blocks.ts',
+            'closed.ts',
             'command.ts',
             'concepts.ts',
             'display.ts',
@@ -170,16 +178,16 @@ describe('extension', () => {
         const given = await values();
         const classes = new Set(port.filter((one) => one.runs).map((one) => one.name));
 
-        // Then - each is exported under its name in camelCase, holding the literal it is written with
-        expect(wanted.map((one) => [one.name, given[camel(one.name)] !== undefined])).toStrictEqual(
-            wanted.map((one) => [one.name, true]),
-        );
+        // Then - each is exported under its name in camelCase or the one renamed.txt gives it, holding its literal
         expect(
-            wanted.flatMap((one) => (one.literal === undefined ? [] : [given[camel(one.name)]])),
+            wanted.map((one) => [one.name, given[portName(one.name)] !== undefined]),
+        ).toStrictEqual(wanted.map((one) => [one.name, true]));
+        expect(
+            wanted.flatMap((one) => (one.literal === undefined ? [] : [given[portName(one.name)]])),
         ).toStrictEqual(wanted.flatMap((one) => (one.literal === undefined ? [] : [one.literal])));
 
         // Then - the port exports no other value, the classes of api.txt and the values given beyond the Go's aside
-        const listed = new Set(wanted.map((one) => camel(one.name)));
+        const listed = new Set(wanted.map((one) => portName(one.name)));
         expect(
             Object.keys(given).filter(
                 (name) => !listed.has(name) && !classes.has(name) && !beyond.has(name),
@@ -237,16 +245,21 @@ describe('extension', () => {
             summary: 'Say words on a machine.',
         } as const satisfies Declaration<{ readonly words: { readonly how: 'argument' } }, string>;
         const extension: Extension = {
-            calls: [bind(declared, async (_context, _machine, input) => input.words)],
-            commands: [{ call: declared.name, on: onMachine, refuses: [] }],
+            calls: [
+                defineCall({
+                    declaration: declared,
+                    run: async (_context, _machine, input) => input.words,
+                    command: { on: onMachine, refuses: [] },
+                }),
+            ],
             name: 'example',
             summary: 'An extension that says words.',
         };
 
-        // Then - the extension gives its call and the command of that call
-        expect([extension.calls?.length, extension.commands?.[0]?.call]).toStrictEqual([
+        // Then - the extension gives its call, which carries its command, named by the declaration alone
+        expect([extension.calls?.length, extension.calls?.[0]?.command]).toStrictEqual([
             1,
-            'example.say',
+            { call: 'example.say', on: onMachine, refuses: [] },
         ]);
     });
 
