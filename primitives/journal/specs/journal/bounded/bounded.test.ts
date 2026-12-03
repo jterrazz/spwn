@@ -32,4 +32,41 @@ describe('bounded', () => {
         expect(rows).toHaveLength(256);
         expect(rows[0]?.key.startsWith(old.toISOString().slice(0, 10))).toBe(false);
     });
+
+    test('the first append of a process forgets what is past its days, and the second does not', async () => {
+        // Given - a memory that holds a line past its days, kept by another process
+        const old = before((days + 1) * minutes);
+        const { at, journal, shelf } = clocked();
+        const past = clocked(shelf);
+        past.at(old);
+        await past.journal.keep(context, 'machine.start', undefined);
+        at(noon);
+
+        // When - the process keeps its first line, then another line past its days arrives, and it keeps a second
+        await journal.keep(context, 'machine.start', undefined);
+        const afterFirst = await shelf.list(context, store.name);
+        await past.journal.keep(context, 'machine.stop', undefined);
+        await journal.keep(context, 'machine.start', undefined);
+        const afterSecond = await shelf.list(context, store.name);
+
+        // Then - the first append forgot the old line, and the second left the new old one
+        expect(afterFirst).toHaveLength(1);
+        expect(afterSecond).toHaveLength(3);
+        expect(afterSecond[0]?.key.startsWith(old.toISOString().slice(0, 10))).toBe(true);
+    });
+
+    test('a damaged row past its days is forgotten with the lines', async () => {
+        // Given - a row that no longer reads, under a key past its days
+        const old = before((days + 1) * minutes);
+        const { journal, shelf } = clocked();
+        await shelf.put(context, store.name, keyOf(old, 0), new TextEncoder().encode('not a line'));
+
+        // When - the process keeps its first line
+        await journal.keep(context, 'machine.start', undefined);
+        const rows = await shelf.list(context, store.name);
+
+        // Then - the damaged row is gone
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.key.startsWith(noon.toISOString().slice(0, 10))).toBe(true);
+    });
 });

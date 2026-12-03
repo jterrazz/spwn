@@ -47,6 +47,43 @@ describe('catalogue', () => {
         expect(refused).toStrictEqual(refusals.map(([, says]) => says));
     });
 
+    test('a family has a capital letter of its own and a name, and a rule says its name and what it protects', () => {
+        // Given - families that share a letter, hold no capital or no name, and rules that say nothing of themselves
+        const refuse = (held: readonly Family[], rules: readonly Rule<string>[]): string => {
+            try {
+                sound(held, rules);
+                return '';
+            } catch (error) {
+                return error instanceof Error ? error.message : String(error);
+            }
+        };
+        const says = 'I-01: a rule says its name, what it protects, and has its check';
+
+        // When - each is held sound
+        const refused = [
+            refuse(
+                [
+                    { letter: 'I', name: 'imports' },
+                    { letter: 'I', name: 'again' },
+                ],
+                [],
+            ),
+            refuse([{ letter: 'I', name: '' }], []),
+            refuse([{ letter: 'i', name: 'imports' }], []),
+            refuse(families, [{ check: () => [], id: 'I-01', name: '', protects: 'it' }]),
+            refuse(families, [{ check: () => [], id: 'I-01', name: 'a', protects: '' }]),
+        ];
+
+        // Then - each is refused in its sentence
+        expect(refused).toStrictEqual([
+            'the letter I names two families',
+            'the family "I" is no capital letter with a name',
+            'the family "i" is no capital letter with a name',
+            says,
+            says,
+        ]);
+    });
+
     test('testReportsReadAsTheyWereWritten', () => {
         // Given - two reports, one with two sentences and one with none
         const reports = [
