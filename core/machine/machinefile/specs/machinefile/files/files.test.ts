@@ -174,16 +174,16 @@ describe('files', () => {
             'machines/../dev',
             'machines/./dev.yaml',
             'machines//dev.yaml',
-            'machines\\dev.yaml',
-            'machines',
+            String.raw`machines\dev.yaml`,
+            'machines/',
         ]) {
             outside.push(await refusal(async () => await read(background(), word)));
         }
 
         // Then - the file inside is read, and each path that leaves the folder is refused as no file of the project
         expect(inside).toStrictEqual([['plugins', '["git"]']]);
-        expect(outside.map((said) => said.startsWith(`${unreadable.code}: `))).toStrictEqual(
-            outside.map(() => true),
+        expect(outside.map((said) => said.split(':')[0])).toStrictEqual(
+            outside.map(() => unreadable.code),
         );
     });
 

@@ -13,6 +13,7 @@ const encoder = new TextEncoder();
 function written(source: Source): Uint8Array {
     return encoder.encode(
         JSON.stringify({
+            kind: sourceDocument.kind,
             name: source.name,
             address: source.address,
             ...(source.folder === undefined || source.folder === ''

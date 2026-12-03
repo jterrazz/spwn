@@ -1,0 +1,261 @@
+import type { Source, Sources } from '@spwn/core/engine/engine';
+import { errTaken as engineTaken } from '@spwn/core/engine/engine';
+import {
+    changed,
+    link,
+    noFolder,
+    noFile as noSystemFile,
+    notAFile,
+    twoNames,
+} from '@spwn/core/engine/system';
+import type { Files } from '@spwn/core/engine/system';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held as failureOf } from '@spwn/core/kernel/failure/failure';
+import type { Mode } from '@spwn/core/kernel/failure/mode';
+import {
+    badName,
+    errExists,
+    errNoFile,
+    errNoFolder,
+    errNotExist,
+    errTaken,
+    noFile,
+    noSource,
+} from '@spwn/primitives/library';
+import type { Filesystem, Folder, Kept, Listed, Record } from '@spwn/primitives/library';
+import { carried } from '@spwn/store';
+import { dirname } from 'node:path';
+
+// value: the most bytes of one file the Library reads of the store.
+const mostOfTheStore = 16_777_216;
+
+// value: a file of the Library by its name, as a brick of a space reads it: its bytes, and whether a source holds it.
+export type Read = (
+    context: Context,
+    name: string,
+) => Promise<readonly [raw: Uint8Array, found: boolean]>;
+
+// value: the files below one folder, opened through the one door when first asked.
+export type Opened = () => Promise<Files>;
+
+export function is(error: unknown, mode: Mode): boolean {
+    return failureOf(error)?.mode.code === mode.code;
+}
+
+// invariant: a folder of this computer is opened through the one door when it is first asked, and once; a folder that
+// is not there is errNoFolder, and is asked again by the next read.
+export function once(files: (root: string) => Promise<Files>, root: string): Opened {
+    let opening: Promise<Files> | undefined;
+    return async () => {
+        opening ??= files(root);
+        try {
+            return await opening;
+        } catch (error) {
+            opening = undefined;
+            throw is(error, noFolder) ? errNoFolder : error;
+        }
+    };
+}
+
+// value: a folder as the Library reaches it, through the door: a file read whole below it, never through a link, and a
+// file made only where nothing stands, so a path that holds anything is refused and left as it was.
+export function held(files: Opened): Folder {
+    return {
+        create: async (context, name, data) => {
+            const opened = await files();
+            const folder = dirname(name);
+            if (folder !== '.') {
+                await opened.make(context, folder);
+            }
+            try {
+                await opened.write(context, name, {
+                    data,
+                    mode: 0o644,
+                    seen: { sum: '', there: false },
+                });
+            } catch (error) {
+                if ([changed, link, notAFile, twoNames].some((mode) => is(error, mode))) {
+                    throw errExists;
+                }
+                throw error;
+            }
+        },
+        list: async (context, folder) => {
+            const opened = await files();
+            try {
+                return await opened.list(context, folder);
+            } catch (error) {
+                throw is(error, noFolder) ? errNoFolder : error;
+            }
+        },
+        read: async (context, name, most) => {
+            const opened = await files();
+            try {
+                const read = await opened.read(context, name, most);
+                return read.bytes;
+            } catch (error) {
+                throw is(error, noSystemFile) ? errNoFile : error;
+            }
+        },
+    };
+}
+
+// invariant: a path of the store is read only as one the program carries: the root, a folder of a kind, or a clean
+// path below one, never hidden; any other is no file of the store.
+function inStore(path: string): string {
+    if (path === '.') {
+        return path;
+    }
+    try {
+        carried(path.includes('/') ? path : `${path}/x`);
+    } catch {
+        throw errNotExist;
+    }
+    return path;
+}
+
+function carries(path: string): boolean {
+    try {
+        inStore(path);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function below(folder: string, name: string): string {
+    return folder === '.' ? name : `${folder}/${name}`;
+}
+
+async function nothing(): Promise<never> {
+    return await Promise.reject(errNotExist);
+}
+
+// value: a store that carries nothing.
+const empty: Filesystem = {
+    list: async (_context, folder) => (folder === '.' ? [] : await nothing()),
+    read: nothing,
+    stat: async (_context, path) => (path === '.' ? 'folder' : await nothing()),
+};
+
+// value: the store's files as the Library reads its first source, through the door below the store's folder, with no
+// link followed, each path one the store carries; none when the program carries no store.
+export function shipped(files: Opened | undefined): Filesystem {
+    if (files === undefined) {
+        return empty;
+    }
+    const listed = async (context: Context, folder: string): Promise<readonly string[]> => {
+        const opened = await files();
+        try {
+            return await opened.list(context, inStore(folder));
+        } catch (error) {
+            if ([noFolder, noSystemFile, notAFile].some((mode) => is(error, mode))) {
+                throw errNotExist;
+            }
+            throw error;
+        }
+    };
+    const read = async (context: Context, file: string): Promise<Uint8Array> => {
+        const opened = await files();
+        try {
+            const bytes = await opened.read(context, inStore(file), mostOfTheStore);
+            return bytes.bytes;
+        } catch (error) {
+            if ([noFolder, noSystemFile].some((mode) => is(error, mode))) {
+                throw errNotExist;
+            }
+            throw error;
+        }
+    };
+    const stat: Filesystem['stat'] = async (context, path) => {
+        try {
+            await listed(context, path);
+            return 'folder';
+        } catch (error) {
+            if (error !== errNotExist) {
+                throw error;
+            }
+        }
+        await read(context, path);
+        return 'file';
+    };
+    return {
+        list: async (context, folder) => {
+            const each: Listed[] = [];
+            for (const name of await listed(context, folder)) {
+                if (carries(below(folder, name))) {
+                    const what = await stat(context, below(folder, name));
+                    each.push({ folder: what === 'folder', name });
+                }
+            }
+            return each;
+        },
+        read,
+        stat,
+    };
+}
+
+function keptOf(source: Source): Kept {
+    return {
+        address: source.address,
+        commit: source.commit,
+        folder: source.folder ?? '',
+        name: source.name,
+    };
+}
+
+const unkept: Kept = { address: '', commit: '', folder: '', name: '' };
+
+// value: the sources the engine keeps, as the Library reads them.
+export function recordOf(sources: Sources): Record {
+    return {
+        follow: async (context, source) => {
+            try {
+                await sources.follow(context, {
+                    address: source.address,
+                    commit: source.commit,
+                    name: source.name,
+                    ...(source.folder === '' ? {} : { folder: source.folder }),
+                });
+            } catch (error) {
+                throw error === engineTaken ? errTaken : error;
+            }
+        },
+        forget: async (context, name) => {
+            await sources.forget(context, name);
+        },
+        get: async (context, name) => {
+            const [source, found] = await sources.get(context, name);
+            return [source === undefined ? unkept : keptOf(source), found];
+        },
+        list: async (context) => {
+            const sourced = await sources.list(context);
+            return sourced.map(keptOf);
+        },
+    };
+}
+
+// invariant: a file of an entry the Library holds as the one file of its folder `<folder>`: a name the Library does
+// not hold, or that is no name, is no file, and every other failure of the read is said.
+export function fileOf(
+    files: (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>,
+    folder: string,
+): Read {
+    return async (context, name) => {
+        let entry: ReadonlyMap<string, Uint8Array>;
+        try {
+            entry = await files(context, name);
+        } catch (error) {
+            if ([noFile, badName, noSource].some((mode) => is(error, mode))) {
+                return [new Uint8Array(), false];
+            }
+            throw error;
+        }
+        for (const [file, raw] of entry) {
+            if (file.startsWith(folder) && file.split('/').length === 2 && file.endsWith('.yaml')) {
+                return [raw, true];
+            }
+        }
+        return [new Uint8Array(), false];
+    };
+}

@@ -93,6 +93,9 @@ importers:
       '@spwn/primitives':
         specifier: workspace:*
         version: link:../../primitives
+      '@spwn/store':
+        specifier: workspace:*
+        version: link:../../store
     devDependencies:
       '@types/bun':
         specifier: 1.4.5

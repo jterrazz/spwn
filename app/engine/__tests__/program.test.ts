@@ -78,6 +78,20 @@ async function refusal(asked: () => Promise<unknown>): Promise<string> {
     }
 }
 
+// value: what a refusal says, from the failure thrown down to its first cause, one line.
+async function causes(asked: () => Promise<unknown>): Promise<string> {
+    try {
+        await asked();
+        return '';
+    } catch (error) {
+        const said: string[] = [];
+        for (let at: unknown = error; at instanceof Error; at = at.cause) {
+            said.push(at.message);
+        }
+        return said.join(' <- ');
+    }
+}
+
 describe('program', () => {
     test('the program adds beside the core the twelve calls of the journal, the Library and its sources, and the store of the journal', async () => {
         // Given - the program composed over its folders, beside a memory held in this process
@@ -132,23 +146,26 @@ describe('program', () => {
         const shelf = inProcess();
         const record = sources(shelf);
         const commit = 'a'.repeat(40);
-        await record.follow(context, { address: 'https://example.com/acme.git', commit, name: 'acme' });
+        await record.follow(context, {
+            address: 'https://example.com/acme.git',
+            commit,
+            name: 'acme',
+        });
         const beside = program(grounds).beside({ shelf });
         const asked = beside.calls.find((handler) => handler.meta().name === 'sources.list');
 
         // When - the sources are listed through the Library, and the record asked to follow the name elsewhere
         const listed = JSON.stringify(await asked?.invoke(context, '{}'));
-        const taken = await refusal(
-            async () =>
-                await record.follow(context, {
-                    address: 'https://example.com/other.git',
-                    commit,
-                    name: 'acme',
-                }),
-        );
+        const taken = await refusal(async () => {
+            await record.follow(context, {
+                address: 'https://example.com/other.git',
+                commit,
+                name: 'acme',
+            });
+        });
 
         // Then - the Library lists the source the record holds, and the record refuses the name taken
-        expect(listed.includes('acme')).toBe(true);
+        expect(listed).toContain('acme');
         expect(taken).toBe('a source of that name is followed at another address');
     });
 
@@ -180,16 +197,20 @@ describe('program', () => {
 
         // When - the plugin beside the link is read, then the plugin whose folder holds it, and one that is a link
         const [raw, found] = await beside.plugin(context, '@acme/x');
-        const leaked = await refusal(async () => await beside.plugin(context, '@acme/y'));
-        const linked = await refusal(async () => await beside.plugin(context, '@acme/z'));
+        const leaked = await causes(async () => await beside.plugin(context, '@acme/y'));
+        const [linkedRaw, linkedFound] = await beside.plugin(context, '@acme/z');
 
-        // Then - the plain plugin is read as its bytes, and each link is refused by the door, its file never read
+        // Then - the plain plugin is read; the door refuses the folder's link, and a plugin that is a link is no file
         expect([commitOf.test(commit), found, decoder.decode(raw)]).toStrictEqual([
             true,
             true,
             "kind: plugin\nsummary: 'X.'\n",
         ]);
-        expect([leaked, linked]).toStrictEqual(['system.link', 'system.link']);
+        expect([
+            leaked.startsWith('library.unreadable: '),
+            leaked.includes('system.link'),
+        ]).toStrictEqual([true, true]);
+        expect([linkedFound, decoder.decode(linkedRaw)]).toStrictEqual([false, '']);
     });
 
     // invariant: a file the store keeps for a plugin is read through the real door, below the plugin's own folder of the
@@ -209,7 +230,13 @@ describe('program', () => {
         // When - each is read for the plugin, then paths that leave its folder, and a file it does not keep
         const bytes = await beside.file(context, 'p', 'settings.json');
         const refused = [];
-        for (const from of ['leak', '.hidden', '../q/settings.json', '../../../secret', '/etc/passwd']) {
+        for (const from of [
+            'leak',
+            '.hidden',
+            '../q/settings.json',
+            '../../../secret',
+            '/etc/passwd',
+        ]) {
             refused.push(await refusal(async () => await beside.file(context, 'p', from)));
         }
         const none = await beside.file(context, 'p', 'gone.json');

@@ -19,31 +19,32 @@ export type Source = {
     readonly name: string;
 };
 
-export const sourceDocument = new Document({
-    address: 'core/engine/engine/README.md',
-    kind: 'source',
-    root: object('a shared source', 'A repository this Mac follows, and the commit its copy stands at.', {
-        name: required(
-            string(pattern('^[a-z][a-z0-9-]*$', 'a name in kebab-case')),
-            'the name its files are given, @<name>/...',
-            label,
-        ),
-        address: required(
-            string(pattern('^(https://|ssh://|[A-Za-z0-9._-]+@)', 'an address over https or ssh')),
-            'the address its repository is reached at',
-            link,
-        ),
+const nameType = string(pattern('^[a-z][a-z0-9-]*$', 'a name in kebab-case'));
+const addressType = string(
+    pattern('^(https://|ssh://|[A-Za-z0-9._-]+@)', 'an address over https or ssh'),
+);
+const folderType = string();
+const commitType = string(pattern('^[0-9a-f]{40,64}$', 'a commit'));
+
+const sourceRoot = object(
+    'a shared source',
+    'A repository this Mac follows, and the commit its copy stands at.',
+    {
+        name: required(nameType, 'the name its files are given, @<name>/...', label),
+        address: required(addressType, 'the address its repository is reached at', link),
         folder: optional(
-            string(),
+            folderType,
             'the folder of the repository its files are under; its root when absent',
             label,
         ),
-        commit: required(
-            string(pattern('^[0-9a-f]{40,64}$', 'a commit')),
-            'the commit its copy stands at',
-            label,
-        ),
-    }),
+        commit: required(commitType, 'the commit its copy stands at', label),
+    },
+);
+
+export const sourceDocument = new Document({
+    address: 'core/engine/engine/README.md',
+    kind: 'source',
+    root: sourceRoot,
 });
 
 // value: the shared sources this Mac follows, one record each of the memory, which the engine keeps for the Library a
@@ -53,7 +54,10 @@ export type Sources = {
     // never written over (errTaken), and the same one is written as it is now.
     readonly follow: (context: Context, source: Source) => Promise<void>;
     readonly forget: (context: Context, name: string) => Promise<void>;
-    readonly get: (context: Context, name: string) => Promise<readonly [Source | undefined, boolean]>;
+    readonly get: (
+        context: Context,
+        name: string,
+    ) => Promise<readonly [Source | undefined, boolean]>;
     readonly list: (context: Context) => Promise<readonly Source[]>;
 };
 
