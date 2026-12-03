@@ -48,6 +48,7 @@ import {
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
+import { fixturesV02, nounsKept } from './__fixtures__/nouns.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 import { fixturesW01, fixturesW04 } from './__fixtures__/root.ts';
@@ -106,6 +107,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI36,
     ...fixturesI37,
     ...fixturesV01,
+    ...fixturesV02,
     ...fixturesK01,
     ...fixturesK02,
     ...fixturesK05,
@@ -363,6 +365,15 @@ describe('bites', () => {
         const none = { breaks: '', patch: {}, says: [] };
         expect(said(rules, files, { ...none, rule: 'S-01' })).toStrictEqual([]);
         expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
+    });
+
+    test('a call under the name of a brick of the kernel, and a noun two bricks share when one needs the other, are refused by no rule of the nouns', () => {
+        // Given - the sound tree where the machine and the image both give calls under `machines`, the image needing the machine, and the image a call under the kernel's `call`
+        const files = { ...sound(), ...nounsKept };
+
+        // Then - the rule of the nouns says nothing of it
+        const none = { breaks: '', patch: {}, says: [] };
+        expect(said(rules, files, { ...none, rule: 'V-02' })).toStrictEqual([]);
     });
 
     test('a proof of the root child may name the guard', () => {
