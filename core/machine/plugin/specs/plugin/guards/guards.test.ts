@@ -192,6 +192,32 @@ describe('guards', () => {
         ]);
     });
 
+    test('the key carried without the owner word runs no step whose writes are unknown, and writes no record', async () => {
+        // Given - dev and the brick's key, asked for the script
+        const { dev, part, root, shelf } = bench();
+        const prepared = await part.keys?.[0]?.prepare?.(context, dev, '["script"]', []);
+        const authorized = await root.authorize(context, []);
+
+        // When - the plan is carried with no word given
+        const carried = await prepared?.carry?.(context, async (ran, step) => {
+            const [program = '', ...args] = step.run();
+            const done = await authorized.run(ran, { args, program });
+            return { exit: done.exit, output: done.output };
+        });
+        const rows = await shelf.rows(context);
+
+        // Then - refused before anything ran or was recorded
+        expect([
+            carried?.[1]?.message,
+            dev.ran.includes('sh -c install-it'),
+            [...rows.keys()],
+        ]).toStrictEqual([
+            'plugins.unknown-writes: script: run the install script of script: it runs a script, whose writes are not declared',
+            false,
+            [],
+        ]);
+    });
+
     test('an admin step is asked of the port of the machine named alone, and a step of the user runs on that machine alone', async () => {
         // Given - dev, and a removal of plain that runs as the user
         const { dev, root, shelf } = bench();
