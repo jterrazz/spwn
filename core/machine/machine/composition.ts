@@ -9,6 +9,7 @@ import { unlock as unlocking, wake as waking } from './contract/macs.ts';
 import { unmarked } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
 import type { Fleet, Given } from './internal/application/fleet.ts';
+import type { Guests } from './internal/application/gateway/guest.ts';
 import type { Host } from './internal/application/gateway/host.ts';
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
@@ -136,11 +137,12 @@ export function own(given: Owned): Fleet {
             await host.spell(context);
         },
     };
+    const guests: Guests = {
+        dial: async (context, name, print) => await host.dial(context, name, print),
+        pinned,
+    };
     return over(host, given.pages ?? [], {
-        guests: {
-            dial: async (context, name, print) => await host.dial(context, name, print),
-            pinned,
-        },
+        guests,
         made: async (context, name) => await host.made(context, name),
         ...(given.home && { home: given.home }),
         ...(given.programs && { programs: given.programs }),
