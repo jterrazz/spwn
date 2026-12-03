@@ -126,10 +126,11 @@ describe('places', () => {
 
         // Then - three changes wait for a pull; the pages of Agent and OS say nothing opens them, and draw none of theirs
         expect(source.content.text).toContain('3 changes since your last pull, 2 days ago');
-        expect([team, work].map((one) => one.content.text.includes('Nothing opens this page any more'))).toStrictEqual([
-            true,
-            true,
-        ]);
+        expect(
+            [team, work].map((one) =>
+                one.content.text.includes('Nothing opens this page any more'),
+            ),
+        ).toStrictEqual([true, true]);
         expect(team.content.text).not.toContain('Team · core');
         expect(`${source.errors.text}${team.errors.text}${work.errors.text}`).toBe('');
     });

@@ -150,7 +150,9 @@ describe('window', () => {
         const result = await website.visit(OPENING, async (visitor) => {
             // When - each row of Machine is pressed in turn, then the one row of Agent and of OS
             for (const label of rows) {
-                await visitor.click(within(navigation('Navigation'), button(label, { exact: false })));
+                await visitor.click(
+                    within(navigation('Navigation'), button(label, { exact: false })),
+                );
                 await visitor.see(heading(label));
             }
             for (const [key, space] of [
@@ -158,7 +160,9 @@ describe('window', () => {
                 ['Meta+3', 'OS'],
             ] as const) {
                 await visitor.press(key);
-                await visitor.click(within(navigation('Navigation'), button('Overview', { exact: false })));
+                await visitor.click(
+                    within(navigation('Navigation'), button('Overview', { exact: false })),
+                );
                 await visitor.see(content(`${space} · Coming after the beta.`, { exact: false }));
             }
         });

@@ -14,13 +14,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Device",
-                        "Key",
-                        "May open",
-                        "Last seen",
-                        ""
-                    ],
+                    "columns": ["Device", "Key", "May open", "Last seen", ""],
                     "kind": "table",
                     "none": "No device is let in.",
                     "rows": [
@@ -563,13 +557,7 @@
                     "tone": "warn"
                 },
                 {
-                    "columns": [
-                        "Permission",
-                        "What it lets Spwn do",
-                        "Needed",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Permission", "What it lets Spwn do", "Needed", "State", ""],
                     "kind": "table",
                     "none": "No permission was read.",
                     "rows": [
@@ -748,13 +736,7 @@
                     "tone": "warn"
                 },
                 {
-                    "columns": [
-                        "Permission",
-                        "What it lets Spwn do",
-                        "Needed",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Permission", "What it lets Spwn do", "Needed", "State", ""],
                     "kind": "table",
                     "none": "No permission was read.",
                     "rows": [
@@ -909,12 +891,7 @@
         "tabs=hypervisor": {
             "blocks": [
                 {
-                    "columns": [
-                        "Hypervisor",
-                        "Runs",
-                        "Version",
-                        "State"
-                    ],
+                    "columns": ["Hypervisor", "Runs", "Version", "State"],
                     "kind": "table",
                     "none": "No hypervisor was read.",
                     "rows": [
@@ -966,10 +943,7 @@
                     "title": ""
                 },
                 {
-                    "columns": [
-                        "Part",
-                        "What it does"
-                    ],
+                    "columns": ["Part", "What it does"],
                     "kind": "table",
                     "none": "Tart rests on nothing that was read.",
                     "rows": [
@@ -1086,14 +1060,7 @@
                         "quiet": true,
                         "text": "4 on 3 machines"
                     },
-                    "columns": [
-                        "Service",
-                        "Machine",
-                        "Scopes",
-                        "Signed in",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                     "kind": "table",
                     "none": "Nothing on this machine is signed in to a service.",
                     "rows": [
@@ -1286,13 +1253,7 @@
                         "quiet": true,
                         "text": "this Mac's · a name and its grants, never a value"
                     },
-                    "columns": [
-                        "Secret",
-                        "Kind",
-                        "Granted to",
-                        "Added",
-                        ""
-                    ],
+                    "columns": ["Secret", "Kind", "Granted to", "Added", ""],
                     "kind": "table",
                     "none": "The vault of this Mac keeps no secret.",
                     "rows": [
@@ -1447,14 +1408,7 @@
                         "quiet": true,
                         "text": "4 on 3 machines"
                     },
-                    "columns": [
-                        "Service",
-                        "Machine",
-                        "Scopes",
-                        "Signed in",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                     "kind": "table",
                     "none": "Nothing on this machine is signed in to a service.",
                     "rows": [
@@ -1647,13 +1601,7 @@
                         "quiet": true,
                         "text": "this Mac's · a name and its grants, never a value"
                     },
-                    "columns": [
-                        "Secret",
-                        "Kind",
-                        "Granted to",
-                        "Added",
-                        ""
-                    ],
+                    "columns": ["Secret", "Kind", "Granted to", "Added", ""],
                     "kind": "table",
                     "none": "The vault of this Mac keeps no secret.",
                     "rows": [
@@ -1789,14 +1737,7 @@
                         "quiet": true,
                         "text": "1 on 1 machine"
                     },
-                    "columns": [
-                        "Service",
-                        "Machine",
-                        "Scopes",
-                        "Signed in",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                     "kind": "table",
                     "none": "Nothing on this machine is signed in to a service.",
                     "rows": [
@@ -1854,13 +1795,7 @@
                         "quiet": true,
                         "text": "this Mac's · a name and its grants, never a value"
                     },
-                    "columns": [
-                        "Secret",
-                        "Kind",
-                        "Granted to",
-                        "Added",
-                        ""
-                    ],
+                    "columns": ["Secret", "Kind", "Granted to", "Added", ""],
                     "kind": "table",
                     "none": "The vault of this Mac keeps no secret.",
                     "rows": [
@@ -2015,14 +1950,7 @@
                         "quiet": true,
                         "text": "2 on 1 machine"
                     },
-                    "columns": [
-                        "Service",
-                        "Machine",
-                        "Scopes",
-                        "Signed in",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                     "kind": "table",
                     "none": "Nothing on this machine is signed in to a service.",
                     "rows": [
@@ -2125,13 +2053,7 @@
                         "quiet": true,
                         "text": "this Mac's · a name and its grants, never a value"
                     },
-                    "columns": [
-                        "Secret",
-                        "Kind",
-                        "Granted to",
-                        "Added",
-                        ""
-                    ],
+                    "columns": ["Secret", "Kind", "Granted to", "Added", ""],
                     "kind": "table",
                     "none": "The vault of this Mac keeps no secret.",
                     "rows": [
@@ -2267,14 +2189,7 @@
                         "quiet": true,
                         "text": "1 on 1 machine"
                     },
-                    "columns": [
-                        "Service",
-                        "Machine",
-                        "Scopes",
-                        "Signed in",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                     "kind": "table",
                     "none": "Nothing on this machine is signed in to a service.",
                     "rows": [
@@ -2332,13 +2247,7 @@
                         "quiet": true,
                         "text": "this Mac's · a name and its grants, never a value"
                     },
-                    "columns": [
-                        "Secret",
-                        "Kind",
-                        "Granted to",
-                        "Added",
-                        ""
-                    ],
+                    "columns": ["Secret", "Kind", "Granted to", "Added", ""],
                     "kind": "table",
                     "none": "The vault of this Mac keeps no secret.",
                     "rows": [
@@ -2474,14 +2383,7 @@
                         "quiet": true,
                         "text": "0 on 0 machines"
                     },
-                    "columns": [
-                        "Service",
-                        "Machine",
-                        "Scopes",
-                        "Signed in",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                     "kind": "table",
                     "none": "Nothing on this machine is signed in to a service.",
                     "rows": [],
@@ -2493,13 +2395,7 @@
                         "quiet": true,
                         "text": "this Mac's · a name and its grants, never a value"
                     },
-                    "columns": [
-                        "Secret",
-                        "Kind",
-                        "Granted to",
-                        "Added",
-                        ""
-                    ],
+                    "columns": ["Secret", "Kind", "Granted to", "Added", ""],
                     "kind": "table",
                     "none": "The vault of this Mac keeps no secret.",
                     "rows": [
@@ -2635,14 +2531,7 @@
                         "quiet": true,
                         "text": "0 on 0 machines"
                     },
-                    "columns": [
-                        "Service",
-                        "Machine",
-                        "Scopes",
-                        "Signed in",
-                        "State",
-                        ""
-                    ],
+                    "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                     "kind": "table",
                     "none": "Nothing on this machine is signed in to a service.",
                     "rows": [],
@@ -2654,13 +2543,7 @@
                         "quiet": true,
                         "text": "this Mac's · a name and its grants, never a value"
                     },
-                    "columns": [
-                        "Secret",
-                        "Kind",
-                        "Granted to",
-                        "Added",
-                        ""
-                    ],
+                    "columns": ["Secret", "Kind", "Granted to", "Added", ""],
                     "kind": "table",
                     "none": "The vault of this Mac keeps no secret.",
                     "rows": [
@@ -2796,30 +2679,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -2839,30 +2700,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -2881,30 +2721,9 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    32.4,
-                                    29.6,
-                                    13.2,
-                                    17.6,
-                                    21.6,
-                                    10.8,
-                                    15.6,
-                                    10.4,
-                                    24.8,
-                                    18.4,
-                                    36,
-                                    28,
-                                    25.6,
-                                    23.6,
-                                    12.8,
-                                    26.4,
-                                    29.2,
-                                    22,
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12
+                                    32.4, 29.6, 13.2, 17.6, 21.6, 10.8, 15.6, 10.4, 24.8, 18.4, 36,
+                                    28, 25.6, 23.6, 12.8, 26.4, 29.2, 22, 25.2, 32.8, 20.4, 37.6,
+                                    6.4, 12
                                 ]
                             },
                             "title": "Disk"
@@ -2923,30 +2742,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56,
-                                    1.44,
-                                    3.44,
-                                    6.08,
-                                    3.68,
-                                    5.36,
-                                    4,
-                                    2.88
+                                    6.56, 4.08, 7.52, 1.28, 2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6,
+                                    6.32, 3.04, 5.68, 1.52, 1.68, 4.56, 1.44, 3.44, 6.08, 3.68,
+                                    5.36, 4, 2.88
                                 ]
                             },
                             "title": "Network"
@@ -2954,13 +2752,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -2986,20 +2778,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50,
-                                        36,
-                                        35,
-                                        58,
-                                        77,
-                                        24,
-                                        48,
-                                        22
-                                    ]
+                                    "points": [43, 76, 46, 67, 50, 36, 35, 58, 77, 24, 48, 22]
                                 }
                             },
                             {
@@ -3039,20 +2818,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        84,
-                                        65,
-                                        37,
-                                        94,
-                                        38,
-                                        49,
-                                        81,
-                                        74,
-                                        33,
-                                        44,
-                                        54
-                                    ]
+                                    "points": [26, 84, 65, 37, 94, 38, 49, 81, 74, 33, 44, 54]
                                 }
                             },
                             {
@@ -3092,20 +2858,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        62,
-                                        46,
-                                        90,
-                                        70,
-                                        64,
-                                        59,
-                                        32,
-                                        66,
-                                        73,
-                                        55,
-                                        63
-                                    ]
+                                    "points": [26, 62, 46, 90, 70, 64, 59, 32, 66, 73, 55, 63]
                                 }
                             },
                             {
@@ -3173,20 +2926,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        79,
-                                        38,
-                                        71,
-                                        19,
-                                        21,
-                                        57,
-                                        18,
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50
-                                    ]
+                                    "points": [79, 38, 71, 19, 21, 57, 18, 43, 76, 46, 67, 50]
                                 }
                             },
                             {
@@ -3208,12 +2948,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -3396,30 +3131,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -3439,30 +3152,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -3481,30 +3173,9 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    32.4,
-                                    29.6,
-                                    13.2,
-                                    17.6,
-                                    21.6,
-                                    10.8,
-                                    15.6,
-                                    10.4,
-                                    24.8,
-                                    18.4,
-                                    36,
-                                    28,
-                                    25.6,
-                                    23.6,
-                                    12.8,
-                                    26.4,
-                                    29.2,
-                                    22,
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12
+                                    32.4, 29.6, 13.2, 17.6, 21.6, 10.8, 15.6, 10.4, 24.8, 18.4, 36,
+                                    28, 25.6, 23.6, 12.8, 26.4, 29.2, 22, 25.2, 32.8, 20.4, 37.6,
+                                    6.4, 12
                                 ]
                             },
                             "title": "Disk"
@@ -3523,30 +3194,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56,
-                                    1.44,
-                                    3.44,
-                                    6.08,
-                                    3.68,
-                                    5.36,
-                                    4,
-                                    2.88
+                                    6.56, 4.08, 7.52, 1.28, 2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6,
+                                    6.32, 3.04, 5.68, 1.52, 1.68, 4.56, 1.44, 3.44, 6.08, 3.68,
+                                    5.36, 4, 2.88
                                 ]
                             },
                             "title": "Network"
@@ -3554,13 +3204,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -3586,20 +3230,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50,
-                                        36,
-                                        35,
-                                        58,
-                                        77,
-                                        24,
-                                        48,
-                                        22
-                                    ]
+                                    "points": [43, 76, 46, 67, 50, 36, 35, 58, 77, 24, 48, 22]
                                 }
                             },
                             {
@@ -3639,20 +3270,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        84,
-                                        65,
-                                        37,
-                                        94,
-                                        38,
-                                        49,
-                                        81,
-                                        74,
-                                        33,
-                                        44,
-                                        54
-                                    ]
+                                    "points": [26, 84, 65, 37, 94, 38, 49, 81, 74, 33, 44, 54]
                                 }
                             },
                             {
@@ -3692,20 +3310,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        62,
-                                        46,
-                                        90,
-                                        70,
-                                        64,
-                                        59,
-                                        32,
-                                        66,
-                                        73,
-                                        55,
-                                        63
-                                    ]
+                                    "points": [26, 62, 46, 90, 70, 64, 59, 32, 66, 73, 55, 63]
                                 }
                             },
                             {
@@ -3773,20 +3378,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        79,
-                                        38,
-                                        71,
-                                        19,
-                                        21,
-                                        57,
-                                        18,
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50
-                                    ]
+                                    "points": [79, 38, 71, 19, 21, 57, 18, 43, 76, 46, 67, 50]
                                 }
                             },
                             {
@@ -3808,12 +3400,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -3996,30 +3583,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -4039,30 +3604,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -4081,30 +3625,9 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    32.4,
-                                    29.6,
-                                    13.2,
-                                    17.6,
-                                    21.6,
-                                    10.8,
-                                    15.6,
-                                    10.4,
-                                    24.8,
-                                    18.4,
-                                    36,
-                                    28,
-                                    25.6,
-                                    23.6,
-                                    12.8,
-                                    26.4,
-                                    29.2,
-                                    22,
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12
+                                    32.4, 29.6, 13.2, 17.6, 21.6, 10.8, 15.6, 10.4, 24.8, 18.4, 36,
+                                    28, 25.6, 23.6, 12.8, 26.4, 29.2, 22, 25.2, 32.8, 20.4, 37.6,
+                                    6.4, 12
                                 ]
                             },
                             "title": "Disk"
@@ -4123,30 +3646,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56,
-                                    1.44,
-                                    3.44,
-                                    6.08,
-                                    3.68,
-                                    5.36,
-                                    4,
-                                    2.88
+                                    6.56, 4.08, 7.52, 1.28, 2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6,
+                                    6.32, 3.04, 5.68, 1.52, 1.68, 4.56, 1.44, 3.44, 6.08, 3.68,
+                                    5.36, 4, 2.88
                                 ]
                             },
                             "title": "Network"
@@ -4154,13 +3656,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -4186,20 +3682,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50,
-                                        36,
-                                        35,
-                                        58,
-                                        77,
-                                        24,
-                                        48,
-                                        22
-                                    ]
+                                    "points": [43, 76, 46, 67, 50, 36, 35, 58, 77, 24, 48, 22]
                                 }
                             },
                             {
@@ -4221,12 +3704,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -4328,30 +3806,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -4371,30 +3827,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -4413,30 +3848,9 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    32.4,
-                                    29.6,
-                                    13.2,
-                                    17.6,
-                                    21.6,
-                                    10.8,
-                                    15.6,
-                                    10.4,
-                                    24.8,
-                                    18.4,
-                                    36,
-                                    28,
-                                    25.6,
-                                    23.6,
-                                    12.8,
-                                    26.4,
-                                    29.2,
-                                    22,
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12
+                                    32.4, 29.6, 13.2, 17.6, 21.6, 10.8, 15.6, 10.4, 24.8, 18.4, 36,
+                                    28, 25.6, 23.6, 12.8, 26.4, 29.2, 22, 25.2, 32.8, 20.4, 37.6,
+                                    6.4, 12
                                 ]
                             },
                             "title": "Disk"
@@ -4455,30 +3869,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56,
-                                    1.44,
-                                    3.44,
-                                    6.08,
-                                    3.68,
-                                    5.36,
-                                    4,
-                                    2.88
+                                    6.56, 4.08, 7.52, 1.28, 2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6,
+                                    6.32, 3.04, 5.68, 1.52, 1.68, 4.56, 1.44, 3.44, 6.08, 3.68,
+                                    5.36, 4, 2.88
                                 ]
                             },
                             "title": "Network"
@@ -4486,13 +3879,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -4518,20 +3905,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        84,
-                                        65,
-                                        37,
-                                        94,
-                                        38,
-                                        49,
-                                        81,
-                                        74,
-                                        33,
-                                        44,
-                                        54
-                                    ]
+                                    "points": [26, 84, 65, 37, 94, 38, 49, 81, 74, 33, 44, 54]
                                 }
                             },
                             {
@@ -4553,12 +3927,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -4660,30 +4029,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -4703,30 +4050,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -4745,30 +4071,9 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    32.4,
-                                    29.6,
-                                    13.2,
-                                    17.6,
-                                    21.6,
-                                    10.8,
-                                    15.6,
-                                    10.4,
-                                    24.8,
-                                    18.4,
-                                    36,
-                                    28,
-                                    25.6,
-                                    23.6,
-                                    12.8,
-                                    26.4,
-                                    29.2,
-                                    22,
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12
+                                    32.4, 29.6, 13.2, 17.6, 21.6, 10.8, 15.6, 10.4, 24.8, 18.4, 36,
+                                    28, 25.6, 23.6, 12.8, 26.4, 29.2, 22, 25.2, 32.8, 20.4, 37.6,
+                                    6.4, 12
                                 ]
                             },
                             "title": "Disk"
@@ -4787,30 +4092,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56,
-                                    1.44,
-                                    3.44,
-                                    6.08,
-                                    3.68,
-                                    5.36,
-                                    4,
-                                    2.88
+                                    6.56, 4.08, 7.52, 1.28, 2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6,
+                                    6.32, 3.04, 5.68, 1.52, 1.68, 4.56, 1.44, 3.44, 6.08, 3.68,
+                                    5.36, 4, 2.88
                                 ]
                             },
                             "title": "Network"
@@ -4818,13 +4102,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -4850,20 +4128,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        62,
-                                        46,
-                                        90,
-                                        70,
-                                        64,
-                                        59,
-                                        32,
-                                        66,
-                                        73,
-                                        55,
-                                        63
-                                    ]
+                                    "points": [26, 62, 46, 90, 70, 64, 59, 32, 66, 73, 55, 63]
                                 }
                             },
                             {
@@ -4885,12 +4150,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -4992,30 +4252,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -5035,30 +4273,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -5077,30 +4294,9 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    32.4,
-                                    29.6,
-                                    13.2,
-                                    17.6,
-                                    21.6,
-                                    10.8,
-                                    15.6,
-                                    10.4,
-                                    24.8,
-                                    18.4,
-                                    36,
-                                    28,
-                                    25.6,
-                                    23.6,
-                                    12.8,
-                                    26.4,
-                                    29.2,
-                                    22,
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12
+                                    32.4, 29.6, 13.2, 17.6, 21.6, 10.8, 15.6, 10.4, 24.8, 18.4, 36,
+                                    28, 25.6, 23.6, 12.8, 26.4, 29.2, 22, 25.2, 32.8, 20.4, 37.6,
+                                    6.4, 12
                                 ]
                             },
                             "title": "Disk"
@@ -5119,30 +4315,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56,
-                                    1.44,
-                                    3.44,
-                                    6.08,
-                                    3.68,
-                                    5.36,
-                                    4,
-                                    2.88
+                                    6.56, 4.08, 7.52, 1.28, 2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6,
+                                    6.32, 3.04, 5.68, 1.52, 1.68, 4.56, 1.44, 3.44, 6.08, 3.68,
+                                    5.36, 4, 2.88
                                 ]
                             },
                             "title": "Network"
@@ -5150,13 +4325,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -5182,20 +4351,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        79,
-                                        38,
-                                        71,
-                                        19,
-                                        21,
-                                        57,
-                                        18,
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50
-                                    ]
+                                    "points": [79, 38, 71, 19, 21, 57, 18, 43, 76, 46, 67, 50]
                                 }
                             },
                             {
@@ -5217,12 +4373,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -5324,30 +4475,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -5367,30 +4496,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -5409,30 +4517,9 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    32.4,
-                                    29.6,
-                                    13.2,
-                                    17.6,
-                                    21.6,
-                                    10.8,
-                                    15.6,
-                                    10.4,
-                                    24.8,
-                                    18.4,
-                                    36,
-                                    28,
-                                    25.6,
-                                    23.6,
-                                    12.8,
-                                    26.4,
-                                    29.2,
-                                    22,
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12
+                                    32.4, 29.6, 13.2, 17.6, 21.6, 10.8, 15.6, 10.4, 24.8, 18.4, 36,
+                                    28, 25.6, 23.6, 12.8, 26.4, 29.2, 22, 25.2, 32.8, 20.4, 37.6,
+                                    6.4, 12
                                 ]
                             },
                             "title": "Disk"
@@ -5451,30 +4538,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56,
-                                    1.44,
-                                    3.44,
-                                    6.08,
-                                    3.68,
-                                    5.36,
-                                    4,
-                                    2.88
+                                    6.56, 4.08, 7.52, 1.28, 2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6,
+                                    6.32, 3.04, 5.68, 1.52, 1.68, 4.56, 1.44, 3.44, 6.08, 3.68,
+                                    5.36, 4, 2.88
                                 ]
                             },
                             "title": "Network"
@@ -5482,13 +4548,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -5524,12 +4584,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [],
@@ -5603,30 +4658,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -5646,30 +4679,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -5688,30 +4700,9 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    32.4,
-                                    29.6,
-                                    13.2,
-                                    17.6,
-                                    21.6,
-                                    10.8,
-                                    15.6,
-                                    10.4,
-                                    24.8,
-                                    18.4,
-                                    36,
-                                    28,
-                                    25.6,
-                                    23.6,
-                                    12.8,
-                                    26.4,
-                                    29.2,
-                                    22,
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12
+                                    32.4, 29.6, 13.2, 17.6, 21.6, 10.8, 15.6, 10.4, 24.8, 18.4, 36,
+                                    28, 25.6, 23.6, 12.8, 26.4, 29.2, 22, 25.2, 32.8, 20.4, 37.6,
+                                    6.4, 12
                                 ]
                             },
                             "title": "Disk"
@@ -5730,30 +4721,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56,
-                                    1.44,
-                                    3.44,
-                                    6.08,
-                                    3.68,
-                                    5.36,
-                                    4,
-                                    2.88
+                                    6.56, 4.08, 7.52, 1.28, 2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6,
+                                    6.32, 3.04, 5.68, 1.52, 1.68, 4.56, 1.44, 3.44, 6.08, 3.68,
+                                    5.36, 4, 2.88
                                 ]
                             },
                             "title": "Network"
@@ -5761,13 +4731,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -5793,20 +4757,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50,
-                                        36,
-                                        35,
-                                        58,
-                                        77,
-                                        24,
-                                        48,
-                                        22
-                                    ]
+                                    "points": [43, 76, 46, 67, 50, 36, 35, 58, 77, 24, 48, 22]
                                 }
                             },
                             {
@@ -5846,20 +4797,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        84,
-                                        65,
-                                        37,
-                                        94,
-                                        38,
-                                        49,
-                                        81,
-                                        74,
-                                        33,
-                                        44,
-                                        54
-                                    ]
+                                    "points": [26, 84, 65, 37, 94, 38, 49, 81, 74, 33, 44, 54]
                                 }
                             },
                             {
@@ -5899,20 +4837,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        62,
-                                        46,
-                                        90,
-                                        70,
-                                        64,
-                                        59,
-                                        32,
-                                        66,
-                                        73,
-                                        55,
-                                        63
-                                    ]
+                                    "points": [26, 62, 46, 90, 70, 64, 59, 32, 66, 73, 55, 63]
                                 }
                             },
                             {
@@ -5980,20 +4905,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        79,
-                                        38,
-                                        71,
-                                        19,
-                                        21,
-                                        57,
-                                        18,
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50
-                                    ]
+                                    "points": [79, 38, 71, 19, 21, 57, 18, 43, 76, 46, 67, 50]
                                 }
                             },
                             {
@@ -6015,12 +4927,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -6203,30 +5110,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    48,
-                                    22,
-                                    93,
-                                    61,
-                                    68,
-                                    28,
-                                    17,
-                                    88,
-                                    34,
-                                    22,
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90
+                                    48, 22, 93, 61, 68, 28, 17, 88, 34, 22, 34, 80, 96, 52, 72, 78,
+                                    82, 29, 75, 69, 86, 78, 60, 90
                                 ]
                             },
                             "title": "CPU"
@@ -6246,30 +5131,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    30.08,
-                                    12.16,
-                                    15.68,
-                                    25.92,
-                                    23.68,
-                                    10.56,
-                                    14.08,
-                                    17.28,
-                                    8.64,
-                                    12.48,
-                                    8.32,
-                                    19.84,
-                                    14.72,
-                                    28.8,
-                                    22.4,
-                                    20.48,
-                                    18.88,
-                                    10.24,
-                                    21.12,
-                                    23.36,
-                                    17.6,
-                                    20.16,
-                                    26.24,
-                                    16.32
+                                    30.08, 12.16, 15.68, 25.92, 23.68, 10.56, 14.08, 17.28, 8.64,
+                                    12.48, 8.32, 19.84, 14.72, 28.8, 22.4, 20.48, 18.88, 10.24,
+                                    21.12, 23.36, 17.6, 20.16, 26.24, 16.32
                                 ]
                             },
                             "title": "Memory"
@@ -6288,30 +5152,8 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    37.6,
-                                    6.4,
-                                    12,
-                                    21.2,
-                                    20,
-                                    23.2,
-                                    21.6,
-                                    34.4,
-                                    8,
-                                    31.6,
-                                    15.2,
-                                    28.4,
-                                    7.6,
-                                    8.4,
-                                    22.8,
-                                    7.2,
-                                    17.2,
-                                    30.4,
-                                    18.4,
-                                    26.8,
-                                    20,
-                                    14.4,
-                                    14,
-                                    23.2
+                                    37.6, 6.4, 12, 21.2, 20, 23.2, 21.6, 34.4, 8, 31.6, 15.2, 28.4,
+                                    7.6, 8.4, 22.8, 7.2, 17.2, 30.4, 18.4, 26.8, 20, 14.4, 14, 23.2
                                 ]
                             },
                             "title": "Disk"
@@ -6330,30 +5172,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    7.6,
-                                    5.92,
-                                    7.28,
-                                    2,
-                                    2.08,
-                                    6.72,
-                                    5.2,
-                                    2.96,
-                                    7.52,
-                                    3.04,
-                                    3.92,
-                                    6.48,
-                                    5.92,
-                                    2.64,
-                                    3.52,
-                                    4.32,
-                                    2.16,
-                                    3.12,
-                                    2.08,
-                                    4.96,
-                                    3.68,
-                                    7.2,
-                                    5.6,
-                                    5.12
+                                    7.6, 5.92, 7.28, 2, 2.08, 6.72, 5.2, 2.96, 7.52, 3.04, 3.92,
+                                    6.48, 5.92, 2.64, 3.52, 4.32, 2.16, 3.12, 2.08, 4.96, 3.68, 7.2,
+                                    5.6, 5.12
                                 ]
                             },
                             "title": "Network"
@@ -6361,13 +5182,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -6393,20 +5208,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50,
-                                        36,
-                                        35,
-                                        58,
-                                        77,
-                                        24,
-                                        48,
-                                        22
-                                    ]
+                                    "points": [43, 76, 46, 67, 50, 36, 35, 58, 77, 24, 48, 22]
                                 }
                             },
                             {
@@ -6446,20 +5248,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        84,
-                                        65,
-                                        37,
-                                        94,
-                                        38,
-                                        49,
-                                        81,
-                                        74,
-                                        33,
-                                        44,
-                                        54
-                                    ]
+                                    "points": [26, 84, 65, 37, 94, 38, 49, 81, 74, 33, 44, 54]
                                 }
                             },
                             {
@@ -6499,20 +5288,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        62,
-                                        46,
-                                        90,
-                                        70,
-                                        64,
-                                        59,
-                                        32,
-                                        66,
-                                        73,
-                                        55,
-                                        63
-                                    ]
+                                    "points": [26, 62, 46, 90, 70, 64, 59, 32, 66, 73, 55, 63]
                                 }
                             },
                             {
@@ -6580,20 +5356,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        79,
-                                        38,
-                                        71,
-                                        19,
-                                        21,
-                                        57,
-                                        18,
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50
-                                    ]
+                                    "points": [79, 38, 71, 19, 21, 57, 18, 43, 76, 46, 67, 50]
                                 }
                             },
                             {
@@ -6615,12 +5378,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -6803,30 +5561,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    17,
-                                    88,
-                                    34,
-                                    22,
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83
+                                    17, 88, 34, 22, 34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78,
+                                    60, 90, 47, 45, 31, 89, 92, 83
                                 ]
                             },
                             "title": "CPU"
@@ -6846,30 +5582,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    19.84,
-                                    7.36,
-                                    22.4,
-                                    13.44,
-                                    12.8,
-                                    27.2,
-                                    13.44,
-                                    5.76,
-                                    21.12,
-                                    30.4,
-                                    23.68,
-                                    29.12,
-                                    8,
-                                    8.32,
-                                    26.88,
-                                    20.8,
-                                    11.84,
-                                    30.08,
-                                    12.16,
-                                    15.68,
-                                    25.92,
-                                    23.68,
-                                    10.56,
-                                    14.08
+                                    19.84, 7.36, 22.4, 13.44, 12.8, 27.2, 13.44, 5.76, 21.12, 30.4,
+                                    23.68, 29.12, 8, 8.32, 26.88, 20.8, 11.84, 30.08, 12.16, 15.68,
+                                    25.92, 23.68, 10.56, 14.08
                                 ]
                             },
                             "title": "Memory"
@@ -6888,29 +5603,8 @@
                                 "ceiling": 40,
                                 "measure": 3,
                                 "points": [
-                                    25.2,
-                                    32.8,
-                                    20.4,
-                                    37.6,
-                                    6.4,
-                                    12,
-                                    21.2,
-                                    20,
-                                    23.2,
-                                    21.6,
-                                    34.4,
-                                    8,
-                                    31.6,
-                                    15.2,
-                                    28.4,
-                                    7.6,
-                                    8.4,
-                                    22.8,
-                                    7.2,
-                                    17.2,
-                                    30.4,
-                                    18.4,
-                                    26.8,
+                                    25.2, 32.8, 20.4, 37.6, 6.4, 12, 21.2, 20, 23.2, 21.6, 34.4, 8,
+                                    31.6, 15.2, 28.4, 7.6, 8.4, 22.8, 7.2, 17.2, 30.4, 18.4, 26.8,
                                     20
                                 ]
                             },
@@ -6930,30 +5624,9 @@
                                 "ceiling": 8,
                                 "measure": 4,
                                 "points": [
-                                    5.12,
-                                    4.72,
-                                    2.56,
-                                    5.28,
-                                    5.84,
-                                    4.4,
-                                    5.04,
-                                    6.56,
-                                    4.08,
-                                    7.52,
-                                    1.28,
-                                    2.4,
-                                    4.24,
-                                    4,
-                                    4.64,
-                                    4.32,
-                                    6.88,
-                                    1.6,
-                                    6.32,
-                                    3.04,
-                                    5.68,
-                                    1.52,
-                                    1.68,
-                                    4.56
+                                    5.12, 4.72, 2.56, 5.28, 5.84, 4.4, 5.04, 6.56, 4.08, 7.52, 1.28,
+                                    2.4, 4.24, 4, 4.64, 4.32, 6.88, 1.6, 6.32, 3.04, 5.68, 1.52,
+                                    1.68, 4.56
                                 ]
                             },
                             "title": "Network"
@@ -6961,13 +5634,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -6993,20 +5660,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50,
-                                        36,
-                                        35,
-                                        58,
-                                        77,
-                                        24,
-                                        48,
-                                        22
-                                    ]
+                                    "points": [43, 76, 46, 67, 50, 36, 35, 58, 77, 24, 48, 22]
                                 }
                             },
                             {
@@ -7046,20 +5700,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        84,
-                                        65,
-                                        37,
-                                        94,
-                                        38,
-                                        49,
-                                        81,
-                                        74,
-                                        33,
-                                        44,
-                                        54
-                                    ]
+                                    "points": [26, 84, 65, 37, 94, 38, 49, 81, 74, 33, 44, 54]
                                 }
                             },
                             {
@@ -7099,20 +5740,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        62,
-                                        46,
-                                        90,
-                                        70,
-                                        64,
-                                        59,
-                                        32,
-                                        66,
-                                        73,
-                                        55,
-                                        63
-                                    ]
+                                    "points": [26, 62, 46, 90, 70, 64, 59, 32, 66, 73, 55, 63]
                                 }
                             },
                             {
@@ -7180,20 +5808,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        79,
-                                        38,
-                                        71,
-                                        19,
-                                        21,
-                                        57,
-                                        18,
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50
-                                    ]
+                                    "points": [79, 38, 71, 19, 21, 57, 18, 43, 76, 46, 67, 50]
                                 }
                             },
                             {
@@ -7215,12 +5830,7 @@
                     "title": "By machine"
                 },
                 {
-                    "columns": [
-                        "Process",
-                        "Machine",
-                        "CPU",
-                        "Memory"
-                    ],
+                    "columns": ["Process", "Machine", "CPU", "Memory"],
                     "kind": "table",
                     "none": "No process is listed.",
                     "rows": [
@@ -7458,11 +6068,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Check",
-                        "What was read",
-                        ""
-                    ],
+                    "columns": ["Check", "What was read", ""],
                     "kind": "table",
                     "none": "No check was read.",
                     "rows": [
@@ -7815,12 +6421,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on demo. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -7861,12 +6462,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on demo. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -7907,12 +6503,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on demo. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -7953,12 +6544,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on demo. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -7999,12 +6585,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on demo. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -8131,11 +6712,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Check",
-                        "What was read",
-                        ""
-                    ],
+                    "columns": ["Check", "What was read", ""],
                     "kind": "table",
                     "none": "No check was read.",
                     "rows": [
@@ -8555,12 +7132,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -8694,12 +7266,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -8833,12 +7400,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -8949,12 +7511,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -9019,12 +7576,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on linux-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -9175,11 +7727,7 @@
                     "title": "Machines on Mac mini"
                 },
                 {
-                    "columns": [
-                        "Check",
-                        "What was read",
-                        ""
-                    ],
+                    "columns": ["Check", "What was read", ""],
                     "kind": "table",
                     "none": "No check was read.",
                     "rows": [
@@ -9296,12 +7844,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on Mac mini. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -9342,12 +7885,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on Mac mini. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -9388,12 +7926,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on Mac mini. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -9434,12 +7967,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on Mac mini. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -9480,12 +8008,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on Mac mini. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -9612,11 +8135,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Check",
-                        "What was read",
-                        ""
-                    ],
+                    "columns": ["Check", "What was read", ""],
                     "kind": "table",
                     "none": "No check was read.",
                     "rows": [
@@ -10011,12 +8530,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on macos-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -10127,12 +8641,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on macos-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -10243,12 +8752,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on macos-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -10313,12 +8817,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on macos-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -10383,12 +8882,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on macos-dev. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [
@@ -10574,54 +9068,10 @@
                                     "ceiling": 100,
                                     "measure": 1,
                                     "points": [
-                                        26,
-                                        84,
-                                        65,
-                                        37,
-                                        94,
-                                        38,
-                                        49,
-                                        81,
-                                        74,
-                                        33,
-                                        44,
-                                        54,
-                                        27,
-                                        39,
-                                        26,
-                                        62,
-                                        46,
-                                        90,
-                                        70,
-                                        64,
-                                        59,
-                                        32,
-                                        66,
-                                        73,
-                                        55,
-                                        63,
-                                        82,
-                                        51,
-                                        94,
-                                        16,
-                                        30,
-                                        53,
-                                        50,
-                                        58,
-                                        54,
-                                        86,
-                                        20,
-                                        79,
-                                        38,
-                                        71,
-                                        19,
-                                        21,
-                                        57,
-                                        18,
-                                        43,
-                                        76,
-                                        46,
-                                        67
+                                        26, 84, 65, 37, 94, 38, 49, 81, 74, 33, 44, 54, 27, 39, 26,
+                                        62, 46, 90, 70, 64, 59, 32, 66, 73, 55, 63, 82, 51, 94, 16,
+                                        30, 53, 50, 58, 54, 86, 20, 79, 38, 71, 19, 21, 57, 18, 43,
+                                        76, 46, 67
                                     ]
                                 },
                                 "span": 360
@@ -10681,11 +9131,7 @@
                     "title": "Machines on This Mac"
                 },
                 {
-                    "columns": [
-                        "Check",
-                        "What was read",
-                        ""
-                    ],
+                    "columns": ["Check", "What was read", ""],
                     "kind": "table",
                     "none": "No check was read.",
                     "rows": [
@@ -10819,12 +9265,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on This Mac. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -10865,12 +9306,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on This Mac. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -10911,12 +9347,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on This Mac. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -10957,12 +9388,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on This Mac. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -11003,12 +9429,7 @@
             ],
             "blocks": [
                 {
-                    "columns": [
-                        "Plugin",
-                        "Kind",
-                        "From",
-                        "State"
-                    ],
+                    "columns": ["Plugin", "Kind", "From", "State"],
                     "kind": "table",
                     "none": "No plugin of this kind on This Mac. Add one from the Library, or declare it in its Machinefile.",
                     "rows": [],
@@ -11045,14 +9466,7 @@
         "": {
             "blocks": [
                 {
-                    "columns": [
-                        "Job",
-                        "Machine",
-                        "Runs",
-                        "Kind",
-                        "Last run",
-                        ""
-                    ],
+                    "columns": ["Job", "Machine", "Runs", "Kind", "Last run", ""],
                     "kind": "table",
                     "none": "Nothing runs by itself on this machine, Apple's own left out.",
                     "rows": [
@@ -11369,14 +9783,7 @@
         "scope=all": {
             "blocks": [
                 {
-                    "columns": [
-                        "Job",
-                        "Machine",
-                        "Runs",
-                        "Kind",
-                        "Last run",
-                        ""
-                    ],
+                    "columns": ["Job", "Machine", "Runs", "Kind", "Last run", ""],
                     "kind": "table",
                     "none": "Nothing runs by itself on this machine, Apple's own left out.",
                     "rows": [
@@ -11693,14 +10100,7 @@
         "scope=This Mac": {
             "blocks": [
                 {
-                    "columns": [
-                        "Job",
-                        "Machine",
-                        "Runs",
-                        "Kind",
-                        "Last run",
-                        ""
-                    ],
+                    "columns": ["Job", "Machine", "Runs", "Kind", "Last run", ""],
                     "kind": "table",
                     "none": "Nothing runs by itself on this machine, Apple's own left out.",
                     "rows": [
@@ -11896,14 +10296,7 @@
         "scope=linux-dev": {
             "blocks": [
                 {
-                    "columns": [
-                        "Job",
-                        "Machine",
-                        "Runs",
-                        "Kind",
-                        "Last run",
-                        ""
-                    ],
+                    "columns": ["Job", "Machine", "Runs", "Kind", "Last run", ""],
                     "kind": "table",
                     "none": "Nothing runs by itself on this machine, Apple's own left out.",
                     "rows": [
@@ -12022,14 +10415,7 @@
         "scope=macos-dev": {
             "blocks": [
                 {
-                    "columns": [
-                        "Job",
-                        "Machine",
-                        "Runs",
-                        "Kind",
-                        "Last run",
-                        ""
-                    ],
+                    "columns": ["Job", "Machine", "Runs", "Kind", "Last run", ""],
                     "kind": "table",
                     "none": "Nothing runs by itself on this machine, Apple's own left out.",
                     "rows": [],
@@ -12070,14 +10456,7 @@
         "scope=Mac mini": {
             "blocks": [
                 {
-                    "columns": [
-                        "Job",
-                        "Machine",
-                        "Runs",
-                        "Kind",
-                        "Last run",
-                        ""
-                    ],
+                    "columns": ["Job", "Machine", "Runs", "Kind", "Last run", ""],
                     "kind": "table",
                     "none": "Nothing runs by itself on this machine, Apple's own left out.",
                     "rows": [
@@ -12163,14 +10542,7 @@
         "scope=demo": {
             "blocks": [
                 {
-                    "columns": [
-                        "Job",
-                        "Machine",
-                        "Runs",
-                        "Kind",
-                        "Last run",
-                        ""
-                    ],
+                    "columns": ["Job", "Machine", "Runs", "Kind", "Last run", ""],
                     "kind": "table",
                     "none": "Nothing runs by itself on this machine, Apple's own left out.",
                     "rows": [],
@@ -13466,10 +11838,7 @@
                                 "title": "What it holds"
                             },
                             {
-                                "columns": [
-                                    "Machine",
-                                    "State"
-                                ],
+                                "columns": ["Machine", "State"],
                                 "kind": "table",
                                 "none": "No machine follows it.",
                                 "rows": [
@@ -14104,11 +12473,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -14437,11 +12802,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 2 machines at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -15117,11 +13478,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -15492,11 +13849,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -15867,11 +14220,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -16242,11 +14591,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 2 machines at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -16637,11 +14982,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 2 machines at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -17032,11 +15373,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -17407,11 +15744,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -17782,11 +16115,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 2 machines at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -18186,11 +16515,7 @@
                                 "tone": "busy"
                             },
                             {
-                                "columns": [
-                                    "File",
-                                    "Change",
-                                    "Reaches"
-                                ],
+                                "columns": ["File", "Change", "Reaches"],
                                 "kind": "table",
                                 "none": "Nothing changed since your last pull.",
                                 "rows": [
@@ -18581,11 +16906,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -20337,10 +18658,7 @@
                                 "title": "What it holds"
                             },
                             {
-                                "columns": [
-                                    "Machine",
-                                    "State"
-                                ],
+                                "columns": ["Machine", "State"],
                                 "kind": "table",
                                 "none": "No machine follows it.",
                                 "rows": [
@@ -20756,10 +19074,7 @@
                                 "title": "What it holds"
                             },
                             {
-                                "columns": [
-                                    "Machine",
-                                    "State"
-                                ],
+                                "columns": ["Machine", "State"],
                                 "kind": "table",
                                 "none": "No machine follows it.",
                                 "rows": [
@@ -21213,10 +19528,7 @@
                                 "title": "What it holds"
                             },
                             {
-                                "columns": [
-                                    "Machine",
-                                    "State"
-                                ],
+                                "columns": ["Machine", "State"],
                                 "kind": "table",
                                 "none": "No machine follows it.",
                                 "rows": [
@@ -21595,11 +19907,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -21973,11 +20281,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 2 machines at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -22336,11 +20640,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 2 machines at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -22683,11 +20983,7 @@
                                     "quiet": true,
                                     "text": "an edit here reaches 1 machine at the next apply"
                                 },
-                                "columns": [
-                                    "Machinefile",
-                                    "Followed by",
-                                    "State"
-                                ],
+                                "columns": ["Machinefile", "Followed by", "State"],
                                 "kind": "table",
                                 "none": "No Machinefile asks for it.",
                                 "rows": [
@@ -23030,30 +21326,8 @@
                                 "ceiling": 100,
                                 "measure": 1,
                                 "points": [
-                                    34,
-                                    80,
-                                    96,
-                                    52,
-                                    72,
-                                    78,
-                                    82,
-                                    29,
-                                    75,
-                                    69,
-                                    86,
-                                    78,
-                                    60,
-                                    90,
-                                    47,
-                                    45,
-                                    31,
-                                    89,
-                                    92,
-                                    83,
-                                    87,
-                                    56,
-                                    41,
-                                    62
+                                    34, 80, 96, 52, 72, 78, 82, 29, 75, 69, 86, 78, 60, 90, 47, 45,
+                                    31, 89, 92, 83, 87, 56, 41, 62
                                 ]
                             },
                             "title": "CPU"
@@ -23073,30 +21347,9 @@
                                 "ceiling": 32,
                                 "measure": 2,
                                 "points": [
-                                    25.6,
-                                    30.72,
-                                    16.64,
-                                    23.04,
-                                    24.96,
-                                    26.24,
-                                    9.28,
-                                    24,
-                                    22.08,
-                                    27.52,
-                                    24.96,
-                                    19.2,
-                                    28.8,
-                                    15.04,
-                                    14.4,
-                                    9.92,
-                                    28.48,
-                                    29.44,
-                                    26.56,
-                                    27.84,
-                                    17.92,
-                                    13.12,
-                                    19.84,
-                                    7.36
+                                    25.6, 30.72, 16.64, 23.04, 24.96, 26.24, 9.28, 24, 22.08, 27.52,
+                                    24.96, 19.2, 28.8, 15.04, 14.4, 9.92, 28.48, 29.44, 26.56,
+                                    27.84, 17.92, 13.12, 19.84, 7.36
                                 ]
                             },
                             "title": "Memory"
@@ -23115,30 +21368,9 @@
                                 "ceiling": 994,
                                 "measure": 3,
                                 "points": [
-                                    805.14,
-                                    735.56,
-                                    328.02,
-                                    437.36,
-                                    536.76,
-                                    268.38,
-                                    387.66,
-                                    258.44,
-                                    616.28,
-                                    457.24,
-                                    894.6,
-                                    695.8,
-                                    636.16,
-                                    586.46,
-                                    318.08,
-                                    656.04,
-                                    725.62,
-                                    546.7,
-                                    626.22,
-                                    815.08,
-                                    506.94,
-                                    934.36,
-                                    159.04,
-                                    298.2
+                                    805.14, 735.56, 328.02, 437.36, 536.76, 268.38, 387.66, 258.44,
+                                    616.28, 457.24, 894.6, 695.8, 636.16, 586.46, 318.08, 656.04,
+                                    725.62, 546.7, 626.22, 815.08, 506.94, 934.36, 159.04, 298.2
                                 ]
                             },
                             "title": "Disk"
@@ -23146,13 +21378,7 @@
                     ]
                 },
                 {
-                    "columns": [
-                        "Machine",
-                        "Kind",
-                        "CPU",
-                        "Memory",
-                        "State"
-                    ],
+                    "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                     "kind": "table",
                     "none": "No Mac is listed.",
                     "rows": [
@@ -23178,20 +21404,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50,
-                                        36,
-                                        35,
-                                        58,
-                                        77,
-                                        24,
-                                        48,
-                                        22
-                                    ]
+                                    "points": [43, 76, 46, 67, 50, 36, 35, 58, 77, 24, 48, 22]
                                 }
                             },
                             {
@@ -23231,20 +21444,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        84,
-                                        65,
-                                        37,
-                                        94,
-                                        38,
-                                        49,
-                                        81,
-                                        74,
-                                        33,
-                                        44,
-                                        54
-                                    ]
+                                    "points": [26, 84, 65, 37, 94, 38, 49, 81, 74, 33, 44, 54]
                                 }
                             },
                             {
@@ -23284,20 +21484,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        26,
-                                        62,
-                                        46,
-                                        90,
-                                        70,
-                                        64,
-                                        59,
-                                        32,
-                                        66,
-                                        73,
-                                        55,
-                                        63
-                                    ]
+                                    "points": [26, 62, 46, 90, 70, 64, 59, 32, 66, 73, 55, 63]
                                 }
                             },
                             {
@@ -23365,20 +21552,7 @@
                                 "series": {
                                     "ceiling": 100,
                                     "measure": 1,
-                                    "points": [
-                                        79,
-                                        38,
-                                        71,
-                                        19,
-                                        21,
-                                        57,
-                                        18,
-                                        43,
-                                        76,
-                                        46,
-                                        67,
-                                        50
-                                    ]
+                                    "points": [79, 38, 71, 19, 21, 57, 18, 43, 76, 46, 67, 50]
                                 }
                             },
                             {
@@ -24491,12 +22665,7 @@
                         "quiet": true,
                         "text": "by plugin · nothing of yours is lost"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "Nothing can be rebuilt.",
                     "rows": [
@@ -24641,12 +22810,7 @@
                         "quiet": true,
                         "text": "its name is typed to confirm · refused while it runs"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "No app holds data of its own.",
                     "rows": [
@@ -24727,11 +22891,7 @@
                         "quiet": true,
                         "text": "each machine, whole"
                     },
-                    "columns": [
-                        "Machine",
-                        "Image",
-                        "Disk"
-                    ],
+                    "columns": ["Machine", "Image", "Disk"],
                     "kind": "table",
                     "none": "No machine has a disk here.",
                     "rows": [
@@ -24938,12 +23098,7 @@
                         "quiet": true,
                         "text": "by plugin · nothing of yours is lost"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "Nothing can be rebuilt.",
                     "rows": [
@@ -25088,12 +23243,7 @@
                         "quiet": true,
                         "text": "its name is typed to confirm · refused while it runs"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "No app holds data of its own.",
                     "rows": [
@@ -25174,11 +23324,7 @@
                         "quiet": true,
                         "text": "each machine, whole"
                     },
-                    "columns": [
-                        "Machine",
-                        "Image",
-                        "Disk"
-                    ],
+                    "columns": ["Machine", "Image", "Disk"],
                     "kind": "table",
                     "none": "No machine has a disk here.",
                     "rows": [
@@ -25385,12 +23531,7 @@
                         "quiet": true,
                         "text": "by plugin · nothing of yours is lost"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "Nothing can be rebuilt.",
                     "rows": [
@@ -25535,12 +23676,7 @@
                         "quiet": true,
                         "text": "its name is typed to confirm · refused while it runs"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "No app holds data of its own.",
                     "rows": [
@@ -25621,11 +23757,7 @@
                         "quiet": true,
                         "text": "each machine, whole"
                     },
-                    "columns": [
-                        "Machine",
-                        "Image",
-                        "Disk"
-                    ],
+                    "columns": ["Machine", "Image", "Disk"],
                     "kind": "table",
                     "none": "No machine has a disk here.",
                     "rows": [],
@@ -25760,12 +23892,7 @@
                         "quiet": true,
                         "text": "by plugin · nothing of yours is lost"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "Nothing can be rebuilt.",
                     "rows": [
@@ -25910,12 +24037,7 @@
                         "quiet": true,
                         "text": "its name is typed to confirm · refused while it runs"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "No app holds data of its own.",
                     "rows": [
@@ -25996,11 +24118,7 @@
                         "quiet": true,
                         "text": "each machine, whole"
                     },
-                    "columns": [
-                        "Machine",
-                        "Image",
-                        "Disk"
-                    ],
+                    "columns": ["Machine", "Image", "Disk"],
                     "kind": "table",
                     "none": "No machine has a disk here.",
                     "rows": [
@@ -26160,12 +24278,7 @@
                         "quiet": true,
                         "text": "by plugin · nothing of yours is lost"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "Nothing can be rebuilt.",
                     "rows": [
@@ -26310,12 +24423,7 @@
                         "quiet": true,
                         "text": "its name is typed to confirm · refused while it runs"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "No app holds data of its own.",
                     "rows": [
@@ -26396,11 +24504,7 @@
                         "quiet": true,
                         "text": "each machine, whole"
                     },
-                    "columns": [
-                        "Machine",
-                        "Image",
-                        "Disk"
-                    ],
+                    "columns": ["Machine", "Image", "Disk"],
                     "kind": "table",
                     "none": "No machine has a disk here.",
                     "rows": [
@@ -26560,12 +24664,7 @@
                         "quiet": true,
                         "text": "by plugin · nothing of yours is lost"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "Nothing can be rebuilt.",
                     "rows": [
@@ -26710,12 +24809,7 @@
                         "quiet": true,
                         "text": "its name is typed to confirm · refused while it runs"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "No app holds data of its own.",
                     "rows": [
@@ -26796,11 +24890,7 @@
                         "quiet": true,
                         "text": "each machine, whole"
                     },
-                    "columns": [
-                        "Machine",
-                        "Image",
-                        "Disk"
-                    ],
+                    "columns": ["Machine", "Image", "Disk"],
                     "kind": "table",
                     "none": "No machine has a disk here.",
                     "rows": [],
@@ -26935,12 +25025,7 @@
                         "quiet": true,
                         "text": "by plugin · nothing of yours is lost"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "Nothing can be rebuilt.",
                     "rows": [
@@ -27085,12 +25170,7 @@
                         "quiet": true,
                         "text": "its name is typed to confirm · refused while it runs"
                     },
-                    "columns": [
-                        "Plugin",
-                        "What goes",
-                        "Size",
-                        ""
-                    ],
+                    "columns": ["Plugin", "What goes", "Size", ""],
                     "kind": "table",
                     "none": "No app holds data of its own.",
                     "rows": [
@@ -27171,11 +25251,7 @@
                         "quiet": true,
                         "text": "each machine, whole"
                     },
-                    "columns": [
-                        "Machine",
-                        "Image",
-                        "Disk"
-                    ],
+                    "columns": ["Machine", "Image", "Disk"],
                     "kind": "table",
                     "none": "No machine has a disk here.",
                     "rows": [
