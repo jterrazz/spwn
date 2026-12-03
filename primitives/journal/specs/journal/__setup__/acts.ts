@@ -1,5 +1,5 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { needsConfirmation, notFound, failed } from '@spwn/core/kernel/failure/failure';
+import { failed, needsConfirmation, notFound } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
 import { inProcess } from '@spwn/core/kernel/record/process';
 import type { Shelf } from '@spwn/core/kernel/record/record';

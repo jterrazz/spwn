@@ -1,6 +1,6 @@
+import { store } from '../../../composition.ts';
 import { days, keeps } from '../../../contract/journal.ts';
 import { forgotten, keyOf } from '../../../internal/application/line.ts';
-import { store } from '../../../composition.ts';
 import { before, clocked, context, noon } from '../__setup__/acts.ts';
 
 const minutes = 24 * 60;
@@ -27,7 +27,7 @@ describe('bounded', () => {
 
         // Then - a reset never reaches it, the bound holds, and the line past its days is forgotten
         expect(store.keeping).toBe('kept');
-        expect(forgetsDays).toStrictEqual([keys[0]]);
+        expect(forgetsDays).toStrictEqual(keys.slice(0, 1));
         expect(forgetsMany).toStrictEqual(many.slice(0, 3));
         expect(rows).toHaveLength(256);
         expect(rows[0]?.key.startsWith(old.toISOString().slice(0, 10))).toBe(false);

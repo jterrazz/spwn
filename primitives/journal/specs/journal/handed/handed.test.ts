@@ -27,7 +27,9 @@ describe('handed', () => {
         expect(rows.map((row) => row.store)).toStrictEqual(handed.map(() => store.name));
         const holding = rows.flatMap((row) =>
             handed.filter(
-                (secret) => new TextDecoder().decode(row.document).includes(secret) || row.key.includes(secret),
+                (secret) =>
+                    new TextDecoder().decode(row.document).includes(secret) ||
+                    row.key.includes(secret),
             ),
         );
         expect(holding).toStrictEqual([]);
