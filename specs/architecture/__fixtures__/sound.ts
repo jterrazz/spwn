@@ -20,7 +20,10 @@ export function member(name: string, more: Readonly<Record<string, unknown>> = {
 
 // value: the product's declaration, the order of its zones kept.
 export const product =
-    'product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/plugin, core/engine, core/machine, core/agent, core/os, primitives, extensions, ui, store, app]\nlaws: laws\nbeside: [docs]\n';
+    'product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/plugin, core/engine, core/machine, core/agent, core/os, primitives, extensions, ui, store, app]\nlaws: laws\nleaf: spwn-next\nbeside: [docs]\n';
+
+// value: what the manifest of accounts declares beside its name: the reach its owner granted, and its Machinefile key.
+export const accountsMore = 'grants:\n    - host-files\nkeys:\n    - signins\n';
 
 export const workspace = members(
     'core',
@@ -239,7 +242,7 @@ const extensions = {
     'extensions/example/extension.yaml': manifest('example'),
     'extensions/example/extension.ts': "import type { Api } from '@spwn/core/extension';\n",
     'extensions/accounts/README.md': '# accounts\n',
-    'extensions/accounts/extension.yaml': manifest('accounts', 'grants:\n    - host-files\n'),
+    'extensions/accounts/extension.yaml': manifest('accounts', accountsMore),
     'extensions/accounts/extension.ts':
         "import type { Api } from '@spwn/core/extension';\nimport { signins } from './internal/application/signins.ts';\nimport { local } from './internal/infrastructure/local/local.ts';\n",
     'extensions/accounts/contract/list.ts': "import type { Api } from '@spwn/core/extension';\n",
@@ -296,7 +299,8 @@ export function sound(): Record<string, string> {
             "imports: [core/plugin]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, purpose: 'It is plugins.', owner: core/machine/setting, status: living}\n",
         ),
         'store/plugins/README.md': '# plugins\n',
-        'store/plugins/timezone.yaml': "kind: plugin\nsummary: 'The clock.'\n",
+        'store/plugins/timezone.yaml':
+            "kind: plugin\nsummary: 'The clock.'\nsettings:\n    - name: timezone\n      summary: 'The zone of the clock.'\n",
         ...app,
     };
 }
