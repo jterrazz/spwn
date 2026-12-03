@@ -360,6 +360,9 @@ mod acts {
         ((*reply).told)((*reply).context, answer);
     }
 
+    #[cfg(test)]
+    include!("enclave_replies_test.rs");
+
     unsafe extern "C" fn withdrawn(sheet: *mut c_void) {
         sent(sheet, c"invalidate");
         objc_release(sheet);
@@ -369,6 +372,10 @@ mod acts {
     // who asked is told exactly once: at once when nobody can be asked here, else when the sheet is answered, which a
     // sheet left standing is made to be when it is withdrawn.
     pub unsafe fn ask(reason: &str, told: Told, context: *mut c_void) {
+        ask_under(OWNER, reason, told, context);
+    }
+
+    pub unsafe fn ask_under(policy: isize, reason: &str, told: Told, context: *mut c_void) {
         libc::dlopen(SHEETS.as_ptr(), libc::RTLD_LAZY);
         let class = objc_getClass(c"LAContext".as_ptr());
         let sheet = if class.is_null() { null() } else { sent(sent(class, c"alloc"), c"init") };
@@ -380,7 +387,7 @@ mod acts {
         }
         let can: unsafe extern "C" fn(Ref, Ref, isize, *mut Ref) -> bool =
             core::mem::transmute(objc_msgSend as unsafe extern "C" fn());
-        if !can(sheet, selector(c"canEvaluatePolicy:error:"), OWNER, null_mut()) {
+        if !can(sheet, selector(c"canEvaluatePolicy:error:"), policy, null_mut()) {
             objc_release(sheet);
             return told(context, ABSENT);
         }
@@ -395,13 +402,13 @@ mod acts {
         };
         let evaluate: unsafe extern "C" fn(Ref, Ref, isize, Ref, *const Reply) =
             core::mem::transmute(objc_msgSend as unsafe extern "C" fn());
-        evaluate(sheet, selector(c"evaluatePolicy:localizedReason:reply:"), OWNER, words.0, &raw const reply);
+        evaluate(sheet, selector(c"evaluatePolicy:localizedReason:reply:"), policy, words.0, &raw const reply);
         dispatch_after_f(dispatch_time(0, WAIT), dispatch_get_global_queue(0, 0), sheet.cast_mut(), withdrawn);
     }
 }
 
 #[cfg(all(test, target_os = "macos"))]
-pub use acts::exported;
+pub use acts::{ask_under, exported, replied_to};
 #[cfg(all(test, not(target_os = "macos")))]
 pub use acts::UNIMPLEMENTED;
 pub use acts::{ask, create, public, sign};

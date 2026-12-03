@@ -48,6 +48,9 @@ mod mac {
     // value: the framework's own refusal of a key it will not hand out, errSecUnimplemented negated.
     const NOT_EXPORTED: i32 = 4;
 
+    // value: LAPolicyDeviceOwnerAuthenticationWithBiometrics.
+    const BIOMETRY: isize = 1;
+
     #[test]
     fn a_key_made_is_restored_from_its_wrapping_as_the_same_key_every_time() {
         let wrapping = enclave::create().expect("the enclave makes a key");
@@ -106,6 +109,48 @@ mod mac {
     fn the_private_half_of_a_key_is_never_handed_out() {
         let wrapping = enclave::create().expect("the enclave makes a key");
         assert_eq!(enclave::exported(&wrapping).err(), Some(NOT_EXPORTED));
+    }
+
+    #[test]
+    fn only_the_sheet_that_recognised_the_owner_accepts_and_only_his_refusal_or_failure_declines() {
+        let answered = [
+            enclave::replied_to(true, None),
+            enclave::replied_to(true, Some(-1)),
+            enclave::replied_to(false, None),
+            enclave::replied_to(false, Some(-1)),
+            enclave::replied_to(false, Some(-2)),
+            enclave::replied_to(false, Some(-5)),
+            enclave::replied_to(false, Some(0)),
+        ];
+        assert_eq!(
+            answered,
+            [
+                enclave::ACCEPTED,
+                enclave::ACCEPTED,
+                enclave::ABSENT,
+                enclave::DECLINED,
+                enclave::DECLINED,
+                enclave::ABSENT,
+                enclave::ABSENT,
+            ]
+        );
+    }
+
+    // invariant: nobody who cannot be asked is waited for: where the system cannot evaluate the policy, the one who
+    // asked is told before the call returns. The policy is Touch ID alone, which a guest has none of; it runs on a
+    // marked guest alone, since a Mac with a finger to read would show its sheet.
+    #[test]
+    fn nobody_who_cannot_be_asked_is_told_at_once() {
+        if !std::path::Path::new("/var/tmp/spwn-proof-guest").exists() {
+            return;
+        }
+        let (tells, told_of) = std::sync::mpsc::channel::<core::ffi::c_int>();
+        unsafe extern "C" fn told(context: *mut core::ffi::c_void, answer: core::ffi::c_int) {
+            let tells = Box::from_raw(context.cast::<std::sync::mpsc::Sender<core::ffi::c_int>>());
+            let _ = tells.send(answer);
+        }
+        unsafe { enclave::ask_under(BIOMETRY, "let phone in", told, Box::into_raw(Box::new(tells)).cast()) };
+        assert_eq!(told_of.try_recv().ok(), Some(enclave::ABSENT));
     }
 
     // invariant: the sheet is asked only on a guest marked for proofs, over ssh, where nobody can be shown one: on a
