@@ -20,7 +20,7 @@ import {
 } from '@spwn/core/extension';
 import type { Cell, Quantity, Series, Tile } from '@spwn/core/extension';
 
-import type { Activity, Rate, Size } from '../contract/activity.ts';
+import type { Activity, Rate, Size } from '../../../contract/activity.ts';
 
 type Kind = {
     readonly mark: string;
@@ -29,8 +29,8 @@ type Kind = {
     readonly state: string;
 };
 
-// value: how a machine is marked and said in its row: this Mac by its system, at the top of the tree; a machine the
-// released Spwn runs on it by its system, nested under it.
+// value: how a machine is marked and said in its row: this Mac by its system, at the top of the tree; a workspace on
+// it by its system, nested under it.
 const here: Kind = { mark: 'mac', nested: false, says: 'This Mac · macOS', state: 'Online' };
 
 const kinds: ReadonlyMap<string, Kind> = new Map([

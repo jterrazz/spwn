@@ -1,10 +1,12 @@
-import { macos, ubuntu } from '@spwn/test/double';
+import { macos, settled, ubuntu } from '@spwn/test/double';
 
 import { diskstats, ioreg, netDev, netstat } from '../../../internal/domain/counts.ts';
 import { hardware } from '../__setup__/meter.ts';
 import { accepted, said } from '../__setup__/said.ts';
 
 describe('counts', () => {
+    afterEach(settled);
+
     test('testWhatTheDisksOfLinuxWroteIsCountedOncePerDisk: a loop device, a device the mapper makes and a partition counted again in its disk are left out', () => {
         // Given - a listing of devices, and torn ones
         const listed =

@@ -10,7 +10,7 @@ import {
 } from '@spwn/core/extension';
 import type { Block, Cell, Document, Option, Tile } from '@spwn/core/extension';
 
-import { activity } from '../contract/activity.ts';
+import { activity } from '../../../contract/activity.ts';
 import { blanks, rowOf, tilesOf, unread } from './figures.ts';
 
 // value: the label each span is picked by, in the order the page offers them.

@@ -1,5 +1,5 @@
 import { background, newMachine, systemOf } from '@spwn/core/extensiontest';
-import { defineSystem, macos, ubuntu } from '@spwn/test/double';
+import { defineSystem, macos, settled, ubuntu } from '@spwn/test/double';
 
 import { kernels } from '../../../internal/domain/reading.ts';
 import { kernel } from '../../../internal/infrastructure/kernel/meter.ts';
@@ -17,6 +17,8 @@ const mac =
     'uname -s, sysctl -n hw.ncpu, sysctl -n vm.loadavg, sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count, df -Pk /System/Volumes/Data, ioreg -r -c IOBlockStorageDriver -k Statistics, netstat -ib';
 
 describe('kernel', () => {
+    afterEach(settled);
+
     test('testTheMeterReadsWhatTheKernelOfEachSystemReports: a machine at work is read whole: its system, how busy it is, its memory, its disk, what it wrote and received', async () => {
         // Given - the readings every adapter is held to
         const want = readings;

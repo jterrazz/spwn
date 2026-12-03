@@ -2,7 +2,7 @@ import { thisMac } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
 import { background, newMachine, systemOf } from '@spwn/core/extensiontest';
 import type { Machine } from '@spwn/core/extensiontest';
-import { macos } from '@spwn/test/double';
+import { macos, settled } from '@spwn/test/double';
 
 import { samples } from '../../../contract/activity.ts';
 import { activity } from '../../../extension.ts';
@@ -100,6 +100,8 @@ async function prepared(e: Extension): Promise<{
 }
 
 describe('outcomes', () => {
+    afterEach(settled);
+
     test('testEveryDeclaredOutcomeOfActivity: every declared outcome of the call, once, through the command the core derives, after the job of the extension ran on a clock held in memory and machines on the fake systems', async () => {
         // Given - the machines the beats and the jobs left, and the outcomes each is asked
         const e = activity();

@@ -13,7 +13,7 @@ import type { Extension } from '@spwn/core/extension';
 import { configuration, read as declaration, kept, samples, spans } from './contract/activity.ts';
 import { brief, overloaded, read, Work } from './internal/application/work.ts';
 import { kernel } from './internal/infrastructure/kernel/meter.ts';
-import { every, page } from './page/activity.ts';
+import { every, page } from './internal/infrastructure/page/activity.ts';
 
 // value: the extension: a grant, a call, a page of blocks that says a line, a check, a job, a history, a section of
 // the configuration; no kind and no key.

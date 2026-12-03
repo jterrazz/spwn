@@ -1,4 +1,4 @@
-import { macos, ubuntu } from '@spwn/test/double';
+import { macos, settled, ubuntu } from '@spwn/test/double';
 
 import {
     busy,
@@ -15,6 +15,8 @@ import { hardware } from '../__setup__/meter.ts';
 import { accepted, said } from '../__setup__/said.ts';
 
 describe('readings', () => {
+    afterEach(settled);
+
     test('testTheLoadIsTheFirstAverageBareOrBetweenBraces: a load is read bare on Linux and between braces on a Mac, and what is no load is refused', () => {
         // Given - the load each system says, and what is no load
         const refused = ['', 'busy', '-1.00 0.00 0.00', '{ }'];

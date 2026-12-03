@@ -1,5 +1,6 @@
 import type { Extension } from '@spwn/core/extension';
 import { background, newMachine } from '@spwn/core/extensiontest';
+import { settled } from '@spwn/test/double';
 
 import { configuration, samples } from '../../../contract/activity.ts';
 import { activity } from '../../../extension.ts';
@@ -43,6 +44,8 @@ const beats = [
 ] as const;
 
 describe('history', () => {
+    afterEach(settled);
+
     test('testTheSamplerTheCheckAndTheBriefReadTheSameHistory: the sampler follows the seconds its configuration names, the history keeps no more than it declares, and the check and the line read what it kept', async () => {
         // Given - a history that keeps four, a sampler that waits ten seconds, and a meter held in memory
         const meter = new Map<string, Reading>();

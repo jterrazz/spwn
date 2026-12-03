@@ -1,4 +1,5 @@
 import { newMachine } from '@spwn/core/extensiontest';
+import { settled } from '@spwn/test/double';
 
 import type { Reading } from '../../../internal/domain/reading.ts';
 import { fake } from '../__setup__/fake.adapter.ts';
@@ -16,6 +17,8 @@ const open: Open = (reading, silent) => {
 };
 
 describe('fake', () => {
+    afterEach(settled);
+
     test('testTheFakeMeasuresAMachine: a machine at work is read whole: its system, how busy it is, its memory, its disk, what it wrote and received', async () => {
         // Given - the readings every adapter is held to
         const want = readings;

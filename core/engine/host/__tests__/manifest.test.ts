@@ -13,11 +13,15 @@ const extensions = resolve(import.meta.dir, '../../../../extensions');
 
 const written = join(extensions, 'example', 'extension.yaml');
 
-// value: every extension of the tree written in TypeScript, by its folder: the one whose `extension.ts` stands beside
-// its `extension.yaml`.
+// value: every extension of the tree written in TypeScript that the core may import, by its folder: the one whose
+// `extension.ts` stands beside its `extension.yaml`. A product extension holds its own manifest by its own proof, in
+// `specs/<name>/conformance/`, since the core imports no extension but the specimen (I-01).
 const ported = readdirSync(extensions, { withFileTypes: true })
     .filter(
-        (entry) => entry.isDirectory() && existsSync(join(extensions, entry.name, 'extension.ts')),
+        (entry) =>
+            entry.isDirectory() &&
+            existsSync(join(extensions, entry.name, 'extension.ts')) &&
+            !existsSync(join(extensions, entry.name, 'specs', entry.name, 'conformance')),
     )
     .map((entry) => entry.name)
     .toSorted();

@@ -1,6 +1,6 @@
 import { thisMac } from '@spwn/core/extension';
 import { background, newMachine, systemOf } from '@spwn/core/extensiontest';
-import { macos } from '@spwn/test/double';
+import { macos, settled } from '@spwn/test/double';
 
 import { activity } from '../../../extension.ts';
 import { at, beat, drawing, job, shown } from '../__setup__/world.ts';
@@ -27,6 +27,8 @@ const spans =
     '{"options":[{"id":"6m","label":"6 min"},{"id":"1h","label":"1 h"},{"id":"24h","label":"24 h"}],"picked":"1h"}';
 
 describe('page', () => {
+    afterEach(settled);
+
     test("testThePageIsTheDocumentTheDesktopDraws: four tiles, CPU and memory with their series, the disk and the network in megabytes a second with the series of their rates; the machine's row, which opens its place; no process; the span picked", async () => {
         // Given - three samples of a machine, and a page that is drawn from what was kept
         const e = activity();
