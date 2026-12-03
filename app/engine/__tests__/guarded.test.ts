@@ -1,6 +1,15 @@
+import { told } from '@spwn/core/engine/engine';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { given } from '@spwn/core/kernel/confirmation/confirmation';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { failed } from '@spwn/core/kernel/failure/failure';
+import { Mode } from '@spwn/core/kernel/failure/mode';
 import { hold } from '@spwn/core/kernel/secret/value';
 
+import { guarded, One } from '../guarded.ts';
+import { kept } from './__setup__/ground.ts';
 import { clear, drawer, drawn, screenedOut, shapes, unknown } from './__setup__/shapes.ts';
+import { act, settled } from './__setup__/specimens.ts';
 import type { Drawn } from './__setup__/shapes.ts';
 import { carrying, holding, holds, surfaces } from './__setup__/surfaces.ts';
 
@@ -59,6 +68,48 @@ describe('guarded', () => {
         }
 
         // Then - the screen withheld each one on every surface
+        expect(found).toStrictEqual([]);
+    });
+
+    test('a code a handler not made by bind carries, holding a shape the screen names, reaches neither the log nor a notice', async () => {
+        // Given - a handler written by hand that fails with a code holding each shape, an act that ran long
+        const found: string[] = [];
+        for (const one of shapes(drawer(seed + 2))) {
+            const mode = new Mode({
+                code: one.words,
+                repair: 'ask it again',
+                type: failed,
+                when: 'the tool refused',
+            });
+            const base = act('by-hand', async () => await Promise.resolve({}));
+            const byHand: Handler = {
+                invoke: async () => {
+                    await Promise.resolve();
+                    throw mode.of('the tool refused');
+                },
+                meta: () => base.meta(),
+            };
+            const log = kept();
+            const notices: string[] = [];
+            const [handler] = guarded(new One(), background(), {
+                calls: [byHand],
+                ended: (name, took, error) => {
+                    notices.push(JSON.stringify(told(name, 3_600_000 + took, error)));
+                },
+                log,
+                now: () => 0,
+            });
+            await settled(handler?.invoke(given(background()), '{}'));
+            const where = carrying(
+                { "the engine's log": log.lines(), 'the notices': notices.join('\n') },
+                one.plain,
+            );
+            if (where.length > 0) {
+                found.push(`${one.family}: ${where.join(', ')}`);
+            }
+        }
+
+        // Then - neither carries a byte of any of them
         expect(found).toStrictEqual([]);
     });
 });

@@ -215,6 +215,33 @@ describe('ended', () => {
         expect([caught, seen]).toStrictEqual([slip, []]);
     });
 
+    test('an act that throws nothing at all is a slip: never handed or journaled as done, and it passes on as it is', async () => {
+        // Given - an act that is refused with no value at all
+        const seen: string[] = [];
+        const [bare] = guarded(new One(), background(), {
+            ...logged,
+            calls: [act('bare', async () => await Promise.reject())],
+            ended: (name, _took, error) => {
+                seen.push(`ended ${name} ${String(error)}`);
+            },
+            keep: async (_context, name, error) => {
+                seen.push(`kept ${name} ${String(error)}`);
+                await Promise.resolve();
+            },
+        });
+        let threw = false;
+        let caught: unknown = 'nothing';
+        try {
+            await bare?.invoke(yes, '{}');
+        } catch (error) {
+            threw = true;
+            caught = error;
+        }
+
+        // Then - it threw nothing as it was asked, and neither the hand of its end nor the journal took it for done
+        expect([threw, caught, seen]).toStrictEqual([true, undefined, []]);
+    });
+
     test('a watch of the notices nobody reads never holds back an act, whose long end the engine tells', async () => {
         // Given - the engine composed and handed to its process, an unread watch of its notices, then 40 acts of 31 s
         const core = compose({ started: { pid: 1, since: '', socket: '' } });
