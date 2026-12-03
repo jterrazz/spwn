@@ -1,0 +1,162 @@
+import { describe, expect, test } from 'vitest';
+
+import { Json } from '../../../infrastructure/outbound/data/json.ts';
+import { person, pipe, write } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import { calls, present } from '../../../presentation/presenter/presenters.ts';
+import type { View } from '../../../presentation/ui/view.ts';
+import { Written } from '../__setup__/run.ts';
+
+// value: one document of each presenter, by the call that answers it, as the engine sends it.
+const documents: Readonly<Record<string, unknown>> = {
+    'engine.notices': {
+        body: 'machines.create is done, after 4 min',
+        kind: 'act-ended',
+        title: 'A long act ended',
+    },
+    'engine.use': {
+        before: 'This Mac',
+        machine: 'build',
+        since: '2026-11-30T14:02:00Z',
+        terminal: 't1',
+    },
+    'journal.show': {
+        damaged: ['2026-11-30T09:02:00.000000000Z/000002'],
+        lines: [
+            { at: '2026-11-30T09:00:00Z', call: 'machine.start', outcome: 'done' },
+            {
+                at: '2026-11-30T09:01:00Z',
+                call: 'machine.delete',
+                failure: 'machine.no-machine',
+                outcome: 'refused',
+            },
+        ],
+    },
+    'machinefile.apply': {
+        digest: '',
+        file: 'Machinefile',
+        machine: 'dev',
+        steps: [{ does: 'greets', key: 'greeting', output: 'hello' }],
+    },
+    'machinefile.plan': {
+        digest: '',
+        file: 'Machinefile',
+        machine: 'dev',
+        steps: [{ does: 'greets', key: 'greeting', run: 'hello' }],
+    },
+    'machines.list': {
+        machines: [
+            { name: 'dev', state: 'running' },
+            { name: 'lab', state: 'stopped' },
+        ],
+    },
+    'machines.start': { name: 'dev', state: 'running' },
+};
+
+// value: a page of blocks, which the generic presenter draws whoever answers it.
+const blocks = {
+    blocks: [
+        {
+            facts: [{ label: 'greeting', value: { kind: 'text', quiet: false, text: 'hello' } }],
+            kind: 'facts',
+            title: '',
+        },
+    ],
+    says: 'ready',
+};
+
+// value: a person's form with its escapes taken out, to read its words: the escape character, then what it led.
+function unescaped(said: string): string {
+    return said.replaceAll('\u001B', '').replaceAll(/\[[\d;]*m/gu, '');
+}
+
+// value: what a view holds, cell by cell in its order, which the plain form and the human one both carry.
+function cells(view: View): readonly string[] {
+    return view.blocks.flatMap((block) => {
+        switch (block.kind) {
+            case 'heading': {
+                return [block.text.text];
+            }
+            case 'fields': {
+                return block.fields.flatMap((field) => [field.label, field.value.text]);
+            }
+            case 'table': {
+                return block.rows.flatMap((row) => row.map((one) => one.text));
+            }
+            case 'lines': {
+                return block.lines.map((line) => line.text);
+            }
+            default: {
+                return [block.says, block.repair];
+            }
+        }
+    });
+}
+
+// value: every scalar of a document as JSON writes it, but the kind of a block or a cell and a yes or no, which say how
+// it is drawn.
+function scalars(of: unknown): readonly string[] {
+    if (Array.isArray(of)) {
+        return of.flatMap(scalars);
+    }
+    if (typeof of === 'object' && of !== null) {
+        return Object.entries(of).flatMap(([key, inner]) => (key === 'kind' ? [] : scalars(inner)));
+    }
+    return typeof of === 'string' || typeof of === 'number' ? [String(of)] : [];
+}
+
+// value: the first text of a list the words do not carry in its order, empty when they carry every one.
+function missedInOrder(said: string, held: readonly string[]): string {
+    let at = 0;
+    for (const one of held) {
+        const found = said.indexOf(one, at);
+        if (found === -1) {
+            return one;
+        }
+        at = found + one.length;
+    }
+    return '';
+}
+
+// value: what one document's three forms leave out: each cell a form misses, each scalar of `--json` it does not say.
+function leftOut(call: string, document: unknown): readonly string[] {
+    const view = present(call, document);
+    if (view === undefined) {
+        return [`${call}: no presenter draws it`];
+    }
+    const out = new Written();
+    new Json(out).answer({ call, document, words: '' });
+    const envelope: unknown = JSON.parse(out.said);
+    const data: unknown =
+        typeof envelope === 'object' && envelope !== null
+            ? Reflect.get(envelope, 'data')
+            : undefined;
+    const forms = { human: unescaped(write(person, view)), plain: write(pipe, view) };
+    return Object.entries(forms).flatMap(([form, said]) => {
+        const missed = missedInOrder(said, cells(view));
+        const unsaid = scalars(data).filter((scalar) => !said.includes(scalar));
+        return [
+            ...(missed === ''
+                ? []
+                : [`${call}: the ${form} form does not carry ${missed} in its order`]),
+            ...unsaid.map((scalar) => `${call}: the ${form} form does not say ${scalar}`),
+        ];
+    });
+}
+
+describe('forms', () => {
+    // invariant: one document is said three ways, and they say the same thing: the plain form and the human one, its
+    // escapes taken out, carry every cell of the view in its order, and every scalar of the `data` of `--json` is in
+    // both. It is proved of every presenter of the table, so a new one has its document here or fails.
+    test('testTheThreeFormsOfOneDocumentSayTheSame', () => {
+        // Given - the page of blocks, and one document of every presenter of the table
+        const unproved = calls().filter((call) => !Object.hasOwn(documents, call));
+        const every: (readonly [string, unknown])[] = [
+            ['example.read', blocks],
+            ...calls().map((call) => [call, documents[call]] as const),
+        ];
+
+        // Then - every presenter has its document here, and no form leaves out what another says
+        expect(unproved).toStrictEqual([]);
+        expect(every.flatMap(([call, document]) => leftOut(call, document))).toStrictEqual([]);
+    });
+});

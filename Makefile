@@ -70,7 +70,11 @@ VITEST_ONLY := --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**
 #
 # invariant: the crate's one program, the guard each confirmed step runs under as root, is built beside the door for
 # the same systems, `<system>.supervise` with its sha256, which the program carries and holds the guard's bytes to
-# before each step (`core/engine/system`'s real `kernel.ts`); where it ships is T5-LIFE's.
+# before each step (`core/engine/system`'s real `kernel.ts`). It ships beside the engine, as `spwn-supervise` in the
+# engine's folder, where the child of a plan resolves it from its own program's real path: `make darwin` and
+# `port-differential` place it there by `$(GUARD)`, read back and held to the sum the engine carries.
+GUARD       := bun specs/shipped/__setup__/guard.ts
+HOST_DOOR   := $(if $(filter Darwin,$(shell uname -s)),darwin-arm64,linux-arm64)
 DOOR        := native/door
 DOOR_SUM    := $(if $(filter Darwin,$(shell uname -s)),shasum -a 256,sha256sum)
 door-sum     = $(DOOR_SUM) $(1) | cut -c1-64 > $(1).sha256
@@ -220,6 +224,7 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 	$(STRIKE) bun-darwin-arm64 .artifacts/bun/darwin-arm64/runtime
 	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,engine:app/engine/engine.bin.ts,$(GUESTS))
 	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,spwn:app/cli/spwn.bin.ts)
+	$(GUARD) .artifacts/door/darwin-arm64.supervise .artifacts/bun/darwin-arm64
 	$(call signed,.artifacts/bun/darwin-arm64/engine)
 
 # invariant: an engine built on a Mac is signed by the identity SPWN_SIGNING_IDENTITY names, with the one identifier
@@ -299,6 +304,7 @@ port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build
 	mkdir -p .artifacts/port
 	$(STRIKE) host .artifacts/port/runtime
 	bun build --compile $(SEALED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
 	$(call signed,.artifacts/port/engine)
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
 	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran

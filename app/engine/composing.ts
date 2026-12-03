@@ -8,13 +8,14 @@ import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { composedOr } from './opening.ts';
 
 // invariant: the configuration of the engine is the configuration.yaml of the folder it starts in, read through that
-// folder's door once as it is composed (Go `composition.go:507`); a file that holds no sections of keys refuses the
-// start as `configuration.refused`, naming what it read.
+// folder's door once as it is composed (Go `composition.go:507`); a file that holds no sections of keys, or that is not
+// the user's the engine runs as, refuses the start as `configuration.refused`, naming what it read.
 export async function configured(
     files: Awaited<ReturnType<Local['files']>>,
+    uid: number,
 ): Promise<FailureError | Sections> {
     try {
-        return await fileConfiguration(files).file(background());
+        return await fileConfiguration(files, uid).file(background());
     } catch (error) {
         return unread.because(
             `the file: ${error instanceof Error ? error.message : String(error)}`,

@@ -1,8 +1,10 @@
+import { reaches } from '@spwn/core';
 import { calls, home } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
 import { editOf } from '@spwn/core/engine/engine/contract/preferences';
 import { useOf } from '@spwn/core/engine/engine/contract/use';
+import { realKernel } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
@@ -19,6 +21,7 @@ import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
 import { Drawn, pipe } from './infrastructure/outbound/terminal/terminal.ts';
+import { present } from './presentation/presenter/presenters.ts';
 
 // invariant: the one timer of the command line, the bound of the dial that asks whether the engine is open: the
 // runtime's clock is reached here, at the program's own level, and let go when its signal is aborted.
@@ -65,23 +68,31 @@ const bindings: readonly Handler[] = [
 ];
 
 // invariant: the composition root of the shipped command line. Every call the engine declares is asked of the engine
-// through its socket, placed by the home alone, and none is answered here; the command line's own lists are the files
-// of the face. Who reads a stream, the folder of a terminal's choice, the person at a terminal and the desktop app are
-// T5-CLI-2's adapters: until then both streams are read as a pipe, `use` keeps no choice, and `open` says that it could
-// not start the app. The reach of `machines ssh|exec|unlock` waits for the seat, so its words are asked of the engine.
-// The doctor judges the PATH of the engine, since no variable but the home reaches the program.
+// through its socket, placed by the home alone, dialled only once the real kernel, reading with no link followed, finds
+// it a socket of the user this process runs as in a folder of his closed to others; none is answered here; the command
+// line's own lists are the files of the face. The reach of `machines ssh|exec|unlock` is composed with the system's
+// own ssh and no seat, so each is refused as needing a person and never asked of the engine. Who reads a stream, the
+// folder of a terminal's choice, the seat and the desktop app are adapters still to come: until then both streams are
+// read as a pipe, `use` keeps no choice, and `open` says that it could not start the app. The doctor judges the PATH of
+// the engine, since no variable but the home reaches the program.
+const kernel = realKernel((code) => process.exit(code));
 const lists = listed();
 const said = messages(lists.messages, named);
 const declared = calls({ pid: 0, since: '', socket: '' });
+const reached = reaches();
 const [excepted, closedCommands] = commands(lists.commands, {});
-const engineProgram = new Program({ calls: declared, excepted, name: named });
+const engineProgram = new Program({
+    calls: [...declared, ...reached.map((meta) => ({ invoke: refusing, meta: () => meta }))],
+    excepted,
+    name: named,
+});
 const program = new Program({ calls: [...declared, ...bindings], excepted, name: named });
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 const data = new Json(out);
 const run = new Run({
     closed: closedCommands,
     data,
-    drawn: new Drawn({ answers: pipe, data, err, out, refusals: pipe, said }),
+    drawn: new Drawn({ answers: pipe, data, err, out, present, refusals: pipe, said }),
     desktop: {
         open: async () => {
             await Promise.reject(new Error('this build of the command line starts no app yet'));
@@ -89,8 +100,13 @@ const run = new Run({
     },
     engine: new Socket({
         bound,
+        look: async (path) => {
+            const looked = await kernel.boot.lstat(path);
+            return 'value' in looked ? looked.value : undefined;
+        },
         path: place === '' ? '' : join(place, socket),
         program: engineProgram,
+        uid: kernel.self.uid,
     }),
     name: named,
     needsTerminal: said['needs-terminal'],
@@ -98,11 +114,13 @@ const run = new Run({
     notOpened: said['not-opened'],
     on: (words) => program.on(words),
     opening: said.opening,
+    reaches: reached,
     shells: new Completion({
         commands: typed(lists.commands, program, []),
         program: named,
         scripts: lists.scripts,
     }),
+    ssh: '/usr/bin/ssh',
 });
 
 // invariant: asked `--version` alone, the program prints the version it was built as and nothing else, before any

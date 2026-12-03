@@ -22,6 +22,7 @@ import { letGo, setRight } from './opening.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
 import type { Log } from './serve.ts';
+import { signalledEnd } from './signalled.ts';
 import { same, stale, unbound } from './unbound.ts';
 import type { Bound } from './unbound.ts';
 
@@ -80,7 +81,7 @@ export class Process {
 
     // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
     // whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
-    // way. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket
+    // way, its parts let go. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket
     // whose path reaches `socketBytes` refuses it before anything else, since no one could dial it. It opens
     // the system it is handed for its folder of state, which judges every folder from the home down and loads the door
     // from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence. It holds that
@@ -130,16 +131,17 @@ export class Process {
     // is bound, and let go once it is let go: a second engine is refused as `held` while the first holds it, with the
     // pid that one wrote in the lock, so no two engines ever judge, bind or let go of the socket at once. What a dead
     // engine marked is blanked once the lock is taken, so a refusal names the live holder's pid, or none before it
-    // bound.
+    // bound; a pid is named only while the system says a process of that number lives.
     private async taken(
         context: Context,
         place: { readonly folder: Held; readonly local: Local },
     ): Promise<FailureError | undefined> {
         const locked = await place.folder.lock(lockName);
         if ('busy' in locked) {
-            return held.of(
-                locked.holder === '' ? this.socket() : `${this.socket()}: pid ${locked.holder}`,
-            );
+            const lives = /^[1-9]\d*$/u.test(locked.holder)
+                ? await place.local.alive(Number(locked.holder))
+                : false;
+            return held.of(lives ? `${this.socket()}: pid ${locked.holder}` : this.socket());
         }
         if ('refused' in locked) {
             return foreign.of(`${this.state}: ${locked.refused}`);
@@ -155,9 +157,8 @@ export class Process {
         }
     }
 
-    // invariant: a signal that ends the engine ends its process at once, the socket then the lock let go by the
-    // system with nothing awaited; the end of the stream it is handed ends it by its own path. The log is opened in
-    // its folder once the socket's place is clear, before the memory, and closed once all it was handed is written.
+    // invariant: the log is opened in its folder once the socket's place is clear, before the memory, and closed once
+    // all it was handed is written.
     private async locked(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const left = await stale(this.socket(), folder, local);
@@ -197,7 +198,8 @@ export class Process {
     // invariant: the socket is bound once the memory is open, and let go before it closes. Once the engine ends, what
     // it took is waited for no longer than its grace, then what its parts let go, within the same grace, counted on the system's own wait, and every answer it closed
     // with bytes waiting is handed whole to the system, or cut past its linger, before the run answers: the process
-    // ends at once after, so an answer still being written would be cut.
+    // ends at once after, so an answer still being written would be cut. A signal ends the run the same way, as
+    // `signalledEnd` says.
     private async served(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const bound = await this.opened(folder, place.lock, local.pid);
@@ -209,7 +211,7 @@ export class Process {
         const { now, uid: user } = local;
         const grace = { grace: this.fields.grace ?? endGrace, wait: local.wait };
         const lived = living(this.fields.life, context, { ...bound, folder, local });
-        const unsignalled = local.signalled(() => local.exit(0));
+        const ending = signalledEnd(local, lived.letGo, grace.grace);
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
         try {
@@ -234,13 +236,14 @@ export class Process {
                 user,
             });
         } finally {
-            lived.letGo();
-            await letGo(this.fields.end, context, { bound: grace, log, now });
-            await unbound(folder, bound.listener, bound.made);
-            await bound.listener.drained();
-            await holder.release();
-            await watching;
-            unsignalled();
+            await ending(async () => {
+                lived.letGo();
+                await letGo(this.fields.end, context, { bound: grace, log, now });
+                await unbound(folder, bound.listener, bound.made);
+                await bound.listener.drained();
+                await holder.release();
+                await watching;
+            });
         }
         return undefined;
     }

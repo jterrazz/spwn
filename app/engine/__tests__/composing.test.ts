@@ -1,6 +1,17 @@
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { realKernel } from '@spwn/core/engine/system';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
+import { anew, composing } from '../shipped.ts';
 import { endedWithin, entry, startedIn, stateOf } from './__setup__/entry.ts';
 
 const homes: string[] = [];
@@ -10,6 +21,20 @@ afterAll(() => {
         rmSync(home, { force: true, recursive: true });
     }
 });
+
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+
+// value: the message of what the work threw, or `none` when it threw nothing.
+function settledSync(work: () => unknown): string {
+    try {
+        work();
+        return 'none';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
 
 // invariant: a home of the proof's own under `/tmp` resolved, so the engine's socket path stays under 104 bytes.
 function homed(): string {
@@ -96,6 +121,54 @@ describe('composing', () => {
             run.err,
             existsSync(join(home, '.local', 'state')),
         ]).toStrictEqual([1, '', 'error: EOF\n', false]);
+    });
+
+    test('internal root-plan followed by any other word is no child of a plan: the engine itself starts, and ends with its input', () => {
+        // Given - the entry run as `internal root-plan` and one word more in a home, its input ended at once
+        const home = homed();
+        const run = ranFrom(home, ['internal', 'root-plan', 'more']);
+
+        // Then - no plan's child said its end of input: an engine opened its folder of state, and ended well with its stream
+        expect([run.code, run.err, existsSync(stateOf(home))]).toStrictEqual([0, '', true]);
+    });
+
+    test("the engine's ssh agent answers when the folder it starts in cannot be read: its link is joined with no project", async () => {
+        // Given - the engine started from a folder its user may enter but not list, so no configuration is read there
+        const home = homed();
+        const blind = join(home, 'blind');
+        mkdirSync(blind, { mode: 0o300 });
+        const opened = startedIn(home, blind);
+        const agent = join(stateOf(home), 'agent.sock');
+        const ready = await answering(agent);
+
+        // When - the agent is asked its identities
+        const said = await identities(agent);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+        chmodSync(blind, 0o700);
+
+        // Then - an answer of the ssh agent's own protocol, and an engine ended well
+        expect([ready, said.length >= 5, ended]).toStrictEqual([true, true, 0]);
+    }, 20_000);
+
+    test('the engine composed for a home whose system refuses to open has its link joined all the same, and only once', async () => {
+        // Given - a home whose folder of machines is open to others, so its system is refused as the composition opens it
+        const home = homed();
+        const machines = join(home, '.local', 'share', 'spwn-next', 'vms');
+        mkdirSync(machines, { mode: 0o700, recursive: true });
+        chmodSync(machines, 0o755);
+        const shipping = { cwd: home, executable: entry, home, kernel, mac: false };
+        const made = anew(shipping);
+
+        // When - the shipped composition composes it, and its link is asked to join again
+        const core = await composing(shipping, made, made.world, Promise.resolve([]));
+        const again =
+            core instanceof FailureError
+                ? core.message
+                : settledSync(() => core.link({ commit: '', version: '' }, [], core.calls));
+
+        // Then - composed, and its link refuses a second join: the composition had joined it
+        expect(again).toBe('the link of this Mac is joined once');
     });
 
     test('a configuration file of the folder the engine starts in that holds no sections refuses the start, and binds nothing', () => {

@@ -1,10 +1,20 @@
 import type { Answer } from '../../../application/gateway/engine.ts';
 import type { Message, Output, Refusal, Writer } from '../../../application/gateway/output.ts';
+import type { View } from '../../../presentation/ui/view.ts';
+import { human, plain } from './forms.ts';
 
 // value: who reads a stream: a person, who reads tones, or a pipe, which reads the same words with no escape.
 export type Reader = 'person' | 'pipe';
 export const person: Reader = 'person';
 export const pipe: Reader = 'pipe';
+
+// value: a view for the reader it has.
+export function write(reader: Reader, view: View): string {
+    return reader === person ? human(view) : plain(view);
+}
+
+// value: what draws a document of a call as a view, none for a document it has no drawing of.
+export type Present = (call: string, document: unknown) => undefined | View;
 
 // value: the escapes of the two tones the command line says by itself: a refusal, and where a command runs.
 export const error = '\u001B[31m';
@@ -26,14 +36,15 @@ function sentence(refusal: Refusal): string {
     return said;
 }
 
-// value: the output drawn for whoever reads each stream: answers on one, refusals on the other. A document with no
-// drawing of its own is written as the data it is, and no drawing is invented for it (the presenters are T5-CLI-2's).
-// The words the command line says by itself are the sentences of `messages.yaml`, by their id.
+// value: the output drawn for whoever reads each stream: answers on one, refusals on the other. A document is drawn by
+// the presenter its call has; one with none yet is written as the data it is, and no drawing is invented for it. The
+// words the command line says by itself are the sentences of `messages.yaml`, by their id.
 export class Drawn implements Output {
     readonly answers: Reader;
     readonly data: Output;
     readonly err: Writer;
     readonly out: Writer;
+    readonly present: Present;
     readonly refusals: Reader;
     readonly said: Readonly<Record<string, Message>>;
     private seen = 0;
@@ -43,6 +54,7 @@ export class Drawn implements Output {
         readonly data: Output;
         readonly err: Writer;
         readonly out: Writer;
+        readonly present: Present;
         readonly refusals: Reader;
         readonly said: Readonly<Record<string, Message>>;
     }) {
@@ -50,6 +62,7 @@ export class Drawn implements Output {
         this.data = drawn.data;
         this.err = drawn.err;
         this.out = drawn.out;
+        this.present = drawn.present;
         this.refusals = drawn.refusals;
         this.said = drawn.said;
     }
@@ -64,7 +77,12 @@ export class Drawn implements Output {
         if (this.seen > 1) {
             this.out.write('\n');
         }
-        this.data.answer(answer);
+        const view = this.present(answer.call, answer.document);
+        if (view === undefined) {
+            this.data.answer(answer);
+            return;
+        }
+        this.out.write(write(this.answers, view));
     }
 
     // invariant: a refusal is told by its sentence, then what it is about, then why, then its repair, led by the word

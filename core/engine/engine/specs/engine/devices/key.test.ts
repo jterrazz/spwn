@@ -156,6 +156,7 @@ describe('key', () => {
                     read: async () =>
                         await Promise.resolve({
                             bytes: Uint8Array.of(1, 2, 3),
+                            owner: 502,
                             seen: { sum: 'held', there: true },
                         }),
                     write: async (
@@ -216,14 +217,18 @@ describe('key', () => {
     test('a file of the wrapping at 0600 that another user owns is no key, and nothing is written over it', async () => {
         // Given - the file of the wrapping read whole, at 0600, owned by the user 502 while the engine runs as 501, then by 501
         const writes: string[] = [];
-        const files = async (): Promise<Pick<Files, 'read' | 'write'>> => ({
-            read: async () => ({ bytes: Uint8Array.of(4, 5), seen: { sum: 'seen', there: true } }),
+        const files = (owner: number) => async (): Promise<Pick<Files, 'read' | 'write'>> => ({
+            read: async () => ({
+                bytes: Uint8Array.of(4, 5),
+                owner,
+                seen: { sum: 'seen', there: true },
+            }),
             write: async (_, name) => {
                 writes.push(name);
             },
         });
-        const another = keptIn(files, standing(502));
-        const own = keptIn(files, standing(501));
+        const another = keptIn(files(502), standing(502));
+        const own = keptIn(files(501), standing(501));
 
         // When - the wrapping is read and written in each case
         const answered = [

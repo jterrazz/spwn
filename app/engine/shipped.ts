@@ -1,0 +1,203 @@
+import { compose } from '@spwn/core';
+import type { Guest } from '@spwn/core';
+import { compose as composeEngine, devicesOf, loginOf, sheetOf } from '@spwn/core/engine/engine';
+import type { Installed } from '@spwn/core/engine/engine';
+import { createSystem } from '@spwn/core/engine/system';
+import type { realKernel } from '@spwn/core/engine/system';
+import type { Local } from '@spwn/core/engine/system/contract';
+import { data, loginKeychain, program, socket, state } from '@spwn/core/kernel/configuration/place';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { basename, dirname, join } from 'node:path';
+
+import { configured, joined } from './composing.ts';
+import { enclaveOf } from './enclaving.ts';
+import type { Keep } from './ended.ts';
+import { extensions } from './extensions.ts';
+import { grounded } from './grounded.ts';
+import { homeOf, openedOnce } from './homing.ts';
+import { housing } from './housing.ts';
+import { keychainOf } from './keying.ts';
+import { socketBytes } from './modes.ts';
+import { composedOr } from './opening.ts';
+import { gitSearched, program as programOf } from './program.ts';
+import { stamped } from './stamped.ts';
+import { store } from './stored.ts';
+
+type Kernel = ReturnType<typeof realKernel>;
+type World = Parameters<typeof composeEngine>[0];
+
+// value: what the shipped composition is given by the process it runs in: the real kernel, the home of the account,
+// the folder it was started from, the file of the program it runs, and whether it runs on a Mac.
+export type Shipping = {
+    readonly cwd: string;
+    readonly executable: string;
+    readonly home: string;
+    readonly kernel: Kernel;
+    readonly mac: boolean;
+};
+
+// value: where the program lies inside its app: the folder of the app's resources, where the desktop places it.
+export const inside = `Contents/Resources/bin/${program}`;
+
+// invariant: the program is installed when the file it runs, every link followed, is the program at `inside` in a
+// folder whose name ends in `.app`: what is answered is the folder that holds that app, by its path, and the app's
+// name there (Go `held.Installed`). A program run from anywhere else is installed nowhere.
+export function installedAt(
+    resolved: string,
+): undefined | { readonly app: string; readonly at: string } {
+    const tail = `/${inside}`;
+    if (!resolved.endsWith(tail)) {
+        return undefined;
+    }
+    const bundle = resolved.slice(0, -tail.length);
+    if (!bundle.endsWith('.app') || !bundle.includes('/')) {
+        return undefined;
+    }
+    return { app: basename(bundle), at: dirname(bundle) };
+}
+
+// invariant: the uninstall is handed where the program is installed as the oracle's program hands it
+// (Go `program.go:123`): the folder of its app opened through the system's door, and the folder that holds that one,
+// which tells whether the folder of the apps is itself a link when the uninstall runs. A program installed nowhere is
+// handed nothing; a folder of the apps the door cannot open refuses the composition, as the oracle's does.
+async function installOf(
+    kernel: Kernel,
+    local: Pick<Local, 'files'>,
+    executable: string,
+): Promise<FailureError | Installed | undefined> {
+    const real = await kernel.boot.realpath(executable);
+    const found = 'errno' in real ? undefined : installedAt(real.value);
+    if (found === undefined) {
+        return undefined;
+    }
+    try {
+        return {
+            app: found.app,
+            apps: await local.files(found.at),
+            at: found.at,
+            parent: await local.files(dirname(found.at)),
+            program: inside,
+        };
+    } catch (error) {
+        if (error instanceof FailureError) {
+            return error;
+        }
+        throw error;
+    }
+}
+
+// value: the places of the program in the home it is given: its state, its data and the login keychain there.
+export function placesOf(home: string): {
+    readonly data: string;
+    readonly keychain: string;
+    readonly state: string;
+} {
+    const variable = (name: string): string | undefined =>
+        name === 'HOME' && home !== '' ? home : undefined;
+    return { data: data(variable), keychain: loginKeychain(variable), state: state(variable) };
+}
+
+// value: what one run of the engine makes for itself: the system, its door opened once for the run, the home, the
+// keychain and the device key read through it, the world they are composed in, and the time the run opened.
+export function anew(given: Shipping) {
+    const { home, kernel, mac } = given;
+    const place = placesOf(home);
+    const created = createSystem(kernel);
+    const system = { ...created, opened: openedOnce(created.opened) };
+    const homed = homeOf(system, place.state, home);
+    const keys = keychainOf(system, place.state, home);
+    const login = loginOf(keys);
+    const enclave = enclaveOf(system, place.state, home);
+    const since = stamped(kernel.clock.now());
+    return {
+        homed,
+        system,
+        world: {
+            home: homed,
+            programs: system.programs,
+            started: { pid: kernel.self.pid, since, socket: join(place.state, socket) },
+            ...(mac && place.keychain !== '' ? { keychain: login(place.keychain) } : {}),
+            ...(mac && place.keychain !== ''
+                ? { devices: devicesOf({ ...enclave, keychain: keys, login: place.keychain }) }
+                : {}),
+            ...(mac ? { presence: sheetOf(system.programs) } : {}),
+        },
+    };
+}
+
+// value: one run's composition: the data home looked at, then its system opened, where the program is installed read
+// through its door, and the program grounded in the folder it was started from, with the configuration.yaml of that
+// folder read through its door (Go `composition.go:507`), a file that holds no sections refusing the start; with
+// neither, the engine is composed for its own calls alone. Either way its link is joined. A place whose socket no one
+// could dial opens nothing, so the start it refuses has made nothing in the home (Go `app/specs/engine_test.go:574`).
+// The grounded core is handed the guest programs the build ships, unpacked once for the process, the journal and the
+// Library beside it, the extensions the program lists, and the store the engine carries, embedded when it was built;
+// the keep the journal is handed every act that ended through is given to `keeping`. With no project, no journal.
+export async function composing(
+    given: Shipping,
+    made: ReturnType<typeof anew>,
+    world: World,
+    shippedOnce: Promise<readonly Guest[]>,
+    keeping?: (keep: Keep) => void,
+) {
+    const { cwd, executable, home, kernel } = given;
+    const place = placesOf(home);
+    const { homed, system } = made;
+    const looked =
+        Buffer.byteLength(join(place.state, socket)) >= socketBytes
+            ? 'no socket can be bound at this place'
+            : await housing(system.looked, place.data, home);
+    const opened =
+        looked === undefined ? await system.opened(place.state, home) : { refused: looked };
+    if ('refused' in opened) {
+        return joined(composedOr(() => composeEngine(world)));
+    }
+    const install = await installOf(kernel, opened.local, executable);
+    if (install instanceof FailureError) {
+        return install;
+    }
+    const installed = { ...world, ...(install === undefined ? {} : { install }) };
+    const project = await opened.local.files(cwd).then(
+        (files) => ({ files, path: cwd }),
+        () => undefined,
+    );
+    if (project === undefined) {
+        return joined(composedOr(() => composeEngine(installed)));
+    }
+    const sections = await configured(project.files, opened.local.uid);
+    if (sections instanceof FailureError) {
+        return sections;
+    }
+    const guests = await shippedOnce;
+    const { local } = opened;
+    const composed = programOf({
+        clock: () => new Date(kernel.clock.now()),
+        data: place.data,
+        files: async (root) => await local.files(root),
+        home,
+        path: gitSearched(process.platform),
+        programs: system.programs,
+        project: project.path,
+        store: store(),
+    });
+    keeping?.(composed.keep);
+    return joined(
+        composedOr(() =>
+            compose(
+                { ...installed, configuration: sections },
+                grounded(local, {
+                    beside: composed.beside,
+                    data: place.data,
+                    guests,
+                    home: homed,
+                    kernel,
+                    project,
+                    state: place.state,
+                    stores: composed.stores,
+                    system,
+                }),
+                ...extensions,
+            ),
+        ),
+    );
+}

@@ -1,10 +1,11 @@
 import { bind } from '../../kernel/call/call.ts';
-import type { Handler } from '../../kernel/call/call.ts';
+import type { Handler, Meta } from '../../kernel/call/call.ts';
 import { leaf } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import type { Page } from './contract/documents.ts';
+import { exec, ssh } from './contract/machines.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
 import { noMachine, unmarked } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
@@ -43,6 +44,21 @@ export { place } from './internal/application/place.ts';
 
 // value: the words the command line runs a login to a machine reached by, the system's own ssh first.
 export { login } from './internal/domain/login.ts';
+
+// invariant: the declarations of the calls a face answers by running the system's own ssh at its terminal, after the
+// engine answered where to reach: a login to a machine, a command run in one, and the unlock of a paired Mac's disk.
+// No face answers one through here: each refuses, so a face that has no reach of its own never runs one.
+export function reaches(): readonly Meta[] {
+    return [
+        bind(ssh, unreached).meta(),
+        bind(exec, unreached).meta(),
+        bind(unlocking, unreached).meta(),
+    ];
+}
+
+async function unreached(): Promise<never> {
+    return await Promise.reject(new Error('answered by the face that runs ssh'));
+}
 
 // value: the folders of the owner's home no machine shares, nor one above them: keys, the Mac's own data, and the
 // roots that hold this program's tree.

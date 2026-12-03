@@ -77,7 +77,10 @@ async function failure(path: string): Promise<string> {
 }
 
 describe('agent', () => {
-    test('the agent of the composed engine, its link joined once, answers 400 clients a hundred at once on its socket', async () => {
+    // invariant: a capacity floor, not a burst: a hundred at once stays under the backlog of 128 that macOS's
+    // `kern.ipc.somaxconn` gives every socket, so what it holds is that the agent answers every client the system
+    // admits, the link composed once and never per connection.
+    test('the capacity floor of the agent of the composed engine, its link joined once: 400 clients in four waves of a hundred, each answered', async () => {
         // Given - the engine composed, its link joined once, its agent served on its socket with the system's own peer
         const g = await grounded();
         process.chdir(g.p.state);

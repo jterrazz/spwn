@@ -272,7 +272,7 @@ export async function readFile(reach: Reach, name: string, most: number): Promis
             if (data.length > most) {
                 throw tooLarge.of(name);
             }
-            return { bytes: data, seen: saw(data) };
+            return { bytes: data, owner: file.stat.uid, seen: saw(data) };
         } finally {
             await reach.close(file.fd);
         }

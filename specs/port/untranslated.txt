@@ -1,16 +1,16 @@
-__legacy__/go/specs/systems/real/real_test.go::TestACaseTheGuestAgreedWithKeepsItsBytesAndLeavesThePendingListOnceEachSystemAttestedIt owed by T5-LIFE-3B: the attestation runner (__legacy__/go/specs/systems/real, 856 lines) stays the Go one while ATTEST-MACOS and CLAIMS-ARGV run it on the frozen tree (PLAN-TS section 4, interleaved), and a port of it is proved only by a run in a throwaway guest, which T2-HYPERVISOR's tart adapter makes
-__legacy__/go/specs/systems/real/real_test.go::TestACaseTheGuestDisagreedWithSaysWhatTheGuestSaidAndIsAttestedAsItNowIs owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestACaseOfAProgramBothSystemsHaveWaitsUntilEachAttestedIt owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestACaseEditedAfterItsRunWaitsAgain owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheGuestIsDeletedWhenItWasNotMadeAndWhenItsCasesDidNotRun owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestAGuestIsMadeNATOnlyOfTheSystemsImage owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheGuestIsHandedEveryCaseWithItsFixturesAndTheRunnerWholly owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfStartedOutsideAGuestTheRunnerMadeRefusesBeforeAnyCaseRuns owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheHostRefusesACaseRunAsRootAndNeverCallsSudo owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBeforeAnyRun owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T5-LIFE-3B: the attestation runner, as above
-__legacy__/go/specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T5-LIFE-3B: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestACaseTheGuestAgreedWithKeepsItsBytesAndLeavesThePendingListOnceEachSystemAttestedIt owed by ATTEST-MACOS: the attestation runner (__legacy__/go/specs/systems/real, 856 lines) is the tool that attests the systems' cases, no part of the engine's life (re-owned from T5-LIFE by T5-LIFE-3B): it stays the Go one while ATTEST-MACOS and CLAIMS-ARGV run it on the frozen tree (PLAN-TS section 4, interleaved), its guest half's judging of one case is packages/test/double/src/attest.ts already, and the runner whole (the rows and the pending list, the guest made NAT and deleted pass or fail, the archive handed, the marked guest) is ported by the lot that attests, before GO-DELETE, proved by a run in a throwaway guest
+__legacy__/go/specs/systems/real/real_test.go::TestACaseTheGuestDisagreedWithSaysWhatTheGuestSaidAndIsAttestedAsItNowIs owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestACaseOfAProgramBothSystemsHaveWaitsUntilEachAttestedIt owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestACaseEditedAfterItsRunWaitsAgain owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheGuestIsDeletedWhenItWasNotMadeAndWhenItsCasesDidNotRun owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestAGuestIsMadeNATOnlyOfTheSystemsImage owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheGuestIsHandedEveryCaseWithItsFixturesAndTheRunnerWholly owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfStartedOutsideAGuestTheRunnerMadeRefusesBeforeAnyCaseRuns owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheHostRefusesACaseRunAsRootAndNeverCallsSudo owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBeforeAnyRun owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by ATTEST-MACOS: the attestation runner, as above
+__legacy__/go/specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by ATTEST-MACOS: the attestation runner, as above
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade and its trial leave the port until V1 (amendment 71 (f)), saved to __drafts__/ at GO-DELETE
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
 __legacy__/go/app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above

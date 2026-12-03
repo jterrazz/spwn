@@ -99,9 +99,12 @@ export type Housed = { readonly data: string; readonly home: string; readonly na
 // nothing when both are the user's alone at 0700, else the sentence that refuses. `keychain` is the door's own acts on
 // a keychain file, which reach spwn's items alone and never draw a prompt. `enclave` is the door's own acts on a key
 // of this Mac's Secure Enclave and the sheet that asks its owner. `account` is the home the system's list of users gives
-// the account this process runs as, whatever HOME says, empty when the list names none.
+// the account this process runs as, whatever HOME says, empty when the list names none. `alive` is whether a process of
+// that number stands, as `kill(pid, 0)` answers it: one the kernel finds, this user's or another's, and never a number
+// that is not a whole positive one.
 export type Local = {
     readonly account: () => Promise<string>;
+    readonly alive: (pid: number) => Promise<boolean>;
     readonly dial: (path: string) => Promise<{ readonly end: () => void }>;
     readonly enclave: EnclaveDoor;
     readonly exit: (code: number) => never;
