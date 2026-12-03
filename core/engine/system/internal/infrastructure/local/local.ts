@@ -50,6 +50,13 @@ async function composed(kernel: Kernel, state: string): Promise<Opened> {
     return {
         local: {
             account: async () => await account(door),
+            alive: async (pid) => {
+                if (!Number.isSafeInteger(pid) || pid <= 0) {
+                    return false;
+                }
+                const told = await kernel.kill(pid, 0);
+                return !('errno' in told) || kernel.named(told.errno) === 'EPERM';
+            },
             dial: async (path) => {
                 const dialled = await kernel.dial(path);
                 return 'errno' in dialled

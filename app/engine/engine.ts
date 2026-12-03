@@ -130,16 +130,17 @@ export class Process {
     // is bound, and let go once it is let go: a second engine is refused as `held` while the first holds it, with the
     // pid that one wrote in the lock, so no two engines ever judge, bind or let go of the socket at once. What a dead
     // engine marked is blanked once the lock is taken, so a refusal names the live holder's pid, or none before it
-    // bound.
+    // bound; a pid is named only while the system says a process of that number lives.
     private async taken(
         context: Context,
         place: { readonly folder: Held; readonly local: Local },
     ): Promise<FailureError | undefined> {
         const locked = await place.folder.lock(lockName);
         if ('busy' in locked) {
-            return held.of(
-                locked.holder === '' ? this.socket() : `${this.socket()}: pid ${locked.holder}`,
-            );
+            const lives = /^[1-9]\d*$/u.test(locked.holder)
+                ? await place.local.alive(Number(locked.holder))
+                : false;
+            return held.of(lives ? `${this.socket()}: pid ${locked.holder}` : this.socket());
         }
         if ('refused' in locked) {
             return foreign.of(`${this.state}: ${locked.refused}`);
