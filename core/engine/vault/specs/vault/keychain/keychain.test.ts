@@ -1,11 +1,48 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Command, Ran } from '../../../../system/contract/local.ts';
-import { keychainFile, sheet } from '../../../composition.ts';
+import { bound, keychainFile, sheet } from '../../../composition.ts';
 import { Runner } from '../__setup__/runner.adapter.ts';
 import { security, SecurityTool } from '../__setup__/security.ts';
+import { Alarm } from '../__setup__/timer.adapter.ts';
 
 const context = background();
+
+// value: a `security` that never answers, as one behind a prompt that waits on a person: it ends only when the context
+// it runs in is cancelled, and then fails as an interrupted program; it says what it was asked and how many it ended.
+class Hanging {
+    readonly asked: Command[] = [];
+    ended = 0;
+
+    async run(running: Context, command: Command): Promise<Ran> {
+        this.asked.push(command);
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        running.signal.addEventListener(
+            'abort',
+            () => {
+                resolve(undefined);
+            },
+            { once: true },
+        );
+        if (running.signal.aborted) {
+            resolve(undefined);
+        }
+        await promise;
+        this.ended += 1;
+        throw new Error(`${command.program} was interrupted`);
+    }
+}
+
+// value: the proof waits, a turn at a time, until the program was asked as many times as it says.
+async function askedTimes(runner: Hanging, times: number): Promise<void> {
+    for (let turn = 0; runner.asked.length < times && turn < 1000; turn += 1) {
+        await Promise.resolve();
+    }
+}
+
+// value: the clock the proofs bound `security` by, never rung: every run of theirs answers before the bound.
+const clock = new Alarm();
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -51,7 +88,7 @@ describe('keychain', () => {
     test('testAValueReachesSecurityOnItsInputAndNeverInItsArguments', async () => {
         // Given - the keychain in a file, reached through a fake `security`
         const programs = security(new SecurityTool());
-        const keys = keychainFile(programs, file);
+        const keys = keychainFile(programs, file, clock);
         const plain = encoder.encode('a value of the owner, with words');
 
         // When - a value is kept, opened, dropped, and the program's items forgotten
@@ -103,7 +140,7 @@ describe('keychain', () => {
         // When - the value is kept through each
         const errors: string[] = [];
         for (const says of sayings) {
-            const keys = keychainFile(security(new SecurityTool(says)), file);
+            const keys = keychainFile(security(new SecurityTool(says)), file, clock);
             errors.push(
                 await failure(async () => {
                     await keys.keep(context, 'vault.deploy-token', hold('x', plain));
@@ -132,7 +169,7 @@ describe('keychain', () => {
             exit: 0,
             output: 'plain words of another tool\n',
         }));
-        const keys = keychainFile(security(tool), file);
+        const keys = keychainFile(security(tool), file, clock);
 
         // When - the item is opened
         const said = await failure(async () => await keys.open(context, 'vault.deploy-token'));
@@ -153,29 +190,29 @@ describe('keychain', () => {
         // When - the long value, an item of two words, and keychains by a relative path or with a quote or a backslash
         const refused = [
             await failure(async () => {
-                await keychainFile(programs, file).keep(context, 'vault.long', long);
+                await keychainFile(programs, file, clock).keep(context, 'vault.long', long);
             }),
             await failure(async () => {
-                await keychainFile(programs, file).keep(context, 'vault.a -w b', v);
+                await keychainFile(programs, file, clock).keep(context, 'vault.a -w b', v);
             }),
         ];
         for (const path of ['Library/login.keychain-db', '/tmp/a"b', String.raw`/tmp/a\b`]) {
             refused.push(
                 await failure(async () => {
-                    await keychainFile(programs, path).keep(context, 'vault.a', v);
+                    await keychainFile(programs, path, clock).keep(context, 'vault.a', v);
                 }),
             );
         }
         for (const path of ['Library/login.keychain-db', '/tmp/a"b', String.raw`/tmp/a\b`]) {
             refused.push(
                 await failure(async () => {
-                    await keychainFile(programs, path).forget(context);
+                    await keychainFile(programs, path, clock).forget(context);
                 }),
             );
         }
         const ranBefore = programs.asked.length;
         const kept = await failure(async () => {
-            await keychainFile(programs, file).keep(context, 'vault.fits', fits);
+            await keychainFile(programs, file, clock).keep(context, 'vault.fits', fits);
         });
 
         // Then - each is refused before anything runs, the first saying the limit, and the value that fits is kept
@@ -201,7 +238,7 @@ describe('keychain', () => {
         for (const standing of standings) {
             const tool = new SecurityTool();
             tool.standing = standing;
-            const keys = keychainFile(security(tool), file);
+            const keys = keychainFile(security(tool), file, clock);
             said.push([
                 await failure(async () => await keys.open(context, 'vault.deploy-token')),
                 await failure(async () => {
@@ -227,7 +264,7 @@ describe('keychain', () => {
         const results: (readonly unknown[])[] = [];
         for (const standing of ['there', 'locked'] as const) {
             const tool = new SecurityTool();
-            const keys = keychainFile(security(tool), file);
+            const keys = keychainFile(security(tool), file, clock);
             await keys.keep(context, 'vault.a', hold('a', encoder.encode('v')));
             tool.standing = standing;
 
@@ -245,15 +282,73 @@ describe('keychain', () => {
             refusing('', command.args?.[0] === 'show-keychain-info' ? 36 : 44)(command),
         );
         const unworded = await failure(
-            async () => await keychainFile(security(silent), file).forget(context),
+            async () => await keychainFile(security(silent), file, clock).forget(context),
         );
 
         // Then - a gone item is no error, nothing is left to forget, open or locked; a 36 with no word is no keychain
         expect(results).toStrictEqual([
             ['no failure', 0, 'the keychain holds no vault.a'],
-            ['no failure', 0, 'the keychain refused to open vault.a (exit 36): no word'],
+            ['no failure', 0, `keychain.locked: ${file}`],
         ]);
         expect(unworded).toBe(`no keychain is at ${file} (exit 36): no word`);
+    });
+
+    test('a security that never answers is ended at the bound, and every act fails closed as a locked keychain', async () => {
+        // Given - a `security` that waits on a person forever, and a clock the proof rings
+        const alarm = new Alarm();
+        const programs = new Hanging();
+        const keys = keychainFile(programs, file, alarm);
+        const acts: readonly (() => Promise<unknown>)[] = [
+            async () => {
+                await keys.keep(context, 'vault.a', hold('a', encoder.encode('v')));
+            },
+            async () => await keys.open(context, 'vault.a'),
+            async () => {
+                await keys.drop(context, 'vault.a');
+            },
+            async () => await keys.forget(context),
+        ];
+
+        // When - each act runs, and the bound is reached while `security` waits
+        const said: string[] = [];
+        for (const [at, act] of acts.entries()) {
+            const pending = failure(act);
+            await askedTimes(programs, at + 1);
+            alarm.ring();
+            said.push(await pending);
+        }
+
+        // Then - each was bounded at its start, its `security` ended, and each failed as a locked keychain
+        expect(alarm.asked).toStrictEqual([bound, bound, bound, bound]);
+        expect(programs.ended).toBe(4);
+        expect(said).toStrictEqual(acts.map(() => `keychain.locked: ${file}`));
+    });
+
+    test('a keychain that refuses a person on a keep or an open fails as locked, and asks nothing more', async () => {
+        // Given - a `security` that answers every act with exit 36, as macOS does for a locked keychain it may not prompt for
+        const tool = new SecurityTool(
+            refusing(
+                'security: SecKeychainItemCopyContent: User interaction is not allowed.\n',
+                36,
+            ),
+        );
+        const programs = security(tool);
+        const keys = keychainFile(programs, file, clock);
+
+        // When - a value is kept and an item opened
+        const said = [
+            await failure(async () => {
+                await keys.keep(context, 'vault.a', hold('a', encoder.encode('v')));
+            }),
+            await failure(async () => await keys.open(context, 'vault.a')),
+        ];
+
+        // Then - both fail as a locked keychain, after one run each
+        expect(said).toStrictEqual([`keychain.locked: ${file}`, `keychain.locked: ${file}`]);
+        expect(programs.asked.map((one) => one.args?.[0])).toStrictEqual([
+            '-i',
+            'find-generic-password',
+        ]);
     });
 
     test('testTheSheetAcceptsOnlyTheOwnerItRecognised', async () => {

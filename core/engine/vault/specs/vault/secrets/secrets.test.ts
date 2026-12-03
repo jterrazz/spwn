@@ -10,12 +10,16 @@ import { ask, clock, code, typed } from '../__setup__/mac.ts';
 import { Presence } from '../__setup__/presence.ts';
 import { Runner } from '../__setup__/runner.adapter.ts';
 import { security, SecurityTool } from '../__setup__/security.ts';
+import { Alarm } from '../__setup__/timer.adapter.ts';
 
 const context = background();
 const decoder = new TextDecoder();
 const clear = decoder.decode(typed);
 const told = Buffer.from(typed).toString('base64');
 const file = '/tmp/t1-vault-proof/login.keychain-db';
+
+// value: the clock the proofs bound `security` by, never rung: every run of theirs answers before the bound.
+const alarm = new Alarm();
 
 // value: every way a failure is printed: its message, its text, what an inspector and a serialiser show of it, what
 // it says its cause said, and its cause's own message.
@@ -68,8 +72,8 @@ function leaks(text: string): readonly string[] {
 describe('secrets', () => {
     test('no failure of the keychain carries the value, in its text, its cause or its print', async () => {
         // Given - a `security` that says back what it is told, and programs that cannot run it and say the value
-        const echoed = keychainFile(security(echoing()), file);
-        const broken = keychainFile(failing(), file);
+        const echoed = keychainFile(security(echoing()), file, alarm);
+        const broken = keychainFile(failing(), file, alarm);
         const value = hold('deploy-token', typed);
 
         // When - every act of the keychain fails, by each
@@ -107,7 +111,7 @@ describe('secrets', () => {
             exit: 1,
             output: '',
         }));
-        const keys = keychainFile(security(tool), file);
+        const keys = keychainFile(security(tool), file, alarm);
 
         // When - the value is kept
         const error = await thrownBy(async () => {
@@ -124,7 +128,7 @@ describe('secrets', () => {
         // Given - a `security` that takes every line and answers another value than the one told
         const other = Buffer.from('another value').toString('base64');
         const tool = new SecurityTool(() => ({ errors: '', exit: 0, output: `${other}\n` }));
-        const keys = keychainFile(security(tool), file);
+        const keys = keychainFile(security(tool), file, alarm);
 
         // When - a value is kept
         const error = await thrownBy(async () => {
@@ -144,7 +148,7 @@ describe('secrets', () => {
         const vault = compose({
             clock,
             field: new Field(typed),
-            keychain: keychainFile(programs, file),
+            keychain: keychainFile(programs, file, alarm),
             presence: new Presence(),
             shelf: inProcess(),
         });
@@ -165,7 +169,7 @@ describe('secrets', () => {
         const vault = compose({
             clock,
             field: new Field(typed),
-            keychain: keychainFile(programs, file),
+            keychain: keychainFile(programs, file, alarm),
             machines: async () => await Promise.resolve(['build']),
             presence: new Presence(),
             shelf: inProcess(),

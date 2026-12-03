@@ -51,6 +51,7 @@ describe('composed', () => {
             'engine.judge',
             'engine.notices',
             'engine.status',
+            'engine.uninstall',
             'extensions.off',
             'extensions.on',
             'memory.dump',

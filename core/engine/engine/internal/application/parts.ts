@@ -34,6 +34,8 @@ export type Made = (context: Context, machine: string) => Promise<boolean>;
 export type Fleet = Partial<Reached> & {
     readonly made?: Made;
     readonly names?: (context: Context) => Promise<readonly string[]>;
+    // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
+    readonly unled?: (context: Context) => Promise<void>;
 };
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept: the keys of a file,
@@ -78,6 +80,7 @@ export type Parts = {
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
     readonly parts: readonly Extension[];
+    readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
 
 // value: a check a part gave, as the needs read it on a machine by its name.
@@ -283,5 +286,6 @@ export function composeParts(given: Holding): Parts {
         opens: opensOf(parts, opened),
         pages: pagesOf(given, parts, open, switches),
         parts,
+        unled: settled.fleet.unled,
     };
 }

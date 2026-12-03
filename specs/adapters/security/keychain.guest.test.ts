@@ -13,12 +13,13 @@ const context = background();
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// value: the programs of the guest, run through the one door over the real kernel, as the shipped engine runs them.
-const { programs } = createSystem(
-    realKernel((code) => {
-        throw new Error('the process was asked to end', { cause: code });
-    }),
-);
+// value: the programs of the guest, run through the one door over the real kernel, as the shipped engine runs them,
+// and the kernel's clock every run of `security` is bounded by.
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+const { programs } = createSystem(kernel);
+const { clock } = kernel;
 
 // value: a home of the run's own, under which every keychain of the run is made and taken away.
 const home = mkdtempSync('/tmp/vault-security-');
@@ -102,7 +103,7 @@ async function othersHold(path: string): Promise<readonly string[]> {
 // keychain keeping and opening, an item dropped twice, two forgettings, and the other services' items after.
 async function acted(): Promise<readonly unknown[]> {
     const path = await keychainOfTheRun();
-    const keys = keychainFile(programs, path);
+    const keys = keychainFile(programs, path, clock);
     const long = Uint8Array.from({ length: 1500 }, (_, at) => (at * 89 + 7) % 256);
     await keys.keep(context, 'vault.a', hold('a', encoder.encode('one\nline "and" a \\')));
     await keys.keep(context, 'vault.long', hold('long', long));
@@ -120,12 +121,7 @@ async function acted(): Promise<readonly unknown[]> {
     await keys.drop(context, 'vault.a');
     const forgotten = [await keys.forget(context), await keys.forget(context)];
     await securitySaid(['-i'], `unlock-keychain -p throwaway "${path}"\n`);
-    return [
-        kept,
-        locked.map((one) => one.replace(/: .*$/su, '')),
-        forgotten,
-        await othersHold(path),
-    ];
+    return [kept, locked, forgotten, await othersHold(path)];
 }
 
 afterAll(async () => {
@@ -147,7 +143,7 @@ describe('keychain.guest', () => {
         }
 
         // When - the keychain acts on a keychain of the run on macOS, or forgets where no `security` is
-        const keys = keychainFile(programs, join(keychains, 'login.keychain-db'));
+        const keys = keychainFile(programs, join(keychains, 'login.keychain-db'), clock);
         const answered = mac
             ? await acted()
             : [await failure(async () => await keys.forget(context))];
@@ -158,8 +154,8 @@ describe('keychain.guest', () => {
             ? [
                   ['again', long],
                   [
-                      'the keychain refused to keep vault.b (exit 36)',
-                      'the keychain refused to open vault.a (exit 36)',
+                      `keychain.locked: ${join(keychains, 'proof-0.keychain-db')}`,
+                      `keychain.locked: ${join(keychains, 'proof-0.keychain-db')}`,
                   ],
                   [1, 0],
                   others.map((service) => `kept by ${service}\n`),
@@ -178,7 +174,7 @@ describe('keychain.guest', () => {
             );
         }
         const path = join(keychains, 'login.keychain-db');
-        const keys = keychainFile(programs, path);
+        const keys = keychainFile(programs, path, clock);
 
         // When - the program's items are forgotten there, an item dropped and one opened
         const said = [
