@@ -1,9 +1,10 @@
 // value: what a proof outside the engine reaches the host by: a machine of the harness, held in memory, the handle the
-// core scopes to what an extension declares, the manifest the core writes of it, and the conformance of each concept
-// of the API. The proofs of the API's border, and the proofs of each extension, through
-// `@spwn/core/engine/extensiontest`, stand on these alone; the systems a machine of the harness runs on, which compose
-// an emulated machine, are `@spwn/core/engine/extensiontest/systems` (`host/__setup__/systems.ts`), so that a proof
-// that boots none is no proof of an emulated machine.
+// core scopes to what an extension declares, and the manifest the core writes of it; for the proofs of an extension,
+// the concepts it conforms to and the context a call is handed with its word given. A machine on a system of the kit
+// is `./systems.ts`'s, apart, so a proof that composes none is not judged as one that does (I-31). The proofs of the
+// API's border and of each extension stand on these alone.
+export { given } from '../../../../kernel/confirmation/confirmation.ts';
+export { background } from '../../../../kernel/confirmation/context.ts';
 export { manifest, scoped } from '../../../host/host.ts';
 export { conformances } from './conforms.ts';
 export { newMachine } from './machine.adapter.ts';

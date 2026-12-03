@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 import { defineCall } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
@@ -9,9 +9,7 @@ import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { manifest, status, validate } from '../host.ts';
 
-const extensions = resolve(import.meta.dir, '../../../../extensions');
-
-const written = join(extensions, 'example', 'extension.yaml');
+const written = resolve(import.meta.dir, '../../../../extensions/example/extension.yaml');
 
 // value: the manifest of the specimen with one plan of admin steps, which runs what it is given as root.
 function planned(run: readonly string[]): string {
