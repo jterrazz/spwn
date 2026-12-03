@@ -335,6 +335,41 @@ describe('races', () => {
     );
 
     test.each(kernels(marked))(
+        'a file swapped for a link between its judging and its opening is not tightened, nor what the link names (%s)',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a file at 0644, a loose one at 0666, and another that links its name to the loose one as it opens
+                const ground = await open(kernelName, machines);
+                const [files, home] = await raced(
+                    ground,
+                    once(
+                        'openat',
+                        (name) => name === 'config',
+                        async () => {
+                            await later.act('config');
+                        },
+                    ),
+                );
+                await home.lay('config', 'ours', 0o644);
+                await home.lay('loose', 'theirs', 0o666);
+                later.act = async () => {
+                    await ground.rename(home.at('config'), home.at('kept'));
+                    await ground.symlink(home.at('loose'), home.at('config'));
+                };
+
+                // When - it is tightened
+                const told = await code(async () => {
+                    await files.tighten(context, 'config');
+                });
+                return [told, await home.modeOf('loose'), await home.modeOf('kept')];
+            });
+
+            // Then - refused as a link, and both files keep their modes
+            expect(result.value).toStrictEqual(['system.link', 0o666, 0o644]);
+        },
+    );
+
+    test.each(kernels(marked))(
         'a folder whose own folder another holds is not discarded, and a done context ends the wait (%s)',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
