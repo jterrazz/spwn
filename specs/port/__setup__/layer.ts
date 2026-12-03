@@ -17,6 +17,7 @@ import { twinless } from './twins.ts';
 // the lines the differential last asked each call it compares, as `compared.txt` keeps them.
 export type Facts = {
     readonly asked: ReadonlyMap<string, readonly Asking[]>;
+    readonly bound: ReadonlySet<string>;
     readonly bricks: ReadonlySet<string>;
     readonly calls: readonly string[];
     readonly declared: ReadonlySet<string>;
@@ -128,6 +129,7 @@ export function facts(
     const kept = recordings(root);
     return {
         asked: comparedOf(text(root, 'specs/port/compared.txt')),
+        bound: new Set(),
         bricks: new Set(
             (isFolder(zone) ? files(root, zone) : [])
                 .filter((one) => one.endsWith('/brick.yaml'))
@@ -172,6 +174,11 @@ export function withMac(found: Facts, onMac: readonly Case[]): Facts {
     return { ...found, passedOnMac: onMac.filter((one) => one.file.startsWith(`${found.zone}/`)) };
 }
 
+// value: the calls the command line binds alone (plan amendment 82), declared by the port and never compared.
+export function withBound(found: Facts, bound: readonly string[]): Facts {
+    return { ...found, bound: new Set(bound) };
+}
+
 function lineCount(count: number): string {
     return `${String(count)} ${count === 1 ? 'line' : 'lines'}`;
 }
@@ -183,7 +190,9 @@ export function compares(found: Facts): readonly string[] {
 
 function unknown(found: Facts): readonly string[] {
     return found.calls
-        .filter((one) => !found.declared.has(one) && !found.owedCalls.has(one))
+        .filter(
+            (one) => !found.declared.has(one) && !found.bound.has(one) && !found.owedCalls.has(one),
+        )
         .flatMap((one) => {
             const recorded = found.recorded.filter((line) => line === one).length;
             return [

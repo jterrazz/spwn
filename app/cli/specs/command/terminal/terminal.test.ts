@@ -4,6 +4,7 @@ import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { describe, expect, test } from 'vitest';
 
+import { bound } from '../../../application/command/bound.ts';
 import { Run } from '../../../application/command/run.ts';
 import type { Typed } from '../../../application/gateway/terminal.ts';
 import { typed } from '../../../infrastructure/outbound/terminal/commands.ts';
@@ -230,13 +231,21 @@ describe('terminal', () => {
         ]);
     });
 
-    // invariant: the four calls the command line binds are declared by the engine's contract and bound by no engine:
-    // `completion` is read by its argument, as every command is.
-    test('the calls only the command line binds are declared under their names', () => {
-        // Given - the contracts of completion and of the preferences' edit
-        const names = [completionOf.name, editOf.name];
+    // invariant: the four calls the command line binds are declared by the engine's contract and bound by no engine;
+    // the port declares them through the list the command line gives of them (plan amendment 82).
+    test('the calls only the command line binds are the four the engine declares and never binds', () => {
+        // Given - the list the command line gives of the calls it binds alone
+        const names = [...bound];
 
-        // Then - each is named as the engine's contract names it
-        expect(names).toStrictEqual(['engine.completion', 'preferences.edit']);
+        // Then - it names the four, completion and edit among them as their contracts name them
+        expect([
+            names,
+            names.includes(completionOf.name),
+            names.includes(editOf.name),
+        ]).toStrictEqual([
+            ['engine.completion', 'engine.open', 'engine.use', 'preferences.edit'],
+            true,
+            true,
+        ]);
     });
 });
