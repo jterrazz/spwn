@@ -1,4 +1,4 @@
-import { bind } from '../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { serve } from '../../../../../kernel/command/wire.ts';
@@ -23,24 +23,22 @@ const strike = {
 function aimed(): Extension {
     return {
         calls: [
-            bind(
-                strike,
-                async (_context, machine) => await Promise.resolve({ machine: machine.name() }),
-            ),
-        ],
-        commands: [
-            {
-                call: strike.name,
-                names: true,
-                on: 'machine',
-                plans: true,
-                question: {
-                    detail: 'The machine is struck.',
-                    loses: 'Nothing.',
-                    title: 'Strike the machine?',
+            defineCall({
+                declaration: strike,
+                run: async (_context, machine) =>
+                    await Promise.resolve({ machine: machine.name() }),
+                command: {
+                    names: true,
+                    on: 'machine',
+                    plans: true,
+                    question: {
+                        detail: 'The machine is struck.',
+                        loses: 'Nothing.',
+                        title: 'Strike the machine?',
+                    },
+                    refuses: [],
                 },
-                refuses: [],
-            },
+            }),
         ],
         name: 'aimed',
         space: machineSpace,
