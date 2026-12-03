@@ -35,7 +35,8 @@ function alive(pid: number): boolean {
     }
 }
 
-// value: whether, within two seconds, the process of that pid is gone, its socket removed and its lock free.
+// value: whether, within two seconds, the process of that pid is gone, its socket removed and its lock free; a process
+// that outlived them is killed with SIGKILL, so a red proof leaves no engine behind.
 async function gone(folder: Held, pid: number): Promise<boolean> {
     for (let tries = 0; tries < 40; tries += 1) {
         const lock = alive(pid) ? undefined : await folder.lock('engine.lock');
@@ -46,6 +47,9 @@ async function gone(folder: Held, pid: number): Promise<boolean> {
             }
         }
         await Bun.sleep(50);
+    }
+    if (alive(pid)) {
+        process.kill(pid, 'SIGKILL');
     }
     return false;
 }
