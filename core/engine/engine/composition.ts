@@ -48,6 +48,8 @@ import { clock as processClock } from './internal/infrastructure/process/clock.t
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
 export type { Doors } from './internal/application/doors.ts';
+export { devicesOf } from './internal/infrastructure/devices/devices.ts';
+export type { Mac, Wrapped } from './internal/infrastructure/devices/devices.ts';
 export type { Port } from './internal/application/handle.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { loginOf, sheetOf } from './internal/application/installed.ts';

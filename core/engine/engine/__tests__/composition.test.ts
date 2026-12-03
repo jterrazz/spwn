@@ -19,6 +19,7 @@ describe('composition', () => {
                     'calls',
                     'channels',
                     'compose',
+                    'devicesOf',
                     'forgetRoot',
                     'guards',
                     'home',

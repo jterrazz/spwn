@@ -1,3 +1,5 @@
+import type { EnclaveDoor } from './enclave.ts';
+
 // value: what a verb of the kernel answers: its value, or the system's number for why not.
 export type Refused = { readonly errno: number };
 export type Answered<Value> = { readonly value: Value };
@@ -98,6 +100,7 @@ export type Door = {
     readonly close: (fd: number) => Promise<Answer<undefined>>;
     readonly constants: Numbers;
     readonly dup: (fd: number) => Promise<Answer<number>>;
+    readonly enclave: EnclaveDoor;
     readonly fchmodat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
     readonly flock: (fd: number, operation: number) => Promise<Answer<undefined>>;
     readonly fstatat: (dir: number, path: string, flags: number) => Promise<Answer<Stat>>;

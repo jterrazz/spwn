@@ -1,0 +1,38 @@
+import type { Kept, KeychainDoor } from '../../../../../system/contract/local.ts';
+
+const notFound = { status: -25_300 } as const;
+const authFailed = { status: -25_293 } as const;
+
+// value: the door's keychain acts on one file, held in the memory of the process; locked, a read and a keep answer
+// errSecAuthFailed.
+export class Keychain implements KeychainDoor {
+    readonly items = new Map<string, Uint8Array>();
+    locked = false;
+
+    async delete(_path: string, item: string): Promise<Kept<undefined>> {
+        this.items.delete(item);
+        return await Promise.resolve({ value: undefined });
+    }
+
+    async forget(_path: string): Promise<Kept<number>> {
+        const held = this.items.size;
+        this.items.clear();
+        return await Promise.resolve({ value: held });
+    }
+
+    async keep(_path: string, item: string, value: Uint8Array): Promise<Kept<undefined>> {
+        if (this.locked) {
+            return await Promise.resolve(authFailed);
+        }
+        this.items.set(item, Uint8Array.from(value));
+        return await Promise.resolve({ value: undefined });
+    }
+
+    async read(_path: string, item: string): Promise<Kept<Uint8Array>> {
+        const value = this.items.get(item);
+        if (this.locked) {
+            return await Promise.resolve(authFailed);
+        }
+        return await Promise.resolve(value === undefined ? notFound : { value });
+    }
+}

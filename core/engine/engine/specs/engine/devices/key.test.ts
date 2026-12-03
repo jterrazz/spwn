@@ -1,0 +1,123 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { thrown } from '../../../../device/specs/device/__setup__/mac.ts';
+import { newMac, pairing, started } from './__setup__/mac.ts';
+
+const context = background();
+
+// value: a file of the device key with its last byte changed.
+function altered(file: Uint8Array | undefined): Uint8Array {
+    const changed = Uint8Array.from(file ?? []);
+    changed[changed.length - 1] = (changed.at(-1) ?? 0) === 0 ? 1 : 0;
+    return changed;
+}
+
+describe('key', () => {
+    test('a Mac with no file of its key makes one key in its enclave, keeps its wrapping, and signs by it', async () => {
+        // Given - a Mac whose folder of state holds no device key
+        const mac = newMac();
+        const message = new TextEncoder().encode('hello from this Mac');
+
+        // When - its key is asked twice, and a message signed
+        const first = await mac.brick.own(context);
+        const second = await mac.brick.own(context);
+        const [line, signature] = await mac.brick.sign(context, message);
+
+        // Then - one key was made, its file written once, and the signature is the key's own
+        expect([
+            mac.enclave.made,
+            mac.file.writes,
+            first === second,
+            line === first,
+            line.startsWith('ecdsa-sha2-nistp256 AAAA'),
+            mac.brick.proves(line, message, signature),
+        ]).toStrictEqual([1, 1, true, true, true, true]);
+    });
+
+    test('an engine opened again finds the same key by its file, and makes none', async () => {
+        // Given - a Mac that made its key, then its engine quit and opened again
+        const mac = newMac();
+        const before = await mac.brick.own(context);
+        const again = started(mac);
+
+        // When - the key is asked of the engine opened again
+        const after = await again.brick.own(context);
+
+        // Then - it is the same key, and no second one was made or written
+        expect([after === before, mac.enclave.made, mac.file.writes]).toStrictEqual([true, 1, 1]);
+    });
+
+    test('a wrapping altered by one byte is no key, and no key is made in its place', async () => {
+        // Given - a Mac that made its key, whose file then has one byte of its wrapping changed
+        const mac = newMac();
+        await mac.brick.own(context);
+        const changed = altered(mac.file.held);
+        mac.file.held = changed;
+        const again = started(mac);
+
+        // When - the key is asked, and a message signed
+        const refused = [
+            await thrown(async () => await again.brick.own(context)),
+            await thrown(async () => await again.brick.sign(context, Uint8Array.of(1))),
+        ];
+
+        // Then - this Mac holds no device key, no key was made, and the file is as it was left
+        expect([refused, mac.enclave.made, mac.file.writes, mac.file.held]).toStrictEqual([
+            ['device.no-key', 'device.no-key'],
+            1,
+            1,
+            changed,
+        ]);
+    });
+
+    test('the wrapping of another key under the name of the first is no key', async () => {
+        // Given - a Mac that made its key, and the wrapping of a second key laid in its file under the first one's sum
+        const mac = newMac();
+        await mac.brick.own(context);
+        const other = await mac.enclave.create();
+        const kept = mac.file.held ?? new Uint8Array();
+        const second = 'value' in other ? other.value : new Uint8Array();
+        mac.file.held = Uint8Array.from([...kept.subarray(0, 32), ...second]);
+        const again = started(mac);
+
+        // When - the key is asked
+        const refused = await thrown(async () => await again.brick.own(context));
+
+        // Then - it is refused, and nothing was written over the file
+        expect([refused, second.length > 32, mac.file.writes]).toStrictEqual([
+            'device.no-key',
+            true,
+            1,
+        ]);
+    });
+
+    test('a file cut short of its wrapping is no key', async () => {
+        // Given - a Mac whose file of the device key holds a sum and nothing after it
+        const mac = newMac();
+        mac.file.held = new Uint8Array(32);
+
+        // When - the key is asked
+        const refused = await thrown(async () => await mac.brick.own(context));
+
+        // Then - it is refused, and no key was made
+        expect([refused, mac.enclave.made]).toStrictEqual(['device.no-key', 0]);
+    });
+
+    test('a system with no enclave holds no device key, keeps nothing, and pairs no device', async () => {
+        // Given - a Mac whose door answers that it has no enclave, as on Linux
+        const mac = newMac();
+        mac.enclave.none = true;
+
+        // When - its key is asked, and a phone paired
+        const refused = [
+            await thrown(async () => await mac.brick.own(context)),
+            await pairing(mac, 'phone'),
+        ];
+
+        // Then - it holds no device key, wrote nothing, and its owner was never asked
+        expect([refused, mac.file.writes, mac.enclave.asked]).toStrictEqual([
+            ['device.no-key', 'device.no-key'],
+            0,
+            [],
+        ]);
+    });
+});

@@ -1,4 +1,4 @@
-import type { Kept } from '../../../contract/kernel.ts';
+import type { Kept, KeychainDoor } from '../../../contract/kernel.ts';
 
 // value: the keychain's verbs of the addon, as it answers them: a value, or the framework's status below zero.
 export type KeychainVerbs = {
@@ -38,6 +38,16 @@ function counted(told: unknown): Kept<number> {
     return typeof told === 'number' && Number.isInteger(told) && told >= 0
         ? { value: told }
         : statused(told);
+}
+
+// value: the keychain's acts handed as promises, each run at once.
+export function promisedKeychain(acts: KeychainActs): KeychainDoor {
+    return {
+        delete: async (path, item) => await Promise.resolve(acts.delete(path, item)),
+        forget: async (path) => await Promise.resolve(acts.forget(path)),
+        keep: async (path, item, value) => await Promise.resolve(acts.keep(path, item, value)),
+        read: async (path, item) => await Promise.resolve(acts.read(path, item)),
+    };
 }
 
 export function keychainOf(native: KeychainVerbs): KeychainActs {

@@ -36,4 +36,15 @@ Every call a far device reaches is put behind the door, which asks the book at e
 
 ## On a real Mac
 
-This build reaches no Secure Enclave, no login keychain and no sheet to ask the owner: the program is pure Go, `CGO_ENABLED=0`, and those three doors are Apple's frameworks. So it holds no device key, and pairs nothing (`device.no-key`). The proofs run on fakes behind the three gateways, `__legacy__/go/core/engine/device/specs/fake`, and the keychain's head passes `__legacy__/go/core/engine/device/specs/gatewaytest`; the real adapters are acceptance cases, `specs/acceptance/device/`, each a line of `specs/acceptance/pending.txt`, run by hand on a real Mac.
+The Go build reaches no Secure Enclave, no login keychain and no sheet to ask the owner: it is pure Go, `CGO_ENABLED=0`, and those three doors are Apple's frameworks. So it holds no device key, and pairs nothing (`device.no-key`).
+
+The TypeScript engine is handed the three by its root, through `native/door`, and this brick imports none of it: the adapters are the engine's, `core/engine/engine/internal/infrastructure/devices/`.
+
+- The device key is a P-256 key of this Mac's Secure Enclave. The enclave's wrapping of it is kept in `device.key`, a file of the folder of state made at 0600, after the SHA-256 of its public point. A wrapping altered, cut short, made by another Mac's enclave, or of another key than the one the file names is no key (`device.no-key`), and no key is made in its place: a key is made only when no file stands.
+- The owner is asked by a LocalAuthentication sheet, Touch ID or the account's password, a new one at each pairing.
+- The head of the book is the item `device.head` of the login keychain.
+- On Linux, and on a Mac with no enclave, the door answers that it has none: no device key, nothing kept, nothing paired.
+
+Until the program is signed with a Developer ID, three limits stand. The wrapping is a file of the owner's, so any program running as him can read it and have the enclave sign as this Mac, on this Mac only, or delete it and so unpair every device. The sheet's answer is LocalAuthentication's, read inside the engine's process, and binds no key: the enclave signs without it. And the door is loaded with library validation off, so a program running as him can stand in its place. A Developer ID closes the first two with a key kept in the data protection keychain under an access group and an access control the enclave itself enforces, and the third with library validation.
+
+The Go's proofs run on fakes behind the three gateways, `__legacy__/go/core/engine/device/specs/fake`, and the keychain's head passes `__legacy__/go/core/engine/device/specs/gatewaytest`; the real adapters are acceptance cases, `specs/acceptance/device/`, each a line of `specs/acceptance/pending.txt`, run by hand on a real Mac.
