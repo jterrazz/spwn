@@ -1,6 +1,7 @@
-import { bind, preparedOf } from '../../extension/bind.ts';
+import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
+import { defineKey } from '../../extension/key.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
@@ -55,39 +56,42 @@ export function compose(given: Given): Extension {
             'What a plugin brings to a machine: installed in order, each app by its method, and taken back only as far as it added.',
         grants: [runOnMachine],
         calls: [
-            bind(
-                list,
-                async (context, machine, input) => await plugins.list(context, machine, input),
-            ),
-            bind(
-                show,
-                async (context, machine, input) => await plugins.show(context, machine, input),
-            ),
-            bind(
-                installOf,
-                async (context, machine, input) => await plugins.install(context, machine, input),
-            ),
-            bind(
-                update,
-                async (context, machine, input) => await plugins.update(context, machine, input),
-            ),
-            bind(
-                remove,
-                async (context, machine, input) => await plugins.remove(context, machine, input),
-            ),
-            bind(
-                move,
-                async (context, machine, input) => await plugins.move(context, machine, input),
-            ),
+            defineCall({
+                declaration: list,
+                run: async (context, machine, input) => await plugins.list(context, machine, input),
+            }),
+            defineCall({
+                declaration: show,
+                run: async (context, machine, input) => await plugins.show(context, machine, input),
+            }),
+            defineCall({
+                declaration: installOf,
+                run: async (context, machine, input) =>
+                    await plugins.install(context, machine, input),
+            }),
+            defineCall({
+                declaration: update,
+                run: async (context, machine, input) =>
+                    await plugins.update(context, machine, input),
+            }),
+            defineCall({
+                declaration: remove,
+                run: async (context, machine, input) =>
+                    await plugins.remove(context, machine, input),
+            }),
+            defineCall({
+                declaration: move,
+                run: async (context, machine, input) => await plugins.move(context, machine, input),
+            }),
         ],
         keys: [
-            preparedOf(
+            defineKey({
+                name: 'plugins',
                 wanted,
-                'plugins',
-                listed,
-                async (context, machine, document, gone) =>
+                prepare: async (context, machine, document, gone) =>
                     await prepare(context, handed, machine, { gone, wanted: document }),
-            ),
+                items: listed,
+            }),
         ],
     };
 }
