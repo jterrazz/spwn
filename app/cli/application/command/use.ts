@@ -1,0 +1,180 @@
+import { openOf } from '@spwn/core/engine/engine/contract/open';
+import { here, noneBefore, noTerminal, useOf } from '@spwn/core/engine/engine/contract/use';
+import type { Choice, Used } from '@spwn/core/engine/engine/contract/use';
+import { bind } from '@spwn/core/kernel/call/call';
+import { Program } from '@spwn/core/kernel/command/command';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+
+import type { Output } from '../gateway/output.ts';
+import { answeredHere } from './local.ts';
+import { refuse, say } from './refused.ts';
+import type { Run } from './run.ts';
+
+// value: a name a terminal is known by: a plain word, so the place its choice is kept never reaches outside its
+// folder.
+export const terminalName = /^[\w-]{1,64}$/u;
+
+// value: the word `use` takes for the machine a terminal used before.
+const back = '-';
+
+// value: when a choice was made, in UTC; the start of time when it says no time RFC 3339 reads.
+export function chosenAt(choice: Choice): Date {
+    const at = Date.parse(choice.since ?? '');
+    return new Date(Number.isNaN(at) ? 0 : at);
+}
+
+// value: a time in RFC 3339, to the second, in UTC.
+function rfc3339(at: Date): string {
+    return `${at.toISOString().slice(0, 19)}Z`;
+}
+
+// value: a choice as `use` says it: This Mac for no machine, and when it was chosen, empty for a terminal that chose
+// none.
+function said(terminal: string, choice: Choice | undefined): Used {
+    if (choice === undefined) {
+        return { before: '', machine: here, since: '', terminal };
+    }
+    return {
+        before: choice.before === undefined || choice.before === '' ? here : choice.before,
+        machine: choice.machine === undefined || choice.machine === '' ? here : choice.machine,
+        since: rfc3339(chosenAt(choice)),
+        terminal,
+    };
+}
+
+// invariant: a command that runs in no terminal has no `use`: bare, it answers This Mac, where every command it types
+// runs, and a machine named is refused before anything is read. Bare, `use` answers the machine the terminal uses,
+// This Mac when it chose none. A machine named is kept as it is typed, This Mac as no machine, and is judged where it
+// is used, as `--on` judges it; `-` takes the one used before, which the machine it leaves becomes in turn, and is
+// refused when the terminal used no other. The choice is kept whole.
+async function chose(run: Run, context: Context, typed: string): Promise<Used> {
+    const { now = () => new Date(), terminal = '', uses } = run.composed;
+    if (!terminalName.test(terminal) || uses === undefined) {
+        if (typed === '') {
+            return { before: '', machine: here, since: '', terminal: '' };
+        }
+        throw noTerminal.of(terminal);
+    }
+    const kept = await uses.read(context, terminal);
+    if (typed === '') {
+        return said(terminal, kept);
+    }
+    const next = choiceOf(machineFor(typed, kept, terminal), kept, now());
+    await uses.write(context, terminal, next);
+    return said(terminal, next);
+}
+
+// value: the machine `use` keeps for the word typed, none for This Mac: `-` takes the one used before, and is refused
+// when the terminal used no other.
+function machineFor(typed: string, kept: Choice | undefined, terminal: string): string {
+    if (typed !== back) {
+        return typed === here ? '' : typed;
+    }
+    const before = kept?.before ?? '';
+    if ((kept?.machine ?? '') === '' && before === '') {
+        throw noneBefore.of(terminal);
+    }
+    return before === here ? '' : before;
+}
+
+// value: the choice kept for a machine, the one it leaves becoming the one used before, dated by the clock.
+function choiceOf(machine: string, kept: Choice | undefined, at: Date): Choice {
+    const left = kept?.machine ?? '';
+    return {
+        ...(machine === '' ? {} : { machine }),
+        ...(left === '' ? {} : { before: left }),
+        since: rfc3339(at),
+    };
+}
+
+// invariant: `use` is answered here and by no engine, open or not: it is the state of the terminal that types it,
+// read by its words, its argument and its help as every command is. Words that name no `use` are not asked here.
+export async function use(
+    run: Run,
+    context: Context,
+    out: Output,
+    args: readonly string[],
+): Promise<number | undefined> {
+    const program = new Program({
+        calls: [bind(useOf, async (asking, input) => await chose(run, asking, input.machine))],
+        name: run.composed.name ?? '',
+    });
+    const [named, found] = program.named(args);
+    if (!found || named !== useOf.name) {
+        return undefined;
+    }
+    try {
+        await program.answer(context, args, (one) => {
+            out.answer(one);
+        });
+    } catch (error) {
+        return refuse(out, error);
+    }
+    return 0;
+}
+
+// invariant: a choice whose machine was renamed while the engine could not rewrite it follows the new name, and says
+// it first; the choice is rewritten to it, and one that cannot be rewritten says it again at the next command.
+export async function followed(run: Run, context: Context, choice: Choice): Promise<Choice> {
+    const { header, terminal = '', uses } = run.composed;
+    const machine = choice.machine ?? '';
+    const now = await uses?.renamed(context, machine);
+    if (now === undefined || now === '') {
+        return choice;
+    }
+    header?.renamed(machine, now);
+    const next = { ...choice, ...(choice.before === machine ? { before: now } : {}), machine: now };
+    try {
+        await uses?.write(context, terminal, next);
+    } catch {
+        return next;
+    }
+    return next;
+}
+
+// value: the words of what refused the desktop app's start: an error's message, or the words thrown.
+function causeOf(refused: unknown): string {
+    if (refused instanceof Error) {
+        return refused.message;
+    }
+    return typeof refused === 'string' ? refused : '';
+}
+
+// invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
+// app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
+// screened, when it could not be started. Words that name no `open` are not asked here.
+export async function opened(
+    run: Run,
+    context: Context,
+    out: Output,
+    args: readonly string[],
+): Promise<number | undefined> {
+    const { desktop, name = '', notOpened, opening } = run.composed;
+    let refused: unknown;
+    const program = new Program({
+        calls: [
+            bind(openOf, async (asking, input) => {
+                try {
+                    await desktop?.open(asking, input.background === 'true');
+                } catch (error) {
+                    refused = error;
+                }
+                return {};
+            }),
+        ],
+        name,
+    });
+    const [named, found] = program.named(args);
+    if (!found || named !== openOf.name) {
+        return undefined;
+    }
+    const answered = await answeredHere(program, context, out, args);
+    if (answered !== undefined) {
+        return answered === 'helped' ? 0 : answered;
+    }
+    if (refused !== undefined) {
+        return say(out, notOpened, 'failed', causeOf(refused));
+    }
+    out.answer({ call: '', document: undefined, words: `${opening?.says ?? ''}\n` });
+    return opening?.exit ?? 0;
+}

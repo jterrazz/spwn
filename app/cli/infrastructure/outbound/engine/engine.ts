@@ -103,19 +103,22 @@ export async function reached(path: string, bound: Bound, dial: Dial = dialled):
     }
 }
 
-// value: the engine as the command line reaches it: the program it composed, for the declaration of each call, and
-// the socket the engine answers on.
+// value: the engine as the command line reaches it: the program it composed, for the declaration of each call, the
+// socket the engine answers on, and the dial that opens a connection to it.
 export class Socket implements Engine {
     readonly bound: Bound;
+    readonly dial: (path: string) => Promise<Dialled>;
     readonly path: string;
     readonly program: Program;
 
     constructor(socket: {
         readonly bound: Bound;
+        readonly dial?: (path: string) => Promise<Dialled>;
         readonly path: string;
         readonly program: Program;
     }) {
         this.bound = socket.bound;
+        this.dial = socket.dial ?? dialled;
         this.path = socket.path;
         this.program = socket.program;
     }
@@ -133,12 +136,12 @@ export class Socket implements Engine {
             words.length > 0 &&
             !words.includes('--help') &&
             this.names(words) &&
-            !(await reached(this.path, this.bound))
+            !(await reached(this.path, this.bound, this.dial))
         ) {
             throw closed;
         }
         const asked = this.program.calls.map((handler) =>
-            remote(handler.meta(), async () => await dialled(this.path)),
+            remote(handler.meta(), async () => await this.dial(this.path)),
         );
         const program = new Program({
             calls: asked,
