@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 
 import type { World } from '../../../engine/engine/composition.ts';
 import type { Extension } from '../../../extension/extension.ts';
@@ -41,6 +42,8 @@ const configured =
     '{"sections":[{"name":"example","summary":"How the specimen runs.","keys":[{"name":"word","kind":"text","value":"bonjour","variable":"","secret":false,"summary":"the word the specimen says beside the machine\'s own"},{"name":"token","kind":"text","value":"(set)","variable":"","secret":true,"summary":"a secret the specimen holds and never shows"}]}]}';
 
 describe('core', () => {
+    afterEach(settled);
+
     test('testAWrongConfigurationRefusesTheProgram: the configuration is read once and whole, a section or a key nothing declares refusing the program before any call runs', async () => {
         // Given - a file with a section no unit declares, and one with a key the specimen's section does not declare
         const engine = sections({ engine: { colour: 'red' } });

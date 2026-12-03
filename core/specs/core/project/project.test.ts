@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 import {
     linkSync,
     mkdirSync,
@@ -57,6 +58,8 @@ function untouched(outside: string): readonly string[] {
 }
 
 describe('project', () => {
+    afterEach(settled);
+
     test.each([
         [
             'a name that climbs out',

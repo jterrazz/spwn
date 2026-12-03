@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -32,6 +33,8 @@ function orderly(): Extension {
 }
 
 describe('waits', () => {
+    afterEach(settled);
+
     test('testAKeyOfAnExtensionThatWaitsOnAFailedKeyIsNotRun: what a key waits on crosses the engine to the Machinefile: the plan puts the key waited on first, and a key whose wait failed is never run', async () => {
         // Given - the core over dev with the part, and a Machinefile whose key named first waits on the other
         const on = await fleet([{ name: 'dev', running: true }], { extensions: [orderly()] });

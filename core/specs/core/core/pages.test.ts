@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 
 import type { Extension } from '../../../extension/extension.ts';
 import { document, tiles } from '../../../extension/page.ts';
@@ -135,6 +136,8 @@ function astray(): Extension {
 }
 
 describe('pages', () => {
+    afterEach(settled);
+
     test("testEveryConceptOfTheSpecimenReachesItsOwner: the specimen's tab, call, check, history and switch each reach the brick that owns it", async () => {
         // Given - the core over the machines with the specimen, two greetings kept on dev
         const on = await fleet(devAndLab, { extensions: [example()], planted: [kept] });

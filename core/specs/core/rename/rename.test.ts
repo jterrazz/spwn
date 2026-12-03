@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
 
 import type { Row } from '../../../kernel/record/record.ts';
@@ -77,6 +78,8 @@ function read(
 }
 
 describe('rename', () => {
+    afterEach(settled);
+
     test('testARenameLeavesNoRowOfTheOldName: a machine renamed leaves no row that names it by its old name, through every store the program carries, and the rows of another machine stay', async () => {
         // Given - the core over dev and lab, both stopped, every store holding a row of each
         const on = await fleet(
