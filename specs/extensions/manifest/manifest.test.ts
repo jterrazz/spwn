@@ -2,7 +2,7 @@ import { manifest } from '@spwn/core/engine/extensiontest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const extensions = resolve(import.meta.dir, '../../extensions');
+const extensions = resolve(import.meta.dir, '../../../extensions');
 
 type Value = Parameters<typeof manifest>[0];
 
@@ -15,14 +15,17 @@ const ported = readdirSync(extensions, { withFileTypes: true })
     .map((entry) => entry.name)
     .toSorted();
 
+function isValue(exported: unknown): exported is () => Value {
+    return typeof exported === 'function';
+}
+
 // invariant: an extension's value is the function its `extension.ts` exports under the extension's own name, loaded by
 // its path, so this proof names no extension and none written in TypeScript is left out.
 async function valueOf(name: string): Promise<undefined | Value> {
-    const loaded: Readonly<Record<string, unknown>> = await import(
-        join(extensions, name, 'extension.ts')
-    );
-    const value = loaded[name];
-    return typeof value === 'function' ? (value as () => Value)() : undefined;
+    const loaded: unknown = await import(join(extensions, name, 'extension.ts'));
+    const exported: unknown =
+        typeof loaded === 'object' && loaded !== null ? Reflect.get(loaded, name) : undefined;
+    return isValue(exported) ? exported() : undefined;
 }
 
 describe('manifest', () => {
