@@ -1,5 +1,6 @@
 import { accountsMore, manifest, product } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
+import { stood } from '../../__setup__/rules/oldprogram.ts';
 
 const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
 
@@ -20,25 +21,25 @@ export const fixturesK01: readonly Fixture[] = [
             [signins]:
                 "import type { Api } from '@spwn/core/extension';\nexport const endpoint = process.env.ACCOUNTS_ENDPOINT;\n",
         },
-        says: [reads(signins, 2, 'process.env')],
+        says: [reads(signins, 2, 'process.env.ACCOUNTS_ENDPOINT')],
     },
     {
         rule: 'K-01',
         breaks: 'a brick of the core that reads a variable',
         patch: { [composition]: 'export const binary = Bun.env.TART;\n' },
-        says: [reads(composition, 1, 'Bun.env')],
+        says: [reads(composition, 1, 'Bun.env.TART')],
     },
     {
         rule: 'K-01',
         breaks: 'a face that reads its own environment',
         patch: { 'app/desktop/src/window.ts': 'export const address = process.env.SPWN_ADDRESS;\n' },
-        says: [reads('app/desktop/src/window.ts', 1, 'process.env')],
+        says: [reads('app/desktop/src/window.ts', 1, 'process.env.SPWN_ADDRESS')],
     },
     {
         rule: 'K-01',
         breaks: 'a display that reads the environment of its bundle',
         patch: { 'primitives/board/display/thread.ts': 'export const mode = import.meta.env.MODE;\n' },
-        says: [reads('primitives/board/display/thread.ts', 1, 'import.meta.env')],
+        says: [reads('primitives/board/display/thread.ts', 1, 'import.meta.env.MODE')],
     },
     {
         rule: 'K-01',
@@ -150,7 +151,7 @@ export const configuredKept: Readonly<Record<string, string>> = {
     'core/kernel/configuration/place.ts':
         "import { homedir } from 'node:os';\nexport const leaf = 'spwn-next';\nexport const roots = ['.local/state', '.config'];\nexport const home = homedir();\n",
     'core/engine/engine/internal/application/old-install.ts':
-        'export const oldPlaces = (home: string): readonly string[] => [`${home}/.local/state/station`];\n',
+        `export const oldPlaces = (home: string): readonly string[] => [\`\${home}/.local/state/${stood}\`];\n`,
     'core/machine/machine/__tests__/run.test.ts':
         "import { test } from 'bun:test';\nexport const env = { PATH: process.env.PATH, XDG_STATE_HOME: '/tmp/elsewhere' };\n",
     'store/plugins/git-identity/effect.ts': "export const own = '.config/git/spwn-identity';\n",

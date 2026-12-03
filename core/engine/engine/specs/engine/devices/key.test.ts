@@ -148,7 +148,11 @@ describe('key', () => {
                             bytes: Uint8Array.of(1, 2, 3),
                             seen: { sum: 'held', there: true },
                         }),
-                    write: async (_context: unknown, _name: string, put: { readonly data: Uint8Array }) => {
+                    write: async (
+                        _context: unknown,
+                        _name: string,
+                        put: { readonly data: Uint8Array },
+                    ) => {
                         writes.push(put.data);
                         await Promise.resolve();
                     },
@@ -156,14 +160,24 @@ describe('key', () => {
             async () =>
                 await Promise.resolve({
                     owner: 501,
-                    stat: { dev: 1n, ino: 2n, kind: 'file', mode: 0o100_600, nlink: 1, size: 3, uid: 502 },
+                    stat: {
+                        dev: 1n,
+                        ino: 2n,
+                        kind: 'file',
+                        mode: 0o10_0600,
+                        nlink: 1,
+                        size: 3,
+                        uid: 502,
+                    },
                 }),
         );
 
         // When - the wrapping is read, and written
         const refused = [
             await thrown(async () => await kept.read(context)),
-            await thrown(async () => await kept.write(context, Uint8Array.of(4))),
+            await thrown(async () => {
+                await kept.write(context, Uint8Array.of(4));
+            }),
         ];
 
         // Then - both are refused as no key, and nothing was written
