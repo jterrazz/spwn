@@ -19,8 +19,8 @@ import {
 import { choose, way } from '../domain/method.ts';
 import { begin } from '../domain/record.ts';
 import { installs as installing, manager, names, updates } from '../domain/steps.ts';
-import { exactly } from './exact.ts';
-import { fetched, installs, removals } from './planning.ts';
+import { exactly, still } from './exact.ts';
+import { acted, fetched, installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { heldOf, read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -111,12 +111,18 @@ async function updated(
             throw sourceChanged.of(`${record.plugin}: the body of its script changed`);
         }
     }
-    await exactly(context, machine, { plugin: record.plugin, way: record.way }, record.names);
-    return updates(one.name, app, one.method, record.names).map((step) => ({
+    const held = await exactly(
+        context,
+        machine,
+        { plugin: record.plugin, way: record.way },
+        record.names,
+    );
+    return acted(one.name, updates(one.name, app, one.method, { held, names: record.names }), {
         fetched: false,
-        plugin: one.name,
-        step,
-    }));
+        held,
+        names: record.names,
+        way: record.way,
+    });
 }
 
 export class Plugins {
@@ -171,7 +177,8 @@ export class Plugins {
     // it takes from the store, and a script fetched from its address the digest of the body it ran: a recorded plugin
     // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
     // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
-    // name asked before the plan is whole. A script's record is kept only once its script ran to its end.
+    // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
+    // record is written. A script's record is kept only once its script ran to its end.
     async install(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = words(input.plugin);
@@ -181,6 +188,7 @@ export class Plugins {
             wanted,
         });
         asked(context, plan.acts);
+        await still(context, machine, plan.acts);
         await put(context, this.#handed, plan.records);
         const carried = await run(context, this.#handed, machine, plan.acts);
         return await settled(context, this.#handed, machine, {
@@ -193,7 +201,8 @@ export class Plugins {
 
     // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it
     // is; a record whose app changed since its install, or whose script's body is no longer the one it ran, refuses
-    // the update before anything runs.
+    // the update before anything runs, and so does a manager that, asked again before root is asked, no longer holds a
+    // name at the version the plan named.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const only = words(input.plugin);
@@ -206,6 +215,7 @@ export class Plugins {
                 acts.push(...(await updated(context, this.#handed, machine, record)));
             }
         }
+        await still(context, machine, acts);
         const carried = await run(context, this.#handed, machine, acts);
         if (carried.failed !== undefined) {
             throw carried.failed;
@@ -238,7 +248,8 @@ export class Plugins {
     // invariant: a move installs the plugin by the method of the manager named before its old copy is removed, and the
     // record follows the new copy: written begun before the first step of its install, and settled only once the
     // machine is read again after the last. The manager named says it holds exactly one package of each name before
-    // anything is removed.
+    // anything is removed, and is asked again once the old copy is removed: a name no longer held at the version the
+    // plan named refuses the new install before its record is written and any of its steps runs.
     async move(context: Context, machine: Machine, input: MoveInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         if (!records.some((record) => record.plugin === input.plugin)) {
@@ -270,7 +281,14 @@ export class Plugins {
         }
         const by = way(to);
         const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
+        const acts = acted(input.plugin, installing(input.plugin, app, to, { body: '', held }), {
+            fetched: false,
+            held,
+            names: names(to),
+            way: by,
+        });
         const removed = await this.remove(context, machine, { plugin: input.plugin });
+        await still(context, machine, acts);
         const begun = begin(input.plugin, names(to), await heldOf(context, machine, by, names(to)));
         const record: Install = {
             added: begun.added,
@@ -282,11 +300,6 @@ export class Plugins {
             way: by,
         };
         await put(context, this.#handed, [record]);
-        const acts = installing(input.plugin, app, to, { body: '', held }).map((step) => ({
-            fetched: false,
-            plugin: input.plugin,
-            step,
-        }));
         const carried = await run(context, this.#handed, machine, acts);
         const changed = await settled(context, this.#handed, machine, {
             acts,

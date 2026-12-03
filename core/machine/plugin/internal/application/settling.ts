@@ -107,7 +107,11 @@ export async function cut(
     const started = given.acts.slice(0, given.ran + 1);
     for (const record of given.records) {
         const asked = (name: string): boolean =>
-            started.some((act) => act.plugin === record.plugin && act.step.run().includes(name));
+            started.some(
+                (act) =>
+                    act.plugin === record.plugin &&
+                    (act.exact?.name === name || act.step.run().includes(name)),
+            );
         await handed.records
             .put(context, { ...record, added: record.added.filter(asked) })
             .catch(() => undefined);

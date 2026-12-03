@@ -163,19 +163,39 @@ async function plannedOne(
     const by = way(one.method);
     const asking = managed(one.method);
     const held = await exactly(context, machine, { plugin: one.name, way: by }, asking);
-    const acts = installing(one.name, one.app, one.method, { body, held }).map((step, index) => {
-        const name = asking[index];
-        const version = name === undefined ? undefined : held.get(name);
+    const acts = acted(one.name, installing(one.name, one.app, one.method, { body, held }), {
+        fetched: body !== '',
+        held,
+        names: asking,
+        way: by,
+    });
+    return [acts, await begun(context, machine, one, { at, digest })];
+}
+
+// value: the acts of a plugin's steps, one per name its manager is asked, in order, each keeping that name and the
+// version the plan named it at, which the manager is asked again for before the step runs.
+export function acted(
+    plugin: string,
+    steps: readonly Step[],
+    given: {
+        readonly names: readonly string[];
+        readonly held: ReadonlyMap<string, string>;
+        readonly way: string;
+        readonly fetched: boolean;
+    },
+): readonly Act[] {
+    return steps.map((step, index) => {
+        const name = given.names[index];
+        const version = name === undefined ? undefined : given.held.get(name);
         return {
-            fetched: body !== '',
-            plugin: one.name,
+            fetched: given.fetched,
+            plugin,
             step,
             ...(name === undefined || version === undefined
                 ? {}
-                : { exact: { name, version, way: by } }),
+                : { exact: { name, version, way: given.way } }),
         };
     });
-    return [acts, await begun(context, machine, one, { at, digest })];
 }
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
