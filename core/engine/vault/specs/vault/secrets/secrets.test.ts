@@ -6,7 +6,7 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 import { compose, keychainFile } from '../../../composition.ts';
 import { Field } from '../__setup__/field.ts';
-import { Keys } from '../__setup__/keychain-door.adapter.ts';
+import { Keys, notFound } from '../__setup__/keychain-door.adapter.ts';
 import { ask, clock, code, typed } from '../__setup__/mac.ts';
 import { Presence } from '../__setup__/presence.ts';
 
@@ -96,10 +96,13 @@ describe('secrets', () => {
     });
 
     test('a value of words too short to be withheld alone is withheld whole when it is said back in clear', async () => {
-        // Given - a value of short words, and a door that says it back in clear on its failure
+        // Given - a value of short words, and a door that holds no item and says the value back in clear on its failure
         const plain = new TextEncoder().encode('a b c d e f');
         const keys = keychainFile(
-            failing((value) => `add-generic-password: [${value}]`),
+            {
+                ...failing((value) => `add-generic-password: [${value}]`),
+                read: async () => await Promise.resolve({ status: notFound }),
+            },
             file,
         );
 
