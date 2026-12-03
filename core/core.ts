@@ -43,8 +43,8 @@ import { lead, compose as setting } from './machine/setting/composition.ts';
 import { here, store as named, compose as setup } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
-// value: a guest program this build ships, as the composition root hands it, and the words of a login to a machine.
-export { type Guest, login } from './machine/machine/composition.ts';
+// value: a guest program this build ships, the words of a login to a machine and the calls a face runs ssh for.
+export { type Guest, login, reaches } from './machine/machine/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, of its sources and
 // of the journal, the readers of the plugins and of the Library, and the recipes an image is built from; none of them
