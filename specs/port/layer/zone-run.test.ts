@@ -95,7 +95,8 @@ describe('zone run', () => {
         const root = mkdtempSync(join(tmpdir(), 'port-zone-'));
         folders.push(root);
         lay(root, {
-            'app/desktop/studio.config.ts': 'export default { kind: "library", platform: "node" };\n',
+            'app/desktop/studio.config.ts':
+                'export default { kind: "library", platform: "node" };\n',
             'app/engine/studio.config.ts': "export default { kind: 'cli', platform: 'bun' };\n",
             'app/menu/studio.config.ts': 'export default { kind: `library`, platform: `node` };\n',
         });

@@ -109,11 +109,24 @@ describe('framed', () => {
         });
 
         // Then - two tabs; Tart in use, its version and trust not read, the programs its placing runs, KVM unchosen
-        expect(first.state === 'read' ? first.document.tabs?.picked : undefined).toBe('permissions');
+        expect(first.state === 'read' ? first.document.tabs?.picked : undefined).toBe(
+            'permissions',
+        );
         const text = JSON.stringify(hypervisor);
-        const said = ['Tart', 'Not read', 'In use · trust not read', 'KVM', 'After the beta', fetcher, unpacker];
+        const said = [
+            'Tart',
+            'Not read',
+            'In use · trust not read',
+            'KVM',
+            'After the beta',
+            fetcher,
+            unpacker,
+        ];
         expect(said.filter((one) => !text.includes(one))).toStrictEqual([]);
-        expect([text.includes('"kind":"action"'), text.includes('2.42')]).toStrictEqual([false, false]);
+        expect([text.includes('"kind":"action"'), text.includes('2.42')]).toStrictEqual([
+            false,
+            false,
+        ]);
         expect(engine.asked).toStrictEqual([]);
     });
 

@@ -107,7 +107,10 @@ const ASKED = new Set(['login', 'notifications', 'local-network']);
  * What the Guide is drawn from: the `mac` the shell read, none when it read nothing; and whether the permissions are
  * the reference's, as the demo draws them, or were not read, as on the engine path, where nothing reads them yet.
  */
-export type Guided = { readonly mac: Mac | undefined; readonly permissions: 'reference' | 'unread' };
+export type Guided = {
+    readonly mac: Mac | undefined;
+    readonly permissions: 'reference' | 'unread';
+};
 
 function stepped(id: string): string {
     return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;

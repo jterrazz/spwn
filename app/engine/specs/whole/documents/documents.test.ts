@@ -1,13 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
 import { document } from '@spwn/core/engine/documenttest';
 import { sound } from '@spwn/core/kernel/page/document';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 // value: the pages the demo draws as the approved reference draws them, which the kernel's check refuses: each with
 // value: the refusal and why. Each waits for the kernel or the reference to give way, and a page that is no longer
 // value: refused leaves this list.
-const drawnAsTheReference: Readonly<Record<string, { readonly refused: string; readonly why: string }>> = {
+const drawnAsTheReference: Readonly<
+    Record<string, { readonly refused: string; readonly why: string }>
+> = {
     'around/settings': {
         refused: 'block 3: a paragraph has no title or no words',
         why: 'the reference closes Permissions with a paragraph under no title',
@@ -34,7 +35,9 @@ const drawnAsTheReference: Readonly<Record<string, { readonly refused: string; r
     },
 };
 
-const written = fileURLToPath(new URL('../../../../desktop/specs/pages/demo.json', import.meta.url));
+const written = fileURLToPath(
+    new URL('../../../../desktop/specs/pages/demo.json', import.meta.url),
+);
 
 function judged(raw: unknown): string {
     try {
@@ -52,7 +55,9 @@ function entries(value: unknown): readonly (readonly [name: string, held: unknow
 
 // value: what the check says of every document the demo writes, page by page and asked by asked, in the order of their
 // value: names; a page written as none, `null`, says nothing.
-function verdicts(pages: unknown): readonly (readonly [page: string, asked: string, said: string])[] {
+function verdicts(
+    pages: unknown,
+): readonly (readonly [page: string, asked: string, said: string])[] {
     return entries(pages).flatMap(([page, asked]) =>
         entries(asked).map(([one, raw]) => [page, one, judged(raw)] as const),
     );
@@ -71,7 +76,9 @@ describe('documents', () => {
         // Then - the demo answers pages, each listed page is refused as listed, and every other one is sound
         expect(said.length).toBeGreaterThan(0);
         expect(
-            said.filter(([page, , verdict]) => verdict !== (drawnAsTheReference[page]?.refused ?? '')),
+            said.filter(
+                ([page, , verdict]) => verdict !== (drawnAsTheReference[page]?.refused ?? ''),
+            ),
         ).toStrictEqual([]);
         expect(
             Object.keys(drawnAsTheReference).filter((page) => !said.some(([one]) => one === page)),
