@@ -106,7 +106,7 @@ describe('ssh', () => {
         expect(said).toStrictEqual(Array.from({ length: 8 }, () => 'refused'));
     });
 
-    test("the own configuration of Spwn ends closed, and the file his Include reads ends with a bare Host *", () => {
+    test('the own configuration of Spwn ends closed, and the file his Include reads ends with a bare Host *', () => {
         // Given - one machine pinned
         const machines = [{ hostKey: key, name: 'build' }];
 

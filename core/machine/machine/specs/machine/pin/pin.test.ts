@@ -100,23 +100,31 @@ describe('pin', () => {
         const host = owned(new Technology({ disk: 20, name: 'base' }), shelf);
         await host.create(context, order);
         await host.book.amend(context, 'dev', (kept) =>
-            written({ ...(kept ?? { image: '', made: '', name: 'dev', system: '' }), host_key: hostKey }),
+            written({
+                ...(kept ?? { image: '', made: '', name: 'dev', system: '' }),
+                host_key: hostKey,
+            }),
         );
         const before = shelf.reads;
 
         // When - lines outside the grammar are asked, then the key pinned
         const outside = [];
-        for (const line of ['', 'ssh-ed25519 AAAA', `${hostKey}\nevil`, `ssh-rsa ${hostKey.slice(12)}`]) {
+        for (const line of [
+            '',
+            'ssh-ed25519 AAAA',
+            `${hostKey}\nevil`,
+            `ssh-rsa ${hostKey.slice(12)}`,
+        ]) {
             outside.push(await host.pinnedKey(context, line));
         }
         const read = shelf.reads - before;
 
         // Then - none is pinned and none read the memory; the key pinned is, by one read
-        expect([outside, read, await host.pinnedKey(context, hostKey), shelf.reads - before]).toStrictEqual([
-            [false, false, false, false],
-            0,
-            true,
-            1,
-        ]);
+        expect([
+            outside,
+            read,
+            await host.pinnedKey(context, hostKey),
+            shelf.reads - before,
+        ]).toStrictEqual([[false, false, false, false], 0, true, 1]);
     });
 });
