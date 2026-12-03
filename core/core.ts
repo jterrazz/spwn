@@ -21,6 +21,7 @@ import {
     behindTheMarker,
     macCalls,
     store as machines,
+    markedAlone,
     own,
     pairedMacs,
     place,
@@ -279,14 +280,13 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             await said(name, located(context, name));
         },
         made: fleet.made,
-        names: fleet.names,
+        ...markedAlone(home, { names: fleet.names, spell: owned.spell }),
         pinned: owned.pinnedKey,
         place: async (context, name) => place(await ask(context, shows, read, { name })),
         run: async (context, name, command) => {
             const ran = await said(name, fleet.run(context, name, command));
             return { exit: ran.exit, output: ran.output };
         },
-        spell: owned.spell,
         unled: owned.unled,
     };
 }

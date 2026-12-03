@@ -104,6 +104,28 @@ export function behindTheMarker<Opened>(
     };
 }
 
+// invariant: in a home that holds no marker the engine has no machine of its own: it names none, so nothing of a machine
+// needs the owner there, and it spells no ssh file, as the oracle on a Mac whose machines are not its own; a call that
+// names a machine still answers `machine.unmarked`, in the sentence that says what to do.
+export function markedAlone(
+    home: ((context: Context) => Promise<Home>) | undefined,
+    fleet: Pick<Fleet, 'names'> & Pick<OwnFleet, 'spell'>,
+): Pick<Fleet, 'names'> & Pick<OwnFleet, 'spell'> {
+    const marked = async (context: Context): Promise<boolean> =>
+        await allowed(context, home).then(
+            () => true,
+            () => false,
+        );
+    return {
+        names: async (context) => ((await marked(context)) ? await fleet.names(context) : []),
+        spell: async (context) => {
+            if (await marked(context)) {
+                await fleet.spell(context);
+            }
+        },
+    };
+}
+
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = {
     // value: the carry of every other store whose rows name a machine, which a rename moves with the record.

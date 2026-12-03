@@ -119,10 +119,6 @@ store::activity.samples owed by T4-ACTIVITY: a history of the activity extension
 store::awake.ends owed by T4-AUTOMATIONS: a history of the awake extension, emptied by the oracle's reset, kept by the port once its extension is composed (amendment 76, refined again)
 store::awake.lid owed by T4-AUTOMATIONS: a history of the awake extension, as above
 store::journal.lines owed by T2-CORE-2: the journal, whose lines the oracle's dump holds for each call it took, kept by the port once the program composes its primitive (app/program.ts, amendment 88)
-store::machine.images owed by T2-CORE-1: the images of the Machine space, kept by the oracle; its brick declares it (core/machine/image/composition.ts, T2-IMAGE) and the port keeps it once the Machine composition composes the brick (amendment 76, refined again)
-store::machinefile.applied owed by T2-CORE-1: a history of the Machinefile, emptied by the oracle's reset; its brick declares it (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the port keeps it once the engine composes that brick at T2-CORE (amendment 76, refined again)
-store::machinefile.follows owed by T2-CORE-1: a history of the Machinefile, as above
-store::machinefile.nights owed by T2-CORE-1: a history of the Machinefile, as above
 store::ports.ports owed by T4-PORTS: a history of the ports extension, emptied by the oracle's reset, kept by the port once its extension is composed (amendment 76, refined again)
 store::servers.check owed by T4-ACCOUNTS: a history of the servers extension, emptied by the oracle's reset, kept by the port once its extension is composed (amendment 76, refined again)
 app/desktop/specs/pages/engine.json::automations.remove owed by T4-AUTOMATIONS: the recorded line of an extension's call, which the trial replayed beside the machines' lines; the engine of T0-WIRE composes no extension and the core never names one; the machines' lines are recorded in the oracle's tart mode (amendment 71 (e), ORACLE-OWN)
