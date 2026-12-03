@@ -285,6 +285,24 @@ describe('linked', () => {
         expect(after).toStrictEqual(rowsOf([row.fingerprint, '1']));
     });
 
+    test('the needs of the composed engine list what each far Mac its link dialed needs, through the link it joined', async () => {
+        // Given - studio and mini paired both ways, mini linked to studio, and studio holding a need: mini tried a call
+        // studio answers to itself alone
+        const studio = await engineOf('studio');
+        const mini = await engineOf('mini');
+        await paired(studio, mini);
+        await paired(mini, studio);
+        const dialed = await reached(mini, studio, 'studio');
+        await farAsk(mini, dialed, 'needs.clear', { id: '00000000' });
+
+        // When - mini lists its needs at its own Mac
+        const { error, out } = await askedAt(mini, 'needs.list', {});
+
+        // Then - studio's own need is among them, said as studio's
+        expect(error).toBeUndefined();
+        expect(JSON.stringify(out)).toContain('"from":"studio"');
+    });
+
     test('the doors of the devices hand the device key, the sheet and the head alone, never a clock of their own', async () => {
         // Given - an engine handed its doors in a wider object that carries a clock of 1999
         const studio = await engineOf('studio', {
