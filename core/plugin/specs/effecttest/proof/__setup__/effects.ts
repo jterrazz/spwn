@@ -47,9 +47,11 @@ export const editorManifest =
 // value: the two systems of the proofs and the words that name each ground a case lays, as a finding names them.
 export const places = [
     'ubuntu-24.04',
+    'ubuntu-24.04, on the ground git/identified',
     'ubuntu-24.04, on the ground git/included',
     'ubuntu-24.04, on the ground git/signed',
     'macos',
+    'macos, on the ground git/identified',
     'macos, on the ground git/included',
     'macos, on the ground git/signed',
 ] as const;
