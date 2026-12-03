@@ -53,9 +53,11 @@ describe('uninstall', () => {
         // When - it is uninstalled with its word
         const [exit, , refused] = await told('engine', 'uninstall', '--confirm', 'uninstall');
 
-        // Then - it is refused as open, and the apps, the commands and the keychain are as they were
+        // Then - it is refused as open, naming the socket the engine answers on, and the apps, the commands and the keychain are as they were
         expect(exit).not.toBe(0);
-        expect(refused).toContain('engine.still-open');
+        expect(refused).toContain(
+            `engine.still-open: ${place.home}/.local/state/spwn-next/engine.sock`,
+        );
         expect([names(place.apps), names(join(place.home, '.local/bin'))]).toStrictEqual([
             ['Other.app', app],
             ['other', 'spwn-next', 'tool'],
@@ -80,9 +82,11 @@ describe('uninstall', () => {
         // When - it is uninstalled with its word
         const [exit, , refused] = await told('engine', 'uninstall', '--confirm', 'uninstall');
 
-        // Then - it is refused as open, and the app is there
+        // Then - it is refused as open, naming the socket, and the app is there
         expect(exit).not.toBe(0);
-        expect(refused).toContain('engine.still-open');
+        expect(refused).toContain(
+            `engine.still-open: ${place.home}/.local/state/spwn-next/engine.sock`,
+        );
         expect(names(place.apps)).toStrictEqual(['Other.app', app]);
     });
 
