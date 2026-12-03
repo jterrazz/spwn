@@ -25,15 +25,15 @@ import { heldOf, read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { asked, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
-import { settle } from './settling.ts';
+import { cut, settle } from './settling.ts';
 import { source } from './source.ts';
 
 function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
 }
 
-// value: what a plan answers: what ran, or, a step failed, the failure; the record of a plan whose guard was killed
-// is left as written before it, holding all the step may have added.
+// value: what a plan answers: what ran, or, a step failed, the failure; the record of an install whose guard was
+// killed stays begun, holding what the steps begun may have added, and that of a removal is left as it was.
 async function settled(
     context: Context,
     handed: Handed,
@@ -46,6 +46,13 @@ async function settled(
     },
 ): Promise<Changed> {
     const { carried } = given;
+    if (carried.unsupervised && !given.removal) {
+        await cut(context, handed, {
+            acts: given.acts,
+            ran: carried.changed.steps.length,
+            records: given.records,
+        });
+    }
     if (!carried.unsupervised) {
         try {
             await settle(context, handed, machine, {
@@ -142,7 +149,7 @@ export class Plugins {
         const at = records.find((record) => record.plugin === one.name);
         return {
             added: at?.added ?? [],
-            installed: at !== undefined,
+            installed: at !== undefined && at.begun !== true,
             names: at?.names ?? [],
             plugin: one.name,
             requires: [...(one.manifest.requires ?? [])],
@@ -153,12 +160,13 @@ export class Plugins {
 
     // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
     // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
-    // cannot be said runs only on the owner's word. The record of each app is written before its manager runs, and the
-    // machine is read again after it ran, however it ended: the record keeps what the machine holds then, unless the
-    // guard of an admin step was killed, which leaves it as written. A record keeps the digest of the app it ran, and
-    // a script fetched from its address the digest of the body it ran: a recorded plugin whose app or body changed
-    // since refuses the plan unless the owner named it again, which runs the new app over the record, by the same
-    // way, and keeps what both added. A script's record is kept only once its script ran to its end.
+    // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
+    // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
+    // is no longer begun, unless the guard of an admin step was killed, which leaves it begun, so the next install
+    // runs every step again. A record keeps the digest of the app it ran, and a script fetched from its address the
+    // digest of the body it ran: a recorded plugin whose app or body changed since refuses the plan unless the owner
+    // named it again, which runs the new app over the record, by the same way, and keeps what both added. A script's
+    // record is kept only once its script ran to its end.
     async install(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = words(input.plugin);
@@ -258,6 +266,7 @@ export class Plugins {
         const begun = begin(input.plugin, names(to), await heldOf(context, machine, by, names(to)));
         const record: Install = {
             added: begun.added,
+            begun: true,
             machine: machine.name(),
             names: begun.names,
             plugin: input.plugin,

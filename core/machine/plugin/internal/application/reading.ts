@@ -62,8 +62,9 @@ export async function systemOf(context: Context, machine: Machine): Promise<Syst
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
-// value: which of the names given the machine holds, as the manager of a way reads it now, each asked once in the
-// order given; none for a way that keeps no record. A cask list that cannot be read rejects.
+// value: which of the names given the machine holds, as the manager of a way confirms it now, each asked once in the
+// order given; none for a way that keeps no record. apt holds a name only when dpkg-query answers it with a version,
+// never one it knows of with none. A cask list that cannot be read rejects.
 export async function heldOf(
     context: Context,
     machine: Machine,
@@ -81,7 +82,7 @@ export async function heldOf(
             const ran = await machine
                 .run(context, 'dpkg-query', '--show', format, name)
                 .catch(() => undefined);
-            if (ran?.exit === 0) {
+            if (ran?.exit === 0 && ran.output.trim() !== '') {
                 held.add(name);
             }
         }

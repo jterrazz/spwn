@@ -9,7 +9,7 @@ import { errorOf, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { asked, asUser, carry, finished, onMac } from './running.ts';
 import type { Carried } from './running.ts';
-import { settle } from './settling.ts';
+import { cut, settle } from './settling.ts';
 
 // value: the plugins a document of the key lists, by their Library names.
 export function listed(wanted: readonly string[]): readonly string[] {
@@ -32,7 +32,7 @@ type Plan = {
 
 // invariant: the plan carried as an install and a removal carry theirs: the guards first, every record begun written
 // before a manager runs, each read again after, then the removals, which a failure of the installs never reaches; a
-// guard of an admin step killed stops it whole, and leaves every record as written.
+// guard of an admin step killed stops it whole, leaves every record it began begun, and every removal's as it was.
 async function carriedOut(
     context: Context,
     handed: Handed,
@@ -54,6 +54,11 @@ async function carriedOut(
     const given = { handed, mac, machine, root };
     const installed = await carry(context, given, plan.installs);
     if (installed.unsupervised) {
+        await cut(context, handed, {
+            acts: plan.installs,
+            ran: installed.changed.steps.length,
+            records: plan.begun,
+        });
         return [done(installed), installed.failed];
     }
     let { failed } = installed;

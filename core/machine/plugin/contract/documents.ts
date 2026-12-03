@@ -1,5 +1,6 @@
 import {
     atLeast,
+    bool,
     Document,
     label,
     list,
@@ -55,13 +56,19 @@ const install = object(
             'the digest of the body a script fetched from its address and ran, which a later install or update must fetch again',
             label,
         ),
+        begun: optional(
+            bool(),
+            'set from before the first step of its install until the machine is read again after its last: a record still begun is not installed, and its next install runs every step again',
+            label,
+        ),
     },
 );
 
 // value: what one install of a plugin's app holds on a machine, as the engine's memory keeps it: the machine, the
 // plugin, the way its method installs by, every name it asked of its manager, and those of them the machine did not
 // hold before, the only ones a removal may take, the digest of the app it ran, its source, and for a script fetched
-// from its address the digest of the body it ran.
+// from its address the digest of the body it ran; and, until the machine is read again after its last step, that the
+// install is begun.
 export type Install = typeof install extends Type<infer V> ? V : never;
 
 export const installDocument = new Document({

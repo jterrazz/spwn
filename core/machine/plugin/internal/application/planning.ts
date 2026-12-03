@@ -92,7 +92,13 @@ async function begun(
     held: { readonly at: Install | undefined; readonly digest: string },
 ): Promise<Install | undefined> {
     const by = way(one.method);
-    const base = { machine: machine.name(), plugin: one.name, source: source(one.app), way: by };
+    const base = {
+        begun: true,
+        machine: machine.name(),
+        plugin: one.name,
+        source: source(one.app),
+        way: by,
+    };
     const { script } = one.method;
     if (by === 'script' && script !== undefined) {
         const body = held.digest === '' ? {} : { body: held.digest };
@@ -107,8 +113,9 @@ async function begun(
     return { ...base, added: whole.added, names: whole.names };
 }
 
-// invariant: one plugin's steps and the record it begins: none for one whose record holds the app and body it would
-// run, and a refusal of the whole plan for one whose app or body changed since, unless it was named again.
+// invariant: one plugin's steps and the record it begins: none for one whose settled record holds the app and body it
+// would run, every step again for one whose record is still begun, and a refusal of the whole plan for one whose app
+// or body changed since, unless it was named again.
 async function plannedOne(
     context: Context,
     machine: Machine,
@@ -117,10 +124,11 @@ async function plannedOne(
 ): Promise<readonly [readonly Act[], Install | undefined]> {
     const [body, digest] = await bodyFor(context, machine, one);
     const at = against.records.find((record) => record.plugin === one.name);
-    if (at?.source === source(one.app) && (at.body ?? '') === digest) {
+    const same = at?.source === source(one.app) && (at.body ?? '') === digest;
+    if (same && at?.begun !== true) {
         return [[], undefined];
     }
-    if (at !== undefined && !against.named.includes(one.name)) {
+    if (at !== undefined && !same && !against.named.includes(one.name)) {
         throw sourceChanged.of(one.name);
     }
     if (at !== undefined && at.way !== way(one.method)) {
@@ -136,7 +144,8 @@ async function plannedOne(
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
 // the record each begins, read against the records of the machine: a recorded plugin whose app or fetched body is the
-// one it ran plans nothing, and one whose app or body changed since refuses the whole plan unless named holds it. The
+// one it ran plans nothing once its record is settled, and every step again while it is begun; one whose app or body
+// changed since refuses the whole plan unless named holds it. The
 // names answered last are every plugin read, the ones required included.
 export async function installs(
     context: Context,

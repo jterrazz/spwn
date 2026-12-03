@@ -137,12 +137,13 @@ describe('guards', () => {
         const told = await dev.command(...installing('tool'));
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - unsupervised, nothing ran after it, the rights went back, and the record keeps all it may have added
-        expect([told, root.ran, root.ended, record?.added]).toStrictEqual([
+        // Then - unsupervised, nothing ran after it, the rights went back, and the record stays begun with tool
+        expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get'],
             ['apt-get install -y -qq tool'],
             1,
-            ['tool', 'tool-data'],
+            ['tool'],
+            true,
         ]);
     });
 
