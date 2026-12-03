@@ -57,9 +57,10 @@ export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {
     readonly library?: Parameters<typeof resolved>[1];
 };
 
-// value: what only the composition root has: the kernel root is made over, the system it made, the folders of data and
-// state, the program, the home, the project, the opening of a folder through the door, how `tart` waits and on which
-// system, the guests this build ships (none until T5-GUESTS), and the program's besides, with the stores it keeps.
+// value: what only the composition root has: the kernel root is made over, the system it made, the folders of the
+// program's data and state, the program itself, the home of the account, the project the engine runs in, the opening of
+// a folder through the door, how `tart` waits and on which system, the guest programs this build ships, none for a
+// build of the sources, and what the program composes beside the core, with the stores it keeps.
 export type Grounds = {
     readonly beside?: (given: Given) => Besides;
     readonly data: string;
