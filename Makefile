@@ -226,12 +226,12 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 # in a keychain of the macOS build VM alone (PLAN-TS amendments 90 and 93). A keychain item holds a read to its keeper's
 # designated requirement, that identifier and that certificate, so each later build of the identity opens what an
 # earlier one kept, and another program cannot read the item directly. The signature asks for the hardened runtime
-# with the engine's entitlements, `app/engine/engine.entitlements`: its JIT, and the door, a library no Team ID signs;
-# never the variables of dyld, so a library a program of the same user names in DYLD_INSERT_LIBRARIES is not loaded
-# into the engine (PLAN-TS amendment 94; what is left open is the README's "Known security limits"). A program that
-# still names a switch of Bun is refused before any signature, since the identity is what an item trusts. Otherwise, and
-# on any other host, the build stays ad hoc and says so in one line, and what it
-# keeps answers every other build `keychain.untrusted`.
+# with the engine's entitlements, `app/engine/engine.entitlements`: its JIT alone, never memory that runs unsigned, a
+# library of another signer, the door included until the owner rules (PLAN-TS section 9), nor the variables of dyld,
+# so a library a program of the same user names in DYLD_INSERT_LIBRARIES is not loaded into the engine (PLAN-TS
+# amendment 94; what is left open is the README's "Known security limits"). A program that still names a switch of Bun
+# is refused before any signature, since the identity is what an item trusts. Otherwise, and on any other host, the
+# build stays ad hoc and says so in one line, and what it keeps answers every other build `keychain.untrusted`.
 define signed
 @bun specs/shipped/__setup__/sealed.ts $(1)
 @if [ "$$(uname -s)" = Darwin ] && [ -n "$$SPWN_SIGNING_IDENTITY" ] && /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$SPWN_SIGNING_IDENTITY\"" -e ") $$SPWN_SIGNING_IDENTITY "; then /usr/bin/codesign --force -s "$$SPWN_SIGNING_IDENTITY" --identifier sh.spwn.next.engine --options runtime --entitlements app/engine/engine.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
