@@ -1,11 +1,11 @@
 import { calls } from '@spwn/core/engine/engine';
-import { mkdirSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { compares, facts, judged, owedIn, withMac } from './layer.ts';
 import type { Level } from './layer.ts';
 import { passed, passedElsewhere } from './report.ts';
 import { listed } from './stories.ts';
+import { cellReport, plainReport, ranZone } from './zone-run.ts';
 
 // value: the commit the branch was cut from, which the two counts that only move one way are read at.
 const base = 'origin/rework/skeleton';
@@ -26,11 +26,12 @@ async function run(command: readonly string[]): Promise<number> {
     return await child.exited;
 }
 
-async function linesOf(command: readonly string[]): Promise<readonly string[]> {
+async function linesOf(
+    command: readonly string[],
+): Promise<{ readonly code: number; readonly lines: readonly string[] }> {
     const child = Bun.spawn([...command], { cwd: root, stderr: 'inherit', stdout: 'pipe' });
     const text = await new Response(child.stdout).text();
-    await child.exited;
-    return text.split('\n').filter((line) => line !== '');
+    return { code: await child.exited, lines: text.split('\n').filter((line) => line !== '') };
 }
 
 async function baseHeld(): Promise<boolean> {
@@ -77,35 +78,6 @@ async function levels(of: string): Promise<{ stories: Level; untranslated: Level
     };
 }
 
-const plainReport = '.artifacts/port/layer.xml';
-const cellReport = '.artifacts/port/layer-cells.xml';
-const router = 'packages/test/route/route.ts';
-
-// invariant: a zone runs as `make test` runs it: its plain suites by the router's `bun test`, which names the suites of
-// another tier and starts none of them, then, when it holds a suite of a cell specification, `make real` runs those in
-// cells on a marked guest, which refuses an unmarked host; the contract suites stay with `make mac-real`. The first
-// red code is the zone's.
-async function ranZone(of: string): Promise<number> {
-    mkdirSync(dirname(join(root, plainReport)), { recursive: true });
-    rmSync(join(root, plainReport), { force: true });
-    rmSync(join(root, cellReport), { force: true });
-    const plain = await run([
-        'bun',
-        router,
-        'test',
-        `./${of}`,
-        ...flags,
-        '--reporter=junit',
-        `--reporter-outfile=${join(root, plainReport)}`,
-    ]);
-    const held = await linesOf(['bun', router, 'cells', `./${of}`]);
-    const cells =
-        held.length === 0
-            ? 0
-            : await run(['make', 'real', `PATHS=./${of}`, `REPORT=${join(root, cellReport)}`]);
-    return plain === 0 ? cells : plain;
-}
-
 async function answer(): Promise<number> {
     if (zone === undefined || zone === '') {
         process.stderr.write(
@@ -124,7 +96,7 @@ async function answer(): Promise<number> {
         process.stderr.write(`${refusal}\n`);
         return 2;
     }
-    const tests = await ranZone(zone);
+    const tests = await ranZone(root, zone, flags, { list: linesOf, run });
     const here = facts(
         root,
         zone,

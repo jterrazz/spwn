@@ -93,7 +93,8 @@ describe('bricks', () => {
             { file: 'core/solo/specs/root.test.ts', name: 'testRoot' },
         );
         const other = {
-            '__legacy__/go/core/solo/internal/other/other_test.go': 'func TestPlace(t *testing.T) {}\n',
+            '__legacy__/go/core/solo/internal/other/other_test.go':
+                'func TestPlace(t *testing.T) {}\n',
         };
 
         // Then - each of the two names the other

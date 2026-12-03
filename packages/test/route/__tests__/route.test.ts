@@ -2,15 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { specificationsOf, tierOf } from '../../tiers.ts';
-import {
-    collected,
-    failure,
-    listedNames,
-    passedLine,
-    pattern,
-    ranOnce,
-    unrun,
-} from '../names.ts';
+import { collected, failure, listedNames, passedLine, pattern, ranOnce, unrun } from '../names.ts';
 import { tierRead } from '../read.ts';
 import { started } from './__fixtures__/started.ts';
 
@@ -182,7 +174,10 @@ describe('route', () => {
         // Given - the report of a cell that ran one test, of two that ran a neighbour too, and each ended 0 or 1
         const one =
             '<testsuites><testsuite name="a"><testcase name="testA: x" assertions="3" /></testsuite></testsuites>';
-        const two = one.replace('</testsuite>', '<testcase name="testB" assertions="1" /></testsuite>');
+        const two = one.replace(
+            '</testsuite>',
+            '<testcase name="testB" assertions="1" /></testsuite>',
+        );
 
         // Then - only the cell that ended 0 having run exactly one test is reported, with its own name
         expect([

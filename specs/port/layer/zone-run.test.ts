@@ -2,8 +2,8 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { lay } from './__setup__/junit.ts';
 import { cellReport, ranZone } from '../__setup__/zone-run.ts';
+import { lay } from './__setup__/junit.ts';
 
 const folders: string[] = [];
 
@@ -19,7 +19,11 @@ async function ranWith(codes: {
     readonly cells: number;
     readonly listing: number;
     readonly plain: number;
-}): Promise<{ readonly code: number; readonly started: readonly string[]; readonly stale: boolean }> {
+}): Promise<{
+    readonly code: number;
+    readonly started: readonly string[];
+    readonly stale: boolean;
+}> {
     const root = mkdtempSync(join(tmpdir(), 'port-zone-'));
     folders.push(root);
     lay(root, { [cellReport]: '<testcase name="testStale" />' });
@@ -38,7 +42,7 @@ async function ranWith(codes: {
 }
 
 describe('zone run', () => {
-    test('a refused cell run is the zone\'s red, and the report of an earlier run is gone before it', async () => {
+    test("a refused cell run is the zone's red, and the report of an earlier run is gone before it", async () => {
         // Given - bun test green, a cell suite listed, `make real` refused, and a stale report of cells in the clone
         const ran = await ranWith({ cells: 2, listing: 0, plain: 0 });
 
@@ -47,7 +51,7 @@ describe('zone run', () => {
         expect(ran.started.some((one) => one.startsWith('make real'))).toBe(true);
     });
 
-    test('a red plain run is the zone\'s red whatever the cells did', async () => {
+    test("a red plain run is the zone's red whatever the cells did", async () => {
         // Given - bun test red, the cells green
         const ran = await ranWith({ cells: 0, listing: 0, plain: 1 });
 

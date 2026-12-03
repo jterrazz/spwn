@@ -100,6 +100,13 @@ export function ranOnce(code: number, junit: string): boolean {
     return code === 0 && ranIn(junit) === 1;
 }
 
+export function passedLine(
+    file: string,
+    opened: { readonly code: number; readonly junit: string },
+): string | undefined {
+    return ranOnce(opened.code, opened.junit) ? reported(file, opened.junit) : undefined;
+}
+
 // value: what a cell that did not run exactly one test says: its code, its count and its output, and when the output
 // says a disk was full, that the run's one image is shared by every cell of the run.
 export function failure(

@@ -5,16 +5,7 @@ import { boxReport, currentRun, listingFolder, openCell } from '../cell/src/linu
 import { declarationIn } from '../cell/src/service.ts';
 import type { Tier } from '../service.ts';
 import { specificationsOf, tiers } from '../tiers.ts';
-import {
-    collected,
-    failure,
-    listedNames,
-    pattern,
-    ranIn,
-    ranOnce,
-    reported,
-    unrun,
-} from './names.ts';
+import { collected, failure, listedNames, passedLine, pattern, ranIn, unrun } from './names.ts';
 import { tierRead } from './read.ts';
 
 const testFile = /\.(?:spec|test)\.ts$/u;
@@ -140,12 +131,13 @@ async function real(given: readonly string[]): Promise<number> {
                 'ran',
                 `${one.file}\t${one.name}\t${String(Math.round(opened.ms))}\t${String(opened.code)}`,
             );
-            if (ranOnce(opened.code, opened.junit)) {
-                passed += 1;
-                cases.push(reported(one.file, opened.junit));
-            } else {
+            const line = passedLine(one.file, opened);
+            if (line === undefined) {
                 failed += 1;
                 process.stderr.write(`${failure(one.name, opened, ranIn(opened.junit))}\n`);
+            } else {
+                passed += 1;
+                cases.push(line);
             }
         }
     };

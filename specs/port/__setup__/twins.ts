@@ -9,7 +9,7 @@ function twin(name: string): string {
 // invariant: a Go test has a twin when a test of its brick, in any folder of it, ran, passed and asserted, named
 // `test<Name>` alone or followed by a colon and what it does, on the system the Go test runs on: a Go test of macOS
 // alone in the macOS VM's report, every other in this machine's; a twin that asserted nothing is named as that, never
-// counted, and two twins of one name in a brick are refused. A brick is the nearest folder holding a `brick.yaml`: a twin
+// counted, two twins of one name in a brick are refused, and so are two Go tests of one name in a brick. A brick is the nearest folder holding a `brick.yaml`: a twin
 // of another brick never counts.
 export function twinless(found: Facts): readonly string[] {
     const owes = new Set(found.owed.map((one) => `${one.path}::${one.name}`));
@@ -21,6 +21,17 @@ export function twinless(found: Facts): readonly string[] {
         const report = onMac ? found.passedOnMac : found.passed;
         if (owes.has(key) || found.dropped.has(key)) {
             return [];
+        }
+        const namesake = found.goTests.filter(
+            (other) =>
+                other.name === one.name &&
+                other.path !== one.path &&
+                brickOf(found.zone, found.bricks, other.path) === brick,
+        );
+        if (namesake.length > 0) {
+            return [
+                `${key} has the name of another Go test of ${brick}, ${namesake.map((other) => other.path).join(', ')}: one twin cannot satisfy both`,
+            ];
         }
         if (report === undefined) {
             return [
