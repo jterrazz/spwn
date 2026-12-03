@@ -15,6 +15,33 @@ export const commandFields: readonly string[] = [
     'refuses',
     'question',
 ];
+export const inputFields: readonly string[] = [
+    'name',
+    'as',
+    'of',
+    'takes',
+    'among',
+    'required',
+    'many',
+    'owed',
+    'subject',
+    'default',
+    'without',
+    'shape',
+    'grammar',
+];
+export const questionFields: readonly string[] = ['title', 'detail', 'loses'];
+export const checkFields: readonly string[] = ['name', 'read'];
+export const historyFields: readonly string[] = ['name', 'description', 'keeps'];
+export const outlineFields: readonly string[] = [
+    'kinds',
+    'calls',
+    'keys',
+    'pages',
+    'checks',
+    'configuration',
+    'awaits',
+];
 export const adminFields: readonly string[] = ['name', 'does', 'undo'];
 export const pageFields: readonly string[] = [
     'id',
@@ -44,5 +71,20 @@ export function closed(
         throw new TypeError(
             `${maker}: ${named} ${unknown.length === 1 ? 'is no field' : 'are no fields'} of ${what}; it takes ${fields.join(', ')}`,
         );
+    }
+}
+
+// invariant: a command is closed with what it holds: its inputs and its question are read as strictly as it is.
+export function closedCommand(maker: string, command: object, fields: readonly string[]): void {
+    closed(maker, 'a command', command, fields);
+    const { inputs, question } = command as {
+        readonly inputs?: readonly object[];
+        readonly question?: object;
+    };
+    for (const input of inputs ?? []) {
+        closed(maker, 'an input', input, inputFields);
+    }
+    if (question !== undefined) {
+        closed(maker, 'a question', question, questionFields);
     }
 }

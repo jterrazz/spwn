@@ -24,7 +24,11 @@ export const faces: readonly string[] = [`${api}/index.ts`, `${api}/display.ts`]
 
 const hostGrant = 'host-files';
 
-const reachesHost = `an extension reaches the host in internal/infrastructure/ alone, under the grant ${hostGrant}`;
+// value: the runtime's modules the grant host-files reaches: files, paths and the host's own description; no other
+// module of the runtime (a process, a thread, a script, a network) is reached by it.
+export const hostModules: readonly string[] = ['node:fs', 'node:fs/promises', 'node:path', 'node:os'];
+
+const reachesHost =`an extension reaches the host in internal/infrastructure/ alone, under the grant ${hostGrant}`;
 
 // value: what is wrong with one import of an extension's file, or nothing: the API by its two faces, and itself; the
 // runtime's modules only in its adapters, and only when its `extension.yaml` grants `host-files`; its proofs add the
@@ -38,9 +42,12 @@ function hostRefused(
     if (!within(file, `${brick}/internal/infrastructure`)) {
         return `${file}: imports ${specifier}: ${reachesHost}`;
     }
-    return tree.bricks.get(brick)?.grants.includes(hostGrant) === true
+    if (tree.bricks.get(brick)?.grants.includes(hostGrant) !== true) {
+        return `${file}: imports ${specifier}, and ${brick}/extension.yaml grants no ${hostGrant}: ${reachesHost}`;
+    }
+    return hostModules.includes(specifier)
         ? undefined
-        : `${file}: imports ${specifier}, and ${brick}/extension.yaml grants no ${hostGrant}: ${reachesHost}`;
+        : `${file}: imports ${specifier}: ${hostGrant} reaches ${hostModules.join(', ')} alone`;
 }
 
 function reached(inside: string, brick: string, proved: boolean): boolean {
