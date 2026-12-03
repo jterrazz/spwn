@@ -23,6 +23,7 @@ import { homeOf, openedOnce } from './homing.ts';
 import { housing } from './housing.ts';
 import { keychainOf } from './keying.ts';
 import { heldOnce, Life, lived } from './life.ts';
+import { socketBytes } from './modes.ts';
 import { composedOr, handed, told } from './opening.ts';
 import { stamped } from './stamped.ts';
 
@@ -71,7 +72,9 @@ function anew() {
     };
 }
 
-// value: one run's composition: the data home looked at, then its system opened and the program grounded in the
+// value: one run's composition: with no place, or a place whose socket no one could dial, nothing is opened and the
+// engine is composed for its own calls alone, so its start is refused before anything is made in the home; otherwise
+// the data home looked at, then its system opened and the program grounded in the
 // folder it was started from, with the configuration.yaml of that folder read through its door (Go
 // `composition.go:507`), a file that holds no sections refusing the start; with neither, the engine is composed for
 // its own calls alone. Either way its link is joined.
@@ -80,6 +83,9 @@ async function composing(
     world: Parameters<typeof composeEngine>[0],
 ) {
     const { homed, system } = made;
+    if (place === '' || Buffer.byteLength(join(place, socket)) >= socketBytes) {
+        return joined(composedOr(() => composeEngine(world)));
+    }
     const looked = await housing(system.looked, data(variable), home() ?? '');
     const opened =
         looked === undefined ? await system.opened(place, home() ?? '') : { refused: looked };

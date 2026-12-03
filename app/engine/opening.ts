@@ -84,5 +84,5 @@ export async function letGo(
 // repair, with no trace of the code.
 export function told(refused: FailureError): string {
     const { mode, subject } = refused;
-    return `${mode.when}: ${subject}\n  repair: ${mode.repair}\n`;
+    return `${mode.when}${subject === '' ? '' : `: ${subject}`}\n  repair: ${mode.repair}\n`;
 }
