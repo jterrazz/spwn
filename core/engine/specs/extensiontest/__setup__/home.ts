@@ -141,6 +141,9 @@ function failing(files: Files, why: Error): Files {
         remove: async (context, name, seen) => {
             await files.remove(context, name, seen);
         },
+        tighten: async (context, name) => {
+            await files.tighten(context, name);
+        },
         under: async (context, name, folders) => await files.under(context, name, folders),
         unlink: async (context, name, target) => {
             await files.unlink(context, name, target);

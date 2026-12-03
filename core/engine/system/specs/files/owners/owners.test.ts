@@ -89,4 +89,34 @@ describe('owners', () => {
             expect([told, await home.names('.')]).toStrictEqual(['system.not-owner', ['link']]);
         },
     );
+
+    test.each(realKernels())(
+        "real-only: a file or a folder of another's is not tightened, and keeps its mode (%s)",
+        async (_name, open) => {
+            // Given - a loose file and a loose folder, both another's
+            const [files, home] = await fresh(await open(), 'home-');
+            await home.lay('theirs', 'theirs', 0o666);
+            await home.folder('shared');
+            await home.ground.chmod(home.at('shared'), 0o777);
+            strangers(home.at('theirs'));
+            strangers(home.at('shared'));
+
+            // When - each is tightened
+            const told = [];
+            for (const name of ['theirs', 'shared']) {
+                told.push(
+                    await code(async () => {
+                        await files.tighten(context, name);
+                    }),
+                );
+            }
+
+            // Then - both refused as another's, and both keep their modes
+            expect([told, await home.modeOf('theirs'), await home.modeOf('shared')]).toStrictEqual([
+                ['system.not-owner', 'system.not-owner'],
+                0o666,
+                0o777,
+            ]);
+        },
+    );
 });

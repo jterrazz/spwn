@@ -1,0 +1,61 @@
+import type { App, Manifest, Method } from '../../../../plugin/manifest.ts';
+import { noMethod } from '../../contract/modes.ts';
+
+// value: what the plan reads of the machine to choose a method: its system, the families it belongs to, and the
+// ways it already has, as the programs it holds give them (apt-get gives `apt`).
+export type System = {
+    readonly os: string;
+    readonly families: readonly string[];
+    readonly ways: readonly string[];
+};
+
+// invariant: the method of an app on a system is the first of its methods written for that system, by `os` or by a
+// family it belongs to; an app with none for it is refused, named.
+export function choose(name: string, app: App, system: System): Method {
+    const found = app.methods.find(
+        (method) =>
+            method.os === 'any' ||
+            (method.os !== undefined && method.os === system.os) ||
+            (method.family !== undefined && system.families.includes(method.family)),
+    );
+    if (found === undefined) {
+        throw noMethod.of(`${name} on ${system.os}`);
+    }
+    return found;
+}
+
+// value: the way of a method, as a manifest writes it.
+export function way(method: Method): string {
+    if ((method.apt ?? []).length > 0) {
+        return 'apt';
+    }
+    if ((method.cask ?? '') !== '') {
+        return 'cask';
+    }
+    if ((method.bun ?? '') !== '') {
+        return 'bun';
+    }
+    if (method.script !== undefined) {
+        return 'script';
+    }
+    return 'path';
+}
+
+// invariant: what the chosen method requires besides the plugin's own `requires`: the plugin whose app gives its way,
+// when the machine does not already have that way. A way the system gives (apt on Debian, a script, the folders it
+// holds) requires nothing; the plugins are the Library's, by name.
+export function brings(
+    method: Method,
+    system: System,
+    library: ReadonlyMap<string, Manifest>,
+): readonly string[] {
+    const given = way(method);
+    if (given === 'script' || given === 'path' || system.ways.includes(given)) {
+        return [];
+    }
+    const giving = [...library]
+        .filter(([, manifest]) => (manifest.app?.installs ?? []).some((one) => one === given))
+        .map(([name]) => name)
+        .toSorted();
+    return giving.slice(0, 1);
+}
