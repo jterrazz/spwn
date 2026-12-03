@@ -1,0 +1,248 @@
+import { bind, keyOf } from '../../../../../extension/bind.ts';
+import {
+    homeFiles,
+    machineSpace,
+    runAsRoot,
+    runOnMachine,
+} from '../../../../../extension/extension.ts';
+import type { Extension } from '../../../../../extension/extension.ts';
+import type { Key } from '../../../../../extension/key.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { admitting } from '../../../../device/contract/presented.ts';
+import { createRoot, realKernel } from '../../../../system/composition.ts';
+import type { Root, Start } from '../../../../system/contract/root.ts';
+import { over, rooted } from '../../../composition.ts';
+import {
+    lifter,
+    named,
+    portOf,
+    raise,
+    refusedIn,
+    refusedOf,
+    rootCore,
+} from './__setup__/lifter.ts';
+import type { Heard, Reach } from './__setup__/lifter.ts';
+
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+
+// value: the one root of a composition, whose hosts start no child of a plan but count each start they are asked.
+function counted(starts: string[], hosts: string[]): Root {
+    const root = createRoot(kernel);
+    const start: Start = async () => {
+        starts.push('started');
+        return await Promise.reject(new Error('no child of a plan in this proof'));
+    };
+    return {
+        host: (askpass) => {
+            hosts.push(askpass);
+            return root.hostOf(start, askpass);
+        },
+        hostOf: root.hostOf,
+    };
+}
+
+// value: the engine composed over the lifter and the root of the composition, one machine `dev` Spwn made, and one
+// `byhand` it did not; each command run on a machine is written.
+function seamed(root: Root, ran: string[]): ReturnType<typeof rootCore> {
+    return rootCore(undefined, lifter([runAsRoot], [raise('raise', 'pmset')]), {
+        fleet: () => ({
+            locate: async () => {
+                await Promise.resolve();
+            },
+            made: async (_context, name) => await Promise.resolve(name === 'dev'),
+            run: async (_context, machine, command) => {
+                ran.push(`${machine}: ${command.join(' ')}`);
+                return await Promise.resolve({ exit: 0, output: '' });
+            },
+        }),
+        root: rooted(root),
+    });
+}
+
+const fetched = {
+    answers: wire.document('', {}),
+    errors: [],
+    example: 'reader fetch dev',
+    inputs: {},
+    mark: 'reads',
+    name: 'reader.fetch',
+    summary: 'Read a file of the home of a machine.',
+} as const;
+
+// value: a part granted the files of one folder of the home, that reads one of them on the machine it is asked of.
+function reader(): Extension {
+    return {
+        calls: [
+            bind(fetched, async (context, machine) => {
+                await machine.read(context, 'notes', 'a.txt');
+                return {};
+            }),
+        ],
+        commands: [{ call: fetched.name, on: 'machine', refuses: [] }],
+        grants: [homeFiles],
+        home: ['notes'],
+        name: 'reader',
+        space: machineSpace,
+        summary: 'A part of the proofs that reads a file of a home.',
+    };
+}
+
+// value: a part granted to run on a machine alone, whose key reads a file of the home of the machine it is planned for.
+function prober(): Extension {
+    return {
+        grants: [runOnMachine],
+        keys: [
+            keyOf(wire.text(), 'probe', async (context, machine) => {
+                await machine.read(context, 'notes', 'a.txt');
+                return [];
+            }),
+        ],
+        name: 'prober',
+        space: machineSpace,
+        summary: 'A part of the proofs that runs a command as it plans.',
+    };
+}
+
+describe('seam', () => {
+    test('a plan on This Mac is refused before any child of a plan starts while no face draws the question', async () => {
+        // Given - the engine over the one root of its composition
+        const [starts, hosts, ran]: [string[], string[], string[]] = [[], [], []];
+        const core = seamed(counted(starts, hosts), ran);
+
+        // When - a declared plan is asked on This Mac
+        const refused = await refusedOf(core, 'lifter', 'lift', '--on', thisMac, 'raise');
+
+        // Then - the host is asked with no program to ask the owner through, refuses, and starts nothing
+        expect([refused.includes('system.root-refused'), hosts, starts, ran]).toStrictEqual([
+            true,
+            [''],
+            [],
+            [],
+        ]);
+    });
+
+    test('a plan on a guest Spwn made runs each step behind `sudo -n --` over the machine own run', async () => {
+        // Given - the engine over the one root of its composition
+        const [starts, hosts, ran]: [string[], string[], string[]] = [[], [], []];
+        const core = seamed(counted(starts, hosts), ran);
+
+        // When - a declared plan is asked on dev, which Spwn made
+        const refused = await refusedOf(core, 'lifter', 'lift', '--on', 'dev', 'raise');
+
+        // Then - its steps then the steps that take them back ran in dev as root, and no host was made
+        expect([refused, ran, hosts]).toStrictEqual([
+            '',
+            ['dev: sudo -n -- pmset -a 1', 'dev: sudo -n -- pmset -a 0'],
+            [],
+        ]);
+    });
+
+    test('a plan on a guest Spwn did not make is refused, and nothing runs there', async () => {
+        // Given - the engine over the one root of its composition
+        const [starts, hosts, ran]: [string[], string[], string[]] = [[], [], []];
+        const core = seamed(counted(starts, hosts), ran);
+
+        // When - a declared plan is asked on byhand, which the fleet says Spwn did not make
+        const refused = await refusedOf(core, 'lifter', 'lift', '--on', 'byhand', 'raise');
+
+        // Then - refused as not made, and nothing ran
+        expect([refused.endsWith('system.not-made: byhand'), ran]).toStrictEqual([true, []]);
+    });
+
+    test('a fleet that says nothing of whether Spwn made a machine makes none: a plan on it is refused as not made', async () => {
+        // Given - the engine over the one root of its composition and a fleet that gives no `made`
+        const ran: string[] = [];
+        const core = rootCore(undefined, lifter([runAsRoot], [raise('raise', 'pmset')]), {
+            fleet: () => ({
+                locate: async () => {
+                    await Promise.resolve();
+                },
+                run: async (_context, machine, command) => {
+                    ran.push(`${machine}: ${command.join(' ')}`);
+                    return await Promise.resolve({ exit: 0, output: '' });
+                },
+            }),
+            root: rooted(counted([], [])),
+        });
+
+        // When - a declared plan is asked on dev
+        const refused = await refusedOf(core, 'lifter', 'lift', '--on', 'dev', 'raise');
+
+        // Then - not made, and nothing ran
+        expect([refused.endsWith('system.not-made: dev'), ran]).toStrictEqual([true, []]);
+    });
+
+    test('a far call a paired device asks never reaches root: the plan is refused before the port is asked', async () => {
+        // Given - the engine over a part whose command a paired device may ask, and a port that writes what it hears
+        const heard: Heard = { asked: 0, said: [] };
+        const reach: Reach = async () => await Promise.resolve(portOf(heard));
+        const core = rootCore(reach, lifter([runAsRoot], [raise('raise', 'pmset')], { far: true }));
+        const phone = { channels: [], fingerprint: 'SHA256:phone', name: 'phone', paired: '' };
+
+        // When - the paired device asks the plan on dev
+        const refused = await refusedIn(
+            admitting(background(), phone),
+            core,
+            'lifter',
+            'lift',
+            '--on',
+            'dev',
+            'raise',
+        );
+
+        // Then - refused in the words of root on This Mac's own engine, and the port asked nothing
+        expect([
+            refused.endsWith(
+                "system.root-refused: dev: root is asked only on This Mac's own engine, never by a paired device",
+            ),
+            heard,
+        ]).toStrictEqual([true, { asked: 0, said: [] }]);
+    });
+
+    test('a part that reads a file of the home of a guest is refused: the engine holds no door to its files', async () => {
+        // Given - the engine over a part granted one folder of the home
+        const core = rootCore(undefined, reader());
+
+        // When - it reads a file of dev
+        const refused = await refusedOf(core, 'reader', 'fetch', '--on', 'dev');
+
+        // Then - no door
+        expect(refused.endsWith('system.no-door: dev')).toBe(true);
+    });
+
+    test('a key of a part is planned through the handle of that part: what its grants refuse, its plan reaches nowhere', async () => {
+        // Given - the key the engine gives for a part not granted the files of a home, whose plan reads one
+        let keys: readonly Key[] = [];
+        over(
+            { started: { pid: 0, since: '', socket: '' } },
+            {
+                fleet: () => ({
+                    locate: async () => {
+                        await Promise.resolve();
+                    },
+                }),
+                parts: ({ keys: handed }) => {
+                    keys = handed;
+                    return [];
+                },
+            },
+            prober(),
+        );
+        const probe = keys.find((key) => key.name === 'probe');
+
+        // When - it is planned on dev
+        let said = '';
+        try {
+            await probe?.plan?.(background(), named('dev'), '"x"');
+        } catch (error) {
+            said = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - the plan reached the machine through the part's own handle, which its grants refuse
+        expect(said).toBe('extension.not-granted: prober: home-files');
+    });
+});
