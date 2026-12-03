@@ -14,7 +14,7 @@ import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed, macOS } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
-import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
+import { keyBehind, listened, pin, pinBehind, rooted } from './boot.ts';
 import { created, marked } from './create.ts';
 import { stopped } from './ending.ts';
 import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
@@ -70,6 +70,8 @@ export class Host {
     readonly watch = watched;
     // value: the names a rename of this engine is moving now, which no read puts back.
     readonly #moving = new Set<string>();
+    // value: the machines this host started behind the Mac whose sshd no dial reached since.
+    readonly #booted = new Set<string>();
 
     constructor(given: {
         readonly boot?: number;
@@ -99,12 +101,18 @@ export class Host {
     }
 
     // invariant: a machine is dialed at the address its hypervisor says it runs at, and only under the print handed:
-    // the address proves nothing, the host key that answers does.
+    // the address proves nothing, the host key that answers does. The first dial after this host started it waits for
+    // its sshd to listen, within its boot; every later dial is made once.
     async dial(context: Context, name: string, print: string): Promise<Shell> {
-        if (this.reach === undefined) {
+        const { reach } = this;
+        if (reach === undefined) {
             throw new Error('this engine dials no machine');
         }
-        return await this.reach(context, await this.address(context, name), print);
+        const address = await this.address(context, name);
+        if (!this.#booted.delete(name)) {
+            return await reach(context, address, print);
+        }
+        return await listened(context, this, async () => await reach(context, address, print));
     }
 
     // value: the address a machine runs at now, as its hypervisor says it.
@@ -185,6 +193,7 @@ export class Host {
         await still(context, shared, at);
         await pinBehind(context, this, at);
         await keyBehind(context, this, at, systemOf(kept));
+        this.#booted.add(name);
     }
 
     async pin(context: Context, guest: string, said: Said): Promise<string> {
