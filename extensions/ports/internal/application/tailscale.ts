@@ -10,17 +10,6 @@ export const noProgram = 127;
 export const status: readonly string[] = ['tailscale', 'status'];
 export const served: readonly string[] = ['tailscale', 'serve', 'status', '--json'];
 
-// value: how long a program the ports run on a machine may take to answer, a share served on a new certificate
-// included, in milliseconds.
-export const answering = 30_000;
-
-// value: a bound said as Go's `time.Duration` says it: `50ms`, `30s`.
-export function spoken(milliseconds: number): string {
-    return milliseconds < 1000 || milliseconds % 1000 !== 0
-        ? `${String(milliseconds)}ms`
-        : `${String(milliseconds / 1000)}s`;
-}
-
 function verb(entry: Entry): string {
     return entry.funnel ? 'funnel' : 'serve';
 }

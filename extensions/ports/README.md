@@ -16,12 +16,12 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 
 ## Read it in five minutes
 
-1. `extension.ts`: the declaration: six calls, the page, the job `tailnet` and the history `ports`.
+1. `extension.ts`: the composition, which hands the declaration the host's clock and the presenter; `internal/application/declaration.ts`, the declaration: six calls, the page, the job `tailnet` and the history `ports`.
 2. `contract/ports.ts`: the calls, their documents, each way they fail and its repair, and the word a public share asks.
 3. `internal/domain/ports.ts` and `address.ts`: the rules, pure: a port Spwn shares, the table it keeps, what `tailscale serve status --json` reads as, which entry is Spwn's, which port a share may take, and what `ss` and `lsof` read as and who reaches each address.
-4. `internal/application/ports.ts`: one use case per call, the beat that takes back what is owed, the line of the overview.
-5. `page/ports.ts`: the presenter, which folds what `ports.list` answered into the Ports page of one machine; it asks for nothing.
-6. `specs/ports/`: the conformance suite of the API, the word of a public share, then the table of K11, every path that drops a share by the mode it was served in, on a machine of the extension harness (`@spwn/core/extensiontest`) on the emulator's Ubuntu and macOS and their `tailscale` model.
+4. `internal/application/ports.ts`: one use case per call, the beat that takes back what is owed, the line of the overview; each program it runs is cut off at a bound it is handed.
+5. `internal/infrastructure/`: the two adapters. `clock/clock.ts` is the host's clock that bounds each program, 30 s; `page/ports.ts` is the presenter, which folds what `ports.list` answered into the Ports page of one machine and asks for nothing.
+6. `specs/ports/`: the conformance suite of the API and the manifest, the word of a public share, then the table of K11, every path that drops a share by the mode it was served in, on a machine of the extension harness (`@spwn/core/extensiontest`) on the emulator's Ubuntu and macOS and their `tailscale` model (`@spwn/core/extensiontest/systems`); the bound, on a machine of the harness that answers what it is told, and the real clock.
 
 `extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
 

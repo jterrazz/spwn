@@ -2,12 +2,12 @@ import { background } from '@spwn/core/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
 import { Ports } from '../../../internal/application/ports.ts';
-import { failure, share, shared, signedIn, tailnet } from '../__setup__/machines.ts';
+import { failure, share, shared, signedIn, tailnet, unbounded } from '../__setup__/machines.ts';
 
 describe('https', () => {
     test('testHTTPSOffServesThePrivateSharesPlainAndOnServesThemBack', async () => {
         // Given - a Mac that shares 3000 to the tailnet and 4000 to the internet
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = signedIn();
         await share(p, box.handle, '3000', audience.private);
         await share(p, box.handle, '4000', audience.public);
@@ -47,7 +47,7 @@ describe('https', () => {
 
     test('testHTTPSOffKeepsAShareWhoseEntryCannotBeTakenBack', async () => {
         // Given - a Mac that shares 3000 to the tailnet, whose take-back fails
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = signedIn();
         await share(p, box.handle, '3000', audience.private);
         box.down.add('tailscale serve --https 3000 off');

@@ -1,10 +1,17 @@
-import type { Context, Machine as Handle } from '@spwn/core/extension';
-import { background, newMachine, systemsOf } from '@spwn/core/extensiontest';
+import type { Machine as Handle } from '@spwn/core/extension';
+import { background, newMachine, refusal } from '@spwn/core/extensiontest';
 import type { Machine, System } from '@spwn/core/extensiontest';
+import { systemsOf } from '@spwn/core/extensiontest/systems';
 
 import type { Ports as Answered } from '../../../contract/ports.ts';
-import { ports } from '../../../extension.ts';
+import { declared } from '../../../internal/application/declaration.ts';
 import type { Ports } from '../../../internal/application/ports.ts';
+import type { Bound } from '../../../internal/application/runner.ts';
+import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
+
+// value: a bound that never ends a run: on the emulator a program answers or fails at once, and the bound is proved
+// apart, on the real clock (`bound/`).
+export const unbounded: Bound = { after: () => new AbortController().signal, spoken: 'never' };
 
 // value: the name the node of every signed-in machine is reached at on its tailnet.
 const node = 'box.tail0.ts.net';
@@ -17,30 +24,16 @@ type Served = { readonly funnel: boolean; readonly plain?: boolean; readonly por
 type Listener = { readonly address: string; readonly port: number };
 
 // value: a machine whose commands may be made to fail: a command named in `down` could not run, as on a machine whose
-// Tailscale does not answer, until it is taken out; one named in `hung` never ends until it is told to stop. `machine`
-// is the machine of the harness under it, which runs every other command and keeps what ran.
+// Tailscale does not answer, until it is taken out. `machine` is the machine of the harness under it, which runs every
+// other command and keeps what ran.
 export type Flaky = {
     readonly down: Set<string>;
     readonly handle: Handle;
-    readonly hung: Set<string>;
     readonly machine: Machine;
 };
 
-async function hanging(context: Context): Promise<never> {
-    return await new Promise((_resolve, reject) => {
-        context.signal.addEventListener(
-            'abort',
-            () => {
-                reject(new Error('told to stop'));
-            },
-            { once: true },
-        );
-    });
-}
-
 function flaky(machine: Machine): Flaky {
     const down = new Set<string>();
-    const hung = new Set<string>();
     const handle: Handle = {
         configuration: machine.configuration,
         engine: machine.engine,
@@ -59,22 +52,19 @@ function flaky(machine: Machine): Flaky {
             if (down.has(said)) {
                 throw new Error('tailscale does not answer');
             }
-            if (hung.has(said)) {
-                return await hanging(context);
-            }
             return await machine.run(context, ...command);
         },
         turn: machine.turn,
         turnedOn: machine.turnedOn,
     };
-    return { down, handle, hung, machine };
+    return { down, handle, machine };
 }
 
 function on(system: System | undefined): Flaky {
     if (system === undefined) {
         throw new Error('the harness has no such system');
     }
-    return flaky(newMachine('box', ports()).on(system));
+    return flaky(newMachine('box', declared({ bound: unbounded, drawn })).on(system));
 }
 
 function systems(
@@ -151,12 +141,7 @@ export function listed(answered: Answered): readonly string[] {
 
 // value: what a call failed with, or `answered` when it did not.
 export async function failure(promise: Promise<unknown>): Promise<string> {
-    try {
-        await promise;
-        return 'answered';
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
+    return await refusal(promise);
 }
 
 export async function share(

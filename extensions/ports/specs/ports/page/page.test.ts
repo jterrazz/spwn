@@ -1,7 +1,7 @@
 import type { Cell } from '@spwn/core/extension';
 
 import { audience, needsYou } from '../../../contract/ports.ts';
-import { ports as drawn } from '../../../page/ports.ts';
+import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
 
 function pressedOf(cell: Cell | undefined): string | undefined {
     const action = cell?.kind === 'action' ? cell.action : null;

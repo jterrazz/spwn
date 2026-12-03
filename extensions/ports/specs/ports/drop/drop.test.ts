@@ -3,7 +3,7 @@ import { background } from '@spwn/core/extensiontest';
 import { audience } from '../../../contract/ports.ts';
 import type { Ports as Answered } from '../../../contract/ports.ts';
 import { Ports } from '../../../internal/application/ports.ts';
-import { failure, share, shared, signedIn, tailnet } from '../__setup__/machines.ts';
+import { failure, share, shared, signedIn, tailnet, unbounded } from '../__setup__/machines.ts';
 import type { Flaky } from '../__setup__/machines.ts';
 
 type Audience = typeof audience.private | typeof audience.public;
@@ -27,52 +27,57 @@ const modes = {
     },
 } as const;
 
-type Drop = (p: Ports, box: Flaky, to: Audience) => Promise<Answered>;
-
-async function goneWithItsMachine(p: Ports, box: Flaky, to: Audience): Promise<Answered> {
-    const [verb, port] = to === audience.public ? ['funnel', '443'] : ['serve', '3000'];
-    await box.machine.run(background(), 'tailscale', verb, '--https', port, 'off');
-    await p.tick(background(), box.handle, new Date(0));
-    return await p.list(background(), box.handle, { all: '' });
-}
+type Path =
+    | 'gone with its machine'
+    | 'moved to the other audience'
+    | 'narrowed to the machine'
+    | 'unshared';
 
 // value: the paths that drop what a share serves on the tailnet, each run on a machine that serves port 3000 by the
-// mode said: taken back by the call that drops it, or found gone by the beat after something outside Spwn took it;
-// and what the shares say after it, when the path says.
-const paths: readonly (readonly [string, Drop, readonly string[] | undefined])[] = [
-    [
-        'unshared',
-        async (p, box) => await p.unshare(background(), box.handle, { port: '3000' }),
-        undefined,
-    ],
-    [
-        'narrowed to the machine',
-        async (p, box) => await share(p, box.handle, '3000', audience.local),
-        ['3000 local http://localhost:3000'],
-    ],
-    [
-        'moved to the other audience',
-        async (p, box, to) => await share(p, box.handle, '3000', modes[to].other),
-        undefined,
-    ],
-    ['gone with its machine', goneWithItsMachine, []],
+// mode said: taken back by the call that drops it, or found gone by the beat after something outside Spwn took it.
+async function drop(path: Path, p: Ports, box: Flaky, to: Audience): Promise<Answered> {
+    switch (path) {
+        case 'unshared': {
+            return await p.unshare(background(), box.handle, { port: '3000' });
+        }
+        case 'narrowed to the machine': {
+            return await share(p, box.handle, '3000', audience.local);
+        }
+        case 'moved to the other audience': {
+            return await share(p, box.handle, '3000', modes[to].other);
+        }
+        case 'gone with its machine': {
+            const [verb, port] = to === audience.public ? ['funnel', '443'] : ['serve', '3000'];
+            await box.machine.run(background(), 'tailscale', verb, '--https', port, 'off');
+            await p.tick(background(), box.handle, new Date(0));
+            return await p.list(background(), box.handle, { all: '' });
+        }
+    }
+}
+
+// value: each path, and what the shares say after it, when the path says.
+const paths: readonly (readonly [Path, readonly string[] | undefined])[] = [
+    ['unshared', undefined],
+    ['narrowed to the machine', ['3000 local http://localhost:3000']],
+    ['moved to the other audience', undefined],
+    ['gone with its machine', []],
 ];
 
-const cases = paths.flatMap(([name, drop, after]) =>
-    [audience.private, audience.public].map((to) => [`${name}, ${to}`, drop, after, to] as const),
+const cases = paths.flatMap(([path, after]) =>
+    [audience.private, audience.public].map((to) => [`${path}, ${to}`, path, after, to] as const),
 );
 
 describe('drop', () => {
     test.each(cases)(
         'testEveryPathThatDropsAShareTakesItsEntryBackInTheModeItWasServedIn: %s',
-        async (name, drop, after, to) => {
+        async (name, path, after, to) => {
             // Given - a Mac that shares port 3000 to the audience said
-            const p = new Ports();
+            const p = new Ports(unbounded);
             const box = signedIn();
             const first = shared(await share(p, box.handle, '3000', to));
 
             // When - the path drops it
-            const answered = await drop(p, box, to);
+            const answered = await drop(path, p, box, to);
             const served = await tailnet(box.machine);
 
             // Then - its entry is taken back in its mode, a share moved is served in the new mode alone, none is owed
@@ -87,7 +92,7 @@ describe('drop', () => {
         'testAnUnshareTheTailnetFailsIsOwedAndTakenBackAtTheNextBeat: %s',
         async (to) => {
             // Given - a Mac that shares port 3000, whose take-back fails
-            const p = new Ports();
+            const p = new Ports(unbounded);
             const box = signedIn();
             await share(p, box.handle, '3000', to);
             box.down.add(modes[to].off);
@@ -112,7 +117,7 @@ describe('drop', () => {
 
     test('testAStaleEntryGivesItsPortToNoShare', async () => {
         // Given - a Mac whose unshares of 8000 to the internet and 9000 to the tailnet are owed
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = signedIn();
         await share(p, box.handle, '8000', audience.public);
         await share(p, box.handle, '9000', audience.private);
@@ -132,7 +137,7 @@ describe('drop', () => {
 
     test('testAShareMovedWhileItsOldEntryCannotBeTakenBackStaysAsItWas', async () => {
         // Given - a Mac that shares 3000 to the tailnet, whose take-back fails
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = signedIn();
         await share(p, box.handle, '3000', audience.private);
         box.down.add('tailscale serve --https 3000 off');
@@ -150,7 +155,7 @@ describe('drop', () => {
 
     test('testAnEntryOfSomeoneElseIsNeverTakenBackNorTaken', async () => {
         // Given - a Mac whose tailnet funnels 443 and 8443 for someone else
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = signedIn({
             443: { funnel: true, port: 9999 },
             8443: { funnel: true, port: 9998 },
@@ -185,7 +190,7 @@ describe('drop', () => {
 
     test('testABeatAsksNothingOfAMachineThatSharesNothingBeyondItself', async () => {
         // Given - a Mac that shares a port with itself alone
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = signedIn();
         await share(p, box.handle, '3000', audience.local);
 

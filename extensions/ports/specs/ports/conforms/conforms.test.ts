@@ -27,7 +27,7 @@ describe('conforms', () => {
             return [...errors.map((mode) => mode.code), ...(call.command?.refuses ?? [])];
         });
 
-        // Then - none is the released Spwn's, which the program no longer knows
+        // Then - none is a refusal of the old program, which the program no longer knows
         expect(declared).toContain('ports.still-shared');
         expect(declared.filter((code) => code.endsWith('.released'))).toStrictEqual([]);
     });

@@ -3,7 +3,15 @@ import { background } from '@spwn/core/extensiontest';
 import { audience } from '../../../contract/ports.ts';
 import { Ports } from '../../../internal/application/ports.ts';
 import { brief } from '../../../internal/application/table.ts';
-import { failure, listed, listening, share, shared, signedIn } from '../__setup__/machines.ts';
+import {
+    failure,
+    listed,
+    listening,
+    share,
+    shared,
+    signedIn,
+    unbounded,
+} from '../__setup__/machines.ts';
 
 const heard = listening(
     { address: '127.0.0.1', port: 3000 },
@@ -20,7 +28,7 @@ const heard = listening(
 describe('list', () => {
     test.each(heard)('testTheListSaysWhoReachesEveryPortThatListens: %s', async (_system, boot) => {
         // Given - a machine whose programs listen on many addresses, sharing 3000 and told 9200 is public
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = boot();
         await share(p, box.handle, '3000', audience.private);
         await p.declare(background(), box.handle, { port: '9200', url: '', via: 'lan' });
@@ -50,7 +58,7 @@ describe('list', () => {
         'testAMachineWhoseListenersCannotBeReadListsNothing: %s',
         async (_system, boot) => {
             // Given - a machine where nothing listens
-            const p = new Ports();
+            const p = new Ports(unbounded);
             const box = boot();
 
             // When - it is listed, then listed while its kernel cannot be read
@@ -66,7 +74,7 @@ describe('list', () => {
 
     test('testAPortDeclaredPublicIsListedUntilTakenBack', async () => {
         // Given - a Mac told that 8080 is public over the local network
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = signedIn();
         await p.declare(background(), box.handle, { port: '8080', url: '', via: 'lan' });
 
@@ -98,7 +106,7 @@ describe('list', () => {
 
     test('testTheBriefCountsTheSharesAndThePublicOnes', async () => {
         // Given - a Mac that shares nothing, and the line the page says of it
-        const p = new Ports();
+        const p = new Ports(unbounded);
         const box = signedIn();
         const before = await brief(background(), box.handle);
 

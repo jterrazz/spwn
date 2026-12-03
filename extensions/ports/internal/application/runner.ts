@@ -7,14 +7,18 @@ import { link, unanswered } from '../domain/ports.ts';
 import type { Entry } from '../domain/ports.ts';
 import { read } from '../domain/tailnet.ts';
 import type { Tailnet } from '../domain/tailnet.ts';
-import { ended, firstLine, noProgram, off, served, set, spoken, status } from './tailscale.ts';
+import { ended, firstLine, noProgram, off, served, set, status } from './tailscale.ts';
+
+// value: the gateway of the bound a program the ports run is cut off at: a signal that ends at the bound, asked anew
+// for each run, and the bound as the refusal says it.
+export type Bound = { readonly after: () => AbortSignal; readonly spoken: string };
 
 // value: what the ports run on a machine, each program bounded: Tailscale's status, what it serves, a share and a
 // take-back, and the listeners.
 export class Runner {
-    readonly bound: number;
+    readonly bound: Bound;
 
-    constructor(bound: number) {
+    constructor(bound: Bound) {
         this.bound = bound;
     }
 
@@ -130,7 +134,7 @@ export class Runner {
     // invariant: every program the ports run on a machine answers within the bound, or is cut off there and named as
     // the one that did not answer: a listener, Tailscale's status, what it serves, a share and a take-back alike.
     async #run(context: Context, machine: Machine, command: readonly string[]): Promise<Ran> {
-        const bound = AbortSignal.timeout(this.bound);
+        const bound = this.bound.after();
         const bounded: Context = {
             signal: AbortSignal.any([context.signal, bound]),
             values: context.values,
@@ -139,7 +143,7 @@ export class Runner {
             return await Promise.race([machine.run(bounded, ...command), ended(bound)]);
         } catch (error) {
             if (bound.aborted) {
-                throw unanswered(command, spoken(this.bound));
+                throw unanswered(command, this.bound.spoken);
             }
             throw error;
         }

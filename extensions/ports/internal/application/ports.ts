@@ -21,8 +21,9 @@ import { port, shareable } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import { Table } from '../domain/table.ts';
 import { Runner } from './runner.ts';
+import type { Bound } from './runner.ts';
 import { answer, save, tableOf } from './table.ts';
-import { answering, off, placed, still } from './tailscale.ts';
+import { off, placed, still } from './tailscale.ts';
 
 // value: who reaches a port that listens, in the words of the list, by its reach from the narrowest.
 const reaches: readonly string[] = [audience.local, audience.private, needsYou];
@@ -35,7 +36,7 @@ export class Ports {
     readonly #runner: Runner;
     #held: Promise<void> = Promise.resolve();
 
-    constructor(bound: number = answering) {
+    constructor(bound: Bound) {
         this.#runner = new Runner(bound);
     }
 
