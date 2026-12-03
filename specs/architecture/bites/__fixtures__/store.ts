@@ -164,4 +164,47 @@ export const fixturesS14: readonly Fixture[] = [
             'core/plugin/retired.ts: imports [node:fs ../kernel/schema/schema.ts]: the list of retired keys imports the schema alone, and reads nothing',
         ],
     },
+    {
+        rule: 'S-14',
+        breaks: 'a retired key written among the live ones through the namespace of the schema',
+        patch: {
+            'core/plugin/plugin.ts': `${plugin}import * as schema from '../kernel/schema/schema.ts';\nexport const gone = schema.retired('colour', 'it is gone');\n`,
+        },
+        says: [
+            'core/plugin/plugin.ts: names a retired key: the keys a document no longer has are one list, in the `retired.ts` beside its description',
+        ],
+    },
+    {
+        rule: 'S-14',
+        breaks: 'a list of retired keys that requires more than the schema',
+        patch: {
+            'core/plugin/retired.ts':
+                "import { retired as said } from '../kernel/schema/schema.ts';\nconst fs = require('node:fs');\nexport const retired = [said('colour', String(fs))];\n",
+        },
+        says: [
+            'core/plugin/retired.ts: imports [../kernel/schema/schema.ts node:fs]: the list of retired keys imports the schema alone, and reads nothing',
+        ],
+    },
+    {
+        rule: 'S-14',
+        breaks: 'a list of retired keys that holds more than the schema by an import equal to a require',
+        patch: {
+            'core/plugin/retired.ts':
+                "import { retired as said } from '../kernel/schema/schema.ts';\nimport fs = require('node:fs');\nexport const retired = [said('colour', String(fs))];\n",
+        },
+        says: [
+            'core/plugin/retired.ts: imports [../kernel/schema/schema.ts node:fs]: the list of retired keys imports the schema alone, and reads nothing',
+        ],
+    },
+    {
+        rule: 'S-14',
+        breaks: 'a list of retired keys that imports more than the schema in place',
+        patch: {
+            'core/plugin/retired.ts':
+                "import { retired as said } from '../kernel/schema/schema.ts';\nconst fs = await import('node:fs');\nexport const retired = [said('colour', String(fs))];\n",
+        },
+        says: [
+            'core/plugin/retired.ts: imports [../kernel/schema/schema.ts node:fs]: the list of retired keys imports the schema alone, and reads nothing',
+        ],
+    },
 ];
