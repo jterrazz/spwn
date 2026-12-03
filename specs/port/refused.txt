@@ -1,6 +1,7 @@
 devices.forget {"device":"phone"} typed=phone | device.unknown | no device is paired on an empty home, since a pair needs the device key no build of the oracle holds; past the name typed again
 devices.pair {"name":"phone","key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnDeFw/ebeiQf5wMj8HSCGZIedPoqguX7o0kGwo3dlC","channels":"needs"} | device.no-key | a sound key line is refused only because no build holds the device key that seals the book
 devices.show {"device":"phone"} | device.unknown | no device is paired on an empty home
+engine.notices {"all":""} | call.bad-input | a watch is compared by its refusals alone, since an accepted watch never closes; it declares no input, so a field it does not read refuses it before it watches
 extensions.off {"extension":"example","machine":"dev"} | engine.no-extension | the port's engine composes no extension until the program lists them, so no name is one of its build; the oracle's build holds no `example`
 extensions.on {"extension":"example","machine":"dev"} | engine.no-extension | the port's engine composes no extension until the program lists them, so no name is one of its build; the oracle's build holds no `example`
 needs.clear {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need

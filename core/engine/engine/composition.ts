@@ -6,14 +6,10 @@ import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Shelf } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
-import type {
-    Device,
-    Anchor as DeviceAnchor,
-    Key as DeviceKey,
-    Presence as DevicePresence,
-} from '../device/composition.ts';
+import type { Device } from '../device/composition.ts';
 import {
     clearedStore,
     compose as composeFindings,
@@ -30,39 +26,38 @@ import type { Held, Runner } from '../system/contract/local.ts';
 import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
 import type { Keychain, Presence, Vault } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
+import { judged } from './internal/application/channels.ts';
+import { doorsOf } from './internal/application/doors.ts';
+import type { Doors } from './internal/application/doors.ts';
 import type { Sections } from './internal/application/gateway/configuration.ts';
+import type { Histories } from './internal/application/gateway/histories.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
+import { homedOf } from './internal/application/handle.ts';
 import { forgettingOf, keychainOf, uninstallCalls } from './internal/application/installed.ts';
 import type { Answering, Home, Installed } from './internal/application/installed.ts';
-import { judged } from './internal/application/judged.ts';
+import { composeNotices } from './internal/application/notices.ts';
 import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Parts, Spaces } from './internal/application/parts.ts';
 import { homed } from './internal/application/preferences.ts';
 import { reporting } from './internal/application/reporting.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
+import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
+export type { Doors } from './internal/application/doors.ts';
 export type { Port } from './internal/application/handle.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { loginOf, sheetOf } from './internal/application/installed.ts';
-export { channels, guards } from './internal/application/judged.ts';
 export type { Fleet, Given, Made, Reach, Spaces } from './internal/application/parts.ts';
 export { reporting } from './internal/application/reporting.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
+export { channels, guards } from './internal/application/channels.ts';
 export { forgetRoot, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
-
-// value: the doors of this Mac the devices are handed: its device key, the sheet that asks its owner to let a device
-// in, and the keychain item that keeps the head of the book.
-export type Doors = {
-    readonly anchor: DeviceAnchor;
-    readonly key: DeviceKey;
-    readonly presence: DevicePresence;
-};
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
 // programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the sheet that asks its owner,
@@ -100,6 +95,10 @@ export type World = {
 export type Core = {
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
+    // value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
+    // it ran in milliseconds, and what it ended on, none when it answered; the engine judges which one to tell the
+    // owner of, through `engine.notices`.
+    readonly ended: (name: string, took: number, error: unknown) => void;
     readonly link: (
         build: Build,
         channels: readonly Description[],
@@ -110,9 +109,10 @@ export type Core = {
 };
 
 // value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
-async function unpinned(): Promise<boolean> {
-    return await Promise.resolve(false);
-}
+const unpinned = async (): Promise<boolean> => await Promise.resolve(false);
+
+// value: the stores of the memory the engine's own bricks keep.
+const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore];
 
 // invariant: the link of this Mac and its ssh agent hold the device key and the book the devices hold, and the needs
 // are told what a device tried; the link last joined is the one whose far Macs report their needs here.
@@ -149,17 +149,6 @@ function linked(
     };
 }
 
-// invariant: the devices are handed the three doors by name and nothing else of the object that holds them, so no
-// wider object replaces the engine's clock, its families or its shelf.
-function doorsOf(doors: Doors | undefined): Partial<Doors> {
-    return doors === undefined
-        ? {}
-        : { anchor: doors.anchor, key: doors.key, presence: doors.presence };
-}
-
-// value: the stores of the memory the engine's own bricks keep.
-const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore];
-
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with
 // the one clock; the needs, the permissions of this Mac, and the switches of the parts it holds. The families of its
@@ -181,21 +170,9 @@ export function over(
 ): Core {
     const clock = world.clock ?? processClock;
     const keychain = keychainOf(world);
-    const remembered = composeMemory({
-        driver: disk,
-        stores,
-        ...forgettingOf(keychain, () => secrets),
-    });
-    const held = composeParts({
-        effects: world.effects ?? [],
-        extensions,
-        faces: world.faces ?? [],
-        file: world.configuration,
-        process: world.started.pid,
-        shelf: () => remembered.shelf,
-        spaces,
-    });
     const peers = new Router();
+    const forgetting = forgettingOf(keychain, () => secrets);
+    const { held, remembered } = holding(world, spaces, extensions, { forgetting, peers });
     let families: readonly string[] = [];
     const devices = composeDevice({
         clock,
@@ -212,17 +189,20 @@ export function over(
     });
     let last: Link | undefined;
     const needs = composeFindings({
+        checks: held.checks,
         machines: held.machines,
         peers,
         reporters: () => reporting(last),
         shelf: () => remembered.shelf,
     });
-    const program = listed(world, spaces, { devices, held, needs, remembered, secrets });
+    const notices = composeNotices(peers);
+    const program = listed(world, spaces, { devices, held, needs, notices, remembered, secrets });
     families = judged(held.parts, program);
     peers.list(...program);
     return {
         ...linked(devices, needs, (link) => (last = link)),
         calls: program,
+        ended: notices.ended,
         open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
@@ -233,16 +213,18 @@ type Bricks = {
     readonly devices: Device;
     readonly held: Parts;
     readonly needs: Findings;
+    readonly notices: { readonly calls: readonly Handler[] };
     readonly remembered: Memory;
     readonly secrets: Vault;
 };
 
-// value: the calls of the program: the engine's own, its uninstall, the permissions of this Mac, the parts', the
-// needs', the tree's over a space, then the memory's, the devices' and the vault's.
+// value: the calls of the program: the engine's own, its notices, its uninstall, the permissions of this Mac, the
+// parts', the needs', the tree's over a space, then the memory's, the devices' and the vault's.
 function listed(world: World, spaces: Spaces | undefined, bricks: Bricks): readonly Handler[] {
-    const { devices, held, needs, remembered, secrets } = bricks;
+    const { devices, held, needs, notices, remembered, secrets } = bricks;
     return [
         ...own(world.started, spaces !== undefined, held.configuration, namesOf(world.home)),
+        ...notices.calls,
         ...uninstallCalls(world, secrets.forget, held.unled),
         ...composePermissions(world.programs),
         ...held.calls,
@@ -254,6 +236,45 @@ function listed(world: World, spaces: Spaces | undefined, bricks: Bricks): reado
         ...devices.calls,
         ...secrets.calls,
     ];
+}
+
+// invariant: the parts are held before the memory is composed, since the memory keeps a store for each history a part
+// declares; until then the shelf, and every history read through it, refuses. The memory is handed the vault's
+// forgetting of the keychain's items, which a fresh start asks first.
+function holding(
+    world: World,
+    spaces: Spaces | undefined,
+    extensions: readonly Extension[],
+    given: { readonly forgetting: ReturnType<typeof forgettingOf>; readonly peers: Router },
+): { readonly held: Parts; readonly remembered: Memory } {
+    const memory: { histories?: Histories; remembered?: Memory } = {};
+    const shelf = (): Shelf => {
+        if (memory.remembered === undefined) {
+            throw new TypeError('the memory is read before the engine composed it');
+        }
+        return memory.remembered.shelf;
+    };
+    const held = composeParts({
+        effects: world.effects ?? [],
+        extensions,
+        faces: world.faces ?? [],
+        file: world.configuration,
+        histories: () => memory.histories ?? openHistories([], shelf()),
+        homed: homedOf(world.home),
+        peers: given.peers,
+        process: world.started.pid,
+        shelf,
+        spaces,
+    });
+    const kept = historyStores(held.parts, stores);
+    const remembered = composeMemory({
+        driver: disk,
+        stores: [...stores, ...kept],
+        ...given.forgetting,
+    });
+    memory.remembered = remembered;
+    memory.histories = openHistories(kept, remembered.shelf);
+    return { held, remembered };
 }
 
 // invariant: the preferences file is read through the one door on the home the engine is handed, by its name at each

@@ -36,10 +36,12 @@ const entryMost = 128 * 1024 * 1024;
 const entriesMost = 512;
 const listingMost = 4 * 1024 * 1024;
 
-// value: the size a line of `tar -tzv` states, read before the date that follows it, as the system's own `tar` writes it
-// (`Jan  2 15:04` or `2026-01-02 15:04`).
+// invariant: the size a line of `tar --numeric-owner -tzv` states is read only where the system's own `tar` writes it:
+// after the mode and nothing but numbers, a count of links, the owner and the group (`-rw-r--r--  0 501 20 10`) or the
+// owner and the group as `501/20`, and right before the date (`Jan  2 15:04`, `Jan  2  2025` or `2026-01-02 15:04`). An
+// owner is a number, so no name can spell a size and a date of its own; a line in any other shape is unread.
 const sized =
-    /\s(?<size>\d+)\s+(?:[A-Z][a-z]{2}\s+\d{1,2}\s+\S+|\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)\s/u;
+    /^\S+\s+(?:\d+\s+\d+\s+\d+|\d+\/\d+)\s+(?<size>\d+)\s+(?:[A-Z][a-z]{2}\s+\d{1,2}\s+\S+|\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)\s/u;
 
 // value: the name a folder of the engine's data is placed under before it lands as `tart`, and the folder the door of
 // the files leaves beside a landing it was interrupted in.
@@ -65,7 +67,8 @@ async function ran(
     return told.output;
 }
 
-// invariant: an archive is unpacked only once its listing, read by the system's own `tar` before anything lands, holds
+// invariant: an archive is unpacked only once its listing, read by the system's own `tar` before anything lands, its
+// owners as numbers, holds
 // at most 512 entries, none of more than 128 MiB and no more than 256 MiB in all; a listing line this build cannot read
 // the size of refuses the archive.
 async function bounded(
@@ -77,7 +80,7 @@ async function bounded(
     const said = await ran(
         context,
         runner,
-        { args: ['-tzvf', archive], most: listingMost, program: unpacker },
+        { args: ['--numeric-owner', '-tzvf', archive], most: listingMost, program: unpacker },
         url,
     );
     const lines = said.split('\n').filter((line) => line !== '');
@@ -160,11 +163,16 @@ async function placed(
 
 // invariant: a folder a placing was killed in, which no engine finishes, never stays: every folder of the engine's data
 // whose name is a staging one of a placing, or the folder the door leaves beside a landing it was interrupted in, is
-// discarded whole before the engine's own `tart` is read.
+// discarded whole before the engine's own `tart` is read. One the door will not discard, a link among them, is
+// `unplaced`, naming it, and nothing it points at is followed.
 export async function swept(context: Context, files: Files): Promise<void> {
     for (const name of await files.list(context, '.')) {
         if (name.startsWith(stagingPrefix) || name.startsWith(landingPrefix)) {
-            await files.discard(context, name);
+            try {
+                await files.discard(context, name);
+            } catch (error) {
+                throw unplaced.because(name, error);
+            }
         }
     }
 }

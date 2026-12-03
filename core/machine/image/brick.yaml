@@ -46,19 +46,12 @@ publishes:
     records:
         - machine.images
     refuses:
-        images.list: [image.released, image.host-failed]
-        images.show: [image.no-image, image.released, image.host-failed]
+        images.list: [image.host-failed]
+        images.show: [image.no-image, image.host-failed]
         images.build:
-            [
-                image.no-recipe,
-                image.unpinned,
-                image.build-failed,
-                image.running,
-                image.released,
-                image.host-failed,
-            ]
-        images.update: [image.no-image, image.running, image.released, image.host-failed]
-        images.delete: [image.no-image, image.running, image.released, image.host-failed]
+            [image.no-recipe, image.unpinned, image.build-failed, image.running, image.host-failed]
+        images.update: [image.no-image, image.running, image.host-failed]
+        images.delete: [image.no-image, image.running, image.host-failed]
     questions:
         images.delete:
             title: 'Delete this image?'

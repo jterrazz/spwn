@@ -36,9 +36,16 @@ devices.show compared
   refused {"call":"devices.show","input":{"device":"spwn","undeclared":true}}
 engine.beat unknown to the port
 engine.doctor unknown to the port
-engine.judge unknown to the port
+engine.judge compared
+  recorded {"call":"engine.judge","input":{"api":"31"}}
+  recorded {"call":"engine.judge","input":{"api":"32"}}
+  unaccepted {"call":"engine.judge","input":{"api":"spwn"}}
+  refused {"call":"engine.judge","input":{"api":"spwn","undeclared":true}}
 engine.logs unknown to the port
-engine.notices unknown to the port
+engine.notices compared
+  refusal {"call":"engine.notices","input":{"all":""}}
+  held {"call":"engine.notices","input":{}}
+  refused {"call":"engine.notices","input":{"undeclared":true}}
 engine.quit unknown to the port
 engine.restart unknown to the port
 engine.status compared
