@@ -13,7 +13,7 @@ It is the example of the core using its own API: its page is an `extension.Page`
 1. `contract/overview.ts`: two calls, `overview.read` and `overview.brief`, and one need as the overview shows it: whether `needs fix` runs a call for it, and never the call.
 2. `internal/application/overview.ts`: the needs of the machine as they were handed, then the line of every page, in the order given.
 3. `internal/domain/line.ts`: the rule: a line that cannot be read still says one.
-4. `page/overview.ts`: the document of the Overview page, and of every machine at once, in the shape the desktop draws it: one notice per need in its tone, the button `Fix` only on a need this Mac fixes by a call, then the lines.
+4. `internal/infrastructure/page/overview.ts`: the document of the Overview page, and of every machine at once, in the shape the desktop draws it: one notice per need in its tone, the button `Fix` only on a need this Mac fixes by a call, then the lines.
 5. `composition.ts`: the page and the calls, given as an `Extension`.
 
 ## Owns

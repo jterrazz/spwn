@@ -1,4 +1,4 @@
-import type { Block, Document } from '../../../extension/page.ts';
+import type { Block, Document } from '../../../../../extension/page.ts';
 import {
     ask,
     asks,
@@ -15,12 +15,12 @@ import {
     table,
     text,
     warn,
-} from '../../../extension/page.ts';
-import { everywhere } from '../../../extension/scoped.ts';
-import { strict } from '../../../extension/strict.ts';
-import { wire } from '../../../kernel/schema/schema.ts';
-import { overviewDocument } from '../contract/overview.ts';
-import type { Need } from '../contract/overview.ts';
+} from '../../../../../extension/page.ts';
+import { everywhere } from '../../../../../extension/scoped.ts';
+import { strict } from '../../../../../extension/strict.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { overviewDocument } from '../../../contract/overview.ts';
+import type { Need } from '../../../contract/overview.ts';
 
 // value: the one act of the page: the call `needs fix` runs, by the id of a need.
 export const fix = 'needs.fix';

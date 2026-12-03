@@ -11,7 +11,7 @@ import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { fits, sound } from '../../../../../kernel/page/document.ts';
 import { compose } from '../../../composition.ts';
-import { every } from '../../../page/overview.ts';
+import { every } from '../../../internal/infrastructure/page/overview.ts';
 
 // value: what the needs brick read of a machine in the proofs, ranked: a need this Mac fixes by a call, one fixed by
 // hand, a check that could not be read, and one that holds a call yet was read on another Mac.
