@@ -4,6 +4,7 @@ import { failed } from '../../../contract/errors.ts';
 import type { Described, Door, Kernel, Stat } from '../../../contract/kernel.ts';
 import type { Held, Identity } from '../../../contract/local.ts';
 import { locked } from './locking.ts';
+import { within } from './within.ts';
 
 // invariant: the folder of the engine's state is judged from the home down before anything is made or loaded in it:
 // each folder on the way is the user's or root's, no link, and no one else may write in it, so that no other user
@@ -211,5 +212,7 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
                 ? identity(told.value)
                 : undefined;
         },
+        within: async (name, making) =>
+            await within(kernel, door, { folder: fd, making, name, state }),
     };
 }

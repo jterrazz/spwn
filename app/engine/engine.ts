@@ -16,13 +16,13 @@ import { join } from 'node:path';
 
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
-import { answers } from './answers.ts';
 import { endGrace, turnWait } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded, One } from './guarded.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
+import { logged } from './log.ts';
 import { marked } from './marked.ts';
 import type { Marking } from './marked.ts';
 import { foreign, held, socketBytes, unplaced } from './modes.ts';
@@ -30,7 +30,7 @@ import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
-import { same, unbound } from './unbound.ts';
+import { same, stale, unbound } from './unbound.ts';
 
 // value: the engine as the program runs it while it is open: the calls it answers and what it does with each act that
 // ended (`Acts`), the home, the folders of its state and of its data, each empty when the home gives none, the stream
@@ -151,13 +151,27 @@ export class Process {
     }
 
     // invariant: a signal that ends the engine ends its process at once, the socket then the lock let go by the
-    // system with nothing awaited; the end of the stream it is handed ends it by its own path.
+    // system with nothing awaited; the end of the stream it is handed ends it by its own path. The log is opened in
+    // its folder once the socket's place is clear, before the memory, and closed once all it was handed is written.
     private async locked(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
-        const stale = await this.stale(folder, local);
-        if (stale !== undefined) {
-            return stale;
+        const left = await stale(this.socket(), folder, local);
+        if (left !== undefined) {
+            return left;
         }
+        const log = await logged(folder, this.fields.log);
+        if (log instanceof FailureError) {
+            return log;
+        }
+        try {
+            return await this.with({ log }).housed(context, place);
+        } finally {
+            await log.closed();
+        }
+    }
+
+    private async housed(context: Context, place: Place): Promise<FailureError | undefined> {
+        const { folder, local } = place;
         const housed = await housing(local.housed, this.fields.data, this.fields.home);
         if (housed !== undefined) {
             return foreign.of(housed);
@@ -219,22 +233,6 @@ export class Process {
             unsignalled();
         }
         return undefined;
-    }
-
-    // invariant: nothing is left at the socket's place once this answers nothing: a socket that answers, or does not
-    // within the dial's bound, is another engine's; on no answer, a socket there is removed through the held folder,
-    // and anything else is refused and left as it is.
-    private async stale(folder: Held, local: Local): Promise<FailureError | undefined> {
-        if (await answers(this.socket(), { dial: local.dial, wait: local.wait })) {
-            return held.of(this.socket());
-        }
-        if ((await folder.socket(socketName)) !== undefined) {
-            await folder.remove(socketName);
-            return undefined;
-        }
-        return (await folder.at(this.socket())) === undefined
-            ? undefined
-            : unplaced.of(`${this.socket()}: not a socket`);
     }
 
     // invariant: the pid is written in the lock once the socket is bound and kept, so a refused engine leaves none; a

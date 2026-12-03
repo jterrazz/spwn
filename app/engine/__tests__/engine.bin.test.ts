@@ -231,7 +231,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, listed(home)]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'memory.db'],
+            ['door', 'engine.lock', 'logs', 'memory.db'],
         ]);
     }, 20_000);
 
@@ -250,7 +250,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'memory.db'],
+            ['door', 'engine.lock', 'logs', 'memory.db'],
             3,
         ]);
     }, 20_000);
@@ -274,7 +274,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'memory.db'],
+            ['door', 'engine.lock', 'logs', 'memory.db'],
             0,
             0,
         ]);

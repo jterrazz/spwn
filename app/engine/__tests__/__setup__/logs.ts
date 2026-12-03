@@ -3,7 +3,10 @@ import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 
 // value: a log with no line, and the one way to write it a line as the engine writes one: the part of the program it
 // is about, and what it says.
-export type Opened = { readonly log: Log; readonly write: (from: string, says: string) => Promise<void> };
+export type Opened = {
+    readonly log: Log;
+    readonly write: (from: string, says: string) => Promise<void>;
+};
 
 // value: the lines handed, each as the part that wrote it then what it says, and a line with no time named as one.
 function said(lines: readonly Line[]): readonly string[] {

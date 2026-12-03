@@ -48,11 +48,6 @@ const refused =
               },
               held: kernel.self.held,
               home: home() ?? '',
-              log: {
-                  write: (line) => {
-                      process.stderr.write(line);
-                  },
-              },
               state: place,
               system,
           }).run(background());

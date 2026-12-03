@@ -1,5 +1,29 @@
-import type { Held, Identity } from '@spwn/core/engine/system/contract';
+import type { Held, Identity, Local } from '@spwn/core/engine/system/contract';
 import { socket as socketName } from '@spwn/core/kernel/configuration/place';
+import type { FailureError } from '@spwn/core/kernel/failure/failure';
+
+import { answers } from './answers.ts';
+import { held, unplaced } from './modes.ts';
+
+// invariant: nothing is left at the socket's place once this answers nothing: a socket that answers, or does not
+// within the dial's bound, is another engine's; on no answer, a socket there is removed through the held folder,
+// and anything else is refused and left as it is.
+export async function stale(
+    socket: string,
+    folder: Held,
+    local: Local,
+): Promise<FailureError | undefined> {
+    if (await answers(socket, { dial: local.dial, wait: local.wait })) {
+        return held.of(socket);
+    }
+    if ((await folder.socket(socketName)) !== undefined) {
+        await folder.remove(socketName);
+        return undefined;
+    }
+    return (await folder.at(socket)) === undefined
+        ? undefined
+        : unplaced.of(`${socket}: not a socket`);
+}
 
 export function same(one: Identity, other: Identity): boolean {
     return one.dev === other.dev && one.ino === other.ino;
