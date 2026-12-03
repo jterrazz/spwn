@@ -1,6 +1,6 @@
 import type { Context, Machine as Handle } from '@spwn/core/extension';
-import { background, newMachine } from '@spwn/core/extensiontest';
-import type { Machine } from '@spwn/core/extensiontest';
+import { background, newMachine } from '@spwn/core/engine/extensiontest';
+import type { Machine } from '@spwn/core/engine/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
 import { ports } from '../../../extension.ts';

@@ -8,7 +8,7 @@ import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { laid, ownerOf } from '../__setup__/home.ts';
 import { newMachine } from '../__setup__/machine.adapter.ts';
-import { systemOf, systems } from '../__setup__/systems.ts';
+import { systemOf, systems } from './__setup__/systems.ts';
 
 const folders: string[] = [];
 

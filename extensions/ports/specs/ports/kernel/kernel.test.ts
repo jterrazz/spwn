@@ -1,4 +1,4 @@
-import { background, newMachine, refusal } from '@spwn/core/extensiontest';
+import { background, newMachine, refusal } from '@spwn/core/engine/extensiontest';
 
 import { ports } from '../../../extension.ts';
 import { Ports } from '../../../internal/application/ports.ts';

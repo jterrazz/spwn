@@ -1,4 +1,4 @@
-import { conformances, newMachine } from '@spwn/core/extensiontest';
+import { conformances, newMachine } from '@spwn/core/engine/extensiontest';
 
 import { ports } from '../../../extension.ts';
 

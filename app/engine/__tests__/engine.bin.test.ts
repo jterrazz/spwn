@@ -231,7 +231,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, listed(home)]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'memory.db'],
+            ['door', 'engine.lock', 'logs', 'memory.db'],
         ]);
     }, 20_000);
 
@@ -250,7 +250,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'memory.db'],
+            ['door', 'engine.lock', 'logs', 'memory.db'],
             3,
         ]);
     }, 20_000);
@@ -274,7 +274,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'memory.db'],
+            ['door', 'engine.lock', 'logs', 'memory.db'],
             0,
             0,
         ]);
@@ -375,11 +375,15 @@ describe('engine.bin', () => {
         const exits = [await ended.exited, await left.exited];
         const refusal = await new Response(ended.stderr).text();
         const [open, pid] = fields(said.stdout);
+        const held = `another engine answers on this socket: ${home}/.local/state/spwn-next/engine.sock`;
+        const holder = [`: pid ${String(left.pid)}`, ''].find((one) =>
+            refusal.startsWith(`${held}${one}\n`),
+        );
 
-        // Then - the first to end was refused as held, the other answered with its own pid and ended well
-        expect([exits, refusal.split('\n')[0], said.exit, open, pid]).toStrictEqual([
+        // Then - the first to end was refused as held, by the other's pid or none yet, and the other answered and ended well
+        expect([exits, holder !== undefined, said.exit, open, pid]).toStrictEqual([
             [2, 0],
-            `another engine answers on this socket: ${home}/.local/state/spwn-next/engine.sock`,
+            true,
             0,
             true,
             left.pid,

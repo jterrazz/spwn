@@ -2,7 +2,7 @@ import { packageData } from '@spwn/test/data';
 import { composeMachine, defineSeed, defineSystem, macos, ubuntu } from '@spwn/test/double';
 import type { SystemDefinition } from '@spwn/test/double';
 
-import type { Ground, System } from './machine.adapter.ts';
+import type { Ground, System } from '../../__setup__/machine.adapter.ts';
 
 function accountsOf(definition: SystemDefinition, ground: Ground): Record<string, unknown> {
     return {
@@ -53,3 +53,9 @@ export function systemsOf(states: Readonly<Record<string, unknown>>): readonly S
 }
 
 export const systems = systemsOf({});
+
+// value: what a proof of an extension lays a system of the kit with: the two systems' definitions, the maker of one
+// with a ground of the proof's, and how a proof ends with no refusal of the kit left unread.
+export { defineSystem, macos, ubuntu };
+export { settled } from '@spwn/test/double';
+export type { SystemDefinition };

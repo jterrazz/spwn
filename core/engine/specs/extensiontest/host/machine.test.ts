@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { newMachine } from '../__setup__/machine.adapter.ts';
-import { systemOf, systems } from '../__setup__/systems.ts';
+import { systemOf, systems } from './__setup__/systems.ts';
 
 // value: how the proof ends: what its end says of the refusals it left unread, `settled` when it says nothing.
 function ended(): string {

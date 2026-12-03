@@ -1,4 +1,4 @@
-import { background } from '@spwn/core/extensiontest';
+import { background } from '@spwn/core/engine/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
 import type { Ports as Answered } from '../../../contract/ports.ts';
