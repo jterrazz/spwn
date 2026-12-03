@@ -1,6 +1,5 @@
 import type { Besides } from '../../../core.ts';
 import type { Ran } from '../../../engine/system/contract/local.ts';
-import { resolved } from '../../../machine/machinefile/composition.ts';
 import type { Options } from './machines.ts';
 import type { Guests } from './tart.ts';
 
@@ -33,13 +32,12 @@ function reader(
     };
 }
 
-// value: what the program composes beside the core, as a proof stands it: the readers of the Library above, and the
-// recipes of an image read from the project and that Library, as `app/engine/program.ts` hands them.
-export const library: NonNullable<Options['besides']> = (project): Besides => ({
+// value: what the program composes beside the core, as a proof stands it: the readers of the Library above, as
+// `app/engine/program.ts` hands them; the core reads an image's recipes from the project and that Library.
+export const library: NonNullable<Options['besides']> = (): Besides => ({
     library: reader(machinefiles),
     plugin: reader(plugins),
     plugins: async () => await Promise.resolve([...plugins.keys()]),
-    recipes: resolved(project, reader(machinefiles)),
 });
 
 // value: the host key every guest of the proofs prints at its boot.

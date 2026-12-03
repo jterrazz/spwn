@@ -96,7 +96,8 @@ describe('program', () => {
     test('the program adds beside the core the twelve calls of the journal, the Library and its sources, and the store of the journal', async () => {
         // Given - the program composed over its folders, beside a memory held in this process
         const { grounds } = await laidOut(false);
-        const beside: Beside = program(grounds).beside({ shelf: inProcess() });
+        const composed = program(grounds);
+        const beside: Beside = composed.beside({ shelf: inProcess() });
 
         // When - what it adds is read
         const names = beside.calls.map((handler) => handler.meta().name).toSorted();
@@ -116,7 +117,7 @@ describe('program', () => {
             'sources.remove',
             'sources.update',
         ]);
-        expect(beside.stores.map((store) => store.name)).toStrictEqual(['journal.lines']);
+        expect(composed.stores.map((store) => store.name)).toStrictEqual(['journal.lines']);
     });
 
     // invariant: the engine hands the journal every act that ended through the program's `keep`, which keeps its line
@@ -264,9 +265,9 @@ describe('program', () => {
 
         // When - each is read, a name it does not hold, and one that is no name
         const plugin = await beside.plugin(context, 'tool');
-        const machinefile = await beside.machinefile(context, 'dev');
+        const machinefile = await beside.library(context, 'dev');
         const unheld = await beside.plugin(context, 'gone');
-        const unnamed = await beside.machinefile(context, '../dev');
+        const unnamed = await beside.library(context, '../dev');
         const names = await beside.plugins(context);
 
         // Then - each held file is read, the others are no file, and the plugins name `tool`

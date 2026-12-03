@@ -1,10 +1,9 @@
+import type { Besides, Grounds as Grounded } from '@spwn/core';
 import { sources as sourcesOf } from '@spwn/core/engine/engine';
 import { git as gitOf, noFile, noFolder } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
-import type { Handler } from '@spwn/core/kernel/call/call';
-import type { Context } from '@spwn/core/kernel/confirmation/context';
-import type { Shelf, Store } from '@spwn/core/kernel/record/record';
+import type { Store } from '@spwn/core/kernel/record/record';
 import { compose as composeJournal, store as journalStore } from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
 import { compose as composeLibrary } from '@spwn/primitives/library';
@@ -14,9 +13,7 @@ import { join } from 'node:path';
 
 import type { Keep } from './ended.ts';
 import { fileOf, held, is, once, recordOf, shipped } from './shelved.ts';
-import type { Opened, Read } from './shelved.ts';
-
-export type { Read } from './shelved.ts';
+import type { Opened } from './shelved.ts';
 
 // value: the most bytes of one file of the store a plugin's setting takes.
 const mostOfAFile = 1_048_576;
@@ -36,32 +33,21 @@ export type Grounds = {
     readonly store?: string | undefined;
 };
 
-// value: what the engine's composition hands the program once its memory has a shelf: the shelf of the memory, which
-// refuses every read and write until the engine opened it.
-export type Given = { readonly shelf: Shelf };
+// value: what the core's composition hands the program once its memory has a shelf, of all it gives its parts: the
+// shelf of the memory, which refuses every read and write until the engine opened it.
+export type Given = Pick<Parameters<NonNullable<Grounded['beside']>>[0], 'shelf'>;
 
-// value: what the program adds beside the core, once given its shelf: the calls of the journal and of the Library, the
-// store of the journal, and the readers of the Library and of the store that the bricks of the Machine space are
-// handed: a plugin's file and the names of every plugin, a Machinefile of the Library, and a file the store keeps for a
-// plugin.
-export type Beside = {
-    readonly calls: readonly Handler[];
-    readonly file: (
-        context: Context,
-        plugin: string,
-        from: string,
-    ) => Promise<Uint8Array | undefined>;
-    readonly machinefile: Read;
-    readonly plugin: Read;
-    readonly plugins: (context: Context) => Promise<readonly string[]>;
-    readonly stores: readonly Store[];
-};
+// value: what the program adds beside the core, once given its shelf, each of the core's `Besides` handed: the calls
+// of the journal and of the Library, and the readers the bricks of the Machine space are handed: a plugin's file and
+// the names of every plugin, a Machinefile of the Library, and a file the store keeps for a plugin.
+export type Beside = { readonly [Each in keyof Besides]-?: NonNullable<Besides[Each]> };
 
-// value: the program as its composition root holds it: what it adds beside the core, and what the engine hands the
-// journal for every act that ended.
+// value: the program as its composition root holds it: what it adds beside the core, the store of the journal the
+// engine keeps, and what the engine hands the journal for every act that ended.
 export type Program = {
     readonly beside: (given: Given) => Beside;
     readonly keep: Keep;
+    readonly stores: readonly Store[];
 };
 
 // invariant: a file the store keeps for a plugin is read only by a path the store carries, below the plugin's own
@@ -128,14 +114,14 @@ export function program(grounds: Grounds): Program {
             return {
                 calls: [...journal.calls, ...library.calls],
                 file: storeFile(store),
-                machinefile: fileOf(library.files, 'machinefiles/'),
+                library: fileOf(library.files, 'machinefiles/'),
                 plugin: fileOf(library.files, 'plugins/'),
                 plugins: async (context) => await library.names(context, 'plugin'),
-                stores: [journalStore],
             };
         },
         keep: async (context, name, ended) => {
             await journal?.keep(context, name, ended);
         },
+        stores: [journalStore],
     };
 }

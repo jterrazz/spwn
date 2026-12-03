@@ -30,7 +30,12 @@ import {
 import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { read } from './machine/machine/contract/machines.ts';
 import { badMount, badName, noMachine } from './machine/machine/contract/modes.ts';
-import { baked, declared, compose as machinefile } from './machine/machinefile/composition.ts';
+import {
+    baked,
+    declared,
+    compose as machinefile,
+    resolved,
+} from './machine/machinefile/composition.ts';
 import type { Library } from './machine/machinefile/composition.ts';
 import { compose as overview } from './machine/overview/composition.ts';
 import {
@@ -47,12 +52,11 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 export type { Guest } from './machine/machine/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, of its sources and
-// of the journal, the readers of the plugins and of the Library, and the recipes an image is built from; none of them
+// of the journal, and the readers of the plugins, of the store's files and of the Library's Machinefiles; none of them
 // is the core's to make (PLAN-TS amendment 88).
 export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
     readonly library?: Library;
-    readonly recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
 // value: what only the composition root has: the kernel root is made over, the system it made, the folders of the
@@ -160,10 +164,11 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
 }
 
 // value: what the parts compose once, read by the fleet that is composed after them: the bake of an image build, and
-// the recipes the program hands, none of which answers `image.no-recipe`.
+// the recipes an image is read from, the project's and the Library's the program hands; none answers
+// `image.no-recipe`.
 type Builds = {
     bake?: (context: Context, machine: string, file: string) => Promise<void>;
-    recipes?: Besides['recipes'];
+    recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
 // invariant: the program's besides are asked once, with what every part gave.
@@ -200,8 +205,8 @@ function spaced(grounds: Grounds): Spaces {
         lists: [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
-            const { file, library, plugin: reader, plugins: names, recipes } = besides(given);
-            builds.recipes = recipes;
+            const { file, library, plugin: reader, plugins: names } = besides(given);
+            builds.recipes = resolved(project, library);
             const settings = setting(project, given.effects);
             const plugins = plugin({
                 confine: confined,
@@ -237,7 +242,7 @@ type Fleeted = {
 };
 
 // invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker; the images
-// are built on a guest the same fleet writes down as Spwn's, from the recipes the program hands, sealed for This Mac
+// are built on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac
 // alone: a paired device reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const home = homed(grounds);
