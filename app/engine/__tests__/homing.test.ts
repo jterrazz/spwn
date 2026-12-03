@@ -1,4 +1,4 @@
-import { homeOf } from '../homing.ts';
+import { homeOf, openedOnce } from '../homing.ts';
 import type { Opens } from '../homing.ts';
 
 // value: a system that refuses its first opening, then opens on a door whose files say the folder they were asked of.
@@ -31,7 +31,62 @@ async function failed(read: () => Promise<unknown>): Promise<string> {
     }
 }
 
+// value: a system that opens on a door whose files say the folder they were asked of, and writes each opening.
+function counting(): { readonly asked: string[]; readonly system: Opens } {
+    const asked: string[] = [];
+    return {
+        asked,
+        system: {
+            opened: async (state, home) => {
+                asked.push(`${state} in ${home}`);
+                return await Promise.resolve({
+                    local: {
+                        files: async (root) => await Promise.reject(new Error(`the files of ${root}`)),
+                    },
+                });
+            },
+        },
+    };
+}
+
 describe('homing', () => {
+    test('the system the engine opens at its start is the one its home reads through: it is opened once', async () => {
+        // Given - one system opened once for the engine and its home, as the composition root hands both
+        const { asked, system } = counting();
+        const once = openedOnce(system);
+        const home = homeOf(once, '/home/you/.local/state/spwn-next', '/home/you');
+
+        // When - the engine opens it at its start, then the home's files are asked twice
+        const started = await once.opened('/home/you/.local/state/spwn-next', '/home/you');
+        const said = [await failed(home.files), await failed(home.files)];
+
+        // Then - the system was opened once, and every read went through that opening's door
+        expect(['local' in started, said, asked]).toStrictEqual([
+            true,
+            ['the files of /home/you', 'the files of /home/you'],
+            ['/home/you/.local/state/spwn-next in /home/you'],
+        ]);
+    });
+
+    test('a system opened once that refused is asked again, and what it opens then is kept', async () => {
+        // Given - one system that refuses its first opening, opened once for the engine and its home
+        const { asked, system } = refusingOnce();
+        const once = openedOnce(system);
+
+        // When - it is opened, then opened again twice
+        const told = [
+            await once.opened('/s', '/h'),
+            await once.opened('/s', '/h'),
+            await once.opened('/s', '/h'),
+        ];
+
+        // Then - the refusal is said, then one opening is kept
+        expect([told.map((one) => 'refused' in one), asked.length]).toStrictEqual([
+            [true, false, false],
+            2,
+        ]);
+    });
+
     test('a system that refused to open is asked again at the next read, then its door is kept', async () => {
         // Given - the home of an engine over a system that refuses its first opening
         const { asked, system } = refusingOnce();

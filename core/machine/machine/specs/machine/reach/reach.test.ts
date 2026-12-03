@@ -4,6 +4,7 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { over } from '../../../composition.ts';
 import type { Reaching } from '../../../composition.ts';
 import { unreached } from '../../../contract/modes.ts';
+import { kept } from '../../../internal/application/fleet.ts';
 import { Machines } from '../../../internal/application/machines.ts';
 import { exec, ssh } from '../../../internal/application/reach.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
@@ -55,10 +56,8 @@ describe('reach', () => {
         // Given - a machine whose keep fails unreached
         const host = new Host({ name: 'dev', state: 'stopped', system: 'linux' });
         const program = new Program({
-            calls: over(host, [], {
-                keep: async () => {
-                    await Promise.reject(unreached.of('dev'));
-                },
+            calls: kept(host, [], {}, async () => {
+                await Promise.reject(unreached.of('dev'));
             }).calls,
             name: 'spwn',
         });

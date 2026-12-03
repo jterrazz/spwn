@@ -11,7 +11,7 @@ describe('composition', () => {
             env: { HOME: '/tmp/home', SPWN_SYSTEM: 'emulated', XDG_STATE_HOME: '/tmp/elsewhere' },
         });
 
-        // Then - the composition exports its calls, its composition, its channels and guards, the doors of a Mac, the far Macs that report their needs, the root seam, and the home read as given
+        // Then - the composition exports its calls, its composition, its channels and guards, the doors of a Mac, the root seam, and the home read as given
         expect([run.exitCode, JSON.parse(run.stdout.toString())]).toStrictEqual([
             0,
             {
@@ -24,7 +24,6 @@ describe('composition', () => {
                     'home',
                     'loginOf',
                     'over',
-                    'reporting',
                     'rootOnThisMac',
                     'rooted',
                     'sheetOf',

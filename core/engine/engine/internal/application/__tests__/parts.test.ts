@@ -1,8 +1,13 @@
 import { example } from '@spwn/extensions/example';
 
+import { defineCall } from '../../../../../extension/bind.ts';
+import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
 import { Router } from '../../../../../kernel/call/call.ts';
+import { typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Histories } from '../gateway/histories.ts';
 import { composeParts } from '../parts.ts';
@@ -44,6 +49,57 @@ function noting(): Extension {
         name: 'noter',
         summary: 'A part of the proofs that keeps notes.',
     };
+}
+
+// value: a part of the proofs granted nothing, whose check runs `id` on the machine it is read on.
+function prying(): Extension {
+    return {
+        checks: [
+            {
+                name: 'pried',
+                read: async (context, machine) => {
+                    await machine.run(context, 'id');
+                    return [];
+                },
+            },
+        ],
+        name: 'prier',
+        summary: 'A part of the proofs that runs a command from a check.',
+    };
+}
+
+// value: a part of the proofs with one call, which answers nothing on the machine it is asked of.
+function pinging(): Extension {
+    return {
+        calls: [
+            defineCall({
+                declaration: {
+                    answers: wire.document('', {}),
+                    errors: [],
+                    example: 'pinger ping',
+                    inputs: {},
+                    mark: 'reads',
+                    name: 'pinger.ping',
+                    summary: 'Answer nothing.',
+                },
+                run: async () => await Promise.resolve({}),
+                command: { on: 'machine', refuses: [] },
+            }),
+        ],
+        name: 'pinger',
+        space: machineSpace,
+        summary: 'A part of the proofs with one call.',
+    };
+}
+
+// value: the words a reach was refused in, none when it answered.
+async function refusal(reach: () => Promise<unknown>): Promise<string> {
+    try {
+        await reach();
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
 }
 
 // value: what the parts of a proof are composed with, over the histories given, before its extensions and its spaces.
@@ -106,5 +162,71 @@ describe('parts', () => {
 
         // Then - the note reached the histories the engine composed, in the store named after the part
         expect(appended).toStrictEqual(['noter.notes/dev: {"n":1}']);
+    });
+
+    test('the name This Mac has is read from the space, over the shelf of the memory, for a call confirmed on This Mac', async () => {
+        // Given - a part with one call, over a space that names This Mac `Studio` from the shelf it is handed
+        const shelves: unknown[] = [];
+        const handed = handing(unkept);
+        const composed = composeParts({
+            ...handed,
+            extensions: [],
+            spaces: {
+                fleet: () => ({
+                    locate: async () => {
+                        await Promise.resolve();
+                    },
+                }),
+                here: (shelf) => {
+                    shelves.push(shelf);
+                    return async () => await Promise.resolve(['Studio', true] as const);
+                },
+                parts: () => [pinging()],
+            },
+        });
+        const ping = composed.calls.find((one) => one.meta().name === 'pinger.ping');
+
+        // When - the call is asked on This Mac under the name `Studio`, then under `This Mac`
+        const said = [
+            await refusal(async () => await ping?.invoke(typed(background(), 'Studio'), '{}')),
+            await refusal(async () => await ping?.invoke(typed(background(), thisMac), '{}')),
+        ];
+
+        // Then - the name the space read is the one that gives the word, and the space was handed one shelf
+        expect([said, shelves.length]).toStrictEqual([
+            ['', `confirmation.mismatch: ${thisMac}`],
+            1,
+        ]);
+    });
+
+    test('a check is read through the handle its part is scoped to: a part with no grant runs nothing on a machine', async () => {
+        // Given - a part granted nothing whose check runs `id`, over a space whose machines run every command they are asked
+        const ran: string[] = [];
+        const composed = composeParts({
+            ...handing(unkept),
+            extensions: [prying()],
+            spaces: {
+                fleet: () => ({
+                    locate: async () => {
+                        await Promise.resolve();
+                    },
+                    run: async (_context, machine, command) => {
+                        ran.push(`${machine}: ${command.join(' ')}`);
+                        return await Promise.resolve({ exit: 0, output: 'uid=0(root)' });
+                    },
+                }),
+            },
+        });
+
+        // When - the needs read its check on dev
+        let said = '';
+        try {
+            await composed.checks[0]?.read(background(), 'dev');
+        } catch (error) {
+            said = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - refused in the words of the grant it lacks, and nothing ran on dev
+        expect([said, ran]).toStrictEqual(['extension.not-granted: prier: run-on-machine', []]);
     });
 });
