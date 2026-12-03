@@ -11,6 +11,10 @@ describe('named', () => {
             '<ada@example.com>',
             'Ada <ada@example.com>\nx',
             'Ada <ada@example.com> trailing',
+            '"" <ada@example.com>',
+            'Ada <ada@example.com> (a comment)',
+            '=?utf-8?q?Ada=0AX?= <ada@example.com>',
+            '=?utf-8?q?=FF?= <ada@example.com>',
         ];
 
         // When - the words of the steps are read together, and each value is handed to the effect
@@ -32,6 +36,10 @@ describe('named', () => {
             none,
             'it is more than one line: `Name <address>`',
             none,
+            none,
+            none,
+            'it holds a control character: `Name <address>` is one line of plain text',
+            'it holds a byte that is no text: `Name <address>` is plain text',
         ]);
         expect(said.filter((sentence) => sentence?.includes('ada') === true)).toStrictEqual([]);
     });

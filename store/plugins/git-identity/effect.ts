@@ -63,5 +63,12 @@ function parsed(value: string): readonly [name: string, address: string] {
             'it is no identity: a name, then an address in angle brackets, `Name <address>`',
         );
     }
-    return [read[0].trim(), read[1]];
+    const [name, address] = [read[0].trim(), read[1]];
+    if (/\p{Cc}/u.test(name) || /\p{Cc}/u.test(address)) {
+        throw new Error('it holds a control character: `Name <address>` is one line of plain text');
+    }
+    if (name.includes('�') || address.includes('�')) {
+        throw new Error('it holds a byte that is no text: `Name <address>` is plain text');
+    }
+    return [name, address];
 }

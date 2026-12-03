@@ -34,6 +34,7 @@ describe('refused', () => {
                 'its body is not a key of the kind it names',
             ],
             ['ssh-ed25519 not*base64', 'its body is not a key of the kind it names'],
+            [`${pub('ssh-ed25519')}.`, 'its body is not a key of the kind it names'],
         ];
 
         // When - each is handed to the effect
