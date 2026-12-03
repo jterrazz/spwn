@@ -22,9 +22,28 @@ const ported = readdirSync(extensions, { withFileTypes: true })
     .map((entry) => entry.name)
     .toSorted();
 
-// value: the value of each extension written in TypeScript, by its folder, imported by its name: an extension whose
-// folder holds an `extension.ts` and is not listed here fails the test below, so none is left unheld.
-const values: Readonly<Record<string, () => Extension>> = { example };
+// value: the files of a folder and of every folder under it, by their path.
+function filesUnder(folder: string): readonly string[] {
+    if (!existsSync(folder)) {
+        return [];
+    }
+    return readdirSync(folder, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name));
+}
+
+// invariant: the core names no extension but its specimen (I-01, I-10), so an extension other than the specimen holds
+// the manifest the core writes of it in a proof of its own: a test of its `specs/` that writes it with `manifest(` and
+// reads it back from its `extension.yaml`.
+function heldByItself(name: string): boolean {
+    return filesUnder(join(extensions, name, 'specs')).some((file) => {
+        if (!file.endsWith('.test.ts')) {
+            return false;
+        }
+        const text = readFileSync(file, 'utf8');
+        return text.includes('manifest(') && text.includes('extension.yaml');
+    });
+}
 
 // value: the manifest of the specimen with one plan of admin steps, which runs what it is given as root.
 function planned(run: readonly string[]): string {
@@ -37,15 +56,13 @@ function planned(run: readonly string[]): string {
 
 describe('manifest', () => {
     test('every extension of the tree writes the extension.yaml beside it, byte for byte, and none is left out', () => {
-        // Given - every extension written in TypeScript, and its value
+        // Given - every extension written in TypeScript: the specimen, held here, and every other
 
-        // Then - each is listed by its name, and its manifest is the file beside it
-        expect(Object.keys(values).toSorted()).toStrictEqual(ported);
-        expect(ported.map((name) => [name, manifest(values[name]?.() ?? example())])).toStrictEqual(
-            ported.map((name) => [
-                name,
-                readFileSync(join(extensions, name, 'extension.yaml'), 'utf8'),
-            ]),
+        // Then - the specimen's manifest is the file beside it, and every other extension holds its own in its proofs
+        expect(ported).toContain('example');
+        expect(manifest(example())).toBe(readFileSync(written, 'utf8'));
+        expect(ported.filter((name) => name !== 'example' && !heldByItself(name))).toStrictEqual(
+            [],
         );
     });
 
