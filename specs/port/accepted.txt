@@ -1,3 +1,2 @@
-engine.uninstall {} typed=uninstall
 memory.dump {}
 memory.reset {} typed=reset
