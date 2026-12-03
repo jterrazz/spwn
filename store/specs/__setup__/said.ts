@@ -12,8 +12,8 @@ export function refusal(answer: () => unknown): string | undefined {
 export function last(keys: readonly string[], name: string): string {
     return (
         keys
-            .filter((key) => key.startsWith(`${name}=`))
-            .at(-1)
+            .toReversed()
+            .find((key) => key.startsWith(`${name}=`))
             ?.slice(name.length + 1) ?? ''
     );
 }

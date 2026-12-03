@@ -2,7 +2,14 @@ import { effect } from '../../../plugins/authorized-key/effect.ts';
 import { refusal } from '../../__setup__/said.ts';
 import { pub } from '../__setup__/keys.ts';
 
-const privateKey = `-----BEGIN OPENSSH ${'PRIVATE KEY'}-----\nb3Blbn\n-----END OPENSSH ${'PRIVATE KEY'}-----`;
+const holds = ['PRIVATE', 'KEY'].join(' ');
+const privateKey = [
+    '-----BEGIN OPENSSH ',
+    holds,
+    '-----\nb3Blbn\n-----END OPENSSH ',
+    holds,
+    '-----',
+].join('');
 
 describe('refused', () => {
     test('testAnythingButOnePublicKeyIsRefused', () => {

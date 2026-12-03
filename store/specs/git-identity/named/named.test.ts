@@ -3,8 +3,7 @@ import { refusal } from '../../__setup__/said.ts';
 
 describe('named', () => {
     test('testTheStepsNameTheKeysAndNeverTheirValues', () => {
-        // Given - the steps an identity takes, and values that are no identity: no address, no name, bare brackets,
-        // two lines, a trailing word
+        // Given - the steps an identity takes, and values that are no identity: no address, no name, bare brackets, two lines, a trailing word
         const steps = effect().set?.('Ada Lovelace <ada@example.com>') ?? [];
         const values = [
             'Ada',
@@ -18,15 +17,16 @@ describe('named', () => {
         const words = steps.map((step) => step.does()).join('; ');
         const said = values.map((value) => refusal(() => effect().set?.(value)));
 
-        // Then - the steps name user.name and user.email and repeat neither the name nor the address, and each value
-        // is refused in a sentence that never repeats it
+        // Then - the steps name user.name and user.email and repeat neither the name nor the address, and each value is refused in a sentence that never repeats it
         expect([
             words.includes('Ada'),
             words.includes('ada@'),
             words.includes('user.name'),
             words.includes('user.email'),
         ]).toStrictEqual([false, false, true, true]);
-        expect(said.map((sentence) => sentence !== undefined)).toStrictEqual(values.map(() => true));
-        expect(said.filter((sentence) => sentence?.includes('ada'))).toStrictEqual([]);
+        expect(said.map((sentence) => sentence !== undefined)).toStrictEqual(
+            values.map(() => true),
+        );
+        expect(said.filter((sentence) => sentence?.includes('ada') === true)).toStrictEqual([]);
     });
 });

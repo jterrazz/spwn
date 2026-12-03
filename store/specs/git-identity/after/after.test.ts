@@ -11,7 +11,9 @@ describe('after', () => {
         // Given - a ground where git includes a file of the user's own
 
         // When - the identity is set on each system that has git
-        const read = Object.entries(reads(effect(), 'Ada Lovelace <ada@example.com>', 'git/included'));
+        const read = Object.entries(
+            reads(effect(), 'Ada Lovelace <ada@example.com>', 'git/included'),
+        );
 
         // Then - at least one system ran it, and on each git writes commits by the identity Spwn set
         expect(read.length).toBeGreaterThan(0);
