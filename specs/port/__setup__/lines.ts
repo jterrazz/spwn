@@ -139,7 +139,9 @@ export function watched(
         asked: kept,
         refused: kept.some((one) => one.kind === 'refusal')
             ? []
-            : [`${call} is a watch, compared by its refusals alone, and no line of refused.txt asks it`],
+            : [
+                  `${call} is a watch, compared by its refusals alone, and no line of refused.txt asks it`,
+              ],
     };
 }
 

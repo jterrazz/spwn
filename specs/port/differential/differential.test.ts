@@ -81,7 +81,9 @@ function askedOf(
                 refusals: (byRefusal.calls.get(call) ?? []).map((one) => one.line),
                 written: written.lines.get(call) ?? [],
             });
-            const once = meta.watch ? watched(call, made.asked) : { asked: made.asked, refused: [] };
+            const once = meta.watch
+                ? watched(call, made.asked)
+                : { asked: made.asked, refused: [] };
             asked.set(call, once.asked);
             refused.push(...made.refused, ...once.refused);
         }
