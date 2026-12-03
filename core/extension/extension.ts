@@ -1,5 +1,5 @@
 import type { Context } from '../kernel/confirmation/context.ts';
-import { closed } from './closed.ts';
+import { adminFields, closed, commandFields, pageFields } from './closed.ts';
 import type { Call, Command } from './command.ts';
 import type { Check, History, Job, Kind } from './concepts.ts';
 import type { Key } from './key.ts';
@@ -121,5 +121,14 @@ const extensionFields = [
 // field it does not name refused in a sentence.
 export function defineExtension<const E extends Extension>(extension: E): E {
     closed('defineExtension', 'an extension', extension, extensionFields);
+    for (const command of extension.commands ?? []) {
+        closed('defineExtension', 'a command', command, commandFields);
+    }
+    for (const plan of extension.admin ?? []) {
+        closed('defineExtension', 'a plan of admin', plan, adminFields);
+    }
+    for (const page of extension.pages ?? []) {
+        closed('defineExtension', 'a page', page, pageFields);
+    }
     return extension;
 }

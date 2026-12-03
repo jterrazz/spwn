@@ -1,3 +1,5 @@
+import { example } from '@spwn/extensions/example';
+
 import {
     defineCall,
     defineConfiguration,
@@ -71,6 +73,47 @@ describe('makers', () => {
         expect(() => defineConfiguration(given)).toThrow(
             'defineConfiguration: `keys` is no field of a configuration; it takes fields, summary',
         );
+    });
+
+    test('(e) defineCall refuses a field its command does not name', () => {
+        // Given - a call whose command says `fars`, where its field is `far`
+        const command = misspelt({ on: 'machine' as const, refuses: [] }, 'fars');
+
+        // Then - the maker refuses the command, saying the field and the ones a command takes
+        expect(() =>
+            defineCall({
+                command,
+                declaration: said,
+                run: async () => await Promise.resolve('word'),
+            }),
+        ).toThrow(
+            'defineCall: `fars` is no field of a command; it takes on, bare, far, plans, confirms, names, fans, watches, terminal, owed, inputs, refuses, question',
+        );
+    });
+
+    test('(e) defineExtension refuses a field a command, a plan of admin or a page does not name', () => {
+        // Given - the specimen with a command saying `fars`, a plan saying `nmae`, and a page saying `nmae`
+        const specimen = example();
+        const [page] = specimen.pages ?? [];
+        const owed = misspelt(
+            { call: 'example.owed', on: 'machine' as const, owed: true, refuses: [] },
+            'fars',
+        );
+        const plan = misspelt({ does: [], name: 'warm' }, 'nmae');
+
+        // Then - each is refused in a sentence that names what it is and the fields it takes
+        expect(() => defineExtension({ ...specimen, commands: [owed] })).toThrow(
+            'defineExtension: `fars` is no field of a command; it takes call, on,',
+        );
+        expect(() => defineExtension({ ...specimen, admin: [plan] })).toThrow(
+            'defineExtension: `nmae` is no field of a plan of admin; it takes name, does, undo',
+        );
+        expect(() =>
+            defineExtension({
+                ...specimen,
+                pages: page === undefined ? [] : [misspelt(page, 'nmae')],
+            }),
+        ).toThrow('defineExtension: `nmae` is no field of a page; it takes id, title,');
     });
 
     test('(e) defineExtension refuses a field it does not name, in a sentence that names the fields it takes', () => {
