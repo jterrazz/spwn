@@ -60,17 +60,17 @@ const err = {
 async function line(): Promise<string> {
     const reader = Bun.stdin.stream().getReader();
     const decoder = new TextDecoder();
-    let typed = '';
+    let read = '';
     try {
         for (;;) {
             const { done, value } = await reader.read();
             if (done) {
-                return typed;
+                return read;
             }
-            typed += decoder.decode(value, { stream: true });
-            const end = typed.indexOf('\n');
+            read += decoder.decode(value, { stream: true });
+            const end = read.indexOf('\n');
             if (end !== -1) {
-                return typed.slice(0, end);
+                return read.slice(0, end);
             }
         }
     } finally {

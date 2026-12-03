@@ -36,7 +36,8 @@ export class Terminal implements Seat {
     // typed, its spaces cut.
     async ask(input: Input): Promise<string> {
         this.#err.write(`${input.help}\n${input.name}: `);
-        return (await this.#in()).trim();
+        const typed = await this.#in();
+        return typed.trim();
     }
 
     // invariant: the editor is run by the shell, since it may carry its own words, with the file as its one argument
@@ -49,8 +50,7 @@ export class Terminal implements Seat {
         });
     }
 
-    // invariant: a session is the program run by its path, its words handed as they are, never through a shell, at
-    // this terminal through the door, its standard streams the command line's; its exit is the program's.
+    // invariant: a session is the program run by its path and its words, never through a shell, exiting as it does.
     async session(context: Context, program: string, args: readonly string[]): Promise<number> {
         return await this.#door.attend(context, { args, env: this.#env, program });
     }

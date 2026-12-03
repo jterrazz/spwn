@@ -301,8 +301,11 @@ describe('keyed', () => {
             ['linux', { bytes: built('0.2.0'), version: '0.2.0' }],
         ]);
 
+        const inside = new KeyedGuest();
+        inside.listening = 2;
+
         // When - it is started
-        const start = await started('linux', new KeyedGuest(), lined(answered), programs, 2);
+        const start = await started('linux', inside, lined(answered), programs);
 
         // Then - it was dialed three times, runs, and holds the program this build ships
         expect([start.refused, start.running, start.dialed, start.program]).toStrictEqual([

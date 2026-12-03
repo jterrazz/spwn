@@ -91,6 +91,7 @@ export const guestHomes: Readonly<Record<string, string>> = {
 // only a key its user's `authorized_keys` holds.
 export class KeyedGuest {
     booting = 0;
+    listening = 0;
     readonly refuses: string;
     readonly #trusted = new Map<string, string>();
 
@@ -128,16 +129,15 @@ export class KeyedGuest {
 }
 
 // value: a start of the proofs: a fleet of the engine's own over a guest of that system that holds the program 0.1.0,
-// with this Mac's device key or none, the port of root of the proofs, and an sshd that refuses the connection for its
-// first `listening` dials, as a socket-activated sshd does before it listens, then lets in only the key its user
-// `admin` trusts, under the pin; what the start refused, the guest's program, whether it runs, and how often it was
-// dialed.
+// with this Mac's device key or none, the port of root of the proofs, and an sshd that refuses the connection for the
+// guest's first `listening` dials, as a socket-activated sshd does before it listens, then lets in only the key its
+// user `admin` trusts, under the pin; what the start refused, the guest's program, whether it runs, and how often it
+// was dialed.
 export async function started(
     system: string,
     inside: KeyedGuest,
     device: (context: Context) => Promise<string>,
     programs: ReadonlyMap<string, Program>,
-    listening = 0,
 ): Promise<{ dialed: number; program: string | undefined; refused: string; running: boolean }> {
     const technology = new Technology({ disk: 300, name: 'base' }).leases(
         'dev',
@@ -152,7 +152,6 @@ export async function started(
     const line = await device(context).catch(() => '');
     const key = line.split(' ').slice(0, 2).join(' ');
     let dialed = 0;
-    let refusing = listening;
     const fleet = own({
         clock: () => made,
         key: device,
@@ -160,8 +159,8 @@ export async function started(
         programs,
         reach: async (_context, _address, asked) => {
             dialed += 1;
-            if (refusing > 0) {
-                refusing -= 1;
+            if (inside.listening > 0) {
+                inside.listening -= 1;
                 throw Object.assign(new Error('connect ECONNREFUSED 192.168.64.7:22'), {
                     code: 'ECONNREFUSED',
                 });
