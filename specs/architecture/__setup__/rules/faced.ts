@@ -34,13 +34,20 @@ function isCode(path: string): boolean {
 const unread = 'README.md';
 
 // value: what an outline holds beyond its README and its declaration, each file one line.
-function beyondOutline(tree: Tree, folder: string, declarations: readonly string[]): readonly string[] {
+function beyondOutline(
+    tree: Tree,
+    folder: string,
+    declarations: readonly string[],
+): readonly string[] {
     return walk(tree, folder, () => true)
         .filter((file) => {
             const inside = file.slice(folder.length + 1);
             return inside !== unread && !declarations.includes(inside);
         })
-        .map((file) => `${file}: inside an outline, which holds its README and its declaration alone`);
+        .map(
+            (file) =>
+                `${file}: inside an outline, which holds its README and its declaration alone`,
+        );
 }
 
 function emptyLiving(tree: Tree, folder: string): readonly string[] {
@@ -66,11 +73,13 @@ function brickEmptiness(tree: Tree, path: string): readonly string[] {
 // in the change that flips its status, never unseen.
 export const emptiness: Rule = {
     check(tree) {
-        const zones = [...tree.zones.keys()].toSorted().flatMap((zone) =>
-            textOf(parsed(tree.files.read(`${zone}/zone.yaml`))?.status) === 'outline'
-                ? beyondOutline(tree, zone, ['zone.yaml'])
-                : [],
-        );
+        const zones = [...tree.zones.keys()]
+            .toSorted()
+            .flatMap((zone) =>
+                textOf(parsed(tree.files.read(`${zone}/zone.yaml`))?.status) === 'outline'
+                    ? beyondOutline(tree, zone, ['zone.yaml'])
+                    : [],
+            );
         const faces = facesOf(tree).flatMap(({ fields, path }) => {
             const status = textOf(fields.status);
             if (status === 'outline') {
@@ -78,7 +87,11 @@ export const emptiness: Rule = {
             }
             return status === 'living' ? emptyLiving(tree, path) : [];
         });
-        return [...brickPaths(tree).flatMap((path) => brickEmptiness(tree, path)), ...zones, ...faces];
+        return [
+            ...brickPaths(tree).flatMap((path) => brickEmptiness(tree, path)),
+            ...zones,
+            ...faces,
+        ];
     },
     id: 'D-02',
     name: 'an outline is its README and its declaration, a living unit holds code',
@@ -174,37 +187,47 @@ function standingOf(face: string, file: string): Standing {
     };
 }
 
-// value: what is wrong with one import of a file of a desktop app, or nothing.
-function faceImport(
-    tree: Tree,
-    face: string,
-    file: string,
-    specifier: string,
-    target: Target,
-): string | undefined {
-    const at = standingOf(face, file);
-    const path = localPath(target);
-    const inside = path.slice(brickOf(tree, path).length + 1);
-    if (proves(tree, file, specifier)) {
-        return undefined;
-    }
+// value: one import of a file, as it is written and where it lands.
+type Edge = {
+    readonly specifier: string;
+    readonly target: Target;
+};
+
+// value: what is wrong with where a file imports the shell or the renderer from, or nothing.
+function misdrawn(at: Standing, file: string, specifier: string): string | undefined {
     if (of(shellApi, specifier) && !at.whole && !at.inbound && !at.outbound) {
         return `${file}: imports ${specifier}: the API of the shell is imported by \`infrastructure/\` and the composition alone; the application of a face knows no shell`;
     }
-    if (of(renderer, specifier) && !at.whole && !at.inbound) {
-        return `${file}: imports ${specifier}: a page is drawn in \`infrastructure/inbound\` alone; the application of a face draws nothing, and what reaches out draws nothing`;
-    }
-    const allowed =
+    return of(renderer, specifier) && !at.whole && !at.inbound
+        ? `${file}: imports ${specifier}: a page is drawn in \`infrastructure/inbound\` alone; the application of a face draws nothing, and what reaches out draws nothing`
+        : undefined;
+}
+
+// value: whether a face may import what an import lands on: its own files, a display, the runtime, ui or the API.
+function faceReaches(tree: Tree, face: string, { specifier, target }: Edge): boolean {
+    const path = localPath(target);
+    const inside = path.slice(brickOf(tree, path).length + 1);
+    return (
         of(shellApi, specifier) ||
         of(renderer, specifier) ||
         path.startsWith(`${face}/`) ||
         (path !== '' && inside.startsWith('display/')) ||
         target.kind === 'builtin' ||
         zoneOf(tree, path) === 'ui' ||
-        path === displayApi;
-    return allowed
-        ? undefined
-        : `${file}: imports ${named(target, specifier)}: a face holds no rule; it imports a display, the API, ui, its own files, and what the runtime gives it to ask with`;
+        path === displayApi
+    );
+}
+
+// value: what is wrong with one import of a file of a desktop app, or nothing.
+function faceImport(tree: Tree, face: string, file: string, edge: Edge): string | undefined {
+    if (proves(tree, file, edge.specifier)) {
+        return undefined;
+    }
+    const drawn = misdrawn(standingOf(face, file), file, edge.specifier);
+    if (drawn !== undefined || faceReaches(tree, face, edge)) {
+        return drawn;
+    }
+    return `${file}: imports ${named(edge.target, edge.specifier)}: a face holds no rule; it imports a display, the API, ui, its own files, and what the runtime gives it to ask with`;
 }
 
 // invariant: the program has three faces, and each is thin: no face holds a `domain/`, and the desktop's application
@@ -219,12 +242,15 @@ export const faces: Rule = {
                   ]),
             ...walk(tree, path, () => true)
                 .filter((file) => file.split('/').slice(0, -1).includes('domain'))
-                .map((file) => `${file}: a face holds no rule, so it holds no \`domain/\`: every rule is the core's`),
+                .map(
+                    (file) =>
+                        `${file}: a face holds no rule, so it holds no \`domain/\`: every rule is the core's`,
+                ),
         ]);
         const imported = faceFolders(tree).flatMap((face) =>
             walk(tree, face, isScript).flatMap((file) =>
-                factsOf(tree, file).edges.flatMap(({ specifier, target }) => {
-                    const wrong = faceImport(tree, face, file, specifier, target);
+                factsOf(tree, file).edges.flatMap((edge) => {
+                    const wrong = faceImport(tree, face, file, edge);
                     return wrong === undefined ? [] : [wrong];
                 }),
             ),
@@ -234,5 +260,5 @@ export const faces: Rule = {
     id: 'D-05',
     name: 'a face holds no rule',
     protects:
-        'the program has three faces, and each is thin: the desktop app holds a display, ui and the asking, and no `domain/`, since every rule is the core\'s; its application knows neither its shell nor what draws, which `infrastructure/` and the composition import',
+        "the program has three faces, and each is thin: the desktop app holds a display, ui and the asking, and no `domain/`, since every rule is the core's; its application knows neither its shell nor what draws, which `infrastructure/` and the composition import",
 };
