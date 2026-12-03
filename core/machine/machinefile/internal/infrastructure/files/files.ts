@@ -60,15 +60,39 @@ export type Library = (
     name: string,
 ) => Promise<readonly [raw: Uint8Array, found: boolean]>;
 
+// value: the folder of the project a Machinefile named by its path is read below, when it is read for an image.
+const machines = 'machines';
+
+// invariant: a path of the project names a Machinefile for an image only when it is clean, relative and below the
+// folder `machines/`: no empty step, no `.` or `..`, no backslash and no NUL, so no spelling of it reaches a file
+// outside that folder, `../../etc/passwd` and `machines/../secret.yaml` included.
+function confined(path: string): boolean {
+    const steps = path.split('/');
+    return (
+        !path.includes('\\') &&
+        !path.includes('\0') &&
+        steps.length > 1 &&
+        steps[0] === machines &&
+        steps.every((step) => step !== '' && step !== '.' && step !== '..')
+    );
+}
+
 // invariant: a Library name is read from the Library alone, never from the project, and a path from the project alone,
-// `./` before it said and left: `./dev` is the project's `dev`. A file of the Library says its kind and its summary, the
-// Library's own words, which no key owns: one of another kind than `machinefile` is refused, and the two are left out
-// of what it declares. With no Library, a Library name is a file nobody gives.
+// `./` before it said and left: `./machines/dev.yaml` is the project's `machines/dev.yaml`. A path is read only below
+// the project's folder `machines/`, and any other is refused before the project is read. A file of the Library says its
+// kind and its summary, the Library's own words, which no key owns: one of another kind than `machinefile` is refused,
+// and the two are left out of what it declares. With no Library, a Library name is a file nobody gives.
 export function sourced(project: Files, library: Library | undefined): Files {
     return {
         read: async (context, name) => {
             if (!libraryName(name)) {
-                return await project.read(context, name.startsWith('./') ? name.slice(2) : name);
+                const path = name.startsWith('./') ? name.slice(2) : name;
+                if (!confined(path)) {
+                    throw unreadable.of(
+                        `${name}: a Machinefile of the project is read by a clean path below its folder ${machines}/, and this one is not`,
+                    );
+                }
+                return await project.read(context, path);
             }
             if (library === undefined) {
                 return [new Map(), false];

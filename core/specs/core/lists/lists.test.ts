@@ -2,7 +2,6 @@ import { settled } from '@spwn/test/double';
 
 import { given, named } from '../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
-import { resolved } from '../../../machine/machinefile/composition.ts';
 import { debian } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
@@ -50,7 +49,7 @@ async function composed(): Promise<{ readonly on: Fleet; readonly rooted: string
             { name: 'ubuntu', recorded: false, running: false, whole: true },
         ],
         {
-            besides: (project) => ({ library: reader(), recipes: resolved(project, reader()) }),
+            besides: () => ({ library: reader() }),
             guests: debian(rooted),
         },
     );

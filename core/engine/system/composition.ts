@@ -29,6 +29,8 @@ import { opened, standing } from './internal/infrastructure/local/local.ts';
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
 export { errAddress, errCommit, errCopy } from './internal/application/git.ts';
+export type { Files } from './contract/files.ts';
+export { changed, link, noFile, noFolder, notAFile, twoNames } from './contract/errors.ts';
 
 // invariant: the system is built over the kernel it is handed, and the one kernel this brick ships is the real one:
 // the folders of the state judged and the door loaded from them, by the local adapter alone; the programs run, and a

@@ -43,6 +43,7 @@ import { homed } from './internal/application/preferences.ts';
 import { reachOf, ready } from './internal/application/reach.ts';
 import type { Late } from './internal/application/reach.ts';
 import { reporting } from './internal/application/reporting.ts';
+import { followed } from './internal/application/sources.ts';
 import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
@@ -70,6 +71,9 @@ export type {
 } from './internal/application/spaces.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
+export type { Source, Sources } from './contract/sources.ts';
+export { errTaken } from './contract/sources.ts';
+export { followed, openSources as sources } from './internal/application/sources.ts';
 
 export { channels, guards } from './internal/application/channels.ts';
 export { told } from './internal/application/notices.ts';
@@ -133,8 +137,9 @@ export type Core = {
     readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
 };
 
-// value: the stores of the memory the engine's own bricks keep.
-const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore];
+// value: the stores of the memory the engine's own bricks keep, and the record of the shared sources it keeps for the
+// Library a program lists beside it.
+const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore, followed];
 
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with

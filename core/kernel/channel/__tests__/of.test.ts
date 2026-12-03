@@ -1,6 +1,6 @@
 import type { Meta } from '../../call/call.ts';
 import { Mode } from '../../failure/mode.ts';
-import { shapeDocument, wire } from '../../schema/schema.ts';
+import { shapeDocument, describe as shapeOf, wire } from '../../schema/schema.ts';
 import type { Wired } from '../../schema/schema.ts';
 import { canonical, compare, differs, greet, mark, of, sentence } from '../channel.ts';
 import type { Description } from '../channel.ts';
@@ -206,17 +206,44 @@ describe('of', () => {
         });
     });
 
-    test('two documents of one name are refused, since a document is its name', () => {
-        // Given - build A, and a call that answers a second document named as the greeting
-        const other = wire.document('greeting', { hello: wire.text() });
-        const calls = [...buildA(), meta('lamps.read', 'Read a lamp.', other)];
+    test('two documents named Line in two packages describe apart, as two Go types of one name do', () => {
+        // Given - a `Line` of the journal, a `Line` of the life, and a channel holding the journal's
+        const journal = wire.document('Line', { At: wire.instant(), Says: wire.text() });
+        const life = wire.document('Line', { Code: wire.number() });
+        const calls = [
+            ...buildA(),
+            meta('journal.read', 'Read a line of the journal.', journal),
+            meta('life.read', 'Read a line of the life.', life),
+            meta('lamps.read', 'Read a lamp.', wire.document('', { Last: journal })),
+        ];
+
+        // When - the channels are taken from them
+        const descriptions = byChannel(of(calls, []));
+        const answered = (channel: string): unknown => descriptions.get(channel)?.calls[0]?.answers;
+
+        // Then - each Line is described by its own keys, and the lamps need the journal alone
+        expect([answered('journal'), answered('life')]).toStrictEqual([
+            shapeOf(journal),
+            shapeOf(life),
+        ]);
+        expect(answered('journal')).not.toStrictEqual(answered('life'));
+        expect(
+            ['journal', 'life', 'lamps'].map((channel) => descriptions.get(channel)?.needs),
+        ).toStrictEqual([[], [], ['journal']]);
+    });
+
+    test('a document held inside another of its name, declared apart, is refused, since the wire would say it again', () => {
+        // Given - a `Line` of the life that holds a `Line` of the journal
+        const journal = wire.document('Line', { At: wire.instant() });
+        const life = wire.document('Line', { Code: wire.number(), Inner: wire.list(journal) });
+        const calls = [...buildA(), meta('life.read', 'Read a line of the life.', life)];
 
         // When - the channels are taken from them
         const taken = (): readonly Description[] => of(calls, []);
 
         // Then - the program does not compose
         expect(taken).toThrow(
-            "the wire holds two documents named `greeting`: a document's name is its identity, so declare it once and hold that one value",
+            'channel: the wire holds a document named `Line` inside another of that name, declared apart: a description would say it again by its name, so name one otherwise',
         );
     });
 

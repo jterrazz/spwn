@@ -14,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { compose, files } from '../../../composition.ts';
+import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import { errNoFile, errNoFolder } from '../../../contract/ports.ts';
 import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
@@ -127,12 +127,12 @@ describe('entry', () => {
         const above = mkdtempSync(join(tmpdir(), 'library-entry-'));
         const marker = join(above, 'ran');
         try {
-            const library = given(laid(above, marker));
-            const asked = new Program({ calls: compose(library), name: 'spwn' });
+            const library = compose(given(laid(above, marker)));
+            const asked = new Program({ calls: library.calls, name: 'spwn' });
 
             // When - the entry is read whole, the link's entry too, and every read of the Library is asked of both
-            const entry = await files(library)(context, 'x');
-            const linked = await files(library)(context, 'y').then(() => 'read', String);
+            const entry = await library.files(context, 'x');
+            const linked = await library.files(context, 'y').then(() => 'read', String);
             const exits = [];
             for (const args of [
                 ['library', 'list'],
