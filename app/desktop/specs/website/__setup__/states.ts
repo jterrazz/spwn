@@ -212,6 +212,18 @@ export const ACCEPTED: readonly Accepted[] = [
         words: [['Not askedAskTouch', 'Not askedAllowTouch']],
     },
     {
+        parts: ['tab', 'notice', 'notice-button', 'words'],
+        states: ['22'],
+        why: 'Settings shows the hypervisor and what it rests on under a tab of its own, beside Permissions (the owner, 2026-12-03, PLAN-TS amendment 104): the two tabs sit under the head, and the page below them moves down by their height.',
+        words: [['Open the GuideLocal', 'Open the GuidePermissionsHypervisorLocal']],
+    },
+    {
+        parts: ['over-row'],
+        states: ['23'],
+        why: 'The Guide checks Apple silicon and the free room on the disk of this Mac in a step of its own, before the name (the owner, 2026-12-03, PLAN-TS amendment 102): its rail holds six steps where the reference holds five.',
+        words: [],
+    },
+    {
         parts: ['tile-title', 'card-name'],
         reorders: true,
         states: ['31'],

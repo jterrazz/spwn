@@ -116,18 +116,18 @@ describe('places', () => {
         expect(`${devices.errors.text}${permissions.errors.text}`).toBe('');
     });
 
-    test('a source says what changed in it, and Agent and OS each have a Library of their own', async () => {
-        // Given - the shared source of Machine, a team of Agent and the Library of OS
+    test('a source says what changed in it, and the Library of Agent or OS is the page that comes after the beta', async () => {
+        // Given - the shared source of Machine, and the Library of Agent and of OS
         const source = await website.visit(`${LIBRARY}/studio`, async (visitor) => {
             await visitor.see(content('What changed'));
         });
         const team = await website.visit('/proof.html?page=agent/library/yours/teams/core');
         const work = await website.visit('/proof.html?page=os/library');
 
-        // Then - three changes wait for a pull; the team holds its agents; a project holds its workflows
+        // Then - three changes wait for a pull; Agent and OS each say they come after the beta
         expect(source.content.text).toContain('3 changes since your last pull, 2 days ago');
-        expect(team.content.text).toContain('Team · core · your folder');
-        expect(work.content.text).toContain('Project · spwn · your folder');
+        expect(team.content.text).toContain('Agent · Coming after the beta.');
+        expect(work.content.text).toContain('OS · Coming after the beta.');
         expect(`${source.errors.text}${team.errors.text}${work.errors.text}`).toBe('');
     });
 });

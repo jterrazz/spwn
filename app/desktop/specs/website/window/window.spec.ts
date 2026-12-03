@@ -70,12 +70,10 @@ describe('window', () => {
     });
 
     test('a control whose call waits for what is not built is drawn, and takes no press', async () => {
-        // Given - controls whose sheets or commands are not built: Storage, Ports, Sandboxes
+        // Given - controls whose sheets or commands are not built: Storage, Ports
         const waiting = [
             ['machine/storage', button('Move a folder')],
             ['machine/ports', button('Share a port')],
-            ['agent/sandboxes', button('New sandbox')],
-            ['agent/sandboxes', button('Logs')],
         ] as const;
         const errors: string[] = [];
         for (const [page, control] of waiting) {
@@ -137,49 +135,37 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('every row of the three trees opens its page, and one not built says so under its name', async () => {
-        // Given - the desktop on Machine, and the rows of each space with what its page says first
-        const trees: readonly (readonly [key: string, drawn: string[], unbuilt: string[]])[] = [
-            [
-                'Meta+1',
-                [
-                    'Overview',
-                    'Library',
-                    'Activity',
-                    'Accounts',
-                    'Awake',
-                    'Automations',
-                    'Ports',
-                    'Storage',
-                ],
-                [],
-            ],
-            ['Meta+2', ['Overview', 'Library', 'Sandboxes'], ['Agents', 'Teams', 'Bridge']],
-            [
-                'Meta+3',
-                ['Overview', 'Library', 'Specs', 'Design'],
-                ['Studios', 'Projects', 'Workflows', 'Wiki'],
-            ],
+    test('every row of the tree of Machine opens its page, and Agent and OS each hold one row that says it comes later', async () => {
+        // Given - the desktop on Machine, the rows of its tree
+        const rows = [
+            'Overview',
+            'Library',
+            'Activity',
+            'Accounts',
+            'Awake',
+            'Automations',
+            'Ports',
+            'Storage',
         ];
         const result = await website.visit(OPENING, async (visitor) => {
-            // When - each row of each tree is pressed in turn
-            for (const [key, drawn, unbuilt] of trees) {
+            // When - each row of Machine is pressed in turn, then the one row of Agent and of OS
+            for (const label of rows) {
+                await visitor.click(within(navigation('Navigation'), button(label, { exact: false })));
+                await visitor.see(heading(label));
+            }
+            for (const [key, space] of [
+                ['Meta+2', 'Agent'],
+                ['Meta+3', 'OS'],
+            ] as const) {
                 await visitor.press(key);
-                for (const label of [...drawn, ...unbuilt]) {
-                    await visitor.click(
-                        within(navigation('Navigation'), button(label, { exact: false })),
-                    );
-                    await visitor.see(
-                        unbuilt.includes(label)
-                            ? content(`${label} is not built yet`)
-                            : heading(label),
-                    );
-                }
+                await visitor.click(within(navigation('Navigation'), button('Overview', { exact: false })));
+                await visitor.see(content(`${space} · Coming after the beta.`, { exact: false }));
             }
         });
 
-        // Then - the last row pressed is the page drawn, and nothing went wrong on the way
-        expect(result.content.text).toContain('Wiki is not built yet');
+        // Then - the last row pressed is the page of OS that comes later, and nothing went wrong on the way
+        expect(result.content.text).toContain('Coming after the beta.');
+        expect(result.content.text).not.toContain('Workflows');
         expect(result.errors.text).toBe('');
     });
 
@@ -198,17 +184,15 @@ describe('window', () => {
             await visitor.see(heading('linux-dev', { exact: false }));
             await visitor.gone(heading('Overview'));
 
-            // When - Find is opened by its button and a page of another space is pressed
+            // When - Find is opened by its button and a page is pressed
             await visitor.click(button('Find', { exact: false }));
-            await visitor.fill(field('Find'), 'work');
-            await visitor.click(
-                within(dialog('Pages found'), button('Workflows', { exact: false })),
-            );
-            await visitor.see(content('Workflows is not built yet'));
+            await visitor.fill(field('Find'), 'stor');
+            await visitor.click(within(dialog('Pages found'), button('Storage', { exact: false })));
+            await visitor.see(heading('Storage'));
         });
 
         // Then - Find has left, on the page it opened last, and nothing went wrong on the way
-        expect(result.content.text).toContain('Workflows is not built yet');
+        expect(result.content.text).not.toContain('linux-dev is signed out');
         expect(result.content.text).not.toContain('Nothing is named like that.');
         expect(result.errors.text).toBe('');
     });
@@ -227,39 +211,29 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('the switch opens Agent on its Overview, with its sandboxes', async () => {
+    test('the switch opens Agent on its one page, which says it comes after the beta', async () => {
         // Given - the desktop on Machine
         const result = await website.visit(OPENING, async (visitor) => {
             // When - Agent is pressed in the switch
             await visitor.click(button('Agent'));
-            await visitor.see(button('New agent'));
+            await visitor.see(content('Agent · Coming after the beta.', { exact: false }));
         });
 
-        // Then - the page that opens Agent is drawn
-        expect(result.content.text).toContain('6 agents · 3 teams · 2 sandboxes running');
-        expect(result.content.text).toContain('wiki-owner waits for you');
-        expect(result.content.text).toContain('machine-guard');
+        // Then - the page of Agent is the window's own, with no button of the Go program's Agent
+        expect(result.content.text).not.toContain('New agent');
         expect(result.errors.text).toBe('');
     });
 
-    test('a key opens OS on its Overview, and the Stop of a row asks a yes, then calls on its workflow', async () => {
+    test('a key opens OS on its one page, which says it comes after the beta', async () => {
         // Given - the desktop on Machine
         const result = await website.visit(OPENING, async (visitor) => {
-            // When - the third space is asked for by its key, the Stop of a row is pressed, and its yes given
+            // When - the third space is asked for by its key
             await visitor.press('Meta+3');
-            await visitor.see(within(table('Workflows'), content('weekly retro')));
-            await visitor.click(within(table('Workflows'), button('Stop')));
-            await visitor.see(content('Stop this workflow?'));
-            await visitor.click(within(dialog('Stop this workflow?'), button('Stop')));
-            await visitor.see(content('on docs gate', { exact: false }));
+            await visitor.see(content('OS · Coming after the beta.', { exact: false }));
         });
 
-        // Then - the page that opens OS is drawn, and the call was made on the workflow of its row
-        expect(result.content.text).toContain(
-            '2 projects · 3 workflows · the Library holds 4 files',
-        );
-        expect(result.content.text).toContain('12 min ago');
-        expect(result.content.text).toContain('workflows.stop on docs gate');
+        // Then - the page of OS is the window's own, with no workflow of the Go program's OS
+        expect(result.content.text).not.toContain('weekly retro');
         expect(result.errors.text).toBe('');
     });
 
@@ -327,7 +301,7 @@ describe('window', () => {
             await visitor.see(content('Nothing in Activity yet'));
             await visitor.see(content('last 6 min', { exact: false }));
             await visitor.click(button('Read how it fills'));
-            await visitor.see(content('Step 1 of 5 · optional'));
+            await visitor.see(content('Step 1 of 6 · optional'));
         });
 
         // Then - the Guide is open on its first step, over the page that holds nothing

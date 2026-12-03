@@ -9,9 +9,9 @@ describe('around', () => {
         const result = await website.visit('/proof.html?page=around/settings', async (visitor) => {
             // When - its first step is passed, and the second asks
             await visitor.click(button('Open the Guide'));
-            await visitor.see(content('Step 1 of 5 · optional'));
+            await visitor.see(content('Step 1 of 6 · optional'));
             await visitor.click(button('Next'));
-            await visitor.see(content('Step 2 of 5 · optional'));
+            await visitor.see(content('Step 2 of 6 · optional'));
             await visitor.click(button('Ask'));
             await visitor.see(content('macOS asks you now', { exact: false }));
         });
@@ -34,15 +34,43 @@ describe('around', () => {
             '/proof.html?page=around/guide/ready',
             async (visitor) => {
                 // When - Spwn is opened
-                await visitor.see(content('Step 5 of 5'));
+                await visitor.see(content('Step 6 of 6'));
                 await visitor.click(button('Open Spwn'));
-                await visitor.gone(content('Step 5 of 5'));
+                await visitor.gone(content('Step 6 of 6'));
             },
         );
 
         // Then - the Overview of Machine is the open page, and no step is said
         expect(result.content.text).toContain('2 Macs · 3 machines · 1 thing needs you');
         expect(result.content.text).not.toContain('Open Permissions');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('the Guide checks this Mac before it is named, and says when nothing was read of it', async () => {
+        // Given - the step of the Guide that checks this Mac, in a proof whose shell read nothing
+        const result = await website.visit('/proof.html?page=around/guide/this-mac', async (visitor) => {
+            // When - the step is drawn
+            await visitor.see(content('Step 4 of 6 · needed to run machines'));
+        });
+
+        // Then - it asks for Apple silicon and room on the disk, and says it was not read
+        expect(result.content.text).toContain('Spwn runs its machines on Apple silicon, on the disk of this Mac.');
+        expect(result.content.text).toContain('Not read');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('settings shows the hypervisor under its own tab, and lists the next as not to be chosen', async () => {
+        // Given - Settings, on its first tab
+        const result = await website.visit('/proof.html?page=around/settings', async (visitor) => {
+            // When - the tab Hypervisor is pressed
+            await visitor.click(content('Hypervisor', { exact: true }));
+            await visitor.see(content('What Tart rests on'));
+        });
+
+        // Then - Tart is in use, its parts are named, and KVM comes after the beta
+        expect(result.content.text).toContain('In use · trust not read');
+        expect(result.content.text).toContain('/usr/bin/curl');
+        expect(result.content.text).toContain('After the beta');
         expect(result.errors.text).toBe('');
     });
 
