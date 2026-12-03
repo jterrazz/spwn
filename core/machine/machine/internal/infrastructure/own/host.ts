@@ -17,7 +17,7 @@ import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
 import { created, marked } from './create.ts';
 import { stopped } from './ending.ts';
-import { fingerprint, hostKey, lockdown, sealed } from './lockdown.ts';
+import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { document, store, unread } from './record.ts';
 import type { Record } from './record.ts';
@@ -159,9 +159,10 @@ export class Host {
         if (kept === undefined) {
             throw noMachine.of(name);
         }
+        const locked = await lockedFor(context, name, kept.image, this.locks);
         const shared = await shares(context, this, kept.mounts ?? []);
         const at = { name, opened };
-        if (this.locks !== undefined && (await this.locks(context, kept.image))) {
+        if (locked) {
             await opened
                 .start(context, name, {
                     lockdown: lockdown(this, opened),
