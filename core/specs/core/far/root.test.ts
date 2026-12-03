@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -101,6 +102,8 @@ const keyed = [
 function lines(rooted: readonly string[]): readonly string[] {
     return rooted.map((line) => line.replace(/ (?:ecdsa|ssh)-[a-z0-9-]+ [A-Za-z0-9+/=]+$/u, ''));
 }
+
+afterEach(settled);
 
 describe('root', () => {
     afterEach(released);

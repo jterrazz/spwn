@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,6 +12,8 @@ function filesUnder(folder: string): readonly string[] {
         .filter((entry) => entry.isFile() && /\.tsx?$/u.test(entry.name))
         .map((entry) => join(entry.parentPath, entry.name));
 }
+
+afterEach(settled);
 
 describe('seams', () => {
     afterEach(released);

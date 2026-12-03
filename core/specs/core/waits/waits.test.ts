@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -30,6 +31,8 @@ function orderly(): Extension {
         summary: 'A part of the proofs whose one key waits on its other.',
     });
 }
+
+afterEach(settled);
 
 describe('waits', () => {
     afterEach(released);

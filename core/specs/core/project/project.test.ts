@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 import {
     linkSync,
     mkdirSync,
@@ -46,11 +47,7 @@ try {
 
 const outsides: string[] = [];
 
-afterEach(() => {
-    for (const folder of outsides.splice(0)) {
-        rmSync(folder, { force: true, recursive: true });
-    }
-});
+afterEach(settled);
 
 function lay(at: string, content: string): void {
     mkdirSync(dirname(at), { recursive: true });
@@ -77,7 +74,12 @@ function untouched(outside: string): readonly string[] {
 }
 
 describe('project', () => {
-    afterEach(released);
+    afterEach(async () => {
+        await released();
+        for (const folder of outsides.splice(0)) {
+            rmSync(folder, { force: true, recursive: true });
+        }
+    });
 
     test.each([
         [

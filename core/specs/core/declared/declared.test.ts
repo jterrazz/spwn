@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -41,6 +42,8 @@ function declarations(): readonly (readonly [
             ] as const;
         });
 }
+
+afterEach(settled);
 
 describe('declared', () => {
     afterEach(released);

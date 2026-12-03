@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -120,6 +121,8 @@ async function paired(): Promise<{
 function verbs(on: Fleet, from = 0): readonly string[] {
     return [...new Set(on.asked.slice(from).map((args) => args[0] ?? ''))].toSorted();
 }
+
+afterEach(settled);
 
 describe('far', () => {
     afterEach(released);

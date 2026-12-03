@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
 
 import type { Row } from '../../../kernel/record/record.ts';
@@ -75,6 +76,8 @@ function read(
     }
     return [stale, named];
 }
+
+afterEach(settled);
 
 describe('rename', () => {
     afterEach(released);

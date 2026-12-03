@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 
 import type { World } from '../../../engine/engine/composition.ts';
 import { defineConfiguration } from '../../../extension/bind.ts';
@@ -241,6 +242,8 @@ const cannotHold: readonly (readonly [string, readonly Extension[], string])[] =
         'extension.refused: the history images of machine: the memory already keeps a store machine.images',
     ],
 ];
+
+afterEach(settled);
 
 describe('core', () => {
     afterEach(released);

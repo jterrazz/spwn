@@ -1,4 +1,3 @@
-import { settled } from '@spwn/test/double';
 import type { Machine } from '@spwn/test/double';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,7 +32,7 @@ const unheard: (readonly string[])[] = [];
 
 // invariant: what every file of proofs over a fleet runs after each proof, registered in that file: a hook of this
 // module would be bound to the first file that loads it alone. The memories are closed and the folders removed first,
-// then the proof fails if the double of `tart` was asked a run it did not answer, or if the double was left unsettled.
+// then the proof fails if the double of `tart` was asked a run it did not answer.
 export async function released(): Promise<void> {
     for (const closed of closing.splice(0).toReversed()) {
         await closed();
@@ -45,7 +44,6 @@ export async function released(): Promise<void> {
     if (left.length > 0) {
         throw new Error(`the double of tart was asked runs it did not answer: ${left.join('; ')}`);
     }
-    settled();
 }
 
 // value: what a proof ends with, before the memories opened before it are closed.

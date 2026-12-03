@@ -1,4 +1,5 @@
 import { example } from '@spwn/extensions/example';
+import { settled } from '@spwn/test/double';
 
 import type { Extension } from '../../../extension/extension.ts';
 import { document, tiles } from '../../../extension/page.ts';
@@ -167,6 +168,8 @@ function astray(): Extension {
     const pages = (specimen.pages ?? []).map((page) => ({ ...page, blocks: tilesOnly }));
     return { ...specimen, pages };
 }
+
+afterEach(settled);
 
 describe('pages', () => {
     afterEach(released);
