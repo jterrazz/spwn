@@ -1,8 +1,11 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Anchor, Head, Key } from '../../../../device/composition.ts';
 import { noKey, unchecked } from '../../../../device/contract/modes.ts';
+import { noFile } from '../../../../system/contract/errors.ts';
+import type { Files, Read } from '../../../../system/contract/files.ts';
 import type { EnclaveDoor, KeychainDoor } from '../../../../system/contract/local.ts';
 import type { Doors } from '../../application/doors.ts';
 
@@ -12,6 +15,42 @@ export type Wrapped = {
     readonly read: (context: Context) => Promise<Uint8Array | undefined>;
     readonly write: (context: Context, bytes: Uint8Array) => Promise<void>;
 };
+
+// value: the file of the folder of state that keeps the enclave's wrapping of this Mac's device key, the most bytes
+// it is read at, and the mode it is made with: the owner's alone.
+const wrappedFile = 'device.key';
+const most = 8192;
+const mode = 0o600;
+const unseen = { sum: '', there: false };
+
+// invariant: the wrapping is kept in one file of the folder of state, made at 0600, read through the door's files,
+// which follow no link, and written whole over what was read, never over a file that changed since. A file that is
+// not there is no wrapping; every other refusal of the files is an error, never no wrapping.
+export function keptIn(files: () => Promise<Pick<Files, 'read' | 'write'>>): Wrapped {
+    const found = async (context: Context): Promise<Read | undefined> => {
+        const below = await files();
+        try {
+            return await below.read(context, wrappedFile, most);
+        } catch (error) {
+            if (failure(error)?.mode.code === noFile.code) {
+                return undefined;
+            }
+            throw error;
+        }
+    };
+    return {
+        read: async (context) => {
+            const read = await found(context);
+            return read?.bytes;
+        },
+        write: async (context, bytes) => {
+            const read = await found(context);
+            const seen = read?.seen ?? unseen;
+            const below = await files();
+            await below.write(context, wrappedFile, { data: bytes, mode, seen });
+        },
+    };
+}
 
 // value: what the doors of a real Mac are made of: the door's acts on its Secure Enclave and its sheet, the file the
 // wrapping of its device key is kept in, and the door's keychain acts with the keychain file the head is kept in.

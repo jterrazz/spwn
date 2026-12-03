@@ -23,6 +23,7 @@ describe('composition', () => {
                     'forgetRoot',
                     'guards',
                     'home',
+                    'keptIn',
                     'loginOf',
                     'over',
                     'rootOnThisMac',

@@ -1,3 +1,4 @@
+import { keptIn } from '@spwn/core/engine/engine';
 import type { Mac } from '@spwn/core/engine/engine';
 import type { EnclaveDoor, Local } from '@spwn/core/engine/system/contract';
 
@@ -12,17 +13,10 @@ export type Opens = {
     ) => Promise<{ readonly local: Doors } | { readonly refused: string }>;
 };
 
-// value: the file of the folder of state that keeps the enclave's wrapping of this Mac's device key, the most bytes
-// it is read at, and the mode it is made with: the owner's alone.
-export const file = 'device.key';
-const most = 8192;
-const mode = 0o600;
-
 // invariant: the enclave's acts and the file of the device key are the door's, reached through the system the engine
-// opens at its start, opened for its folder of state when one is first asked, and once. The wrapping is kept in one
-// file of the folder of state, made at 0600, read with no link followed and written whole over what was read, never
-// over a file that changed since. A system that refuses to open fails that act with its sentence, and the next asks
-// it again. No program is run.
+// opens at its start, opened for its folder of state when one is first asked, and once; the file is kept as
+// `keptIn` keeps it. A system that refuses to open fails that act with its sentence, and the next asks it again. No
+// program is run.
 export function enclaveOf(
     system: Opens,
     state: string,
@@ -66,17 +60,6 @@ export function enclaveOf(
                 return await enclave.sign(wrapping, message);
             },
         },
-        kept: {
-            read: async (context) => {
-                const below = await files();
-                const read = await below.read(context, file, most);
-                return read.seen.there ? read.bytes : undefined;
-            },
-            write: async (context, bytes) => {
-                const below = await files();
-                const { seen } = await below.read(context, file, most);
-                await below.write(context, file, { data: bytes, mode, seen });
-            },
-        },
+        kept: keptIn(files),
     };
 }
