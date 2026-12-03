@@ -28,7 +28,7 @@ export const closed = [wordsOf('Outcome', done, refusedThen, failedThen)] as con
 // value: one act, as the journal keeps it: when it ended, on this Mac's clock in UTC, the call it was, how it ended,
 // and the code of the failure it ended on, left out when it was done.
 // invariant: a line holds only words the program declared: the name of a call and the code of a failure. No input,
-// no argument and no sentence of a failure is ever kept, so a secret handed to a call never reaches the journal.
+// no argument and no sentence of a failure is ever kept, so what a call was handed never reaches the journal.
 export type Line = {
     readonly at: string;
     readonly call: string;
