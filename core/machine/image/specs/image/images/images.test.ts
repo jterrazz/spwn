@@ -1,0 +1,230 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
+import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { locks } from '../../../composition.ts';
+import { absent, build, here, list, older as olderState, remove, show, update } from '../../../contract/images.ts';
+import { hostFailed, noImage, running } from '../../../contract/modes.ts';
+import { Images } from '../../../internal/application/images.ts';
+import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
+import { bookOn, clock, code, images, older, pinned, plant } from '../__setup__/images.ts';
+
+const context = background();
+
+// value: the state `images show macos` answers.
+async function state(i: Images): Promise<string> {
+    const shown = await i.show(context, { image: 'macos' });
+    return shown.state;
+}
+
+describe('images', () => {
+    test('testAnImageIsFetchedByItsPinnedDigestOnceAndListedHere', async () => {
+        // Given - the images of this build, none held
+        const technology = new Technology();
+        const i = images(technology, inProcess());
+
+        // When - they are listed, macos is fetched, shown, and every image held is updated again
+        const listed = await i.list(context, {});
+        const updated = await i.update(context, { image: 'macos' });
+        const shown = await i.show(context, { image: 'macos' });
+        const again = await i.update(context, { image: '' });
+
+        // Then - macos was absent, was fetched once by its pinned digest, and is here and current after
+        expect([listed, updated, shown, again, technology.asked()]).toStrictEqual([
+            { images: [{ name: 'macos', source: pinned, state: absent, system: 'macos' }] },
+            { current: [], fetched: ['macos'] },
+            {
+                fetched: '2026-11-30T09:00:00Z',
+                name: 'macos',
+                source: pinned,
+                state: here,
+                system: 'macos',
+            },
+            { current: ['macos'], fetched: [] },
+            [`fetch macos ${pinned}`],
+        ]);
+    });
+
+    test('testAnImageHeldAtAnotherDigestIsOlderAndReplacedByThePinnedOne', async () => {
+        // Given - macos held at another digest, with the record of its fetch
+        const technology = new Technology();
+        const shelf = inProcess();
+        const i = images(technology, shelf);
+        await fake(technology).fetch(context, 'macos', older);
+        plant(shelf, { fetched: '2026-10-01T09:00:00Z', name: 'macos', source: older });
+
+        // When - its state is read, every image held is updated, and its state read again
+        const before = await state(i);
+        await i.update(context, { image: '' });
+        const after = await state(i);
+
+        // Then - it was older, and is here once replaced, stopped, by the pinned one
+        expect([before, after, technology.asked()]).toStrictEqual([
+            olderState,
+            here,
+            [`fetch macos ${older}`, 'delete macos', `fetch macos ${pinned}`],
+        ]);
+    });
+
+    test('testADeletedImageLeavesNoEntry', async () => {
+        // Given - macos fetched
+        const technology = new Technology();
+        const shelf = inProcess();
+        const i = images(technology, shelf);
+        await i.update(context, { image: 'macos' });
+
+        // When - it is deleted, then deleted again
+        const deleted = await i.delete(context, { image: 'macos' });
+        const left = await technology.guests();
+        const [, found] = await bookOn(shelf).get(context, 'macos');
+        const again = await code(i.delete(context, { image: 'macos' }));
+
+        // Then - no guest and no record stand, and a delete of an image this Mac does not hold is no-image
+        expect([deleted, left, found, again]).toStrictEqual([
+            { name: 'macos' },
+            [],
+            false,
+            noImage.code,
+        ]);
+    });
+
+    test('testAnImageWhoseGuestRunsIsNeverDeletedNorReplaced', async () => {
+        // Given - macos held at another digest, with its record, and its guest running
+        const technology = new Technology();
+        const shelf = inProcess();
+        const i = images(technology, shelf);
+        await fake(technology).fetch(context, 'macos', older);
+        plant(shelf, { fetched: '2026-10-01T09:00:00Z', name: 'macos', source: older });
+        await fake(technology).start(context, 'macos', {
+            lockdown: undefined,
+            network: 'behind',
+            shares: [],
+        });
+
+        // When - it is deleted, then updated
+        const deleted = await code(i.delete(context, { image: 'macos' }));
+        const updated = await code(i.update(context, { image: '' }));
+
+        // Then - both are refused as running, and it still runs
+        expect([deleted, updated, technology.where('macos')]).toStrictEqual([
+            running.code,
+            running.code,
+            'behind',
+        ]);
+    });
+
+    test('testAGuestMadeByHandUnderAnImagesNameIsNeverTaken', async () => {
+        // Given - a guest named macos made by hand, with no record of the engine's fetching
+        const technology = new Technology({ disk: 80, name: 'macos' });
+        const i = images(technology, inProcess());
+
+        // When - its state is read, it is updated, then deleted
+        const shown = await state(i);
+        const updated = await code(i.update(context, { image: 'macos' }));
+        const deleted = await code(i.delete(context, { image: 'macos' }));
+
+        // Then - it reads absent, the update is refused, the delete finds no image, and the hypervisor was asked nothing
+        expect([shown, updated, deleted, technology.asked()]).toStrictEqual([
+            absent,
+            hostFailed.code,
+            noImage.code,
+            [],
+        ]);
+    });
+
+    test('testAnImageThisBuildDoesNotKnowIsRefusedBeforeAnyFetch', async () => {
+        // Given - the images of this build
+        const technology = new Technology();
+        const i = images(technology, inProcess());
+
+        // When - an image this build does not know is updated
+        const updated = await code(i.update(context, { image: 'ubuntu' }));
+
+        // Then - it is no image, and nothing was fetched
+        expect([updated, technology.asked()]).toStrictEqual([noImage.code, []]);
+    });
+
+    test('testAFetchThatFailsLeavesNoEntry', async () => {
+        // Given - an image whose source no registry holds
+        const technology = new Technology();
+        const shelf = inProcess();
+        const opened = fake(technology);
+        const i = new Images({
+            known: [{ lockdown: false, name: 'macos', source: `${older.slice(0, -1)}2`, system: 'macos' }],
+            store: new Own({
+                book: bookOn(shelf),
+                builds: {},
+                clock,
+                open: async () => await Promise.resolve(opened),
+            }),
+        });
+
+        // When - it is updated
+        const updated = await code(i.update(context, { image: 'macos' }));
+        const [, found] = await bookOn(shelf).get(context, 'macos');
+        const left = await technology.guests();
+
+        // Then - the hypervisor failed, and neither a record nor a guest is left
+        expect([updated, found, left]).toStrictEqual([hostFailed.code, false, []]);
+    });
+
+    test('testTheFetchedMacOSImageDeclaresItsLockdown', async () => {
+        // Given - what the machines read of an image, over an empty memory
+        const lockdown = locks(inProcess());
+
+        // When - macos and an image this build does not know are read
+        const read = [await lockdown(context, 'macos'), await lockdown(context, 'ubuntu')];
+
+        // Then - a machine made from macos is locked down, and one of an unknown image declares none
+        expect(read).toStrictEqual([true, false]);
+    });
+
+    test.each([
+        ['an option', '-rf'],
+        ['a path that climbs', '../../etc'],
+        ['a capital', 'Macos'],
+        ['a space', 'mac os'],
+        ['too long', `a${'b'.repeat(63)}`],
+    ] as const)(
+        'a name outside the grammar of an image is refused before the hypervisor is asked anything: %s',
+        async (_, name) => {
+            // Given - a guest of that name with a record of the engine's own kept under it, as a memory may hold one
+            const technology = new Technology({ name });
+            const shelf = inProcess();
+            const i = images(technology, shelf);
+            shelf.plant(
+                'machine.images',
+                name,
+                new TextEncoder().encode(
+                    `{"kind":"image-record","name":"dev","source":"${pinned}","fetched":"2026-10-01T09:00:00Z","machinefile":"machines/dev.yaml"}`,
+                ),
+            );
+
+            // When - it is shown, updated and deleted, and the images listed
+            const shown = await code(i.show(context, { image: name }));
+            const updated = await code(i.update(context, { image: name }));
+            const deleted = await code(i.delete(context, { image: name }));
+            const listed = await i.list(context, {});
+
+            // Then - each is no image, the list holds the images of this build alone, and no name reached the hypervisor
+            expect([
+                shown,
+                updated,
+                deleted,
+                listed.images.map((one) => one.name),
+                technology.asked(),
+            ]).toStrictEqual([noImage.code, noImage.code, noImage.code, ['macos'], []]);
+        },
+    );
+
+    test('no call of the images declares image.released, a refusal of the old program', () => {
+        // Given - the five calls of the images
+        const calls = [list, show, update, build, remove];
+
+        // When - the codes each declares are read
+        const codes = calls.flatMap((one) => one.errors.map((mode) => mode.code));
+
+        // Then - none is the old program's refusal
+        expect(codes.filter((one) => one === 'image.released')).toStrictEqual([]);
+    });
+});
