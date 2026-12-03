@@ -20,7 +20,7 @@ function wire(given: readonly Extension[]): { readonly declared: string; readonl
         .filter((meta) => !names.has(brick(meta)));
     return {
         declared: JSON.stringify(core),
-        types: JSON.stringify(core.map((meta) => shapeOf(meta.answers))),
+        types: JSON.stringify(core.map((meta) => [shapeOf(meta.reads), shapeOf(meta.answers)])),
     };
 }
 

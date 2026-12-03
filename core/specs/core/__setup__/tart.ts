@@ -254,7 +254,11 @@ export function tartOf(
         run: async (context, command: Command): Promise<Ran> => {
             const args = command.args ?? [];
             seen.asked.push([...args]);
-            if (command.program === '/sbin/route' && guests.route !== undefined) {
+            if (
+                command.program === '/sbin/route' &&
+                args.join(' ') === '-n get default' &&
+                guests.route !== undefined
+            ) {
                 return { errors: '', exit: 0, output: guests.route };
             }
             if (!own(command)) {

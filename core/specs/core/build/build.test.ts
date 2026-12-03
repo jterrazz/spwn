@@ -152,7 +152,11 @@ describe('build', () => {
         expect([built, told, locked, inMac]).toStrictEqual([0, '', true, []]);
         expect(made).toStrictEqual([0, 0]);
         expect([web, webTold]).toStrictEqual([0, '']);
-        expect([mac === 0, macTold.startsWith('machine.unlocked')]).toStrictEqual([false, true]);
+        expect([
+            mac === 0,
+            macTold.startsWith('machine.unlocked'),
+            on.asked.filter((run) => run.includes('--net-bridged') && run.includes('mac')),
+        ]).toStrictEqual([false, true, []]);
         expect(rooted[before]).toBe('mac: /bin/cat /etc/ssh/ssh_host_ed25519_key.pub');
     });
 });
