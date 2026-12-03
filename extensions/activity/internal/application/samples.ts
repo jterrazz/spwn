@@ -1,17 +1,68 @@
 import type { Activity, Rate, Sample } from '../../contract/activity.ts';
 import { rate, summary, within } from '../domain/history.ts';
 
-const instant = /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})$/u;
+const instant =
+    /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2})(?:\.\d+)?(?:Z|(?<sign>[+-])(?<east>\d{2}):(?<past>\d{2}))$/u;
 
-// value: a moment kept in a sample, in whole seconds, as RFC 3339 writes it.
-export function moment(at: string): number {
-    const parsed = instant.test(at) ? Date.parse(at) : Number.NaN;
-    if (Number.isNaN(parsed)) {
-        throw new TypeError(
-            `parsing time ${JSON.stringify(at)} as "2006-01-02T15:04:05Z07:00": cannot parse it`,
-        );
+function leap(year: number): boolean {
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+function daysIn(year: number, month: number): number {
+    if (month === 2) {
+        return leap(year) ? 29 : 28;
     }
-    return Math.floor(parsed / 1000);
+    return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+// value: the days from the first of January 1970 to that day of the proleptic Gregorian calendar, before it negative.
+function daysFromEpoch(year: number, month: number, day: number): number {
+    const shifted = month <= 2 ? year - 1 : year;
+    const era = Math.floor(shifted / 400);
+    const ofEra = shifted - era * 400;
+    const ofYear = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
+    const ofCycle = ofEra * 365 + Math.floor(ofEra / 4) - Math.floor(ofEra / 100) + ofYear;
+    return era * 146_097 + ofCycle - 719_468;
+}
+
+// value: whether an hour, a minute, a second and the hours and minutes of an offset are each below what RFC 3339 allows.
+function clocked(read: readonly [number, number, number, number, number]): boolean {
+    const [hour, minute, second, east, past] = read;
+    return hour <= 23 && minute <= 59 && second <= 59 && east <= 23 && past <= 59;
+}
+
+function refused(at: string): TypeError {
+    return new TypeError(
+        `parsing time ${JSON.stringify(at)} as "2006-01-02T15:04:05Z07:00": cannot parse it`,
+    );
+}
+
+// invariant: a moment kept in a sample is read as Go's RFC 3339 reads it, by its own calendar and no clock of the
+// host: an upper-case `T` and `Z`, a day the month has, an hour below 24, a minute and a second below 60, an offset
+// below 24 hours; its fraction of a second is dropped, so it is counted in whole seconds.
+export function moment(at: string): number {
+    const parts = instant.exec(at)?.groups;
+    if (parts === undefined) {
+        throw refused(at);
+    }
+    const field = (name: string): number => Number(parts[name] ?? '0');
+    const [year, month, day, hour, minute, second, east, past] = [
+        field('year'),
+        field('month'),
+        field('day'),
+        field('hour'),
+        field('minute'),
+        field('second'),
+        field('east'),
+        field('past'),
+    ] as const;
+    const offset = (east * 60 + past) * 60;
+    const dated = month >= 1 && month <= 12 && day >= 1 && day <= daysIn(year, month);
+    if (!dated || !clocked([hour, minute, second, east, past])) {
+        throw refused(at);
+    }
+    const seconds = daysFromEpoch(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second;
+    return parts.sign === '-' ? seconds + offset : seconds - offset;
 }
 
 // value: a moment written as RFC 3339 writes it, in whole seconds, in UTC.
