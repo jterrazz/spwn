@@ -56,25 +56,23 @@ const err = {
     },
 };
 
-// value: one line typed at this terminal, read from the standard input up to its end, or all of it when it ends first.
+// value: one line typed at this terminal, read from the process's standard input, taken from the kernel at the first
+// question, up to its end of line, or all of it when the input ends first.
+let standard: ReturnType<typeof kernel.self.standard> | undefined;
 async function line(): Promise<string> {
-    const reader = Bun.stdin.stream().getReader();
+    standard ??= kernel.self.standard();
     const decoder = new TextDecoder();
     let read = '';
-    try {
-        for (;;) {
-            const { done, value } = await reader.read();
-            if (done) {
-                return read;
-            }
-            read += decoder.decode(value, { stream: true });
-            const end = read.indexOf('\n');
-            if (end !== -1) {
-                return read.slice(0, end);
-            }
+    for (;;) {
+        const bytes = await standard.read();
+        if (bytes === undefined) {
+            return read;
         }
-    } finally {
-        reader.releaseLock();
+        read += decoder.decode(bytes, { stream: true });
+        const end = read.indexOf('\n');
+        if (end !== -1) {
+            return read.slice(0, end);
+        }
     }
 }
 
