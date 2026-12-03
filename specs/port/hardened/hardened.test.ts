@@ -87,8 +87,8 @@ async function dialed(by = program, script = false): Promise<boolean> {
 // engine with the environment, the words and the working folder it chooses, and what the engine then reads of a
 // keychain it reads under the engine's signature; so no switch of Bun's runtime, no file of the working folder Bun
 // reads as it starts and no module resolved as it runs may run a file inside it. The plant is proved live first: Bun
-// itself, handed it, runs it. The debugger `BUN_INSPECT` opens runs no file as it starts, so no way here holds it:
-// the strike of its name does, and the check of each program built.
+// itself, handed it, runs it. The debugger runs no file as it starts, so it is held by the socket it is told to dial,
+// which Bun itself dials and the engine does not.
 describe('hardened', () => {
     test('the plant runs when Bun itself is handed it', () => {
         // Given - the plant handed to the Bun that runs this proof, as its script
@@ -98,7 +98,7 @@ describe('hardened', () => {
         expect(ran).toBe(true);
     });
 
-    test('Bun itself dials the debugger it is told to connect to, and the engine dials none', async () => {
+    test('the debugger a program is told to connect to is dialed by Bun itself, and never by the engine', async () => {
         // Given - a debugger listening, named to Bun running the plant, then to the engine
         const came = { bun: await dialed(process.execPath, true), engine: await dialed() };
 

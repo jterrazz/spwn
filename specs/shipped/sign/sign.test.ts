@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
+const sealed = fileURLToPath(new URL('../__setup__/sealed.ts', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'sign-'));
 
 afterAll(() => {
@@ -42,6 +43,17 @@ describe('sign', () => {
         expect(answered.said).toContain(
             `refused: ${program} names BUN_OPTIONS, a switch of Bun that runs a file inside the program before its own code: no shipped program is built from a runtime that reads it\n`,
         );
+    });
+
+    test('the seal refuses a run given no program', () => {
+        // Given - the seal make sign asks, run with no word at all
+        const run = Bun.spawnSync([process.execPath, sealed], { env: {} });
+
+        // Then - it says what it is given
+        expect({ exitCode: run.exitCode, said: run.stderr.toString() }).toStrictEqual({
+            exitCode: 1,
+            said: 'refused: the seal is given the program about to be signed\n',
+        });
     });
 
     test('goes on to the signature for a program that names none', () => {
