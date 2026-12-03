@@ -156,6 +156,84 @@ describe('key', () => {
         ]).toStrictEqual([['apt-get remove -y -qq tool'], true, true, undefined]);
     });
 
+    test.each([
+        [
+            'at another version',
+            'Package: tool\nVersion: 9.9\n',
+            0,
+            'apt holds "tool" at 9.9, not at the 1.0 the plan showed',
+        ],
+        [
+            'as no package of that name, as it answers a pattern',
+            'Package: tool-ng\nVersion: 1.0\n',
+            0,
+            'apt holds no package named exactly "tool"',
+        ],
+        [
+            'as no package',
+            'E: No packages found\n',
+            100,
+            'apt holds no package named exactly "tool"',
+        ],
+    ])(
+        'a package its manager holds %s once the plan was shown refuses the carry before its first root step: nothing is recorded or run as root',
+        async (_what, answer, exit, said) => {
+            // Given - the plan of the key prepared for tool, apt holding tool at 1.0, then its lists refreshed
+            const benched = bench();
+            const { dev, part, root, shelf } = benched;
+            const key = (part.keys ?? []).find((one) => one.name === 'plugins');
+            const prepared = await key?.prepare?.(context, dev, '["tool"]', []);
+            if (prepared === undefined) {
+                throw new Error('the brick gives no key `plugins` that carries out its own steps');
+            }
+            const authorized = await root.authorize(context, adminOf(prepared));
+            dev.answer(answer, exit, 'apt-cache', 'show', '--no-all-versions', 'tool');
+
+            // When - the plan shown is carried out on the owner's word
+            const [carried, failed] = await carriedWith(prepared, authorized);
+            const record = await recordOf(shelf, context, 'tool');
+
+            // Then - refused by name before anything ran: no record begun, nothing run as root
+            expect([
+                prepared.steps[0]?.does(),
+                failed?.message,
+                carried,
+                root.ran,
+                record,
+            ]).toStrictEqual([
+                'install tool (1.0) with apt for tool',
+                `plugins.no-such-package: tool: ${said}`,
+                [],
+                [],
+                undefined,
+            ]);
+        },
+    );
+
+    test('a package its manager still holds at the version the plan showed is carried out as shown', async () => {
+        // Given - the plan of the key prepared for tool, apt asked again and answering as before
+        const benched = bench();
+        const { dev, part, root } = benched;
+        const key = (part.keys ?? []).find((one) => one.name === 'plugins');
+        const prepared = await key?.prepare?.(context, dev, '["tool"]', []);
+        if (prepared === undefined) {
+            throw new Error('the brick gives no key `plugins` that carries out its own steps');
+        }
+        const authorized = await root.authorize(context, adminOf(prepared));
+        const asked = dev.ran.filter((line) => line.startsWith('apt-cache show')).length;
+
+        // When - the plan is carried out on the owner's word
+        const [carried, failed] = await carriedWith(prepared, authorized);
+
+        // Then - apt was asked again for each name before the steps ran, and the three steps ran as root
+        expect([
+            failed,
+            dev.ran.filter((line) => line.startsWith('apt-cache show')).length - asked,
+            carried.length,
+            root.ran.length,
+        ]).toStrictEqual([undefined, 3, 3, 3]);
+    });
+
     test('the key names the items a document lists as the plugins it names, so a removal is bounded by them alone', () => {
         // Given - the brick's key `plugins`
         const key = (bench().part.keys ?? []).find((one) => one.name === 'plugins');
