@@ -6,14 +6,16 @@ import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
 import { Process } from './engine.ts';
+import { homeOf } from './homing.ts';
 import { composedOr, told } from './opening.ts';
 import { stamped } from './stamped.ts';
 
 // invariant: the composition root of the shipped engine: it names the real kernel, and nothing it runs can choose
 // another; a world of fake systems is composed by a proof, never here. The time it opened, its number and the stream
-// it is held by are the kernel's. A program that cannot be composed refuses the start as the others do. Before
-// anything, it gives back the rights a killed child of a plan may have left, which it has none of while no plan with an
-// admin step runs on This Mac.
+// it is held by are the kernel's. A program that cannot be composed refuses the start as the others do. The home that
+// places it is the one the owner's preferences are read in, through the door that system opens. Before anything, it
+// gives back the rights a killed child of a plan may have left, which it has none of while no plan with an admin step
+// runs on This Mac.
 const kernel = realKernel((code) => process.exit(code));
 if (forgetRoot !== undefined) {
     await forgetRoot(kernel);
@@ -26,6 +28,7 @@ const keychain = loginKeychain(variable);
 const mac = process.platform === 'darwin';
 const core = composedOr(() =>
     compose({
+        home: homeOf(system, place, home() ?? ''),
         programs: system.programs,
         started: { pid: kernel.self.pid, since, socket: join(place, socket) },
         ...(mac && keychain !== '' ? { keychain: loginOf(system.programs)(keychain) } : {}),

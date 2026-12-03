@@ -1,10 +1,11 @@
 import type { Extension } from '../../extension/extension.ts';
-import { thisMac } from '../../extension/machine.ts';
 import { bind, brick, Router } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { of } from '../../kernel/channel/channel.ts';
 import type { Build, Description } from '../../kernel/channel/channel.ts';
 import type { Connection } from '../../kernel/command/lines.ts';
+import type { Section } from '../../kernel/configuration/configuration.ts';
+import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
@@ -27,10 +28,8 @@ import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory } from '../memory/composition.ts';
 import { compose as composeNavigation } from '../navigation/composition.ts';
 import { compose as composePermissions } from '../permissions/composition.ts';
-import { forgetRoot as forgetRootOf, guest } from '../system/composition.ts';
-import type { Kernel } from '../system/contract/kernel.ts';
+import type { Files } from '../system/contract/files.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
-import type { Root } from '../system/contract/root.ts';
 import {
     compose as composeVault,
     keychainFile,
@@ -38,18 +37,27 @@ import {
     store as vaultStore,
 } from '../vault/composition.ts';
 import type { Keychain, Presence } from '../vault/composition.ts';
+import { configurationOf } from './contract/configuration.ts';
+import { preferencesOf } from './contract/preferences.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
-import type { Port } from './internal/application/handle.ts';
+import { shown } from './internal/application/configuration.ts';
+import type { Resolved } from './internal/application/configuration.ts';
+import type { Sections } from './internal/application/gateway/configuration.ts';
+import type { Names } from './internal/application/gateway/preferences.ts';
 import { composeParts } from './internal/application/parts.ts';
-import type { Made, Spaces } from './internal/application/parts.ts';
+import type { Spaces } from './internal/application/parts.ts';
+import { homed, showPreferences } from './internal/application/preferences.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
+import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
 export type { Port } from './internal/application/handle.ts';
 export type { Fleet, Given, Made, Reach, Spaces } from './internal/application/parts.ts';
+export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
+export { forgetRoot, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
 
 // value: the channels of security, the families whose difference between two engines refuses a whole link: the
@@ -89,11 +97,17 @@ export type Doors = {
 // programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the sheet that asks its owner,
 // and the doors of the devices; none of them for a program composed for its declarations alone, whose devices hold no
 // key and let no device in.
+// The sections of the file of the configuration, as the composition root read them, and the sections the faces of the
+// program declare, resolved beside the engine's; none of them is read from the environment. The home of the account,
+// by its path and the door opened on it when it is first asked, which the owner's preferences file is read through.
 export type World = {
     readonly clock?: { readonly now: () => Date };
+    readonly configuration?: Sections;
     readonly devices?: Doors;
     // value: the effects of the plugins of the store, which the engine holds for the spaces; none when none is handed.
     readonly effects?: readonly Effect[];
+    readonly faces?: readonly Section[];
+    readonly home?: { readonly files: () => Promise<Files>; readonly path: string };
     readonly keychain?: Keychain;
     readonly presence?: Presence;
     readonly programs?: Runner;
@@ -117,38 +131,6 @@ export type Core = {
     readonly open: (context: Context) => Promise<void>;
     readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
 };
-
-// value: the program that asks the owner for the rights of an administrator on This Mac: none, while no face draws
-// its question.
-const askpass = '';
-
-// value: whether a plan with an admin step can run on This Mac, so that a child of one may have been killed holding
-// sudo's ticket; while none can, the engine has no ticket to give back, and runs no `sudo` at its start.
-export const rootOnThisMac: boolean = askpass.length > 0;
-
-// value: what the engine runs at its start to give back the rights of an administrator a killed child of a plan may
-// have left: nothing while no plan with an admin step runs on This Mac.
-export const forgetRoot: ((kernel: Kernel) => Promise<void>) | undefined = rootOnThisMac
-    ? forgetRootOf
-    : undefined;
-
-// invariant: root is reached through the one port of the system, over the one root of the composition, made once by
-// its root: This Mac is a host, and no face draws its question yet, so every plan with an admin step is refused there
-// before any child of a plan starts. Every other machine is a guest; whether Spwn made it is read from the record the
-// engine of this Mac wrote when it made it, never from the guest.
-export function rooted(root: Root): (made: Made) => Port {
-    return (made) => async (context, machine) => {
-        const name = machine.name();
-        if (name === thisMac) {
-            return root.host(askpass);
-        }
-        const spwns = await made(context, name);
-        return guest(name, spwns, async (running, argv) => {
-            const ran = await machine.run(running, ...argv);
-            return { errors: '', exit: ran.exit, output: ran.output };
-        });
-    };
-}
 
 // value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
 async function unpinned(): Promise<boolean> {
@@ -219,6 +201,8 @@ export function over(
     const held = composeParts({
         effects: world.effects ?? [],
         extensions,
+        faces: world.faces ?? [],
+        file: world.configuration,
         process: world.started.pid,
         shelf: () => remembered.shelf,
         spaces,
@@ -244,7 +228,7 @@ export function over(
         shelf: () => remembered.shelf,
     });
     const program: readonly Handler[] = [
-        bind(statusOf, async () => await Promise.resolve({ open: true, ...world.started })),
+        ...own(world, spaces, held.configuration),
         ...composePermissions(world.programs),
         ...held.calls,
         ...needs.calls,
@@ -263,6 +247,27 @@ export function over(
         open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
+}
+
+// invariant: the preferences file is read through the one door on the home the engine is handed, by its name at each
+// read, so a file written after the engine opened is read as it is now; with no home there is no file to read.
+function namesOf(home: World['home']): Names | undefined {
+    return home === undefined || home.path === ''
+        ? undefined
+        : homed(home.path, preferences(), preferenceNames(home.files, preferences()));
+}
+
+// value: the engine's own calls of how it runs: its status, its configuration over a space, and the owner's
+// preferences. A program handed no space declares no configuration: the sections of the Machine space and of the
+// faces are the composition's that names them (PLAN-TS amendment 76), and it is never answered short of them.
+function own(world: World, spaces: Spaces | undefined, settled: Resolved): readonly Handler[] {
+    return [
+        bind(statusOf, async () => await Promise.resolve({ open: true, ...world.started })),
+        ...(spaces === undefined
+            ? []
+            : [bind(configurationOf, async () => await Promise.resolve(shown(settled)))]),
+        bind(preferencesOf, showPreferences(`~/${preferences()}`, namesOf(world.home))),
+    ];
 }
 
 // invariant: an act a part of the core offers is a call of the program, and the program's wire names no document

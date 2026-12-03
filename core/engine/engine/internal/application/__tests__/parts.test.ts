@@ -15,6 +15,8 @@ describe('parts', () => {
         const ofSpace = composeParts({
             effects: [],
             extensions: [],
+            faces: [],
+            file: undefined,
             process: 0,
             shelf: () => shelf,
             spaces: { parts: () => [example()] },
@@ -22,6 +24,8 @@ describe('parts', () => {
         const listed = composeParts({
             effects: [],
             extensions: [example()],
+            faces: [],
+            file: undefined,
             process: 0,
             shelf: () => shelf,
             spaces: {},

@@ -52,6 +52,7 @@ describe('handle', () => {
                 names: [],
                 opted: [],
             }),
+            values: new Map(),
         });
 
         // When - a plan it does not declare is asked, then the one it declares
