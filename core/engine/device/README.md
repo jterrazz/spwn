@@ -45,6 +45,6 @@ The TypeScript engine is handed the three by its root, through `native/door`, an
 - The head of the book is the item `device.head` of the login keychain.
 - On Linux, and on a Mac with no enclave, the door answers that it has none: no device key, nothing kept, nothing paired.
 
-Until the program is signed with a Developer ID, three limits stand. The wrapping is a file of the owner's, so any program running as him can read it and have the enclave sign as this Mac, on this Mac only, or delete it and so unpair every device. The sheet's answer is LocalAuthentication's, read inside the engine's process, and binds no key: the enclave signs without it. And the door is loaded with library validation off, so a program running as him can stand in its place. A Developer ID closes the first two with a key kept in the data protection keychain under an access group and an access control the enclave itself enforces, and the third with library validation.
+Until the program is signed with a Developer ID, what a program running as the owner can do to the device key and the sheet is written with the program's other limits, in [Known security limits](../../../README.md#known-security-limits).
 
 The Go's proofs run on fakes behind the three gateways, `__legacy__/go/core/engine/device/specs/fake`, and the keychain's head passes `__legacy__/go/core/engine/device/specs/gatewaytest`; the real adapters are acceptance cases, `specs/acceptance/device/`, each a line of `specs/acceptance/pending.txt`, run by hand on a real Mac.
