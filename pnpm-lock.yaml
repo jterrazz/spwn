@@ -151,6 +151,19 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  primitives:
+    dependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/bun':
+        specifier: 1.4.5
+        version: 1.4.5
+      bun-types:
+        specifier: 1.4.5
+        version: 1.4.5
+
   specs:
     devDependencies:
       '@spwn/core':
