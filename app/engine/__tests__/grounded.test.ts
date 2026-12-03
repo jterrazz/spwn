@@ -1,39 +1,36 @@
-import type { Local } from '@spwn/core/engine/system/contract';
+import { realKernel } from '@spwn/core/engine/system';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import { userInfo } from 'node:os';
+import { join } from 'node:path';
 
 import { grounded } from '../grounded.ts';
-import { real } from './__setup__/ground.ts';
+import { cleared, local, real, short } from './__setup__/ground.ts';
 
-// value: files of the proof that no read reaches.
-const unread = {} as Awaited<ReturnType<Local['files']>>;
+afterEach(() => {
+    cleared();
+});
 
 describe('grounded', () => {
-    test('the home a machine shares folders of carries the account the system says the engine runs as, so a folder of another account is told apart', async () => {
-        // Given - the grounds of a core over a system that says the account's home is /home/neo
-        const grounds = grounded(
-            {
-                account: async () => await Promise.resolve('/home/neo'),
-                files: async () => await Promise.resolve(unread),
-                wait: async () => {
-                    await Promise.resolve();
-                },
-            },
-            {
-                data: '/home/neo/.local/share/spwn-next',
-                home: { files: async () => await Promise.resolve(unread), path: '/home' },
-                kernel: { self: { executable: '/opt/spwn/engine' } } as Parameters<
-                    typeof grounded
-                >[1]['kernel'],
-                project: { files: unread, path: '/home/neo' },
-                state: '/home/neo/.local/state/spwn-next',
-                system: real,
-            },
-        );
+    test("the home a machine shares folders of carries the account's own home from the system's list of users, whatever home it is handed", async () => {
+        // Given - the grounds of a core over the real system, handed a home of the proof's own, never the account's
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        const opened = await local(home, state);
+        const grounds = grounded(opened, {
+            data: join(home, '.local', 'share', 'spwn-next'),
+            home: { files: async () => await opened.files(home), path: home },
+            kernel: realKernel((code) => {
+                throw new Error('the process was asked to end', { cause: code });
+            }),
+            project: { files: await opened.files(home), path: home },
+            state,
+            system: real,
+        });
 
         // When - the home is opened for a share
-        const home = await grounds.home.homed?.(background());
+        const homed = await grounds.home.homed?.(background());
 
-        // Then - it carries the account's own home, beside the home it is handed
-        expect([home?.account, home?.path]).toStrictEqual(['/home/neo', '/home']);
+        // Then - it carries the account's own home as the system lists it, beside the home it was handed
+        expect([homed?.account, homed?.path]).toStrictEqual([userInfo().homedir, home]);
     });
 });
