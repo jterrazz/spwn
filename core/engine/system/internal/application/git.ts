@@ -1,16 +1,20 @@
 import { byBytes } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { failed } from '../../contract/errors.ts';
-import type { Git as Typed } from '../../contract/git.ts';
-import type { Runner } from '../../contract/local.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import { failed, noFile } from '../../contract/errors.ts';
+import type { Read } from '../../contract/files.ts';
+import type { Locks, Git as Typed } from '../../contract/git.ts';
+import type { Ran, Runner } from '../../contract/local.ts';
 import { fields, trimmed } from '../domain/spaces.ts';
 
 // invariant: every run of git carries these words first and this environment whole: no system or global file of the
-// owner is read, no hook runs, no protocol but https and ssh is spoken, and nothing asks at a terminal or for a
-// password.
+// owner is read, nor the file of attributes his home holds, no hook runs, no protocol but https and ssh is spoken, and
+// nothing asks at a terminal or for a password.
 const guarded = [
     '-c',
     'core.hooksPath=/dev/null',
+    '-c',
+    'core.attributesFile=/dev/null',
     '-c',
     'protocol.allow=never',
     '-c',
@@ -34,21 +38,30 @@ const reached =
     /^(?:https:\/\/[^\t\n\f\r /@]+\/[^\t\n\f\r ]+|ssh:\/\/[^\t\n\f\r ]+|[\w.-]+@[A-Za-z0-9.-]+:[^\t\n\f\r ]+)$/u;
 const commit = /^[0-9a-f]{40,64}$/u;
 
+// value: the lock git takes on the index of a copy, by its path in the copy, and the most of it read before it is
+// taken away: git writes the whole index into it.
+const indexLock = '.git/index.lock';
+const lockMost = 1 << 30;
+
 export const errAddress = new Error('an address git reaches over https or ssh alone');
 export const errCopy = new Error('a copy is a folder named by an absolute path');
 export const errCommit = new Error('a commit is named by its whole hash');
 
 // value: git run through the door, found on `path` alone, with `home` as its home and nothing else of the process, and
-// `ceiling`, the folder of the copies, which it never climbs into to find a repository.
+// `ceiling`, the folder of the copies, which it never climbs into to find a repository, and whose files `locks` reads
+// and removes below it.
 export class Git implements Typed {
     readonly #ceiling: string;
     readonly #home: string;
+    readonly #locks: Locks;
     readonly #path: string;
     readonly #runner: Runner;
+    readonly #running = new Map<string, number>();
 
-    constructor(runner: Runner, path: string, home: string, ceiling: string) {
+    constructor(runner: Runner, path: string, home: string, ceiling: string, locks: Locks) {
         this.#ceiling = ceiling;
         this.#home = home;
+        this.#locks = locks;
         this.#path = path;
         this.#runner = runner;
     }
@@ -91,7 +104,28 @@ export class Git implements Typed {
         if (!commit.test(at)) {
             throw errCommit;
         }
+        const below = this.#below(copy);
+        await this.#unlocked(context, copy, below);
         await this.#run(context, copy, 'checkout', '--quiet', '--force', '--detach', at);
+        await this.#run(context, copy, 'reset', '--quiet', '--hard', at);
+        await this.#run(context, copy, 'clean', '--quiet', '--force', '--force', '-d', '-x');
+    }
+
+    async status(context: Context, copy: string): Promise<readonly string[]> {
+        if (!copy.startsWith('/')) {
+            throw errCopy;
+        }
+        const said = await this.#run(
+            context,
+            copy,
+            '--no-optional-locks',
+            'status',
+            '--porcelain',
+            '--untracked-files=all',
+            '--ignored',
+            '-z',
+        );
+        return said.split('\0').filter((one) => one !== '');
     }
 
     async head(context: Context, copy: string): Promise<string> {
@@ -142,20 +176,61 @@ export class Git implements Typed {
         return hash;
     }
 
+    // value: a copy by its path below the folder of the copies, where its files are reached; one outside it is errCopy.
+    #below(copy: string): string {
+        const above = this.#ceiling.endsWith('/') ? this.#ceiling : `${this.#ceiling}/`;
+        if (!copy.startsWith(above) || copy.length === above.length) {
+            throw errCopy;
+        }
+        return copy.slice(above.length);
+    }
+
+    // invariant: the lock git takes on the index of a copy is taken away only while no run of git this program started
+    // on that copy is going, so only a lock a run cut short left: the runner answers once every process it started has
+    // ended, and the engine that holds the copies is one, by the lock of its state. A lock is removed only as it was
+    // read, and a copy that holds none is left as it is.
+    async #unlocked(context: Context, copy: string, below: string): Promise<void> {
+        if ((this.#running.get(copy) ?? 0) > 0) {
+            return;
+        }
+        const name = `${below}/${indexLock}`;
+        let lock: Read;
+        try {
+            lock = await this.#locks.read(context, name, lockMost);
+        } catch (error) {
+            if (held(error)?.mode === noFile) {
+                return;
+            }
+            throw error;
+        }
+        await this.#locks.remove(context, name, lock.seen);
+    }
+
     // invariant: git runs in the copy by `-C`, never by the folder of the engine, and never climbs into the folder of
     // the copies to find a repository: a copy that holds none is a failure, never the repository of a folder above it.
-    // A run that ended on a failure is a failure carrying what git said.
+    // A run that ended on a failure is a failure carrying what git said. Each run is counted on its copy while it goes.
     async #run(context: Context, copy: string, ...words: readonly string[]): Promise<string> {
-        const ran = await this.#runner.run(context, {
-            args: [...guarded, ...(copy === '' ? [] : ['-C', copy]), ...words],
-            env: [
-                ...sealed,
-                `PATH=${this.#path}`,
-                `HOME=${this.#home}`,
-                `GIT_CEILING_DIRECTORIES=${this.#ceiling}`,
-            ],
-            program: 'git',
-        });
+        this.#running.set(copy, (this.#running.get(copy) ?? 0) + 1);
+        let ran: Ran;
+        try {
+            ran = await this.#runner.run(context, {
+                args: [...guarded, ...(copy === '' ? [] : ['-C', copy]), ...words],
+                env: [
+                    ...sealed,
+                    `PATH=${this.#path}`,
+                    `HOME=${this.#home}`,
+                    `GIT_CEILING_DIRECTORIES=${this.#ceiling}`,
+                ],
+                program: 'git',
+            });
+        } finally {
+            const left = (this.#running.get(copy) ?? 1) - 1;
+            if (left === 0) {
+                this.#running.delete(copy);
+            } else {
+                this.#running.set(copy, left);
+            }
+        }
         if (ran.exit !== 0) {
             throw failed.of(trimmed(`git ${words[0] ?? ''}: ${ran.errors} ${ran.output}`));
         }
