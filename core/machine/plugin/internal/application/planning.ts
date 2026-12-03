@@ -18,7 +18,7 @@ import {
     simulation,
     widened,
 } from '../domain/steps.ts';
-import { exactly } from './exact.ts';
+import { acted, exactly } from './exact.ts';
 import type { Exact } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf, read } from './reading.ts';
@@ -170,32 +170,6 @@ async function plannedOne(
         way: by,
     });
     return [acts, await begun(context, machine, one, { at, digest })];
-}
-
-// value: the acts of a plugin's steps, one per name its manager is asked, in order, each keeping that name and the
-// version the plan named it at, which the manager is asked again for before the step runs.
-export function acted(
-    plugin: string,
-    steps: readonly Step[],
-    given: {
-        readonly names: readonly string[];
-        readonly held: ReadonlyMap<string, string>;
-        readonly way: string;
-        readonly fetched: boolean;
-    },
-): readonly Act[] {
-    return steps.map((step, index) => {
-        const name = given.names[index];
-        const version = name === undefined ? undefined : given.held.get(name);
-        return {
-            fetched: given.fetched,
-            plugin,
-            step,
-            ...(name === undefined || version === undefined
-                ? {}
-                : { exact: { name, version, way: given.way } }),
-        };
-    });
 }
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and

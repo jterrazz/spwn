@@ -9,24 +9,19 @@ import type {
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
-import {
-    notInstalled,
-    noWay,
-    recordUnwritten,
-    sourceChanged,
-    unknown,
-} from '../../contract/modes.ts';
+import { notInstalled, noWay, recordUnwritten, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
 import { begin } from '../domain/record.ts';
-import { installs as installing, manager, names, updates } from '../domain/steps.ts';
-import { exactly, still } from './exact.ts';
-import { acted, fetched, installs, removals } from './planning.ts';
+import { installs as installing, manager, names } from '../domain/steps.ts';
+import { acted, exactly, still } from './exact.ts';
+import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { heldOf, read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { asked, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
+import { updated } from './updating.ts';
 
 function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
@@ -80,49 +75,6 @@ async function put(context: Context, handed: Handed, records: readonly Install[]
             throw recordUnwritten.because(record.plugin, error);
         }
     }
-}
-
-// invariant: the steps that update one record by the manager it was installed by, for the names it holds; a plugin
-// changed since its install (a byte of its file, or of a file it takes from the store), or a script whose body is no
-// longer the one it ran, refuses the update first, and so does a name its manager no longer holds as exactly one
-// package of that name.
-async function updated(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    record: Install,
-): Promise<readonly Act[]> {
-    const chosen = await read(context, handed, machine, {
-        requiring: false,
-        wanted: [record.plugin],
-    });
-    const one = chosen.at(-1);
-    const app = one?.manifest.app;
-    if (one?.method === undefined || app === undefined) {
-        return [];
-    }
-    if (one.source !== record.source) {
-        throw sourceChanged.of(record.plugin);
-    }
-    const { script } = one.method;
-    if (record.way === 'script' && script !== undefined && (script.run ?? '') === '') {
-        const [, digest] = await fetched(context, machine, record.plugin, script.url ?? '');
-        if (digest !== record.body) {
-            throw sourceChanged.of(`${record.plugin}: the body of its script changed`);
-        }
-    }
-    const held = await exactly(
-        context,
-        machine,
-        { plugin: record.plugin, way: record.way },
-        record.names,
-    );
-    return acted(one.name, updates(one.name, app, one.method, { held, names: record.names }), {
-        fetched: false,
-        held,
-        names: record.names,
-        way: record.way,
-    });
 }
 
 export class Plugins {

@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Step } from '../../../../kernel/step/step.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { named, quoted } from '../domain/places.ts';
 
@@ -133,6 +134,37 @@ export async function exactly(
 
 // value: a name a step asks its manager for, the way it asks it by, and the version the plan named it at.
 export type Exact = { readonly name: string; readonly version: string; readonly way: string };
+
+// value: the acts of a plugin's steps, one per name its manager is asked, in order, each keeping that name and the
+// version the plan named it at, which the manager is asked again for before the step runs.
+export function acted(
+    plugin: string,
+    steps: readonly Step[],
+    given: {
+        readonly names: readonly string[];
+        readonly held: ReadonlyMap<string, string>;
+        readonly way: string;
+        readonly fetched: boolean;
+    },
+): readonly {
+    readonly plugin: string;
+    readonly step: Step;
+    readonly fetched: boolean;
+    readonly exact?: Exact;
+}[] {
+    return steps.map((step, index) => {
+        const name = given.names[index];
+        const version = name === undefined ? undefined : given.held.get(name);
+        return {
+            fetched: given.fetched,
+            plugin,
+            step,
+            ...(name === undefined || version === undefined
+                ? {}
+                : { exact: { name, version, way: given.way } }),
+        };
+    });
+}
 
 // invariant: a plan shown is carried out only while each manager still holds every name its steps ask at the version
 // the plan named: each is asked again, as the user, before the first step of the carry runs, so a list refreshed
