@@ -2,6 +2,8 @@ import { fstatSync, lstatSync, readFileSync } from 'node:fs';
 
 import type { Account, Answer, Numbers, Refused } from '../../../contract/kernel.ts';
 import { fixed } from './digest.ts' with { type: 'macro' };
+import { enclaveOf } from './enclave.ts';
+import type { EnclaveActs } from './enclave.ts';
 import { keychainOf } from './keychain.ts';
 import type { KeychainActs } from './keychain.ts';
 
@@ -35,6 +37,10 @@ const verbs = [
     'keychainKeep',
     'keychainDelete',
     'keychainForget',
+    'enclaveCreate',
+    'enclavePublic',
+    'enclaveSign',
+    'presenceAsk',
 ] as const;
 
 const numbers = [
@@ -138,6 +144,7 @@ function isStat(told: unknown): told is Stat {
 export type Door = {
     readonly constants: Numbers;
     readonly dup: (fd: number) => Answer<number>;
+    readonly enclave: EnclaveActs;
     readonly fchdir: (fd: number) => Answer<undefined>;
     readonly fchmodat: (dir: number, name: string, mode: number) => Answer<undefined>;
     readonly flock: (fd: number, operation: number) => Answer<undefined>;
@@ -208,6 +215,7 @@ function faced(native: Native, constants: Numbers): Door {
     return {
         constants,
         dup: (fd) => counted(native.dup(fd)),
+        enclave: enclaveOf(native),
         fchdir: (fd) => done(native.fchdir(fd)),
         fchmodat: (dir, name, mode) => done(native.fchmodat(dir, name, mode)),
         flock: (fd, operation) => done(native.flock(fd, operation)),

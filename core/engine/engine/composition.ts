@@ -50,6 +50,8 @@ import { preferenceNames } from './internal/infrastructure/process/preferences.t
 export type { Line } from './contract/life.ts';
 export type { Doors } from './internal/application/doors.ts';
 export type { Log } from './internal/application/gateway/log.ts';
+export { devicesOf, keptIn } from './internal/infrastructure/devices/devices.ts';
+export type { Mac, Standing, Wrapped } from './internal/infrastructure/devices/devices.ts';
 export type { Port } from './internal/application/handle.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { loginOf, sheetOf } from './internal/application/installed.ts';

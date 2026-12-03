@@ -45,6 +45,18 @@ const keychain = {
     read: async (_path: string, _item: string) => await Promise.resolve(unimplemented),
 };
 
+// value: the enclave's acts of the emulated door: the emulated machine holds no enclave and shows no sheet, so every
+// act of a key answers errSecUnimplemented and nobody is there to ask, as the real door does on Linux.
+const nobody: 'absent' | 'accepted' | 'declined' = 'absent';
+
+const enclave = {
+    ask: async (_reason: string) => await Promise.resolve(nobody),
+    create: async () => await Promise.resolve(unimplemented),
+    public: async (_wrapping: Uint8Array) => await Promise.resolve(unimplemented),
+    sign: async (_wrapping: Uint8Array, _message: Uint8Array) =>
+        await Promise.resolve(unimplemented),
+};
+
 // value: the door's verbs that name files in a folder, each answered as a promise through a branch named by its verb.
 function namesOf(way: Doorway, { answered, done }: Answers) {
     return {
@@ -113,6 +125,7 @@ export function doorOf(
             }),
         getsid: async (pid: number) =>
             await carried(() => groupOf(bin.processes, bin.own, pid, 'sid')),
+        enclave,
         keychain,
         openat: async (dir: number, name: string, flags: number, mode: number) =>
             await answered('openat', () => openat(way, dir, name, { flags, mode })),
