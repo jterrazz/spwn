@@ -75,7 +75,8 @@ fn main() {
             next::next_hang,
             notices::notices_allow,
             window::window_ready,
-            window::window_asked
+            window::window_asked,
+            window::window_mac
         ])
         .on_window_event(on_window)
         .setup(|app| {

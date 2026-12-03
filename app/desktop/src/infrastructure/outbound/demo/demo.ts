@@ -7,8 +7,9 @@ import type {
 } from '@spwn/core/extension/display';
 
 import type { Call, Contribution, Engine, Space } from '../../../application/gateway/engine.ts';
+import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { guided, PAIRED, PERMITTED } from './around.ts';
+import { guided, PAIRED, settings } from './around.ts';
 import { call, READ } from './cells.ts';
 import { checked, contributed, declared, recorded } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
@@ -24,8 +25,8 @@ import type { Variant } from './variant.ts';
 
 type Written = (asked: Asked) => PageDocument | undefined;
 
-// value: what the demo remembers of the calls made on it: the pages a copy has just made.
-type Memory = { readonly fresh: Set<string> };
+// value: what the demo remembers of the calls made on it, the pages a copy has just made, and the Mac it was handed.
+type Memory = { readonly fresh: Set<string>; readonly mac: Mac | undefined };
 
 const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
 
@@ -84,7 +85,7 @@ function written(
 ): undefined | Written {
     const opening: Readonly<Record<string, undefined | Written>> = {
         [AROUND.devices]: () => PAIRED,
-        [AROUND.settings]: () => PERMITTED,
+        [AROUND.settings]: (asked) => settings(asked),
         'agent/overview': () => WORKFORCE,
         'agent/sandboxes': () => SANDBOXES,
         'machine/overview': () => overview(needed(contributions)),
@@ -96,7 +97,7 @@ function written(
     if (shelved !== undefined) {
         return (asked) => library(shelved, page, asked, memory.fresh);
     }
-    const walked = guided(page);
+    const walked = guided(page, memory.mac);
     if (walked !== undefined) {
         return () => walked;
     }
@@ -238,15 +239,17 @@ function listed(contributions: readonly Contribution[], standIns: StandIns): Lis
  * It says it is the demo, gives the navigation of the reference with the extensions the program contributes,
  * reads of their pages what `standIns` says, by the name each is handed under, and answers each page it writes
  * in the `variant` asked, under what is asked of it. A call is acknowledged a moment later, or refused in the
- * variant that refuses, and does nothing, but Allow for the notifications, which reaches `allow`.
+ * variant that refuses, and does nothing, but Allow for the notifications, which reaches `allow`. Its Guide says the
+ * `mac` the shell read, or that it was not read.
  */
 export function demoEngine(
     variant: Variant,
     contributions: readonly Contribution[],
     standIns: StandIns,
     allow: () => void,
+    mac?: Mac,
 ): Engine {
-    const memory: Memory = { fresh: new Set() };
+    const memory: Memory = { fresh: new Set(), mac };
     return {
         act: async (asked) => await acknowledged(asked, variant, memory, allow),
         follow: (heard) => {
@@ -263,7 +266,7 @@ export function demoEngine(
         },
         read: (page, asked, heard) => {
             const document = written(page, contributions, standIns, memory)?.(asked);
-            const how = guided(page) === undefined ? variant : 'drawn';
+            const how = guided(page, mac) === undefined ? variant : 'drawn';
             heard(document === undefined ? { state: 'absent' } : varied(document, how));
             return () => undefined;
         },

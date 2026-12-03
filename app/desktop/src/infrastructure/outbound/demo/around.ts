@@ -1,5 +1,6 @@
-import type { Action, Cell, PageDocument, Stage, Tone } from '@spwn/core/extension/display';
+import type { Action, Asked, Cell, PageDocument, Pick, Stage, Tone } from '@spwn/core/extension/display';
 
+import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { ago, badge, call, marked, opening, plain, pressed, quiet } from './cells.ts';
 
@@ -78,8 +79,18 @@ const GRANTS: readonly Granted[] = [
     ],
 ];
 
+// value: the tabs Settings is cut in, Permissions first, as the foot opens it.
+const SETTINGS = [
+    { id: 'permissions', label: 'Permissions' },
+    { id: 'hypervisor', label: 'Hypervisor' },
+] as const;
+
+function tabbed(picked: (typeof SETTINGS)[number]['id']): Pick {
+    return { options: SETTINGS, picked };
+}
+
 /** What macOS lets Spwn do, as the reference draws it: what is missing first, then every permission. */
-export const PERMITTED: PageDocument = {
+const PERMITTED: PageDocument = {
     actions: [opening('Open the Guide', AROUND.guide)],
     blocks: [
         {
@@ -119,7 +130,91 @@ export const PERMITTED: PageDocument = {
         },
     ],
     says: 'What macOS lets Spwn do · 1 required permission is missing',
+    tabs: tabbed('permissions'),
 };
+
+type Hypervised = readonly [name: string, runs: string, version: string, state: Cell];
+
+// value: the hypervisors of Settings: Tart, the one in use, at the release the engine places and holds to its sum,
+// then the ones to come, listed with no button, since none can be chosen yet (the owner, 2026-12-03).
+const HYPERVISORS: readonly Hypervised[] = [
+    ['Tart', 'macOS and Linux machines, on Apple silicon', '2.42.0', badge('ok', 'In use · trusted')],
+    ['KVM', 'Linux machines, on a Linux computer', '', badge('plain', 'After the beta')],
+];
+
+// value: what Tart rests on: each part, and what it does for it.
+const RESTS: readonly (readonly [part: string, does: string])[] = [
+    [
+        'Virtualization of macOS',
+        'The framework of Apple silicon that Tart runs every machine on.',
+    ],
+    [
+        "Spwn's own copy of Tart",
+        "Placed in Spwn's own folder and held to the sha256 its release publishes: any other copy is refused, never run.",
+    ],
+    ['/usr/bin/curl', 'Fetches that release, over https alone.'],
+    ['/usr/bin/tar', 'Unpacks it.'],
+];
+
+/** What runs the machines of this Mac: the hypervisor in use, what it rests on, and the ones to come. */
+const HYPERVISOR: PageDocument = {
+    blocks: [
+        {
+            columns: ['Hypervisor', 'Runs', 'Version', 'State'],
+            kind: 'table',
+            none: 'No hypervisor was read.',
+            rows: HYPERVISORS.map(([name, runs, version, state]): Cell[] => [
+                plain(name),
+                quiet(runs),
+                quiet(version),
+                state,
+            ]),
+            title: '',
+        },
+        {
+            columns: ['Part', 'What it does'],
+            kind: 'table',
+            none: 'Tart rests on nothing that was read.',
+            rows: RESTS.map(([part, does]): Cell[] => [plain(part), quiet(does)]),
+            title: 'What Tart rests on',
+        },
+        {
+            kind: 'words',
+            text: 'Spwn runs its machines with one hypervisor. The others are listed as they come, and cannot be chosen yet.',
+            title: '',
+        },
+    ],
+    says: 'What runs the machines of this Mac · Tart 2.42.0, trusted',
+    tabs: tabbed('hypervisor'),
+};
+
+/** Settings under the tab asked: Permissions as first asked, or the hypervisor. */
+export function settings(asked: Asked): PageDocument {
+    return asked.tabs === 'hypervisor' ? HYPERVISOR : PERMITTED;
+}
+
+// value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
+// Tart unpacks to about 50 GB.
+const ROOM = 50_000_000_000;
+
+const GB = 1_000_000_000;
+
+// invariant: the step that checks this Mac says what the shell read: a chip that is not Apple silicon first, since no
+// machine runs there, then a disk with less than the room of a first machine, and "Not read" when nothing was read,
+// never a check passed.
+function checked(mac: Mac | undefined): readonly [tone: Tone, text: string] {
+    if (mac === undefined) {
+        return ['plain', 'Not read'];
+    }
+    const free = `${String(Math.floor(mac.free / GB))} GB free`;
+    if (mac.chip !== 'apple') {
+        return ['bad', 'Not Apple silicon'];
+    }
+    if (mac.free < ROOM) {
+        return ['warn', `${free}, ${String(ROOM / GB)} GB needed`];
+    }
+    return ['ok', `Apple silicon · ${free}`];
+}
 
 type Walk = readonly [
     id: string,
@@ -160,6 +255,15 @@ const WALK: readonly Walk[] = [
         'warn',
         ['busy', 'Checking'],
         'needed to reach your machines',
+    ],
+    [
+        'this-mac',
+        'This Mac',
+        'Spwn runs its machines on Apple silicon, on the disk of this Mac.',
+        'A first machine takes about 50 GB of that disk; each later one takes what its image and its work hold.',
+        undefined,
+        ['plain', 'Not read'],
+        'needed to run machines',
     ],
     [
         'name',
@@ -206,10 +310,24 @@ function leading(at: number, next: string): readonly Action[] {
     return [opening('Next', next, 'primary'), skip];
 }
 
-/** The Guide of the first launch on the step a page names, as the reference draws it; none for a step it has not. */
-export function guided(page: string): PageDocument | undefined {
-    const at = WALK.findIndex(([id]) => stepped(id) === page);
-    const on = WALK[at];
+// invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
+// behind; every other step's state is the reference's.
+function walked(walk: Walk, mac: Mac | undefined): Walk {
+    if (walk[0] !== 'this-mac') {
+        return walk;
+    }
+    const state = checked(mac);
+    return [walk[0], walk[1], walk[2], walk[3], state[0], state, walk[6]];
+}
+
+/**
+ * The Guide of the first launch on the step a page names, as the reference draws it, with this Mac checked from the
+ * `mac` the shell read; none for a step it has not.
+ */
+export function guided(page: string, mac: Mac | undefined): PageDocument | undefined {
+    const walk = WALK.map((one) => walked(one, mac));
+    const at = walk.findIndex(([id]) => stepped(id) === page);
+    const on = walk[at];
     if (on === undefined) {
         return undefined;
     }
@@ -238,11 +356,11 @@ export function guided(page: string): PageDocument | undefined {
                           }
                         : { badge: { text, tone } }),
                 },
-                steps: WALK.map((walk, place): Stage => ({
+                steps: walk.map((one, place): Stage => ({
                     current: place === at,
-                    label: walk[1],
-                    opens: stepped(walk[0]),
-                    ...(place < at && walk[4] !== undefined ? { tone: walk[4] } : {}),
+                    label: one[1],
+                    opens: stepped(one[0]),
+                    ...(place < at && one[4] !== undefined ? { tone: one[4] } : {}),
                 })),
                 title: 'Welcome to Spwn',
             },

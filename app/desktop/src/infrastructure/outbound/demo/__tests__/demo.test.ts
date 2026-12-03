@@ -385,13 +385,14 @@ describe('demo', () => {
             ['around/guide', false, 'ok'],
             ['around/guide/notifications', false, undefined],
             ['around/guide/local-network', true, undefined],
+            ['around/guide/this-mac', false, undefined],
             ['around/guide/name', false, undefined],
             ['around/guide/ready', false, undefined],
         ]);
-        expect(steps?.on.needed).toBe('Step 3 of 5 · needed to reach your machines');
+        expect(steps?.on.needed).toBe('Step 3 of 6 · needed to reach your machines');
         expect(steps?.on.actions).toMatchObject([
             { call: 'permissions.ask', kind: 'call', target: 'Local Network' },
-            { kind: 'open', page: 'around/guide/name' },
+            { kind: 'open', page: 'around/guide/this-mac' },
         ]);
         expect(answered('around/guide/moon', 'drawn')).toStrictEqual({ state: 'absent' });
     });

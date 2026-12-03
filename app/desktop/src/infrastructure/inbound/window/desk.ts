@@ -5,6 +5,7 @@ import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Begin, Work } from '../../../application/gateway/work.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
+import { drafted, placeholder } from './drafted.ts';
 import { called, given } from './formed.ts';
 import type { Act } from './moves.ts';
 
@@ -70,7 +71,8 @@ type Reader = {
 const still = (): void => undefined;
 
 // invariant: one page is read at a time. Turning to a page stops the reading of the one before, and gives what
-// invariant: the engine answers at once; every later answer is `heard`, under the name of its page.
+// invariant: the engine answers at once; every later answer is `heard`, under the name of its page. A page of a
+// invariant: space left for later is the window's own, and the engine is not asked for it.
 function reader(engine: Engine, heard: (page: string, read: PageRead) => void): Reader {
     let leave = still;
     return {
@@ -79,6 +81,11 @@ function reader(engine: Engine, heard: (page: string, read: PageRead) => void): 
         },
         turn: (page, asked) => {
             leave();
+            leave = still;
+            const own = placeholder(page);
+            if (own !== undefined) {
+                return own;
+            }
             let first = UNREAD;
             let turned = false;
             leave = engine.read(page, asked, (read) => {
@@ -226,7 +233,7 @@ function started(shell: Shell): Held {
         asking: undefined,
         beneath: undefined,
         line: WAITING,
-        navigation: { agent: [], machine: [], os: [] },
+        navigation: drafted({ agent: [], machine: [], os: [] }),
         pending: [],
         read: UNREAD,
         state: restored(shell.kept()),
@@ -258,7 +265,7 @@ export function desk(engine: Engine, shell: Shell, work: Work): Desk {
         hold({ ...held, line });
     });
     const unnavigate = engine.navigate((navigation) => {
-        hold({ ...held, navigation });
+        hold({ ...held, navigation: drafted(navigation) });
     });
     const act: Act = (step) => {
         const next = step(held.state);

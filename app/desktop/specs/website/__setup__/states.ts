@@ -16,14 +16,14 @@ export type State = {
 };
 
 // value: the states of the reference that are built, in its order, then the targets the owner accepted as drawn
-// value: (2026-11-30). A state is added here the day its page is.
+// value: (2026-11-30). A state is added here the day its page is. The states of Agent and OS are not: beta 1.0 draws
+// value: each space as one page of the window's own (DECISIONS "beta 1.0 is the Machine domain alone"), so 04, 05,
+// value: 19, 20, 34, 35 and 36 left with their records, and no reference was drawn for that page to be measured by.
 export const STATES: readonly State[] = [
     { id: 'shell-default', number: '00', query: '?page=machine/overview' },
     { drag: 210, id: 'shell-min', number: '01', query: '?page=machine/overview' },
     { drag: 520, id: 'shell-wide', number: '02', query: '?page=machine/overview' },
     { id: 'shell-collapsed', number: '03', query: '?page=machine/overview&collapsed' },
-    { id: 'agent-overview', number: '04', query: '?page=agent/overview' },
-    { id: 'os-overview', number: '05', query: '?page=os/overview' },
     { id: 'mac', number: '06', query: '?page=machine/at:This%20Mac' },
     { id: 'mac-remote', number: '07', query: '?page=machine/at:Mac%20mini' },
     { id: 'machine-plugins', number: '09', query: '?page=machine/at:linux-dev/plugins' },
@@ -45,8 +45,6 @@ export const STATES: readonly State[] = [
     },
     { id: 'library-source', number: '17', query: '?page=machine/library/studio' },
     { id: 'library-search', number: '18', query: '?page=machine/library', type: 'git' },
-    { id: 'library-agent', number: '19', query: '?page=agent/library/yours/teams/core' },
-    { id: 'library-os', number: '20', query: '?page=os/library' },
     { id: 'devices', number: '21', query: '?page=around/devices' },
     { id: 'permissions', number: '22', query: '?page=around/settings' },
     { id: 'guide', number: '23', query: '?page=around/guide' },
@@ -65,9 +63,6 @@ export const STATES: readonly State[] = [
     { id: 'extensions', number: '31', query: '?page=machine/at:linux-dev', target: 'extensions' },
     { id: 'storage', number: '32', query: '?page=machine/storage', target: 'storage' },
     { id: 'ports', number: '33', query: '?page=machine/ports', target: 'ports' },
-    { id: 'specs', number: '34', query: '?page=os/specbook', target: 'specs' },
-    { id: 'design', number: '35', query: '?page=os/design', target: 'design' },
-    { id: 'sandboxes', number: '36', query: '?page=agent/sandboxes', target: 'sandboxes' },
 ];
 
 // value: a part of the window that is measured: its name, where the reference draws it and where the desktop does,
@@ -194,40 +189,13 @@ export const ACCEPTED: readonly Accepted[] = [
     },
     {
         parts: ['tree-entry'],
-        states: ['03', '05', '20'],
-        why: 'Collapsed, the tree keeps the entries it hides at its origin, where the reference moves them off its frame; in the space OS the tree draws one group more than the reference, so the two entries below it sit lower.',
+        states: ['03'],
+        why: 'Collapsed, the tree keeps the entries it hides at its origin, where the reference moves them off its frame.',
         words: [],
-    },
-    {
-        parts: ['tree-title'],
-        states: ['05', '20'],
-        why: 'In the space OS the tree draws one group more than the reference: its title is a part the reference does not have.',
-        words: [],
-    },
-    {
-        parts: [
-            'head-title',
-            'head-line',
-            'tile',
-            'tile-title',
-            'tile-figure',
-            'column',
-            'first-cells',
-            'badge',
-            'row',
-        ],
-        states: ['04'],
-        why: "The Agent space says sandboxes, the owner's word, where the reference drew a word the owner gave up: the record holds what the reference said, its words are replaced by the owner's, and the tile, the column and the rows that say them are wider.",
-        words: [
-            ['worlds', 'sandboxes'],
-            ['Worlds', 'Sandboxes'],
-            ['World', 'Sandbox'],
-            ['world-', 'sandbox-'],
-        ],
     },
     {
         parts: ['head-button'],
-        states: ['13', '14', '16', '18', '19', '20'],
+        states: ['13', '14', '16', '18'],
         why: 'The owner removed Publish and Reveal in Finder from the Library (2026-11-29): publishing waits for the Store, and revealing has no command. A file of yours is headed by its other buttons, moved over to the right edge.',
         words: [['EditPublish', 'Edit']],
     },
