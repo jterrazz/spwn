@@ -22,7 +22,7 @@ import { askings, judgedAskings, watched, writtenAskings } from '../__setup__/li
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
 import { recordings } from '../__setup__/recordings.ts';
-import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
+import { answerOn, opening, socketIn, stillHeld } from '../__setup__/socket.ts';
 import { keptOwed, owedOut, unclocked } from '../__setup__/stores.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
 import { acceptedFile, refusedCalls, refusedFile, writtenInputs } from '../__setup__/written.ts';
@@ -294,12 +294,20 @@ describe('differential', () => {
         };
         const lets = allowed();
         const perCall = askedOf(known, recordings(root));
+        const lines = known.flatMap((call) => perCall.asked.get(call) ?? []);
         const asked = [
             ...new Set([
                 opening,
                 ...refusals,
-                ...known.flatMap((call) => (perCall.asked.get(call) ?? []).map((one) => one.line)),
+                ...lines.filter((one) => one.kind !== 'held').map((one) => one.line),
             ]),
+        ];
+        const heldLines = lines.filter((one) => one.kind === 'held').map((one) => one.line);
+        const open = [
+            ...(await stillHeld('the port', join(ours.home, socketIn), heldLines)),
+            ...(mode === 'frozen'
+                ? []
+                : await stillHeld('the oracle', join(theirs.home, socketIn), heldLines)),
         ];
         const found = await compare(
             [...asked, ...[...lets.lines.keys()].filter((one) => !asked.includes(one))],
@@ -337,6 +345,7 @@ describe('differential', () => {
                 ...differences,
                 ...unused,
                 ...worlds,
+                ...open,
             ].length === 0;
         if (recording !== undefined && green) {
             writeFileSync(compared, written);
@@ -353,7 +362,8 @@ describe('differential', () => {
             differences,
             unused,
             worlds,
-        ]).toStrictEqual([[], [], [], [], [], [], []]);
+            open,
+        ]).toStrictEqual([[], [], [], [], [], [], [], []]);
         expect(written).toBe(readFileSync(compared, 'utf8'));
         expect(composed.length).toBeGreaterThan(0);
     }, 300_000);
