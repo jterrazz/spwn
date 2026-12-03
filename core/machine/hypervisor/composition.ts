@@ -7,6 +7,7 @@ import { Hypervisor } from './internal/application/hypervisor.ts';
 import { own } from './internal/infrastructure/tart/own.ts';
 import type { Given } from './internal/infrastructure/tart/own.ts';
 import { install, pinned, swept } from './internal/infrastructure/tart/place.ts';
+import type { Release } from './internal/infrastructure/tart/place.ts';
 
 export type { Given } from './internal/infrastructure/tart/own.ts';
 
@@ -20,8 +21,12 @@ export function over(technology: Technology): Contract {
 //
 // invariant: a folder a placing was killed in is swept first; then where nothing stands at the place of its own `tart`,
 // the engine places the release this build pins, then reads it as it reads one it finds; anything else at that place is
-// refused and never replaced.
-export async function tart(context: Context, given: Given): Promise<Contract> {
+// refused and never replaced. The release is the one this build pins unless a proof hands another.
+export async function tart(
+    context: Context,
+    given: Given,
+    release: Release = pinned,
+): Promise<Contract> {
     await swept(context, given.files);
     try {
         return over(await own(context, given));
@@ -30,6 +35,6 @@ export async function tart(context: Context, given: Given): Promise<Contract> {
             throw error;
         }
     }
-    await install(context, given, pinned);
+    await install(context, given, release);
     return over(await own(context, given));
 }

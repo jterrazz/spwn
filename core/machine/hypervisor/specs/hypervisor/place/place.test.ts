@@ -346,7 +346,11 @@ describe('place', () => {
 
         // When - the engine's own `tart` is opened
         const opened = await code(
-            tart(context, { data: folder.root, files: folder.files, hosting, installs, runner }),
+            tart(
+                context,
+                { data: folder.root, files: folder.files, hosting, installs, runner },
+                { sum: summed(archive), url: https },
+            ),
         );
 
         // Then - it opened, nothing of the kill is left, and the release is placed whole
