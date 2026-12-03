@@ -7,7 +7,6 @@ import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
 import { shipped } from './guests.ts';
 import { heldOnce, Life, lived } from './life.ts';
-import type { Keep } from './ended.ts';
 import { handed, told } from './opening.ts';
 import { anew, composing, placesOf } from './shipped.ts';
 import type { Shipping } from './shipped.ts';
@@ -61,15 +60,11 @@ async function served(): Promise<FailureError | undefined> {
         }
         runs += 1;
         const { system } = made;
-        let keep: Keep | undefined;
         const core = await composing(
             shipping,
             made,
             { ...made.world, log: life.log(), process: life },
             shippedOnce,
-            (kept) => {
-                keep = kept;
-            },
         );
         return core instanceof FailureError
             ? core
@@ -81,7 +76,7 @@ async function served(): Promise<FailureError | undefined> {
                   },
                   held,
                   home: shipping.home,
-                  ...(keep === undefined ? {} : { keep }),
+                  keep: made.keep,
                   life,
                   state: place.state,
                   system,
