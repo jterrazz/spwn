@@ -19,7 +19,7 @@ export type Variable = (name: string) => string | undefined;
 
 // invariant: a home is written clean when it is absolute and holds no empty, `.` or `..` step and no slash at its end,
 // as Go's `filepath.Clean` would leave it.
-function clean(home: string): boolean {
+export function clean(home: string): boolean {
     if (home === '/') {
         return true;
     }

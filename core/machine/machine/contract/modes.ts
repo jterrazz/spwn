@@ -127,6 +127,41 @@ export const unreached = new Mode({
     when: "this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine",
 });
 
+export const unmarked = new Mode({
+    code: 'machine.unmarked',
+    repair: 'make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own',
+    type: refused,
+    when: 'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
+});
+
+export const notMade = new Mode({
+    code: 'machine.not-made',
+    repair: 'nothing to do here: a machine made by hand keeps the program it has',
+    type: refused,
+    when: "this Mac's engine did not make the machine, so its program is never written there",
+});
+
+export const unverified = new Mode({
+    code: 'machine.unverified',
+    repair: 'start the machine again: the program is written again at its next start',
+    type: failed,
+    when: "the program written in the machine does not have the sum of this build's, so it was taken away and replaced nothing",
+});
+
+export const rolledBack = new Mode({
+    code: 'machine.rolled-back',
+    repair: 'start the machine again; when it fails again, update Spwn on this Mac',
+    type: failed,
+    when: 'the new program did not answer its version in its place, so the program before is back in its place',
+});
+
+export const rollbackFailed = new Mode({
+    code: 'machine.rollback-failed',
+    repair: 'put the program before back in its place by hand, from the name the sentence gives, then start the machine again',
+    type: failed,
+    when: 'the new program did not answer its version, and the program before could not be put back: it lies under the name after the colon',
+});
+
 export const badCommand = new Mode({
     code: 'machine.bad-command',
     repair: 'write the command after --, like `machines exec dev -- uname -a`',
@@ -160,13 +195,6 @@ export const badWake = new Mode({
     repair: 'add --tell to be told when the Mac answers again, or drop --no-packet to wake it',
     type: refused,
     when: '--no-packet sends nothing, so without --tell the command would do nothing at all',
-});
-
-export const unmarked = new Mode({
-    code: 'machine.unmarked',
-    repair: 'make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own, or set machines.hypervisor back to released',
-    type: refused,
-    when: 'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
 });
 
 export const hostFailed = new Mode({

@@ -14,6 +14,7 @@ The process of the program: it holds the composed core while the program is open
 - `Recall`, the read of the memory with no engine, for the command line: it holds the same folder by a descriptor with the same checks and makes nothing, takes the lock shared through that descriptor, moves into the folder at a mask of 0077, and hands the folder to the memory's read; once done it releases the lock and moves back. A folder or a lock not there is handed as -1, and a lock an engine holds is refused as a second engine is.
 - `Placed`, the making of its own folder with no engine, for the command line that keeps the machine of each terminal in `use` there: it makes and holds the folder as the engine does, with the same checks, takes no lock and writes nothing in it, so the engine that opens after finds its own folder.
 - The guest's own programs this build ships, `guests/`, which `make guests` fills and the build embeds; `Shipped` hands the command line each one held to the sum recorded beside it, and none for a build of the sources, so the composed program keeps them in its machines.
+- The home that places it, handed to the core with the files below it reached through the door the system opens beside the folder of its state, when they are first asked and once (`homing.ts`): the owner's preferences file, `~/.config/spwn-next/preferences.yaml`, is read there, and never written.
 - The calls it answers through that socket, one connection per call, one call at a time, a watch beside the others; the wire is `core/kernel/command`'s.
 
 ## Never

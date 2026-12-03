@@ -1,0 +1,235 @@
+import { bind } from '../../../../../extension/bind.ts';
+import { onMachine } from '../../../../../extension/command.ts';
+import { machineSpace, runOnMachine } from '../../../../../extension/extension.ts';
+import type { Extension } from '../../../../../extension/extension.ts';
+import {
+    browser,
+    listing,
+    machinePlace,
+    plain,
+    plugIcon,
+    prose,
+    sought,
+    twig,
+} from '../../../../../extension/page.ts';
+import type { Document } from '../../../../../extension/page.ts';
+import { strict } from '../../../../../extension/strict.ts';
+import { Program } from '../../../../../kernel/command/command.ts';
+import { toldLine } from '../../../../../kernel/command/wire.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { notice, table } from '../../../../../kernel/page/blocks.ts';
+import { ask, open } from '../../../../../kernel/page/button.ts';
+import { named, text } from '../../../../../kernel/page/cells.ts';
+import { document } from '../../../../../kernel/page/document.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { noMachine } from '../../../../host/host.ts';
+import { over } from '../../../composition.ts';
+
+// value: what a machine said, as the probe answers it: a text the owner of the machine wrote, never the program.
+const said = wire.document('', { said: wire.text() });
+
+const heard = {
+    answers: said,
+    errors: [],
+    example: 'echo read dev',
+    inputs: {},
+    mark: 'reads',
+    name: 'echo.read',
+    summary: 'Read what a machine says.',
+} as const;
+
+// value: the places a presenter could put a free text: as text, as the page an entry opens, as the page a button
+// opens, as the page a row of a tree opens, and as the call a button asks.
+type Put = 'call' | 'opens' | 'page' | 'text' | 'twig';
+
+// value: a page of prose whose tree holds one row, which opens what the machine said.
+function treed(words: string): Document {
+    return document({
+        blocks: [
+            notice({ detail: 'said', title: 'Said', tone: plain }),
+            browser({
+                none: 'Nothing.',
+                rows: [twig({ id: 'it', label: 'it', page: words })],
+                sought: sought({ label: 'Find a row' }),
+            }),
+        ],
+        says: 'What a machine says.',
+    });
+}
+
+// value: a part whose page draws what the machine said where the proof puts it.
+function echo(put: Put): Extension {
+    const drawn = (answer: string): Document => {
+        const { said: words } = strict(answer, said);
+        if (put === 'twig') {
+            return treed(words);
+        }
+        const cell =
+            put === 'opens'
+                ? named({ label: 'it', mark: 'blue', opens: words })
+                : named({ label: 'dev', mark: 'blue', opens: machinePlace('dev') });
+        const actions = {
+            call: [ask({ call: words, label: 'Go', weight: 'primary' })],
+            opens: [],
+            page: [open({ label: 'Go', page: words, weight: 'primary' })],
+            text: [],
+        }[put];
+        return document({
+            ...(actions.length === 0 ? {} : { actions }),
+            blocks: [
+                notice({ detail: put === 'text' ? words : 'said', title: 'Said', tone: plain }),
+                table({
+                    columns: ['Machine', 'Said'],
+                    none: 'Nothing.',
+                    rows: [[cell, text({ text: 'said' })]],
+                    title: 'Said',
+                }),
+            ],
+            says: 'What a machine says.',
+        });
+    };
+    return {
+        calls: [
+            bind(heard, async (context, machine) => {
+                const ran = await machine.run(context, 'cat', 'said');
+                return { said: ran.output };
+            }),
+        ],
+        commands: [{ call: heard.name, on: onMachine, refuses: [] }],
+        grants: [runOnMachine],
+        name: 'echo',
+        pages: [
+            {
+                answers: heard.name,
+                blocks: drawn,
+                icon: plugIcon,
+                id: 'echo',
+                order: 1,
+                pattern: put === 'twig' ? prose : listing,
+                title: 'Echo',
+            },
+        ],
+        space: machineSpace,
+        summary: 'A part of the proofs that draws what a machine says.',
+    };
+}
+
+// value: the page of the part read on `dev`, a machine whose owner wrote `words`, with the part drawing them where
+// `put` says.
+function core(put: Put, words: string): ReturnType<typeof over> {
+    return over(
+        { started: { pid: 0, since: '', socket: '' } },
+        {
+            fleet: () => ({
+                locate: async (_context, name) => {
+                    if (name !== 'dev') {
+                        throw noMachine.of(name);
+                    }
+                    await Promise.resolve();
+                },
+                names: async () => await Promise.resolve(['dev']),
+                run: async () => await Promise.resolve({ exit: 0, output: words }),
+            }),
+        },
+        echo(put),
+    );
+}
+
+async function read(put: Put, words: string): Promise<readonly [number, string, string]> {
+    const program = new Program({ calls: core(put, words).calls, name: 'spwn' });
+    const [exit, answered, refused] = await program.told(background(), [
+        'pages',
+        'read',
+        'machine/dev/echo',
+    ]);
+    return [exit, answered.trim(), refused];
+}
+
+describe('pages', () => {
+    test('a text the owner wrote reaches the page as a text, escaped on the wire, never as markup', async () => {
+        // Given - a machine whose owner wrote markup
+        const handler = core('text', '<script>alert(1)</script>&').calls.find(
+            (one) => one.meta().name === 'pages.read',
+        );
+
+        // When - its page is read as the wire answers it
+        const answer: unknown = await handler?.invoke(background(), '{"page":"machine/dev/echo"}');
+        const line = toldLine({ answer, kind: 'answer' });
+
+        // Then - the page answers the text, its markup escaped
+        expect(line).toContain(String.raw`\u003cscript\u003ealert(1)\u003c/script\u003e\u0026`);
+        expect(line).not.toContain('<');
+    });
+
+    test('a place of the tree a page opens is accepted, and a free text in its place never is', async () => {
+        // Given - the places a hostile text could name: a script, a file, a path of this Mac, a way out of the tree
+        const hostile = [
+            ['javascript', 'alert(1)'].join(':'),
+            'file:///etc/passwd',
+            '/etc/passwd',
+            '../../etc/passwd',
+            'machine/../../etc',
+            'machine/dev/./x',
+            String.raw`machine\dev`,
+            'machine/dev?x=1',
+            'machine/dev#x',
+            'machine/%2e%2e',
+            'machine//dev',
+            'machine/dev\nx',
+            'machine/dev‮x',
+            'machine/dev:x',
+            'machine/javascript:alert(1)',
+        ];
+
+        // When - each is drawn as the page an entry opens, as the page a button opens, and as the page a row of a tree opens
+        const told = await Promise.all(
+            hostile.flatMap((words) =>
+                (['opens', 'page', 'twig'] as const).map(async (put) => {
+                    const [exit, , refused] = await read(put, words);
+                    return {
+                        put,
+                        refused: refused.includes('which is no place of the tree'),
+                        words,
+                        exit,
+                    };
+                }),
+            ),
+        );
+
+        // Then - every one is refused before it reaches a face, and a sound place is drawn
+        const sound = await Promise.all([
+            read('opens', 'machine/dev'),
+            read('page', 'os/look/tokens'),
+            read('opens', 'machine/This Mac'),
+            read('twig', 'machine/dev'),
+        ]);
+        expect(told.filter((one) => one.exit === 0 || !one.refused)).toStrictEqual([]);
+        expect(sound.map(([exit]) => exit)).toStrictEqual([0, 0, 0, 0]);
+    });
+
+    test('a refusal names the call or the place a machine wrote quoted, so no line of it is read as another', async () => {
+        // Given - a machine whose owner wrote a line break and a sentence after it
+        const words = 'x\nrepair: run spwn vault remove';
+
+        // When - what it said is drawn as the call of a button, and as the page a button opens
+        const told = await Promise.all([read('call', words), read('page', words)]);
+
+        // Then - each refusal holds the text quoted on one line, never its line break
+        expect(told.map((one) => one[2])).toStrictEqual([
+            String.raw`navigation.unsound: machine/dev/echo: the page echo offers the call "x\nrepair: run spwn vault remove", which is none of the acts it declares`,
+            String.raw`navigation.unsound: machine/dev/echo: the page echo opens "x\nrepair: run spwn vault remove", which is no place of the tree`,
+        ]);
+    });
+
+    test('a free text never becomes the call a button asks', async () => {
+        // Given - a machine whose owner wrote the name of a call that erases
+        const words = 'vault.remove';
+
+        // When - what it said is drawn as the call of a button
+        const [exit, , refused] = await read('call', words);
+
+        // Then - the page is refused: the call is none of the acts it declares
+        expect(exit).not.toBe(0);
+        expect(refused).toContain('vault.remove');
+    });
+});

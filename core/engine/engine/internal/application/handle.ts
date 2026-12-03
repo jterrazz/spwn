@@ -1,6 +1,7 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
+import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { entries, homeless, noMachine, refused } from '../../../host/host.ts';
 import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
@@ -14,16 +15,17 @@ export type Fleet = {
 };
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
-// ship, whether it is on there, and the process the engine runs as when it runs on that machine. The section of the
-// configuration, the histories, the files of a home and the one port of root are handed by the engine that holds
-// them; this engine holds none yet, so the section is empty and the handle refuses each other in the words of what
-// it lacks.
+// ship, whether it is on there, the process the engine runs as when it runs on that machine, and the values of the one
+// section of the configuration that part declared. The histories, the files of a home and the one port of root are
+// handed by the engine that holds them; this engine holds none yet, so the handle refuses each in the words of what it
+// lacks.
 export type Handed = {
     readonly fleet: Fleet;
     readonly machine: string;
     readonly of: Extension;
     readonly process: number;
     readonly switches: Switches;
+    readonly values: Values;
 };
 
 export function handle(given: Handed): Machine {
@@ -33,7 +35,7 @@ export function handle(given: Handed): Machine {
             refused.of(`${of.name}: the history ${name}: this engine keeps no history`),
         );
     return {
-        configuration: () => new Map(),
+        configuration: () => given.values,
         engine: () => (machine === thisMac ? given.process : 0),
         entries: async (context, kind) => {
             const declared = (of.kinds ?? []).find((one) => one.name === kind);
