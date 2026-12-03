@@ -6,6 +6,7 @@
     "type": "module",
     "devDependencies": {
         "@spwn/core": "workspace:*",
+        "@spwn/extensions": "workspace:*",
         "@spwn/test": "workspace:*",
         "@types/bun": "1.4.5",
         "@types/ssh2": "workspace:*",
