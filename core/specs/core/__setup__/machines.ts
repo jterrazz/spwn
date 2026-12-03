@@ -121,13 +121,14 @@ function watched(kernel: Kernel, seen: string[], moved: Kernel['clock']): Kernel
 }
 
 // value: what a proof lays beside its machines: parts, rows planted, fields of the world, the guests the double cannot
-// stand, what the program composes beside the core over the files of the project and what the engine gives it, a home
-// that holds no marker, and a span in milliseconds: once a guest holds a command, the proof moves the kernel's clock
-// past every wait longer than it.
+// stand, what the program composes beside the core over the files of the project and what the engine gives it, the
+// path the grounds say the home is at, a home that holds no marker, and a span in milliseconds: once a guest holds a
+// command, the proof moves the kernel's clock past every wait longer than it.
 export type Options = {
     readonly besides?: (project: Grounds['project']['files'], given: Given) => Besides;
     readonly extensions?: readonly Extension[];
     readonly guests?: Guests;
+    readonly home?: string;
     readonly passes?: number;
     readonly planted?: readonly Row[];
     readonly unmarked?: boolean;
@@ -143,6 +144,7 @@ async function groundsOf(
         readonly besides: Options['besides'];
         readonly kept: (given: Given) => void;
         readonly clock: Kernel['clock'];
+        readonly path: string;
         readonly spied: Spied;
         readonly system: System;
     },
@@ -162,7 +164,7 @@ async function groundsOf(
         },
         home: {
             homed: async () => ({ account: '', files: await local.files(home), path: home }),
-            path: home,
+            path: parts.path,
         },
         hosting: {
             on: 'darwin',
@@ -232,6 +234,7 @@ export async function fleet(laid: readonly Laid[], options: Options = {}): Promi
         },
         clock:
             options.passes === undefined ? real.clock : moving(real.clock, options.passes, holding),
+        path: options.home ?? home,
         spied,
         system: systemOf(found, tartOf(double, place, seen, options.guests)),
     });

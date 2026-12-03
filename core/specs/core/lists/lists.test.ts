@@ -1,0 +1,122 @@
+import { settled } from '@spwn/test/double';
+
+import { given, named } from '../../../kernel/confirmation/confirmation.ts';
+import type { Context } from '../../../kernel/confirmation/context.ts';
+import { resolved } from '../../../machine/machinefile/composition.ts';
+import { fleet, released } from '../__setup__/machines.ts';
+import type { Fleet } from '../__setup__/machines.ts';
+import { debian } from '../far/__setup__/library.ts';
+import { pairedMac } from '../far/__setup__/paired.ts';
+
+const encoder = new TextEncoder();
+
+// value: an image of a registry the Library's Machinefile `bare` starts from, which bakes nothing.
+const bare =
+    'kind: machinefile\nsummary: \'A bare machine.\'\nvm:\n    image:\n        from: ghcr.io/cirruslabs/ubuntu@sha256:2222222222222222222222222222222222222222222222222222222222222222\n';
+
+function reader(): (context: unknown, name: string) => Promise<readonly [Uint8Array, boolean]> {
+    return async (_context, name) =>
+        await Promise.resolve([encoder.encode(name === 'bare' ? bare : ''), name === 'bare'] as const);
+}
+
+// value: the steps a boot runs as root in a Linux guest to let this Mac's key in for its user `admin`, the key left out.
+const keyed = [
+    '/bin/mkdir -p /home/admin/.ssh',
+    String.raw`/bin/sh -c umask 077 && printf '%s\n' "$1" > /home/admin/.ssh/authorized_keys sh`,
+    '/bin/chown -R admin:admin /home/admin/.ssh',
+    '/bin/chmod 700 /home/admin/.ssh',
+];
+
+// value: the one step that stops a Linux guest, and the one that seals the login of a guest an image is made from.
+const poweroff = 'systemctl --no-block poweroff';
+const sealed = '/usr/bin/passwd -l admin';
+
+// value: each command run as root, the key a boot puts in left out of its line.
+function lines(rooted: readonly string[]): readonly string[] {
+    return rooted.map((line) => line.replace(/ (?:ecdsa|ssh)-[a-z0-9-]+ [A-Za-z0-9+/=]+$/u, ''));
+}
+
+// value: the composed core over lab and box, stopped, the machine of the double that stands for an image of a
+// registry, and a Library holding `bare`; every command a guest ran as root.
+async function composed(): Promise<{ readonly on: Fleet; readonly rooted: string[] }> {
+    const rooted: string[] = [];
+    const on = await fleet(
+        [
+            { name: 'lab', running: false },
+            { name: 'box', running: false },
+            { name: 'ubuntu', recorded: false, running: false, whole: true },
+        ],
+        {
+            besides: (project) => ({ library: reader(), recipes: resolved(project, reader()) }),
+            guests: debian(rooted),
+        },
+    );
+    return { on, rooted };
+}
+
+afterEach(settled);
+
+describe('lists', () => {
+    afterEach(released);
+
+    test("amendment 99, the boot: a start runs as root exactly this Mac's key put in for admin, the same list whoever asks and whichever machine, nothing of the input in it", async () => {
+        // Given - the composed core, and a paired Mac whose link is answered under box's name
+        const { on, rooted } = await composed();
+        const far = await pairedMac(on, (context: Context) => named(given(context), 'box'));
+
+        // When - This Mac starts lab, then the paired Mac starts box
+        const [here] = await on.run('machines', 'start', 'lab');
+        const atLab = lines(rooted).slice();
+        const there = await far('machines.start', { name: 'box' });
+
+        // Then - each ran the four steps of the key, in their order, and nothing else
+        expect([here, there]).toStrictEqual([0, '{"name":"box","state":"running"}']);
+        expect([atLab, lines(rooted).slice(atLab.length)]).toStrictEqual([
+            keyed.map((step) => `lab: ${step}`),
+            keyed.map((step) => `box: ${step}`),
+        ]);
+    });
+
+    test('amendment 99, the poweroff: a stop runs as root exactly the poweroff of its system, nothing of the input in it', async () => {
+        // Given - the composed core over lab, started
+        const { on, rooted } = await composed();
+        await on.run('machines', 'start', 'lab');
+        const started = rooted.length;
+
+        // When - it is stopped
+        const [exit] = await on.run('machines', 'stop', 'lab', '--yes');
+
+        // Then - the one step of the poweroff ran as root
+        expect([exit, rooted.slice(started)]).toStrictEqual([0, [`lab: ${poweroff}`]]);
+    });
+
+    test("amendment 99, the seal: an image build runs as root in its guest this Mac's key at the boot, then exactly the seal of the login of admin, and nothing of the Machinefile's input", async () => {
+        // Given - the composed core whose Library holds `bare`, an image that bakes nothing
+        const { on, rooted } = await composed();
+
+        // When - the owner builds it
+        const [exit, , told] = await on.run('images', 'build', 'bare');
+
+        // Then - the build guest ran the key's steps, then the seal, as root, and nothing else
+        expect([exit, told, lines(rooted)]).toStrictEqual([
+            0,
+            '',
+            [...keyed.map((step) => `build-bare: ${step}`), `build-bare: ${sealed}`],
+        ]);
+    });
+
+    test('amendment 99, the far caller: a paired Mac reaches the boot and the poweroff lists alone, never the seal: its image build runs nothing as root past the boot', async () => {
+        // Given - the composed core whose Library holds `bare`, and a paired Mac
+        const { on, rooted } = await composed();
+        const far = await pairedMac(on);
+
+        // When - the paired Mac builds it
+        const built = await far('images.build', { machinefile: 'bare' });
+
+        // Then - nothing it ran as root is the seal
+        expect([built.length > 0, lines(rooted).filter((line) => line.endsWith(sealed))]).toStrictEqual([
+            true,
+            [],
+        ]);
+    });
+});
