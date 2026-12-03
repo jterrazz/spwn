@@ -1,9 +1,9 @@
 import { settled } from '@spwn/test/double';
 
+import { conformances } from '../../../../../engine/specs/extensiontest/__setup__/conforms.ts';
 import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { conformances } from '../../../../../engine/specs/extensiontest/host/__setup__/conforms.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { compose, over } from '../../../composition.ts';
