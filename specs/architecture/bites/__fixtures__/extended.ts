@@ -238,6 +238,7 @@ export const fixturesE07: readonly Fixture[] = [
             'primitives/board/specs/gatewaytest/golden/session.json': `{"token": "${token}"}\n`,
         },
         says: [
+            `primitives/board/specs/gatewaytest/golden/session.json:1: holds a password written in clear: ${unsecret}`,
             `primitives/board/specs/gatewaytest/golden/session.json:1: holds a token of GitHub: ${unsecret}`,
         ],
     },
