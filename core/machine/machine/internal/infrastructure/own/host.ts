@@ -12,7 +12,7 @@ import {
 import { noMachine, running, unlocked } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran } from '../../application/gateway/host.ts';
-import { deletable, find, macOS } from '../../domain/machine.ts';
+import { deletable, find, imageNamed, macOS } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
 import { created, marked } from './create.ts';
@@ -194,7 +194,10 @@ export class Host {
         await stopped(context, this, { name, opened: await this.open(context) });
     }
 
+    // invariant: an image name outside the machines' grammar is refused before the hypervisor is opened, so no word
+    // handed to it ever carries one.
     async create(context: Context, order: Order): Promise<void> {
+        imageNamed(order.image);
         await created(context, this, await this.open(context), order);
     }
 
