@@ -1,14 +1,13 @@
 import { bytes, code, context, fresh, text, textOf } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
+import { held, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
-const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const none = { sum: '', there: false };
 
 describe('contract', () => {
-    test.each(kernels(marked))(
-        `${title}: a file is read with what was seen of it (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file is read with what was seen of it (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file laid
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -24,9 +23,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a name that leaves its folder by its letters is refused, before anything is opened (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a name that leaves its folder by its letters is refused, before anything is opened (%s)`,
+        async (_title, kernelName) => {
             // Given - a file kept, and names that leave their folder
             const names = [
                 '',
@@ -68,9 +67,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a file that is not there is said so (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file that is not there is said so (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a root with nothing in it
                 const [files] = await fresh(await open(kernelName, machines));
@@ -85,9 +84,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a file past its bound is refused, and one at its bound is read (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file past its bound is refused, and one at its bound is read (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file of four bytes
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -104,9 +103,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a file named as a folder is not read through (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file named as a folder is not read through (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a plain file
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -124,7 +123,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(`${title}: a folder is no file to read (%s)`, async (kernelName) => {
+    test.each(held(marked))(`%s: a folder is no file to read (%s)`, async (_title, kernelName) => {
         const result = await integration.call(async (machines) => {
             // Given - a folder
             const [files, disk] = await fresh(await open(kernelName, machines));
@@ -139,9 +138,9 @@ describe('contract', () => {
         expect(result.value).toBe('system.not-a-file');
     });
 
-    test.each(kernels(marked))(
-        `${title}: a write replaces a file seen whole, and keeps its mode, a strict one never widened (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a write replaces a file seen whole, and keeps its mode, a strict one never widened (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a strict file read
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -163,9 +162,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a new file seen absent is made at its mode (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a new file seen absent is made at its mode (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder with no file in it
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -186,9 +185,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a new file asked setuid, setgid and sticky is made at its nine bits alone (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a new file asked setuid, setgid and sticky is made at its nine bits alone (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -209,9 +208,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a write over a file changed since its read is refused, and the change kept (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a write over a file changed since its read is refused, and the change kept (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file read, then changed by another
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -235,9 +234,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a file seen absent lands only where no name is (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file seen absent lands only where no name is (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file that arrived after it was seen absent
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -259,9 +258,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a file seen that has gone is not made again (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file seen that has gone is not made again (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file read, then removed
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -285,9 +284,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a write makes no folder, and leaves none (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a write makes no folder, and leaves none (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a root with nothing in it
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -308,9 +307,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a removal takes a file seen, refuses a file changed, and never takes a folder (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a removal takes a file seen, refuses a file changed, and never takes a folder (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file read, then changed
                 const [files, disk] = await fresh(await open(kernelName, machines));
