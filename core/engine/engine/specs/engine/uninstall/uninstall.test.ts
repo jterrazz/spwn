@@ -42,6 +42,14 @@ class Programs implements Runner {
     }
 }
 
+// value: the engine held open as its life holds it: whether it answers is read from itself.
+const holding = {
+    answers(): boolean {
+        return this.open;
+    },
+    open: true,
+};
+
 describe('uninstall', () => {
     test('testAnUninstallWhileSpwnIsOpenTakesNothing: an uninstall while Spwn is open takes nothing away', async () => {
         // Given - Spwn installed and open
@@ -62,6 +70,20 @@ describe('uninstall', () => {
             ['other', 'spwn-next', 'tool'],
         ]);
         expect([keys.items().length, untouched(keys)]).toStrictEqual([2, true]);
+    });
+
+    test('testAnUninstallWhileSpwnIsOpenTakesNothing: a process that answers by its own state, as the life of the engine held open does, is asked as itself', async () => {
+        // Given - Spwn installed and open, the process an instance that reads its own field
+        const place = uninstallable();
+        const told = await uninstalling(place, { keys: await kept(), process: holding });
+
+        // When - it is uninstalled with its word
+        const said = await told('engine', 'uninstall', '--confirm', 'uninstall');
+
+        // Then - it is refused as open, never broken
+        expect(said[2]).toContain(
+            `engine.still-open: ${place.home}/.local/state/spwn-next/engine.sock`,
+        );
     });
 
     test('testAnUninstallWhileSpwnIsOpenTakesNothing: with no process said, the program is the engine that answers, and refuses', async () => {
