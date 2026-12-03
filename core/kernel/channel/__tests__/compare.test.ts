@@ -11,6 +11,10 @@ function states(verdict: Verdict): Readonly<Record<string, string>> {
 
 const names = ['example', 'notes', 'shelves', 'vault', 'lamps', 'link'];
 
+// value: the time 2,000 pairs compared both ways are given, in milliseconds: about five times their slowest measure,
+// 12714 ms under twenty-four busy loops and the other runs of tmp-bench6 at load 57 (2026-12-03).
+const comparingTwoThousandPairs = 60_000;
+
 function pick(random: (below: number) => number, from: readonly string[]): string {
     return from[random(from.length)] ?? '';
 }
@@ -129,35 +133,39 @@ describe('compare', () => {
         expect(seen).toStrictEqual(wanted);
     });
 
-    test('testCompareIsTheSameFromEitherSide', () => {
-        // Given - 2,000 pairs of hellos altered at random from build A's
-        const random = seeded(2026);
-        let refused = 0;
-        let offs = 0;
-        let unequal = 0;
+    test(
+        'testCompareIsTheSameFromEitherSide',
+        () => {
+            // Given - 2,000 pairs of hellos altered at random from build A's
+            const random = seeded(2026);
+            let refused = 0;
+            let offs = 0;
+            let unequal = 0;
 
-        // When - each pair is compared from either side
-        for (let round = 0; round < 2000; round += 1) {
-            const a = altered(random);
-            const b = altered(random);
-            const forth = compare(a, b);
-            const back = compare(b, a).mirrored();
-            if (
-                forth.refused !== back.refused ||
-                !isDeepStrictEqual(forth.channels, back.channels)
-            ) {
-                unequal += 1;
+            // When - each pair is compared from either side
+            for (let round = 0; round < 2000; round += 1) {
+                const a = altered(random);
+                const b = altered(random);
+                const forth = compare(a, b);
+                const back = compare(b, a).mirrored();
+                if (
+                    forth.refused !== back.refused ||
+                    !isDeepStrictEqual(forth.channels, back.channels)
+                ) {
+                    unequal += 1;
+                }
+                if (!forth.open()) {
+                    refused += 1;
+                } else if (forth.channels.some((one) => one.state !== on)) {
+                    offs += 1;
+                }
             }
-            if (!forth.open()) {
-                refused += 1;
-            } else if (forth.channels.some((one) => one.state !== on)) {
-                offs += 1;
-            }
-        }
 
-        // Then - each link reads the same from either side, and enough are refused or switch a channel off
-        expect([unequal, refused >= 100, offs >= 100]).toStrictEqual([0, true, true]);
-    });
+            // Then - each link reads the same from either side, and enough are refused or switch a channel off
+            expect([unequal, refused >= 100, offs >= 100]).toStrictEqual([0, true, true]);
+        },
+        comparingTwoThousandPairs,
+    );
 
     test('a channel no build of this side holds is absent here', () => {
         // Given - build A's hello, and the verdict of it against itself
