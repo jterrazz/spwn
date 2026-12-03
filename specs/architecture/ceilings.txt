@@ -25,5 +25,5 @@ specs/port/station-words.txt ceiling 63
 specs/port/stories-dropped.txt ceiling 26
 specs/port/stories-passing.txt floor 5
 specs/port/untranslated.txt:calls ceiling 88
-specs/port/untranslated.txt:dropped ceiling 207
+specs/port/untranslated.txt:dropped ceiling 205
 specs/port/untranslated.txt:tests ceiling 15

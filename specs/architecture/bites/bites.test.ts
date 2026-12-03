@@ -16,6 +16,7 @@ import {
     namedPatch,
 } from './__fixtures__/borders.ts';
 import { fixturesI29 } from './__fixtures__/builtins.ts';
+import { fixturesK01, fixturesK02, fixturesK05 } from './__fixtures__/configured.ts';
 import {
     fixturesI01,
     fixturesI02,
@@ -32,6 +33,7 @@ import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
+import { fixturesW01, fixturesW04 } from './__fixtures__/root.ts';
 import {
     fixturesR01,
     fixturesR02,
@@ -80,6 +82,11 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI36,
     ...fixturesI37,
     ...fixturesV01,
+    ...fixturesK01,
+    ...fixturesK02,
+    ...fixturesK05,
+    ...fixturesW01,
+    ...fixturesW04,
     ...fixturesR01,
     ...fixturesR02,
     ...fixturesR03,

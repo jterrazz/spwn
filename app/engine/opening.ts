@@ -81,7 +81,7 @@ export async function letGo(
 }
 
 // value: a refusal of the start as the engine tells it on its stream of errors: what happened, its subject, then its
-// repair, with no trace of the code.
+// repair, with no trace of the code; a refusal with no subject says none.
 export function told(refused: FailureError): string {
     const { mode, subject } = refused;
     return `${mode.when}${subject === '' ? '' : `: ${subject}`}\n  repair: ${mode.repair}\n`;
