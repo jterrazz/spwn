@@ -16,7 +16,7 @@ function said(command: Command): string {
 // value: the port of root of the proofs. What it runs changes what the machine holds, as dpkg-query reads it: an
 // install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
 // authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
-// which a proof may change under it. Told a command, it answers it, once run, as a step whose guard was killed.
+// and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a command, it answers it, once run, as a step whose guard was killed.
 export class Root implements RootPort {
     machine: Machine | undefined;
     readonly asked: string[][] = [];
@@ -26,6 +26,7 @@ export class Root implements RootPort {
     readonly held = new Map<string, boolean>();
     readonly machines: string[] = [];
     readonly library: Map<string, string>;
+    readonly files = new Map<string, string>();
     ended = 0;
     unsupervised = '';
     authorizing: (() => void) | undefined;

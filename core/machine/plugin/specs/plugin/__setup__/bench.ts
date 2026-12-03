@@ -74,6 +74,25 @@ export function simulates(dev: Machine, name: string): void {
     dev.answer(`Remv ${name} [1.0]\n`, 0, 'apt-get', '-s', 'remove', name);
 }
 
+// value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
+export function archived(dev: Machine, ...names: readonly string[]): void {
+    for (const name of names) {
+        dev.answer(
+            `Package: ${name}\nVersion: 1.0\n`,
+            0,
+            'apt-cache',
+            'show',
+            '--no-all-versions',
+            name,
+        );
+    }
+}
+
+// value: what Homebrew answers of a cask asked by a name: the token and the full token it holds it under.
+export function cask(token: string, full = token): string {
+    return `{"formulae":[],"casks":[{"token":"${token}","full_token":"${full}","tap":"homebrew/cask","version":"2.0"}]}\n`;
+}
+
 export type Bench = {
     readonly dev: Machine;
     readonly part: Extension;
@@ -81,13 +100,17 @@ export type Bench = {
     readonly shelf: Shelf;
 };
 
-// value: dev, an Ubuntu of the proofs that holds git, the owner's, a shelf with nothing on it, and the brick it
-// composed, whose key a Machinefile is handed.
+// value: dev, an Ubuntu of the proofs that holds git, the owner's, whose archive holds each name the proofs' plugins
+// ask apt for, a shelf with nothing on it, and the brick it composed, whose key a Machinefile is handed.
 export function bench(): Bench {
     const shelf = new Shelf();
     const root = new Root(shelf, plugins);
     const part = compose({
         escalates,
+        file: async (_context, plugin, from) => {
+            const held = root.files.get(`${plugin}/${from}`);
+            return await Promise.resolve(held === undefined ? undefined : encoder.encode(held));
+        },
         plugin: async (_context, name) => {
             const raw = root.library.get(name);
             return await Promise.resolve([encoder.encode(raw ?? ''), raw !== undefined] as const);
@@ -100,6 +123,7 @@ export function bench(): Bench {
         .answer('Linux\n', 0, 'uname', '-s')
         .answer('', 0, 'sh', '-c', 'install-it');
     root.machine = dev;
+    archived(dev, 'tool', 'tool-data', 'git', 'plain', 'other');
     root.hold('git', true);
     root.hold('tool', false);
     root.hold('tool-data', false);
@@ -140,6 +164,7 @@ export function aMac(
     const machine = newMachine('mac', part)
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('', 0, 'brew', 'list', '--cask')
+        .answer(cask('zed'), 0, 'brew', 'info', '--cask', '--json=v2', 'zed')
         .answer('', 0, 'brew', 'install', '--cask', 'zed')
         .answer('', 0, 'sh', '-c', 'install-it')
         .answer(

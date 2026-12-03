@@ -145,6 +145,63 @@ describe('begun', () => {
         ]);
     });
 
+    test('`plugins list` marks a record still begun, and no longer once its install settled', async () => {
+        // Given - dev, whose port kills the guard of the second step of tool
+        const { dev, root } = bench();
+        root.unsupervised = 'apt-get install -y -qq tool-data';
+        await dev.command(...installing('tool'));
+        const [, begun] = await dev.command('plugins', 'list', '--on', 'dev');
+        root.unsupervised = '';
+
+        // When - tool is installed again, and the machine listed
+        await dev.command(...installing('tool'));
+        const [, listed] = await dev.command('plugins', 'list', '--on', 'dev');
+
+        // Then - marked begun after the kill, and not once settled
+        expect([begun.includes('"begun":true'), listed.includes('"begun"')]).toStrictEqual([
+            true,
+            false,
+        ]);
+    });
+
+    test('a move whose new install had its guard killed leaves its record begun, and the next move runs every step and settles it', async () => {
+        // Given - tool installed, then moved to apt while the port kills the guard of its second step
+        const benched = bench();
+        const { dev, root, shelf } = benched;
+        await dev.command(...installing('tool'));
+        simulates(dev, 'tool');
+        root.unsupervised = 'apt-get install -y -qq tool-data';
+        const killed = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
+        const begun = await recordOf(shelf, context, 'tool');
+        const shownBegun = await installed(benched, 'tool');
+        root.unsupervised = '';
+        root.ran.splice(0);
+
+        // When - it is moved again
+        const told = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
+        const record = await recordOf(shelf, context, 'tool');
+
+        // Then - begun and not installed after the kill; then the old copy went, every step ran, and it is settled
+        expect([killed[0], begun?.begun, begun?.added, shownBegun]).toStrictEqual([
+            1,
+            true,
+            ['tool', 'tool-data'],
+            false,
+        ]);
+        expect([told[0], told[2], root.ran, record?.begun, record?.added]).toStrictEqual([
+            0,
+            '',
+            [
+                'apt-get remove -y -qq tool',
+                'apt-get install -y -qq tool',
+                'apt-get install -y -qq tool-data',
+                'apt-get install -y -qq git',
+            ],
+            undefined,
+            ['tool'],
+        ]);
+    });
+
     test('a removal takes only what the manager confirms it holds now: a name dpkg-query answers with no version is not taken', async () => {
         // Given - a record of plain, which dpkg-query knows of with no version
         const { dev, root, shelf } = bench();

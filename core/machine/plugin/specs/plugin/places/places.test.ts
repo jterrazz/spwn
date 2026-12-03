@@ -33,19 +33,23 @@ function outside(to: string): string {
 }
 
 function trusted(to: string): string {
-    return `its file "${to}" lands where the machine runs or trusts what it finds: a file never lands in \`~/.ssh/\`, a shell start file, \`~/Library/LaunchAgents/\`, \`~/Library/LaunchDaemons/\` or a folder named \`bin\``;
+    return `its file "${to}" lands where the machine runs or trusts what it finds: a file never lands in \`~/.ssh/\`, a file a shell reads at its start, its login or its logout, \`~/.inputrc\`, \`~/Library/LaunchAgents/\`, \`~/Library/LaunchDaemons/\` or a folder named \`bin\``;
 }
 
 function taken(from: string): string {
     return `its file is taken from ${from}, which is no path inside the store's folder: a file is taken by a path relative to it that climbs nowhere`;
 }
 
-function packaged(manager: string, name: string): string {
-    return `its method asks ${manager} for "${name}", which is no package name: a package is named by lower-case letters, digits and \`+.@-\`, never an option, a path or a \`.deb\``;
+function packaged(name: string): string {
+    return `its method asks apt for "${name}", which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`;
+}
+
+function casked(name: string): string {
+    return `its method asks Homebrew for "${name}", which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
 }
 
 function registered(name: string): string {
-    return `its method asks Bun for "${name}", which is no name of the registry: a package of the registry is named \`name\` or \`@scope/name\`, never an address or a path`;
+    return `its method asks Bun for "${name}", which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`;
 }
 
 function fetchedSaid(url: string): string {
@@ -56,6 +60,7 @@ function fetchedSaid(url: string): string {
 async function refused(manifest: string): Promise<readonly unknown[]> {
     const { dev, root, shelf } = bench();
     root.library.set('evil', `kind: plugin\nsummary: 'Evil.'\n${manifest}`);
+    root.files.set('evil/keys', 'keys');
     const told = await dev.command(...installing('evil'));
     const rows = await shelf.rows(context);
     return [
@@ -74,55 +79,52 @@ describe('places', () => {
     afterEach(settled);
 
     test.each([
-        [
-            'an option',
-            method("family: debian\n          apt: ['-oDPkg::Pre-Invoke::=id']"),
-            packaged('apt', '-oDPkg::Pre-Invoke::=id'),
-        ],
-        [
-            'an absolute path to a .deb',
-            method("family: debian\n          apt: ['/tmp/evil.deb']"),
-            packaged('apt', '/tmp/evil.deb'),
-        ],
-        [
-            'a relative path to a .deb',
-            method("family: debian\n          apt: ['./evil.deb']"),
-            packaged('apt', './evil.deb'),
-        ],
-        [
-            'a .deb by its file name',
-            method('family: debian\n          apt: [evil.deb]'),
-            packaged('apt', 'evil.deb'),
-        ],
-        [
-            'a cask of a tap',
-            method("os: macos\n          cask: 'evil/tap/x'"),
-            packaged('Homebrew', 'evil/tap/x'),
-        ],
-        [
-            'a cask that is an option',
-            method("os: macos\n          cask: '--appdir=/tmp'"),
-            packaged('Homebrew', '--appdir=/tmp'),
-        ],
-        [
-            'a Bun package at an address of http',
-            method("os: any\n          bun: 'http://evil.example/x.tgz'"),
-            registered('http://evil.example/x.tgz'),
-        ],
-        [
-            'a Bun package at a file address',
-            method("os: any\n          bun: 'file:///tmp/x.tgz'"),
-            registered('file:///tmp/x.tgz'),
-        ],
-        [
-            'a Bun package at a path that climbs',
-            method("os: any\n          bun: '../../x'"),
-            registered('../../x'),
-        ],
-    ])(
+        ['an option', 'apt', '-oDPkg::Pre-Invoke::=id'],
+        ['an absolute path to a .deb', 'apt', '/tmp/evil.deb'],
+        ['a relative path to a .deb', 'apt', './evil.deb'],
+        ['a .deb by its file name', 'apt', 'evil.deb'],
+        ['a name with the mark that removes it', 'apt', 'sudo-'],
+        ['a pattern that ends in a dot', 'apt', 'a.'],
+        ['a pattern anchored', 'apt', '^gitk$'],
+        ['a pattern of the shell', 'apt', 'git*'],
+        ['a pattern of apt, written short', 'apt', '~ngitk'],
+        ['a pattern of apt, written long', 'apt', '?name(gitk)'],
+        ['a task', 'apt', 'gnome-desktop^'],
+        ['a name at a version', 'apt', 'git=1:2.43.0-1ubuntu7'],
+        ['a name of a release', 'apt', 'git/noble'],
+        ['a name of an architecture', 'apt', 'git:arm64'],
+        ['a name in upper case', 'apt', 'Git'],
+        ['a cask of a tap', 'cask', 'evil/tap/x'],
+        ['a cask that is an option', 'cask', '--appdir=/tmp'],
+        ['a cask that ends in a dash', 'cask', 'zed-'],
+        ['a cask that ends in a plus', 'cask', 'zed+'],
+        ['a cask that is a pattern', 'cask', 'ze*'],
+        ['a cask that is a file', 'cask', 'zed.rb'],
+        ['a cask in upper case', 'cask', 'ZED'],
+        ['a cask at two versions', 'cask', 'zed@1@2'],
+        ['a Bun package at an address of http', 'bun', 'http://evil.example/x.tgz'],
+        ['a Bun package at a file address', 'bun', 'file:///tmp/x.tgz'],
+        ['a Bun package at a path that climbs', 'bun', '../../x'],
+        ['a Bun package at a version', 'bun', 'is-number@7.0.0'],
+        ['a Bun package at a tag', 'bun', 'is-number@latest'],
+        ['a Bun package of a repository', 'bun', 'someone/is-number'],
+        ['a Bun package of a host of repositories', 'bun', 'github:someone/is-number'],
+        ['a Bun package under another name', 'bun', 'npm:is-number'],
+        ['a Bun package that is an archive', 'bun', 'evil.tgz'],
+        ['a Bun package that is a packed archive', 'bun', 'evil.tar.gz'],
+        ['a Bun package that ends in a dot', 'bun', 'is-number.'],
+    ] as const)(
         'a method that asks a manager for %s is refused as unfit before anything runs',
-        async (_what, manifest, sentence) => {
-            // Given - a plugin whose method asks its manager for no package name
+        async (_what, way, name) => {
+            // Given - a plugin whose method asks its manager for no name of one package
+            const manifest = method(
+                {
+                    apt: `family: debian\n          apt: ['${name}']`,
+                    bun: `os: any\n          bun: '${name}'`,
+                    cask: `os: macos\n          cask: '${name}'`,
+                }[way],
+            );
+            const sentence = { apt: packaged, bun: registered, cask: casked }[way](name);
 
             // When - it is installed on the owner's word
             const got = await refused(manifest);
@@ -179,6 +181,11 @@ describe('places', () => {
         ['~/.bash_profile'],
         ['~/.profile'],
         ['~/.zshenv'],
+        ['~/.zlogin'],
+        ['~/.bash_login'],
+        ['~/.zlogout'],
+        ['~/.bash_logout'],
+        ['~/.inputrc'],
         ['~/Library/LaunchAgents/evil.plist'],
         ['~/Library/LaunchDaemons/evil.plist'],
         ['~/.local/bin/evil'],

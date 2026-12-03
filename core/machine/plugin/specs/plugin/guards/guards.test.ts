@@ -267,6 +267,7 @@ describe('guards', () => {
         const mac = newMachine(thisMac, part)
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask')
+            .answer('{"name":"tool","version":"3.1.0"}\n', 0, 'bun', 'pm', 'view', 'tool', '--json')
             .answer('', 0, 'bun', 'add', '-g', 'tool');
 
         // When - it is installed bare, with --yes, then with its name typed again
