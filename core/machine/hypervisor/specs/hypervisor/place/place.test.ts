@@ -97,7 +97,7 @@ describe('place', () => {
                               [
                                   '/usr/bin/tar',
                                   ['PATH=/usr/bin:/bin:/usr/sbin:/sbin'],
-                                  ['-tzvf', '<data>/<staging>/tart.tar.gz'],
+                                  ['--numeric-owner', '-tzvf', '<data>/<staging>/tart.tar.gz'],
                               ],
                               [
                                   '/usr/bin/tar',

@@ -1,0 +1,41 @@
+import { wire } from '../../../kernel/schema/schema.ts';
+
+// value: one image this build knows, as this Mac holds it: its name, the system its machines run, where it is fetched
+// from, pinned by its digest, and whether it is here; when it was fetched, in UTC, left out when it is not here.
+export type Image = {
+    readonly fetched?: string;
+    readonly name: string;
+    readonly source: string;
+    readonly state: string;
+    readonly system: string;
+};
+
+export const image = wire.document('Image', {
+    name: wire.text(),
+    system: wire.text(),
+    source: wire.text(),
+    state: wire.text(),
+    fetched: wire.sometimes(wire.text()),
+});
+
+export type Images = { readonly images: readonly Image[] };
+
+export const images = wire.document('Images', { images: wire.list(image) });
+
+export type Updated = { readonly current: readonly string[]; readonly fetched: readonly string[] };
+
+export const updated = wire.document('Updated', {
+    fetched: wire.list(wire.text()),
+    current: wire.list(wire.text()),
+});
+
+export type Built = { readonly built: readonly string[]; readonly current: readonly string[] };
+
+export const built = wire.document('Built', {
+    built: wire.list(wire.text()),
+    current: wire.list(wire.text()),
+});
+
+export type Deleted = { readonly name: string };
+
+export const deleted = wire.document('Deleted', { name: wire.text() });

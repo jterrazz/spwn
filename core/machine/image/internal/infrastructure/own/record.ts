@@ -1,0 +1,105 @@
+import { marshal } from '../../../../../kernel/call/json.ts';
+import { declare, kept as keeps } from '../../../../../kernel/record/record.ts';
+import {
+    Document,
+    enumOf,
+    label,
+    nonEmpty,
+    object,
+    optional,
+    pattern,
+    required,
+    string,
+} from '../../../../../kernel/schema/schema.ts';
+import type { Held } from '../../domain/image.ts';
+
+// value: what the engine keeps of an image it fetched or built, in its own memory: its name, the source it was fetched
+// from, or the base it was built from, pinned by digest, and when; for an image built here, the Machinefile it was
+// built from, the digest of that file as it was read, and the system its guest runs. Go names it `Record`, which here
+// would hide the language's own.
+export type ImageRecord = {
+    readonly fetched: string;
+    readonly machinefile?: string;
+    readonly name: string;
+    readonly recipe?: string;
+    readonly source: string;
+    readonly system?: 'linux' | 'macos';
+};
+
+const nameType = string(pattern('^[a-z0-9][a-z0-9-]{0,62}$', 'small letters, digits and dashes'));
+const recipeType = string(pattern('^sha256:[0-9a-f]{64}$', 'sha256: then sixty-four small hex'));
+const systemType = enumOf({ says: 'macOS', value: 'macos' }, { says: 'Linux', value: 'linux' });
+
+const fields = {
+    name: required(nameType, 'the name of the image, the key of its record', label),
+    source: required(
+        string(nonEmpty()),
+        'where it was fetched from, or the base it was built from, pinned by its digest',
+        label,
+    ),
+    fetched: required(
+        string(),
+        'when it was fetched or built, in UTC; empty while its fetch or its build runs',
+        label,
+    ),
+    machinefile: optional(
+        string(nonEmpty()),
+        'the Machinefile it was built from, by its Library name or its path in the project; none for an image fetched',
+        label,
+    ),
+    recipe: optional(
+        recipeType,
+        'the digest of that Machinefile, its chain resolved, as the build read it',
+        label,
+    ),
+    system: optional(
+        systemType,
+        'the system its guest runs, as the hypervisor wrote it; none for an image fetched, whose system this build names',
+        label,
+    ),
+};
+
+export const document = new Document<ImageRecord>({
+    address: 'core/machine/image/README.md',
+    kind: 'image-record',
+    root: object('an image record', 'One image the engine of this Mac fetched or built.', fields),
+});
+
+// value: a record as the memory keeps it: its kind, then its fields, each optional one left out when empty.
+export function written(kept: ImageRecord): Uint8Array {
+    const { machinefile = '', recipe = '', system } = kept;
+    return new TextEncoder().encode(
+        marshal({
+            kind: document.kind,
+            name: kept.name,
+            source: kept.source,
+            fetched: kept.fetched,
+            ...(machinefile === '' ? {} : { machinefile }),
+            ...(recipe === '' ? {} : { recipe }),
+            ...(system === undefined ? {} : { system }),
+        }),
+    );
+}
+
+// value: the store of the images the engine fetched, kept: a reset never reaches it, since an image is known as the
+// engine's only by its record.
+export const store = declare('machine.images', keeps, document);
+
+// value: what this Mac holds of an image, as its record says it.
+export function heldOf(kept: ImageRecord): Held {
+    return {
+        fetched: kept.fetched,
+        machinefile: kept.machinefile ?? '',
+        recipe: kept.recipe ?? '',
+        source: kept.source,
+        system: kept.system ?? '',
+    };
+}
+
+// value: what an image holds when nothing is held.
+export const noneHeld: Held = { fetched: '', machinefile: '', recipe: '', source: '', system: '' };
+
+// value: the time of a clock in UTC, as Go's `time.RFC3339` writes it, to the second.
+export function stamped(at: Date): string {
+    return at.toISOString().replace(/\.\d{3}Z$/u, 'Z');
+}
