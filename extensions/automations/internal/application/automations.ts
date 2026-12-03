@@ -114,14 +114,18 @@ export async function list(
             exit: job.exit,
         })),
         folded: groups.flatMap((group) => {
-            const jobs = counted.get(group) ?? 0;
-            return jobs > 0 ? [{ group, jobs }] : [];
+            const many = counted.get(group) ?? 0;
+            return many > 0 ? [{ group, jobs: many }] : [];
         }),
     };
 }
 
 // value: the line a machine says to a program, trimmed; a program that does not answer is unread.
-async function said(context: Context, machine: Machine, command: readonly string[]): Promise<string> {
+async function said(
+    context: Context,
+    machine: Machine,
+    command: readonly string[],
+): Promise<string> {
     let answered: { readonly exit: number; readonly output: string };
     try {
         answered = await machine.run(context, ...command);
@@ -136,7 +140,11 @@ async function said(context: Context, machine: Machine, command: readonly string
     return answered.output.trim();
 }
 
-async function ran(context: Context, machine: Machine, ...command: readonly string[]): Promise<void> {
+async function ran(
+    context: Context,
+    machine: Machine,
+    ...command: readonly string[]
+): Promise<void> {
     let answered: { readonly exit: number };
     try {
         answered = await machine.run(context, ...command);

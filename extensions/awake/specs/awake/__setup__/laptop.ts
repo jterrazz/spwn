@@ -3,7 +3,80 @@ import type { Machine as Held, System } from '@spwn/core/engine/extensiontest';
 import type { Context, Machine, Ran, Rooted } from '@spwn/core/extension';
 import { defineSystem, macos } from '@spwn/test/double';
 
-import { awake } from '../../extension.ts';
+import { awake } from '../../../extension.ts';
+import { Awake } from '../../../internal/application/awake.ts';
+
+// value: the use cases with each hold run in the call that asked it, so a proof reads them in order.
+export function kept(): Awake {
+    const a = new Awake();
+    a.start = async (holding) => {
+        await holding();
+    };
+    return a;
+}
+
+// value: what a promise answered, or the message of its refusal.
+export async function refusal(promise: Promise<unknown>): Promise<string> {
+    try {
+        await promise;
+        return 'answered';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
+// value: whether a hold was let go: its context ended.
+export function letGo(context: Context | undefined): boolean {
+    return context?.signal.aborted === true;
+}
+
+// value: when each hold started: `started` says one did, and `next` waits for the next.
+export function starts(): { readonly next: () => Promise<void>; readonly started: () => void } {
+    let begun: (() => void) | undefined;
+    const fresh = async (): Promise<void> => {
+        await new Promise<void>((resolve) => {
+            begun = resolve;
+        });
+    };
+    let waiting = fresh();
+    return {
+        next: async () => {
+            await waiting;
+            waiting = fresh();
+        },
+        started: () => {
+            begun?.();
+        },
+    };
+}
+
+// value: the line of the port of root as the lid is held, and as it is let sleep again.
+export const holdingLid = [
+    'asked: pmset -a disablesleep 1',
+    'root: pmset -a disablesleep 1',
+    'ended',
+];
+export const freeingLid = [
+    'asked: pmset -a disablesleep 0',
+    'root: pmset -a disablesleep 0',
+    'ended',
+];
+
+// value: the words of a keep-awake for that term, with the lid closed or on battery when said.
+export function term(
+    words: string,
+    more: { readonly battery?: boolean; readonly lid?: boolean } = {},
+): {
+    readonly battery: string;
+    readonly for: string;
+    readonly lid: string;
+} {
+    return {
+        battery: more.battery === true ? 'true' : '',
+        for: words,
+        lid: more.lid === true ? 'true' : '',
+    };
+}
 
 export const batt = 'pmset -g batt';
 export const clock = 'date -u +%Y-%m-%dT%H:%M:%SZ';
@@ -11,23 +84,25 @@ export const clock = 'date -u +%Y-%m-%dT%H:%M:%SZ';
 // value: the moment of every ground, read from the Mac's own clock.
 export const moment = new Date(macos.ground.moment ?? '');
 
-function said(at: Date): string {
-    return at.toISOString().replace(/\.\d{3}Z$/u, 'Z');
+// value: the moment that many minutes past the moment of every ground.
+export function at(minutes: number): Date {
+    return new Date(moment.getTime() + minutes * 60_000);
+}
+
+function said(when: Date): string {
+    return when.toISOString().replace(/\.\d{3}Z$/u, 'Z');
 }
 
 // value: a Mac with a battery at that charge, drawing from it or from its adapter, its clock that many minutes past
 // the moment of every ground.
 export function laptop(percent: number, unplugged: boolean, later = 0): System {
-    return systemOf(
-        defineSystem({
-            ...macos,
-            ground: {
-                ...macos.ground,
-                moment: said(new Date(moment.getTime() + later * 60_000)),
-                power: { battery: true, onBattery: unplugged, percent },
-            },
-        }),
-    );
+    const when = said(at(later));
+    const ground = {
+        ...macos.ground,
+        moment: when,
+        power: { battery: true, onBattery: unplugged, percent },
+    };
+    return systemOf(defineSystem({ ...macos, ground }));
 }
 
 export function desktop(): System {
@@ -55,9 +130,9 @@ export function watched(
         if (command[0] === 'caffeinate' && how.lasting === true) {
             how.started?.();
             if (!context.signal.aborted) {
-                await new Promise<void>((ended) => {
+                await new Promise<void>((resolve) => {
                     context.signal.addEventListener('abort', () => {
-                        ended();
+                        resolve();
                     });
                 });
             }

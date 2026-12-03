@@ -24,15 +24,27 @@ describe('awake', () => {
     test('testATermIsHoursAndMinutesFromOneMinuteToADayOrAnHour: a term is a length from 1 minute to 24 hours, or an hour', () => {
         // Given - lengths, an hour, and words that are neither
         const lengths = { '1h30m': 5400, '1m': 60, '24h': 86_400, '30m': 1800, '4h': 14_400 };
-        const wrong = ['30s', '25h', '0m', 'until 24:00', 'until 18', 'until 18:60', '18:00', '', '-1h', 'h', '1.5h'];
+        const wrong = [
+            '30s',
+            '25h',
+            '0m',
+            'until 24:00',
+            'until 18',
+            'until 18:60',
+            '18:00',
+            '',
+            '-1h',
+            'h',
+            '1.5h',
+        ];
 
         // When - each is asked
-        const read = Object.keys(lengths).map((words) => [words, ask(words)]);
+        const asked = Object.keys(lengths).map((words) => [words, ask(words)]);
         const hour = ask('until 9:05');
         const refused = wrong.map((words) => refusal(() => ask(words)));
 
         // Then - each length is its seconds, the hour its hour and minute, and every other is out of bounds
-        expect(read).toStrictEqual(
+        expect(asked).toStrictEqual(
             Object.entries(lengths).map(([words, seconds]) => [
                 words,
                 { hour: 0, minute: 0, seconds, until: false },

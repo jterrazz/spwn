@@ -12,12 +12,36 @@ import {
     runOnMachine,
     takesText,
 } from '@spwn/core/extension';
-import type { Extension } from '@spwn/core/extension';
+import type { Command, Extension } from '@spwn/core/extension';
 
 import { list, remove } from './contract/automations.ts';
 import { list as listJobs, remove as removeJob } from './internal/application/automations.ts';
 import { folder } from './internal/domain/automations.ts';
 import { automations as drawn } from './page/automations.ts';
+
+// value: how the command line offers a removal: on its label, typed again, with the question it asks first.
+const removal: Omit<Command, 'call'> = {
+    far: true,
+    inputs: [
+        { as: asArgument, grammar: freeGrammar, name: 'label', required: true, takes: takesText },
+    ],
+    names: true,
+    on: onMachine,
+    plans: true,
+    question: {
+        detail: 'The automation no longer runs on the machine.',
+        loses: 'Its schedule and its history.',
+        title: 'Remove this automation?',
+    },
+    refuses: [
+        'automations.not-yours',
+        'automations.spwns-own',
+        'automations.outside',
+        'automations.no-job-manager',
+        'automations.unreadable',
+        'automations.not-removed',
+    ],
+};
 
 // invariant: an automation is a job a machine's job manager starts by itself. The extension reads them and removes
 // one of the machine's user, through the handle alone: it has no grant of root, so nothing it does runs as root; the
@@ -42,38 +66,7 @@ export function automations(): Extension {
                     refuses: ['automations.no-job-manager', 'automations.unreadable'],
                 },
             }),
-            defineCall({
-                declaration: remove,
-                run: removeJob,
-                command: {
-                    far: true,
-                    inputs: [
-                        {
-                            as: asArgument,
-                            grammar: freeGrammar,
-                            name: 'label',
-                            required: true,
-                            takes: takesText,
-                        },
-                    ],
-                    names: true,
-                    on: onMachine,
-                    plans: true,
-                    question: {
-                        detail: 'The automation no longer runs on the machine.',
-                        loses: 'Its schedule and its history.',
-                        title: 'Remove this automation?',
-                    },
-                    refuses: [
-                        'automations.not-yours',
-                        'automations.spwns-own',
-                        'automations.outside',
-                        'automations.no-job-manager',
-                        'automations.unreadable',
-                        'automations.not-removed',
-                    ],
-                },
-            }),
+            defineCall({ declaration: remove, run: removeJob, command: removal }),
         ],
         pages: [
             {

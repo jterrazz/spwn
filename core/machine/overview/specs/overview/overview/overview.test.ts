@@ -1,8 +1,8 @@
 import { settled } from '@spwn/test/double';
 
 import type { Need } from '../../../../../engine/findings/contract/findings.ts';
+import { conformances } from '../../../../../engine/specs/extensiontest/__setup__/conforms.ts';
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { conformances } from '../../../../../engine/specs/extensiontest/host/__setup__/conforms.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Machine } from '../../../../../extension/machine.ts';

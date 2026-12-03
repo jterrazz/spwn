@@ -1,11 +1,13 @@
 import { newMachine, systemOf } from '@spwn/core/engine/extensiontest';
-import type { Machine } from '@spwn/core/engine/extensiontest';
+import type { Machine, System } from '@spwn/core/engine/extensiontest';
+import type { Ask, Document } from '@spwn/core/extension';
 import { defineSystem, macos } from '@spwn/test/double';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { automations } from '../../extension.ts';
+import { remove } from '../../../contract/automations.ts';
+import { automations } from '../../../extension.ts';
 
 // value: a job's file, which runs that program.
 export function plist(program: string): string {
@@ -17,6 +19,11 @@ export function plist(program: string): string {
 
 // value: the program the user's backup runs, which is installed.
 export const backup = '/usr/local/bin/backup';
+
+export function lay(file: string, data: string): void {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, data, { mode: 0o644 });
+}
 
 type Job = { readonly exit: number; readonly pid: number };
 
@@ -37,21 +44,23 @@ export class Ground {
     constructor(root: string) {
         this.root = root;
         this.home = join(root, 'Users', 'owner');
-        this.lay(join(this.home, 'Library', 'LaunchAgents', 'com.example.backup.plist'), plist(backup));
-        this.lay(
-            join(this.home, 'Library', 'LaunchAgents', 'com.example.gone.plist'),
+        lay(join(this.agents(), 'com.example.backup.plist'), plist(backup));
+        lay(
+            join(this.agents(), 'com.example.gone.plist'),
             plist('/Applications/Gone.app/Contents/MacOS/gone'),
         );
     }
 
-    lay(file: string, data: string): void {
-        mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, data, { mode: 0o644 });
+    // value: the user's `~/Library/LaunchAgents`.
+    agents(): string {
+        return join(this.home, 'Library', 'LaunchAgents');
     }
 
     // value: the system of the Mac, its job manager holding the ground's jobs as they are when it is asked.
-    system(): ReturnType<typeof systemOf> {
-        return systemOf(defineSystem({ ...macos, ground: { ...macos.ground, jobs: { ...this.jobs } } }));
+    system(): System {
+        return systemOf(
+            defineSystem({ ...macos, ground: { ...macos.ground, jobs: { ...this.jobs } } }),
+        );
     }
 
     on(): Machine {
@@ -76,4 +85,30 @@ export function cleared(): void {
 // value: what ran on the machine, the reads of the door aside.
 export function runs(machine: Machine): readonly string[] {
     return machine.ran.filter((ran) => !ran.startsWith('read: '));
+}
+
+export function drawn(answer: string): Document {
+    const blocks = automations().pages?.[0]?.blocks;
+    if (blocks === undefined) {
+        throw new Error('the extension draws no page of blocks');
+    }
+    return blocks(answer);
+}
+
+// value: the removals a document offers: the asks of every row's cell that makes `automations.remove`.
+export function removals(document: Document): readonly Ask[] {
+    return document.blocks
+        .flatMap((block) => (block.kind === 'table' ? block.rows.flat() : []))
+        .flatMap((cell) =>
+            cell.kind === 'action' &&
+            cell.action?.kind === 'call' &&
+            cell.action.call === remove.name
+                ? [cell.action]
+                : [],
+        );
+}
+
+// value: the command of a removal of that label, typed again.
+export function removing(label: string): readonly string[] {
+    return ['automations', 'remove', '--on', 'mac', label, '--confirm', label];
 }

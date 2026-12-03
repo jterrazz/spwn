@@ -1,12 +1,12 @@
-import type { Extension } from '../../../../../extension/extension.ts';
-import type { Machine } from '../../../../../extension/machine.ts';
-import { brick, verb } from '../../../../../kernel/call/meta.ts';
-import type { Handler } from '../../../../../kernel/call/meta.ts';
-import { given } from '../../../../../kernel/confirmation/confirmation.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import { fits, sound } from '../../../../../kernel/page/document.ts';
-import type { Document } from '../../../../../kernel/page/document.ts';
-import { section, validate } from '../../../../host/host.ts';
+import type { Extension } from '../../../../extension/extension.ts';
+import type { Machine } from '../../../../extension/machine.ts';
+import { brick, verb } from '../../../../kernel/call/meta.ts';
+import type { Handler } from '../../../../kernel/call/meta.ts';
+import { given } from '../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
+import { fits, sound } from '../../../../kernel/page/document.ts';
+import type { Document } from '../../../../kernel/page/document.ts';
+import { section, validate } from '../../../host/host.ts';
 import { probe } from './probe.ts';
 
 type Refusals = (e: Extension) => Promise<readonly string[]>;

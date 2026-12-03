@@ -71,7 +71,7 @@ export function file(label: string): string {
     return `${label}.plist`;
 }
 
-const element = /<(\/?)([A-Za-z]+)[^>]*?(\/?)>|([^<]+)/gu;
+const element = /<(?<closing>\/?)(?<name>[A-Za-z]+)[^>]*?\/?>|(?<chars>[^<]+)/gu;
 
 function unescaped(text: string): string {
     return text
@@ -90,7 +90,7 @@ export function program(plist: string): string {
     let named = '';
     let first = '';
     for (const found of plist.matchAll(element)) {
-        const [, closing, name, , chars] = found;
+        const { chars, closing, name } = found.groups ?? {};
         if (chars !== undefined) {
             text += unescaped(chars);
         } else if (closing !== '/') {
@@ -119,11 +119,11 @@ function jobOf(line: string): Job {
     let run = waiting;
     let runs = 0;
     if (pid !== '-') {
-        const read = count(pid);
-        if (read === undefined || read < 1) {
+        const said = count(pid);
+        if (said === undefined || said < 1) {
             throw new Error(`a process that is no number: ${JSON.stringify(line)}`);
         }
-        [runs, run] = [read, running];
+        [runs, run] = [said, running];
     }
     const exit = count(status);
     if (exit === undefined) {
@@ -142,6 +142,9 @@ export function read(listed: string): readonly Job[] {
     return lines.slice(1).map((line) => jobOf(line));
 }
 
+// invariant: a job that waits after a last run that failed is failing, Spwn's own included; a running one is never.
+// Then Spwn's own is Spwn's; then a job whose program is gone is an orphan; then one of an app Spwn knows is known,
+// with its app; the rest is unknown.
 function groupOf(job: Job, gone: boolean, knownApp: boolean): string {
     if (job.run === waiting && job.exit !== 0) {
         return failing;
@@ -155,9 +158,7 @@ function groupOf(job: Job, gone: boolean, knownApp: boolean): string {
     return knownApp ? known : unknown;
 }
 
-// invariant: a job that waits after a last run that failed is failing, Spwn's own included; a running one is never.
-// Then Spwn's own is Spwn's; then a job whose program is gone is an orphan; then one of an app Spwn knows is known,
-// with its app; the rest is unknown.
+// value: a job judged: its group, and its app when Spwn knows it.
 export function judge(job: Job, gone: boolean): Job {
     const name = app(job.label);
     return { ...job, app: name ?? job.app, group: groupOf(job, gone, name !== undefined) };

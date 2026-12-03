@@ -30,7 +30,7 @@ export const noJobManager = new Mode({
     code: 'automations.no-job-manager',
     repair: 'list the automations of a Mac',
     type: refused,
-    when: 'the machine has no `launchctl`: only a Mac\'s jobs are read yet',
+    when: "the machine has no `launchctl`: only a Mac's jobs are read yet",
 });
 
 export const unreadable = new Mode({

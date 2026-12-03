@@ -16,13 +16,15 @@ import type { Badge, Cell, Document } from '@spwn/core/extension';
 import { automations as listed, remove } from '../contract/automations.ts';
 
 // value: what each group says of a job, and whether a person may remove it from here.
-const groups: ReadonlyMap<string, { readonly badge: Badge; readonly removable: boolean }> = new Map([
-    ['failing', { badge: badge({ text: 'Failing', tone: warn }), removable: true }],
-    ['orphan', { badge: badge({ text: 'Orphan', tone: warn }), removable: true }],
-    ['spwn', { badge: badge({ text: "Spwn's own", tone: plain }), removable: false }],
-    ['known', { badge: badge({ text: 'Known app', tone: plain }), removable: true }],
-    ['unknown', { badge: badge({ text: 'Unknown', tone: plain }), removable: true }],
-]);
+const groups: ReadonlyMap<string, { readonly badge: Badge; readonly removable: boolean }> = new Map(
+    [
+        ['failing', { badge: badge({ text: 'Failing', tone: warn }), removable: true }],
+        ['orphan', { badge: badge({ text: 'Orphan', tone: warn }), removable: true }],
+        ['spwn', { badge: badge({ text: "Spwn's own", tone: plain }), removable: false }],
+        ['known', { badge: badge({ text: 'Known app', tone: plain }), removable: true }],
+        ['unknown', { badge: badge({ text: 'Unknown', tone: plain }), removable: true }],
+    ],
+);
 
 // invariant: the presenter is pure: it folds what `automations.list` answered into one table of the machine's jobs,
 // in the order it answered them, and says the groups it folded beside it; a job of a group no row says is refused,
@@ -33,9 +35,14 @@ export function automations(answer: string): Document {
     const rows = read.automations.map((job): readonly Cell[] => {
         const group = groups.get(job.group);
         if (group === undefined) {
-            throw new Error(`the job ${job.label} is in the group ${JSON.stringify(job.group)}, which no row says`);
+            throw new Error(
+                `the job ${job.label} is in the group ${JSON.stringify(job.group)}, which no row says`,
+            );
         }
-        const runs = text({ quiet: true, text: job.pid > 0 ? `runs as ${String(job.pid)}` : 'waits' });
+        const runs = text({
+            quiet: true,
+            text: job.pid > 0 ? `runs as ${String(job.pid)}` : 'waits',
+        });
         const act: Cell = group.removable
             ? pressed({
                   action: ask({

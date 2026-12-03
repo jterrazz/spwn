@@ -16,13 +16,17 @@ import {
     switcher,
     text,
 } from '@spwn/core/extension';
-import type { Ask, Block, Cell, Choosing, Setting } from '@spwn/core/extension';
-import type { Document } from '@spwn/core/extension';
+import type { Ask, Block, Cell, Choosing, Document, Fact, Setting } from '@spwn/core/extension';
 
-import { awake as shownWire, keep, off, say } from '../contract/awake.ts';
+import { keep, off, say, awake as shownWire } from '../contract/awake.ts';
+import type { Kept } from '../contract/awake.ts';
 
 // value: the terms the page offers, each as `awake.keep` takes it, after Off.
-const terms: readonly { readonly label: string; readonly asked: string; readonly seconds: number }[] = [
+const terms: readonly {
+    readonly label: string;
+    readonly asked: string;
+    readonly seconds: number;
+}[] = [
     { asked: '30m', label: '30 min', seconds: 1800 },
     { asked: '1h', label: '1 h', seconds: 3600 },
     { asked: '4h', label: '4 h', seconds: 14_400 },
@@ -45,13 +49,57 @@ function asking(
     call: string,
     args?: Readonly<Record<string, string>>,
 ): Ask {
+    const nothing = asks({ kind: 'none' });
     return ask({
         ...(args === undefined ? {} : { arguments: args }),
-        asks: asks({ kind: 'none' }),
+        asks: nothing,
         call,
         label,
         target: machine,
         weight: 'plain',
+    });
+}
+
+// value: the terms with the one that holds picked, Off when none does.
+function options(machine: string, held: Kept | undefined): readonly Choosing[] {
+    const stays = held?.battery === true;
+    const offAsked = asking(machine, 'Off', off.name);
+    return [
+        choosing({ action: offAsked, picked: held === undefined }),
+        ...terms.map((one) => {
+            const pressed = asking(machine, one.label, keep.name, kept(one.asked, stays));
+            return choosing({ action: pressed, picked: held?.for === one.seconds });
+        }),
+    ];
+}
+
+// value: the switch that keeps the Mac on battery, on a Mac that has one: the term that holds, or the one offered.
+function onBattery(machine: string, held: Kept | undefined): Setting {
+    const stays = held?.battery === true;
+    const asked = terms.find((one) => one.seconds === held?.for)?.asked ?? offered;
+    const press = asking(machine, 'Also on battery', keep.name, kept(asked, !stays));
+    return setting({
+        control: switcher({ on: stays, press }),
+        detail: 'Otherwise unplugging ends it',
+        label: 'Also on battery',
+    });
+}
+
+function quiet(label: string, said: string): Fact {
+    const value = text({ quiet: true, text: said });
+    return fact({ label, value });
+}
+
+// value: what holds now on the Mac, the lid included.
+function now(machine: string, held: Kept): Block {
+    return facts({
+        facts: [
+            quiet('Kept for', say(held.for)),
+            quiet('Ends', `in ${say(held.left)}`),
+            quiet('Lid closed', held.lid ? 'stays awake' : 'ends it'),
+            quiet('Unplugged', held.battery ? 'stays awake' : 'ends it'),
+        ],
+        title: `Now on ${machine}`,
     });
 }
 
@@ -60,75 +108,26 @@ function asking(
 // Mac that has one; beside it, what holds now, the lid included. It says no moment, since the answer gives none, and
 // offers no switch of the lid, which asks the rights of an administrator.
 export function awake(answer: string): Document {
-    const shown = strict(answer, shownWire);
-    const held = shown.kept ?? undefined;
-    let asked = offered;
-    const options: Choosing[] = [
-        choosing({ action: asking(shown.machine, 'Off', off.name), picked: held === undefined }),
-    ];
-    for (const one of terms) {
-        const picked = held !== undefined && held.for === one.seconds;
-        if (picked) {
-            asked = one.asked;
-        }
-        options.push(
-            choosing({
-                action: asking(shown.machine, one.label, keep.name, kept(one.asked, held?.battery === true)),
-                picked,
-            }),
-        );
+    const { battery, kept: said, machine } = strict(answer, shownWire);
+    const held = said ?? undefined;
+    const control = choice({ options: options(machine, held) });
+    const detail = battery
+        ? 'From 1 minute to 24 hours, then it ends by itself'
+        : `${machine} has no battery: it is kept on its power adapter alone`;
+    const rows: Setting[] = [setting({ control, detail, label: 'Keep awake' })];
+    if (battery) {
+        rows.push(onBattery(machine, held));
     }
-    const rows: Setting[] = [
-        setting({
-            control: choice({ options }),
-            detail: shown.battery
-                ? 'From 1 minute to 24 hours, then it ends by itself'
-                : `${shown.machine} has no battery: it is kept on its power adapter alone`,
-            label: 'Keep awake',
-        }),
-    ];
-    if (shown.battery) {
-        const stays = held?.battery === true;
-        rows.push(
-            setting({
-                control: switcher({
-                    on: stays,
-                    press: asking(shown.machine, 'Also on battery', keep.name, kept(asked, !stays)),
-                }),
-                detail: 'Otherwise unplugging ends it',
-                label: 'Also on battery',
-            }),
-        );
-    }
-    let aside: Cell = badge({ text: 'Sleeps normally', tone: plain });
-    const side: Block[] = [];
-    let actions: Ask[] | undefined;
-    if (held !== undefined) {
-        aside = badge({ text: `Awake · ${say(held.left)} left`, tone: ok });
-        side.push(
-            facts({
-                facts: [
-                    fact({ label: 'Kept for', value: text({ quiet: true, text: say(held.for) }) }),
-                    fact({ label: 'Ends', value: text({ quiet: true, text: `in ${say(held.left)}` }) }),
-                    fact({
-                        label: 'Lid closed',
-                        value: text({ quiet: true, text: held.lid ? 'stays awake' : 'ends it' }),
-                    }),
-                    fact({
-                        label: 'Unplugged',
-                        value: text({ quiet: true, text: held.battery ? 'stays awake' : 'ends it' }),
-                    }),
-                ],
-                title: `Now on ${shown.machine}`,
-            }),
-        );
-        actions = [{ ...asking(shown.machine, 'End now', off.name), weight: 'danger' }];
-    }
-    const main: Block[] = [
-        form({ aside, rows, title: shown.machine === '' ? unnamed : shown.machine }),
-    ];
+    const aside: Cell =
+        held === undefined
+            ? badge({ text: 'Sleeps normally', tone: plain })
+            : badge({ text: `Awake · ${say(held.left)} left`, tone: ok });
+    const main = [form({ aside, rows, title: machine === '' ? unnamed : machine })];
+    const side = held === undefined ? [] : [now(machine, held)];
+    const end =
+        held === undefined ? [] : [{ ...asking(machine, 'End now', off.name), weight: 'danger' }];
     return document({
-        ...(actions === undefined ? {} : { actions }),
+        ...(end.length === 0 ? {} : { actions: end }),
         blocks: [split({ main, side })],
         says: 'Keeps a Mac from sleeping while Spwn is open. A machine follows its Mac.',
     });

@@ -12,9 +12,7 @@ export function say(seconds: number): string {
     if (hours === 0) {
         return `${String(minutes)} min`;
     }
-    return minutes === 0
-        ? `${String(hours)} h`
-        : `${String(hours)} h ${String(minutes)} min`;
+    return minutes === 0 ? `${String(hours)} h` : `${String(hours)} h ${String(minutes)} min`;
 }
 
 // value: a keep-awake that holds: the term it was asked for and what is left of it, in seconds, whether it stays

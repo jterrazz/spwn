@@ -4,7 +4,7 @@
 // proofs of the API's border and of every extension stand on these alone.
 export { background } from '../../../../kernel/confirmation/context.ts';
 export { manifest, scoped } from '../../../host/host.ts';
-export { conformances } from '../host/__setup__/conforms.ts';
-export { systemOf } from '../host/__setup__/systems.ts';
+export { conformances } from './conforms.ts';
+export { systemOf } from './systems.ts';
 export { newMachine } from './machine.adapter.ts';
 export type { Machine, System } from './machine.adapter.ts';

@@ -7,8 +7,8 @@ export const batteryEnds = 20;
 
 export const errOutOfBounds = new Error('not a length from 1 minute to 24 hours');
 
-const length = /^(?:(\d+)h)?(?:(\d+)m)?$/u;
-const hourOf = /^until ([01]?\d|2[0-3]):([0-5]\d)$/u;
+const length = /^(?:(?<hours>\d+)h)?(?:(?<minutes>\d+)m)?$/u;
+const hourOf = /^until (?<hour>[01]?\d|2[0-3]):(?<minute>[0-5]\d)$/u;
 
 // value: a term as it was asked: a length in seconds, or the hour and the minute of the Mac's own day it ends at.
 export type Asked = {
@@ -26,12 +26,11 @@ const minuteLong = 60;
 // of the Mac's own day, from 00:00 to 23:59. Anything else is out of bounds before anything is read.
 export function ask(words: string): Asked {
     const trimmed = words.trim();
-    const at = hourOf.exec(trimmed);
-    if (at !== null) {
-        return { hour: Number(at[1]), minute: Number(at[2]), seconds: 0, until: true };
+    const at = hourOf.exec(trimmed)?.groups;
+    if (at !== undefined) {
+        return { hour: Number(at.hour), minute: Number(at.minute), seconds: 0, until: true };
     }
-    const parts = length.exec(trimmed);
-    const [, hours, minutes] = parts ?? [];
+    const { hours, minutes } = length.exec(trimmed)?.groups ?? {};
     if (hours === undefined && minutes === undefined) {
         throw errOutOfBounds;
     }
@@ -64,7 +63,7 @@ export type Power = {
     readonly onBattery: boolean;
 };
 
-const charge = /^ -InternalBattery-\d+ \(id=\d+\)\t(\d+)%;/mu;
+const charge = /^ -InternalBattery-\d+ \(id=\d+\)\t(?<percent>\d+)%;/mu;
 
 // invariant: the source is the first line, `Now drawing from '<source>'`; a battery is a line of its own that says its
 // charge. Anything else is no reading.
@@ -77,11 +76,11 @@ export function read(output: string): Power {
         throw new Error('the power manager named no source');
     }
     const source = first.slice(opening.length, -1);
-    const found = charge.exec(rest);
+    const found = charge.exec(rest)?.groups;
     const power: Power = {
-        battery: found !== null,
+        battery: found !== undefined,
         onBattery: source === 'Battery Power',
-        percent: found === null ? 0 : Number(found[1]),
+        percent: Number(found?.percent ?? 0),
     };
     if (power.onBattery && !power.battery) {
         throw new Error('the power manager said it draws from a battery it did not name');
