@@ -1,8 +1,7 @@
+import { login } from '@spwn/core';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { login } from '@spwn/core/machine/machine';
-import type { Reached } from '@spwn/core/machine/machine/contract/documents';
 
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
@@ -16,6 +15,9 @@ import type { Run } from './run.ts';
 const sshCall = 'machines.ssh';
 const execCall = 'machines.exec';
 const unlockCall = 'machines.unlock';
+
+// value: what the engine answers of a machine reached, as the login of the machine brick reads it.
+type Reached = Parameters<typeof login>[0];
 
 // value: what the engine answers of a paired Mac the owner's ssh reaches before its disk is unlocked: its address, and
 // the known hosts its pre-boot host key is kept in, as `machines.unlock` declares it.
