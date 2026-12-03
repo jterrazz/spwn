@@ -43,15 +43,22 @@ function relaying(relay: Relay, handed: Given): Handler {
 const refused =
     "system.root-refused: %s: root is asked only on This Mac's own engine, never by a paired device";
 
+// value: a minute: where a step never ends, the proof's clock moves past every wait longer than it at once, the bound of
+// 30 minutes of a root step in a guest among them.
+const minute = 60 * 1000;
+
 // value: the composed core over dev, running, lab, stopped, and the machine of the double that stands for an image of
-// a registry; and every command a guest ran as root, by its machine.
-async function composed(): Promise<{
+// a registry; and every command a guest ran as root, by its machine. Where the proof says it is late, an install by apt
+// as root never ends in the guest, and the clock moves past the bound of a root step at once.
+async function composed(late = false): Promise<{
     readonly on: Fleet;
     readonly relay: Relay;
     readonly rooted: string[];
 }> {
     const rooted: string[] = [];
     const relay: Relay = {};
+    const holds = (_name: string, command: readonly string[]): boolean =>
+        late && command[0] === 'sudo' && command.includes('apt-get');
     const on = await fleet(
         [
             { name: 'dev', running: true },
@@ -63,7 +70,8 @@ async function composed(): Promise<{
                 ...library(project, handed),
                 calls: [relaying(relay, handed)],
             }),
-            guests: debian(rooted),
+            guests: { ...debian(rooted), holds },
+            ...(late ? { passes: minute } : {}),
         },
     );
     writeFileSync(join(on.project, 'Machinefile'), 'plugins: [tool]\n');
@@ -221,5 +229,54 @@ describe('root', () => {
         ]);
         expect([deleted.startsWith('{'), listed.includes('"lab"')]).toStrictEqual([true, false]);
         expect(atStart[1]).toContain(await on.key.public(background()));
+    });
+
+    test('an admin step of a Machinefile that runs past 30 minutes in a guest stops the apply on the composed path: its run is ended, nothing runs after it, no undo, and the owner is told the step and its words', async () => {
+        // Given - dev following a Machinefile that installs `tool` as root, an install that never ends, and its plan
+        const { on, rooted } = await composed(true);
+        await on.run('machinefile', 'follow', '--on', 'dev', 'Machinefile');
+        const [, plan] = await on.run('machinefile', 'plan', '--on', 'dev');
+        const digest = /"digest":"(?<digest>[^"]+)"/u.exec(plan)?.groups?.digest ?? '';
+
+        // When - the owner applies it, and the clock passes the bound of the step
+        const told = await on.run('machinefile', 'apply', '--on', 'dev', '--seen', digest, '--yes');
+
+        // Then - refused as unsupervised over too-long in the real words, nothing run as root, nothing run after it
+        const at = on.asked.findIndex((args) => args.includes('apt-get'));
+        const ended = on.asked[at]?.slice(-5).join(' ');
+        const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
+        expect([ended, told, rooted, after]).toStrictEqual([
+            'apt-get install -y -qq tool',
+            [
+                1,
+                '',
+                'machinefile.root-unsupervised: dev: plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool, past 30 minutes',
+            ],
+            [],
+            [],
+        ]);
+    });
+
+    test('an admin step of a plugin that runs past 30 minutes in a guest stops the install on the composed path: its run is ended, nothing runs after it, no undo, and the owner is told the step and its words', async () => {
+        // Given - an install of `tool` by apt that never ends in dev
+        const { on, rooted } = await composed(true);
+
+        // When - the owner installs it, and the clock passes the bound of the step
+        const told = await on.run('plugins', 'install', 'tool', '--on', 'dev', '--confirm', 'tool');
+
+        // Then - refused as unsupervised over too-long in the real words, nothing run as root, nothing run after it
+        const at = on.asked.findIndex((args) => args.includes('apt-get'));
+        const ended = on.asked[at]?.slice(-5).join(' ');
+        const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
+        expect([ended, told, rooted, after]).toStrictEqual([
+            'apt-get install -y -qq tool',
+            [
+                1,
+                '',
+                'plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool, past 30 minutes',
+            ],
+            [],
+            [],
+        ]);
     });
 });

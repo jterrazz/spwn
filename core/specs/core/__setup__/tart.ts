@@ -2,7 +2,9 @@ import type { Machine } from '@spwn/test/double';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { KernelClock } from '../../../engine/system/contract/kernel.ts';
 import type { Command, Ran, Runner } from '../../../engine/system/contract/local.ts';
+import type { Context } from '../../../kernel/confirmation/context.ts';
 
 // value: the PATH and the variable every run of the engine's own `tart` is handed, and no other.
 const environment = ['PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'TART_HOME='];
@@ -14,19 +16,22 @@ const unleased = 'no IP address found';
 // in it over the hypervisor's channel, none where the double's own words stand; and whether a run of a guest that is
 // there boots it, held as the double holds a running guest until the proof ends, its address then the one given; and
 // the machine of the double that stands for every image a registry holds, which a fetch by digest clones, each clone
-// then holding in the engine's folder of guests the configuration of a Linux guest, where the engine reads its system.
+// then holding in the engine's folder of guests the configuration of a Linux guest, where the engine reads its system;
+// and the commands a running guest never ends, which run until the engine ends their run.
 export type Guests = {
     readonly address?: string;
     readonly answers?: (name: string, command: readonly string[]) => Ran | undefined;
     readonly boots?: boolean;
+    readonly holds?: (name: string, command: readonly string[]) => boolean;
     readonly registry?: string;
 };
 
-// value: what a proof saw of the engine's own `tart`: every run asked of it, each one the double did not answer, and
-// the end of every guest a proof booted.
+// value: what a proof saw of the engine's own `tart`: every run asked of it, each one the double did not answer, the
+// end of every guest a proof booted, and what it is told once a guest holds a command.
 export type Seen = {
     readonly asked: string[][];
     readonly ending: (() => void)[];
+    readonly holds: () => void;
     readonly unanswered: string[];
 };
 
@@ -119,7 +124,58 @@ async function booted(stood: Stood, name: string): Promise<Ran> {
     });
 }
 
-async function answered(stood: Stood, args: readonly string[]): Promise<Ran> {
+// invariant: a command a running guest holds ends only when the engine ends its run, and answers then as a command
+// killed; the proof is told it holds one. Every other command is answered as `executed` says.
+async function exec(
+    stood: Stood,
+    context: Context,
+    name: string,
+    command: readonly string[],
+): Promise<Ran> {
+    if (listed(stood.double, name) !== true || stood.guests.holds?.(name, command) !== true) {
+        return executed(stood, name, command);
+    }
+    stood.seen.holds();
+    const killed: Ran = { errors: '', exit: 137, output: '' };
+    if (context.signal.aborted) {
+        return killed;
+    }
+    return await new Promise<Ran>((resolve) => {
+        context.signal.addEventListener(
+            'abort',
+            () => {
+                resolve(killed);
+            },
+            { once: true },
+        );
+    });
+}
+
+// value: a clock over the kernel's that the proof moves past every wait longer than `span` once a guest holds a
+// command, a wait cancelled ending at once; every shorter wait is the kernel's own.
+export function moving(clock: KernelClock, span: number, held: Promise<boolean>): KernelClock {
+    return {
+        monotonic: () => clock.monotonic(),
+        now: () => clock.now(),
+        timer: async (at, cancelled) => {
+            if (at - clock.now() <= span) {
+                await clock.timer(at, cancelled);
+                return;
+            }
+            const ended = Promise.withResolvers<boolean>();
+            cancelled?.addEventListener(
+                'abort',
+                () => {
+                    ended.resolve(true);
+                },
+                { once: true },
+            );
+            await Promise.race([held, ended.promise]);
+        },
+    };
+}
+
+async function answered(stood: Stood, context: Context, args: readonly string[]): Promise<Ran> {
     const { double, guests } = stood;
     const [verb, name = ''] = args;
     const last = args.at(-1) ?? '';
@@ -130,7 +186,7 @@ async function answered(stood: Stood, args: readonly string[]): Promise<Ran> {
         return cloned(stood, guests.registry, args);
     }
     if (verb === 'exec') {
-        return executed(stood, name, args.slice(2));
+        return await exec(stood, context, name, args.slice(2));
     }
     return verb === 'ip' ? addressed(stood, args) : asks(double, args);
 }
@@ -150,7 +206,7 @@ export function tartOf(
         command.env?.length === want.length &&
         command.env.every((one, at) => one === want[at]);
     return {
-        run: async (_context, command: Command): Promise<Ran> => {
+        run: async (context, command: Command): Promise<Ran> => {
             const args = command.args ?? [];
             seen.asked.push([...args]);
             if (!own(command)) {
@@ -160,7 +216,7 @@ export function tartOf(
                 return { errors: '', exit: 127, output: '' };
             }
             try {
-                return await answered(stood, args);
+                return await answered(stood, context, args);
             } catch (error) {
                 const why = error instanceof Error ? error.message : String(error);
                 seen.unanswered.push(why);

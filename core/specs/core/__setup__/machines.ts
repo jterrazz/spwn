@@ -22,7 +22,7 @@ import type { Row, Shelf } from '../../../kernel/record/record.ts';
 import { marker } from '../../../machine/machine/composition.ts';
 import { guestsOf, lay, placed, plant } from './laid.ts';
 import type { Laid } from './laid.ts';
-import { tartOf } from './tart.ts';
+import { moving, tartOf } from './tart.ts';
 import type { Guests, Seen } from './tart.ts';
 
 // value: every memory a proof opened, closed after it, every folder it made, removed then, and the runs of `tart` the
@@ -112,22 +112,25 @@ function systemOf(found: Installed, programs: Runner): System {
 
 type Local = Extract<Awaited<ReturnType<typeof system.opened>>, { local: unknown }>['local'];
 
-function watched(kernel: Kernel, seen: string[]): Kernel {
+// invariant: every part of the kernel the core reaches is seen, and its clock is the one the proof moves where it does.
+function watched(kernel: Kernel, seen: string[], moved: Kernel['clock']): Kernel {
     return new Proxy(kernel, {
         get: (target, key, receiver): unknown => {
             seen.push(String(key));
-            return Reflect.get(target, key, receiver);
+            return key === 'clock' ? moved : Reflect.get(target, key, receiver);
         },
     });
 }
 
 // value: what a proof lays beside its machines: parts, rows planted, fields of the world, the guests the double cannot
-// stand, what the program composes beside the core over the files of the project and what the engine gives it, and a
-// home that holds no marker.
+// stand, what the program composes beside the core over the files of the project and what the engine gives it, a home
+// that holds no marker, and a span in milliseconds: once a guest holds a command, the proof moves the kernel's clock
+// past every wait longer than it.
 export type Options = {
     readonly besides?: (project: Grounds['project']['files'], given: Given) => Besides;
     readonly extensions?: readonly Extension[];
     readonly guests?: Guests;
+    readonly passes?: number;
     readonly planted?: readonly Row[];
     readonly unmarked?: boolean;
     readonly world?: Partial<World>;
@@ -141,6 +144,7 @@ async function groundsOf(
     parts: {
         readonly besides: Options['besides'];
         readonly kept: (given: Given) => void;
+        readonly clock: Kernel['clock'];
         readonly spied: Spied;
         readonly system: System;
     },
@@ -168,7 +172,7 @@ async function groundsOf(
                 await Promise.resolve();
             },
         },
-        kernel: watched(real, parts.spied.kernel),
+        kernel: watched(real, parts.spied.kernel, parts.clock),
         project: { files, path: project },
         self: '/usr/bin/true',
         state: join(home, 'state'),
@@ -194,6 +198,18 @@ async function openedIn(home: string): Promise<{
     return { held, local: opened.local };
 }
 
+// value: what a proof sees of the engine's own `tart`, its runs the double did not answer kept for the end of the proof,
+// and the moment a guest first holds a command.
+function seeing(): { readonly holding: Promise<boolean>; readonly seen: Seen } {
+    const holding = Promise.withResolvers<boolean>();
+    const holds = (): void => {
+        holding.resolve(true);
+    };
+    const seen: Seen = { asked: [], ending: [], holds, unanswered: [] };
+    unheard.push(seen.unanswered);
+    return { holding: holding.promise, seen };
+}
+
 // invariant: the core is composed over the real kernel, its own `tart` the emulator's double on a Mac holding a guest
 // for each machine laid, the running ones held by a run of `tart`, in a home of the proof's own that holds the owner's
 // marker unless the proof says none; the memory holds the record of each machine laid as Spwn's, and the rows a proof
@@ -206,8 +222,7 @@ export async function fleet(laid: readonly Laid[], options: Options = {}): Promi
     const data = join(home, leaf);
     const found = placed(data);
     const double = guestsOf(data, laid);
-    const seen: Seen = { asked: [], ending: [], unanswered: [] };
-    unheard.push(seen.unanswered);
+    const { holding, seen } = seeing();
     const spied: Spied = { folders: [], kernel: [] };
     const { held, local } = await openedIn(home);
     const given: { shelf?: Shelf } = {};
@@ -217,6 +232,8 @@ export async function fleet(laid: readonly Laid[], options: Options = {}): Promi
         kept: (handed) => {
             given.shelf = handed.shelf;
         },
+        clock:
+            options.passes === undefined ? real.clock : moving(real.clock, options.passes, holding),
         spied,
         system: systemOf(found, tartOf(double, place, seen, options.guests)),
     });
