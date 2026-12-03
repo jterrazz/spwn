@@ -84,4 +84,15 @@ describe('written', () => {
             [],
         ]);
     });
+
+    test('a line written by hand may ask the plan of an act, which ends nothing, as the oracle wire asks it', () => {
+        // Given - the quit asked for its plan
+        const read = writtenInputs('engine.quit {} confirmed planned\n');
+
+        // Then - the line carries the yes and the plan
+        expect([[...read.lines], read.refused]).toStrictEqual([
+            [['engine.quit', ['{"call":"engine.quit","input":{},"confirmed":true,"planned":true}']]],
+            [],
+        ]);
+    });
 });

@@ -1,6 +1,8 @@
 devices.forget {"device":"phone"} typed=phone | device.unknown | no device is paired on an empty home, since a pair needs the device key no build of the oracle holds; past the name typed again
 devices.pair {"name":"phone","key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnDeFw/ebeiQf5wMj8HSCGZIedPoqguX7o0kGwo3dlC","channels":"needs"} | device.no-key | a sound key line is refused only because no build holds the device key that seals the book
 devices.show {"device":"phone"} | device.unknown | no device is paired on an empty home
+engine.beat {"machine":"spwn"} | extension.no-machine | no machine stands on an empty home, so a beat finds none to tell its jobs the time of
+engine.logs {"lines":"many"} | engine.bad-lines | a read of the log answers each line as it comes, then no document, as a follow does, so it is compared by its refusals alone
 engine.notices {"all":""} | call.bad-input | a watch is compared by its refusals alone, since an accepted watch never closes; it declares no input, so a field it does not read refuses it before it watches
 engine.uninstall {} typed=uninstall | engine.still-open | an uninstall is asked of the engine that answers, in both engines, so no home accepts it: it takes nothing away while it may be in use
 extensions.off {"extension":"example","machine":"dev"} | engine.no-extension | the port's engine composes no extension until the program lists them, so no name is one of its build; the oracle's build holds no `example`

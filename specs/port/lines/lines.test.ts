@@ -218,7 +218,7 @@ describe('lines', () => {
         expect([[...read.lines], read.refused]).toStrictEqual([
             [['machines.show', ['{"call":"machines.show","input":{"machine":"dev"}}']]],
             [
-                'accepted.txt:2: `machines.show not json` is no `<call> <input as a JSON document>`, then ` typed=<word>` or ` confirmed`',
+                'accepted.txt:2: `machines.show not json` is no `<call> <input as a JSON document>`, then ` typed=<word>`, ` confirmed` or ` planned`',
             ],
         ]);
     });

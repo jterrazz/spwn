@@ -34,20 +34,33 @@ devices.show compared
   refusal {"call":"devices.show","input":{"device":"phone"}}
   unaccepted {"call":"devices.show","input":{"device":"spwn"}}
   refused {"call":"devices.show","input":{"device":"spwn","undeclared":true}}
-engine.beat unknown to the port
-engine.doctor unknown to the port
+engine.beat compared
+  refusal {"call":"engine.beat","input":{"machine":"spwn"}}
+  unaccepted {"call":"engine.beat","input":{"machine":"spwn"}}
+  refused {"call":"engine.beat","input":{"machine":"spwn","undeclared":true}}
+engine.doctor compared
+  accepted {"call":"engine.doctor","input":{"path":"spwn"}}
+  refused {"call":"engine.doctor","input":{"path":"spwn","undeclared":true}}
 engine.judge compared
   recorded {"call":"engine.judge","input":{"api":"31"}}
   recorded {"call":"engine.judge","input":{"api":"32"}}
   unaccepted {"call":"engine.judge","input":{"api":"spwn"}}
   refused {"call":"engine.judge","input":{"api":"spwn","undeclared":true}}
-engine.logs unknown to the port
+engine.logs compared
+  refusal {"call":"engine.logs","input":{"lines":"many"}}
+  unaccepted {"call":"engine.logs","input":{"extension":"spwn","follow":"spwn","lines":"spwn","since":"spwn"}}
+  refused {"call":"engine.logs","input":{"extension":"spwn","follow":"spwn","lines":"spwn","since":"spwn","undeclared":true}}
 engine.notices compared
   refusal {"call":"engine.notices","input":{"all":""}}
   held {"call":"engine.notices","input":{}}
   refused {"call":"engine.notices","input":{"undeclared":true}}
-engine.quit unknown to the port
-engine.restart unknown to the port
+engine.quit compared
+  written {"call":"engine.quit","input":{},"confirmed":true,"planned":true}
+  unaccepted {"call":"engine.quit","input":{"stop-machines":"spwn"}}
+  refused {"call":"engine.quit","input":{"stop-machines":"spwn","undeclared":true}}
+engine.restart compared
+  accepted {"call":"engine.restart","input":{}}
+  refused {"call":"engine.restart","input":{"undeclared":true}}
 engine.status compared
   recorded {"call":"engine.status","input":{}}
   accepted {"call":"engine.status","input":{}}
