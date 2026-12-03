@@ -6,19 +6,24 @@ import { demoEngine } from '../demo.ts';
 
 function read(page: string, asked: Asked, mac?: Mac): PageRead {
     let heard: PageRead = { state: 'loading' };
-    demoEngine('drawn', [], {}, () => undefined, mac).read(page, asked, (answer) => {
+    demoEngine('drawn', [], {}, { allow: () => undefined, ...(mac === undefined ? {} : { mac }) }).read(page, asked, (answer) => {
         heard = answer;
     });
     return heard;
 }
 
-// value: the step of the Guide a page is on, as its walk draws it: its badge and what is needed of it.
-function step(page: string, mac?: Mac): unknown {
+type Walked = { badge: unknown; needed: unknown; rail: readonly string[] };
+
+function step(page: string, mac?: Mac): undefined | Walked {
     const answer = read(page, {}, mac);
     const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
     return walk?.kind === 'steps'
         ? { badge: walk.on.badge, needed: walk.on.needed, rail: walk.steps.map((one: Stage) => one.label) }
         : undefined;
+}
+
+function tabs(answer: PageRead): unknown {
+    return answer.state === 'read' ? answer.document.tabs : undefined;
 }
 
 const GB = 1000 ** 3;
@@ -44,22 +49,19 @@ describe('around', () => {
                 'Ready',
             ],
         });
-        expect([tight, intel, unread].map((one) => Reflect.get(Object(one), 'badge'))).toStrictEqual([
+        expect([tight, intel, unread].map((one) => one?.badge)).toStrictEqual([
             { text: '21 GB free, 50 GB needed', tone: 'warn' },
             { text: 'Not Apple silicon', tone: 'bad' },
             { text: 'Not read', tone: 'plain' },
         ]);
     });
 
-    test('Settings shows the hypervisor in use and what it rests on, and lists the others as not to be chosen', async () => {
+    test('settings shows the hypervisor in use and what it rests on, and lists the others as not to be chosen', async () => {
         // Given - Settings read as first asked, then under its tab Hypervisor
         const first = read('around/settings', {});
         const hypervisor = read('around/settings', { tabs: 'hypervisor' });
 
-        // Then - Permissions is the first tab; Hypervisor says Tart, its version and its trust, its dependencies,
-        // and the others with no button to choose them
-        const tabs = (answer: PageRead): unknown =>
-            answer.state === 'read' ? answer.document.tabs : undefined;
+        // Then - Permissions first; Hypervisor names Tart, its unread version and trust, its parts, and KVM unchosen
         expect(tabs(first)).toStrictEqual({
             options: [
                 { id: 'permissions', label: 'Permissions' },
@@ -69,17 +71,18 @@ describe('around', () => {
         });
         expect(tabs(hypervisor)).toMatchObject({ picked: 'hypervisor' });
         const text = JSON.stringify(hypervisor);
-        for (const said of ['Tart', '2.42.0', 'In use · trusted', 'KVM', 'After the beta', '/usr/bin/curl']) {
-            expect(text).toContain(said);
-        }
-        expect(text).not.toContain('"kind":"action"');
+        const said = ['Tart', 'In use · trust not read', 'KVM', 'After the beta', '/usr/bin/curl'];
+        expect(said.filter((one) => !text.includes(one))).toStrictEqual([]);
+        expect([text.includes('"kind":"action"'), text.includes('2.42')]).toStrictEqual([false, false]);
     });
 
     test('allow for the notifications reaches the ask of the shell, and a launch or another ask does not', async () => {
         // Given - the demo launched as the window launches it, Permissions and the Guide read
         let asked = 0;
-        const demo = demoEngine('drawn', [], {}, () => {
-            asked += 1;
+        const demo = demoEngine('drawn', [], {}, {
+            allow: () => {
+                asked += 1;
+            },
         });
         demo.follow(() => undefined);
         demo.navigate(() => undefined);

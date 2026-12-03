@@ -108,9 +108,9 @@ describe('launch', () => {
             system: 'macos',
         };
         const handed: (Mac | undefined)[] = [];
-        const demo: Demo = (_variant, _allow, read) => {
-            handed.push(read);
-            return demoEngine('drawn', [], {}, () => undefined);
+        const demo: Demo = (_variant, read) => {
+            handed.push(read.mac);
+            return demoEngine('drawn', [], {}, { allow: () => undefined });
         };
 
         // When - a build of development is launched on the demo
