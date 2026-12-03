@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Process } from '../engine.ts';
 import { marked } from '../marked.ts';
 import { held } from '../modes.ts';
-import { cleared, grounded, real, short, swapped } from './__setup__/ground.ts';
+import { cleared, grounded, heldAt, real, short, swapped } from './__setup__/ground.ts';
 
 const came = import.meta.dir;
 
@@ -23,6 +23,17 @@ function holding(): { readonly end: () => Promise<void>; readonly hold: Hold } {
         await promise;
     };
     return { end: ended, hold: { ended: promise, release: ended } };
+}
+
+// value: a home of the proof's own, the engine's folder of state in it held by the proof.
+async function attacking(): Promise<{
+    readonly folder: Awaited<ReturnType<typeof heldAt>>;
+    readonly home: string;
+    readonly state: string;
+}> {
+    const home = short();
+    const state = join(home, '.local', 'state', 'spwn-next');
+    return { folder: await heldAt(home, state), home, state };
 }
 
 async function bound(path: string): Promise<void> {
@@ -137,6 +148,51 @@ describe('marked', () => {
             `${held.code}: ${first.socket()}`,
             '',
         ]);
+    });
+
+    test('a start refused by a lock marked with the pid of a process that is gone names the socket alone, never that pid', async () => {
+        // Given - the lock held by the proof and marked with the pid of a process that ended
+        const g = await attacking();
+        const gone = Bun.spawnSync(['/bin/sh', '-c', 'exit 0']).pid;
+        const lock = await g.folder.lock('engine.lock');
+        if ('release' in lock) {
+            await marked(lock, gone);
+        }
+
+        // When - an engine starts on that state
+        const second = await new Process({ calls: [], home: g.home, state: g.state, system: real }).run(
+            background(),
+        );
+        if ('release' in lock) {
+            await lock.release();
+        }
+        await g.folder.close();
+
+        // Then - refused as held, by the socket alone
+        expect(second?.message).toBe(`${held.code}: ${join(g.state, 'engine.sock')}`);
+    });
+
+    test('a start refused by a lock marked with the pid of a process that lives names that pid', async () => {
+        // Given - the lock held by the proof and marked with its own pid
+        const g = await attacking();
+        const lock = await g.folder.lock('engine.lock');
+        if ('release' in lock) {
+            await marked(lock, process.pid);
+        }
+
+        // When - an engine starts on that state
+        const second = await new Process({ calls: [], home: g.home, state: g.state, system: real }).run(
+            background(),
+        );
+        if ('release' in lock) {
+            await lock.release();
+        }
+        await g.folder.close();
+
+        // Then - refused as held, by the socket and the pid that lives
+        expect(second?.message).toBe(
+            `${held.code}: ${join(g.state, 'engine.sock')}: pid ${String(process.pid)}`,
+        );
     });
 
     test('a lock that held a longer pid reads as the new one alone once it is marked again', async () => {

@@ -1,0 +1,191 @@
+import { realKernel } from '@spwn/core/engine/system';
+import { Program } from '@spwn/core/kernel/command/command';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    realpathSync,
+    renameSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import { Life } from '../life.ts';
+import { anew, composing, inside, installedAt } from '../shipped.ts';
+
+const made: string[] = [];
+
+afterEach(() => {
+    for (const folder of made.splice(0)) {
+        rmSync(folder, { force: true, recursive: true });
+    }
+});
+
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+
+const app = 'Spwn Next.app';
+
+// value: a Mac of the proof's own under `/tmp` resolved: a folder of the apps holding the app with the program inside
+// it, and a home where the installer linked the command to that program.
+function installed(): { readonly apps: string; readonly home: string; readonly program: string } {
+    const root = realpathSync(mkdtempSync('/tmp/u'));
+    made.push(root);
+    const apps = join(root, 'Applications');
+    const home = join(root, 'home');
+    const program = join(apps, app, inside);
+    mkdirSync(dirname(program), { mode: 0o700, recursive: true });
+    writeFileSync(program, '#!/bin/sh\n', { mode: 0o755 });
+    mkdirSync(join(home, '.local', 'bin'), { mode: 0o700, recursive: true });
+    symlinkSync(program, join(home, '.local', 'bin', 'spwn-next'));
+    return { apps, home, program };
+}
+
+// value: the command line of the engine as it ships, composed for a home with no engine open, the program run from
+// the file `executable`: what it answers an uninstall confirmed.
+async function uninstalled(
+    home: string,
+    executable: string,
+): Promise<readonly [number, string, string]> {
+    const shipping = { cwd: home, executable, home, kernel, mac: false };
+    const made = anew(shipping);
+    const life = new Life({
+        foreign: async () => await Promise.resolve(''),
+        senses: {
+            dial: kernel.dial,
+            executable,
+            lstat: kernel.boot.lstat,
+            stat: kernel.boot.stat,
+        },
+        state: join(home, '.local', 'state', 'spwn-next'),
+    });
+    const core = await composing(shipping, made, { ...made.world, process: life });
+    if (core instanceof FailureError) {
+        throw core;
+    }
+    const told = new Program({ calls: core.calls, name: 'spwn' });
+    const [exit, answered, refused] = await told.told(background(), [
+        'engine',
+        'uninstall',
+        '--confirm',
+        'uninstall',
+    ]);
+    return [exit, answered.trim(), refused.trim()];
+}
+
+describe('shipped', () => {
+    test.each([
+        ['/Applications/Spwn Next.app/Contents/Resources/bin/spwn-next', { app, at: '/Applications' }],
+        ['/Users/o/Apps/S.app/Contents/Resources/bin/spwn-next', { app: 'S.app', at: '/Users/o/Apps' }],
+        ['/Applications/Spwn Next/Contents/Resources/bin/spwn-next', undefined],
+        ['/Applications/Spwn Next.app/Contents/MacOS/spwn-next', undefined],
+        ['/usr/local/bin/spwn-next', undefined],
+        ['.app/Contents/Resources/bin/spwn-next', undefined],
+    ] as const)('the program run from %s is installed at %o', (resolved, at) => {
+        // Then - an app is found only when the program is the one inside an app
+        expect(installedAt(resolved)).toStrictEqual(at);
+    });
+
+    test('an uninstall of the engine as it ships takes away the app the program runs from, and the link of its command', async () => {
+        // Given - Spwn installed in a folder of the apps of the proof, run from the program inside its app
+        const mac = installed();
+
+        // When - it is uninstalled with no engine open
+        const [exit, answered] = await uninstalled(mac.home, mac.program);
+
+        // Then - the app and the link are gone, both said removed
+        expect([
+            exit,
+            answered.includes(`"${mac.apps}/${app}"`),
+            existsSync(join(mac.apps, app)),
+            existsSync(join(mac.home, '.local', 'bin', 'spwn-next')),
+        ]).toStrictEqual([0, true, false, false]);
+    });
+
+    test('an uninstall of the engine as it ships reached through a link to its program takes the app the link leads to', async () => {
+        // Given - Spwn installed, run through a link to its program elsewhere
+        const mac = installed();
+        const link = join(dirname(mac.apps), 'run');
+        symlinkSync(mac.program, link);
+
+        // When - it is uninstalled
+        const [exit] = await uninstalled(mac.home, link);
+
+        // Then - the app the link leads to is gone
+        expect([exit, existsSync(join(mac.apps, app))]).toStrictEqual([0, false]);
+    });
+
+    test('a folder of the apps swapped for a link once the engine is composed refuses the uninstall by its path, and nothing is taken', async () => {
+        // Given - Spwn installed and its engine composed, then its folder of the apps moved and a link left at its name
+        const mac = installed();
+        const shipping = { cwd: mac.home, executable: mac.program, home: mac.home, kernel, mac: false };
+        const fresh = anew(shipping);
+        const life = new Life({
+            foreign: async () => await Promise.resolve(''),
+            senses: { dial: kernel.dial, executable: mac.program, lstat: kernel.boot.lstat, stat: kernel.boot.stat },
+            state: join(mac.home, '.local', 'state', 'spwn-next'),
+        });
+        const core = await composing(shipping, fresh, { ...fresh.world, process: life });
+        if (core instanceof FailureError) {
+            throw core;
+        }
+        const moved = `${mac.apps}.moved`;
+        renameSync(mac.apps, moved);
+        symlinkSync(moved, mac.apps);
+
+        // When - it is uninstalled
+        const [exit, , refused] = await new Program({ calls: core.calls, name: 'spwn' }).told(
+            background(),
+            ['engine', 'uninstall', '--confirm', 'uninstall'],
+        );
+
+        // Then - refused by the folder's path, and the app and the link of the command stay
+        expect([
+            exit,
+            refused.includes(mac.apps),
+            existsSync(join(moved, app)),
+            existsSync(join(mac.home, '.local', 'bin', 'spwn-next')),
+        ]).toStrictEqual([1, true, true, true]);
+    });
+
+    test('a home that is itself a link refuses the uninstall of the engine as it ships by its path, and nothing is taken', async () => {
+        // Given - Spwn installed, and the home handed by a link to it
+        const mac = installed();
+        const linked = join(dirname(mac.home), 'linked');
+        symlinkSync(mac.home, linked);
+
+        // When - it is uninstalled in the home named by the link
+        const [exit, , refused] = await uninstalled(linked, mac.program);
+
+        // Then - refused by the home's path, and the app and the link of the command stay
+        expect([
+            exit,
+            refused.includes(linked),
+            existsSync(join(mac.apps, app)),
+            existsSync(join(mac.home, '.local', 'bin', 'spwn-next')),
+        ]).toStrictEqual([1, true, true, true]);
+    });
+
+    test('a program run from no app hands the uninstall no app: the folder of the apps is never reached', async () => {
+        // Given - Spwn installed, the engine run from a program outside any app
+        const mac = installed();
+        const loose = join(dirname(mac.apps), 'spwn-next');
+        writeFileSync(loose, '#!/bin/sh\n', { mode: 0o755 });
+
+        // When - it is uninstalled
+        const [exit, answered] = await uninstalled(mac.home, loose);
+
+        // Then - the app stays and is not named, and the link of the command stays as no app was handed
+        expect([
+            exit,
+            answered.includes(app),
+            existsSync(join(mac.apps, app)),
+            existsSync(join(mac.home, '.local', 'bin', 'spwn-next')),
+        ]).toStrictEqual([0, false, true, true]);
+    });
+});

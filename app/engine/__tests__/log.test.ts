@@ -1,13 +1,52 @@
+import type { Line } from '@spwn/core/engine/engine';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
+import {
+    chmodSync,
+    existsSync,
+    linkSync,
+    lstatSync,
+    mkdirSync,
+    readFileSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
-import { Log, logged } from '../log.ts';
+import { Log, logBytes, logFile, logFolder, logged, logOlder } from '../log.ts';
 import { write } from '../serve.ts';
-import { cleared, local, short } from './__setup__/ground.ts';
+import { cleared, heldAt, local, short } from './__setup__/ground.ts';
 import { logCases } from './__setup__/logs.ts';
 
 afterEach(() => {
     cleared();
 });
+
+// value: a home of the proof's own, the engine's folder of state in it held as the engine holds it, and a folder of
+// another program beside it holding a file of its own.
+async function attacked(): Promise<{
+    readonly folder: Awaited<ReturnType<typeof heldAt>>;
+    readonly logs: string;
+    readonly theirs: string;
+}> {
+    const home = short();
+    const state = join(home, '.local', 'state', 'spwn-next');
+    const folder = await heldAt(home, state);
+    const theirs = join(home, 'theirs');
+    mkdirSync(theirs, { mode: 0o700 });
+    writeFileSync(join(theirs, 'kept'), 'theirs\n', { mode: 0o600 });
+    return { folder, logs: join(state, logFolder), theirs };
+}
+
+// value: the sentence the log's opening was refused with, none when it opened; a log that opened is closed.
+async function opening(folder: Awaited<ReturnType<typeof heldAt>>): Promise<string | undefined> {
+    const file = await logged(folder);
+    if (file instanceof FailureError) {
+        return file.message;
+    }
+    await file.closed();
+    return undefined;
+}
 
 describe('log', () => {
     // invariant: the log the engine writes in its own folder is read as the port `Log` says: a folder held as the
@@ -31,5 +70,140 @@ describe('log', () => {
                 await file.written();
             },
         };
+    });
+
+    test("a folder of the log that is a link to another program's folder refuses the log, and nothing is written there", async () => {
+        // Given - the folder of the log a link to another program's folder
+        const g = await attacked();
+        symlinkSync(g.theirs, g.logs);
+
+        // When - the log is opened
+        const refused = await opening(g.folder);
+
+        // Then - refused as a link, and the other folder holds its own file alone
+        expect([refused?.endsWith(`${g.logs} is a link, or no folder`), existsSync(join(g.theirs, logFile))]).toStrictEqual([
+            true,
+            false,
+        ]);
+    });
+
+    test('a folder of the log that others may read refuses the log', async () => {
+        // Given - the folder of the log made at 0755
+        const g = await attacked();
+        mkdirSync(g.logs, { mode: 0o700 });
+        chmodSync(g.logs, 0o755);
+
+        // When - the log is opened
+        const refused = await opening(g.folder);
+
+        // Then - refused by its mode
+        expect(refused?.endsWith(`${g.logs} is not yours alone with mode 0700`)).toBe(true);
+    });
+
+    test("a log that is a link to another program's file refuses the log, and that file is untouched", async () => {
+        // Given - the log a link to another program's file
+        const g = await attacked();
+        mkdirSync(g.logs, { mode: 0o700 });
+        symlinkSync(join(g.theirs, 'kept'), join(g.logs, logFile));
+
+        // When - the log is opened
+        const refused = await opening(g.folder);
+
+        // Then - refused as a link, and the other file holds its own bytes alone
+        expect([
+            refused?.endsWith(`${g.logs}/${logFile} is a link`),
+            readFileSync(join(g.theirs, 'kept'), 'utf8'),
+        ]).toStrictEqual([true, 'theirs\n']);
+    });
+
+    test.each([
+        ['a second name of another file', 'linked'],
+        ['readable by others', 'open'],
+    ] as const)('a log that has %s is not a file of its own, and refuses the log', async (_case, how) => {
+        // Given - the log a hard link to another program's file, or a file of the log others may read
+        const g = await attacked();
+        mkdirSync(g.logs, { mode: 0o700 });
+        const file = join(g.logs, logFile);
+        if (how === 'linked') {
+            linkSync(join(g.theirs, 'kept'), file);
+        } else {
+            writeFileSync(file, '', { mode: 0o644 });
+            chmodSync(file, 0o644);
+        }
+
+        // When - the log is opened
+        const refused = await opening(g.folder);
+
+        // Then - refused as no file of its own, and the other file holds its own bytes alone
+        expect([
+            refused?.endsWith(`${file} is not a file of its own`),
+            readFileSync(join(g.theirs, 'kept'), 'utf8'),
+        ]).toStrictEqual([true, 'theirs\n']);
+    });
+
+    test("a log grown past its bound that is a link is never moved aside: the link stays, and the other program's file is untouched", async () => {
+        // Given - the log a link to another program's file grown past the bound
+        const g = await attacked();
+        mkdirSync(g.logs, { mode: 0o700 });
+        const big = 'x'.repeat(logBytes + 1);
+        writeFileSync(join(g.theirs, 'kept'), big, { mode: 0o600 });
+        symlinkSync(join(g.theirs, 'kept'), join(g.logs, logFile));
+
+        // When - the log is opened
+        const refused = await opening(g.folder);
+
+        // Then - refused, nothing moved aside, the link where it was, and the other file whole
+        expect([
+            refused?.endsWith('is a link'),
+            existsSync(join(g.logs, logOlder)),
+            lstatSync(join(g.logs, logFile)).isSymbolicLink(),
+            readFileSync(join(g.theirs, 'kept'), 'utf8') === big,
+        ]).toStrictEqual([true, false, true, true]);
+    });
+
+    test("a log read that is a link to another program's file is refused, and nothing of that file is read", async () => {
+        // Given - the folder of the log the engine's own, and its log a link to another program's file
+        const g = await attacked();
+        mkdirSync(g.logs, { mode: 0o700 });
+        writeFileSync(join(g.theirs, 'kept'), 'at\tfrom\tsecret\n', { mode: 0o600 });
+        symlinkSync(join(g.theirs, 'kept'), join(g.logs, logFile));
+        const seen: Line[] = [];
+
+        // When - the log is read
+        const read = await new Log({ every: 10, folder: g.folder, wait: async () => await Promise.resolve() })
+            .read(background(), false, (lines) => seen.push(...lines))
+            .then(
+                () => 'read',
+                (error: unknown) => (error instanceof Error ? error.message : String(error)),
+            );
+
+        // Then - refused as no log of its own, and no line read
+        expect([read.endsWith(`${g.logs}/${logFile}: not a log of its own`), seen]).toStrictEqual([true, []]);
+    });
+
+    test('a log that grows past its bound during a long life is moved aside as it is written, the older lines kept beside it', async () => {
+        // Given - the log opened once, as a long life opens it
+        const g = await attacked();
+        const file = await logged(g.folder);
+        if (file instanceof FailureError) {
+            throw file;
+        }
+
+        // When - more than its bound is written in that one life, then one line more
+        const row = `${'r'.repeat(1023)}\n`;
+        for (let rows = 0; rows <= logBytes / row.length; rows += 1) {
+            file.write(row);
+        }
+        file.write('last\n');
+        await file.closed();
+        const now = readFileSync(join(g.logs, logFile), 'utf8');
+        const older = readFileSync(join(g.logs, logOlder), 'utf8');
+
+        // Then - the older file holds the bound and more, the log is under it and ends with the last line
+        expect([older.length > logBytes, now.length <= logBytes, now.endsWith('last\n')]).toStrictEqual([
+            true,
+            true,
+            true,
+        ]);
     });
 });
