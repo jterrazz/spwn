@@ -92,8 +92,9 @@ export type Check = {
     ) => Promise<readonly { readonly repair: string; readonly says: string }[]>;
 };
 
-// value: the checks of every part, each read through the handle the part is opened with on the machine named.
-function checksOf(parts: readonly Extension[], open: (part: Extension) => Open): readonly Check[] {
+// invariant: the checks of every part, each read through the handle the part is opened with on the machine named,
+// scoped by what the part declared: a check reaches no more than its part's grants.
+function checksOf(parts: readonly Extension[], open: Opened): readonly Check[] {
     return parts.flatMap((part) =>
         (part.checks ?? []).map((check): Check => ({
             name: check.name,
@@ -280,7 +281,7 @@ export function composeParts(given: Holding): Parts {
             bind(off, switches.turn(false)),
             ...parts.flatMap((part) => calls(part, open(part), undefined)),
         ],
-        checks: checksOf(parts, open),
+        checks: checksOf(parts, opened),
         configuration,
         machines: async (context) => await (settled.fleet.names?.(context) ?? Promise.resolve([])),
         opens: opensOf(parts, opened),
