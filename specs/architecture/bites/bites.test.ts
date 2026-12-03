@@ -27,6 +27,15 @@ import {
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI32 } from './__fixtures__/drafts.ts';
+import {
+    fixturesA03,
+    fixturesA04,
+    fixturesA07,
+    fixturesA08,
+    fixturesD07,
+    fixturesD08,
+    fixturesE07,
+} from './__fixtures__/extended.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
@@ -94,6 +103,13 @@ const fixtures: readonly Fixture[] = [
     ...fixturesR05,
     ...fixturesR06,
     ...fixturesR07,
+    ...fixturesA03,
+    ...fixturesA04,
+    ...fixturesA07,
+    ...fixturesA08,
+    ...fixturesD07,
+    ...fixturesD08,
+    ...fixturesE07,
 ];
 
 describe('bites', () => {
