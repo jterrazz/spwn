@@ -10,8 +10,13 @@ import { guarded, One } from '../guarded.ts';
 import { kept } from './__setup__/ground.ts';
 import { clear, drawer, drawn, screenedOut, shapes, unknown } from './__setup__/shapes.ts';
 import type { Drawn } from './__setup__/shapes.ts';
-import { act, settled } from './__setup__/specimens.ts';
+import { act, read, settled } from './__setup__/specimens.ts';
 import { carrying, holding, holds, surfaces } from './__setup__/surfaces.ts';
+
+// value: what a call was refused with, as its failure says it, or what it answered.
+function said(answer: unknown): unknown {
+    return answer instanceof Error ? answer.message : answer;
+}
 
 // value: the rounds the property runs, each with secrets of every family drawn anew, and the seed they are drawn from.
 const rounds = 64;
@@ -112,5 +117,49 @@ describe('guarded', () => {
 
         // Then - neither carries a byte of any of them
         expect(found).toStrictEqual([]);
+    });
+
+    test('a call that waited its bound for the turn is refused engine.busy, naming the call that holds the engine and since when, and keeps its place so none passes it', async () => {
+        // Given - a wait of 50 ms for the turn, an act that holds it until let go, and two calls asked behind it
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const [slow, reading, next] = guarded(new One(), background(), {
+            calls: [
+                act('slow', async () => {
+                    await letGo.promise;
+                    return { slow: true };
+                }),
+                read('read', async () => await Promise.resolve({ read: true })),
+                read('next', async () => {
+                    ran.push('next');
+                    return await Promise.resolve({ next: true });
+                }),
+            ],
+            log: kept(),
+            now: () => 86_400_000,
+            turn: {
+                grace: 50,
+                wait: async (ms) => {
+                    await Bun.sleep(ms);
+                },
+            },
+        });
+        const holder = settled(slow?.invoke(given(background()), '{}'));
+        const refused = await settled(reading?.invoke(background(), '{}'));
+        const passed = await settled(next?.invoke(background(), '{}'));
+        letGo.resolve(undefined);
+        const held = await holder;
+        const after = await reading?.invoke(background(), '{}');
+
+        // Then - both were refused by the holder's name and moment, neither ran, and the turn is free once it ended
+        const busy =
+            'engine.busy: specimen.slow holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it';
+        expect([said(refused), said(passed), ran, held, after]).toStrictEqual([
+            busy,
+            busy,
+            [],
+            { slow: true },
+            { read: true },
+        ]);
     });
 });
