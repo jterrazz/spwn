@@ -4,6 +4,7 @@ imports:
     - core/plugin
 holds:
     - agents
+    - specs
     - teams
 effects:
     purpose: 'What a setting of a plugin does that its manifest cannot say: one file in the folder of the plugin, written with the plugin API alone and listed by one line of the store.'

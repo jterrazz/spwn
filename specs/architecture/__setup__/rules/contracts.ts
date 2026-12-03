@@ -8,6 +8,7 @@ import {
     coreFile,
     isScript,
     kernel,
+    proof,
     underSpecs,
     walk,
     zoneOf,
@@ -65,14 +66,28 @@ function crossed(tree: Tree, file: string, edge: Edge): string | undefined {
     if (edge.target.kind === 'unexported') {
         return `${file}: imports ${edge.specifier}, which ${edge.target.member} does not export`;
     }
-    if (edge.target.kind !== 'local' || !edge.specifier.startsWith('.')) {
+    if (edge.target.kind !== 'local') {
         return undefined;
     }
     const to = memberOf(tree, edge.target.path);
     const from = memberOf(tree, file);
-    return to === undefined || to === from
-        ? undefined
-        : `${file}: imports ${edge.target.path} by its path, out of ${from?.folder ?? 'every member'}: another member is reached by its package`;
+    if (to === undefined || to === from) {
+        return undefined;
+    }
+    if (underSpecs(edge.target.path) && !proof(tree, file) && !underSpecs(file)) {
+        return `${file}: imports ${edge.target.path}, under the specs of ${to.folder}: a file of a product never reaches the proofs of another member`;
+    }
+    return edge.specifier.startsWith('.')
+        ? `${file}: imports ${edge.target.path} by its path, out of ${from?.folder ?? 'every member'}: another member is reached by its package`
+        : undefined;
+}
+
+// value: whether a file is the `store.ts` of a zone that holds no brick, which lists its effects.
+function listsEffects(tree: Tree, folder: string, path: string): boolean {
+    return (
+        path === `${folder}/store.ts` &&
+        ![...tree.bricks.values()].some((held) => held.zone === folder)
+    );
 }
 
 function imported(tree: Tree): readonly string[] {
@@ -91,7 +106,8 @@ function imported(tree: Tree): readonly string[] {
 }
 
 // value: whether a file may be what a zone hands the others: a contract or a composition of a brick, a brick of the
-// kernel, a file of an API, the composed core, or what a proof of another zone runs.
+// kernel, a file of an API, the one `store.ts` of a zone of effects, which lists them, the composed core, or what a
+// proof of another zone runs.
 function handed(tree: Tree, path: string): boolean {
     const brick = brickOf(tree, path);
     if (path === coreFile || underSpecs(path)) {
@@ -99,7 +115,12 @@ function handed(tree: Tree, path: string): boolean {
     }
     if (brick === '') {
         const folder = path.slice(0, path.lastIndexOf('/'));
-        return tree.zones.get(folder)?.api === true || folder === api;
+        const zone = tree.zones.get(folder);
+        return (
+            zone?.api === true ||
+            folder === api ||
+            (zone?.effects === true && listsEffects(tree, folder, path))
+        );
     }
     const door = path.slice(brick.length + 1);
     return (

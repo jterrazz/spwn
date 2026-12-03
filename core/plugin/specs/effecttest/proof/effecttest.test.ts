@@ -13,6 +13,7 @@ import {
 } from './__setup__/effects.ts';
 import { check, run, vouched } from './__setup__/effecttest.ts';
 
+const identified = 'include.path=.gitconfig.local, user.name=Grace, user.email=grace@example.com';
 const included = 'include.path=.gitconfig.local, gpg.format=openpgp, commit.gpgsign=false';
 const signed = 'gpg.format=ssh, commit.gpgsign=true';
 
@@ -49,9 +50,11 @@ describe('effecttest', () => {
         // Then - each system and each ground says what it was left with, where it had what
         expect(check(editor([setEditor, setPager], unsetEditor), 'vi')).toStrictEqual([
             'git-editor on ubuntu-24.04: set "vi" then undo leaves git: core.pager=less, where a fresh machine had git: nothing',
+            `git-editor on ubuntu-24.04, on the ground git/identified: set "vi" then undo leaves git: ${identified}, core.pager=less, where it had git: ${identified}`,
             `git-editor on ubuntu-24.04, on the ground git/included: set "vi" then undo leaves git: ${included}, core.pager=less, where it had git: ${included}`,
             `git-editor on ubuntu-24.04, on the ground git/signed: set "vi" then undo leaves git: ${signed}, core.pager=less, where it had git: ${signed}`,
             'git-editor on macos: set "vi" then undo leaves git: core.pager=less, where a fresh machine had git: nothing',
+            `git-editor on macos, on the ground git/identified: set "vi" then undo leaves git: ${identified}, core.pager=less, where it had git: ${identified}`,
             `git-editor on macos, on the ground git/included: set "vi" then undo leaves git: ${included}, core.pager=less, where it had git: ${included}`,
             `git-editor on macos, on the ground git/signed: set "vi" then undo leaves git: ${signed}, core.pager=less, where it had git: ${signed}`,
         ]);
@@ -158,9 +161,9 @@ describe('effecttest', () => {
                 undo: [writes('remove its file', ['rm', '-f', own], says)],
             });
         const where = [
-            ...places.slice(0, 3),
+            ...places.slice(0, 4),
             'ubuntu-24.04, on the ground rm/held',
-            ...places.slice(3),
+            ...places.slice(4),
             'macos, on the ground rm/held',
         ];
 
@@ -228,7 +231,7 @@ describe('effecttest', () => {
 
         // Then - six findings, the first of them said for the first system
         expect([got.length, got[0]]).toStrictEqual([
-            6,
+            8,
             `git-editor on ubuntu-24.04: set "vi" stopped after step 1 then set again leaves git: ${twice}, where a whole set leaves git: ${once}`,
         ]);
     });
@@ -240,10 +243,12 @@ describe('effecttest', () => {
         // Then - each system says the step, then the value it refuses
         expect(got).toStrictEqual([
             `git-editor on ubuntu-24.04: ${pager('ubuntu-24.04')}`,
+            `git-editor on ubuntu-24.04, on the ground git/identified: ${pager('ubuntu-24.04')}`,
             `git-editor on ubuntu-24.04, on the ground git/included: ${pager('ubuntu-24.04')}`,
             `git-editor on ubuntu-24.04, on the ground git/signed: ${pager('ubuntu-24.04')}`,
             'git-editor on ubuntu-24.04: "emacs" is refused: it is `vi`',
             `git-editor on macos: ${pager('macos')}`,
+            `git-editor on macos, on the ground git/identified: ${pager('macos')}`,
             `git-editor on macos, on the ground git/included: ${pager('macos')}`,
             `git-editor on macos, on the ground git/signed: ${pager('macos')}`,
             'git-editor on macos: "emacs" is refused: it is `vi`',
@@ -276,9 +281,11 @@ describe('effecttest', () => {
         expect(run(leaving)(editorManifest)?.message).toBe(
             [
                 ...said('ubuntu-24.04', 'ubuntu-24.04', 'core.editor=vi', fresh),
+                ...ground('git/identified', 'ubuntu-24.04', identified),
                 ...ground('git/included', 'ubuntu-24.04', included),
                 ...ground('git/signed', 'ubuntu-24.04', signed),
                 ...said('macos', 'macos', 'core.editor=vi', fresh),
+                ...ground('git/identified', 'macos', identified),
                 ...ground('git/included', 'macos', included),
                 ...ground('git/signed', 'macos', signed),
             ].join('; '),
