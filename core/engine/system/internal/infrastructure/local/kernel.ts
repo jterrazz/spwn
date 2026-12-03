@@ -58,6 +58,9 @@ function dropped(releasing: Releasable[], held: (handle: Releasable) => boolean)
 function forgotten(releasing: Releasable[], inner: Listener): Listener {
     const listener: Listener = {
         accept: async () => await inner.accept(),
+        drained: async () => {
+            await inner.drained();
+        },
         stop: () => {
             dropped(releasing, (each) => 'listener' in each && each.listener === listener);
             inner.stop();
