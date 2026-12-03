@@ -1,5 +1,5 @@
 import type { Machine } from '@spwn/test/double';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { KernelClock } from '../../../engine/system/contract/kernel.ts';
@@ -18,8 +18,9 @@ const unleased = 'no IP address found';
 // the machine of the double that stands for every image a registry holds, which a fetch by digest clones, each clone
 // then holding in the engine's folder of guests the configuration of a Linux guest, where the engine reads its system;
 // the bases of other systems a registry holds beside it, each by its repository, with the machine of the double that
-// stands for it and the system a clone of it holds; and the commands a running guest never ends, which run until the
-// engine ends their run.
+// stands for it and the system a clone of it holds; the commands a running guest never ends, which run until the
+// engine ends their run; whether a resize of a stopped guest, which the double proves no answer of, is done; and what
+// the Mac's table of routes says of its default route, which no double of a program of the Mac stands for.
 export type Guests = {
     readonly address?: string;
     readonly answers?: (name: string, command: readonly string[]) => Ran | undefined;
@@ -27,6 +28,8 @@ export type Guests = {
     readonly boots?: boolean;
     readonly holds?: (name: string, command: readonly string[]) => boolean;
     readonly registry?: string;
+    readonly resizes?: boolean;
+    readonly route?: string;
 };
 
 // value: what a proof saw of the engine's own `tart`: every run asked of it, each one the double did not answer, the
@@ -104,7 +107,8 @@ function addressed(stood: Stood, args: readonly string[]): Ran {
 
 // invariant: a fetch from a registry by digest is a clone of the machine of the double that stands for its images, or
 // for the base of its repository where the proof lays one, and every clone then holds the configuration of that base's
-// system, a Linux guest's otherwise, where the engine reads its system.
+// system, a Linux guest's otherwise, where the engine reads its system; a clone of a guest of the folder holds the
+// system that guest holds.
 function cloned(stood: Stood, registry: string, args: readonly string[]): Ran {
     const [, source = '', name = ''] = args;
     const digested = source.includes('@sha256:');
@@ -114,9 +118,23 @@ function cloned(stood: Stood, registry: string, args: readonly string[]): Ran {
     if (said.exit === 0) {
         const folder = join(stood.folder, 'vms', name);
         mkdirSync(folder, { recursive: true });
-        writeFileSync(join(folder, 'config.json'), `${JSON.stringify({ os: base?.os ?? 'linux' })}\n`);
+        writeFileSync(
+            join(folder, 'config.json'),
+            `${JSON.stringify({ os: base?.os ?? systemOfGuest(stood.folder, digested ? '' : source) })}\n`,
+        );
     }
     return said;
+}
+
+// value: the system a guest of the folder holds, read from its configuration; a Linux guest's where none is read.
+function systemOfGuest(folder: string, guest: string): string {
+    const config = join(folder, 'vms', guest, 'config.json');
+    if (guest === '' || !existsSync(config)) {
+        return 'linux';
+    }
+    const read: unknown = JSON.parse(readFileSync(config, 'utf8'));
+    const os: unknown = typeof read === 'object' && read !== null ? Reflect.get(read, 'os') : undefined;
+    return typeof os === 'string' ? os : 'linux';
 }
 
 // invariant: a run of a guest the double lists stopped is, where the proof's guests boot, the double's own hold of
@@ -194,6 +212,9 @@ async function answered(stood: Stood, context: Context, args: readonly string[])
     if (verb === 'exec') {
         return await exec(stood, context, name, args.slice(2));
     }
+    if (verb === 'set' && guests.resizes === true && listed(double, name) === false) {
+        return { errors: '', exit: 0, output: '' };
+    }
     return verb === 'ip' ? addressed(stood, args) : asks(double, args);
 }
 
@@ -215,6 +236,9 @@ export function tartOf(
         run: async (context, command: Command): Promise<Ran> => {
             const args = command.args ?? [];
             seen.asked.push([...args]);
+            if (command.program === '/sbin/route' && guests.route !== undefined) {
+                return { errors: '', exit: 0, output: guests.route };
+            }
             if (!own(command)) {
                 seen.unanswered.push(
                     `${command.program} ${args.join(' ')}: env ${(command.env ?? []).join(' ')}`,

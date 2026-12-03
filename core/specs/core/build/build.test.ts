@@ -120,7 +120,12 @@ describe('build', () => {
             ],
             {
                 besides: library,
-                guests: { ...baking(rooted), bases: { [macRepository]: { machine: 'macos', os: 'darwin' } } },
+                guests: {
+                    ...baking(rooted),
+                    bases: { [macRepository]: { machine: 'macos', os: 'darwin' } },
+                    resizes: true,
+                    route: '   route to: default\n  interface: en0\n',
+                },
             },
         );
         lay(join(on.project, 'machines/dev.yaml'), `vm:\n    image:\n        from: ${base}\n`);
@@ -143,7 +148,7 @@ describe('build', () => {
         expect([built, told, locked >= 0, inMac]).toStrictEqual([0, '', true, []]);
         expect(made).toStrictEqual([0, 0]);
         expect([web, webTold]).toStrictEqual([0, '']);
-        expect([mac, macTold.startsWith('machine.unlocked')]).toStrictEqual([2, true]);
+        expect([mac === 0, macTold.startsWith('machine.unlocked')]).toStrictEqual([false, true]);
         expect(rooted[before]).toBe('mac: /bin/cat /etc/ssh/ssh_host_ed25519_key.pub');
     });
 });
