@@ -41,7 +41,9 @@ describe('page', () => {
         const document = JSON.stringify(drawn(answer));
 
         // Then - the table of what is erased for good holds an empty list of rows
-        expect(document).toContain('"none":"Nothing to erase.","rows":[],"title":"Erased for good"');
+        expect(document).toContain(
+            '"none":"Nothing to erase.","rows":[],"title":"Erased for good"',
+        );
     });
 
     test("the page of This Mac offers no free, whose folder a page cannot type: the home's .cache is the owner's to name", () => {
@@ -53,9 +55,9 @@ describe('page', () => {
         const { actions } = drawn(answer);
 
         // Then - it offers the move alone
-        expect((actions ?? []).map((one) => (one.kind === 'call' ? one.call : one.kind))).toStrictEqual([
-            'storage.move',
-        ]);
+        expect(
+            (actions ?? []).map((one) => (one.kind === 'call' ? one.call : one.kind)),
+        ).toStrictEqual(['storage.move']);
     });
 
     test('testAnEraseIsNeverOfferedAsSomethingRebuilt: an erase is offered under words that say nothing rebuilds it', () => {

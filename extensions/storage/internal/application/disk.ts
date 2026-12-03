@@ -143,7 +143,9 @@ export class Disk {
 export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
     const named = input.folder === cacheFolder;
     if ((input.folder !== '' && !named) || (machine.name() === thisMac && !named)) {
-        throw homeCache.of(`${machine.name()}: the home's .cache holds the caches of every program of its owner`);
+        throw homeCache.of(
+            `${machine.name()}: the home's .cache holds the caches of every program of its owner`,
+        );
     }
     let exit: number;
     try {

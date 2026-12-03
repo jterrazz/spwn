@@ -163,7 +163,10 @@ describe('show', () => {
         ]);
         expect(enough).toStrictEqual([]);
         expect(found).toStrictEqual([
-            { repair: 'run `storage free --on dev`', says: 'dev is nearly full: 740 MB free of 10240' },
+            {
+                repair: 'run `storage free --on dev`',
+                says: 'dev is nearly full: 740 MB free of 10240',
+            },
         ]);
         expect(relaxed).toStrictEqual([]);
     });
@@ -176,6 +179,8 @@ describe('show', () => {
         const found = await nearlyFull(context, tight);
 
         // Then - its repair names the home's .cache, which a yes alone never empties there
-        expect(found.map((one) => one.repair)).toStrictEqual(['run `storage free --folder .cache`']);
+        expect(found.map((one) => one.repair)).toStrictEqual([
+            'run `storage free --folder .cache`',
+        ]);
     });
 });

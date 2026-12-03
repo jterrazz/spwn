@@ -103,6 +103,6 @@ describe('gateways', () => {
         const kept = await said(host.kept(ended, folder));
 
         // Then - nothing is sized: the walk refuses on the context
-        expect(typeof kept).toBe('string');
+        expect(kept).toBeTypeOf('string');
     });
 });

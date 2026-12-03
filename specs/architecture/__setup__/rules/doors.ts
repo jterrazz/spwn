@@ -191,7 +191,8 @@ const readsOutside: Readonly<Record<string, string>> = {
 };
 
 // value: what is said of a file listed as still reading outside its door that reads nothing.
-const leaves = 'listed as still reading outside its door, and reads no file: its line leaves the list';
+const leaves =
+    'listed as still reading outside its door, and reads no file: its line leaves the list';
 
 // invariant: product code reaches a real system through one door each, and the native door through its one adapter;
 // a proof is no product code. No adapter writes, runs or opens outside its door; the files listed in `readsOutside`
