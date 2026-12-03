@@ -44,6 +44,7 @@ import {
     outlinedExtension,
     thinFace,
 } from './__fixtures__/faced.ts';
+import { fixturesE06, readableKept } from './__fixtures__/readable.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
@@ -123,6 +124,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD02,
     ...fixturesD04,
     ...fixturesD05,
+    ...fixturesE06,
 ];
 
 describe('bites', () => {
@@ -367,6 +369,16 @@ describe('bites', () => {
 
         // Then - the rule of the faces says nothing of it
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'D-05', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a failure of a contract, its copy in the specimen, and findings whose sentence is written or relayed', () => {
+        // Given - the sound tree with a failure, the specimen's copy of it, and four findings that say a text
+        const files = { ...sound(), ...readableKept };
+
+        // Then - the rule of the written sentences says nothing of them
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'E-06', says: [] })).toStrictEqual(
             [],
         );
     });
