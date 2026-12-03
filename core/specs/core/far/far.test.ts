@@ -195,6 +195,24 @@ describe('far', () => {
         expect(named.map((one) => one.includes('the image phase of'))).toStrictEqual([true, true]);
     });
 
+    test('a far follow that names no file is link.local at the door, as a follow always reads the project of the Mac that answers, and nothing reaches a machine', async () => {
+        // Given - the composed core over machines that answer, asked by a paired Mac
+        const { far, on } = await paired();
+        const before = on.asked.length;
+
+        // When - a follow of dev is asked with no file, and with an empty one
+        const said = [
+            await far('machinefile.follow', { machine: 'dev' }),
+            await far('machinefile.follow', { machine: 'dev', machinefile: '' }),
+        ];
+
+        // Then - both refused at the door before `tart` ran
+        expect([said.map((one) => one.startsWith(local)), on.asked.length]).toStrictEqual([
+            [true, true],
+            before,
+        ]);
+    });
+
     test('every far call that asks no word, asked by a paired Mac over machines that answer, is served by its brick and reaches no root, no folder and no program of this Mac but the engine own tart', async () => {
         // Given - the composed core over dev and lab, asked by a paired Mac
         const { far, on, rooted } = await paired();
