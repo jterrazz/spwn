@@ -70,15 +70,32 @@ const wanted: ReadonlySet<string> = new Set([
     'userknownhostsfile',
 ]);
 
+// value: what the closed tail sets, read for a name with no block; the user and the host key algorithms of such a name
+// are ssh's own defaults, which differ from one system to the next.
+const tail: ReadonlySet<string> = new Set([
+    'globalknownhostsfile',
+    'identitiesonly',
+    'identityagent',
+    'kbdinteractiveauthentication',
+    'passwordauthentication',
+    'proxycommand',
+    'stricthostkeychecking',
+    'userknownhostsfile',
+]);
+
 // value: the options the real ssh reads for the login's machine, run as the login's own words with `-G` after the
 // program, so it prints what it would dial under and dials nothing; the chain's folder is written `<chain>`, and an
 // option ssh prints more than once is its values joined.
-function options(words: readonly string[], home: string): Readonly<Record<string, string>> {
+function options(
+    words: readonly string[],
+    home: string,
+    keys: ReadonlySet<string>,
+): Readonly<Record<string, string>> {
     const [, said] = ran([words[0] ?? '', '-G', ...words.slice(1)], home);
     const read: Record<string, string> = {};
     for (const line of said.split('\n')) {
         const [key = '', ...value] = line.split(' ');
-        if (wanted.has(key)) {
+        if (keys.has(key)) {
             const now = value.join(' ').replaceAll(home, '<chain>');
             read[key] = read[key] === undefined ? now : `${read[key]}, ${now}`;
         }
@@ -127,8 +144,9 @@ async function keyedBy(place: string, line: string): Promise<Pinned['keyed']> {
     };
 }
 
-// invariant: what the own host hands the real programs is read by them as it means: Spwn's own configuration holds a
-// machine to the pin alone, strictly; a login under it is let in only by the host key pinned and refused by another or
+// invariant: what the own host hands the real programs is read by them as it means: Spwn's own configuration, under a
+// state folder whose name holds a `%`, holds a machine to the pin alone, strictly, and dials a name with no block
+// nowhere; a login under it is let in only by the host key pinned and refused by another or
 // by none, so no host key is taken on its first use; the print of the pin is the one ssh writes; and the device key's
 // step writes the key's line as one word, a word a shell would read as more written whole and nothing run.
 export async function pinnedByTheRealPrograms(folders: Folders): Promise<Pinned> {
@@ -165,8 +183,12 @@ export async function pinnedByTheRealPrograms(folders: Folders): Promise<Pinned>
     return {
         dials: [...dials, `${String(unknown)} for a name with no block`],
         keyed: await keyedBy(place, device),
-        options: options(login({ address: '', config: file, machine: 'build' }, undefined), place),
+        options: options(
+            login({ address: '', config: file, machine: 'build' }, undefined),
+            place,
+            wanted,
+        ),
         print: print.split(' ')[1] === fingerprint(host),
-        stranger: options(stranger, place),
+        stranger: options(stranger, place, tail),
     };
 }

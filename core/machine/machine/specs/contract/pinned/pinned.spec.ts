@@ -6,12 +6,13 @@ describe('pinned', () => {
         // Given - Spwn's own configuration and known hosts for `build`, whose way there is a real sshd of the Mac
         const result = await integration.call(async ({ vm }) => await pinnedByTheRealPrograms(vm));
 
-        // Then - held strictly to Spwn's pin; let in by the key pinned alone; the print ssh's; the device key one word
+        // Then - held strictly to Spwn's pin; let in by the key pinned alone; a name with no block closed; one word
         expect(result.value).toStrictEqual({
             dials: [
                 '255 host key taken, login refused',
                 '255 host key refused',
                 '255 host key refused',
+                '255 for a name with no block',
             ],
             keyed: { hostile: true, line: true, mode: '600', touched: [] },
             options: {
@@ -21,14 +22,27 @@ describe('pinned', () => {
                 hostkeyalgorithms: 'ssh-ed25519',
                 hostkeyalias: 'build',
                 identitiesonly: 'yes',
+                identityagent: '<chain>/agent.sock',
+                identityfile: '<chain>%/device.pub',
                 kbdinteractiveauthentication: 'no',
                 passwordauthentication: 'no',
+                proxycommand: '"<chain>%/spwn" internal pipe %h',
                 stricthostkeychecking: 'true',
                 updatehostkeys: 'false',
                 user: 'admin',
-                userknownhostsfile: 'spwn',
+                userknownhostsfile: '<chain>/known_hosts',
             },
             print: true,
+            stranger: {
+                globalknownhostsfile: 'none',
+                identitiesonly: 'yes',
+                identityagent: 'none',
+                kbdinteractiveauthentication: 'no',
+                passwordauthentication: 'no',
+                proxycommand: '/usr/bin/false',
+                stricthostkeychecking: 'true',
+                userknownhostsfile: '/dev/null',
+            },
         });
     });
 });

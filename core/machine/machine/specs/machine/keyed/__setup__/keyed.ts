@@ -6,7 +6,10 @@ import type { Context } from '../../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';
 import type { Ran } from '../../../../../hypervisor/contract/hypervisor.ts';
 import { fake } from '../../../../../hypervisor/specs/__setup__/fake.ts';
-import { hostKey, Technology } from '../../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import {
+    hostKey,
+    Technology,
+} from '../../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { own } from '../../../../composition.ts';
 import type { Program, Shell } from '../../../../composition.ts';
 import { programPath } from '../../../../internal/domain/program.ts';

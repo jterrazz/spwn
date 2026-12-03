@@ -30,13 +30,15 @@ function quoted(text: string): string {
 // names a variable, so a state path that holds a dollar or a backtick is refused rather than escaped.
 function stated(text: string): string {
     if (/[$`]/u.test(text)) {
-        throw new Error(`a place of Spwn's own ssh holds a dollar or a backtick: ${JSON.stringify(text)}`);
+        throw new Error(
+            `a place of Spwn's own ssh holds a dollar or a backtick: ${JSON.stringify(text)}`,
+        );
     }
     return quoted(text);
 }
 
-// value: the tail of Spwn's own configuration, which a name with no block of its own reads: no way to it, no key of
-// the owner's offered, no agent, no password, and no host key trusted.
+// value: the tail of Spwn's own configuration, which a name with no block of its own reads: no way to it, so nothing
+// of the owner's is offered; no agent, no password, and no host key trusted.
 const closed = [
     'Host *',
     '  ProxyCommand /usr/bin/false',
@@ -44,7 +46,6 @@ const closed = [
     '  UserKnownHostsFile /dev/null',
     '  GlobalKnownHostsFile none',
     '  IdentityAgent none',
-    '  IdentityFile none',
     '  IdentitiesOnly yes',
     '  PasswordAuthentication no',
     '  KbdInteractiveAuthentication no',
@@ -68,28 +69,28 @@ function pinned(machines: readonly Reachable[]): readonly Reachable[] {
 function blocks(machines: readonly Reachable[], at: Places): string {
     return pinned(machines)
         .map((one) =>
-        [
-            `Host ${one.name}`,
-            ...[
-                ['HostName', one.name],
-                ['HostKeyAlias', one.name],
-                ['User', 'admin'],
-                ['ProxyCommand', `${quoted(at.program)} internal pipe %h`],
-                ['IdentityAgent', stated(at.agent)],
-                ['IdentityFile', stated(at.device)],
-                ['IdentitiesOnly', 'yes'],
-                ['PasswordAuthentication', 'no'],
-                ['KbdInteractiveAuthentication', 'no'],
-                ['ForwardAgent', 'no'],
-                ['UserKnownHostsFile', stated(at.known)],
-                ['GlobalKnownHostsFile', 'none'],
-                ['StrictHostKeyChecking', 'yes'],
-                ['UpdateHostKeys', 'no'],
-                ['CheckHostIP', 'no'],
-                ['HostKeyAlgorithms', 'ssh-ed25519'],
-            ].map(([key = '', value = '']) => `  ${key} ${value}`),
-            '',
-        ].join('\n'),
+            [
+                `Host ${one.name}`,
+                ...[
+                    ['HostName', one.name],
+                    ['HostKeyAlias', one.name],
+                    ['User', 'admin'],
+                    ['ProxyCommand', `${quoted(at.program)} internal pipe %h`],
+                    ['IdentityAgent', stated(at.agent)],
+                    ['IdentityFile', stated(at.device)],
+                    ['IdentitiesOnly', 'yes'],
+                    ['PasswordAuthentication', 'no'],
+                    ['KbdInteractiveAuthentication', 'no'],
+                    ['ForwardAgent', 'no'],
+                    ['UserKnownHostsFile', stated(at.known)],
+                    ['GlobalKnownHostsFile', 'none'],
+                    ['StrictHostKeyChecking', 'yes'],
+                    ['UpdateHostKeys', 'no'],
+                    ['CheckHostIP', 'no'],
+                    ['HostKeyAlgorithms', 'ssh-ed25519'],
+                ].map(([key = '', value = '']) => `  ${key} ${value}`),
+                '',
+            ].join('\n'),
         )
         .join('');
 }
