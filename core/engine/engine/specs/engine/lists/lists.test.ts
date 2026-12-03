@@ -68,7 +68,51 @@ async function composed(declared: string): Promise<string> {
     return await refusedOf(() => over(started, { parts: tally(declared) }, example()));
 }
 
+// value: what reading a list of the Machine space, laid out in `pattern`, whose presenter writes `written`, was refused
+// with, empty when it was read.
+async function listRead(pattern: string, written: ReturnType<typeof document>): Promise<string> {
+    const core = over(
+        started,
+        {
+            lists: [
+                {
+                    answer: async () => await Promise.resolve({}),
+                    blocks: () => written,
+                    group: 'Work',
+                    id: 'shelf',
+                    mark: 'layers',
+                    order: 9,
+                    pattern,
+                    space: machineSpace,
+                    title: 'Shelf',
+                },
+            ],
+        },
+        example(),
+    );
+    const pages = core.calls.find((one) => one.meta().name === 'pages.read');
+    return await refusedOf(
+        async () => await pages?.invoke(background(), '{"page":"machine/shelf"}'),
+    );
+}
+
 describe('lists', () => {
+    test('a list whose document is not sound, or not of its pattern, is refused before it reaches a face', async () => {
+        // Given - a list whose document says no sentence, and one laid out in a pattern that is none
+
+        // When - each is read as a face reads it
+        const unsound = await listRead(listing, document({ says: '' }));
+        const unfit = await listRead('no-such-pattern', document({ says: 'the shelf' }));
+        const shown = await listRead(listing, document({ says: 'the shelf' }));
+
+        // Then - both are refused, naming why, and a sound document of its pattern is read
+        expect([
+            unsound.includes('the page does not say its sentence'),
+            unfit.includes('the pattern "no-such-pattern" is none of'),
+            shown,
+        ]).toStrictEqual([true, true, '']);
+    });
+
     test('testAListWhoseDocumentOffersACallIsRefused', async () => {
         // Given - a list of the Machine space, the one space of beta 1.0, whose document offers a button that makes a call
         const core = over(

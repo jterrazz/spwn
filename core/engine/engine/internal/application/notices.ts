@@ -229,7 +229,7 @@ export class Notices {
     ): Promise<void> {
         let listed: readonly Need[];
         try {
-            listed = await needs(context);
+            listed = await cancellable(context, needs(context));
         } catch {
             return;
         }
@@ -268,6 +268,24 @@ export function composeNotices(peers: Router): {
             notices.ended(name, took, error);
         },
     };
+}
+
+// invariant: a reading ends as its context is cancelled, whether the needs answered or not, so the last watch to close
+// never waits on a reading that never answers; what the needs answer later is read by nothing.
+async function cancellable<T>(context: Context, reading: Promise<T>): Promise<T> {
+    const cancelled = Promise.withResolvers<never>();
+    const stop = (): void => {
+        cancelled.reject(new Error('the reading of the needs was cancelled'));
+    };
+    if (context.signal.aborted) {
+        stop();
+    }
+    context.signal.addEventListener('abort', stop, { once: true });
+    try {
+        return await Promise.race([reading, cancelled.promise]);
+    } finally {
+        context.signal.removeEventListener('abort', stop);
+    }
 }
 
 // value: the context the one reader reads the needs in, which no watch's end cancels.

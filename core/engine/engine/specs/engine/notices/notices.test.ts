@@ -42,11 +42,24 @@ class Arrivals<T> {
     }
 }
 
-// value: a check of the proofs whose words the proof sets, which says each time it was read.
-type Sayer = { readonly read: Arrivals<true>; reads: number; says: readonly string[] };
+// value: a check of the proofs whose words the proof sets, which says each time it was read; while `down`, the machines
+// cannot be listed, so a reading of the needs fails, and says so in `failed`.
+type Sayer = {
+    down: boolean;
+    readonly failed: Arrivals<true>;
+    readonly read: Arrivals<true>;
+    reads: number;
+    says: readonly string[];
+};
 
 function sayer(held: number): Sayer {
-    return { read: new Arrivals(held), reads: 0, says: [] };
+    return {
+        down: false,
+        failed: new Arrivals(held),
+        read: new Arrivals(held),
+        reads: 0,
+        says: [],
+    };
 }
 
 function text(value: unknown): string {
@@ -116,7 +129,13 @@ async function noticed(s: Sayer): Promise<Core> {
                     }
                     await Promise.resolve();
                 },
-                names: async () => await Promise.resolve([thisMac]),
+                names: async () => {
+                    if (s.down) {
+                        s.failed.put(true);
+                        throw new Error('the machines could not be listed');
+                    }
+                    return await Promise.resolve([thisMac]);
+                },
             }),
         },
         noticer(s),
@@ -204,25 +223,34 @@ describe('notices', () => {
             await s.read.next();
         };
 
-        // When - the clock drifts beside it, then the disk leaves and comes back
+        // When - the clock drifts beside it; a reading fails, then the fan stops; then the disk leaves and comes back
         await read();
         s.says = ['the disk is full', 'the clock drifts'];
         await read();
         const first = await told.next();
+        s.down = true;
+        core.ended('machines.start', second, undefined);
+        await s.failed.next();
+        s.down = false;
+        s.says = ['the disk is full', 'the clock drifts', 'the fan stops'];
         await read();
+        const after = await told.next();
         s.says = ['the clock drifts'];
         await read();
         s.says = ['the clock drifts', 'the disk is full'];
         await read();
         const back = await told.next();
 
-        // Then - the new need is told alone, once, and the one that came back is told again, nothing between
+        // Then - the new need is told alone, once; a failed reading forgets none it knew, so the fan alone is told after it; and the one that came back is told again, nothing between
         expect(first).toStrictEqual({
             body: 'This Mac: the clock drifts',
             kind: 'need',
             title: 'Spwn needs you',
         });
-        expect(back.body).toBe('This Mac: the disk is full');
+        expect([after.body, back.body]).toStrictEqual([
+            'This Mac: the fan stops',
+            'This Mac: the disk is full',
+        ]);
     });
 
     test('testTwoWatchesShareOneReadingOfTheNeeds', async () => {
@@ -240,10 +268,16 @@ describe('notices', () => {
         const firstTold = await first.next();
         const otherTold = await other.next();
         const bodies = [firstTold.body, otherTold.body];
+        const whileWatched = s.reads;
+        for (const stop of watches.splice(0)) {
+            await stop();
+        }
+        core.ended('machines.start', second, undefined);
+        await Bun.sleep(200);
 
-        // Then - each is told, and the needs were read once for both
+        // Then - each is told, the needs were read once for both, and once no watch is open an act that ends reads nothing
         expect(bodies).toStrictEqual(['This Mac: the clock drifts', 'This Mac: the clock drifts']);
-        expect(s.reads).toBe(3);
+        expect([whileWatched, s.reads]).toStrictEqual([3, 3]);
     });
 
     test('testANoticeOfANeedIsScreenedAndCut', async () => {
