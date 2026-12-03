@@ -146,10 +146,10 @@ export async function still(
     for (const act of acts) {
         const shown = act.exact;
         if (shown !== undefined) {
-            const held = await exactly(context, machine, { plugin: act.plugin, way: shown.way }, [
+            const asked = await exactly(context, machine, { plugin: act.plugin, way: shown.way }, [
                 shown.name,
             ]);
-            const now = held.get(shown.name) ?? '';
+            const now = asked.get(shown.name) ?? '';
             if (now !== shown.version) {
                 const says = managers.get(shown.way)?.says ?? shown.way;
                 throw noSuchPackage.of(

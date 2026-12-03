@@ -157,14 +157,24 @@ describe('key', () => {
     });
 
     test.each([
-        ['at another version', 'Package: tool\nVersion: 9.9\n', 0, 'apt holds "tool" at 9.9, not at the 1.0 the plan showed'],
+        [
+            'at another version',
+            'Package: tool\nVersion: 9.9\n',
+            0,
+            'apt holds "tool" at 9.9, not at the 1.0 the plan showed',
+        ],
         [
             'as no package of that name, as it answers a pattern',
             'Package: tool-ng\nVersion: 1.0\n',
             0,
             'apt holds no package named exactly "tool"',
         ],
-        ['as no package', 'E: No packages found\n', 100, 'apt holds no package named exactly "tool"'],
+        [
+            'as no package',
+            'E: No packages found\n',
+            100,
+            'apt holds no package named exactly "tool"',
+        ],
     ])(
         'a package its manager holds %s once the plan was shown refuses the carry before its first root step: nothing is recorded or run as root',
         async (_what, answer, exit, said) => {

@@ -163,8 +163,8 @@ async function plannedOne(
     const by = way(one.method);
     const asking = managed(one.method);
     const held = await exactly(context, machine, { plugin: one.name, way: by }, asking);
-    const acts = installing(one.name, one.app, one.method, { body, held }).map((step, at) => {
-        const name = asking[at];
+    const acts = installing(one.name, one.app, one.method, { body, held }).map((step, index) => {
+        const name = asking[index];
         const version = name === undefined ? undefined : held.get(name);
         return {
             fetched: body !== '',
