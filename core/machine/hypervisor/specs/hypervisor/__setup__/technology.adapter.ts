@@ -29,8 +29,13 @@ import { pinned } from '../../../internal/domain/source.ts';
 // value: one guest of the fake: whether it runs, where, its system and its size.
 type Held = { onto: string; running: boolean; size: Size; system: System };
 
-// value: the host key every guest of the fake prints, as a guest's sshd made it at its first boot.
-const hostKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z';
+// value: the host key every guest of the fake prints, as a guest's sshd made it at its first boot, unless a proof tells
+// `/bin/cat` to answer otherwise.
+export const hostKey =
+    'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z';
+
+// value: what a running guest answers a command in place of the fake's own answers: its name and the command's words.
+export type Inside = (name: string, command: readonly string[]) => Promise<Ran>;
 
 function moved<Value>(held: Map<string, Value>, from: string, to: string): void {
     const kept = held.get(from);
@@ -67,6 +72,7 @@ export class Technology implements Port {
     readonly #stops: PromiseWithResolvers<undefined>[] = [];
     readonly #held: PromiseWithResolvers<undefined>[] = [];
     #onto = 'en0';
+    inside: Inside | undefined;
 
     constructor(...guests: readonly Partial<Guest>[]) {
         for (const guest of guests) {
@@ -84,6 +90,21 @@ export class Technology implements Port {
         leased.set(network, address);
         this.#leases.set(name, leased);
         return this;
+    }
+
+    // value: a guest that runs macOS, as a create from it makes one.
+    mac(name: string): this {
+        this.#found(name).system = 'macos';
+        return this;
+    }
+
+    // value: a guest that ends its run by itself, as one its own shutdown powered off.
+    halt(name: string): void {
+        const guest = this.#guests.get(name);
+        if (guest !== undefined) {
+            guest.running = false;
+            guest.onto = '';
+        }
     }
 
     // value: the Mac's default interface; empty is a Mac with none.
@@ -278,12 +299,15 @@ export class Technology implements Port {
         await Promise.resolve();
     }
 
-    // value: a command run in a running guest answers what it was told, the answer of the command's first word, else
-    // nothing and a status of zero; in a stopped guest it is refused.
+    // value: a command run in a running guest answers what `inside` answers when a proof hands one, else what it was
+    // told, the answer of the command's first word, else nothing and a status of zero; in a stopped guest it is refused.
     async exec(_context: Context, name: string, command: readonly string[]): Promise<Ran> {
         this.#asked.push(`exec ${name}`);
         if (!this.#found(name).running) {
             throw halted.of(name);
+        }
+        if (this.inside !== undefined) {
+            return await this.inside(name, command);
         }
         return await Promise.resolve(
             this.#answers.get(command[0] ?? '') ?? { exit: 0, output: '' },

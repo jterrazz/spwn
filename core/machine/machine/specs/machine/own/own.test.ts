@@ -1,0 +1,153 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { noImage, noMachine, taken } from '../../../contract/modes.ts';
+import type { Order } from '../../../internal/domain/machine.ts';
+import { image, imageDisk, suite } from '../__setup__/gateway.ts';
+import { code, keep, owned } from '../__setup__/owned.ts';
+
+const context = background();
+
+const ordered = (name: string, from: string): Order => ({
+    ephemeral: false,
+    image: from,
+    mounts: [],
+    name,
+    size: { cpus: 0, disk: 0, memory: 0 },
+});
+
+const cases = suite((...fleet) => {
+    const shelf = inProcess();
+    const laid: { disk: number; name: string; running?: boolean }[] = [
+        { disk: imageDisk, name: image },
+    ];
+    for (const machine of fleet) {
+        laid.push({ disk: 0, name: machine.name, running: machine.state === 'running' });
+        keep(shelf, machine.name, 'linux');
+    }
+    const technology = new Technology(...laid).answers('sh', { exit: 3, output: 'up\n' });
+    return owned(technology, shelf);
+});
+
+describe('own', () => {
+    test.each(cases.map((one) => [one.name, one] as const))(
+        'testTheEnginesOwnMachinesAreAHost: %s',
+        async (_, one) => {
+            // Given - the engine's own machines, a guest and a record for each machine the case names
+
+            // When - the case acts on them and reads what they hold
+            const [got, want] = await one.run();
+
+            // Then - they read what every adapter of Host must
+            expect(got).toStrictEqual(want);
+        },
+    );
+
+    test('testAMachineMadeByHandIsNeverOneSpwnMade', async () => {
+        // Given - a guest Spwn made, with its record, beside one made by hand that runs
+        const technology = new Technology({ name: 'dev' }, { name: 'byhand', running: true });
+        const shelf = inProcess();
+        keep(shelf, 'dev', 'linux');
+        const host = owned(technology, shelf);
+
+        // When - the fleet is read, the guest made by hand is deleted, and asked whether Spwn made it
+        const fleet = await host.machines(context);
+        const deleted = await code(host.delete(context, 'byhand'));
+        const spwns = await host.made(context, 'byhand');
+
+        // Then - dev alone is listed, the delete is refused and nothing was asked of the hypervisor
+        expect([fleet, deleted, spwns, technology.asked()]).toStrictEqual([
+            [{ disk: 0, ephemeral: false, name: 'dev', state: 'stopped', system: 'linux' }],
+            noMachine.code,
+            false,
+            [],
+        ]);
+    });
+
+    test('testAMachineTheEngineMadeIsRecordedAsSpwns', async () => {
+        // Given - an image running macOS
+        const shelf = inProcess();
+        const host = owned(new Technology({ name: 'sequoia' }).mac('sequoia'), shelf);
+
+        // When - a machine is made from it, and another from an image that is not there
+        await host.create(context, ordered('dev', 'sequoia'));
+        const spwns = await host.made(context, 'dev');
+        const [kept] = await host.book.get(context, 'dev');
+        const gone = await code(host.create(context, ordered('lab', 'gone')));
+        const lab = await host.made(context, 'lab');
+
+        // Then - the first is recorded as Spwn's with the system read; the failed make leaves no record
+        expect([spwns, kept, gone, lab]).toStrictEqual([
+            true,
+            { image: 'sequoia', made: '2026-11-30T09:00:00Z', name: 'dev', system: 'macos' },
+            noImage.code,
+            false,
+        ]);
+    });
+
+    test('testAGuestABuildMakesIsSpwnsByItsRecordUntilTakenBack', async () => {
+        // Given - a guest made by hand
+        const technology = new Technology({ name: 'byhand' });
+        const host = owned(technology, inProcess());
+
+        // When - a build's guest is marked, both names are marked again, and the build's is taken back
+        await host.mark(context, 'build-dev', 'ghcr.io/cirruslabs/ubuntu@sha256:2222');
+        const marked = await host.made(context, 'build-dev');
+        const again = [
+            await code(host.mark(context, 'build-dev', 'base')),
+            await code(host.mark(context, 'byhand', 'base')),
+        ];
+        const byhand = await host.made(context, 'byhand');
+        await host.unmark(context, 'build-dev');
+        const after = await host.made(context, 'build-dev');
+
+        // Then - Spwn's while marked, never over a name held, gone once taken back, and the hypervisor asked nothing
+        expect([marked, again, byhand, after, technology.asked()]).toStrictEqual([
+            true,
+            [taken.code, taken.code],
+            false,
+            false,
+            [],
+        ]);
+    });
+
+    test('testAMachineOfAnUnreadSystemCountsAsMacOS', async () => {
+        // Given - a record whose machine's system was never read
+        const shelf = inProcess();
+        keep(shelf, 'dev', 'unread');
+
+        // When - the fleet is read
+        const fleet = await owned(new Technology({ name: 'dev' }), shelf).machines(context);
+
+        // Then - the machine counts as one running macOS
+        expect(fleet.map((one) => [one.name, one.system])).toStrictEqual([['dev', 'macos']]);
+    });
+
+    test('an image name outside its grammar is refused before the hypervisor is asked anything', async () => {
+        // Given - the engine's own machines over an image that is there
+        const technology = new Technology({ disk: imageDisk, name: image });
+        const shelf = inProcess();
+        const host = owned(technology, shelf);
+
+        // When - a machine is ordered from a path that climbs, a word read as a flag, and other names no image has
+        const refused = [];
+        for (const asked of ['../../etc', '-rf', '--help', 'a/b', 'Base', '', 'x'.repeat(64)]) {
+            refused.push([asked, await code(host.create(context, ordered('dev', asked)))]);
+        }
+
+        // Then - each is refused as no image, nothing is asked of the hypervisor, and no record is left
+        expect([refused, technology.asked(), await host.made(context, 'dev')]).toStrictEqual([
+            [
+                ['../../etc', noImage.code],
+                ['-rf', noImage.code],
+                ['--help', noImage.code],
+                ['a/b', noImage.code],
+                ['Base', noImage.code],
+                ['', noImage.code],
+                ['x'.repeat(64), noImage.code],
+            ],
+            [],
+            false,
+        ]);
+    });
+});

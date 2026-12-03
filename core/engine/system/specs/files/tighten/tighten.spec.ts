@@ -1,0 +1,47 @@
+import { from } from '../../../../../kernel/failure/mode.ts';
+import { context, fresh } from '../__setup__/disk.ts';
+import { kernels, open } from '../__setup__/kernels.ts';
+import { integration, marked } from '../files.specification.ts';
+
+describe('tighten', () => {
+    test.each(kernels(marked))(
+        'a file there is closed to everyone but the owner at 0600, a folder at 0700, and a link, a name not there and the way through a link are refused and change nothing (%s)',
+        async (kernelName) => {
+            // Given - a folder at 0777 holding a file at 0666 and one at 0644, a link to each, and a folder reached
+            // through a link
+            const result = await integration.call(async (machines) => {
+                const [files, disk] = await fresh(await open(kernelName, machines));
+                await disk.folder('ssh');
+                await disk.ground.chmod(disk.at('ssh'), 0o777);
+                await disk.lay('ssh/known_hosts', 'hosts\n', 0o666);
+                await disk.lay('ssh/config', 'Host *\n', 0o644);
+                await disk.lay('loose', 'loose\n', 0o666);
+                await disk.ground.symlink(disk.at('loose'), disk.at('ssh/included'));
+                await disk.ground.symlink(disk.at('ssh'), disk.at('through'));
+
+                // When - each is tightened
+                const said = [];
+                for (const name of ['ssh', 'ssh/known_hosts', 'ssh/config', 'ssh/included', 'gone', 'through/config']) {
+                    try {
+                        await files.tighten(context, name);
+                        said.push('');
+                    } catch (error) {
+                        said.push(from(error).mode.code);
+                    }
+                }
+                const modes = [];
+                for (const name of ['ssh', 'ssh/known_hosts', 'ssh/config', 'loose']) {
+                    modes.push(await disk.modeOf(name));
+                }
+                return [said, modes];
+            });
+
+            // Then - the folder 0700, both files 0600; the link, the name not there and the way through a link
+            // refused, the file the link names left at 0666
+            expect(result.value).toStrictEqual([
+                ['', '', '', 'system.link', 'system.no-file', 'system.link'],
+                [0o700, 0o600, 0o600, 0o666],
+            ]);
+        },
+    );
+});
