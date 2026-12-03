@@ -115,7 +115,7 @@ __legacy__/go/core/specs/far_test.go::TestAPairedMacNeverSharesAFolderOfThisMac 
 differential::.local/state/spwn-next/logs owed by T5-LIFE: the folder of the engine's log, which the port's engine writes on its stderr alone; the log is its process life
 differential::.local/state/spwn-next/logs/engine.log owed by T5-LIFE: the engine's log, as above
 differential::.local/state/spwn-next/engine.lock owed by T5-LIFE: the oracle writes its pid in the lock of its place (`__legacy__/go/app/engine/engine.go`), the port's engine of T0-WIRE takes the lock and writes nothing in it, as `__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock` above says; this line excuses that one difference, a pid against nothing, and no other content of the lock
-store::activity.samples owed by T4-ACTIVITY: a history of the activity extension, which the oracle's reset empties and the port's engine does not keep until its extension is composed (PLAN-TS amendment 76, refined again)
+store::activity.samples owed by T2-CORE: a history of the activity extension, which the oracle's reset empties; its extension declares it (extensions/activity/extension.ts, T4-ACTIVITY) and the port keeps it once the engine composes that extension (PLAN-TS amendment 76, refined again)
 store::awake.ends owed by T4-AUTOMATIONS: a history of the awake extension, emptied by the oracle's reset, kept by the port once its extension is composed (amendment 76, refined again)
 store::awake.lid owed by T4-AUTOMATIONS: a history of the awake extension, as above
 store::journal.lines owed by T2-CORE: the journal, whose lines the oracle's dump holds for each call it took, kept by the port once its primitive is composed (amendment 76, refined again)
@@ -137,7 +137,7 @@ __legacy__/go/core/engine/migrations/internal/domain/chain_test.go::TestTheSteps
 call::accounts.list owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
 call::accounts.sign-in owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
 call::accounts.sign-out owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
-call::activity.show owed by T4-ACTIVITY: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACTIVITY
+call::activity.show owed by T2-CORE: the oracle composes it; its extension is ported (extensions/activity/extension.ts, T4-ACTIVITY), and the port's engine answers it, far included, once it composes that extension
 call::agents.create dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
 call::agents.delete dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
 call::agents.edit dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
