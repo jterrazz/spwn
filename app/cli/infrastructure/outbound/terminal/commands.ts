@@ -15,7 +15,9 @@ export function bare(extensions: readonly Extension[]): Readonly<Record<string, 
     const nouns: Record<string, string> = {};
     for (const extension of extensions) {
         const declared = [
-            ...(extension.calls ?? []).flatMap((call) => (call.command === undefined ? [] : [call.command])),
+            ...(extension.calls ?? []).flatMap((call) =>
+                call.command === undefined ? [] : [call.command],
+            ),
             ...(extension.commands ?? []),
         ];
         for (const command of declared) {
@@ -33,9 +35,9 @@ export function bare(extensions: readonly Extension[]): Readonly<Record<string, 
 // extensions declare, handed in; and the commands declared `closed`, which answer with Spwn closed.
 export function commands(
     declared: unknown,
-    bare: Readonly<Record<string, string>>,
+    nouns: Readonly<Record<string, string>>,
 ): readonly [excepted: Readonly<Record<string, string>>, closed: readonly string[]] {
-    const excepted: Record<string, string> = { ...bare };
+    const excepted: Record<string, string> = { ...nouns };
     for (const exception of entries(declared, 'exceptions')) {
         excepted[text(exception, 'command')] = text(exception, 'call');
     }

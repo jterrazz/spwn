@@ -120,7 +120,9 @@ describe('closed', () => {
 
         // Then - the 29 nouns reach the call of their verb, and the bridge reaches none
         expect(Object.keys(nouns)).toHaveLength(29);
-        expect(Object.fromEntries(Object.keys(nouns).map((noun) => [noun, excepted[noun]]))).toStrictEqual(nouns);
+        expect(
+            Object.fromEntries(Object.keys(nouns).map((noun) => [noun, excepted[noun]])),
+        ).toStrictEqual(nouns);
         expect(excepted.bridge).toBeUndefined();
     });
 

@@ -42,14 +42,10 @@ function titled(title: string, block: Block): readonly Block[] {
     return title === '' ? [block] : [{ kind: 'heading', text: plain(title) }, block];
 }
 
-function number(value: number): string {
-    return String(value);
-}
-
 function quantity(amount: Quantity): string {
-    let said = number(amount.value);
+    let said = String(amount.value);
     if (amount.of !== undefined) {
-        said += ` / ${number(amount.of)}`;
+        said += ` / ${String(amount.of)}`;
     }
     return `${said} ${amount.unit} ${amount.things ?? ''}`.trim();
 }
@@ -88,7 +84,7 @@ function drawnCell(of: null | PageCell): Cell {
             return plain(of.at);
         }
         case 'duration': {
-            return plain(`${number(of.seconds)} s`);
+            return plain(`${String(of.seconds)} s`);
         }
         case 'action': {
             return cell(label(of.action), 'muted');
@@ -118,15 +114,34 @@ function fields(of: readonly { readonly label: string; readonly value: Cell }[])
 function listed(block: PageBlock): readonly Block[] {
     switch (block.kind) {
         case 'notice': {
-            return [{ kind: 'lines', lines: [cell(block.title, tones[block.tone]), plain(block.detail)] }];
+            return [
+                {
+                    kind: 'lines',
+                    lines: [cell(block.title, tones[block.tone]), plain(block.detail)],
+                },
+            ];
         }
         case 'tiles': {
-            return [fields(block.tiles.map((tile) => ({ label: tile.title, value: plain(reading(tile.reads)) })))];
+            return [
+                fields(
+                    block.tiles.map((tile) => ({
+                        label: tile.title,
+                        value: plain(reading(tile.reads)),
+                    })),
+                ),
+            ];
         }
         case 'briefs': {
             return block.briefs.length === 0
                 ? [quiet(block.none)]
-                : [fields(block.briefs.map((brief) => ({ label: brief.title, value: plain(brief.says) })))];
+                : [
+                      fields(
+                          block.briefs.map((brief) => ({
+                              label: brief.title,
+                              value: plain(brief.says),
+                          })),
+                      ),
+                  ];
         }
         case 'table': {
             return titled(block.title, table(block));
@@ -135,7 +150,9 @@ function listed(block: PageBlock): readonly Block[] {
             const rows = block.cards.map((card) => [
                 cell(card.label, 'strong'),
                 plain(card.line),
-                ...(card.badge === undefined ? [] : [cell(card.badge.text, tones[card.badge.tone])]),
+                ...(card.badge === undefined
+                    ? []
+                    : [cell(card.badge.text, tones[card.badge.tone])]),
             ]);
             return titled(block.title, { columns: [], kind: 'table', rows });
         }
@@ -156,7 +173,9 @@ function others(block: PageBlock): readonly Block[] {
         case 'holds': {
             return titled(
                 block.title,
-                fields(block.rows.map((row) => ({ label: row.label, value: plain(parts(row.parts)) }))),
+                fields(
+                    block.rows.map((row) => ({ label: row.label, value: plain(parts(row.parts)) })),
+                ),
             );
         }
         case 'words': {
@@ -166,12 +185,22 @@ function others(block: PageBlock): readonly Block[] {
             const lines = block.rows.map((row) =>
                 cell(`${'  '.repeat(row.deep)}${row.label}`, row.current ? 'strong' : ''),
             );
-            return [{ kind: 'lines', lines: block.rows.length === 0 ? [cell(block.none, 'muted')] : lines }];
+            return [
+                {
+                    kind: 'lines',
+                    lines: block.rows.length === 0 ? [cell(block.none, 'muted')] : lines,
+                },
+            ];
         }
         case 'facts': {
             return titled(
                 block.title,
-                fields(block.facts.map((fact) => ({ label: fact.label, value: drawnCell(fact.value) }))),
+                fields(
+                    block.facts.map((fact) => ({
+                        label: fact.label,
+                        value: drawnCell(fact.value),
+                    })),
+                ),
             );
         }
         case 'split': {
@@ -186,10 +215,12 @@ function others(block: PageBlock): readonly Block[] {
 // invariant: any document of blocks is drawn here, block by block in its order, with what each block holds and nothing
 // more: the sentence of the page first, then each block, and the words the page says while it holds none.
 export function blocks(document: Document): { readonly blocks: readonly Block[] } {
-    const drawn: Block[] = [{ kind: 'heading', text: plain(document.says) }];
-    drawn.push(...document.blocks.flatMap(listed));
-    if (document.blocks.length === 0 && (document.none ?? '') !== '') {
-        drawn.push(quiet(document.none ?? ''));
-    }
-    return { blocks: drawn };
+    const none = document.none ?? '';
+    return {
+        blocks: [
+            { kind: 'heading', text: plain(document.says) },
+            ...document.blocks.flatMap(listed),
+            ...(document.blocks.length === 0 && none !== '' ? [quiet(none)] : []),
+        ],
+    };
 }

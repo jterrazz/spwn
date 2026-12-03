@@ -53,16 +53,19 @@ async function seated(
     preferences: string,
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
-    return await seatedMaking(person, asked, preferences, undefined, ...args);
+    return await seatedMaking({ asked, person, preferences, prepare: undefined }, ...args);
 }
 
 async function seatedMaking(
-    person: Person,
-    asked: string[][],
-    preferences: string,
-    prepare: ((context: Context) => Promise<void>) | undefined,
+    seat: {
+        readonly asked: string[][];
+        readonly person: Person;
+        readonly preferences: string;
+        readonly prepare: ((context: Context) => Promise<void>) | undefined;
+    },
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
+    const { asked, person, preferences, prepare } = seat;
     const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
     const { scripts } = listed();
@@ -120,9 +123,19 @@ describe('terminal', () => {
 
         // When - the preferences are edited twice
         const edits = [];
-        for (const _time of [1, 2]) {
-            const [exit, , err] = await seatedMaking(person, [], file, prepare, 'preferences', 'edit');
-            edits.push([exit, err, statSync(preferences).isDirectory(), permissions(preferences), existsSync(file)]);
+        for (let times = 0; times < 2; times += 1) {
+            const [exit, , err] = await seatedMaking(
+                { asked: [], person, preferences: file, prepare },
+                'preferences',
+                'edit',
+            );
+            edits.push([
+                exit,
+                err,
+                statSync(preferences).isDirectory(),
+                permissions(preferences),
+                existsSync(file),
+            ]);
         }
 
         // Then - the folder is made closed to others, no file is, and the editor was opened each time

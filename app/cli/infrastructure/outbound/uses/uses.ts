@@ -11,8 +11,8 @@ import type { Uses } from '../../../application/gateway/uses.ts';
 export type Files = Awaited<ReturnType<Local['files']>>;
 
 // value: the most bytes the choice of one terminal is read at, and the most the file of renames beside them is.
-const most = 1 << 12;
-const mostRenames = 1 << 16;
+const most = 4096;
+const mostRenames = 65_536;
 
 // value: the codes of a name with nothing at it, which reads as nothing kept.
 const absentCodes: ReadonlySet<string> = new Set(['system.no-file', 'system.no-folder']);
@@ -81,7 +81,10 @@ export class Folder implements Uses {
         const bytes = await this.bytes(context, files, name, mostRenames);
         const held = bytes === undefined ? undefined : parsed(bytes);
         const now: unknown =
-            typeof held === 'object' && held !== null && !Array.isArray(held) && Object.hasOwn(held, machine)
+            typeof held === 'object' &&
+            held !== null &&
+            !Array.isArray(held) &&
+            Object.hasOwn(held, machine)
                 ? Reflect.get(held, machine)
                 : undefined;
         return typeof now === 'string' && now !== '' ? now : undefined;
@@ -110,7 +113,12 @@ export class Folder implements Uses {
 
     // invariant: the file of a terminal whose session is gone is taken away, as it was seen; one taken away meanwhile
     // is no failure, and the terminal that writes is never judged gone.
-    private async pruned(context: Context, files: Files, kept: string, terminal: string): Promise<void> {
+    private async pruned(
+        context: Context,
+        files: Files,
+        kept: string,
+        terminal: string,
+    ): Promise<void> {
         const { gone } = this;
         if (gone === undefined) {
             return;
@@ -169,7 +177,8 @@ export class Folder implements Uses {
         bound: number,
     ): Promise<Uint8Array | undefined> {
         try {
-            return (await files.read(context, name, bound)).bytes;
+            const read = await files.read(context, name, bound);
+            return read.bytes;
         } catch (error) {
             if (absent(error)) {
                 return undefined;

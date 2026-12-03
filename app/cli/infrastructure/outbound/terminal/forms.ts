@@ -1,4 +1,12 @@
-import type { Block, Cell, Mark, Refusal, Table, Tone, View } from '../../../presentation/ui/view.ts';
+import type {
+    Block,
+    Cell,
+    Mark,
+    Refusal,
+    Table,
+    Tone,
+    View,
+} from '../../../presentation/ui/view.ts';
 import { cell } from '../../../presentation/ui/view.ts';
 
 // value: the escape each tone is written with for a person, and each mark's glyph and tone. A pipe gets neither.
@@ -11,13 +19,25 @@ const escapes: Readonly<Record<Tone, string>> = {
     strong: '\u001B[1m',
     warn: '\u001B[33m',
 };
-const glyphs: Readonly<Record<Mark, string>> = { '': '', absent: '○', broken: '✕', degraded: '◐', fine: '●' };
-const marked: Readonly<Record<Mark, Tone>> = { '': '', absent: 'muted', broken: 'error', degraded: 'warn', fine: 'ok' };
+const glyphs: Readonly<Record<Mark, string>> = {
+    '': '',
+    absent: '○',
+    broken: '✕',
+    degraded: '◐',
+    fine: '●',
+};
+const marked: Readonly<Record<Mark, Tone>> = {
+    '': '',
+    absent: 'muted',
+    broken: 'error',
+    degraded: 'warn',
+    fine: 'ok',
+};
 const reset = '\u001B[0m';
 
 // value: how many characters a text shows, one per code point.
 function length(text: string): number {
-    return [...text].length;
+    return Array.from(text).length;
 }
 
 function refused(refusal: Refusal): string {
@@ -26,7 +46,7 @@ function refused(refusal: Refusal): string {
         : `${refusal.says}\n  ${refusal.leads}: ${refusal.repair}\n`;
 }
 
-// value: the record of one block, one per line, its fields apart by one tab.
+// value: the record of one block, one per line, its fields apart by one tab, with no escape, no glyph and no padding.
 function plainBlock(block: Block): string {
     switch (block.kind) {
         case 'heading': {
@@ -47,8 +67,7 @@ function plainBlock(block: Block): string {
     }
 }
 
-// invariant: the plain form is one record per line, its fields apart by one tab, with no escape, no glyph and no
-// padding, so that `grep` and `cut` read it; it may change between versions, and `--json` is the contract.
+// invariant: the plain form, read by `grep` and `cut`, may change; `--json` is the contract.
 export function plain(view: View): string {
     return view.blocks.map(plainBlock).join('');
 }
@@ -68,7 +87,9 @@ function toned(of: Cell): string {
 function aligned(row: readonly Cell[], widths: readonly number[]): string {
     return row
         .map((one, at) =>
-            at < row.length - 1 ? `${toned(one)}${' '.repeat((widths[at] ?? 0) - width(one))}` : toned(one),
+            at < row.length - 1
+                ? `${toned(one)}${' '.repeat((widths[at] ?? 0) - width(one))}`
+                : toned(one),
         )
         .join('  ');
 }
@@ -80,11 +101,18 @@ function table(of: Table): string {
             widths[at] = Math.max(widths[at] ?? 0, width(one));
         }
     }
-    const names = of.columns.length === 0 ? '' : `${aligned(of.columns.map((name) => cell(name, 'muted')), widths)}\n`;
+    const names =
+        of.columns.length === 0
+            ? ''
+            : `${aligned(
+                  of.columns.map((name) => cell(name, 'muted')),
+                  widths,
+              )}\n`;
     return names + of.rows.map((row) => `${aligned(row, widths)}\n`).join('');
 }
 
-// value: the human form of one block, aligned and toned.
+// value: the human form of one block: aligned, each cell in its tone and after the glyph of its mark, a table under
+// the names of its columns.
 function humanBlock(block: Block): string {
     switch (block.kind) {
         case 'heading': {
@@ -111,8 +139,7 @@ function humanBlock(block: Block): string {
     }
 }
 
-// invariant: the human form is the same records, aligned, each cell in its tone and after the glyph of its mark, a
-// table under the names of its columns.
+// invariant: the human form is the same records, aligned, toned and marked, as `humanBlock` draws each.
 export function human(view: View): string {
     return view.blocks.map(humanBlock).join('');
 }

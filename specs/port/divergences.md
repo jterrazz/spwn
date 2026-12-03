@@ -528,6 +528,6 @@ What a Mac's engine holds that the oracle's never did (DEVICE-KEY-DOOR). The Go 
 
 What the command line reads otherwise than the oracle's (T5-CLI-2).
 
-| What differs | The oracle at `c4ea7bd6c` | Now | Asked by | Red on the oracle's answer |
-| --- | --- | --- | --- | --- |
+| What differs                                        | The oracle at `c4ea7bd6c`                                                                                                                          | Now                                                                                                        | Asked by                                                              | Red on the oracle's answer                                                             |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | the bare nouns the extensions give the command line | eight extensions declare one, the Agent space's `bridge` among them, which reaches `bridge.list` (`__legacy__/go/app/cli/specs/closed_test.go:76`) | the seven extensions of the Machine domain declare theirs; `bridge` reaches no call, its extension dropped | `DECISIONS "beta 1.0 is the Machine domain alone"`, plan amendment 66 | `app/cli/specs/command/closed/closed.test.ts` › testEveryBareNounIsTheCallOfItsCommand |

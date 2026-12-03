@@ -8,13 +8,27 @@ import { Written } from '../__setup__/run.ts';
 
 // value: one document of each presenter, by the call that answers it, as the engine sends it.
 const documents: Readonly<Record<string, unknown>> = {
-    'engine.notices': { body: 'machines.create is done, after 4 min', kind: 'act-ended', title: 'A long act ended' },
-    'engine.use': { before: 'This Mac', machine: 'build', since: '2026-11-30T14:02:00Z', terminal: 't1' },
+    'engine.notices': {
+        body: 'machines.create is done, after 4 min',
+        kind: 'act-ended',
+        title: 'A long act ended',
+    },
+    'engine.use': {
+        before: 'This Mac',
+        machine: 'build',
+        since: '2026-11-30T14:02:00Z',
+        terminal: 't1',
+    },
     'journal.show': {
         damaged: ['2026-11-30T09:02:00.000000000Z/000002'],
         lines: [
             { at: '2026-11-30T09:00:00Z', call: 'machine.start', outcome: 'done' },
-            { at: '2026-11-30T09:01:00Z', call: 'machine.delete', failure: 'machine.no-machine', outcome: 'refused' },
+            {
+                at: '2026-11-30T09:01:00Z',
+                call: 'machine.delete',
+                failure: 'machine.no-machine',
+                outcome: 'refused',
+            },
         ],
     },
     'machinefile.apply': {
@@ -50,8 +64,10 @@ const blocks = {
     says: 'ready',
 };
 
-// value: the escapes a person's form holds, taken out to read its words.
-const escapes = /\u001B\[[\d;]*m/gu;
+// value: a person's form with its escapes taken out, to read its words: the escape character, then what it led.
+function unescaped(said: string): string {
+    return said.replaceAll('\u001B', '').replaceAll(/\[[\d;]*m/gu, '');
+}
 
 // value: what a view holds, cell by cell in its order, which the plain form and the human one both carry.
 function cells(view: View): readonly string[] {
@@ -109,13 +125,19 @@ function leftOut(call: string, document: unknown): readonly string[] {
     }
     const out = new Written();
     new Json(out).answer({ call, document, words: '' });
-    const { data } = JSON.parse(out.said) as { readonly data: unknown };
-    const forms = { human: write(person, view).replaceAll(escapes, ''), plain: write(pipe, view) };
+    const envelope: unknown = JSON.parse(out.said);
+    const data: unknown =
+        typeof envelope === 'object' && envelope !== null
+            ? Reflect.get(envelope, 'data')
+            : undefined;
+    const forms = { human: unescaped(write(person, view)), plain: write(pipe, view) };
     return Object.entries(forms).flatMap(([form, said]) => {
         const missed = missedInOrder(said, cells(view));
         const unsaid = scalars(data).filter((scalar) => !said.includes(scalar));
         return [
-            ...(missed === '' ? [] : [`${call}: the ${form} form does not carry ${missed} in its order`]),
+            ...(missed === ''
+                ? []
+                : [`${call}: the ${form} form does not carry ${missed} in its order`]),
             ...unsaid.map((scalar) => `${call}: the ${form} form does not say ${scalar}`),
         ];
     });

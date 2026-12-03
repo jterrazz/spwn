@@ -43,9 +43,6 @@ export type Block = Fields | Heading | Lines | Refusal | Table;
 // presenter fills it, and an adapter writes it for the reader it has, a person or a pipe.
 export type View = { readonly blocks: readonly Block[] };
 
-// value: the kinds of block a view may hold, by the word each says.
-export const kinds: readonly Block['kind'][] = ['heading', 'fields', 'table', 'lines', 'refusal'];
-
 // value: one cell, plain unless a tone or a mark is given.
 export function cell(text: string, tone: Tone = '', mark: Mark = ''): Cell {
     return { mark, text, tone };

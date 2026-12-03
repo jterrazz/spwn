@@ -11,12 +11,6 @@ export function text(document: unknown, key: string): string {
     return typeof said === 'string' ? said : '';
 }
 
-// value: the number a document holds under a key, zero for anything else.
-export function count(document: unknown, key: string): number {
-    const said = held(document, key);
-    return typeof said === 'number' ? said : 0;
-}
-
 // value: whether a document holds yes under a key.
 export function yes(document: unknown, key: string): boolean {
     return held(document, key) === true;

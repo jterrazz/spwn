@@ -8,8 +8,8 @@ import { Json } from '../../../infrastructure/outbound/data/json.ts';
 import { listed } from '../../../infrastructure/outbound/terminal/listed.ts';
 import { messages } from '../../../infrastructure/outbound/terminal/messages.ts';
 import { Drawn } from '../../../infrastructure/outbound/terminal/terminal.ts';
-import { present } from '../../../presentation/presenter/presenters.ts';
 import type { Reader } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import { present } from '../../../presentation/presenter/presenters.ts';
 
 // value: a stream a proof reads back whole.
 export class Written {
@@ -89,7 +89,15 @@ export function drawn(
     const data = new Json(out);
     return {
         data,
-        drawn: new Drawn({ answers: reader, data, err: errors, out, present, refusals: reader, said }),
+        drawn: new Drawn({
+            answers: reader,
+            data,
+            err: errors,
+            out,
+            present,
+            refusals: reader,
+            said,
+        }),
         errors,
         out,
     };

@@ -2,7 +2,7 @@
 // in, none outside a terminal, and whether the session of an id still runs.
 export type Sessions = {
     readonly alive: (id: number) => Promise<boolean>;
-    readonly here: () => Promise<{ readonly device: bigint; readonly id: number } | undefined>;
+    readonly here: () => Promise<undefined | { readonly device: bigint; readonly id: number }>;
 };
 
 // value: how the name of a terminal is written from its session: the id of the session, then the device of the

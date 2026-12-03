@@ -24,10 +24,15 @@ export function cleared(): void {
 // the proof's, so loading the door leaves nothing in the folder proved.
 let system: Promise<{ readonly files: (root: string) => Promise<Files> }> | undefined;
 
+// value: how the kernel would end the process, which no proof lets it.
+function unended(code: number): never {
+    throw new Error(`the kernel asked to end the proof with ${String(code)}`);
+}
+
 export async function opened(root: string): Promise<Files> {
     system ??= (async () => {
         const home = folder();
-        const told = await createSystem(realKernel((code) => process.exit(code))).opened(
+        const told = await createSystem(realKernel(unended)).opened(
             join(home, '.local', 'state', 'spwn-next'),
             home,
         );
@@ -36,7 +41,8 @@ export async function opened(root: string): Promise<Files> {
         }
         return told.local;
     })();
-    return await (await system).files(root);
+    const local = await system;
+    return await local.files(root);
 }
 
 // value: every name below a folder, the folder itself first as `.`, sorted as a walk of the folder lists them.

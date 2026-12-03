@@ -14,9 +14,9 @@ function state(said: string): Cell {
 export function fleet(document: unknown): View {
     const refused = yes(document, 'refused');
     const columns = refused ? ['name', 'state', 'note'] : ['name', 'state'];
-    const rows = list(document, 'machines').map((machine) => {
-        const row = [cell(text(machine, 'name'), 'strong'), state(text(machine, 'state'))];
-        return refused ? [...row, cell(text(machine, 'refused'))] : row;
+    const rows = list(document, 'machines').map((one) => {
+        const row = [cell(text(one, 'name'), 'strong'), state(text(one, 'state'))];
+        return refused ? [...row, cell(text(one, 'refused'))] : row;
     });
     return { blocks: [{ columns, kind: 'table', rows }] };
 }

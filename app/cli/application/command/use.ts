@@ -87,6 +87,17 @@ function choiceOf(machine: string, kept: Choice | undefined, at: Date): Choice {
     };
 }
 
+// value: what `use` answers, its keys in the order its declaration writes them, as the oracle's document wrote them
+// and `--json` keeps them.
+function inOrder(used: Used): Used {
+    return {
+        terminal: used.terminal,
+        machine: used.machine,
+        before: used.before,
+        since: used.since,
+    };
+}
+
 // invariant: `use` is answered here and by no engine, open or not: it is the state of the terminal that types it,
 // read by its words, its argument and its help as every command is. Words that name no `use` are not asked here.
 export async function use(
@@ -96,7 +107,9 @@ export async function use(
     args: readonly string[],
 ): Promise<number | undefined> {
     const program = new Program({
-        calls: [bind(useOf, async (asking, input) => await chose(run, asking, input.machine))],
+        calls: [
+            bind(useOf, async (asking, input) => inOrder(await chose(run, asking, input.machine))),
+        ],
         name: run.composed.name ?? '',
     });
     const [named, found] = program.named(args);

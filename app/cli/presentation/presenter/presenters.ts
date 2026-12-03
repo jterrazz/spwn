@@ -25,7 +25,7 @@ export function calls(): readonly string[] {
 // invariant: a document of blocks is drawn by the one generic presenter, whoever answered it, a brick or an extension;
 // any other document is drawn by the presenter of its call, and one with none, or no document at all, is not drawn
 // here.
-export function present(call: string, document: unknown): View | undefined {
+export function present(call: string, document: unknown): undefined | View {
     if (isPage(document)) {
         return blocks(document);
     }
