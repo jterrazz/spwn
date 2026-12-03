@@ -1,4 +1,7 @@
-import { rootUnsupervised as unsupervisedBySystem } from '../../../../engine/system/contract/errors.ts';
+import {
+    tooLong,
+    rootUnsupervised as unsupervisedBySystem,
+} from '../../../../engine/system/contract/errors.ts';
 import type { Command } from '../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized } from '../../../../engine/system/contract/root.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
@@ -88,11 +91,12 @@ export async function onMac(
     return true;
 }
 
-// value: whether a failure says, along its chain, that the guard of an admin step was killed before it ended what
-// the step started.
+// value: whether a failure says, along its chain, that what an admin step started may still run as root: its guard
+// was killed before it ended it, or the step ran past its bound in a guest (`system.too-long`).
 function unsupervised(error: unknown): boolean {
     for (let at: unknown = error; held(at) !== undefined; at = held(at)?.unwrap()) {
-        if (held(at)?.mode.code === unsupervisedBySystem.code) {
+        const code = held(at)?.mode.code;
+        if (code === unsupervisedBySystem.code || code === tooLong.code) {
             return true;
         }
     }
