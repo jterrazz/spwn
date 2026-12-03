@@ -8,8 +8,10 @@ function pressedOf(cell: Cell | undefined): string | undefined {
     if (action?.kind !== 'call') {
         return undefined;
     }
-    const { machine = '', port = '' } = action.arguments ?? {};
-    return `${action.call} ${action.asks.kind} ${machine}:${port} ${action.label}`;
+    const handed = action.arguments ?? {};
+    const { machine = '', port = '' } = handed;
+    const keys = Object.keys(handed).toSorted().join(',');
+    return `${action.call} ${action.asks.kind} ${keys} ${machine}:${port} ${action.label}`;
 }
 
 // value: what `ports.list` answered of a machine with a share of each audience, a declaration, an entry owed, and two
@@ -51,11 +53,11 @@ describe('page', () => {
         const [table] = document.blocks;
         const rows = table?.kind === 'table' ? table.rows : [];
 
-        // Then - each port says who reaches it, and each port that listens alone is shared from its row, asking nothing
+        // Then - each port says who reaches it, each lone listener shared from its row naming its machine and port alone
         expect(words.filter((one) => !said.includes(one))).toStrictEqual([]);
         expect(rows.map((row) => pressedOf(row.at(-1))).filter(Boolean)).toStrictEqual([
-            'ports.share none box:8080 Share',
-            'ports.share none box:9000 Share',
+            'ports.share none machine,port box:8080 Share',
+            'ports.share none machine,port box:9000 Share',
         ]);
         expect(document.actions ?? []).toStrictEqual([]);
     });

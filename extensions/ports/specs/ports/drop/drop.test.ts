@@ -115,6 +115,25 @@ describe('drop', () => {
         },
     );
 
+    test('an unshare while the tailnet cannot be read is owed, never taken as gone', async () => {
+        // Given - a Mac that shares port 3000 with the tailnet, whose tailnet then cannot say what it serves
+        const p = new Ports(unbounded);
+        const box = signedIn();
+        await share(p, box.handle, '3000', audience.private);
+        box.down.add('tailscale serve status --json');
+
+        // When - it is unshared
+        const refused = await failure(p.unshare(background(), box.handle, { port: '3000' }));
+        box.down.delete('tailscale serve status --json');
+        const owing = await p.list(background(), box.handle, { all: '' });
+        const served = await tailnet(box.machine);
+
+        // Then - the share is forgotten, its entry still served and owed
+        expect(refused).toBe('ports.still-shared: box: 3000, still reached by private');
+        expect([owing.shares.length, owing.owed.map((one) => one.port)]).toStrictEqual([0, [3000]]);
+        expect(served).toStrictEqual(['3000 http://127.0.0.1:3000']);
+    });
+
     test('testAStaleEntryGivesItsPortToNoShare', async () => {
         // Given - a Mac whose unshares of 8000 to the internet and 9000 to the tailnet are owed
         const p = new Ports(unbounded);
