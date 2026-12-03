@@ -164,6 +164,43 @@ function doorOf(given: Given, link: Joined, key: Key): Door {
     };
 }
 
+// value: a guest's sshd as a machine is run through: one command's output as the bytes it wrote, kept up to the most.
+export type Guest = {
+    readonly close: () => Promise<void>;
+    readonly run: (
+        context: Context,
+        words: readonly string[],
+        input?: Uint8Array,
+    ) => Promise<{ readonly errors: string; readonly exit: number; readonly output: Uint8Array }>;
+};
+
+// invariant: a guest's own sshd is dialed with this Mac's device key and nothing else: no agent, no other key, no book
+// of devices, as the user named, at port 22 of its address, and only under the print of the host key pinned for it.
+export function guestDial(
+    key: Key,
+    login: { readonly most: number; readonly user: string },
+): (context: Context, address: string, fingerprint: string) => Promise<Guest> {
+    const encoder = new TextEncoder();
+    return async (context, address, fingerprint) => {
+        const at = address.includes(':') ? `[${address}]:22` : `${address}:22`;
+        const reached = await reachGuestDoor(context, at, key, { fingerprint, user: login.user });
+        return {
+            close: async () => {
+                reached.close();
+                await Promise.resolve();
+            },
+            run: async (ran, words, input) => {
+                const said = await reached.run(ran, words, input ?? new Uint8Array(), login.most);
+                return {
+                    errors: said.errors,
+                    exit: said.exit,
+                    output: encoder.encode(said.output),
+                };
+            },
+        };
+    };
+}
+
 // invariant: the link is composed from the program's own channels: its hello is theirs and nothing else, so two builds
 // compare what each composed. Its door and its dial ride ssh with this Mac's device key on both ends, and the key a far
 // Mac is asked under is the one ssh proved, never a word it sent.

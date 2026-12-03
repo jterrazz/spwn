@@ -26,9 +26,9 @@ import { logged } from './log.ts';
 import { marked } from './marked.ts';
 import type { Marking } from './marked.ts';
 import { foreign, held, socketBytes, unplaced } from './modes.ts';
+import { setRight } from './opening.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
-import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 import { same, stale, unbound } from './unbound.ts';
 
@@ -50,6 +50,7 @@ export type Fields = Acts & {
     readonly home: string;
     readonly life?: Parameters<typeof living>[0];
     readonly log?: Log | undefined;
+    readonly open?: Parameters<typeof setRight>[0];
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
@@ -222,7 +223,7 @@ export class Process {
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
         try {
-            write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
+            await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
             await besideAgent(lived.serving, folder, bound.listener, {
                 ...lived.said,
                 agent: this.fields.agent,

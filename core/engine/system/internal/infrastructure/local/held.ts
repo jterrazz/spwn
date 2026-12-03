@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { failed } from '../../../contract/errors.ts';
 import type { Described, Door, Kernel, Stat } from '../../../contract/kernel.ts';
 import type { Held, Identity } from '../../../contract/local.ts';
-import { locked } from './locking.ts';
+import { locked, shared } from './locking.ts';
 import { within } from './within.ts';
 
 // invariant: the folder of the engine's state is judged from the home down before anything is made or loaded in it:
@@ -69,12 +69,36 @@ export async function trusted(
     state: string,
     home: string,
 ): Promise<string | undefined> {
+    const told = await walked(kernel, { home, making: true, state });
+    return told === false ? undefined : told;
+}
+
+// value: whether the folders from the home to the folder of the state stand and are judged, none made, or why not.
+export async function found(
+    kernel: Kernel,
+    state: string,
+    home: string,
+): Promise<boolean | string> {
+    return (await walked(kernel, { home, making: false, state })) ?? true;
+}
+
+// value: nothing once every folder from the home to the folder of the state is judged, each missing made first at 0700
+// when `making`; false at the first missing when not, and nothing is made; else the sentence that refuses.
+async function walked(
+    kernel: Kernel,
+    where: { readonly home: string; readonly making: boolean; readonly state: string },
+): Promise<false | string | undefined> {
+    const { home, making, state } = where;
     const path = steps(state, home);
     if (path === undefined) {
         return `refused: the engine's state is held in its home, and ${state} is not under ${home}`;
     }
     for (const at of path) {
-        const stat = (await described(kernel, at)) ?? (await made(kernel, at));
+        const stood = await described(kernel, at);
+        if (stood === undefined && !making) {
+            return false;
+        }
+        const stat = stood ?? (await made(kernel, at));
         if (typeof stat === 'string') {
             return stat;
         }
@@ -206,6 +230,7 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
         remove: async (name) => {
             await door.unlinkat(fd, name, 0);
         },
+        shared: async (name) => await shared(kernel, door, { folder: fd, name, state }),
         socket: async (name) => {
             const told = await door.fstatat(fd, name, numbers.AT_SYMLINK_NOFOLLOW);
             return 'value' in told && told.value.kind === 'socket'

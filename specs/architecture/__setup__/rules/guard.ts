@@ -58,10 +58,10 @@ export const guardNamed: Rule = {
 };
 
 // value: the crate of the door, and the most lines of Rust it holds outside its tests and its proofs: the addon, its
-// keychain over the Security framework (amendment 84) and the root guard, at their measured size and a small margin
-// (PLAN-TS amendment 73).
+// keychain over the Security framework (amendment 84), the Secure Enclave's key with the owner's sheet (amendment 69)
+// and the root guard, at their measured size and a small margin (PLAN-TS amendment 73).
 const crate = 'native/door';
-const budget = 1940;
+const budget = 2460;
 const aside = new Set(['target', 'tests']);
 
 function counted(path: string): boolean {

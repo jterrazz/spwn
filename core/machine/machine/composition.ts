@@ -2,7 +2,7 @@ import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { leaf } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type { Shelf } from '../../kernel/record/record.ts';
+import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import type { Page } from './contract/documents.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
@@ -29,8 +29,13 @@ export type { Paired } from './internal/domain/mac.ts';
 // value: what runs the machines of a host, which whoever composes the fleet hands in.
 export type { Host } from './internal/application/gateway/host.ts';
 
+// value: the paired Macs as the engine's book knows them.
+export { pairedMacs } from './internal/application/paired.ts';
+
 // value: the guest's own program of this build; how the owner's ssh reaches a machine.
 export type { Program } from './internal/application/program.ts';
+export type { Guest } from './internal/application/shipped.ts';
+export { shipped } from './internal/application/shipped.ts';
 export type { Reaching } from './internal/application/reaching.ts';
 
 // value: the page of a machine's place, folded from what `machines.show` answered.
@@ -99,9 +104,35 @@ export function behindTheMarker<Opened>(
     };
 }
 
+// invariant: in a home that holds no marker the engine has no machine of its own: it names none, so nothing of a machine
+// needs the owner there, and it spells no ssh file, as the oracle on a Mac whose machines are not its own; a call that
+// names a machine still answers `machine.unmarked`, in the sentence that says what to do.
+export function markedAlone(
+    home: ((context: Context) => Promise<Home>) | undefined,
+    fleet: Pick<Fleet, 'names'> & Pick<OwnFleet, 'spell'>,
+): Pick<Fleet, 'names'> & Pick<OwnFleet, 'spell'> {
+    const marked = async (context: Context): Promise<boolean> =>
+        await allowed(context, home).then(
+            () => true,
+            () => false,
+        );
+    return {
+        names: async (context) => ((await marked(context)) ? await fleet.names(context) : []),
+        spell: async (context) => {
+            if (await marked(context)) {
+                await fleet.spell(context);
+            }
+        },
+    };
+}
+
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = {
+    // value: the carry of every other store whose rows name a machine, which a rename moves with the record.
+    readonly carries?: readonly Carry[];
     readonly clock: () => Date;
+    // value: what follows a machine renamed outside the memory, told once it is whole under the new name.
+    readonly follow?: (context: Context, from: string, to: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
@@ -114,13 +145,36 @@ export type Owned = {
     readonly ssh?: SSH;
 };
 
+// value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
+// machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
+// build guest written down as Spwn's, sealed, and forgotten.
+export type OwnFleet = Fleet & {
+    readonly mark: (context: Context, name: string, image: string) => Promise<void>;
+    readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
+    readonly seal: (context: Context, name: string, system: string) => Promise<void>;
+    readonly spell: (context: Context) => Promise<void>;
+    readonly unled: (context: Context) => Promise<void>;
+    readonly unmark: (context: Context, name: string) => Promise<void>;
+};
+
+// value: the machine records the engine keeps in its memory, one per machine it made.
+export { store } from './internal/infrastructure/own/record.ts';
+
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; with ssh, `machines ssh`
-// and `machines exec` reach a machine through Spwn's own ssh files.
-export function own(given: Owned): Fleet {
+// and `machines exec` reach a machine through Spwn's own ssh files. A rename carries every store handed and is then
+// told to what follows it.
+export function own(given: Owned): OwnFleet {
     const { key, reach, ssh: files } = given;
     const host = new OwnHost(given);
-    Object.assign(host, { home: given.home, locks: given.locks, ssh: files, unshared });
+    Object.assign(host, {
+        carries: given.carries ?? [],
+        follow: given.follow,
+        home: given.home,
+        locks: given.locks,
+        ssh: files,
+        unshared,
+    });
     if (key !== undefined && reach !== undefined) {
         Object.assign(host, { keys: new Keyed({ own: key, reach }), reach });
     }
@@ -134,7 +188,7 @@ export function own(given: Owned): Fleet {
             await host.spell(context);
         },
     };
-    return over(host, given.pages ?? [], {
+    const fleet = over(host, given.pages ?? [], {
         guests: {
             dial: async (context, name, print) => await host.dial(context, name, print),
             pinned,
@@ -144,6 +198,25 @@ export function own(given: Owned): Fleet {
         ...(given.programs && { programs: given.programs }),
         ...(reaching && { reaching }),
     });
+    return {
+        ...fleet,
+        mark: async (context, name, image) => {
+            await host.mark(context, name, image);
+        },
+        pinnedKey: async (context, line) => await host.pinnedKey(context, line),
+        seal: async (context, name, system) => {
+            await host.seal(context, name, system);
+        },
+        spell: async (context) => {
+            await host.spell(context);
+        },
+        unled: async (context) => {
+            await host.unled(context);
+        },
+        unmark: async (context, name) => {
+            await host.unmark(context, name);
+        },
+    };
 }
 
 // value: the calls that reach a paired Mac, on any fleet: a Mac is the link's, whatever runs the machines.

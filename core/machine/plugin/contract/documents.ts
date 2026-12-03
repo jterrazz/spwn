@@ -116,7 +116,7 @@ export type Shown = {
     readonly added: readonly string[];
 };
 
-export const shown = wire.document('Shown', {
+export const shown = wire.document('PluginShown', {
     plugin: wire.text(),
     summary: wire.text(),
     installed: wire.bool(),
@@ -136,7 +136,7 @@ export type Done = {
     readonly unknown?: string;
 };
 
-const done = wire.document('Done', {
+const done = wire.document('PluginDone', {
     plugin: wire.text(),
     does: wire.text(),
     root: wire.sometimes(wire.bool()),

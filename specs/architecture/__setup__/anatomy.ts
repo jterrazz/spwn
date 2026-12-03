@@ -1,5 +1,17 @@
 import type { Entry } from '../../__setup__/files.ts';
-import { brickPaths, coreFile, isScript, kernel, marker, zonePaths } from './place.ts';
+import { factsOf } from './graph.ts';
+import {
+    brickPaths,
+    coreFile,
+    isScript,
+    kernel,
+    marker,
+    proof,
+    walk,
+    within,
+    zonePaths,
+    zoneScripts,
+} from './place.ts';
 import type { Rule } from './rule.ts';
 import { artefact } from './tree.ts';
 import type { Brick, Tree, Zone } from './tree.ts';
@@ -112,6 +124,61 @@ function parents(tree: Tree): readonly string[] {
     );
 }
 
+// value: the folder of the composition's proofs, beside the one file that composes the core.
+const coreProofs = `${coreFile.slice(0, coreFile.lastIndexOf('/'))}/${marker}`;
+
+const ofTheCore = `${coreProofs} holds the proofs of ${coreFile} alone`;
+
+const tests = /\.test\.[cm]?tsx?$/u;
+
+function localImports(tree: Tree, file: string): readonly string[] {
+    return factsOf(tree, file).edges.flatMap((edge) =>
+        edge.target.kind === 'local' ? [edge.target.path] : [],
+    );
+}
+
+// invariant: the folder of the composition's proofs holds a test that reaches the composed core through files of that
+// folder, and the scripts those tests import there, and nothing else; no file of the product imports from it.
+function composedProofs(tree: Tree): readonly string[] {
+    const files = walk(tree, coreProofs, () => true);
+    const scripts = files.filter((file) => isScript(file));
+    const imports = new Map(scripts.map((file) => [file, localImports(tree, file)]));
+    const inside = (file: string): readonly string[] =>
+        (imports.get(file) ?? []).filter((path) => within(path, coreProofs));
+    const reaches = (file: string, seen: Set<string>): boolean => {
+        if (seen.has(file)) {
+            return false;
+        }
+        seen.add(file);
+        return (
+            (imports.get(file) ?? []).includes(coreFile) ||
+            inside(file).some((next) => reaches(next, seen))
+        );
+    };
+    const served = new Set<string>();
+    const serve = (file: string): void => {
+        if (!served.has(file)) {
+            served.add(file);
+            for (const next of inside(file)) {
+                serve(next);
+            }
+        }
+    };
+    for (const file of scripts.filter((one) => tests.test(one) && reaches(one, new Set()))) {
+        serve(file);
+    }
+    const strays = files
+        .filter((file) => !served.has(file))
+        .map((file) => `${file}: no proof of ${coreFile}: ${ofTheCore}`);
+    const product = [coreFile, ...zoneScripts(tree).filter((file) => !proof(tree, file))];
+    const importers = product.flatMap((file) =>
+        localImports(tree, file)
+            .filter((path) => within(path, coreProofs))
+            .map((path) => `${file}: imports ${path}: ${ofTheCore}`),
+    );
+    return [...strays, ...importers];
+}
+
 function known(tree: Tree, brick: Brick, entry: Entry): boolean {
     if (brick.extension) {
         return extensionFacets.has(entry.name);
@@ -153,7 +220,7 @@ function bricks(tree: Tree): readonly string[] {
 // invariant: every brick reads the same way: a contract, the layers of `internal/` with one folder per adapter, its
 // proofs, and one composition file at its root; a brick of the kernel is its files beside one another.
 export const anatomy: Rule = {
-    check: (tree) => [...zones(tree), ...parents(tree), ...bricks(tree)],
+    check: (tree) => [...zones(tree), ...parents(tree), ...bricks(tree), ...composedProofs(tree)],
     id: 'V-01',
     name: 'a brick holds only the names of the anatomy',
     protects: 'every brick reads the same way, in Go and in TypeScript',

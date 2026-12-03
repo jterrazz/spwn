@@ -155,4 +155,15 @@ describe('key', () => {
             record,
         ]).toStrictEqual([['apt-get remove -y -qq tool'], true, true, undefined]);
     });
+
+    test('the key names the items a document lists as the plugins it names, so a removal is bounded by them alone', () => {
+        // Given - the brick's key `plugins`
+        const key = (bench().part.keys ?? []).find((one) => one.name === 'plugins');
+
+        // When - the items of a document of two plugins, and of an empty one, are asked
+        const items = [key?.items?.('["tool","git"]'), key?.items?.('[]')];
+
+        // Then - each plugin it lists, by its name, and none
+        expect(items).toStrictEqual([['tool', 'git'], []]);
+    });
 });

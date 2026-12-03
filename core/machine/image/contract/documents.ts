@@ -38,4 +38,4 @@ export const built = wire.document('Built', {
 
 export type Deleted = { readonly name: string };
 
-export const deleted = wire.document('Deleted', { name: wire.text() });
+export const deleted = wire.document('ImageDeleted', { name: wire.text() });

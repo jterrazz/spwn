@@ -1,8 +1,15 @@
 import {
+    found as foundBy,
     held as heldBy,
     trusted as trustedBy,
 } from '../../../../internal/infrastructure/local/held.ts';
 import type { Ground } from '../../__setup__/disk.ts';
+
+export const found = async (
+    ground: Ground,
+    state: string,
+    home: string,
+): ReturnType<typeof foundBy> => await foundBy(ground.kernel, state, home);
 
 export const trusted = async (
     ground: Ground,

@@ -50,7 +50,6 @@ commands:
           - ports.still-shared
           - ports.refused
           - ports.unreadable
-          - ports.released
       question:
           title: 'Share this port with the internet?'
           detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.'
@@ -69,7 +68,6 @@ commands:
           - ports.not-shared
           - ports.still-shared
           - ports.unreadable
-          - ports.released
     - call: ports.declare
       on: machine
       far: true
@@ -123,7 +121,6 @@ commands:
           - ports.still-shared
           - ports.refused
           - ports.unreadable
-          - ports.released
 pages:
     - id: ports
       title: 'Ports'
