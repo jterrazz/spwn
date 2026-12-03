@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { standIn } from '../../__setup__/stand-in.js';
+import { internalEngine, standIn } from '../../__setup__/stand-in.js';
 
 const made: string[] = [];
 
@@ -31,7 +31,7 @@ function ran(mktemp: (cwd: string) => string) {
     writeFileSync(join(home, 'kept'), '');
     mkdirSync(join(home, '.local'));
     writeFileSync(join(bin, 'mktemp'), `#!/bin/sh\n${mktemp(cwd)}\n`, { mode: 0o755 });
-    writeFileSync(script, standIn('/bin/true', process.execPath, '/nonexistent'), { mode: 0o755 });
+    writeFileSync(script, standIn('/bin/true', process.execPath, '/nonexistent', internalEngine, 'linked'), { mode: 0o755 });
     const run = spawnSync('/bin/sh', [script, 'status'], {
         cwd,
         encoding: 'utf8',
