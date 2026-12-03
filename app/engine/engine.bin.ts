@@ -1,4 +1,11 @@
-import { compose, forgetRoot, home, loginOf, sheetOf } from '@spwn/core/engine/engine';
+import { compose } from '@spwn/core';
+import {
+    compose as composeEngine,
+    forgetRoot,
+    home,
+    loginOf,
+    sheetOf,
+} from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
 import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -7,6 +14,7 @@ import { join } from 'node:path';
 
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
+import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
 import { composedOr, handed, told } from './opening.ts';
 import { stamped } from './stamped.ts';
@@ -27,16 +35,36 @@ const created = createSystem(kernel);
 const system = { ...created, opened: openedOnce(created.opened) };
 const keychain = loginKeychain(variable);
 const mac = process.platform === 'darwin';
+const homed = homeOf(system, place, home() ?? '');
+const world = {
+    home: homed,
+    programs: system.programs,
+    started: { pid: kernel.self.pid, since, socket: join(place, socket) },
+    ...(mac && keychain !== '' ? { keychain: loginOf(system.programs, kernel.clock)(keychain) } : {}),
+    ...(mac ? { presence: sheetOf(system.programs) } : {}),
+};
+const opened = await system.opened(place, home() ?? '');
+const project =
+    'refused' in opened
+        ? undefined
+        : await opened.local.files(process.cwd()).then(
+              (files) => ({ files, path: process.cwd() }),
+              () => undefined,
+          );
 const core = composedOr(() =>
-    compose({
-        home: homeOf(system, place, home() ?? ''),
-        programs: system.programs,
-        started: { pid: kernel.self.pid, since, socket: join(place, socket) },
-        ...(mac && keychain !== ''
-            ? { keychain: loginOf(system.programs, kernel.clock)(keychain) }
-            : {}),
-        ...(mac ? { presence: sheetOf(system.programs) } : {}),
-    }),
+    'refused' in opened || project === undefined
+        ? composeEngine(world)
+        : compose(
+              world,
+              grounded(opened.local, {
+                  data: data(variable),
+                  home: homed,
+                  kernel,
+                  project,
+                  state: place,
+                  system,
+              }),
+          ),
 );
 const refused =
     core instanceof FailureError

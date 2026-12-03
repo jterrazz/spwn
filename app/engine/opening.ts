@@ -2,8 +2,16 @@ import type { Core as Composed } from '@spwn/core/engine/engine';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 
 // value: what the process is handed of the engine composed: its agent, calls, `ended`, and memory.
-export function handed(core: Composed): Pick<Composed, 'agent' | 'calls' | 'ended' | 'remember'> {
-    return { agent: core.agent, calls: core.calls, ended: core.ended, remember: core.remember };
+export function handed(
+    core: Composed,
+): Pick<Composed, 'agent' | 'calls' | 'ended' | 'open' | 'remember'> {
+    return {
+        agent: core.agent,
+        calls: core.calls,
+        ended: core.ended,
+        open: core.open,
+        remember: core.remember,
+    };
 }
 
 // invariant: a program that cannot be composed refuses the start as a declared failure, `memory.unshaped` first, told

@@ -63,6 +63,9 @@ export type Fields = Acts & {
     readonly held?: (() => Hold) | undefined;
     readonly home: string;
     readonly log?: Log | undefined;
+    // value: what the parts set right on This Mac once the memory is open, the owner's ssh files first; a failure of it
+    // is written in the log and the engine serves on.
+    readonly open?: ((context: Context) => Promise<void>) | undefined;
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
@@ -225,6 +228,7 @@ export class Process {
         const watching = watched(holder, end);
         try {
             write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
+            await this.opens(serving, log, now);
             await besideAgent(serving, folder, bound.listener, {
                 agent: this.fields.agent,
                 calls: guarded(new One(), serving, { calls, clock, ended, keep, log, now }),
@@ -241,6 +245,23 @@ export class Process {
             unsignalled();
         }
         return undefined;
+    }
+
+    // invariant: what the parts set right on This Mac runs once the memory is open and before the first call is
+    // served; what it refuses is written in the log, and the engine serves on (Go `engine.go:199`).
+    private async opens(context: Context, log: Log, now: () => number): Promise<void> {
+        const { open } = this.fields;
+        if (open === undefined) {
+            return;
+        }
+        try {
+            await open(context);
+        } catch (error) {
+            write(log, now(), {
+                about: 'engine',
+                says: error instanceof Error ? error.message : String(error),
+            });
+        }
     }
 
     // invariant: nothing is left at the socket's place once this answers nothing: a socket that answers, or does not

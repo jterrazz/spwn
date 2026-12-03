@@ -45,11 +45,12 @@ import type { Answering, Home, Installed } from './internal/application/installe
 import { composeNotices } from './internal/application/notices.ts';
 import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
+import { peered } from './internal/application/peers.ts';
 import type { Parts } from './internal/application/parts.ts';
 import { homed } from './internal/application/preferences.ts';
 import { reporting } from './internal/application/reporting.ts';
 import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
-import { store as switchesStore } from './internal/application/switches.ts';
+import { carried as switchesCarried, store as switchesStore } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { linked } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
@@ -187,7 +188,7 @@ export function over(
     Object.assign(late, { devices, needs, notices });
     const program = listed(world, spaces, { devices, held, needs, notices, remembered, secrets });
     families = judged(held.parts, program);
-    peers.list(...program);
+    peers.list(...program.map(peered));
     return {
         ...linked(devices, needs, {
             joined: (link) => {
@@ -242,7 +243,7 @@ function reachOf(
     late: Late,
 ): Omit<Reach, 'pages' | 'shelf'> {
     return {
-        carries: [findingsCarried, vaultCarried],
+        carries: [switchesCarried, findingsCarried, vaultCarried],
         deliver,
         follow: async () => {
             await Promise.resolve();

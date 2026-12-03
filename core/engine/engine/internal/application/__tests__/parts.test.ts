@@ -108,14 +108,27 @@ function handing(
 ): Omit<Parameters<typeof composeParts>[0], 'extensions' | 'spaces'> {
     const shelf = inProcess();
     return {
-        deliver: async () => await Promise.reject(new Error('no vault in this proof')),
         effects: [],
         faces: [],
         file: undefined,
         histories,
         homed: undefined,
+        needs: async () => await Promise.resolve([]),
         peers: new Router(),
         process: 0,
+        reach: {
+            carries: [],
+            deliver: async () => await Promise.reject(new Error('no vault in this proof')),
+            follow: async () => {
+                await Promise.resolve();
+            },
+            homed: undefined,
+            now: () => new Date(0),
+            own: async () => await Promise.reject(new Error('no device key in this proof')),
+            paired: async () => await Promise.resolve(false),
+            sign: async () => await Promise.reject(new Error('no device key in this proof')),
+            tell: () => undefined,
+        },
         shelf: () => shelf,
     };
 }

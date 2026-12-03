@@ -64,7 +64,7 @@ export class Host {
     readonly shelf: Shelf;
     carries: readonly Carry[] = [];
     // value: what follows a rename done outside the memory, told once the machine is whole under the new name.
-    follow: ((context: Context, from: string, to: string) => void) | undefined;
+    follow: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
     // value: the files Spwn keeps for the owner's own ssh; none keeps none.
     ssh: SSH | undefined;
     readonly watch = watched;
@@ -267,7 +267,7 @@ export class Host {
         } finally {
             this.#moving.delete(from);
         }
-        this.follow?.(withoutCancel(context), from, to);
+        await this.follow?.(withoutCancel(context), from, to);
     }
 
     // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.
