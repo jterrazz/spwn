@@ -114,7 +114,7 @@ export function uninstallCalls(
 ): readonly Handler[] {
     const installed = given.install ?? nowhere;
     const install: Install = {
-        answers: (given.process ?? answering).answers,
+        answers: () => (given.process ?? answering).answers(),
         app: installed.app,
         apps: installed.apps,
         appsParent: installed.parent,

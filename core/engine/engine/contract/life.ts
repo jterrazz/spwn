@@ -117,7 +117,8 @@ export const logsOf: Reads<typeof logsInput, Logs> = {
         'Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not, and the lines it writes next while it follows.',
 };
 
-// value: one thing that keeps Spwn from working on this Mac, with how to repair it.
+// value: one thing that keeps Spwn from working on this Mac, with how to repair it, its fields in the order Go writes
+// them.
 export type Finding = { readonly check: string; readonly says: string; readonly repair: string };
 
 // value: what is wrong, one finding per check that failed: none when Spwn can work here.

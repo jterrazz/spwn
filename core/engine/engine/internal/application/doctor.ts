@@ -31,8 +31,8 @@ async function installed(path: string, running: Process): Promise<readonly Findi
         return [
             {
                 check: 'install',
-                repair: "put the folder of Spwn's command on PATH, then run doctor again",
                 says: `no program named ${program} is on PATH, so a terminal cannot run Spwn`,
+                repair: "put the folder of Spwn's command on PATH, then run doctor again",
             },
         ];
     }
@@ -41,8 +41,8 @@ async function installed(path: string, running: Process): Promise<readonly Findi
         : [
               {
                   check: 'path',
-                  repair: 'remove that program, or put the folder of this Spwn before its folder on PATH',
                   says: `another program comes first on PATH under the name of Spwn, so a terminal runs it instead: ${first}`,
+                  repair: 'remove that program, or put the folder of this Spwn before its folder on PATH',
               },
           ];
 }
@@ -58,14 +58,14 @@ async function unopened(running: Process): Promise<readonly Finding[]> {
             : [
                   {
                       check: 'socket',
-                      repair: 'open Spwn: its engine removes a socket that answers nobody before it binds its own',
                       says: `a socket is left at the place of the engine, and no engine answers on it: ${socket}`,
+                      repair: 'open Spwn: its engine removes a socket that answers nobody before it binds its own',
                   },
               ]),
         {
             check: 'open',
-            repair: 'open Spwn, then run doctor again',
             says: 'Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked',
+            repair: 'open Spwn, then run doctor again',
         },
     ];
 }
@@ -91,8 +91,8 @@ export async function doctor(
             : [
                   {
                       check: 'state',
-                      repair: 'move aside what stands at that place, then open Spwn: its engine makes its own folder there',
                       says: `the folder of Spwn's state is not its own: ${foreign}`,
+                      repair: 'move aside what stands at that place, then open Spwn: its engine makes its own folder there',
                   },
               ]),
         ...(await installed(input.path, running)),
@@ -105,8 +105,8 @@ export async function doctor(
     } catch (error) {
         findings.push({
             check: 'hypervisor',
-            repair: 'check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again',
             says: `the program that runs the machines does not answer: ${sentence(error)}`,
+            repair: 'check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again',
         });
     }
     return { findings };
