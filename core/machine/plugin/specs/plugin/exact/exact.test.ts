@@ -1,50 +1,22 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose } from '../../../composition.ts';
 import { exactly } from '../../../internal/application/exact.ts';
 import {
     aMac,
     archived,
     bench,
+    bunned,
     cask,
     confine,
-    escalates,
     installing,
     recordOf,
-    Shelf,
 } from '../__setup__/bench.ts';
 
 const context = background();
-const encoder = new TextEncoder();
 
 function asking(name: string): string {
     return `kind: plugin\nsummary: 'Evil.'\napp:\n    methods:\n        - family: debian\n          needs: [sudo]\n          apt: ['${name}']\n`;
-}
-
-// value: a Mac of the proofs with one plugin, installed by Bun, and what Bun's registry answers of its name.
-function bunned(answer: string, exit: number): Machine {
-    const manifest = encoder.encode(
-        "kind: plugin\nsummary: 'By bun.'\napp:\n    methods:\n        - os: macos\n          bun: tool\n",
-    );
-    const part = compose({
-        escalates,
-        plugin: async (_context, name) =>
-            await Promise.resolve(
-                name === 'bunned'
-                    ? ([manifest, true] as const)
-                    : ([new Uint8Array(), false] as const),
-            ),
-        plugins: async () => await Promise.resolve(['bunned']),
-        shelf: new Shelf(),
-    });
-    return newMachine('mac', part)
-        .answer('Darwin\n', 0, 'uname', '-s')
-        .answer('', 0, 'brew', 'list', '--cask')
-        .answer(answer, exit, 'bun', 'pm', 'view', 'tool', '--json')
-        .answer('', 0, 'bun', 'add', '-g', 'tool');
 }
 
 const installed = ['plugins', 'install', '--on', 'mac', 'bunned', '--confirm', 'bunned'];

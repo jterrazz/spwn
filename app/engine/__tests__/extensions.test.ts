@@ -4,7 +4,7 @@ import { brick } from '@spwn/core/kernel/call/call';
 import { describe as shapeOf } from '@spwn/core/kernel/schema/described';
 import { example } from '@spwn/extensions/example';
 
-import { declared } from '../declared.ts';
+import { declared, refused } from '../declared.ts';
 import { extensions } from '../extensions.ts';
 
 const kernel = realKernel((code) => {
@@ -15,7 +15,7 @@ const kernel = realKernel((code) => {
 // an extension's, and the documents each reads and answers as a host reads them.
 function wire(given: readonly Extension[]): { readonly declared: string; readonly types: string } {
     const names = new Set(given.map((one) => one.name));
-    const core = declared(kernel, given)
+    const core = declared(kernel, refused, given)
         .map((handler) => handler.meta())
         .filter((meta) => !names.has(brick(meta)));
     return {
@@ -45,7 +45,9 @@ describe('extensions', () => {
         const bare = wire([]).declared;
 
         // When - the program is composed with one more extension, every call of it read
-        const all = JSON.stringify(declared(kernel, [example()]).map((handler) => handler.meta()));
+        const all = JSON.stringify(
+            declared(kernel, refused, [example()]).map((handler) => handler.meta()),
+        );
 
         // Then - the wire is not the same
         expect(all).not.toBe(bare);

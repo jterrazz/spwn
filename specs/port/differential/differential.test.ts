@@ -5,7 +5,7 @@ import { settled, ubuntu } from '@spwn/test/double';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { divergences, engines, untranslated } from '../../__setup__/ledger.ts';
+import { divergences, engines, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import {
     compare,
@@ -340,9 +340,12 @@ describe('differential', () => {
             .join('');
         const theirsSettled = settledWorld(theirs);
         const oursSettled = settledWorld(ours);
+        const rowsText = readFileSync(join(port, 'divergences.md'), 'utf8');
+        const rowsKept = divergences(rowsText).rows;
         const worlds = settledAlike(
             mode === 'frozen' ? frozenSettled(fixture) : theirsSettled,
             oursSettled,
+            readsOf(rowsKept),
         );
         const green =
             [

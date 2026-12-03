@@ -2,7 +2,7 @@ import { calls } from '@spwn/core/engine/engine';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { divergences, engines, lots, untranslated } from '../../__setup__/ledger.ts';
+import { divergences, engines, lots, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
 import { commandBy, held, owed } from '../__setup__/owing.ts';
 import { sumsOf, unmoved } from '../__setup__/sum.ts';
@@ -175,6 +175,20 @@ describe('ledger', () => {
         expect(owed(root, lines.lines, plan)).toStrictEqual([
             'specs/port/calls/driver/main.go holds no Go test TestNothing',
             'untranslated.txt:1: TestNothing is owed by T9-NONE, which is no lot of the plan',
+        ]);
+    });
+
+    test('a row of the settled world names the reads of the hypervisor the differential compares by presence, and a row of another section none', () => {
+        // Given - a row of the settled world that names three reads, and the same row under another section
+        const row =
+            '| a | b | c | d | e |\n| - | - | - | - | - |\n| `tart list`, `tart ip`, `tart get` | x | y | amendment 108 | `specs/port/ledger/ledger.test.ts` › z |\n';
+        const settled = divergences(`## The settled world\n\n${row}`).rows;
+        const other = divergences(`## The runner\n\n${row}`).rows;
+
+        // Then - the three reads of the hypervisor, and none of another section
+        expect([readsOf(settled), readsOf(other)]).toStrictEqual([
+            ['tart list', 'tart ip', 'tart get'],
+            [],
         ]);
     });
 
