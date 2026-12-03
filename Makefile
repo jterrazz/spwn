@@ -103,7 +103,7 @@ ROUTE        := bun packages/test/route/route.ts
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests fix lint test stories check generate skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests fix lint test stories check generate skeleton darwin sign skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -184,6 +184,21 @@ endef
 darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
 	$(foreach program,$(PROGRAMS),$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,$(program)))
+	$(call signed,.artifacts/bun/darwin-arm64/engine)
+
+# invariant: an engine built on a Mac is signed by the identity SPWN_SIGNING_IDENTITY names, with the one identifier
+# sh.spwn.next.engine, when it names a code-signing identity of the keychain search list: "Spwn Dev", which the owner
+# makes once per Mac (PLAN-TS amendment 90). A keychain item holds any program to its keeper's designated requirement,
+# that identifier and that certificate, so each later build of the identity opens what an earlier one kept, and no item
+# is opened to another program. Otherwise, and on any other host, the build stays ad hoc and says so in one line, and
+# what it keeps answers every other build `keychain.untrusted`.
+define signed
+@if [ "$$(uname -s)" = Darwin ] && [ -n "$$SPWN_SIGNING_IDENTITY" ] && /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$SPWN_SIGNING_IDENTITY\"" -e ") $$SPWN_SIGNING_IDENTITY "; then /usr/bin/codesign --force -s "$$SPWN_SIGNING_IDENTITY" --identifier sh.spwn.next.engine $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
+endef
+
+sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
+	@test -n "$(PROGRAM)" || { echo "refused: make sign is given PROGRAM=<the engine built>" >&2; exit 2; }
+	$(call signed,$(PROGRAM))
 
 # invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
 # (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the door and
@@ -241,6 +256,7 @@ port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build
 	@case "$(or $(ORACLE),built)" in built|record|frozen) ;; *) echo "refused: ORACLE is built, record or frozen, not $(ORACLE)" >&2; exit 2;; esac
 	mkdir -p .artifacts/port
 	bun build --compile $(UNBUNDLED) --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	$(call signed,.artifacts/port/engine)
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
 	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran
 
