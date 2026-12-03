@@ -20,12 +20,9 @@ export type Acts = {
 // invariant: what is handed an act that ended never changes what the act answers, and a thrown value no code threw
 // on purpose, which may hold anything the act held, is handed to nothing: it passes on to the one place that serves
 // calls, which answers it as broken.
-function handing(error: unknown, hand: (error: unknown) => void): void {
-    if (error !== undefined && isPanic(error)) {
-        return;
-    }
+function handing(hand: () => void): void {
     try {
-        hand(error);
+        hand();
     } catch {
         return;
     }
@@ -40,14 +37,16 @@ export function timed(handler: Handler, ended: Ended, clock: () => number): Hand
             const { name } = handler.meta();
             try {
                 const out = await handler.invoke(context, input, each);
-                handing(undefined, () => {
+                handing(() => {
                     ended(name, clock() - began, undefined);
                 });
                 return out;
             } catch (error) {
-                handing(error, (failure) => {
-                    ended(name, clock() - began, failure);
-                });
+                if (!isPanic(error)) {
+                    handing(() => {
+                        ended(name, clock() - began, error);
+                    });
+                }
                 throw error;
             }
         },
@@ -61,9 +60,6 @@ function unended(context: Context): Context {
 }
 
 async function journal(keep: Keep, context: Context, name: string, error: unknown): Promise<void> {
-    if (error !== undefined && isPanic(error)) {
-        return;
-    }
     try {
         await keep(unended(context), name, error);
     } catch {
@@ -82,7 +78,9 @@ export function journaled(handler: Handler, keep: Keep): Handler {
             try {
                 out = await handler.invoke(context, input, each);
             } catch (error) {
-                await journal(keep, context, name, error);
+                if (!isPanic(error)) {
+                    await journal(keep, context, name, error);
+                }
                 throw error;
             }
             await journal(keep, context, name, undefined);

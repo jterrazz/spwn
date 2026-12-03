@@ -3,6 +3,7 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
+import { kept } from '@spwn/core/kernel/secret/screen';
 
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
@@ -48,7 +49,7 @@ function logging(handler: Handler, logged: Logged): Handler {
                 const meta = handler.meta();
                 write(logged.log, logged.now(), {
                     about: brick(meta),
-                    says: `${meta.name} refused: ${from(error).mode.code}`,
+                    says: `${meta.name} refused: ${kept(from(error).mode.code)}`,
                 });
                 throw error;
             }
