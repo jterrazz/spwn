@@ -191,7 +191,10 @@ describe('bounded', () => {
     test('a call asked while an act holds the engine waits a minute for its turn, whatever grace the engine ends within', async () => {
         // Given - an engine of a 100 ms grace whose wait passes 200 ms at most, holding one act that never ends
         const one = engine({
-            calls: [stuck('stuck'), read('after', async () => await Promise.resolve({ ran: true }))],
+            calls: [
+                stuck('stuck'),
+                read('after', async () => await Promise.resolve({ ran: true })),
+            ],
             system: hurried(200),
         });
         const running = one.process.run(background());
