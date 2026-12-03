@@ -12,9 +12,6 @@ __legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarked
 __legacy__/go/specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T5-LIFE: the attestation runner, as above
 __legacy__/go/specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T5-LIFE: the attestation runner, as above
 __legacy__/go/app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded owed by T5-GUESTS: the guest programs and their sums
-__legacy__/go/app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing owed by T5-LIFE: a recall reads the memory with Spwn closed, under the engine's lock; T0-WIRE takes that lock but has no recall and no memory to read
-__legacy__/go/app/engine/recall_test.go::TestARecallBesideAnEngineIsRefusedAndReadsNothing owed by T5-LIFE: a recall, as above
-__legacy__/go/app/engine/recall_test.go::TestARecallReadsInTheFolderUnderTheLockAndLeavesBoth owed by T5-LIFE: a recall, as above
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade and its trial leave the port until V1 (amendment 71 (f)), saved to __drafts__/ at GO-DELETE
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
 __legacy__/go/app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
@@ -45,8 +42,6 @@ __legacy__/go/app/specs/engine_test.go::TestAnUncleanHomeIsRefused owed by T5-BE
 __legacy__/go/app/specs/engine_test.go::TestAHomeTooLongForTheSocketIsRefused owed by T5-BESIDE: a story of the built program; meanwhile engine.test.ts, "a start with no state, or whose socket would pass the bytes of its path, is unplaced"
 __legacy__/go/app/specs/engine_test.go::TestTheSocketIsTheOwnersAlone owed by T5-BESIDE: a story of the built program; meanwhile engine.test.ts, "the socket is bound at its bare name in the folder of the state, its owner alone at mode 0600", and the peer tests of serve.test.ts and agent.test.ts
 __legacy__/go/app/specs/engine_test.go::TestTheEngineEndsWithItsStdin owed by T5-BESIDE: a story of the built program; meanwhile engine.bin.test.ts, "a call asked of the engine is answered through its socket, and the engine ends when its stdin closes"
-__legacy__/go/app/specs/engine_test.go::TestTheEngineEndsOnTerm owed by T5-LIFE: the engine's end on a signal is its process life
-__legacy__/go/app/specs/engine_test.go::TestTheEngineDiesWithItsParent owed by T5-LIFE: death with its parent is the engine's process life
 __legacy__/go/core/agent/agent/internal/domain/placement_test.go::TestAnAgentWorksOnlyOnARunningMachine dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
 __legacy__/go/core/agent/agent/specs/agents_test.go::TestEveryDeclaredOutcomeOfAgents dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
 __legacy__/go/core/agent/agent/specs/minds_test.go::TestTheAgentsOfAProjectAreItsAndOutsideOneTheOwnersLibrarys dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
