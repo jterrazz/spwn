@@ -1,8 +1,9 @@
 import { example } from '@spwn/extensions/example';
 
-import { configured, keyOf } from '../../../extension/bind.ts';
+import { defineConfiguration } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../extension/extension.ts';
+import { defineKey } from '../../../extension/key.ts';
 import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { grants, listed, refused, validate } from '../host.ts';
@@ -20,7 +21,11 @@ const page = first(specimen.pages);
 const everywhere = first(
     specimen.pages?.flatMap((one) => (one.every === undefined ? [] : [one.every])),
 );
-const unnamed = keyOf(wire.text(), 'Bad', async () => await Promise.resolve([]));
+const unnamed = defineKey({
+    name: 'Bad',
+    wanted: wire.text(),
+    plan: async () => await Promise.resolve([]),
+});
 const warm = { does: [writes('warm up', ['up']).asRoot()], name: 'warm' };
 
 // value: the extensions the core cannot hold, each the specimen with one declaration changed, and the words of its
@@ -34,8 +39,20 @@ const refusals: readonly (readonly [string, Partial<Extension>, string])[] = [
     ['a summary that is no sentence', { summary: 'no stop' }, 'its summary is not one sentence'],
     [
         'a command of another noun',
-        { commands: [{ ...first(specimen.commands), call: 'other.read' }] },
+        {
+            commands: [
+                {
+                    ...first(specimen.calls?.flatMap((call) => call.command ?? [])),
+                    call: 'other.read',
+                },
+            ],
+        },
         'is no call named example.<verb>',
+    ],
+    [
+        'a second command for a call that carries its own',
+        { commands: [{ ...first(specimen.calls?.flatMap((call) => call.command ?? [])) }] },
+        'the call "example.read" is commanded twice',
     ],
     ['a grant of root with no plan', { grants: [runAsRoot] }, 'declares no plan of `Admin`'],
     ['plans with no grant of root', { admin: [warm] }, 'need the grant run-as-root'],
@@ -228,10 +245,10 @@ describe('refusal', () => {
 
     test('a configuration whose key is no noun is refused', () => {
         // Given - the specimen with a configuration of one key named with a capital
-        const configuration = configured(
-            { word: { default: 'welcome', help: 'a word', json: 'Word', kind: 'text' } },
-            'How the specimen runs.',
-        );
+        const configuration = defineConfiguration({
+            fields: { word: { default: 'welcome', help: 'a word', json: 'Word', kind: 'text' } },
+            summary: 'How the specimen runs.',
+        });
 
         // When - the core holds it
         const failure = validate({ ...specimen, configuration });

@@ -2,7 +2,7 @@ import { example } from '@spwn/extensions/example';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { bind } from '../../../extension/bind.ts';
+import { defineCall } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { api, homeFiles, runAsRoot, runOnMachine } from '../../../extension/extension.ts';
 import { writes } from '../../../extension/vocabulary.ts';
@@ -63,8 +63,13 @@ describe('manifest', () => {
         } as const;
         const e: Extension = {
             ...example(),
-            calls: [bind(declared, async () => await Promise.resolve('near'))],
-            commands: [{ call: declared.name, on: 'machine', refuses: [] }],
+            calls: [
+                defineCall({
+                    declaration: declared,
+                    run: async () => await Promise.resolve('near'),
+                    command: { on: 'machine', refuses: [] },
+                }),
+            ],
         };
 
         // Then - its command is written far

@@ -1,13 +1,14 @@
 import {
-    bind,
     configurationOf,
-    configured,
+    defineCall,
+    defineConfiguration,
+    defineExtension,
+    defineKey,
+    defineKind,
     document,
     entriesOf,
     failed,
     historyOf,
-    keyOf,
-    kindOf,
     listing,
     machinePlace,
     machineSpace,
@@ -53,8 +54,8 @@ const scopedNote = wire.document('', {
 
 const scopedNotes = wire.document('', { rows: wire.list(scopedNote), scope: wire.text() });
 
-const section = configured(
-    {
+const section = defineConfiguration({
+    fields: {
         word: {
             default: 'welcome',
             help: "the word the specimen says beside the machine's own",
@@ -68,8 +69,8 @@ const section = configured(
             secret: true,
         },
     },
-    'How the specimen runs.',
-);
+    summary: 'How the specimen runs.',
+});
 
 const unanswered = new Mode({
     code: 'example.unanswered',
@@ -183,10 +184,15 @@ async function welcomed(
 // `extensions/example/extension.go` and written against `@spwn/core/extension` alone. The proofs of the core run on
 // it, so that none of them names an extension a program ships.
 export function example(): Extension {
-    return {
-        calls: [bind(read, answer)],
+    return defineExtension({
+        calls: [
+            defineCall({
+                declaration: read,
+                run: answer,
+                command: { on: onMachine, refuses: ['example.unanswered'] },
+            }),
+        ],
         checks: [{ name: 'welcomed', read: welcomed }],
-        commands: [{ call: read.name, on: onMachine, refuses: ['example.unanswered'] }],
         configuration: section,
         grants: [runOnMachine],
         histories: [
@@ -197,8 +203,8 @@ export function example(): Extension {
             },
         ],
         jobs: [{ name: 'greet', run: greet }],
-        keys: [keyOf(wire.text(), 'example', plan)],
-        kinds: [kindOf(greeting, 'greeting', shipped)],
+        keys: [defineKey({ name: 'example', wanted: wire.text(), plan })],
+        kinds: [defineKind({ name: 'greeting', document: greeting, shipped })],
         name: 'example',
         pages: [
             {
@@ -215,5 +221,5 @@ export function example(): Extension {
         ],
         space: machineSpace,
         summary: 'The smallest extension that gives one of everything.',
-    };
+    });
 }

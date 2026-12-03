@@ -76,7 +76,7 @@ describe('waits', () => {
         const key = new Carrier();
         const dev = machineOf(
             'dev',
-            compose(project.files, [key.key().after('chores'), chores], undefined),
+            compose(project.files, [key.key(['chores']), chores], undefined),
         );
 
         // When - its plan is applied

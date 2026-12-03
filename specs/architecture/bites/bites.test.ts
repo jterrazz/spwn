@@ -1,4 +1,4 @@
-import { osZone, product, sound, zone } from '../__fixtures__/sound.ts';
+import { localAdapter, osZone, product, sound, zone } from '../__fixtures__/sound.ts';
 import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import type { Fixture } from '../__setup__/bites.ts';
@@ -117,6 +117,19 @@ describe('bites', () => {
 
             // Then - the rule it crosses says exactly what the fixture keeps
             expect(said(rules, sound(), fixture)).toStrictEqual(fixture.says);
+        },
+    );
+
+    test.each(['node:fs', 'node:fs/promises', 'node:path', 'node:os'])(
+        'an adapter granted host-files that imports %s is refused by no rule',
+        (module) => {
+            // Given - the sound tree whose adapter of host-files imports one of the four modules it reaches
+            const files = { ...sound(), [localAdapter]: `import * as reached from '${module}';\n` };
+
+            // Then - the rule of an extension's imports says nothing of it
+            expect(
+                said(rules, files, { breaks: '', patch: {}, rule: 'I-09', says: [] }),
+            ).toStrictEqual([]);
         },
     );
 

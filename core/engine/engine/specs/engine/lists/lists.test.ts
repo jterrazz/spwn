@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
-import { bind } from '../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { listing, plugIcon } from '../../../../../extension/page.ts';
@@ -36,7 +36,7 @@ const read = {
 // value: a part of the core of one page that declares `declared` as its act.
 function tally(declared: string): NonNullable<Spaces['parts']> {
     const part: Extension = {
-        calls: [bind(read, async () => await Promise.resolve({}))],
+        calls: [defineCall({ declaration: read, run: async () => await Promise.resolve({}) })],
         name: 'tally',
         pages: [
             {

@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
-import { bind } from '../../../../extension/bind.ts';
+import { defineCall } from '../../../../extension/bind.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { calls } from '../../../host/host.ts';
 
@@ -28,7 +28,10 @@ describe('here', () => {
         const e = example();
         const fetching = {
             ...e,
-            calls: [...(e.calls ?? []), bind(fetched, async () => await Promise.resolve({}))],
+            calls: [
+                ...(e.calls ?? []),
+                defineCall({ declaration: fetched, run: async () => await Promise.resolve({}) }),
+            ],
         };
         const meta = calls(fetching, undefined, undefined)
             .map((handler) => handler.meta())

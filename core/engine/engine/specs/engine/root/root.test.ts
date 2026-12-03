@@ -1,7 +1,6 @@
-import { keyOf, preparedOf } from '../../../../../extension/bind.ts';
 import { machineSpace, runAsRoot, runOnMachine } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
-import { Key } from '../../../../../extension/key.ts';
+import { defineKey, Key } from '../../../../../extension/key.ts';
 import { writes, writesUnknown } from '../../../../../extension/vocabulary.ts';
 import type { Step } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -31,9 +30,13 @@ function climber(): Extension {
     return {
         grants: [runOnMachine],
         keys: [
-            keyOf(wire.text(), 'climb', async (_context, _machine, wanted) => {
-                const step = steps[wanted];
-                return await Promise.resolve(step === undefined ? [] : [step]);
+            defineKey({
+                name: 'climb',
+                wanted: wire.text(),
+                plan: async (_context, _machine, wanted) => {
+                    const step = steps[wanted];
+                    return await Promise.resolve(step === undefined ? [] : [step]);
+                },
             }),
         ],
         name: 'climber',
@@ -244,12 +247,12 @@ describe('root', () => {
         const carrier: Extension = {
             ...climber(),
             keys: [
-                preparedOf(
-                    wire.text(),
-                    'carry',
-                    (document) => [document],
-                    async () => await Promise.resolve({ removes: [], steps: [] }),
-                ),
+                defineKey({
+                    name: 'carry',
+                    wanted: wire.text(),
+                    prepare: async () => await Promise.resolve({ removes: [], steps: [] }),
+                    items: (document) => [document],
+                }),
             ],
         };
 

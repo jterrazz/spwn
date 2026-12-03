@@ -27,7 +27,9 @@ describe('pure', () => {
         // Then - the two say the same manifest, the same names and the same declarations, call for call
         expect(manifest(second)).toBe(manifest(first));
         expect(Object.keys(second)).toStrictEqual(Object.keys(first));
-        expect(second.commands).toStrictEqual(first.commands);
+        expect(second.calls?.map((call) => call.command)).toStrictEqual(
+            first.calls?.map((call) => call.command),
+        );
     });
 
     test('(f) importing the faces and an extension runs nothing: no output, and no file where it runs', () => {

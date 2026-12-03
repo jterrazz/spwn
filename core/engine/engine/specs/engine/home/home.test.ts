@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { bind } from '../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
@@ -34,16 +34,19 @@ const readHome = {
 function homing(root: string): Extension {
     return {
         calls: [
-            bind(readHome, async (context, machine) => {
-                const home = await machine.home(context);
-                const holds = await home.holds(context, keptFolder);
-                const [below] = await home.within(context, join(root, keptFile));
-                const [reads] = await home.read(context, keptFile);
-                const [, other] = await home.read(context, `${keptFolder}/b`);
-                return { holds, below, reads: new TextDecoder().decode(reads), other };
+            defineCall({
+                declaration: readHome,
+                run: async (context, machine) => {
+                    const home = await machine.home(context);
+                    const holds = await home.holds(context, keptFolder);
+                    const [below] = await home.within(context, join(root, keptFile));
+                    const [reads] = await home.read(context, keptFile);
+                    const [, other] = await home.read(context, `${keptFolder}/b`);
+                    return { holds, below, reads: new TextDecoder().decode(reads), other };
+                },
+                command: { on: 'machine', refuses: [] },
             }),
         ],
-        commands: [{ call: readHome.name, on: 'machine', refuses: [] }],
         grants: ['host-files'],
         name: 'homing',
         space: machineSpace,

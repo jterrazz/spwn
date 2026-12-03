@@ -3,7 +3,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { bind } from '../../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../../extension/extension.ts';
 import type { Key } from '../../../../../../extension/key.ts';
@@ -35,8 +35,13 @@ const asked = {
 // value: a probe that answers, for the machine it is asked of, whether it is on there, as its handle says.
 function probe(): Extension {
     return {
-        calls: [bind(asked, async (context, machine) => ({ on: await machine.turnedOn(context) }))],
-        commands: [{ call: asked.name, on: 'machine', refuses: [] }],
+        calls: [
+            defineCall({
+                declaration: asked,
+                run: async (context, machine) => ({ on: await machine.turnedOn(context) }),
+                command: { on: 'machine', refuses: [] },
+            }),
+        ],
         name: 'probe',
         space: machineSpace,
         summary: 'A part of the proofs that says whether it is on.',
@@ -66,26 +71,29 @@ const chosenEnable = {
 function chosen(): Extension {
     return {
         calls: [
-            bind(chosenTurned, async (context, machine) => ({
-                on: await machine.turnedOn(context),
-            })),
-            bind(chosenEnable, async (context, machine) => ({
-                file: await machine.turn(context, true),
-            })),
-        ],
-        commands: [
-            { call: chosenTurned.name, on: 'machine', refuses: [] },
-            {
-                call: chosenEnable.name,
-                names: true,
-                on: 'machine',
-                question: {
-                    detail: 'The probe reaches the machine.',
-                    loses: 'Nothing.',
-                    title: 'Turn the probe on?',
+            defineCall({
+                declaration: chosenTurned,
+                run: async (context, machine) => ({
+                    on: await machine.turnedOn(context),
+                }),
+                command: { on: 'machine', refuses: [] },
+            }),
+            defineCall({
+                declaration: chosenEnable,
+                run: async (context, machine) => ({
+                    file: await machine.turn(context, true),
+                }),
+                command: {
+                    names: true,
+                    on: 'machine',
+                    question: {
+                        detail: 'The probe reaches the machine.',
+                        loses: 'Nothing.',
+                        title: 'Turn the probe on?',
+                    },
+                    refuses: [],
                 },
-                refuses: [],
-            },
+            }),
         ],
         name: 'chosen',
         opt: true,
@@ -107,12 +115,15 @@ const reached = {
 function reach(): Extension {
     return {
         calls: [
-            bind(reached, async (context, machine) => {
-                const ran = await machine.run(context, 'uname');
-                return { output: ran.output };
+            defineCall({
+                declaration: reached,
+                run: async (context, machine) => {
+                    const ran = await machine.run(context, 'uname');
+                    return { output: ran.output };
+                },
+                command: { on: 'machine', refuses: [] },
             }),
         ],
-        commands: [{ call: reached.name, on: 'machine', refuses: [] }],
         name: 'reach',
         opt: true,
         space: machineSpace,

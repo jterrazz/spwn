@@ -34,6 +34,16 @@ const objects = new Set(['Bun', 'Math', 'module', 'process']);
 // value: the globals the doors judge by name, which may be reached by nothing but a dotted name.
 const guarded = new Set(['Bun', 'global', 'globalThis', 'module', 'process', 'self']);
 
+// value: the forms of `import.meta` that name the module itself and read nothing of the world.
+export const metaNames: ReadonlySet<string> = new Set([
+    'dir',
+    'dirname',
+    'file',
+    'filename',
+    'path',
+    'url',
+]);
+
 export function inType(node: ts.Node): boolean {
     for (let up: ts.Node | undefined = node.parent; up !== undefined; up = up.parent) {
         if (ts.isTypeNode(up)) {
@@ -65,14 +75,47 @@ function unjudged(node: ts.Identifier, bound: Bound): boolean {
     return aName || inType(node) || bound.has(node.text);
 }
 
-// value: the global an identifier reaches and the expression that holds it, `globalThis.x` standing for `x`.
+// value: the names the global object is reached by, each of which holds itself and every other global.
+const roots = new Set(['global', 'globalThis', 'self']);
+
+// value: whether an expression is the global object, by any chain of its names.
+export function globalObject(node: ts.Expression): boolean {
+    if (ts.isIdentifier(node)) {
+        return roots.has(node.text);
+    }
+    return (
+        ts.isPropertyAccessExpression(node) &&
+        roots.has(node.name.text) &&
+        globalObject(node.expression)
+    );
+}
+
+// value: the expression past every name of the global object a chain opens with, at any depth: `globalThis.self.x` is
+// `x`, held by the access that names it.
+export function peeled(node: ts.Expression): ts.Expression {
+    let held = node;
+    for (
+        let up = held.parent;
+        ts.isPropertyAccessExpression(up) && up.expression === held && roots.has(nameOf(held));
+        up = held.parent
+    ) {
+        held = up;
+    }
+    return held;
+}
+
+function nameOf(node: ts.Expression): string {
+    if (ts.isIdentifier(node)) {
+        return node.text;
+    }
+    return ts.isPropertyAccessExpression(node) ? node.name.text : '';
+}
+
+// value: the global an identifier reaches and the expression that holds it, every name of the global object before it
+// peeled: `globalThis.globalThis.x` stands for `x`.
 function globalOf(node: ts.Identifier): { readonly holder: ts.Expression; readonly name: string } {
-    const { parent } = node;
-    return node.text === 'globalThis' &&
-        ts.isPropertyAccessExpression(parent) &&
-        parent.expression === node
-        ? { holder: parent, name: parent.name.text }
-        : { holder: node, name: node.text };
+    const holder = peeled(node);
+    return { holder, name: nameOf(holder) };
 }
 
 // invariant: a global the doors judge is read by its dotted name alone; reached by a key, destructured or held as a

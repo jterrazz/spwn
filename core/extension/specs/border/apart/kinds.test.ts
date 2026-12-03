@@ -2,7 +2,7 @@ import { example } from '@spwn/extensions/example';
 
 import { newMachine, scoped } from '../../../../engine/specs/extensiontest/__setup__/suite.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { homeFiles, kindOf, wire } from '../../../index.ts';
+import { defineKind, homeFiles, wire } from '../../../index.ts';
 import type { Extension } from '../../../index.ts';
 
 async function said(promise: Promise<unknown>): Promise<string> {
@@ -18,7 +18,13 @@ async function said(promise: Promise<unknown>): Promise<string> {
 const other: Extension = {
     histories: [{ description: 'Its notes.', keeps: 2, name: 'notes' }],
     home: ['other-cache'],
-    kinds: [kindOf(wire.document('', { says: wire.text() }), 'note', new Map())],
+    kinds: [
+        defineKind({
+            name: 'note',
+            document: wire.document('', { says: wire.text() }),
+            shipped: new Map(),
+        }),
+    ],
     name: 'other',
     summary: 'Another extension.',
 };

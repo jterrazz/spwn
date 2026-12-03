@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { brick, coreExports, manifest, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
+import { brick, coreExports, localAdapter, manifest, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const patchFile = 'specs/port/ssh-settle/ssh2@1.17.0.patch';
@@ -31,6 +31,8 @@ const theApi =
     'an extension imports the two faces of the API (core/extension/index.ts, core/extension/display.ts) and itself';
 
 const reachesHost = 'an extension reaches the host in internal/infrastructure/ alone, under the grant host-files';
+
+const hostAlone = 'host-files reaches node:fs, node:fs/promises, node:path, node:os alone';
 
 const notListed = 'a library the skeleton does not list for it';
 
@@ -230,6 +232,14 @@ export const fixturesI09: readonly Fixture[] = [
             `extensions/accounts/internal/infrastructure/local/local.ts: imports node:fs, and extensions/accounts/extension.yaml grants no host-files: ${reachesHost}`,
         ],
     },
+    ...['node:vm', 'node:worker_threads', 'node:cluster', 'node:inspector', 'node:dns', 'undici', 'node:process'].map(
+        (module): Fixture => ({
+            rule: 'I-09',
+            breaks: `an adapter granted host-files that imports ${module}`,
+            patch: { [localAdapter]: `import * as reached from '${module}';\n` },
+            says: [`${localAdapter}: imports ${module}: ${hostAlone}`],
+        }),
+    ),
     {
         rule: 'I-09',
         breaks: "an extension's code that imports its own test, which reaches the host",
@@ -258,6 +268,14 @@ export const fixturesI09: readonly Fixture[] = [
         rule: 'I-09',
         breaks: "an extension that loads the host by the runtime's process.getBuiltinModule",
         patch: { 'extensions/accounts/internal/domain/signin.ts': "export const fs = process.getBuiltinModule('fs');\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports fs: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension that loads the host by the runtime's process read through a chain of the global object",
+        patch: {
+            'extensions/accounts/internal/domain/signin.ts': "export const fs = global.globalThis.self.process.getBuiltinModule('fs');\n",
+        },
         says: [`extensions/accounts/internal/domain/signin.ts: imports fs: ${reachesHost}`],
     },
     {

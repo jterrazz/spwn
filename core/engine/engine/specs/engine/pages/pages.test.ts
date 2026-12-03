@@ -1,4 +1,4 @@
-import { bind } from '../../../../../extension/bind.ts';
+import { defineCall } from '../../../../../extension/bind.ts';
 import { onMachine } from '../../../../../extension/command.ts';
 import { machineSpace, runOnMachine } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
@@ -90,12 +90,15 @@ function echo(put: Put): Extension {
     };
     return {
         calls: [
-            bind(heard, async (context, machine) => {
-                const ran = await machine.run(context, 'cat', 'said');
-                return { said: ran.output };
+            defineCall({
+                declaration: heard,
+                run: async (context, machine) => {
+                    const ran = await machine.run(context, 'cat', 'said');
+                    return { said: ran.output };
+                },
+                command: { on: onMachine, refuses: [] },
             }),
         ],
-        commands: [{ call: heard.name, on: onMachine, refuses: [] }],
         grants: [runOnMachine],
         name: 'echo',
         pages: [

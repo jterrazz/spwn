@@ -1,4 +1,4 @@
-import { bind } from '../../../../extension/bind.ts';
+import { defineCall } from '../../../../extension/bind.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
@@ -35,10 +35,13 @@ async function answer(): Promise<{ readonly machine: string }> {
 
 function shelf(names: boolean, distant = false): Extension {
     return {
-        calls: [bind(emptied, answer), bind(far, answer)],
-        commands: [
-            { call: emptied.name, far: distant, names, on: 'machine', refuses: [] },
-            { call: far.name, on: 'machine', refuses: [] },
+        calls: [
+            defineCall({
+                declaration: emptied,
+                run: answer,
+                command: { far: distant, names, on: 'machine', refuses: [] },
+            }),
+            defineCall({ declaration: far, run: answer, command: { on: 'machine', refuses: [] } }),
         ],
         name: 'shelf',
         space: 'machine',
