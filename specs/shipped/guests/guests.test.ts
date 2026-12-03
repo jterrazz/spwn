@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const packer = fileURLToPath(new URL('../__setup__/packed.ts', import.meta.url));
 const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
-const folder = '.artifacts/guest-programs';
+const packs = '.artifacts/guest-programs';
 
 // value: the recipe of a target, printed and not run, line by line, with the variables given.
 function recipe(target: string, ...variables: readonly string[]): readonly string[] {
@@ -35,18 +35,20 @@ describe('guests', () => {
         expect(programs).toStrictEqual(
             ['linux-arm64', 'darwin-arm64'].map((system) => ({
                 next: [
-                    `bun specs/shipped/__setup__/check.ts ${folder}/${system}/spwn ${folder}/${system}/spwn.json`,
-                    `bun specs/shipped/__setup__/packed.ts ${folder}/${system}/spwn ${folder}/${system}`,
+                    `bun specs/shipped/__setup__/check.ts ${packs}/${system}/spwn ${packs}/${system}/spwn.json`,
+                    `bun specs/shipped/__setup__/packed.ts ${packs}/${system}/spwn ${packs}/${system}`,
                 ],
-                program: `${folder}/${system}/spwn`,
+                program: `${packs}/${system}/spwn`,
             })),
         );
         expect(
-            lines.filter((line) => /^bun (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line)),
+            lines.filter((line) =>
+                /^bun (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line),
+            ),
         ).toStrictEqual(
             ['linux-arm64', 'darwin-arm64'].flatMap((system) => [
-                `bun specs/shipped/__setup__/strike.ts bun-${system} ${folder}/${system}/runtime`,
-                `bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --compile-executable-path=${folder}/${system}/runtime --target=bun-${system} --metafile=${folder}/${system}/spwn.json --outfile=${folder}/${system}/spwn app/cli/spwn.bin.ts`,
+                `bun specs/shipped/__setup__/strike.ts bun-${system} ${packs}/${system}/runtime`,
+                `bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --compile-executable-path=${packs}/${system}/runtime --target=bun-${system} --metafile=${packs}/${system}/spwn.json --outfile=${packs}/${system}/spwn app/cli/spwn.bin.ts`,
             ]),
         );
     });
@@ -58,7 +60,7 @@ describe('guests', () => {
         const ours = recipe('guest-programs').join('\n');
 
         // Then - the oracle's folder is named by its own recipe alone
-        expect(recipe('guests').join('\n')).toContain(' .artifacts/guests/linux-arm64 ');
+        expect(recipe('guests').join('\n')).toContain('/.artifacts/guests/linux-arm64 ');
         expect(ours).not.toContain('.artifacts/guests/');
         expect(ours).not.toMatch(/\.artifacts\/guests(?:\s|$)/u);
     });
@@ -125,7 +127,7 @@ describe('guests', () => {
         // Given - the recipe of make darwin, with two packed programs and their sums laid
         const lines = recipe(
             'darwin',
-            `GUESTS=${folder}/linux-arm64.program.zst ${folder}/linux-arm64.sha256`,
+            `GUESTS=${packs}/linux-arm64.program.zst ${packs}/linux-arm64.sha256`,
         );
         const builds = lines.filter((line) => line.startsWith('bun build '));
 
@@ -135,7 +137,7 @@ describe('guests', () => {
             '.artifacts/bun/darwin-arm64/spwn',
         ]);
         expect(builds[0]).toEndWith(
-            ` app/engine/engine.bin.ts --asset-naming=[name].[ext] ${folder}/linux-arm64.program.zst ${folder}/linux-arm64.sha256`,
+            ` app/engine/engine.bin.ts --asset-naming=[name].[ext] ${packs}/linux-arm64.program.zst ${packs}/linux-arm64.sha256`,
         );
         expect(builds[1]).toEndWith(' app/cli/spwn.bin.ts');
     });
