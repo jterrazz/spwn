@@ -1,12 +1,12 @@
-import type { Handler } from '../../../../kernel/call/call.ts';
-import type { Build, Description } from '../../../../kernel/channel/channel.ts';
-import type { Connection } from '../../../../kernel/command/lines.ts';
-import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Device } from '../../../device/composition.ts';
-import type { Findings } from '../../../findings/composition.ts';
-import { compose as composeLink } from '../../../link/composition.ts';
-import type { Link } from '../../../link/composition.ts';
-import type { Pinned } from './spaces.ts';
+import type { Handler } from '../../../../../kernel/call/call.ts';
+import type { Build, Description } from '../../../../../kernel/channel/channel.ts';
+import type { Connection } from '../../../../../kernel/command/lines.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Device } from '../../../../device/composition.ts';
+import type { Findings } from '../../../../findings/composition.ts';
+import { compose as composeLink } from '../../../../link/composition.ts';
+import type { Link } from '../../../../link/composition.ts';
+import type { Pinned } from '../../application/spaces.ts';
 
 // value: the link of this Mac as the engine holds it: its ssh agent over one connection, and its one join.
 export type Linked = {

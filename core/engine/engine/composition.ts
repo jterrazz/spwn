@@ -34,7 +34,7 @@ import type { Names } from './internal/application/gateway/preferences.ts';
 import { homedOf } from './internal/application/handle.ts';
 import { forgettingOf, keychainOf, uninstallCalls } from './internal/application/installed.ts';
 import type { Answering, Home, Installed } from './internal/application/installed.ts';
-import { linked } from './internal/application/linked.ts';
+import { linked } from './internal/infrastructure/link/linked.ts';
 import { composeNotices } from './internal/application/notices.ts';
 import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
