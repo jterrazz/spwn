@@ -12,6 +12,19 @@ function rule(id: string, name: string): Rule<string> {
 
 const order = 'the rules come family by family, each by its numbers';
 
+function refusal(rules: readonly Rule<string>[]): string {
+    try {
+        sound(families, rules);
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
+function stray(): void {
+    read('a line before any crossing\n');
+}
+
 describe('catalogue', () => {
     test('testACatalogueComesFamilyByFamilyEachByItsNumbers', () => {
         // Given - a catalogue in order, and six that are not, each with the sentence that refuses it
@@ -25,14 +38,7 @@ describe('catalogue', () => {
         ];
 
         // When - each is held sound
-        const refused = refusals.map(([rules]) => {
-            try {
-                sound(families, rules);
-                return undefined;
-            } catch (error) {
-                return error instanceof Error ? error.message : String(error);
-            }
-        });
+        const refused = refusals.map(([rules]) => refusal(rules));
 
         // Then - the one in order is sound, and each of the others is refused in its sentence
         expect(() => {
@@ -50,7 +56,6 @@ describe('catalogue', () => {
 
         // When - they are written, and read back, and a stray line is read
         const text = written(reports);
-        const stray = () => read('a line before any crossing\n');
 
         // Then - the text is exact, the reading answers the same reports, and a stray line is refused
         expect(text).toBe('-- two sentences --\na: one\nb: two\n-- nothing said --\n');

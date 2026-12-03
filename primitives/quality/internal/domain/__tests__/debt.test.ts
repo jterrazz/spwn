@@ -22,9 +22,18 @@ describe('debt', () => {
             ['T-02 core/a_test.go\n', `line 1: ${form}`],
             ['T-02 core/a_test.go 3\n', `line 1: ${form}`],
             ['T-02 core/a_test.go 3 S3-04\n', `line 1: ${form}`],
-            ['T-02 core/a_test.go zero S3-04 why\n', 'line 1: the count of a debt is a number above zero'],
-            ['T-02 core/a_test.go 0 S3-04 why\n', 'line 1: the count of a debt is a number above zero'],
-            ['T-02 core/a_test.go 1 later why\n', 'line 1: the owner of a debt is a lot, as `S4-09`'],
+            [
+                'T-02 core/a_test.go zero S3-04 why\n',
+                'line 1: the count of a debt is a number above zero',
+            ],
+            [
+                'T-02 core/a_test.go 0 S3-04 why\n',
+                'line 1: the count of a debt is a number above zero',
+            ],
+            [
+                'T-02 core/a_test.go 1 later why\n',
+                'line 1: the owner of a debt is a lot, as `S4-09`',
+            ],
             [
                 'T-02 b 1 S3-04 why\nT-02 b 2 S3-04 why\n',
                 'line 2: the debt of T-02 in b is written twice',
@@ -35,7 +44,9 @@ describe('debt', () => {
 
         // Then - the two debts are read, and each other line is refused in its sentence
         expect(read.size).toBe(2);
-        expect(refused.map(([text]) => refusal(text))).toStrictEqual(refused.map(([, says]) => says));
+        expect(refused.map(([text]) => refusal(text))).toStrictEqual(
+            refused.map(([, says]) => says),
+        );
     });
 
     test('testADebtHoldsTheFindingsItNamesAndNoOthers', () => {
@@ -55,7 +66,12 @@ describe('debt', () => {
     test('testADebtThatGrowsIsNoDebtAndOneThatShrinksIsStale', () => {
         // Given - a baseline of two files, and the findings of each way a debt moves
         const debts = owed(`${baseline}T-02 c_test.go 1 S3-04 a timing proof\n`);
-        const grown = ['a_test.go:3: one', 'a_test.go:9: two', 'a_test.go:12: three', 'c_test.go:1: x'];
+        const grown = [
+            'a_test.go:3: one',
+            'a_test.go:9: two',
+            'a_test.go:12: three',
+            'c_test.go:1: x',
+        ];
         const shrunk = ['a_test.go:3: one', 'c_test.go:1: x'];
         const gone = ['a_test.go:3: one', 'a_test.go:9: two'];
 
