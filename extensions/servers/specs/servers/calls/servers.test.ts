@@ -1,4 +1,3 @@
-import { servers } from '@spwn/extensions/servers';
 import {
     conformances,
     defineSystem,
@@ -8,33 +7,27 @@ import {
     ubuntu,
 } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
+import { servers } from '@spwn/extensions/servers';
 
 const none = '{"servers":[]}\n';
 const health = 'http://127.0.0.1:50080/health';
+const listening = [{ address: '127.0.0.1', http: 200, port: 50_080 }];
 
 // value: an Ubuntu machine that answers, on whose loopback a process answers 200 at port 50080, so a check of that URL
 // answers healthy; a check of a host of `.invalid` resolves to nothing, so it is silent.
 function web(): Machine {
-    return newMachine('web', servers()).on(
-        systemOf(
-            defineSystem({
-                ...ubuntu,
-                ground: {
-                    ...ubuntu.ground,
-                    listening: [{ address: '127.0.0.1', http: 200, port: 50_080 }],
-                },
-            }),
-        ),
-    );
+    const system = systemOf(defineSystem({ ...ubuntu, ground: { ...ubuntu.ground, listening } }));
+    return newMachine('web', servers()).on(system);
 }
 
 async function enabled(machine: Machine, check: string): Promise<string> {
+    const given = check === '' ? [] : ['--check', check];
     const [, answered] = await machine.command(
         'servers',
         'enable',
         '--on',
         'web',
-        ...(check === '' ? [] : ['--check', check]),
+        ...given,
         '--confirm',
         'web',
     );
@@ -44,6 +37,10 @@ async function enabled(machine: Machine, check: string): Promise<string> {
 async function listed(machine: Machine): Promise<string> {
     const [, answered] = await machine.command('servers', 'list', '--on', 'web');
     return answered;
+}
+
+function server(check: string, up: boolean, said: string, on = true): string {
+    return `{"machine":"web","server":${String(on)},"check":"${check}","up":${String(up)},"health":"${said}"}`;
 }
 
 describe('servers', () => {
@@ -74,35 +71,36 @@ describe('servers', () => {
         const got = await machine.command('servers', 'list', '--on', 'web');
 
         // Then - none is, and nothing ran
-        expect(got).toStrictEqual([0, none, '']);
-        expect(machine.ran).toStrictEqual([]);
+        expect([got, machine.ran]).toStrictEqual([[0, none, ''], []]);
     });
 
     test("testAnEnableAsksTheMachinesNameTyped: an enable asked without the machine's name, with yes or with another name, changes nothing", async () => {
-        // Given - a machine never enabled
+        // Given - a machine never enabled, and three enables it does not confirm
         const machine = web();
-
-        // When - it is enabled with no word, with `--yes`, and with another name
         const cases = [
-            [['servers', 'enable', '--on', 'web'], 'confirmation.name-needed: the machine becomes a server'],
+            [
+                ['servers', 'enable', '--on', 'web'],
+                'confirmation.name-needed: the machine becomes a server',
+            ],
             [['servers', 'enable', '--on', 'web', '--yes'], 'command.bad-usage'],
             [['servers', 'enable', '--on', 'web', '--confirm', 'db'], 'confirmation.mismatch: db'],
         ] as const;
+
+        // When - each is asked
         const asked = [];
         for (const [args, prefix] of cases) {
             const [exit, , refused] = await machine.command(...args);
-            asked.push([exit === 0, refused.startsWith(prefix), refused]);
+            asked.push([exit === 0, refused.startsWith(prefix)]);
         }
+        const after = await listed(machine);
 
         // Then - each is refused as its word says, and the machine is still no server
-        expect(asked.map(([done, said]) => [done, said])).toStrictEqual(cases.map(() => [false, true]));
-        expect(await listed(machine)).toBe(none);
+        expect([asked, after]).toStrictEqual([cases.map(() => [false, true]), none]);
     });
 
     test('testAnEnabledServerIsListedWithItsHealth: an enable confirmed by the name makes a server, keeps its check, and says whether both answer', async () => {
         // Given - a machine whose loopback answers its check
         const machine = web();
-        const server = `{"machine":"web","server":true,"check":"${health}","up":true,"health":"answers"}`;
 
         // When - it is enabled with that check, then listed
         const got = await machine.command(
@@ -115,10 +113,11 @@ describe('servers', () => {
             '--confirm',
             'web',
         );
+        const after = await listed(machine);
 
         // Then - it is a server whose check answers, and the list says so
-        expect(got).toStrictEqual([0, `${server}\n`, '']);
-        expect(await listed(machine)).toBe(`{"servers":[${server}]}\n`);
+        const one = server(health, true, 'answers');
+        expect([got, after]).toStrictEqual([[0, `${one}\n`, ''], `{"servers":[${one}]}\n`]);
     });
 
     test('testACheckGivenAgainReplacesTheOneKept: a check given again replaces the one kept, one that is silent is said, and an enable with none keeps it', async () => {
@@ -131,15 +130,12 @@ describe('servers', () => {
         const again = await enabled(machine, '');
 
         // Then - the new check is kept and said silent, kept again with none given, and nothing but reads ran
-        expect(replaced).toBe(
-            '{"machine":"web","server":true,"check":"db.invalid:5432","up":true,"health":"silent"}\n',
-        );
-        expect(again).toContain('"check":"db.invalid:5432"');
-        expect(
-            machine.ran.filter(
-                (ran) => !ran.startsWith('true') && !ran.startsWith('curl ') && !ran.startsWith('nc '),
-            ),
-        ).toStrictEqual([]);
+        const reads = ['true', 'curl ', 'nc '];
+        expect([
+            replaced,
+            again.includes('"check":"db.invalid:5432"'),
+            machine.ran.filter((ran) => !reads.some((read) => ran.startsWith(read))),
+        ]).toStrictEqual([`${server('db.invalid:5432', true, 'silent')}\n`, true, []]);
     });
 
     test('testACheckThatIsNoneChangesNothing: a check that is none is refused before anything changes', async () => {
@@ -157,11 +153,14 @@ describe('servers', () => {
             '--confirm',
             'web',
         );
+        const after = await listed(machine);
 
         // Then - it is refused, still no server, and nothing ran
-        expect(got).toStrictEqual([2, '', 'servers.bad-check: -e:80']);
-        expect(await listed(machine)).toBe(none);
-        expect(machine.ran).toStrictEqual([]);
+        expect([got, after, machine.ran]).toStrictEqual([
+            [2, '', 'servers.bad-check: -e:80'],
+            none,
+            [],
+        ]);
     });
 
     test('testAServerThatDoesNotAnswerIsUnreached: a server whose machine does not answer is listed unreached, its check not asked', async () => {
@@ -174,9 +173,7 @@ describe('servers', () => {
         const got = await listed(machine);
 
         // Then - it is listed, unreached
-        expect(got).toBe(
-            `{"servers":[{"machine":"web","server":true,"check":"${health}","up":false,"health":"unreached"}]}\n`,
-        );
+        expect(got).toBe(`{"servers":[${server(health, false, 'unreached')}]}\n`);
     });
 
     test('testADisableStopsServingAndKeepsTheCheck: a disable asks yes, then makes an ordinary machine that keeps its check', async () => {
@@ -193,21 +190,24 @@ describe('servers', () => {
         const twice = await machine.command('servers', 'disable', '--on', 'web', '--yes');
         const again = await enabled(machine, '');
 
-        // Then - the first is refused, the second makes it no server and runs its reads alone, the third is refused, and
-        // the check came back with the next enable
-        expect([unasked === 0, needed.startsWith('confirmation.needed: ')]).toStrictEqual([false, true]);
-        expect(disabled).toStrictEqual([
-            0,
-            `{"machine":"web","server":false,"check":"${health}","up":true,"health":"answers"}\n`,
-            '',
+        // Then - each answers as a disable does, and the check comes back with the next enable
+        expect([
+            unasked === 0,
+            needed.startsWith('confirmation.needed: '),
+            disabled,
+            reads,
+            after,
+            twice,
+            again.includes(`"check":"${health}"`),
+        ]).toStrictEqual([
+            false,
+            true,
+            [0, `${server(health, true, 'answers', false)}\n`, ''],
+            ['true', `curl -fsS -o /dev/null --max-time 5 -- ${health}`],
+            none,
+            [2, '', 'servers.not-a-server: web'],
+            true,
         ]);
-        expect(reads).toStrictEqual([
-            'true',
-            `curl -fsS -o /dev/null --max-time 5 -- ${health}`,
-        ]);
-        expect(after).toBe(none);
-        expect(twice).toStrictEqual([2, '', 'servers.not-a-server: web']);
-        expect(again).toContain(`"check":"${health}"`);
     });
 
     test('testTheFileTheMachineFollowsDecides: a file that says off refuses an enable, one that says on refuses a disable and keeps a check', async () => {
@@ -231,9 +231,16 @@ describe('servers', () => {
         const kept = await enabled(on, 'db.invalid:5432');
 
         // Then - each refusal names the file, and the file that says on keeps the check
-        expect(refusedOn).toStrictEqual([2, '', 'servers.declared: Machinefile: servers: off']);
-        expect(offListed).toBe(none);
-        expect(refusedOff).toStrictEqual([2, '', 'servers.declared: Machinefile: servers: on']);
-        expect(kept).toContain('"server":true,"check":"db.invalid:5432"');
+        expect([
+            refusedOn,
+            offListed,
+            refusedOff,
+            kept.includes('"server":true,"check":"db.invalid:5432"'),
+        ]).toStrictEqual([
+            [2, '', 'servers.declared: Machinefile: servers: off'],
+            none,
+            [2, '', 'servers.declared: Machinefile: servers: on'],
+            true,
+        ]);
     });
 });

@@ -1,7 +1,7 @@
 import { settled, ubuntu as ubuntuSystem } from '@spwn/test/double';
 
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { systemOf } from '../../../../../engine/specs/extensiontest/host/__setup__/systems.ts';
+import { systemOf } from '../../../../../engine/specs/extensiontest/__setup__/systems.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { App, Manifest } from '../../../../../plugin/manifest.ts';
 import { compose } from '../../../composition.ts';
