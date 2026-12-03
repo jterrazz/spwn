@@ -105,8 +105,10 @@ describe('marked', () => {
         writeFileSync(join(state, 'engine.lock'), '777777\n', { mode: 0o600 });
         const gate = Promise.withResolvers<undefined>();
         const reached = Promise.withResolvers<undefined>();
+        const stream = holding();
         const first = new Process({
             calls: [],
+            held: () => stream.hold,
             home,
             remember: async () => {
                 reached.resolve(undefined);
@@ -127,6 +129,7 @@ describe('marked', () => {
         );
         const mark = readFileSync(join(state, 'engine.lock'), 'utf8');
         gate.resolve(undefined);
+        await stream.end();
         await running;
 
         // Then - the second is refused as held, naming the socket alone, and the lock holds no dead pid

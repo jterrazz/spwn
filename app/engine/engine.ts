@@ -62,6 +62,11 @@ export type Fields = Acts & {
 // value: the place the engine holds once its lock is taken: its folder, the system opened for it, and its lock.
 type Place = { readonly folder: Held; readonly local: Local; readonly lock: Marking };
 
+// value: the socket bound, its listener and what it is, or the failure that refused it.
+type Bound =
+    | { readonly listener: Listener; readonly made: Identity }
+    | { readonly refused: FailureError };
+
 export class Process {
     readonly fields: Fields;
 
@@ -131,19 +136,27 @@ export class Process {
 
     // invariant: the lock of the place is taken before anything at the socket's name is read, held while the socket
     // is bound, and let go once it is let go: a second engine is refused as `held` while the first holds it, with the
-    // pid that one wrote in the lock, so no two engines ever judge, bind or let go of the socket at once.
+    // pid that one wrote in the lock, so no two engines ever judge, bind or let go of the socket at once. What a dead
+    // engine marked is blanked once the lock is taken, so a refusal names the live holder's pid, or none before it
+    // bound.
     private async taken(
         context: Context,
         place: { readonly folder: Held; readonly local: Local },
     ): Promise<FailureError | undefined> {
         const locked = await place.folder.lock(lockName);
         if ('busy' in locked) {
-            return held.of(`${this.socket()}: pid ${locked.holder}`);
+            return held.of(
+                locked.holder === '' ? this.socket() : `${this.socket()}: pid ${locked.holder}`,
+            );
         }
         if ('refused' in locked) {
             return foreign.of(`${this.state}: ${locked.refused}`);
         }
         try {
+            const blanked = await locked.mark('');
+            if (blanked !== undefined) {
+                return unplaced.of(`${this.state}: ${blanked}`);
+            }
             return await this.locked(context, { ...place, lock: locked });
         } finally {
             await locked.release();
@@ -190,7 +203,9 @@ export class Process {
     }
 
     // invariant: the socket is bound once the memory is open, and let go before it closes. Once the engine ends, what
-    // it took is waited for no longer than its grace, counted on the system's own wait.
+    // it took is waited for no longer than its grace, counted on the system's own wait, and every answer it closed
+    // with bytes waiting is handed whole to the system, or cut past its linger, before the run answers: the process
+    // ends at once after, so an answer still being written would be cut.
     private async served(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const bound = await this.opened(folder, place.lock, local.pid);
@@ -228,6 +243,7 @@ export class Process {
         } finally {
             end();
             await unbound(folder, bound.listener, bound.made);
+            await bound.listener.drained();
             await holder.release();
             await watching;
             unsignalled();
@@ -237,14 +253,7 @@ export class Process {
 
     // invariant: the pid is written in the lock once the socket is bound and kept, so a refused engine leaves none; a
     // pid that cannot be written unbinds the socket.
-    async opened(
-        folder: Held,
-        lock: Marking,
-        pid: number,
-    ): Promise<
-        | { readonly listener: Listener; readonly made: Identity }
-        | { readonly refused: FailureError }
-    > {
+    async opened(folder: Held, lock: Marking, pid: number): Promise<Bound> {
         const bound = await this.bound(folder);
         if ('refused' in bound) {
             return bound;
@@ -261,12 +270,7 @@ export class Process {
     // holds it, so no path is resolved at the bind, and made 0600 by the mask the system binds it under. The socket
     // read through the descriptor is the one bound, and its path still leads to it, or the engine is refused and
     // removes what it bound through the descriptor alone.
-    async bound(
-        folder: Held,
-    ): Promise<
-        | { readonly listener: Listener; readonly made: Identity }
-        | { readonly refused: FailureError }
-    > {
+    async bound(folder: Held): Promise<Bound> {
         const listener = await folder.listen(socketName);
         if (typeof listener === 'string') {
             return { refused: unplaced.of(`${this.socket()}: ${listener}`) };

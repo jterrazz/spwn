@@ -19,6 +19,16 @@ import { temporaryFolder } from './__setup__/temporary.ts';
 
 const mebibyte = 1024 * 1024;
 
+// value: a wait of at most a second for what the client was handed to reach what the proof asks.
+async function reached(got: { readonly bytes: number }, wanted: number): Promise<void> {
+    for (let tries = 0; tries < 500; tries += 1) {
+        if (got.bytes >= wanted) {
+            return;
+        }
+        await Bun.sleep(2);
+    }
+}
+
 onGuest('sockets', () => {
     afterEach(settled);
 
@@ -126,10 +136,10 @@ onGuest('sockets', () => {
         process.chdir(state);
         const listener = listened('r.sock', { linger: 60_000, most: 256 * 1024 });
         const client = createConnection({ path: join(state, 'r.sock') });
-        let received = 0;
+        const got = { bytes: 0 };
         const ended = Promise.withResolvers<undefined>();
         client.on('data', (chunk: Uint8Array) => {
-            received += chunk.length;
+            got.bytes += chunk.length;
         });
         client.on('close', () => {
             ended.resolve(undefined);
@@ -137,11 +147,9 @@ onGuest('sockets', () => {
         const connection = await listener.accept();
 
         // When - 4 MiB are written to it, 128 KiB at a time, each once the client read what came before
-        for (let written = 0; written < 32; written += 1) {
+        for (let written = 1; written <= 32; written += 1) {
             connection?.write(new Uint8Array(128 * 1024));
-            for (let tries = 0; tries < 500 && received < (written + 1) * 128 * 1024; tries += 1) {
-                await Bun.sleep(2);
-            }
+            await reached(got, written * 128 * 1024);
         }
         connection?.close();
         await ended.promise;
@@ -150,11 +158,11 @@ onGuest('sockets', () => {
         rmSync(state, { force: true, recursive: true });
 
         // Then - it was handed every byte: what it read is never counted against the bound
-        expect(received).toBe(4 * mebibyte);
+        expect(got.bytes).toBe(4 * mebibyte);
     });
 
     test('a listener let go is drained once every connection closed with bytes waiting has written them, or lingered', async () => {
-        // Given - a socket whose closed connections linger 60 s, a client that reads only after 300 ms, 1 MiB written
+        // Given - a socket whose closed connections linger 60 s, a paused client, and 1 MiB written then closed
         const { state } = loadedDoor(temporaryFolder);
         process.chdir(state);
         const listener = listened('d.sock', { linger: 60_000, most: 64 * mebibyte });
@@ -171,18 +179,21 @@ onGuest('sockets', () => {
         const connection = await listener.accept();
         connection?.write(new Uint8Array(mebibyte));
         connection?.close();
-        const began = Date.now();
-        setTimeout(() => client.resume(), 300);
 
-        // When - it is let go, and its draining is awaited
+        // When - it is let go, its draining begun while the client reads nothing, then the client reads
         listener.stop();
-        await listener.drained();
-        const waited = Date.now() - began;
+        let atDrain = -1;
+        const draining = (async (): Promise<void> => {
+            await listener.drained();
+            atDrain = received;
+        })();
+        client.resume();
+        await draining;
         await ended.promise;
         process.chdir('/');
         rmSync(state, { force: true, recursive: true });
 
         // Then - the drain waited for the reader to take what no buffer of the system holds, and it was handed all
-        expect([waited >= 250, received]).toStrictEqual([true, mebibyte]);
+        expect([atDrain > 0, received]).toStrictEqual([true, mebibyte]);
     });
 });

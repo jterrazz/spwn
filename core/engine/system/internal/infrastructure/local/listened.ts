@@ -18,6 +18,7 @@ type Wire = {
     held: number;
     lingering: ReturnType<typeof setTimeout> | undefined;
     readonly pending: Uint8Array[];
+    readonly settled: PromiseWithResolvers<undefined>;
     waiting: ((chunk: Uint8Array | undefined) => void) | undefined;
 };
 
@@ -40,6 +41,7 @@ function flushed(socket: Socket, wire: Wire): void {
     }
     if (wire.closing) {
         socket.end();
+        wire.settled.resolve(undefined);
     }
 }
 
@@ -48,6 +50,7 @@ function ended(wire: undefined | Wire): void {
         return;
     }
     wire.ended = true;
+    wire.settled.resolve(undefined);
     clearTimeout(wire.lingering);
     wire.lingering = undefined;
     const { waiting } = wire;
@@ -123,11 +126,16 @@ function accepted(socket: Socket, wire: Wire, kept: Bounds): Accepted {
 function handlers(
     opened: (socket: Socket, connection: Accepted) => void,
     kept: Bounds,
+    open: Set<Wire>,
 ): SocketHandler {
     const wires = new WeakMap<Socket, Wire>();
     return {
         close: (socket) => {
-            ended(wires.get(socket));
+            const wire = wires.get(socket);
+            ended(wire);
+            if (wire !== undefined) {
+                open.delete(wire);
+            }
         },
         data: (socket, chunk) => {
             received(wires.get(socket), chunk);
@@ -152,12 +160,29 @@ function handlers(
                 held: 0,
                 lingering: undefined,
                 pending: [],
+                settled: Promise.withResolvers<undefined>(),
                 waiting: undefined,
             };
             wires.set(socket, wire);
+            open.add(wire);
             opened(socket, accepted(socket, wire, kept));
         },
     };
+}
+
+// value: the end of every connection closed with bytes still waiting: each settles once they are handed to the
+// system, or once it is cut, its linger passed.
+async function drainedOf(open: ReadonlySet<Wire>): Promise<void> {
+    const closing = [...open].filter((wire) => wire.closing && !wire.ended);
+    await Promise.all(
+        closing.map(async (wire) => {
+            await wire.settled.promise;
+        }),
+    );
+}
+
+function listenedOn(name: string, socket: SocketHandler): ReturnType<typeof Bun.listen> {
+    return Bun.listen({ socket, unix: name });
 }
 
 // invariant: the socket is listened on at the name it is handed, as the system resolves it from the folder the process
@@ -170,55 +195,69 @@ export function listened(
     name: string,
     kept: Bounds = bounds,
 ): Listening & { readonly left: () => void } {
-    const queue: Accepted[] = [];
-    let taking: ((connection: Accepted | undefined) => void) | undefined;
-    let stopped = false;
-    const listener = Bun.listen({
-        socket: handlers((socket, connection) => {
-            const waiting = taking;
-            taking = undefined;
-            if (stopped) {
-                socket.end();
-            } else if (waiting === undefined) {
-                queue.push(connection);
-            } else {
-                waiting(connection);
-            }
-        }, kept),
-        unix: name,
-    });
-    const retired = (): boolean => {
-        if (stopped) {
-            return false;
-        }
-        stopped = true;
-        for (const left of queue.splice(0)) {
-            left.close();
-        }
-        const waiting = taking;
-        taking = undefined;
-        waiting?.(undefined);
-        return true;
-    };
+    const at: Accepting = { queue: [], stopped: false, taking: undefined };
+    const open = new Set<Wire>();
+    const listener = listenedOn(
+        name,
+        handlers(
+            (socket, connection) => {
+                if (at.stopped) {
+                    socket.end();
+                } else if (at.taking === undefined) {
+                    at.queue.push(connection);
+                } else {
+                    at.taking(connection);
+                    at.taking = undefined;
+                }
+            },
+            kept,
+            open,
+        ),
+    );
     return {
         accept: async () => {
-            const next = queue.shift();
-            if (next !== undefined || stopped) {
+            const next = at.queue.shift();
+            if (next !== undefined || at.stopped) {
                 return next;
             }
             return await new Promise((resolve) => {
-                taking = resolve;
+                at.taking = resolve;
             });
         },
+        drained: async () => {
+            await drainedOf(open);
+        },
         left: () => {
-            if (retired()) {
+            if (retired(at)) {
                 listener.unref();
             }
         },
         stop: () => {
-            if (retired()) {
+            if (retired(at)) {
                 listener.stop();
             }
         },
     };
+}
+
+// value: what a listener holds of the connections it accepts: the ones not taken yet, whether it was let go, and the
+// accept that waits for the next one.
+type Accepting = {
+    readonly queue: Accepted[];
+    stopped: boolean;
+    taking: ((connection: Accepted | undefined) => void) | undefined;
+};
+
+// invariant: a listener is let go once: every connection not taken is closed, and an accept that waits answers none.
+function retired(at: Accepting): boolean {
+    if (at.stopped) {
+        return false;
+    }
+    at.stopped = true;
+    for (const left of at.queue.splice(0)) {
+        left.close();
+    }
+    at.taking?.(undefined);
+    at.taking = undefined;
+    return true;
 }

@@ -14,9 +14,11 @@ export interface Connection {
     readonly write: (bytes: Uint8Array) => void;
 }
 
-// value: a socket listened on, as the kernel's contract says it.
+// value: a socket listened on, as the kernel's contract says it: a connection of the double hands its bytes at once,
+// so its draining has nothing to wait for.
 export interface Listener {
     readonly accept: () => Promise<Connection | undefined>;
+    readonly drained: () => Promise<void>;
     readonly stop: () => void;
 }
 
@@ -151,6 +153,9 @@ export function listened(
             return await new Promise((resolve) => {
                 taking = resolve;
             });
+        },
+        drained: async () => {
+            await Promise.resolve();
         },
         stop: () => {
             if (stopped) {

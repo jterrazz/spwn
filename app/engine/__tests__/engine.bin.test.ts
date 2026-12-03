@@ -376,8 +376,8 @@ describe('engine.bin', () => {
         const refusal = await new Response(ended.stderr).text();
         const [open, pid] = fields(said.stdout);
         const held = `another engine answers on this socket: ${home}/.local/state/spwn-next/engine.sock`;
-        const holder = [`pid ${String(left.pid)}`, 'pid '].find((one) =>
-            refusal.startsWith(`${held}: ${one}\n`),
+        const holder = [`: pid ${String(left.pid)}`, ''].find((one) =>
+            refusal.startsWith(`${held}${one}\n`),
         );
 
         // Then - the first to end was refused as held, by the other's pid or none yet, and the other answered and ended well
