@@ -24,9 +24,15 @@ describe('named', () => {
             words.includes('user.name'),
             words.includes('user.email'),
         ]).toStrictEqual([false, false, true, true]);
-        expect(said.map((sentence) => sentence !== undefined)).toStrictEqual(
-            values.map(() => true),
-        );
+        const none =
+            'it is no identity: a name, then an address in angle brackets, `Name <address>`';
+        expect(said).toStrictEqual([
+            none,
+            none,
+            none,
+            'it is more than one line: `Name <address>`',
+            none,
+        ]);
         expect(said.filter((sentence) => sentence?.includes('ada') === true)).toStrictEqual([]);
     });
 });
