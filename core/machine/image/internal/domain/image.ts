@@ -1,0 +1,272 @@
+import { fold } from '../../../../kernel/call/json.ts';
+import type { Image } from '../../contract/documents.ts';
+import { absent, here, older } from '../../contract/images.ts';
+import { buildFailed, noImage, noRecipe } from '../../contract/modes.ts';
+
+// value: an image this build knows: its name, which is also the name of its guest on this Mac, the system its machines
+// run, the source it is fetched from, pinned by digest, and whether a machine made from it is locked down before it
+// reaches the network.
+export type Known = {
+    readonly lockdown: boolean;
+    readonly name: string;
+    readonly source: string;
+    readonly system: string;
+};
+
+// invariant: an image fetched from a third party names its source by digest, and the digest moves only by a commit
+// (docs/decisions, "An image fetched from a third party is pinned by digest"). A machine made from a macOS image
+// fetched so is locked down before it reaches the network.
+export const fetched: readonly Known[] = [
+    {
+        lockdown: true,
+        name: 'macos',
+        source: 'ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd',
+        system: 'macos',
+    },
+];
+
+// value: what this Mac holds of an image, as the engine's memory keeps it: the source it was fetched from and when,
+// and for an image built here, the Machinefile it was built from, the digest of that file as it was read, and the
+// system its guest runs.
+export type Held = {
+    readonly fetched: string;
+    readonly machinefile: string;
+    readonly recipe: string;
+    readonly source: string;
+    readonly system: string;
+};
+
+// invariant: an image is named as a guest of the hypervisor may be: small letters, digits and dashes, a letter or a
+// digit first, at most 63; a name outside it is no image's, wherever it comes from, the memory's keys included, so it
+// never reaches the hypervisor.
+const imageName = /^[a-z0-9][a-z0-9-]{0,62}$/u;
+
+export function named(name: string): boolean {
+    return imageName.test(name);
+}
+
+// value: the key of a Machinefile an image is built from, and the two words of it a build reads: `vm.image.from`, the
+// base its disk starts from, and `vm.image.bake`, the plugins installed in it, by their Library names.
+export const key = 'vm';
+
+// value: the document under `vm`, as far as this build reads it.
+export type Machine = {
+    readonly image: { readonly bake: readonly string[]; readonly from: string };
+};
+
+// value: the words of `vm` a Machinefile no longer says, each with what says it now: a machine's size, its lifetime
+// and its network are given when it is made, never baked into its image.
+export const retired: ReadonlyMap<string, string> = new Map([
+    [
+        'lifetime',
+        'vm.lifetime is no word of a Machinefile: a throwaway machine is made with `machines create --ephemeral`, and one made without it is kept',
+    ],
+    [
+        'network',
+        "vm.network is no word of a Machinefile: a machine's network is `machines create --network nat|bridged`",
+    ],
+    [
+        'resources',
+        "vm.resources is no word of a Machinefile: a machine's processors, memory and disk are its template's, or `machines create --cpus <n> --memory <size> --disk <size>`",
+    ],
+]);
+
+function kindOf(value: unknown): string {
+    if (Array.isArray(value)) {
+        return 'array';
+    }
+    return value === null ? 'null' : typeof value === 'object' ? 'object' : typeof value;
+}
+
+// value: the fields of an object read whole, as Go's JSON matches a field: each key one of those named, in any case,
+// or it is refused as unknown.
+function fields(
+    value: unknown,
+    where: string,
+    names: readonly string[],
+): ReadonlyMap<string, unknown> {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        throw new TypeError(`json: cannot unmarshal ${kindOf(value)} into ${where}`);
+    }
+    const known = new Map<string, unknown>();
+    for (const [word, held] of Object.entries(value)) {
+        const name = names.find((one) => fold(one) === fold(word));
+        if (name === undefined) {
+            throw new TypeError(`json: unknown field ${JSON.stringify(word)}`);
+        }
+        known.set(name, held);
+    }
+    return known;
+}
+
+function text(value: unknown, where: string): string {
+    if (value === undefined || value === null) {
+        return '';
+    }
+    if (typeof value !== 'string') {
+        throw new TypeError(`json: cannot unmarshal ${kindOf(value)} into ${where}`);
+    }
+    return value;
+}
+
+function texts(value: unknown, where: string): readonly string[] {
+    if (value === undefined || value === null) {
+        return [];
+    }
+    if (!Array.isArray(value)) {
+        throw new TypeError(`json: cannot unmarshal ${kindOf(value)} into ${where}`);
+    }
+    return value.map((one: unknown) => text(one, where));
+}
+
+// invariant: a document under `vm` is read whole: a word of it this build does not read is refused, never skipped,
+// since a machine built without what its file names is the product lying; a retired word is refused with what says
+// it now, the first of them by its name.
+export function read(document: string): Machine {
+    const parsed: unknown = JSON.parse(document);
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        for (const word of Object.keys(parsed).toSorted()) {
+            const said = retired.get(word);
+            if (said !== undefined) {
+                throw new Error(said);
+            }
+        }
+    }
+    if (parsed === null) {
+        return { image: { bake: [], from: '' } };
+    }
+    const vm = fields(parsed, 'vm', ['image']);
+    const image = vm.get('image');
+    if (image === undefined || image === null) {
+        return { image: { bake: [], from: '' } };
+    }
+    const words = fields(image, 'vm.image', ['from', 'bake']);
+    return {
+        image: {
+            bake: texts(words.get('bake'), 'vm.image.bake'),
+            from: text(words.get('from'), 'vm.image.from'),
+        },
+    };
+}
+
+// invariant: a machine made from an image built here is locked down exactly as one made from an image of its system
+// fetched: one running macOS before it reaches the network, as `fetched` says of macOS, and one running Linux, whose
+// base's own login its build locked, started behind the Mac. A built image whose system its record does not say yet,
+// its build not ended, declares nothing a start may trust, and is refused.
+export function locks(name: string, held: Held): boolean {
+    switch (held.system) {
+        case 'macos': {
+            return true;
+        }
+        case 'linux': {
+            return false;
+        }
+        default: {
+            throw buildFailed.of(
+                `${name}: its build has not ended, so no machine made from it is started`,
+            );
+        }
+    }
+}
+
+// value: an image built here, as this build knows it: by its record alone, since no build of the program pins it.
+export function built(name: string, held: Held): Known {
+    return { lockdown: false, name, source: held.source, system: held.system };
+}
+
+// value: an image to build: its name, the Machinefile it is built from, the base that file pins, and the digest of the
+// file as it was read, its chain resolved; and the guest it is built in, a machine of the engine's making while the
+// build runs.
+export class Recipe {
+    readonly name: string;
+    readonly machinefile: string;
+    readonly base: string;
+    readonly digest: string;
+
+    constructor(given: {
+        readonly base: string;
+        readonly digest: string;
+        readonly machinefile: string;
+        readonly name: string;
+    }) {
+        this.name = given.name;
+        this.machinefile = given.machinefile;
+        this.base = given.base;
+        this.digest = given.digest;
+    }
+
+    guest(): string {
+        return `build-${this.name}`;
+    }
+}
+
+const recipeName = /^[a-z0-9][a-z0-9-]{0,56}$/u;
+
+// value: the last element of a slash-separated path, as Go's `path.Base` reads it.
+function baseOf(file: string): string {
+    const trimmed = file.replace(/\/+$/u, '');
+    if (trimmed === '') {
+        return file === '' ? '.' : '/';
+    }
+    return trimmed.slice(trimmed.lastIndexOf('/') + 1);
+}
+
+// value: the extension of a slash-separated path, as Go's `path.Ext` reads it: from its last dot after its last slash.
+function extensionOf(file: string): string {
+    const dot = file.lastIndexOf('.');
+    return dot === -1 || dot < file.lastIndexOf('/') ? '' : file.slice(dot);
+}
+
+// invariant: an image built from a Machinefile is named after the file, without its extension; a file whose name is no
+// image's, or is the name of an image this build fetches, makes none. A file that says no `vm.image.from` makes none
+// either; the base it names is pinned by the hypervisor's own rule, never here.
+export function recipeOf(file: string, vm: string | undefined, digest: string): Recipe {
+    const base = baseOf(file);
+    const extension = extensionOf(file);
+    const name =
+        extension !== '' && base.endsWith(extension) ? base.slice(0, -extension.length) : base;
+    if (!recipeName.test(name)) {
+        throw noRecipe.of(
+            `${file}: ${name} is no image's name, small letters, digits and dashes, at most 57`,
+        );
+    }
+    if (fetched.some((one) => one.name === name)) {
+        throw noRecipe.of(`${file}: ${name} is an image this build fetches`);
+    }
+    if (vm === undefined) {
+        throw noRecipe.of(`${file}: it says no vm.image.from`);
+    }
+    let machine: Machine;
+    try {
+        machine = read(vm);
+    } catch (error) {
+        throw noRecipe.because(file, error);
+    }
+    if (machine.image.from === '') {
+        throw noRecipe.of(`${file}: it says no vm.image.from`);
+    }
+    return new Recipe({ base: machine.image.from, digest, machinefile: file, name });
+}
+
+// value: the image of that name among the ones this build knows; none, or a name outside an image's grammar, is
+// `noImage`.
+export function find(known: readonly Known[], name: string): Known {
+    const found = named(name) ? known.find((one) => one.name === name) : undefined;
+    if (found === undefined) {
+        throw noImage.of(name);
+    }
+    return found;
+}
+
+// value: an image as this Mac holds it: here at the pinned digest, older at another, absent when it holds none.
+export function shown(image: Known, held: Held, there: boolean): Image {
+    const one = { name: image.name, source: image.source, system: image.system };
+    if (!there) {
+        return { ...one, state: absent };
+    }
+    return {
+        ...one,
+        fetched: held.fetched,
+        state: held.source === image.source ? here : older,
+    };
+}

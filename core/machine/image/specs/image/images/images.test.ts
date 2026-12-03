@@ -1,9 +1,18 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { locks } from '../../../composition.ts';
-import { absent, build, here, list, older as olderState, remove, show, update } from '../../../contract/images.ts';
+import {
+    absent,
+    build,
+    here,
+    list,
+    older as olderState,
+    remove,
+    show,
+    update,
+} from '../../../contract/images.ts';
 import { hostFailed, noImage, running } from '../../../contract/modes.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
@@ -150,7 +159,14 @@ describe('images', () => {
         const shelf = inProcess();
         const opened = fake(technology);
         const i = new Images({
-            known: [{ lockdown: false, name: 'macos', source: `${older.slice(0, -1)}2`, system: 'macos' }],
+            known: [
+                {
+                    lockdown: false,
+                    name: 'macos',
+                    source: `${older.slice(0, -1)}2`,
+                    system: 'macos',
+                },
+            ],
             store: new Own({
                 book: bookOn(shelf),
                 builds: {},

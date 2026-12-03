@@ -1,15 +1,17 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import type { Process } from '../../../../../kernel/record/process.ts';
 import { open } from '../../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
-import type { Process } from '../../../../../kernel/record/process.ts';
 import type { Hypervisor, System } from '../../../../hypervisor/contract/hypervisor.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import type { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
+import type { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import type { Builds } from '../../../composition.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { fetched as known } from '../../../internal/domain/image.ts';
-import { document, Images as Own, store, written } from '../../../internal/infrastructure/own/store.ts';
-import type { Builds, ImageRecord } from '../../../internal/infrastructure/own/store.ts';
+import { document, store, written } from '../../../internal/infrastructure/own/record.ts';
+import type { ImageRecord } from '../../../internal/infrastructure/own/record.ts';
+import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
 
 export const pinned =
     'ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd';
@@ -44,16 +46,6 @@ export async function code(done: Promise<unknown>): Promise<string> {
         await done;
     } catch (error) {
         return held(error)?.mode.code ?? `not a failure: ${String(error)}`;
-    }
-    return '';
-}
-
-// value: the message a failure says, empty when it answered.
-export async function said(done: Promise<unknown>): Promise<string> {
-    try {
-        await done;
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
     }
     return '';
 }
@@ -97,19 +89,21 @@ export class Built {
             bake: async (_context, guest, file) => {
                 this.baked.push(`bake ${guest} ${file}`);
                 this.marked.push(this.made.has(guest));
-                await this.#failing(this.fail);
+                failing(this.fail);
+                await Promise.resolve();
             },
-            mark: async (_context, guest, from) => {
+            mark: async (_context, guest, source) => {
                 if (this.made.has(guest)) {
                     throw new Error(`${guest} is taken`);
                 }
-                this.made.set(guest, from);
+                this.made.set(guest, source);
                 await Promise.resolve();
             },
             seal: async (_context, guest, system: System) => {
                 this.sealed.push(`seal ${guest} ${system}`);
                 this.running.push(this.made.has(guest) && this.#runs(guest));
-                await this.#failing(this.unsealed);
+                failing(this.unsealed);
+                await Promise.resolve();
             },
             unmark: async (_context, guest) => {
                 this.made.delete(guest);
@@ -117,19 +111,21 @@ export class Built {
             },
         };
     }
+}
 
-    async #failing(error: Error | undefined): Promise<void> {
-        if (error !== undefined) {
-            throw error;
-        }
-        await Promise.resolve();
+// value: an act that fails with the error it is handed, and ends when it is handed none.
+function failing(error: Error | undefined): void {
+    if (error !== undefined) {
+        throw error;
     }
 }
 
 // value: the Machinefiles of a project, each resolved to its keys, as the Machinefile's own brick reads them.
 export type Project = Map<string, Map<string, string>>;
 
-export function read(project: Project): (context: Context, file: string) => Promise<ReadonlyMap<string, string>> {
+export function read(
+    project: Project,
+): (context: Context, file: string) => Promise<ReadonlyMap<string, string>> {
     return async (_context, file) => {
         const declared = project.get(file);
         if (declared === undefined) {

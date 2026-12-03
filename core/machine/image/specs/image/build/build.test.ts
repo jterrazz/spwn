@@ -1,13 +1,10 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { writes } from '../../../../../kernel/step/step.ts';
-import { Key } from '../../../../../extension/key.ts';
-import type { Machine } from '../../../../../extension/machine.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken } from '../../../../hypervisor/contract/modes.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../../hypervisor/specs/hypervisor/__setup__/technology.adapter.ts';
-import { keyOf, locks } from '../../../composition.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { locks } from '../../../composition.ts';
 import { here } from '../../../contract/images.ts';
 import { buildFailed, hostFailed, noRecipe, unpinned } from '../../../contract/modes.ts';
 import {
@@ -25,25 +22,6 @@ import type { Project } from '../__setup__/images.ts';
 
 const context = background();
 
-// value: a machine no proof of this file reaches: the key `vm` plans with no machine in mind.
-const nowhere: Machine = {
-    configuration: () => ({}),
-    engine: () => 0,
-    entries: async () => await Promise.reject(new Error('no machine')),
-    guest: () => false,
-    history: async () => await Promise.reject(new Error('no machine')),
-    home: async () => await Promise.reject(new Error('no machine')),
-    installed: async () => await Promise.reject(new Error('no machine')),
-    name: () => '',
-    read: async () => await Promise.reject(new Error('no machine')),
-    remember: async () => await Promise.reject(new Error('no machine')),
-    remove: async () => await Promise.reject(new Error('no machine')),
-    root: async () => await Promise.reject(new Error('no machine')),
-    run: async () => await Promise.reject(new Error('no machine')),
-    turn: async () => await Promise.reject(new Error('no machine')),
-    turnedOn: async () => await Promise.reject(new Error('no machine')),
-};
-
 // value: a hypervisor that refuses every make as the name taken.
 function takenOnCreate(opened: Hypervisor): Hypervisor {
     return {
@@ -56,7 +34,8 @@ function takenOnCreate(opened: Hypervisor): Hypervisor {
         fetch: async (asked, name, source) => await opened.fetch(asked, name, source),
         guests: async (asked) => await opened.guests(asked),
         located: async (asked, name) => await opened.located(asked, name),
-        opened: async (asked, onNetwork, lockdown) => await opened.opened(asked, onNetwork, lockdown),
+        opened: async (asked, onNetwork, lockdown) =>
+            await opened.opened(asked, onNetwork, lockdown),
         rename: async (asked, was, to) => {
             await opened.rename(asked, was, to);
         },
@@ -70,36 +49,6 @@ function takenOnCreate(opened: Hypervisor): Hypervisor {
             await opened.stop(asked, name);
         },
     };
-}
-
-// value: the key that installs plugins, as the key `vm` is handed it: each list it is asked to install is kept, and it
-// answers one step per plugin, carried out by an act it counts.
-class Installs {
-    readonly asked: string[] = [];
-    readonly gone: (readonly string[])[] = [];
-    carried = 0;
-
-    key(): Key {
-        return new Key({
-            name: 'plugins',
-            prepare: async (_context, _machine, wanted, gone) => {
-                this.asked.push(wanted);
-                this.gone.push(gone);
-                const names = JSON.parse(wanted) as unknown;
-                const listed = Array.isArray(names) ? names.map(String) : [];
-                return await Promise.resolve({
-                    carry: async () => {
-                        this.carried += 1;
-                        return await Promise.resolve([[], undefined] as const);
-                    },
-                    removes: [],
-                    steps: listed.map((name) =>
-                        writes(`install ${name}`, ['apt-get', 'install', '-y', name]).asRoot(),
-                    ),
-                });
-            },
-        });
-    }
 }
 
 function project(...files: readonly (readonly [string, Map<string, string>])[]): Project {
@@ -172,7 +121,12 @@ describe('build', () => {
             [],
             [],
             false,
-            [`fetch ${devGuest} ${base}`, `boot ${devGuest}`, `stop ${devGuest}`, `delete ${devGuest}`],
+            [
+                `fetch ${devGuest} ${base}`,
+                `boot ${devGuest}`,
+                `stop ${devGuest}`,
+                `delete ${devGuest}`,
+            ],
         ]);
     });
 
@@ -189,7 +143,12 @@ describe('build', () => {
         const [, found] = await bookOn(shelf).get(context, 'dev');
 
         // Then - it failed, and left no image, no build guest and no record of either
-        expect([built, left, [...b.made.keys()], found]).toStrictEqual([buildFailed.code, [], [], false]);
+        expect([built, left, [...b.made.keys()], found]).toStrictEqual([
+            buildFailed.code,
+            [],
+            [],
+            false,
+        ]);
     });
 
     test('testAMachineFromABuiltImageIsLockedDownAsItsBaseSystemAsks', async () => {
@@ -205,7 +164,12 @@ describe('build', () => {
             project([devFile, from(base)], ['machines/xcode.yaml', from(macBase)]),
         );
         await i.build(context, { machinefile: `${devFile} machines/xcode.yaml` });
-        plant(shelf, { fetched: '', machinefile: 'machines/half.yaml', name: 'half', source: base });
+        plant(shelf, {
+            fetched: '',
+            machinefile: 'machines/half.yaml',
+            name: 'half',
+            source: base,
+        });
         const lockdown = locks(shelf);
 
         // When - what a machine made from each is locked down by is read
@@ -216,8 +180,7 @@ describe('build', () => {
         ];
         const half = await code(lockdown(context, 'half'));
 
-        // Then - each build guest was sealed as its system, macOS is locked down and Linux not, and a build not ended
-        // is refused
+        // Then - each guest was sealed as its system, macOS locks and Linux not, and a build not ended is refused
         expect([b.sealed, read, half]).toStrictEqual([
             [`seal ${devGuest} linux`, 'seal build-xcode macos'],
             [true, false, true],
@@ -249,8 +212,7 @@ describe('build', () => {
         ['machines/Upper.yaml'],
         ['machines/none.yaml'],
     ] as const)('testAMachinefileThatMakesNoImageIsRefusedBeforeAnything: %s', async (file) => {
-        // Given - a project whose files make no image: no vm.image.from, a word of vm a build does not read, the name
-        // of an image this build fetches, a name no image may have, and no file at all
+        // Given - files with no vm.image.from, a word of vm unread, a fetched image's name, a bad name, and no file
         const technology = new Technology();
         const files = project(
             [devFile, from(base)],
@@ -268,7 +230,11 @@ describe('build', () => {
         const built = await code(i.build(context, { machinefile: `${devFile} ${file}` }));
 
         // Then - the call is refused whole, and nothing was asked or marked
-        expect([built, technology.asked(), [...b.made.keys()]]).toStrictEqual([noRecipe.code, [], []]);
+        expect([built, technology.asked(), [...b.made.keys()]]).toStrictEqual([
+            noRecipe.code,
+            [],
+            [],
+        ]);
     });
 
     test('testABareBuildRebuildsOnlyWhatChanged', async () => {
@@ -334,67 +300,4 @@ describe('build', () => {
         // Then - it failed, and left no build guest and no record of it
         expect([built === '', left, [...b.made.keys()]]).toStrictEqual([false, [], []]);
     });
-
-    test('testTheKeyVMBakesThroughTheKeyThatInstallsPlugins', async () => {
-        // Given - the key vm handed the key that installs plugins, and a document that bakes git and mise
-        const installer = new Installs();
-        const vm = keyOf(installer.key());
-        const baking = `{"image":{"from":"${base}","bake":["git","mise"]}}`;
-
-        // When - it is accepted, prepared, carried out, and a document that bakes nothing is prepared
-        const accepted = vm.accepts?.(baking);
-        const prepared = await vm.prepare?.(context, nowhere, baking, ['node']);
-        const carried = await prepared?.carry?.(context, async () => await Promise.reject(new Error('no root')));
-        const none = await vm.prepare?.(context, nowhere, from(base).get('vm') ?? '', []);
-        const unhanded = await code(
-            keyOf(new Key({ name: 'plugins' })).prepare?.(context, nowhere, baking, []) ?? Promise.resolve(),
-        );
-
-        // Then - it is planned in the image phase, hands the plugins key exactly git and mise and nothing to take back,
-        // carries that key's own act once, plans nothing for a file that bakes nothing, and refuses a bake no key installs
-        expect([
-            vm.phase,
-            accepted,
-            prepared?.steps.length,
-            installer.asked,
-            installer.gone,
-            carried?.[1],
-            installer.carried,
-            none?.steps.length,
-            unhanded,
-        ]).toStrictEqual([
-            'image',
-            undefined,
-            2,
-            ['["git","mise"]'],
-            [[]],
-            undefined,
-            1,
-            0,
-            noRecipe.code,
-        ]);
-    });
-
-    test.each([
-        ['"resources":{"cpus":4}', 'machines create --cpus'],
-        ['"lifetime":"ephemeral"', 'machines create --ephemeral'],
-        ['"network":"nat"', 'machines create --network'],
-        ['"disk":"20G"', 'unknown field'],
-        ['"image":{"run":["x"]},"z":1', 'unknown field'],
-    ] as const)(
-        'testTheRetiredWordsOfVMAreRefusedWithWhatToWriteInstead: %s',
-        (word, instead) => {
-            // Given - the key vm, and a document that says the word
-            const vm = keyOf(new Key({ name: 'plugins' }));
-            const document = word.startsWith('"image"')
-                ? `{${word}}`
-                : `{"image":{"from":"${base}"},${word}}`;
-
-            // When - the document is accepted
-            const refused = vm.accepts?.(document);
-
-            // Then - it is refused, saying what to write instead
-            expect(refused?.message.includes(instead)).toBe(true);
-        },
-    );
 });

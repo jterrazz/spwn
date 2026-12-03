@@ -3,8 +3,8 @@ import { over } from '../../../composition.ts';
 import type { Start } from '../../../contract/hypervisor.ts';
 import { unlocked } from '../../../contract/modes.ts';
 import { code } from '../../__setup__/contract.ts';
+import { Technology } from '../../__setup__/technology.adapter.ts';
 import { Lockdown } from '../__setup__/lockdown.adapter.ts';
-import { Technology } from '../__setup__/technology.adapter.ts';
 
 const context = background();
 

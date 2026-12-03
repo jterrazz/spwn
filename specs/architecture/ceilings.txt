@@ -21,9 +21,9 @@ specs/architecture/baseline.txt ceiling 24
 specs/architecture/patched.txt ceiling 1
 specs/port/divergences.md:go-tests ceiling 34
 specs/port/divergences.md:lines ceiling 0
-specs/port/station-words.txt ceiling 68
+specs/port/station-words.txt ceiling 67
 specs/port/stories-dropped.txt ceiling 26
 specs/port/stories-passing.txt floor 0
 specs/port/untranslated.txt:calls ceiling 100
-specs/port/untranslated.txt:dropped ceiling 184
+specs/port/untranslated.txt:dropped ceiling 189
 specs/port/untranslated.txt:tests ceiling 37

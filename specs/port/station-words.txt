@@ -21,7 +21,6 @@ core/engine/engine/README.md WIKI-NOCOMPAT
 core/engine/engine/skill/SKILL.md SWITCH-NAME
 core/engine/vault/README.md WIKI-NOCOMPAT
 core/machine/hypervisor/README.md WIKI-NOCOMPAT
-core/machine/image/README.md WIKI-NOCOMPAT
 core/machine/image/skill/SKILL.md SWITCH-NAME
 core/machine/machine/README.md WIKI-NOCOMPAT
 core/machine/machine/skill/SKILL.md SWITCH-NAME
