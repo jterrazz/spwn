@@ -1,5 +1,5 @@
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { struck } from './struck.ts';
@@ -8,14 +8,21 @@ const [target, copy] = process.argv.slice(2);
 const host = `bun-${process.platform}-${process.arch}`;
 
 // value: the runtime of this Bun for a target: this Bun itself for the system it runs on; for another, the one Bun
-// keeps in its cache once it has built a program for that target, fetched by building an empty one when it is not there.
+// keeps once it has built a program for that target, fetched by building an empty one when it is not there. Bun 1.4.5
+// keeps it in the cache of its installs, which is the folder `bun pm cache` names or `.bun/install/cache` of the home.
 function runtimeOf(wanted: string): string {
     if (wanted === host) {
         return process.execPath;
     }
-    const cache = Bun.spawnSync([process.execPath, 'pm', 'cache']).stdout.toString().trim();
-    const kept = join(cache, `${wanted.replace('arm64', 'aarch64')}-v${Bun.version}`);
-    if (!existsSync(kept)) {
+    const name = `${wanted.replace('arm64', 'aarch64')}-v${Bun.version}`;
+    const kept = (): string => {
+        const told = Bun.spawnSync([process.execPath, 'pm', 'cache']).stdout.toString().trim();
+        const places = [told, join(homedir(), '.bun/install/cache')].map((cache) =>
+            join(cache, name),
+        );
+        return places.find((place) => existsSync(place)) ?? places[0] ?? name;
+    };
+    if (!existsSync(kept())) {
         const folder = mkdtempSync(join(tmpdir(), 'strike-'));
         writeFileSync(join(folder, 'empty.ts'), '');
         Bun.spawnSync(
@@ -31,16 +38,20 @@ function runtimeOf(wanted: string): string {
         );
         rmSync(folder, { force: true, recursive: true });
     }
-    return kept;
+    return kept();
 }
 
 function refusals(): readonly string[] {
     if (target === undefined || copy === undefined) {
-        return ['refused: the strike is given a target of Bun, or `host`, and where to write its runtime'];
+        return [
+            'refused: the strike is given a target of Bun, or `host`, and where to write its runtime',
+        ];
     }
     const runtime = runtimeOf(target === 'host' ? host : target);
     if (!existsSync(runtime)) {
-        return [`refused: the runtime of Bun for ${target} is not at ${runtime}, so no program is built from it`];
+        return [
+            `refused: the runtime of Bun for ${target} is not at ${runtime}, so no program is built from it`,
+        ];
     }
     const made = struck(readFileSync(runtime));
     if (made.refused.length === 0) {

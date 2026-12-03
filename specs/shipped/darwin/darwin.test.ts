@@ -34,7 +34,9 @@ describe('darwin', () => {
             Bun.spawnSync(['make', '--no-print-directory', '-n', target], { cwd: tree })
                 .stdout.toString()
                 .split('\n')
-                .filter((line) => /^bun (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line)),
+                .filter((line) =>
+                    /^bun (?:build|specs\/shipped\/__setup__\/strike\.ts) /u.test(line),
+                ),
         );
 
         // Then - each folder's runtime is struck first, and each program is built from it with the four flags alone

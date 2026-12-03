@@ -9,8 +9,8 @@ const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const built = mkdtempSync(join(tmpdir(), 'unproved-'));
 const engine = '.artifacts/bun/engine';
 const sealed = (
-    /^SEALED = (?<flags>.+)$/mu.exec(readFileSync(join(tree, 'Makefile'), 'utf8'))?.groups
-        ?.flags ?? ''
+    /^SEALED = (?<flags>.+)$/mu.exec(readFileSync(join(tree, 'Makefile'), 'utf8'))?.groups?.flags ??
+    ''
 )
     .split(' ')
     .filter((flag) => flag !== '');

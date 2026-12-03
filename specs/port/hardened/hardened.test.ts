@@ -80,7 +80,10 @@ describe('hardened', () => {
                 environment: { BUN_BE_BUN: '1' },
             })),
             bunfig: driven(({ work }, planted) => {
-                writeFileSync(join(work, 'bunfig.toml'), `preload = [${JSON.stringify(planted)}]\n`);
+                writeFileSync(
+                    join(work, 'bunfig.toml'),
+                    `preload = [${JSON.stringify(planted)}]\n`,
+                );
                 return {};
             }),
             moduleOfNodePath: driven(({ folder, plant }) => {
