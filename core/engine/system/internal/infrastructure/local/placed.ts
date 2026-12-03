@@ -8,8 +8,8 @@ import { stayed, written } from './written.ts';
 // is not this program's alone: Bun writes an embedded addon there and loads a file of the same name and size it finds,
 // without reading its bytes. So the bytes the program carries are held to the digest its build fixed, then written,
 // under a name no one could guess, into a folder of the state folder it is given that this user alone may enter, and
-// made there only if no file holds that name. The folder is judged on every start, and a folder that is not this
-// user's alone refuses the start.
+// made there only if no file holds that name. The state folder and that folder are judged on every start, before
+// anything is made in either: each is this user's alone at 0700, or the start is refused with nothing written.
 
 // value: where the door is put to be loaded: the file written, or the sentence that says why it is not.
 export type Placed = { readonly fd: number; readonly path: string } | { readonly refused: string };
@@ -58,8 +58,6 @@ async function judged(
         : said(`open to others, mode ${permissions.toString(8).padStart(4, '0')}${repair}`);
 }
 
-const unwritable = (permissions: number): boolean =>
-    Math.floor(permissions / 0o20) % 2 === 0 && Math.floor(permissions / 0o2) % 2 === 0;
 const sealed = (permissions: number): boolean => permissions === 0o700;
 
 async function made(kernel: Kernel, folder: string): Promise<string | undefined> {
@@ -139,7 +137,7 @@ export async function placed(
     const folder = join(state, held);
     const path = join(folder, `door-${hex(kernel.random(16))}`);
     const refused =
-        (await judged(kernel, state, unwritable)) ??
+        (await judged(kernel, state, sealed)) ??
         (await made(kernel, folder)) ??
         (await judged(
             kernel,
