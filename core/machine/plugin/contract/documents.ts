@@ -48,7 +48,7 @@ const install = object(
         ),
         source: required(
             digest,
-            "the digest of the plugin's app the install ran, which a later install or update must find again",
+            'the digest of the plugin the owner consented to, its app, settings, files and skills, which a later install or update must find again',
             label,
         ),
         body: optional(
@@ -66,7 +66,7 @@ const install = object(
 
 // value: what one install of a plugin's app holds on a machine, as the engine's memory keeps it: the machine, the
 // plugin, the way its method installs by, every name it asked of its manager, and those of them the machine did not
-// hold before, the only ones a removal may take, the digest of the app it ran, its source, and for a script fetched
+// hold before, the only ones a removal may take, the digest of the plugin it ran, its source, and for a script fetched
 // from its address the digest of the body it ran; and, until the machine is read again after its last step, that the
 // install is begun.
 export type Install = typeof install extends Type<infer V> ? V : never;

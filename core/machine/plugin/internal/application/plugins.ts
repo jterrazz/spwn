@@ -82,8 +82,9 @@ async function put(context: Context, handed: Handed, records: readonly Install[]
     }
 }
 
-// invariant: the steps that update one record by the manager it was installed by, for the names it holds; an app
-// changed since its install, or a script whose body is no longer the one it ran, refuses the update first.
+// invariant: the steps that update one record by the manager it was installed by, for the names it holds; a plugin
+// changed since its install (its app, settings, files or skills), or a script whose body is no longer the one it ran,
+// refuses the update first.
 async function updated(
     context: Context,
     handed: Handed,
@@ -99,7 +100,7 @@ async function updated(
     if (one?.method === undefined || app === undefined) {
         return [];
     }
-    if (source(app) !== record.source) {
+    if (source(one.manifest) !== record.source) {
         throw sourceChanged.of(record.plugin);
     }
     const { script } = one.method;
@@ -163,9 +164,10 @@ export class Plugins {
     // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
     // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
     // is no longer begun, unless the guard of an admin step was killed, which leaves it begun, so the next install
-    // runs every step again. A record keeps the digest of the app it ran, and a script fetched from its address the
-    // digest of the body it ran: a recorded plugin whose app or body changed since refuses the plan unless the owner
-    // named it again, which runs the new app over the record, by the same way, and keeps what both added. A script's
+    // runs every step again. A record keeps the digest of the plugin it ran, its app, settings, files and skills, and a
+    // script fetched from its address the digest of the body it ran: a recorded plugin of which any changed since
+    // refuses the plan unless the owner named it again, which runs the new plugin over the record, by the same way,
+    // and keeps what both added. A script's
     // record is kept only once its script ran to its end.
     async install(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
@@ -270,7 +272,7 @@ export class Plugins {
             machine: machine.name(),
             names: begun.names,
             plugin: input.plugin,
-            source: source(app),
+            source: source(manifest),
             way: by,
         };
         await put(context, this.#handed, [record]);
