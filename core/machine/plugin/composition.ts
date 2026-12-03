@@ -10,7 +10,7 @@ import { listed, prepare } from './internal/application/key.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
 import { files } from './internal/infrastructure/library/library.ts';
-import type { Names, Read } from './internal/infrastructure/library/library.ts';
+import type { Kept, Names, Read } from './internal/infrastructure/library/library.ts';
 import { carried as carriedOf, installs } from './internal/infrastructure/memory/installs.ts';
 
 export type { Root } from './internal/application/gateway/gateway.ts';
@@ -22,13 +22,14 @@ export const store = declare('plugins.installs', kept, installDocument);
 // value: what a machine renamed takes of the install records: each of its own, under its new name.
 export const carried: Carry = carriedOf(store.name);
 
-// value: what the brick is handed: a plugin's file of the Library by its name and the names of every plugin, the
-// shelf of the engine's memory, the port of root of each machine, the guard of `core/engine/system` that says
-// whether a program reaches root by itself, and its confinement, which a script that is no admin step runs under on a
-// Mac.
+// value: what the brick is handed: a plugin's file of the Library by its name, the names of every plugin, and the
+// bytes of a file the store keeps for a plugin, the shelf of the engine's memory, the port of root of each machine,
+// the guard of `core/engine/system` that says whether a program reaches root by itself, and its confinement, which a
+// script that is no admin step runs under on a Mac.
 export type Given = {
     readonly plugin?: Read | undefined;
     readonly plugins?: Names | undefined;
+    readonly file?: Kept | undefined;
     readonly shelf: Shelf;
     readonly root?: Root | undefined;
     readonly escalates?: ((program: string) => boolean) | undefined;
@@ -37,12 +38,13 @@ export type Given = {
 
 // invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
 // handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
-// plan with any other step; with no confinement, so is a plan with a script on a Mac.
+// plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
+// files, so is a plugin that takes one.
 export function compose(given: Given): Extension {
     const handed: Handed = {
         confine: given.confine,
         escalates: given.escalates,
-        library: files(given.plugin, given.plugins),
+        library: files(given.plugin, given.plugins, given.file),
         records: installs(open(store, installDocument, given.shelf)),
         root: given.root,
     };

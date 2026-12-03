@@ -25,6 +25,13 @@ export function names(method: Method): readonly string[] {
     }
 }
 
+// value: every name a method asks of a manager, Bun's included, which keeps no record: the names a manager must hold
+// exactly before a step asks it for one.
+export function managed(method: Method): readonly string[] {
+    const { bun } = method;
+    return way(method) === 'bun' && bun !== undefined ? [bun] : names(method);
+}
+
 // value: the files a manager writes as it installs, which its steps say: its own folders, never the owner's home.
 const writes = new Map<string, readonly string[]>([
     ['apt', ['/usr', '/etc', '/var/lib/dpkg']],
@@ -48,18 +55,37 @@ function rooted(steps: readonly Step[], asRoot: boolean): readonly Step[] {
     return asRoot ? steps.map((step) => step.asRoot()) : steps;
 }
 
+// value: what an install's steps are built from besides its method: the body a script fetched, none for every other
+// way, and the version its manager holds each name at, as the manager itself answered.
+export type Confirmed = {
+    readonly body: string;
+    readonly held: ReadonlyMap<string, string>;
+};
+
+// value: a package as a plan names it: its name, and the version its manager holds it at.
+function exact(pkg: string, held: ReadonlyMap<string, string>): string {
+    return `${pkg} (${held.get(pkg) ?? 'no version'})`;
+}
+
 // invariant: the steps of an install, one per name its manager is asked, each saying what it may change; a script
 // cannot say its writes, so its step says why, and the plan that holds it asks the owner. A script fetched from its
 // address runs the very bytes that were fetched and hashed, handed to `sh -c` whole, never fetched or read again. A
-// method the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone.
-export function installs(name: string, app: App, method: Method, body: string): readonly Step[] {
+// method the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone. A step
+// that asks a manager names the package at the version the manager holds it at, so the plan shows the exact package.
+export function installs(
+    name: string,
+    app: App,
+    method: Method,
+    confirmed: Confirmed,
+): readonly Step[] {
+    const { body, held } = confirmed;
     const steps: Step[] = [];
     switch (way(method)) {
         case 'apt': {
             for (const pkg of method.apt ?? []) {
                 steps.push(
                     writing(
-                        `install ${pkg} with apt for ${name}`,
+                        `install ${exact(pkg, held)} with apt for ${name}`,
                         ['apt-get', 'install', '-y', '-qq', pkg],
                         ...written('apt'),
                     ),
@@ -71,7 +97,7 @@ export function installs(name: string, app: App, method: Method, body: string): 
             const cask = method.cask ?? '';
             steps.push(
                 writing(
-                    `install the cask ${cask} for ${name}`,
+                    `install the cask ${exact(cask, held)} for ${name}`,
                     ['brew', 'install', '--cask', cask],
                     ...written('cask'),
                 ),
@@ -82,7 +108,7 @@ export function installs(name: string, app: App, method: Method, body: string): 
             const bun = method.bun ?? '';
             steps.push(
                 writing(
-                    `install ${bun} with bun for ${name}`,
+                    `install ${exact(bun, held)} with bun for ${name}`,
                     ['bun', 'add', '-g', bun],
                     ...written('bun'),
                 ),

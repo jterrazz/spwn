@@ -83,6 +83,7 @@ publishes:
                 plugins.escalates,
                 plugins.source-changed,
                 plugins.script-too-large,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -104,6 +105,7 @@ publishes:
                 plugins.escalates,
                 plugins.source-changed,
                 plugins.script-too-large,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -125,6 +127,7 @@ publishes:
                 plugins.escalates,
                 plugins.source-changed,
                 plugins.script-too-large,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -147,6 +150,7 @@ publishes:
                 plugins.escalates,
                 plugins.source-changed,
                 plugins.script-too-large,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

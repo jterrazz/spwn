@@ -6,6 +6,7 @@ import { recordUnreadable } from '../../contract/modes.ts';
 import { brings, choose, way } from '../domain/method.ts';
 import type { System } from '../domain/method.ts';
 import { order } from '../domain/order.ts';
+import { named, quoted } from '../domain/places.ts';
 import type { Library, Records, Root } from './gateway/gateway.ts';
 
 // value: what the brick is handed: the Library, the records, the port of root of each machine, the guard that says
@@ -18,11 +19,13 @@ export type Handed = {
     readonly confine: ((argv: readonly string[]) => readonly string[]) | undefined;
 };
 
-// value: a plugin of a plan, read: its manifest, and the method chosen for the machine, when it has an app.
+// value: a plugin of a plan, read: its manifest, the method chosen for the machine, when it has an app, and the
+// digest of what the Library gave, which the owner consents to.
 export type Chosen = {
     readonly name: string;
     readonly manifest: Manifest;
     readonly method: Method | undefined;
+    readonly source: string;
 };
 
 // value: what is thrown, as the error it is, or one that says it.
@@ -44,6 +47,14 @@ export async function recordsOf(
     const [records, damaged] = kept;
     if (damaged.length > 0) {
         throw recordUnreadable.of(damaged.join(', '));
+    }
+    for (const record of records) {
+        const odd = [...record.names, ...record.added].find((name) => !named(record.way, name));
+        if (odd !== undefined) {
+            throw recordUnreadable.of(
+                `${record.plugin} on ${record.machine}: it holds ${quoted(odd)}, which is no name of one package`,
+            );
+        }
     }
     return records;
 }
@@ -102,11 +113,11 @@ async function allOf(context: Context, library: Library): Promise<ReadonlyMap<st
 }
 
 // value: one plugin as the Library gave it: none held, a failure in reading it or choosing its method, or its
-// manifest with the method chosen.
+// manifest with the method chosen and the digest of what the Library gave.
 type Loaded =
     | { readonly failure: Error; readonly held: boolean }
     | { readonly found: false }
-    | { readonly manifest: Manifest; readonly method: Method | undefined };
+    | { readonly manifest: Manifest; readonly method: Method | undefined; readonly source: string };
 
 async function loaded(
     context: Context,
@@ -120,15 +131,15 @@ async function loaded(
     } catch (error) {
         return { failure: errorOf(error), held: false };
     }
-    const [manifest, found] = got;
+    const [manifest, found, source] = got;
     if (!found || manifest === undefined) {
         return { found: false };
     }
     if (manifest.app === undefined) {
-        return { manifest, method: undefined };
+        return { manifest, method: undefined, source };
     }
     try {
-        return { manifest, method: choose(name, manifest.app, system) };
+        return { manifest, method: choose(name, manifest.app, system), source };
     } catch (error) {
         return { failure: errorOf(error), held: true };
     }
@@ -231,7 +242,7 @@ function chosenOf(
     return ordered.flatMap((name) => {
         const one = loads.get(name);
         return one !== undefined && 'manifest' in one
-            ? [{ manifest: one.manifest, method: one.method, name }]
+            ? [{ manifest: one.manifest, method: one.method, name, source: one.source }]
             : [];
     });
 }

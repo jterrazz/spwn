@@ -111,8 +111,9 @@ describe('guards', () => {
     );
 
     test('the shipped forms of a file, a skill and a script are read as the plugin API reads them', async () => {
-        // Given - dev, and a plugin with a file under the home, a skill of a repository and a script of https
+        // Given - dev, and a plugin with a file the store holds, a skill of a repository and a script of https
         const { dev, root } = bench();
+        root.files.set('fine/theme', '{}');
         root.library.set(
             'fine',
             "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: vercel-labs/agent-browser\napp:\n    methods:\n        - os: any\n          script:\n              url: https://bun.sh/install\n",

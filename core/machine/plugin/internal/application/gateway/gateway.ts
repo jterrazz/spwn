@@ -7,10 +7,13 @@ import type { Install } from '../../../contract/documents.ts';
 // value: the plugins of the Library, as the program hands them: one read by its name, whether a source holds it, and
 // the names of every plugin it holds.
 export type Library = {
+    // invariant: a plugin is given with the digest of all the owner consents to when he installs it: every byte of its
+    // file as a source holds it, and every byte of each file it takes from the store. One byte of either changed is
+    // another digest, whatever the byte says and whether any reading of the file keeps it.
     readonly plugin: (
         context: Context,
         name: string,
-    ) => Promise<readonly [manifest: Manifest | undefined, found: boolean]>;
+    ) => Promise<readonly [manifest: Manifest | undefined, found: boolean, source: string]>;
     readonly plugins: (context: Context) => Promise<readonly string[]>;
 };
 

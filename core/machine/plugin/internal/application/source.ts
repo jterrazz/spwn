@@ -1,71 +1,24 @@
 import { createHash } from 'node:crypto';
 
 import { marshal } from '../../../../kernel/call/json.ts';
-import type { App, Manifest, Method, Setting, Skill } from '../../../../plugin/manifest.ts';
 
-function listed(words: readonly string[] | undefined): null | readonly string[] {
-    return words ?? null;
-}
-
-function written(method: Method): object {
-    return {
-        OS: method.os ?? '',
-        Family: method.family ?? '',
-        Needs: listed(method.needs),
-        Apt: listed(method.apt),
-        Cask: method.cask ?? '',
-        Bun: method.bun ?? '',
-        Script:
-            method.script === undefined
-                ? null
-                : { URL: method.script.url ?? '', Run: method.script.run ?? '' },
-        Path: listed(method.path),
-    };
-}
-
-function sha256(bytes: string): string {
+function sha256(bytes: string | Uint8Array): string {
     return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
 
-function appOf(app: App | undefined): null | object {
-    return app === undefined
-        ? null
-        : {
-              Bundle: app.bundle ?? '',
-              Updates: app.updates ?? '',
-              Installs: listed(app.installs),
-              Needs: listed(app.needs),
-              Methods: app.methods.map(written),
-          };
-}
+// value: one file a plugin takes from the store: the path it names it by, and its bytes.
+export type Taken = { readonly from: string; readonly bytes: Uint8Array };
 
-function settingOf(setting: Setting): object {
-    return {
-        Name: setting.name,
-        Summary: setting.summary,
-        Values: listed(setting.values),
-        Files: (setting.files ?? []).map((file) => ({ From: file.from, To: file.to })),
-        Effect: setting.effect,
-    };
-}
-
-function skillOf(skill: Skill): object {
-    return {
-        Name: skill.name,
-        Summary: skill.summary,
-        From: skill.from === undefined ? null : { Repo: skill.from.repo },
-    };
-}
-
-// invariant: the identity of what the owner consented to: the digest of the plugin as the Library gives it, its app
-// with every method and need, its settings with every file each puts on a machine, and its skills. A record keeps it,
-// and a plugin whose digest is no longer its record's has changed at its source, whichever of them changed.
-export function source(manifest: Manifest): string {
+// invariant: the identity of what the owner consented to: the digest of the bytes of the plugin's file, as a source
+// of the Library holds it, and of the bytes of every file it takes from the store, each under the path that names
+// it, in the order the file declares them. Nothing of the plugin is left out by a list of fields, since none is
+// kept: a permission, a `requires`, a service, a field a later API adds, or a byte no reading keeps each changes it.
+// A record keeps it, and a plugin whose digest is no longer its record's has changed at its source.
+export function source(raw: Uint8Array, files: readonly Taken[]): string {
     return sha256(
         marshal({
-            App: appOf(manifest.app),
-            Settings: (manifest.settings ?? []).map(settingOf),
-            Skills: (manifest.skills ?? []).map(skillOf),
+            Manifest: sha256(raw),
+            Files: files.map((file) => ({ From: file.from, Bytes: sha256(file.bytes) })),
         }),
     );
 }

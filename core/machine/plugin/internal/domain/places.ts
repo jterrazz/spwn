@@ -18,7 +18,7 @@ function controlled(text: string): boolean {
 }
 
 // value: a text as a sentence quotes it, every control letter JSON leaves as it is written as its escape.
-function quoted(text: string): string {
+export function quoted(text: string): string {
     const json = JSON.stringify(text);
     let said = '';
     for (let at = 0; at < json.length; at += 1) {
@@ -37,12 +37,24 @@ function landsHome(to: string): boolean {
     return to.startsWith(home) && !controlled(to) && !to.slice(home.length).split('/').some(climbs);
 }
 
-// value: the shell start files of the home, which a shell runs at its start or login.
-const started = new Set(['.zshrc', '.zprofile', '.bashrc', '.bash_profile', '.profile', '.zshenv']);
+// value: the files of the home a shell runs at its start, its login or its logout, and the one its line reader reads.
+const started = new Set([
+    '.zshrc',
+    '.zprofile',
+    '.bashrc',
+    '.bash_profile',
+    '.profile',
+    '.zshenv',
+    '.zlogin',
+    '.bash_login',
+    '.zlogout',
+    '.bash_logout',
+    '.inputrc',
+]);
 
-// invariant: a file never lands where the machine runs or trusts what it finds: `~/.ssh/`, a shell start file,
-// `~/Library/LaunchAgents/`, `~/Library/LaunchDaemons/`, `~/.local/bin/`, or any folder named `bin`. The path is read
-// in lower case, since the file system of a Mac is.
+// invariant: a file never lands where the machine runs or trusts what it finds: `~/.ssh/`, a file a shell reads at
+// its start, its login or its logout, `~/.inputrc`, `~/Library/LaunchAgents/`, `~/Library/LaunchDaemons/`,
+// `~/.local/bin/`, or any folder named `bin`. The path is read in lower case, since the file system of a Mac is.
 function trusted(to: string): boolean {
     const parts = to.slice(home.length).toLowerCase().split('/');
     const [first = '', second = ''] = parts;
@@ -84,14 +96,56 @@ function fetchedSafely(url: string): boolean {
     );
 }
 
-// invariant: apt and Homebrew are asked for a package name alone, never an option, a path or a `.deb`.
+// invariant: apt is asked for the name of one package alone. apt reads more than a name in a word: a leading `-` is
+// an option, a `/` a path or a release, a `.deb` a file, `=` a version, `:` an architecture, a trailing `-` a
+// removal, a trailing `^` a task, and `*`, `?`, `~`, `[`, `^`, `$` a pattern. So a name is lower-case letters, digits
+// and `+.-`, from a letter or a digit to a letter, a digit or `+`. A `.` and a `+` are kept, since real packages hold
+// them (`python3.12`, `g++`), and apt reads them as a pattern, or the last `+` as its mark of an install, only where
+// no package of that very name exists: that the manager holds exactly that package is confirmed before any step.
+const archive = /^[a-z0-9](?:[a-z0-9+.-]*[a-z0-9+])?$/u;
+
 function packaged(name: string): boolean {
-    return /^[a-z0-9][a-z0-9+.@-]*$/u.test(name) && !name.endsWith('.deb');
+    return archive.test(name) && !name.endsWith('.deb');
 }
 
-// invariant: Bun is asked for a name of the registry alone, `name` or `@scope/name`, never an address or a path.
+// invariant: Homebrew is asked for the token of one cask alone: lower-case letters and digits joined by single
+// dashes, with at most one `@version` after them. Never an option, a tap (`owner/tap/cask`), a path, an address, a
+// file of Ruby or a pattern.
+const token = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:@[a-z0-9]+(?:[.-][a-z0-9]+)*)?$/u;
+
+function casked(name: string): boolean {
+    return token.test(name);
+}
+
+const part = '[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?';
+
+// invariant: Bun is asked for the name of one package of the registry alone, `name` or `@scope/name`, each from and
+// to a letter or a digit. Bun reads more than a name in a word: `name@1.2.3` a version, `name@tag` a tag,
+// `owner/repo` and `github:` a repository, `npm:` another name, an address, a path, and a `.tgz` or a `.tar.gz` an
+// archive of the folder it runs in.
+const registry = new RegExp(`^(?:@${part}/)?${part}$`, 'u');
+
 function registered(name: string): boolean {
-    return /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/u.test(name);
+    return registry.test(name) && !name.endsWith('.tgz') && !name.endsWith('.tar.gz');
+}
+
+// value: whether a name is the name of one package for the manager of a way; a way with no manager reads none, so a
+// script's record, which holds the address it fetched or the words it ran, is taken as it is.
+export function named(way: string, name: string): boolean {
+    switch (way) {
+        case 'apt': {
+            return packaged(name);
+        }
+        case 'cask': {
+            return casked(name);
+        }
+        case 'bun': {
+            return registered(name);
+        }
+        default: {
+            return true;
+        }
+    }
 }
 
 function fileSaid(file: File): readonly string[] {
@@ -102,7 +156,7 @@ function fileSaid(file: File): readonly string[] {
         );
     } else if (trusted(file.to)) {
         said.push(
-            `its file ${quoted(file.to)} lands where the machine runs or trusts what it finds: a file never lands in \`~/.ssh/\`, a shell start file, \`~/Library/LaunchAgents/\`, \`~/Library/LaunchDaemons/\` or a folder named \`bin\``,
+            `its file ${quoted(file.to)} lands where the machine runs or trusts what it finds: a file never lands in \`~/.ssh/\`, a file a shell reads at its start, its login or its logout, \`~/.inputrc\`, \`~/Library/LaunchAgents/\`, \`~/Library/LaunchDaemons/\` or a folder named \`bin\``,
         );
     }
     if (!insideStore(file.from)) {
@@ -139,20 +193,21 @@ function scripts(manifest: Manifest): readonly string[] {
 }
 
 function namesSaid(method: Method): readonly string[] {
-    const packages = [
-        ...(method.apt ?? []).map((name) => ['apt', name] as const),
-        ...(method.cask === undefined ? [] : [['Homebrew', method.cask] as const]),
-    ];
-    const said = packages
-        .filter(([, name]) => !packaged(name))
+    const said = (method.apt ?? [])
+        .filter((name) => !packaged(name))
         .map(
-            ([manager, name]) =>
-                `its method asks ${manager} for ${quoted(name)}, which is no package name: a package is named by lower-case letters, digits and \`+.@-\`, never an option, a path or a \`.deb\``,
+            (name) =>
+                `its method asks apt for ${quoted(name)}, which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`,
         );
-    const { bun } = method;
+    const { bun, cask } = method;
+    if (cask !== undefined && !casked(cask)) {
+        said.push(
+            `its method asks Homebrew for ${quoted(cask)}, which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,
+        );
+    }
     if (bun !== undefined && !registered(bun)) {
         said.push(
-            `its method asks Bun for ${quoted(bun)}, which is no name of the registry: a package of the registry is named \`name\` or \`@scope/name\`, never an address or a path`,
+            `its method asks Bun for ${quoted(bun)}, which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`,
         );
     }
     return said;

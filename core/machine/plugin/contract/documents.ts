@@ -48,7 +48,7 @@ const install = object(
         ),
         source: required(
             digest,
-            'the digest of the plugin the owner consented to, its app, settings, files and skills, which a later install or update must find again',
+            'the digest of the plugin the owner consented to, every byte of its file and of each file it takes from the store, which a later install or update must find again',
             label,
         ),
         body: optional(
@@ -77,12 +77,14 @@ export const installDocument = new Document({
     root: install,
 });
 
-// value: one plugin as a machine carries it: its name, the way it was installed by, and what its install added.
+// value: one plugin as a machine carries it: its name, the way it was installed by, what its install added, and,
+// while its record is still begun, that it is: an install that did not reach its end, which the next one runs again.
 export type Carried = {
     readonly plugin: string;
     readonly way: string;
     readonly names: readonly string[];
     readonly added: readonly string[];
+    readonly begun?: boolean;
 };
 
 const texts = wire.list(wire.text());
@@ -92,6 +94,7 @@ const carried = wire.document('Carried', {
     way: wire.text(),
     names: texts,
     added: texts,
+    begun: wire.sometimes(wire.bool()),
 });
 
 export type Carries = { readonly machine: string; readonly plugins: readonly Carried[] };

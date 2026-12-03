@@ -19,6 +19,7 @@ import {
 import { choose, way } from '../domain/method.ts';
 import { begin } from '../domain/record.ts';
 import { installs as installing, manager, names, updates } from '../domain/steps.ts';
+import { exactly } from './exact.ts';
 import { fetched, installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { heldOf, read, recordsOf, systemOf } from './reading.ts';
@@ -26,7 +27,6 @@ import type { Handed } from './reading.ts';
 import { asked, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
-import { source } from './source.ts';
 
 function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
@@ -83,8 +83,9 @@ async function put(context: Context, handed: Handed, records: readonly Install[]
 }
 
 // invariant: the steps that update one record by the manager it was installed by, for the names it holds; a plugin
-// changed since its install (its app, settings, files or skills), or a script whose body is no longer the one it ran,
-// refuses the update first.
+// changed since its install (a byte of its file, or of a file it takes from the store), or a script whose body is no
+// longer the one it ran, refuses the update first, and so does a name its manager no longer holds as exactly one
+// package of that name.
 async function updated(
     context: Context,
     handed: Handed,
@@ -100,7 +101,7 @@ async function updated(
     if (one?.method === undefined || app === undefined) {
         return [];
     }
-    if (source(one.manifest) !== record.source) {
+    if (one.source !== record.source) {
         throw sourceChanged.of(record.plugin);
     }
     const { script } = one.method;
@@ -110,6 +111,7 @@ async function updated(
             throw sourceChanged.of(`${record.plugin}: the body of its script changed`);
         }
     }
+    await exactly(context, machine, { plugin: record.plugin, way: record.way }, record.names);
     return updates(one.name, app, one.method, record.names).map((step) => ({
         fetched: false,
         plugin: one.name,
@@ -130,6 +132,7 @@ export class Plugins {
             machine: machine.name(),
             plugins: records.map((record) => ({
                 added: record.added,
+                ...(record.begun === true ? { begun: true } : {}),
                 names: record.names,
                 plugin: record.plugin,
                 way: record.way,
@@ -164,11 +167,11 @@ export class Plugins {
     // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
     // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
     // is no longer begun, unless the guard of an admin step was killed, which leaves it begun, so the next install
-    // runs every step again. A record keeps the digest of the plugin it ran, its app, settings, files and skills, and a
-    // script fetched from its address the digest of the body it ran: a recorded plugin of which any changed since
-    // refuses the plan unless the owner named it again, which runs the new plugin over the record, by the same way,
-    // and keeps what both added. A script's
-    // record is kept only once its script ran to its end.
+    // runs every step again. A record keeps the digest of the plugin it ran, every byte of its file and of each file
+    // it takes from the store, and a script fetched from its address the digest of the body it ran: a recorded plugin
+    // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
+    // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
+    // name asked before the plan is whole. A script's record is kept only once its script ran to its end.
     async install(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = words(input.plugin);
@@ -233,13 +236,15 @@ export class Plugins {
     }
 
     // invariant: a move installs the plugin by the method of the manager named before its old copy is removed, and the
-    // record follows the new copy.
+    // record follows the new copy: written begun before the first step of its install, and settled only once the
+    // machine is read again after the last. The manager named says it holds exactly one package of each name before
+    // anything is removed.
     async move(context: Context, machine: Machine, input: MoveInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         if (!records.some((record) => record.plugin === input.plugin)) {
             throw notInstalled.of(input.plugin);
         }
-        const [manifest, found] = await this.#handed.library.plugin(context, input.plugin);
+        const [manifest, found, source] = await this.#handed.library.plugin(context, input.plugin);
         if (!found || manifest === undefined) {
             throw unknown.of(input.plugin);
         }
@@ -263,8 +268,9 @@ export class Plugins {
         if (to === undefined) {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
-        const removed = await this.remove(context, machine, { plugin: input.plugin });
         const by = way(to);
+        const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
+        const removed = await this.remove(context, machine, { plugin: input.plugin });
         const begun = begin(input.plugin, names(to), await heldOf(context, machine, by, names(to)));
         const record: Install = {
             added: begun.added,
@@ -272,11 +278,11 @@ export class Plugins {
             machine: machine.name(),
             names: begun.names,
             plugin: input.plugin,
-            source: source(manifest),
+            source,
             way: by,
         };
         await put(context, this.#handed, [record]);
-        const acts = installing(input.plugin, app, to, '').map((step) => ({
+        const acts = installing(input.plugin, app, to, { body: '', held }).map((step) => ({
             fetched: false,
             plugin: input.plugin,
             step,

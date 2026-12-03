@@ -6,6 +6,7 @@ import {
     cycle,
     escalates,
     noMethod,
+    noSuchPackage,
     notInstalled,
     noWay,
     recordUnreadable,
@@ -41,6 +42,7 @@ const acting = [
     escalates,
     sourceChanged,
     scriptTooLarge,
+    noSuchPackage,
 ];
 
 export const list: Reads<typeof listInput, Carries> = {

@@ -31,7 +31,9 @@ function bunned(answer: string, exit: number): Machine {
         escalates,
         plugin: async (_context, name) =>
             await Promise.resolve(
-                name === 'bunned' ? ([manifest, true] as const) : ([new Uint8Array(), false] as const),
+                name === 'bunned'
+                    ? ([manifest, true] as const)
+                    : ([new Uint8Array(), false] as const),
             ),
         plugins: async () => await Promise.resolve(['bunned']),
         shelf: new Shelf(),
@@ -55,12 +57,27 @@ describe('exact', () => {
             'Package: ubuntu-proxy-manager\nVersion: 0.1\n\nPackage: squid-deb-proxy-client\nVersion: 0.8\n',
             0,
         ],
-        ['the package without its mark, which it would then install', 'git+', 'Package: git\nVersion: 1:2.43.0\n', 0],
+        [
+            'the package without its mark, which it would then install',
+            'git+',
+            'Package: git\nVersion: 1:2.43.0\n',
+            0,
+        ],
         ['no package', 'nosuch', 'E: No packages found\n', 100],
         ['nothing, as it answers a virtual package', 'awk', '', 0],
-        ['the package among others', 'python3.1', 'Package: python3.1\nVersion: 3.1\n\nPackage: python3.12\nVersion: 3.12\n', 0],
+        [
+            'the package among others',
+            'python3.1',
+            'Package: python3.1\nVersion: 3.1\n\nPackage: python3.12\nVersion: 3.12\n',
+            0,
+        ],
         ['the package with no version', 'bare', 'Package: bare\n', 0],
-        ['the package at a version that is no version', 'odd', 'Package: odd\nVersion: 1.0 $(id)\n', 0],
+        [
+            'the package at a version that is no version',
+            'odd',
+            'Package: odd\nVersion: 1.0 $(id)\n',
+            0,
+        ],
     ])(
         'a name apt-cache answers with %s is refused before any record is written and root is asked',
         async (_what, name, answer, exit) => {
@@ -75,7 +92,11 @@ describe('exact', () => {
 
             // Then - refused by name; nothing was recorded, asked of root or run
             expect([told, [...rows.keys()], root.asked, root.ran]).toStrictEqual([
-                [2, '', `plugins.no-such-package: evil: apt holds no package named exactly "${name}"`],
+                [
+                    2,
+                    '',
+                    `plugins.no-such-package: evil: apt holds no package named exactly "${name}"`,
+                ],
                 [],
                 [],
                 [],
@@ -116,7 +137,14 @@ describe('exact', () => {
         // Given - tool installed, then its data gone from the archive, where a pattern now answers for it
         const { dev, root } = bench();
         await dev.command(...installing('tool'));
-        dev.answer('Package: tool-database\nVersion: 1.0\n', 0, 'apt-cache', 'show', '--no-all-versions', 'tool-data');
+        dev.answer(
+            'Package: tool-database\nVersion: 1.0\n',
+            0,
+            'apt-cache',
+            'show',
+            '--no-all-versions',
+            'tool-data',
+        );
         const asked = root.asked.length;
 
         // When - it is updated
@@ -124,7 +152,11 @@ describe('exact', () => {
 
         // Then - refused by name, and root was not asked again
         expect([told, root.asked.length - asked]).toStrictEqual([
-            [2, '', 'plugins.no-such-package: tool: apt holds no package named exactly "tool-data"'],
+            [
+                2,
+                '',
+                'plugins.no-such-package: tool: apt holds no package named exactly "tool-data"',
+            ],
             0,
         ]);
     });
@@ -149,22 +181,28 @@ describe('exact', () => {
             const told = await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
 
             // Then - refused as unreadable, and no manager was asked anything
-            expect([
-                told,
-                root.asked,
-                dev.ran.filter((line) => line !== 'uname -s'),
-            ]).toStrictEqual([
-                [1, '', `plugins.record-unreadable: plain on dev: it holds "${name}", which is no name of one package`],
-                [],
-                [],
-            ]);
+            expect([told, root.asked, dev.ran.filter((line) => line !== 'uname -s')]).toStrictEqual(
+                [
+                    [
+                        1,
+                        '',
+                        `plugins.record-unreadable: plain on dev: it holds "${name}", which is no name of one package`,
+                    ],
+                    [],
+                    [],
+                ],
+            );
         },
     );
 
     test.each([
         ['another token, as it answers a cask renamed', cask('zed-editor'), 0],
         ['a cask of another tap', cask('zed', 'evil/tap/zed'), 0],
-        ['two casks', '{"formulae":[],"casks":[{"token":"zed","full_token":"zed","version":"2.0"},{"token":"zed","full_token":"zed","version":"2.0"}]}', 0],
+        [
+            'two casks',
+            '{"formulae":[],"casks":[{"token":"zed","full_token":"zed","version":"2.0"},{"token":"zed","full_token":"zed","version":"2.0"}]}',
+            0,
+        ],
         ['no cask', 'Error: Cask "zed" is unavailable\n', 1],
         ['no JSON', 'zed: 2.0\n', 0],
     ])(
@@ -175,11 +213,23 @@ describe('exact', () => {
             mac.answer(answer, exit, 'brew', 'info', '--cask', '--json=v2', 'zed');
 
             // When - zed is installed on the owner's word
-            const told = await mac.command('plugins', 'install', '--on', 'mac', 'zed', '--confirm', 'zed');
+            const told = await mac.command(
+                'plugins',
+                'install',
+                '--on',
+                'mac',
+                'zed',
+                '--confirm',
+                'zed',
+            );
             const rows = await shelf.rows(context);
 
             // Then - refused by name; nothing was recorded or installed
-            expect([told, [...rows.keys()], mac.ran.includes('brew install --cask zed')]).toStrictEqual([
+            expect([
+                told,
+                [...rows.keys()],
+                mac.ran.includes('brew install --cask zed'),
+            ]).toStrictEqual([
                 [2, '', 'plugins.no-such-package: zed: Homebrew holds no cask named exactly "zed"'],
                 [],
                 false,
@@ -190,13 +240,32 @@ describe('exact', () => {
     test('the plan of a cask names it at the version Homebrew answered, read past what Homebrew warns of', async () => {
         // Given - a Mac whose Homebrew warns before it answers zed
         const [mac] = aMac(confine);
-        mac.answer(`Warning: some tap is stale\n${cask('zed')}`, 0, 'brew', 'info', '--cask', '--json=v2', 'zed');
+        mac.answer(
+            `Warning: some tap is stale\n${cask('zed')}`,
+            0,
+            'brew',
+            'info',
+            '--cask',
+            '--json=v2',
+            'zed',
+        );
 
         // When - zed is installed on the owner's word
-        const [exit, answered] = await mac.command('plugins', 'install', '--on', 'mac', 'zed', '--confirm', 'zed');
+        const [exit, answered] = await mac.command(
+            'plugins',
+            'install',
+            '--on',
+            'mac',
+            'zed',
+            '--confirm',
+            'zed',
+        );
 
         // Then - its step says the cask and its version
-        expect([exit, answered.includes('"does":"install the cask zed (2.0) for zed"')]).toStrictEqual([0, true]);
+        expect([
+            exit,
+            answered.includes('"does":"install the cask zed (2.0) for zed"'),
+        ]).toStrictEqual([0, true]);
     });
 
     test.each([
@@ -214,7 +283,11 @@ describe('exact', () => {
 
             // Then - refused by name, and Bun installed nothing
             expect([told, mac.ran.includes('bun add -g tool')]).toStrictEqual([
-                [2, '', 'plugins.no-such-package: bunned: Bun holds no package named exactly "tool"'],
+                [
+                    2,
+                    '',
+                    'plugins.no-such-package: bunned: Bun holds no package named exactly "tool"',
+                ],
                 false,
             ]);
         },
@@ -228,6 +301,9 @@ describe('exact', () => {
         const [exit, answered] = await mac.command(...installed);
 
         // Then - its step says the package and its version
-        expect([exit, answered.includes('"does":"install tool (3.1.0) with bun for bunned"')]).toStrictEqual([0, true]);
+        expect([
+            exit,
+            answered.includes('"does":"install tool (3.1.0) with bun for bunned"'),
+        ]).toStrictEqual([0, true]);
     });
 });

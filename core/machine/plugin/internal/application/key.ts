@@ -86,7 +86,7 @@ async function carriedOut(
 }
 
 // invariant: the key `plugins` of a Machinefile installs through the path of `plugins install` alone, and names no
-// plugin again: a recorded plugin whose app or fetched body changed since its install refuses the whole plan, and is
+// plugin again: a recorded plugin whose source or fetched body changed since its install refuses the whole plan, and is
 // confirmed again by name with `plugins install --confirm`, never by the file. Each record is written before its
 // manager runs and read again after; a step whose writes cannot be said runs only on the owner's word, and on a Mac a
 // script runs confined. Its admin steps run through the one authorization the Machinefile holds for the whole plan,
