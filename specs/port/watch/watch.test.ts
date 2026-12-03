@@ -47,7 +47,7 @@ describe('watch', () => {
     });
 
     test('a held line is red on an engine that answers it within the bound, and holds on one that stays silent', async () => {
-        // Given - two sockets: one that answers a line and closes, as a call that is no watch does; one that holds it open
+        // Given - three sockets: one that answers a line and closes, as a call that is no watch does; one that answers and holds it open; one that holds it open silent
         const folder = mkdtempSync(join(tmpdir(), 'port-held-'));
         folders.push(folder);
         const answering = Bun.listen({
@@ -58,6 +58,14 @@ describe('watch', () => {
                 },
             },
             unix: join(folder, 'answering.sock'),
+        });
+        const chatty = Bun.listen({
+            socket: {
+                data: (socket) => {
+                    socket.write('{"answer":{"open":true}}\n');
+                },
+            },
+            unix: join(folder, 'chatty.sock'),
         });
         const heard: string[] = [];
         const silent = Bun.listen({
@@ -71,16 +79,20 @@ describe('watch', () => {
 
         // When - each is asked the line as a watch's held line
         const once = await stillHeld('the port', join(folder, 'answering.sock'), [status]);
+        const told = await stillHeld('the port', join(folder, 'chatty.sock'), [status]);
         const watch = await stillHeld('the port', join(folder, 'silent.sock'), [status]);
         answering.stop(true);
+        chatty.stop(true);
         silent.stop(true);
 
-        // Then - the one that answered differs, naming what it told; the silent one, asked the line, holds
+        // Then - the one that answered and closed differs, and so does the one that answered and held open, each naming what it told; the silent one, asked the line, holds
         expect([
             once.length,
             once[0]?.includes(String.raw`{\"answer\":{\"open\":true}}`),
+            told.length,
+            told[0]?.includes(': open, '),
             watch,
             heard,
-        ]).toStrictEqual([1, true, [], [`${status}\n`]]);
+        ]).toStrictEqual([1, true, 1, true, [], [`${status}\n`]]);
     });
 });

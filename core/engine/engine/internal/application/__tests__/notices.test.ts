@@ -17,7 +17,41 @@ async function firstOf(work: Promise<void>): Promise<string> {
     return await Promise.race([ended(), waited()]);
 }
 
+// value: a watch of the notices, opened on a context of its own, and what ends it and waits for its end.
+function opened(notices: Notices): () => Promise<void> {
+    const [context, stop] = withCancel(background());
+    const watching = notices.watch(context, () => undefined);
+    return async () => {
+        stop();
+        await watching;
+    };
+}
+
 describe('notices', () => {
+    test('once every watch is closed, no reader reads the needs again, however many watches opened', async () => {
+        // Given - notices that read the needs every 5 ms, counting each reading
+        let reads = 0;
+        const notices = new Notices({
+            every: 5,
+            needs: async () => {
+                reads += 1;
+                return await Promise.resolve([]);
+            },
+        });
+
+        // When - two watches open and read a while, then both close, and many ticks pass
+        const first = opened(notices);
+        const second = opened(notices);
+        await Bun.sleep(30);
+        await first();
+        await second();
+        const closed = reads;
+        await Bun.sleep(100);
+
+        // Then - the needs were read while watched, and never after
+        expect([closed > 0, reads]).toStrictEqual([true, closed]);
+    });
+
     test('the last watch closed while a reading of the needs never answers ends at once', async () => {
         // Given - notices whose reading of the needs never answers, and one watch, its first reading begun
         const begun = Promise.withResolvers<true>();
