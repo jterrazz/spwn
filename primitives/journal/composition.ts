@@ -4,15 +4,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { open } from '@spwn/core/kernel/record/record';
 import type { Shelf } from '@spwn/core/kernel/record/record';
 
-import {
-    days,
-    document,
-    keeps,
-    keptOf,
-    lines,
-    show,
-    closed as words,
-} from './contract/journal.ts';
+import { days, document, keeps, keptOf, lines, show, closed as words } from './contract/journal.ts';
 import { Journal as Held } from './internal/application/journal.ts';
 
 // value: the store a program lists in its memory for the journal, and the closed lists of its wire.
