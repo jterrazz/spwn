@@ -1,0 +1,295 @@
+import { historyOf, remember } from '../../../../extension/bind.ts';
+import type { Key } from '../../../../extension/key.ts';
+import type { Machine } from '../../../../extension/machine.ts';
+import { byBytes } from '../../../../kernel/call/json.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import { follows, night as nightDocument, nights, project } from '../../contract/documents.ts';
+import type {
+    Applied,
+    Diff,
+    Explained,
+    Following,
+    Listing,
+    Plan,
+    Refusal,
+    Validation,
+} from '../../contract/documents.ts';
+import type {
+    ApplyInput,
+    DiffInput,
+    ExplainInput,
+    FileInput,
+    FollowInput,
+    UpdateInput,
+    ValidateInput,
+} from '../../contract/inputs.ts';
+import {
+    badFile,
+    badNightly,
+    keyRefused,
+    nightRefused,
+    noKey,
+    unknownKey,
+} from '../../contract/modes.ts';
+import { ordered, phaseOf } from '../domain/machinefile.ts';
+import type { Declared } from '../domain/machinefile.ts';
+import { carry } from './carry.ts';
+import { chainOf, declaredOf } from './chain.ts';
+import type { Files } from './gateway/files.ts';
+import type { Root } from './gateway/root.ts';
+import { fileOf, followedOnly, keep, lastFollowed, recordOf } from './history.ts';
+import { due, hourOf, rfc3339 } from './night.ts';
+import { errorOf, flat, moves, ownersOf, planned, shown } from './planning.ts';
+import type { Keyed, Owners } from './planning.ts';
+import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
+
+// value: what a plan is asked for beside its file: the phase of the machine's life, and whether it also takes back.
+type Asked = { readonly phase: string; readonly remove: boolean };
+
+export class Machinefiles {
+    readonly #files: Files;
+    readonly #owners: Owners;
+    readonly #root: Root | undefined;
+
+    // invariant: a key is found by its name among the keys the program was given, and no name is written in this
+    // brick.
+    constructor(files: Files, keys: readonly Key[], root: Root | undefined) {
+        this.#files = files;
+        this.#owners = ownersOf(keys);
+        this.#root = root;
+    }
+
+    async plan(context: Context, machine: Machine, input: FileInput): Promise<Plan> {
+        const file = await fileOf(context, machine, input.machinefile);
+        const keys = await this.#plan(context, machine, file, {
+            phase: input.phase,
+            remove: false,
+        });
+        const every = flat(keys);
+        return {
+            machine: machine.name(),
+            file,
+            steps: shown(every),
+            digest: digest(machine.name(), file, every, 'plan'),
+        };
+    }
+
+    // invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
+    // steps of its key after it and the steps of every key that waits on it, and every other key's steps still run, so
+    // an apply run again plans only what is left. Asked to remove, the plan also holds the steps each key's owner
+    // answers to take back the items its record lists and the file no longer does, and the call is confirmed by the
+    // machine's name alone. A machine that follows a file is given that file alone, and nothing is read of another. The
+    // plan is read first, and runs only under the digest it was shown (`seenOf`). A plan with admin steps names them
+    // all and asks for the rights once, before its first step: refused, no step runs. Its admin steps run through the
+    // one port of root, and the rights are given back when it ends, however it ends.
+    async apply(context: Context, machine: Machine, input: ApplyInput): Promise<Applied> {
+        const file = await followedOnly(context, machine, input.machinefile);
+        const asked = { phase: input.phase, remove: input.remove === 'true' };
+        const keys = await this.#plan(context, machine, file, asked);
+        const read = seenOf(machine, { file, keys }, input.seen, 'plan');
+        return await carry(context, {
+            ...read,
+            keep: async (stopped) => {
+                await keep(context, machine, { file, keys, stopped });
+            },
+            machine,
+            root: this.#root,
+            waits: (key) => this.#owners.waits.get(key) ?? [],
+        });
+    }
+
+    // invariant: an update moves what the file lists as far as the file allows, and never writes the file: each key
+    // whose owner moves its items (`Key.update`) is asked for the steps that move them, for the document the file gives
+    // it now, and a key that moves nothing is left out. The steps are shown, confirmed by their digest and run exactly
+    // as an apply's: a step that fails stops its key and what waits on it, and admin steps run through the one port of
+    // root, asked once. What moved is said, step by step; the record of what was applied is an apply's alone, so an
+    // update leaves it as it was.
+    async update(context: Context, machine: Machine, input: UpdateInput): Promise<Applied> {
+        const file = await followedOnly(context, machine, input.machinefile);
+        const declared = await this.#read(context, file);
+        const keys = await moves(context, machine, declared, this.#owners);
+        const read = seenOf(machine, { file, keys }, input.seen, 'update');
+        return await carry(context, {
+            ...read,
+            keep: undefined,
+            machine,
+            root: this.#root,
+            waits: (key) => this.#owners.waits.get(key) ?? [],
+        });
+    }
+
+    // invariant: a diff is the plan read key by key, and it never acts: no step runs and no right is asked. A key whose
+    // owner plans nothing is present; one it plans a step for is changed, with its steps, and asked with --files, each
+    // file those steps would write, or why a step cannot say them.
+    async diff(context: Context, machine: Machine, input: DiffInput): Promise<Diff> {
+        const file = await fileOf(context, machine, input.machinefile);
+        const keys = await this.#plan(context, machine, file, { phase: '', remove: false });
+        const rows = keys.map((k) => rowOf(k, input.files === 'true'));
+        return { machine: machine.name(), file, rows };
+    }
+
+    // invariant: a machine follows a file once the file reads as a document of keys this build owns; following it
+    // applies nothing, runs nothing, and never writes the file: what is kept is its path, in the history of the
+    // machine. The hour of the nightly update is kept beside the path: `--nightly` sets it, `--no-nightly` clears it,
+    // and neither keeps the one the machine had.
+    async follow(context: Context, machine: Machine, input: FollowInput): Promise<Following> {
+        const last = await lastFollowed(context, machine);
+        const off = input['no-nightly'] === 'true';
+        if (input.nightly !== null && off) {
+            throw badNightly.of(`--nightly ${input.nightly} --no-nightly`);
+        }
+        if (input.nightly !== null) {
+            hourOf(input.nightly);
+        }
+        const nightly = input.nightly ?? (off ? '' : (last.nightly ?? ''));
+        const declared = await this.#read(context, input.machinefile);
+        ordered([...declared.keys()], this.#owners.owned);
+        const hour = nightly === '' ? {} : { nightly };
+        await remember(context, machine, follows, { file: input.machinefile, ...hour });
+        return { machine: machine.name(), file: input.machinefile, was: last.file, ...hour };
+    }
+
+    // invariant: the nightly update runs at a beat of the engine, so only while the engine runs: no program of its own
+    // wakes for it. A machine that follows a file with an hour takes each night once (`due`), and the night is written
+    // before anything runs, so a night that fails is not run again at the next beat. What it runs is the plan of the
+    // file the machine follows, as `machinefile plan` answers it then, and nothing is taken back; a plan with an admin
+    // step runs nothing at night, since nobody is there to give the rights.
+    async nightly(context: Context, machine: Machine, at: Date): Promise<void> {
+        const last = await lastFollowed(context, machine);
+        const hour = last.nightly ?? '';
+        if (last.file === '' || hour === '') {
+            return;
+        }
+        const kept = await historyOf(nightDocument, context, machine, nights);
+        const { night, seen, taken } = due(hour, kept.at(-1), at);
+        if (seen) {
+            await remember(context, machine, nights, { hour, at: rfc3339(night) });
+        }
+        if (!taken) {
+            return;
+        }
+        const plan = await this.plan(context, machine, { machinefile: '', phase: '' });
+        if (plan.steps.length === 0) {
+            return;
+        }
+        if (plan.steps.some((step) => step.root === true)) {
+            throw nightRefused.of(`${plan.file} on ${machine.name()}`);
+        }
+        await this.apply(context, machine, {
+            machinefile: '',
+            phase: '',
+            remove: '',
+            seen: plan.digest,
+        });
+    }
+
+    // invariant: a validation asks no owner to plan and runs nothing on any machine: each file is read below the
+    // project's folder, and every key nothing owns, and every document its owner does not read, is said with what to
+    // write instead. A file that cannot be read is one refusal, of the whole file.
+    async validate(context: Context, _machine: Machine, input: ValidateInput): Promise<Validation> {
+        const files = [];
+        for (const file of input.machinefile.split(/\s+/u).filter((one) => one !== '')) {
+            const refused: Refusal[] = [];
+            let declared: Declared = new Map();
+            try {
+                declared = await this.#read(context, file);
+            } catch (error) {
+                const failure = held(error);
+                const says = errorOf(failure ?? error).message;
+                refused.push({ place: '', says, write: failure?.mode.repair ?? badFile.repair });
+            }
+            for (const key of [...declared.keys()].toSorted(byBytes)) {
+                const owner = this.#owners.owner(key);
+                const said = owner?.accepts?.(declared.get(key) ?? '');
+                if (owner === undefined) {
+                    refused.push({ place: key, says: unknownKey.when, write: unknownKey.repair });
+                } else if (said !== undefined) {
+                    refused.push({ place: key, says: said.message, write: keyRefused.repair });
+                }
+            }
+            files.push({ file, refused });
+        }
+        return { valid: files.every((one) => one.refused.length === 0), files };
+    }
+
+    // invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to
+    // say whether the machine matches it; a plan refused is said, never a refusal of the listing.
+    async list(context: Context, machine: Machine): Promise<Listing> {
+        const last = await lastFollowed(context, machine);
+        if (last.file === '') {
+            return { machine: machine.name(), files: [] };
+        }
+        const nightly = last.nightly ?? '';
+        const head = { file: last.file, source: project, ...(nightly === '' ? {} : { nightly }) };
+        try {
+            const keys = await this.#plan(context, machine, last.file, {
+                phase: '',
+                remove: false,
+            });
+            const matches = flat(keys).length === 0;
+            return { machine: machine.name(), files: [{ ...head, matches }] };
+        } catch (error) {
+            const refused = errorOf(error).message;
+            return { machine: machine.name(), files: [{ ...head, matches: false, refused }] };
+        }
+    }
+
+    // invariant: an explanation reads the file's chain and nothing else: no owner is asked and nothing runs, and a key
+    // named that the chain does not give at the path named is `machinefile.no-key`.
+    async explain(context: Context, machine: Machine, input: ExplainInput): Promise<Explained> {
+        const file = await fileOf(context, machine, input.file);
+        const resolved = await chainOf(this.#files, context, file);
+        const values = valuesOf(resolved, input.key);
+        if (input.key !== '' && values.length === 0) {
+            throw noKey.of(input.key);
+        }
+        return { machine: machine.name(), file, values };
+    }
+
+    // invariant: what a machine declares under a key is read from the file it follows, the last one it was made to
+    // follow; a machine that follows none declares nothing, and a file it follows that is not there or is no document
+    // of keys is refused, as a plan of it is. The document is empty when the file says nothing under the key.
+    async declared(
+        context: Context,
+        machine: Machine,
+        key: string,
+    ): Promise<readonly [file: string, wanted: string, follows: boolean]> {
+        const { file } = await lastFollowed(context, machine);
+        if (file === '') {
+            return ['', '', false];
+        }
+        const declared = await this.#read(context, file);
+        return [file, declared.get(key) ?? '', true];
+    }
+
+    // invariant: the image phase of a file is carried out on a machine exactly as an apply of it is, its plan read and
+    // run at once, since a build asks nothing: the same plan, its admin steps named to the same port of root and
+    // authorized once, a step that fails stopping its key and refusing the whole.
+    async bake(context: Context, machine: Machine, file: string): Promise<void> {
+        const plan = await this.plan(context, machine, { machinefile: file, phase: 'image' });
+        const seen = plan.digest;
+        await this.apply(context, machine, { machinefile: file, phase: 'image', remove: '', seen });
+    }
+
+    // value: each key a file declares, its chain resolved, read with no machine in mind.
+    async resolved(context: Context, file: string): Promise<Declared> {
+        return await this.#read(context, file);
+    }
+
+    async #plan(
+        context: Context,
+        machine: Machine,
+        file: string,
+        asked: Asked,
+    ): Promise<readonly Keyed[]> {
+        const part = phaseOf(asked.phase);
+        const declared = await this.#read(context, file);
+        const recorded = asked.remove ? await recordOf(context, machine, file) : undefined;
+        return await planned(context, machine, { declared, owners: this.#owners, part, recorded });
+    }
+
+    async #read(context: Context, file: string): Promise<Declared> {
+        return await declaredOf(this.#files, context, file);
+    }
+}

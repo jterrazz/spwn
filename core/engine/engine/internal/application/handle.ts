@@ -2,12 +2,12 @@ import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Home, Machine, Ran } from '../../../../extension/machine.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
+import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { entries, homeless, home as hostHome, keeps, noMachine } from '../../../host/host.ts';
 import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import type { Histories, Place } from './gateway/histories.ts';
-import { whole } from './preferences.ts';
 import type { Switches } from './switches.ts';
 
 // value: the machines as a part of the program meets them: whether one is there, and a command run on one, each
@@ -52,9 +52,9 @@ async function homeOf(given: Handed): Promise<Home> {
 export type Account = { readonly files: () => Promise<Files>; readonly path: string };
 
 // invariant: the home of This Mac is opened once, through the door on the home the engine is handed, when a part
-// first asks it; with no home, or a home that is no whole path, no part is handed one.
+// first asks it; with no home, or a home that is no whole path (`place.clean`), no part is handed one.
 export function homedOf(home: Account | undefined): (() => Promise<Home>) | undefined {
-    if (home === undefined || !whole(home.path)) {
+    if (home === undefined || !clean(home.path)) {
         return undefined;
     }
     const opening = async (): Promise<Home> => hostHome(home.path, await home.files());

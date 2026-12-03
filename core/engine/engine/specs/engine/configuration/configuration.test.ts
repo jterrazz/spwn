@@ -14,6 +14,10 @@ import type { Sections, Spaces, World } from '../../../composition.ts';
 
 const started = { pid: 0, since: '', socket: '' };
 
+// value: the title of the test of the scoped reads, which the test of the environment runs again in a Bun of its own.
+const scopedTest =
+    'an extension that declares the key names of another reads nothing of the other, on any machine';
+
 // value: the section a face of the proofs declares, which no brick reads.
 const face = declare('face', 'How the face of the proofs draws.', {
     width: { default: '80', help: 'the columns a line is drawn in', json: 'width', kind: 'number' },
@@ -146,6 +150,28 @@ describe('configuration', () => {
             'dev',
         );
         expect(read).toContain('"word":"hello"');
+    });
+
+    test('no variable of the environment is read: the scoped reads hold with the oracle variables of both parts set', () => {
+        // Given - the test above run by a Bun of its own, started with SPWN_EXAMPLE_WORD and SPWN_OTHER_WORD set
+        const ran = Bun.spawnSync(
+            [process.execPath, 'test', import.meta.filename, '-t', scopedTest],
+            {
+                env: {
+                    PATH: '/usr/bin:/bin',
+                    SPWN_EXAMPLE_WORD: 'from-the-variable',
+                    SPWN_OTHER_WORD: 'from-the-variable',
+                },
+            },
+        );
+        const said = ran.stderr.toString();
+
+        // Then - it passes: each part reads its defaults and the file, never the variable
+        expect([ran.exitCode, said.includes(' 1 pass'), said.includes(' 0 fail')]).toStrictEqual([
+            0,
+            true,
+            true,
+        ]);
     });
 
     test('the configuration shown says a secret is set and never what it is, each part under its own section', async () => {

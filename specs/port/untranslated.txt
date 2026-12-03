@@ -121,9 +121,9 @@ store::awake.ends owed by T4-AUTOMATIONS: a history of the awake extension, empt
 store::awake.lid owed by T4-AUTOMATIONS: a history of the awake extension, as above
 store::journal.lines owed by T3-PRIM-2: the journal, whose lines the oracle's dump holds for each call it took, kept by the port once its primitive is composed (amendment 76, refined again)
 store::machine.images owed by T2-IMAGE: the images of the Machine space, kept by the oracle, by the port once its brick is composed (amendment 76, refined again)
-store::machinefile.applied owed by T2-MACHINEFILE: a history of the Machinefile, emptied by the oracle's reset, kept by the port once its brick is composed (amendment 76, refined again)
-store::machinefile.follows owed by T2-MACHINEFILE: a history of the Machinefile, as above
-store::machinefile.nights owed by T2-MACHINEFILE: a history of the Machinefile, as above
+store::machinefile.applied owed by T2-CORE: a history of the Machinefile, emptied by the oracle's reset; its brick declares it (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the port keeps it once the engine composes that brick at T2-CORE (amendment 76, refined again)
+store::machinefile.follows owed by T2-CORE: a history of the Machinefile, as above
+store::machinefile.nights owed by T2-CORE: a history of the Machinefile, as above
 store::ports.ports owed by T4-PORTS: a history of the ports extension, emptied by the oracle's reset, kept by the port once its extension is composed (amendment 76, refined again)
 store::servers.check owed by T4-ACCOUNTS: a history of the servers extension, emptied by the oracle's reset, kept by the port once its extension is composed (amendment 76, refined again)
 app/desktop/specs/pages/engine.json::automations.remove owed by T4-AUTOMATIONS: the recorded line of an extension's call, which the trial replayed beside the machines' lines; the engine of T0-WIRE composes no extension and the core never names one; the machines' lines are recorded in the oracle's tart mode (amendment 71 (e), ORACLE-OWN)
@@ -178,26 +178,26 @@ call::library.list owed by T3-PRIM-1: the oracle composes it and the port's engi
 call::library.new owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
 call::library.show owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
 call::library.validate owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
-call::machinefile.apply owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
-call::machinefile.diff owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
-call::machinefile.explain owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
-call::machinefile.follow owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
-call::machinefile.list owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
-call::machinefile.plan owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
-call::machinefile.unfollow owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
-call::machinefile.update owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
-call::machinefile.validate owed by T2-MACHINEFILE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINEFILE
+call::machinefile.apply owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
+call::machinefile.diff owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
+call::machinefile.explain owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
+call::machinefile.follow owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
+call::machinefile.list owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
+call::machinefile.plan owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
+call::machinefile.unfollow owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
+call::machinefile.update owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
+call::machinefile.validate owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the engine composes it at T2-CORE
 call::machines.cleanup owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
-call::machines.cp owed by T2-MACHINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-2
+call::machines.cp owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-2) and the engine composes it at T2-CORE
 call::machines.create owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
 call::machines.delete owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
 call::machines.edit owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
-call::machines.exec owed by T2-MACHINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-2
+call::machines.exec owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-2) and the engine composes it at T2-CORE
 call::machines.list owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
 call::machines.logs owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
 call::machines.restart owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
 call::machines.show owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
-call::machines.ssh owed by T2-MACHINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-2
+call::machines.ssh owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-2) and the engine composes it at T2-CORE
 call::machines.start owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
 call::machines.stop owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
 call::machines.unlock owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/machine/composition.ts, T2-MACHINE-1) and the engine composes it at T2-CORE
@@ -316,3 +316,4 @@ __legacy__/go/core/machine/machine/specs/replaced/replaced_test.go::TestALoginTh
 __legacy__/go/core/machine/machine/specs/replaced/replaced_test.go::TestOneLoginPerMachineAtATime dropped by DECISIONS "no backward compatibility before a real V1": the `replaced` adapters, as above
 __legacy__/go/core/machine/machine/specs/replaced/replaced_test.go::TestEachProgramIsBoundAndHandedThreeNames dropped by DECISIONS "no backward compatibility before a real V1": the `replaced` adapters, as above
 __legacy__/go/core/machine/machine/specs/replaced/replaced_test.go::TestTheHostHandsEveryJobTheReleasedSpwnOwns dropped by DECISIONS "no backward compatibility before a real V1": the `replaced` adapters, as above
+__legacy__/go/core/machine/machinefile/specs/nightly_test.go::TestNoNightRunsOnAMachineTheReleasedSpwnHolds dropped by DECISIONS "no backward compatibility before a real V1": nothing of the program coexists with the released Spwn (amendment 71 (b)), so no night is refused for a machine it holds, and the mode `machinefile.nightly-released` leaves with it

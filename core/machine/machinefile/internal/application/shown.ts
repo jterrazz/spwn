@@ -1,0 +1,95 @@
+import { createHash } from 'node:crypto';
+
+import type { Machine } from '../../../../extension/machine.ts';
+import { byBytes, Raw } from '../../../../kernel/call/json.ts';
+import { changed, present } from '../../contract/documents.ts';
+import type { Given, Row, Step as Shown, Value } from '../../contract/documents.ts';
+import { planChanged, unseen } from '../../contract/modes.ts';
+import { digested, told, under } from '../domain/machinefile.ts';
+import { flat, shown, summed } from './planning.ts';
+import type { Keyed, Planned } from './planning.ts';
+
+// invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, whether it is a plan or an
+// update, the file and every step in its order with its command as a list of words, written as JSON, so two plans that
+// differ in any word or in where a word ends never share it, and an apply's digest is never an update's.
+export function digest(
+    machine: string,
+    file: string,
+    steps: readonly Planned[],
+    what: 'plan' | 'update',
+): string {
+    return createHash('sha256')
+        .update(digested(machine, file, what, summed(steps)))
+        .digest('hex')
+        .slice(0, 16);
+}
+
+// value: what an apply or an update shows, digests and runs: the file, its keys in the order of the plan, and the
+// digest of the steps they hold.
+export type Read = {
+    readonly digest: string;
+    readonly file: string;
+    readonly keys: readonly Keyed[];
+    readonly said: readonly Shown[];
+};
+
+// invariant: what runs is the plan of the digest given, or nothing: none given shows the plan with its digest, and a
+// digest that is no longer the plan's is refused, before any step and before the rights are asked.
+export function seenOf(
+    machine: Machine,
+    read: Pick<Read, 'file' | 'keys'>,
+    seen: null | string,
+    what: 'plan' | 'update',
+): Read {
+    const every = flat(read.keys);
+    const said = shown(every);
+    const named = digest(machine.name(), read.file, every, what);
+    if (seen === null) {
+        throw unseen.of(
+            `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,
+        );
+    }
+    if (seen !== named) {
+        throw planChanged.of(seen);
+    }
+    return { ...read, digest: named, said };
+}
+
+// invariant: a key whose owner plans nothing is present; one it plans a step for is changed, with its steps, and asked
+// with the files, each file those steps would write, or why a step cannot say them.
+export function rowOf(k: Keyed, files: boolean): Row {
+    if (k.steps.length === 0) {
+        return { key: k.key, state: present };
+    }
+    const steps = shown(k.steps.map((step) => ({ key: k.key, removes: false, step })));
+    if (!files) {
+        return { key: k.key, state: changed, steps };
+    }
+    const writes = k.steps.map((step) => {
+        const [why] = step.unknown();
+        const written = step.files();
+        return {
+            does: step.does(),
+            ...(written.length > 0 ? { files: written } : {}),
+            ...(why === '' ? {} : { unknown: why }),
+        };
+    });
+    return { key: k.key, state: changed, steps, writes };
+}
+
+// invariant: a key is said with its document and the file that gives it; a key named with a path below it
+// (`plugins.git`) is said at that path alone, and a path its document does not hold says nothing.
+export function valuesOf(resolved: ReadonlyMap<string, Given>, key: string): readonly Value[] {
+    const dot = key.indexOf('.');
+    const [named, below] = dot === -1 ? [key, ''] : [key.slice(0, dot), key.slice(dot + 1)];
+    const values: Value[] = [];
+    for (const [one, given] of [...resolved].toSorted(([left], [right]) => byBytes(left, right))) {
+        const reached = one === named && below !== '' ? under(given.document, below) : undefined;
+        if (key === '' || (one === named && below === '')) {
+            values.push({ key: one, value: new Raw(given.document), from: given.file });
+        } else if (reached !== undefined) {
+            values.push({ key, value: new Raw(reached), from: given.file });
+        }
+    }
+    return values;
+}

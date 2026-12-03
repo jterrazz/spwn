@@ -1,10 +1,15 @@
+import { bind } from '../../../../../kernel/call/call.ts';
+import type { Handler } from '../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
+import { copy } from '../../../contract/machines.ts';
 import { unpinned, unreached } from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
+import { cleaned, copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 
@@ -149,11 +154,79 @@ const lines = [
     'machines.list | the fleet at the end: the kept machines alone | onHost | machines list | 0 | {"machines":[{"name":"dev","state":"running","disk":60},{"name":"new","state":"stopped","disk":50}]} | ',
 ];
 
+const reachedBox = '{"machine":"box","address":"192.168.64.9","config":"/state/ssh/config"}';
+
+// value: the calls of a fleet whose machines the engine made, reached under the pins handed, at one address: `box`
+// and `off` are pinned, `loose` never is.
+function reachable(
+    pinned: (context: Context, name: string) => Promise<string>,
+): readonly Handler[] {
+    const host = new Host(
+        { name: 'box', state: 'running' },
+        { name: 'off', state: 'stopped' },
+        { name: 'loose', state: 'running' },
+    );
+    return over(host, [], {
+        reaching: {
+            address: async () => await Promise.resolve('192.168.64.9'),
+            config: '/state/ssh/config',
+            pinned,
+            spell: async () => {
+                await Promise.resolve();
+            },
+        },
+    }).calls;
+}
+
+// value: the outcomes of the three calls that reach into a machine: a session, a command, a copy.
+function reachLines(mac: string): readonly string[] {
+    const report = `${mac}/Documents/report.pdf`;
+    return [
+        `machines.ssh | done | onReach | machines ssh box | 0 | ${reachedBox} | `,
+        'machines.ssh | machine.bad-name | onReach | machines ssh Box | 2 |  | machine.bad-name: Box',
+        'machines.ssh | machine.no-machine | onReach | machines ssh ghost | 2 |  | machine.no-machine: ghost',
+        'machines.ssh | machine.elsewhere | onReach | machines ssh mini/build | 2 |  | machine.elsewhere: mini',
+        'machines.ssh | machine.not-running | onReach | machines ssh off | 2 |  | machine.not-running: off',
+        'machines.ssh | machine.unpinned | onReach | machines ssh loose | 2 |  | machine.unpinned: loose',
+        'machines.ssh | machine.host-failed | onUnreached | machines ssh box | 1 |  | machine.host-failed: box: the records are unreadable',
+        `machines.exec | done | onReach | machines exec box -- uname -a | 0 | ${reachedBox} | `,
+        'machines.exec | machine.bad-name | onReach | machines exec Box -- uname | 2 |  | machine.bad-name: Box',
+        'machines.exec | machine.bad-command | onReach | machines exec box -- a\u0000b | 2 |  | machine.bad-command: box',
+        'machines.exec | machine.no-machine | onReach | machines exec ghost -- uname | 2 |  | machine.no-machine: ghost',
+        'machines.exec | machine.elsewhere | onReach | machines exec mini/build -- uname | 2 |  | machine.elsewhere: mini',
+        'machines.exec | machine.not-running | onReach | machines exec off -- uname | 2 |  | machine.not-running: off',
+        'machines.exec | machine.unpinned | onReach | machines exec loose -- uname | 2 |  | machine.unpinned: loose',
+        'machines.exec | machine.host-failed | onUnreached | machines exec box -- uname | 1 |  | machine.host-failed: box: the records are unreadable',
+        `machines.cp | done | onCopy | machines cp ${report} build:. | 0 | {"source":"${report}","destination":"build:~/report.pdf","bytes":11} | `,
+        `machines.cp | machine.exists | onCopy | machines cp ${report} build:. | 2 |  | machine.exists: build:~/report.pdf`,
+        `machines.cp | machine.bad-path | onCopy | machines cp ${mac}/.ssh/config build:. | 2 |  | machine.bad-path: ${mac}/.ssh/config`,
+        `machines.cp | machine.bad-name | onCopy | machines cp ${report} Dev:. | 2 |  | machine.bad-name: Dev`,
+        `machines.cp | machine.no-machine | onCopy | machines cp ${report} ghost:. | 2 |  | machine.no-machine: ghost`,
+        `machines.cp | machine.not-running | onCopy | machines cp ${report} off:. | 2 |  | machine.not-running: off`,
+        `machines.cp | machine.unpinned | onCopy | machines cp ${report} raw:. | 2 |  | machine.unpinned: raw`,
+        `machines.cp | machine.unreached | onCopy | machines cp ${report} far:. | 1 |  | machine.unreached: far: no route to it`,
+        `machines.cp | machine.host-failed | offHost | machines cp dev:report.pdf ${mac}/Downloads | 1 |  | machine.host-failed: dev: the host is unplugged`,
+    ];
+}
+
+afterAll(cleaned);
+
 describe('machines', () => {
     test('testEveryDeclaredOutcomeOfMachines', async () => {
         // Given - one host held in memory that the outcomes change in order, and hosts that refuse each in its way
-        const calls = hosts();
-        const outcomes = outcomesOf(calls, lines);
+        const c = await copying();
+        const calls = {
+            ...hosts(),
+            onCopy: [bind(copy, async (context, input) => await c.copier.copy(context, input))],
+            onReach: reachable(
+                async (_context, name) =>
+                    await Promise.resolve(name === 'loose' ? '' : `SHA256:${name}`),
+            ),
+            onUnreached: reachable(
+                async () => await Promise.reject(new Error('the records are unreadable')),
+            ),
+        };
+        const outcomes = outcomesOf(calls, [...reachLines(c.mac), ...lines]);
 
         // When - every outcome is asked through the command derived from its declaration
         const [got, want] = await told(outcomes);

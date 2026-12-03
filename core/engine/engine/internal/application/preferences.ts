@@ -1,3 +1,4 @@
+import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unreadablePreferences } from '../../contract/preferences.ts';
 import type { Preferences } from '../../contract/preferences.ts';
@@ -18,15 +19,10 @@ const retired: ReadonlyMap<string, string> = new Map([
 const unknownKey =
     'nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads';
 
-// value: whether a home is a whole path: absolute, and written clean.
-export function whole(path: string): boolean {
-    const names = path.slice(1).split('/');
-    return path.startsWith('/') && names.every((one) => !['', '.', '..'].includes(one));
-}
-
-// invariant: a home that is no whole path holds no preferences file to read, and opens no door.
+// invariant: a home that is no whole path, absolute and written clean as the engine's place is (`place.clean`), holds
+// no preferences file to read, and opens no door.
 export function homed(home: string, file: string, names: Names): Names {
-    return whole(home)
+    return clean(home)
         ? names
         : async () =>
               await Promise.reject(
