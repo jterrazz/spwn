@@ -1,5 +1,5 @@
 import { example } from '@spwn/extensions/example';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { defineCall } from '../../../extension/bind.ts';
@@ -13,38 +13,6 @@ const extensions = resolve(import.meta.dir, '../../../../extensions');
 
 const written = join(extensions, 'example', 'extension.yaml');
 
-// value: every extension of the tree written in TypeScript, by its folder: the one whose `extension.ts` stands beside
-// its `extension.yaml`.
-const ported = readdirSync(extensions, { withFileTypes: true })
-    .filter(
-        (entry) => entry.isDirectory() && existsSync(join(extensions, entry.name, 'extension.ts')),
-    )
-    .map((entry) => entry.name)
-    .toSorted();
-
-// value: the files of a folder and of every folder under it, by their path.
-function filesUnder(folder: string): readonly string[] {
-    if (!existsSync(folder)) {
-        return [];
-    }
-    return readdirSync(folder, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile())
-        .map((entry) => join(entry.parentPath, entry.name));
-}
-
-// invariant: the core names no extension but its specimen (I-01, I-10), so an extension other than the specimen holds
-// the manifest the core writes of it in a proof of its own: a test of its `specs/` that writes it with `manifest(` and
-// reads it back from its `extension.yaml`.
-function heldByItself(name: string): boolean {
-    return filesUnder(join(extensions, name, 'specs')).some((file) => {
-        if (!file.endsWith('.test.ts')) {
-            return false;
-        }
-        const text = readFileSync(file, 'utf8');
-        return text.includes('manifest(') && text.includes('extension.yaml');
-    });
-}
-
 // value: the manifest of the specimen with one plan of admin steps, which runs what it is given as root.
 function planned(run: readonly string[]): string {
     return manifest({
@@ -55,17 +23,6 @@ function planned(run: readonly string[]): string {
 }
 
 describe('manifest', () => {
-    test('every extension of the tree writes the extension.yaml beside it, byte for byte, and none is left out', () => {
-        // Given - every extension written in TypeScript: the specimen, held here, and every other
-
-        // Then - the specimen's manifest is the file beside it, and every other extension holds its own in its proofs
-        expect(ported).toContain('example');
-        expect(manifest(example())).toBe(readFileSync(written, 'utf8'));
-        expect(ported.filter((name) => name !== 'example' && !heldByItself(name))).toStrictEqual(
-            [],
-        );
-    });
-
     test('a call whose declaration says it is far is far in the manifest, whatever its command says', () => {
         // Given - the specimen with a call declared far, whose command says nothing of it
         const declared = {

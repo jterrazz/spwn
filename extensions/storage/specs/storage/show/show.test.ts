@@ -108,6 +108,26 @@ describe('show', () => {
         expect(dev.ran.filter((line) => line.startsWith('du '))).toStrictEqual([]);
     });
 
+    test('a home asked of a machine that answers a failing exit is unread, and no cache is sized', async () => {
+        // Given - a machine whose disk is read and whose printenv names a home but fails
+        const dev = newMachine('dev', configured)
+            .answer(
+                'Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/vda1         30298176   4862140  25436036      17% /\n',
+                0,
+                'df',
+                '-Pk',
+                '/',
+            )
+            .answer('/home/admin\n', 1, 'printenv', 'HOME');
+
+        // When - it is read
+        const answered = await shown(dev, open);
+
+        // Then - the read fails on the exit, and no cache was sized
+        expect(answered).toBe('storage.unreadable: dev: `printenv HOME` answered exit 1');
+        expect(dev.ran).toStrictEqual(['df -Pk /', 'printenv HOME']);
+    });
+
     test('testACacheSizedPastTheBoundIsNamedTooSlow: a du not answered within the bound is too slow, never sized nor absent', async () => {
         // Given - a macOS machine whose caches are sized past the bound
         const dev = devOn(cached(macos));

@@ -32,6 +32,20 @@ describe('page', () => {
         );
     });
 
+    test("the page of This Mac offers no free, whose word a page cannot type: the home's .cache is the owner's to name", () => {
+        // Given - what storage show answered for This Mac with an npm cache
+        const answer =
+            '{"machine":"This Mac","used":5120,"free":5120,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3072}],"unread":[]}';
+
+        // When - the page is drawn
+        const { actions } = drawn(answer);
+
+        // Then - it offers the move alone
+        expect((actions ?? []).map((one) => (one.kind === 'call' ? one.call : one.kind))).toStrictEqual([
+            'storage.move',
+        ]);
+    });
+
     test('testAnEraseIsNeverOfferedAsSomethingRebuilt: an erase is offered under words that say nothing rebuilds it', () => {
         // Given - what storage show answered for a machine with an npm cache
         const answer =

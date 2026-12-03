@@ -129,6 +129,15 @@ function reads(e: Extension): readonly Outcome[] {
             [1, '', 'storage.not-freed: off: exit 127'],
         ),
         outcome(
+            newMachine(mac, e),
+            ['free', '--on', mac, '--yes'],
+            [
+                2,
+                '',
+                "storage.home-cache: This Mac: the home's .cache holds the caches of every program of its owner",
+            ],
+        ),
+        outcome(
             newMachine('mute', e).answer('', 0, ...swept),
             ['free', '--on', 'mute', '--yes'],
             [1, '', 'storage.unreadable: mute: `df` answered exit 127'],
