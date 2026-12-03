@@ -1,0 +1,14 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-macos ]
+install-name:    '/System/Library/Frameworks/Security.framework/Versions/A/Security'
+current-version: 1
+exports:
+  - targets:     [ arm64-macos ]
+    symbols:     [ _SecItemAdd, _SecItemCopyMatching, _SecItemDelete, _SecItemUpdate, _SecKeychainGetStatus,
+                   _SecKeychainGetUserInteractionAllowed, _SecKeychainOpen, _SecKeychainSetUserInteractionAllowed,
+                   _kSecAttrAccount, _kSecAttrLabel, _kSecAttrService, _kSecClass, _kSecClassGenericPassword,
+                   _kSecMatchLimit, _kSecMatchLimitAll, _kSecMatchSearchList, _kSecReturnData, _kSecReturnRef,
+                   _kSecUseAuthenticationUI, _kSecUseAuthenticationUIFail, _kSecUseKeychain, _kSecValueData,
+                   _kSecValueRef ]
+...

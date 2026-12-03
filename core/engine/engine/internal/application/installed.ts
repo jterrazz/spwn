@@ -3,17 +3,16 @@ import type { Handler } from '../../../../kernel/call/call.ts';
 import { clean, loginKeychain } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Files } from '../../../system/contract/files.ts';
-import type { Runner } from '../../../system/contract/local.ts';
+import type { KeychainDoor, Runner } from '../../../system/contract/local.ts';
 import { keychainFile, sheet } from '../../../vault/composition.ts';
-import type { Keychain, Presence, Timer } from '../../../vault/composition.ts';
+import type { Keychain, Presence } from '../../../vault/composition.ts';
 import { uninstallOf } from '../../contract/uninstall.ts';
 import { uninstall, uninstallPlan } from './uninstall.ts';
 import type { Install } from './uninstall.ts';
 
-// value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
-// programs of this Mac, each run bounded on the clock it is handed.
-export function loginOf(programs: Runner, clock: Timer): (file: string) => Keychain {
-    return (file) => keychainFile(programs, file, clock);
+// value: the keychain in a file, the login keychain the engine opens, reached through the door's keychain acts alone.
+export function loginOf(door: KeychainDoor): (file: string) => Keychain {
+    return (file) => keychainFile(door, file);
 }
 
 // value: the sheet of this Mac that asks its owner, Touch ID or the account's password, through the door to its
