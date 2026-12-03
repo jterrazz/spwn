@@ -18,6 +18,7 @@ describe('grounded', () => {
         const opened = await local(home, state);
         const grounds = grounded(opened, {
             data: join(home, '.local', 'share', 'spwn-next'),
+            guests: [],
             home: { files: async () => await opened.files(home), path: home },
             kernel: realKernel((code) => {
                 throw new Error('the process was asked to end', { cause: code });
@@ -32,5 +33,27 @@ describe('grounded', () => {
 
         // Then - it carries the account's own home as the system lists it, beside the home it was handed
         expect([homed?.account, homed?.path]).toStrictEqual([userInfo().homedir, home]);
+    });
+
+    test('the grounds hand the core the guest programs this build ships, as they were handed', async () => {
+        // Given - the grounds of a core handed one guest program
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        const opened = await local(home, state);
+        const guest = { arch: 'arm64', bytes: new Uint8Array([1]), os: 'linux', version: 'dev' };
+        const grounds = grounded(opened, {
+            data: join(home, '.local', 'share', 'spwn-next'),
+            guests: [guest],
+            home: { files: async () => await opened.files(home), path: home },
+            kernel: realKernel((code) => {
+                throw new Error('the process was asked to end', { cause: code });
+            }),
+            project: { files: await opened.files(home), path: home },
+            state,
+            system: real,
+        });
+
+        // Then - the core is handed that program, and no other
+        expect(grounds.guests).toStrictEqual([guest]);
     });
 });
