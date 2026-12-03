@@ -1,0 +1,153 @@
+import { createHash } from 'node:crypto';
+
+import type { Files } from '../../../../../engine/system/contract/files.ts';
+import type { Installed, Installs } from '../../../../../engine/system/contract/local.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { tartMissing, tartUntrusted } from '../../../contract/modes.ts';
+
+// value: the system the engine runs on, by the word Go's `runtime.GOOS` says it with.
+export type On = 'darwin' | 'linux';
+
+// value: the first bytes of a program of each system: Mach-O, thin in either order or universal, on a Mac, and ELF on
+// Linux.
+const native: Readonly<Record<On, readonly (readonly number[])[]>> = {
+    darwin: [
+        [0xcf, 0xfa, 0xed, 0xfe],
+        [0xce, 0xfa, 0xed, 0xfe],
+        [0xfe, 0xed, 0xfa, 0xcf],
+        [0xfe, 0xed, 0xfa, 0xce],
+        [0xca, 0xfe, 0xba, 0xbe],
+    ],
+    linux: [[0x7f, 0x45, 0x4c, 0x46]],
+};
+
+// value: the engine's own `tart`: the program of the app `tart.app` in the folder `tart` of its folder of data.
+export function place(data: string): string {
+    return `${data}/tart/tart.app/Contents/MacOS/tart`;
+}
+
+function folderOf(path: string): string {
+    return path.slice(0, Math.max(1, path.lastIndexOf('/')));
+}
+
+function equal(head: Uint8Array, magic: readonly number[]): boolean {
+    return head.length === magic.length && magic.every((byte, at) => head[at] === byte);
+}
+
+function bit(mode: number, value: number): boolean {
+    return Math.trunc(mode / value) % 2 === 1;
+}
+
+// value: whether a mode lets its group or anyone else write.
+function othersWrite(mode: number): boolean {
+    return bit(mode, 0o020) || bit(mode, 0o002);
+}
+
+// value: whether a mode lets anyone run it.
+function runnable(mode: number): boolean {
+    return bit(mode, 0o100) || bit(mode, 0o010) || bit(mode, 0o001);
+}
+
+// invariant: the file found is trusted only when it is the file at the place itself, its path as the door read it after
+// every link, so a place that is a link, or lies under one, is refused; when it is a program of the system the engine
+// runs on, never a script; owned by the account the engine runs as and writable by no one else; in a folder that is
+// the account's too and that no one else can write.
+function untrusted(found: Installed, on: On, at: string): string {
+    const folder = folderOf(found.path);
+    const checks: readonly (readonly [boolean, string])[] = [
+        [found.path !== at, `${at} is a link`],
+        [found.head[0] === 0x23 && found.head[1] === 0x21, `${found.path} is a script`],
+        [
+            !native[on].some((magic) => equal(found.head, magic)),
+            `${found.path} is no program of ${on}`,
+        ],
+        [found.owner !== 'self', `${found.path} is not owned by the engine's account`],
+        [othersWrite(found.permissions), `${found.path} can be changed by others than its owner`],
+        [!runnable(found.permissions), `${found.path} cannot be run`],
+        [found.folderOwner !== 'self', `${folder} is not owned by the engine's account`],
+        [othersWrite(found.folderPermissions), `${folder} can be changed by others than its owner`],
+    ];
+    return checks.find(([refused]) => refused)?.[1] ?? '';
+}
+
+// invariant: `tart` is never looked for by its name on a PATH, nor where Homebrew installs it, so a script put first on
+// the PATH, or a program the admin group can change, is never run. The engine runs its own copy alone, at its place,
+// by its absolute path, and only when that path is the file itself and the file is trusted. Nothing there is
+// `tartMissing`; anything else there is `tartUntrusted`. What is answered is the file as it was read, with the device
+// and inode of the file and of its folder, which every run is held to.
+export async function find(
+    context: Context,
+    installs: Installs,
+    on: On,
+    at: string,
+): Promise<Installed> {
+    let found: Installed | undefined;
+    try {
+        found = await installs.installed(context, at);
+    } catch (error) {
+        throw tartUntrusted.because(at, error);
+    }
+    if (found === undefined) {
+        throw tartMissing.of(at);
+    }
+    const why = untrusted(found, on, at);
+    if (why !== '') {
+        throw tartUntrusted.of(`${at}: ${why}`);
+    }
+    return found;
+}
+
+// invariant: before each run the file at its place is read again, and it is run only when it is still the one `find`
+// answered: the same file in the same folder, by device and inode, and still a program only its owner can change.
+export async function held(
+    context: Context,
+    installs: Installs,
+    read: { readonly at: string; readonly on: On; readonly was: Installed },
+): Promise<void> {
+    const { at, on, was } = read;
+    const now = await find(context, installs, on, at);
+    if (
+        now.file.dev !== was.file.dev ||
+        now.file.ino !== was.file.ino ||
+        now.folder.dev !== was.folder.dev ||
+        now.folder.ino !== was.folder.ino
+    ) {
+        throw tartUntrusted.of(`${at}: ${at} is not the file it was when the engine read it`);
+    }
+}
+
+// value: where the program and the sum recorded for it at install are, below the engine's folder of data, the root of
+// the door of files.
+export const programIn = 'tart.app/Contents/MacOS/tart';
+export const sumIn = 'tart.sum';
+export const programName = `tart/${programIn}`;
+export const sumName = `tart/${sumIn}`;
+
+// value: the most bytes of the program that are read to be summed, and of the sum recorded for it.
+export const programBound = 256 * 1024 * 1024;
+const sumBound = 128;
+
+export function summed(bytes: Uint8Array): string {
+    return createHash('sha256').update(bytes).digest('hex');
+}
+
+// invariant: the program is run only when the sum of its bytes, read through the door of files, is the one recorded
+// when it was placed: a sum never recorded, one that is not a sum, or another sum, is `tartUntrusted`, so a program put
+// there by anything but the install is never run.
+export async function sealed(context: Context, files: Files): Promise<void> {
+    let recorded;
+    try {
+        recorded = await files.read(context, sumName, sumBound);
+    } catch (error) {
+        throw tartUntrusted.because(`${sumName}: no sum was recorded at install`, error);
+    }
+    let program;
+    try {
+        program = await files.read(context, programName, programBound);
+    } catch (error) {
+        throw tartUntrusted.because(programName, error);
+    }
+    if (new TextDecoder().decode(recorded.bytes).trim() !== summed(program.bytes)) {
+        throw tartUntrusted.of(`${programName}: its bytes are not the ones summed at install`);
+    }
+}

@@ -3,6 +3,7 @@ purpose: 'The contract of what runs a virtual machine, below images and machines
 status: living
 language: go
 needs:
+    - core/kernel/confirmation
     - core/kernel/configuration
     - core/kernel/failure
     - core/engine/system
