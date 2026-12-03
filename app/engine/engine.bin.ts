@@ -47,11 +47,6 @@ const keychain = loginKeychain(variable);
 const mac = process.platform === 'darwin';
 const held = heldOnce(kernel.self.held);
 
-// invariant: the guest programs this build embeds are unpacked and held to their sums once for the process, when a run
-// first composes the program, and handed to every run's core: a build of the sources hands none.
-let unpacking: Promise<readonly Guest[]> | undefined;
-const guestsOnce = async (): Promise<readonly Guest[]> => await (unpacking ??= shipped());
-
 // value: what one run of the engine makes for itself: the system, its door opened once for the run, the home, the
 // keychain and the device key read through it, the world they are composed in, and the time the run opened.
 function anew() {
@@ -85,6 +80,7 @@ function anew() {
 async function composing(
     made: ReturnType<typeof anew>,
     world: Parameters<typeof composeEngine>[0],
+    shippedOnce: Promise<readonly Guest[]>,
 ) {
     const { homed, system } = made;
     const looked = await housing(system.looked, data(variable), home() ?? '');
@@ -104,7 +100,7 @@ async function composing(
     if (sections instanceof FailureError) {
         return sections;
     }
-    const guests = await guestsOnce();
+    const guests = await shippedOnce;
     return joined(
         composedOr(() =>
             compose(
@@ -124,7 +120,10 @@ async function composing(
 }
 
 // value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused.
+// The guest programs this build embeds are unpacked and held to their sums once for the process, and handed to every
+// run's core; a build of the sources hands none.
 async function served(): Promise<FailureError | undefined> {
+    const shippedOnce = shipped();
     let made = anew();
     let runs = 0;
     const life = new Life({
@@ -146,7 +145,11 @@ async function served(): Promise<FailureError | undefined> {
         }
         runs += 1;
         const { system } = made;
-        const core = await composing(made, { ...made.world, log: life.log(), process: life });
+        const core = await composing(
+            made,
+            { ...made.world, log: life.log(), process: life },
+            shippedOnce,
+        );
         return core instanceof FailureError
             ? core
             : await new Process({
