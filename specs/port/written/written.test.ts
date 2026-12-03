@@ -91,7 +91,12 @@ describe('written', () => {
 
         // Then - the line carries the yes and the plan
         expect([[...read.lines], read.refused]).toStrictEqual([
-            [['engine.quit', ['{"call":"engine.quit","input":{},"confirmed":true,"planned":true}']]],
+            [
+                [
+                    'engine.quit',
+                    ['{"call":"engine.quit","input":{},"confirmed":true,"planned":true}'],
+                ],
+            ],
             [],
         ]);
     });
