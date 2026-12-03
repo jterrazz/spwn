@@ -26,8 +26,8 @@ import type { Filesystem, Folder, Kept, Listed, Record } from '@spwn/primitives/
 import { carried } from '@spwn/store';
 import { dirname } from 'node:path';
 
-// value: the most bytes of one file the Library reads of the store.
-const mostOfTheStore = 16_777_216;
+// value: the store the program carries, embedded when it was built: the bytes of each file by its path in the store.
+export type Carried = ReadonlyMap<string, Uint8Array>;
 
 // value: a file of the Library by its name, as a brick of a space reads it: its bytes, and whether a source holds it.
 export type Read = (
@@ -123,76 +123,57 @@ function carries(path: string): boolean {
     }
 }
 
-function below(folder: string, name: string): string {
-    return folder === '.' ? name : `${folder}/${name}`;
-}
-
-async function nothing(): Promise<never> {
-    return await Promise.reject(errNotExist);
-}
-
-// value: a store that carries nothing.
-const empty: Filesystem = {
-    list: async (_context, folder) => (folder === '.' ? [] : await nothing()),
-    read: nothing,
-    stat: async (_context, path) => (path === '.' ? 'folder' : await nothing()),
-};
-
-// value: the store's files as the Library reads its first source, through the door below the store's folder, with no
-// link followed, each path one the store carries; none when the program carries no store.
-export function shipped(files: Opened | undefined): Filesystem {
-    if (files === undefined) {
-        return empty;
+// value: the names right under a folder of the store, each with whether it is a folder, sorted; none for a folder the
+// store does not hold.
+function under(store: Carried, folder: string): readonly Listed[] {
+    const opens = folder === '.' ? '' : `${folder}/`;
+    const named = new Map<string, boolean>();
+    for (const path of store.keys()) {
+        if (path.startsWith(opens)) {
+            const [name = '', ...rest] = path.slice(opens.length).split('/');
+            named.set(name, (named.get(name) ?? false) || rest.length > 0);
+        }
     }
-    const listed = async (context: Context, folder: string): Promise<readonly string[]> => {
-        const opened = await files();
-        try {
-            return await opened.list(context, inStore(folder));
-        } catch (error) {
-            if ([noFolder, noSystemFile, notAFile].some((mode) => is(error, mode))) {
-                throw errNotExist;
-            }
-            throw error;
+    return [...named]
+        .toSorted(([one], [other]) => Buffer.compare(Buffer.from(one), Buffer.from(other)))
+        .map(([name, opened]) => ({ folder: opened, name }));
+}
+
+// value: the store's files as the Library reads its first source, from the store the program carries, each path one
+// the store carries; none when the program carries no store.
+export function shipped(store: Carried | undefined): Filesystem {
+    const files = store ?? new Map<string, Uint8Array>();
+    const listed = (folder: string): readonly Listed[] => {
+        const found = under(files, inStore(folder));
+        if (found.length === 0 && folder !== '.') {
+            throw errNotExist;
         }
+        return found;
     };
-    const read = async (context: Context, file: string): Promise<Uint8Array> => {
-        const opened = await files();
-        try {
-            const bytes = await opened.read(context, inStore(file), mostOfTheStore);
-            return bytes.bytes;
-        } catch (error) {
-            if ([noFolder, noSystemFile].some((mode) => is(error, mode))) {
-                throw errNotExist;
-            }
-            throw error;
+    const read = (file: string): Uint8Array => {
+        const bytes = files.get(inStore(file));
+        if (bytes === undefined) {
+            throw errNotExist;
         }
+        return bytes;
     };
-    const stat: Filesystem['stat'] = async (context, path) => {
-        try {
-            await listed(context, path);
-            return 'folder';
-        } catch (error) {
-            if (error !== errNotExist) {
-                throw error;
-            }
+    const stat = (path: string): 'file' | 'folder' => {
+        if (files.has(inStore(path))) {
+            return 'file';
         }
-        await read(context, path);
-        return 'file';
+        listed(path);
+        return 'folder';
     };
     return {
-        list: async (context, folder) => {
-            const each: Listed[] = [];
-            for (const name of await listed(context, folder)) {
-                if (carries(below(folder, name))) {
-                    const what = await stat(context, below(folder, name));
-                    each.push({ folder: what === 'folder', name });
-                }
-            }
-            return each;
-        },
-        read,
-        stat,
+        list: async (_context, folder) =>
+            await Promise.resolve(listed(folder).filter((one) => carries(below(folder, one.name)))),
+        read: async (_context, file) => await Promise.resolve(read(file)),
+        stat: async (_context, path) => await Promise.resolve(stat(path)),
     };
+}
+
+function below(folder: string, name: string): string {
+    return folder === '.' ? name : `${folder}/${name}`;
 }
 
 function keptOf(source: Source): Kept {

@@ -27,6 +27,7 @@ import { heldOnce, Life, lived } from './life.ts';
 import { composedOr, handed, told } from './opening.ts';
 import { program } from './program.ts';
 import { stamped } from './stamped.ts';
+import { store } from './stored.ts';
 
 // invariant: the composition root of the shipped engine: it names the real kernel, and nothing it runs can choose
 // another; a world of fake systems is composed by a proof, never here. The time it opened, its number and the stream
@@ -75,8 +76,8 @@ function anew() {
 
 // value: one run's composition: the data home looked at, then its system opened and the program grounded in the
 // folder it was started from, the journal and the Library beside the core and the extensions it lists, with the keep
-// the journal is handed every act that ended through; with neither, the engine is composed for its own calls alone,
-// and keeps no journal. No store's folder is handed yet: a plugin that takes a file of the store is refused unfit.
+// the journal is handed every act that ended through, and the store the engine carries, embedded when it was built;
+// with neither, the engine is composed for its own calls alone, and keeps no journal.
 async function composing(
     made: ReturnType<typeof anew>,
     world: Parameters<typeof composeEngine>[0],
@@ -104,6 +105,7 @@ async function composing(
         path: searched() ?? '',
         programs: system.programs,
         project: project.path,
+        store: store(),
     });
     const grounds = grounded(local, {
         beside: composed.beside,

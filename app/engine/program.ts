@@ -1,6 +1,6 @@
 import type { Besides, Grounds as Grounded } from '@spwn/core';
 import { sources as sourcesOf } from '@spwn/core/engine/engine';
-import { git as gitOf, noFile, noFolder } from '@spwn/core/engine/system';
+import { git as gitOf } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import type { Store } from '@spwn/core/kernel/record/record';
@@ -12,16 +12,14 @@ import { carried } from '@spwn/store';
 import { join } from 'node:path';
 
 import type { Keep } from './ended.ts';
-import { fileOf, held, is, once, recordOf, shipped } from './shelved.ts';
-import type { Opened } from './shelved.ts';
-
-// value: the most bytes of one file of the store a plugin's setting takes.
-const mostOfAFile = 1_048_576;
+import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
+import type { Carried } from './shelved.ts';
 
 // value: where the Library and the journal of the program stand, as the composition root hands them: the clock the
 // journal reads; the folder of the project; the folder of the program's data, which holds the copies in `sources/`;
-// the PATH and the home git runs with; the folder of the store's files, none for a program that carries none; the
-// programs of this computer, run through the one door; and the files below a folder, through the same door.
+// the PATH and the home git runs with; the store the program carries, embedded when it was built, none for a program
+// that carries none; the programs of this computer, run through the one door; and the files below a folder, through
+// the same door.
 export type Grounds = {
     readonly clock: () => Date;
     readonly data: string;
@@ -30,7 +28,7 @@ export type Grounds = {
     readonly path: string;
     readonly programs: Runner;
     readonly project: string;
-    readonly store?: string | undefined;
+    readonly store?: Carried | undefined;
 };
 
 // value: what the core's composition hands the program once its memory has a shelf, of all it gives its parts: the
@@ -51,34 +49,20 @@ export type Program = {
 };
 
 // invariant: a file the store keeps for a plugin is read only by a path the store carries, below the plugin's own
-// folder, through the door with no link followed, as the bytes it holds; one the store does not hold is none.
-function storeFile(store: Opened | undefined): Beside['file'] {
-    return async (context, plugin, from) => {
-        const path = carried(`plugins/${plugin}/${from}`);
-        if (store === undefined) {
-            return;
-        }
-        const opened = await store();
-        try {
-            const read = await opened.read(context, path, mostOfAFile);
-            return read.bytes;
-        } catch (error) {
-            if (is(error, noFile) || is(error, noFolder)) {
-                return;
-            }
-            throw error;
-        }
-    };
+// folder, from the store the program carries, as the bytes it holds; one the store does not hold is none.
+function storeFile(store: Carried | undefined): Beside['file'] {
+    return async (_context, plugin, from) =>
+        await Promise.resolve(store?.get(carried(`plugins/${plugin}/${from}`)));
 }
 
 // invariant: the program composes the journal and the Library beside the core, once each, never in it: the Library is
 // handed every folder through the one door, his project, a folder he names and each copy of a shared source under the
-// folder of the program's data, git as the door's typed program, the store's files and the record of the sources the
+// folder of the program's data, git as the door's typed program, the store it carries and the record of the sources the
 // engine keeps, since the Library keeps none. The journal is composed on the shelf of the memory, and the engine hands
 // it every act that ended; before the memory is given, it keeps nothing.
 export function program(grounds: Grounds): Program {
     let journal: Journal | undefined;
-    const store = grounds.store === undefined ? undefined : once(grounds.files, grounds.store);
+    const { store } = grounds;
     const opening = async (path: string): Promise<Folder> => {
         const opened = once(grounds.files, path);
         await opened();

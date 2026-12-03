@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 
 import { program } from '../program.ts';
 import type { Beside, Grounds } from '../program.ts';
+import type { Carried } from '../shelved.ts';
 import { cleared, local, real, short } from './__setup__/ground.ts';
 
 const context = background();
@@ -16,10 +17,10 @@ const commitOf = /^[0-9a-f]{40}$/u;
 afterEach(cleared);
 
 // value: the folders of one proof, laid under a short folder of its own: a home, the state the door is opened for,
-// the program's data, a project and the store's folder.
+// the program's data and a project, beside the store the program carries, if any.
 type Laid = { readonly above: string; readonly grounds: Grounds };
 
-async function laidOut(store: boolean): Promise<Laid> {
+async function laidOut(store?: Carried): Promise<Laid> {
     const above = short();
     const home = join(above, 'home');
     const data = join(home, '.local/share/spwn-next');
@@ -39,7 +40,7 @@ async function laidOut(store: boolean): Promise<Laid> {
             path: dirname(git),
             programs: real.programs,
             project,
-            ...(store ? { store: join(above, 'store') } : {}),
+            ...(store === undefined ? {} : { store }),
         },
     };
 }
@@ -95,7 +96,7 @@ async function causes(asked: () => Promise<unknown>): Promise<string> {
 describe('program', () => {
     test('the program adds beside the core the twelve calls of the journal, the Library and its sources, and the store of the journal', async () => {
         // Given - the program composed over its folders, beside a memory held in this process
-        const { grounds } = await laidOut(false);
+        const { grounds } = await laidOut();
         const composed = program(grounds);
         const beside: Beside = composed.beside({ shelf: inProcess() });
 
@@ -124,7 +125,7 @@ describe('program', () => {
     // on the shelf of the memory the core was given (PLAN-TS amendment 88); before the memory is given, it keeps none.
     test('the keep the program hands the process keeps a line of the journal on the shelf of the memory', async () => {
         // Given - the program, its keep asked once before its memory is given, then once after
-        const { grounds } = await laidOut(false);
+        const { grounds } = await laidOut();
         const shelf = inProcess();
         const composed = program(grounds);
         await composed.keep(context, 'machines.create', undefined);
@@ -143,7 +144,7 @@ describe('program', () => {
     // memory: a source followed is written there, and one of that name at another address is refused as taken.
     test('the Library follows its sources in the record the engine keeps on the shelf of the memory', async () => {
         // Given - a shelf whose record already follows a source, and the Library composed over it
-        const { grounds } = await laidOut(false);
+        const { grounds } = await laidOut();
         const shelf = inProcess();
         const record = sources(shelf);
         const commit = 'a'.repeat(40);
@@ -175,7 +176,7 @@ describe('program', () => {
     // finding 5).
     test('a link inside a copy of a shared source is refused on the real door, and a file beside it is read', async () => {
         // Given - a copy laid by git at a commit the record holds, whose plugin `y` holds a link to a file outside it
-        const { above, grounds } = await laidOut(false);
+        const { above, grounds } = await laidOut();
         const copy = join(grounds.data, 'sources/acme');
         lay(join(copy, 'plugins/x.yaml'), "kind: plugin\nsummary: 'X.'\n");
         lay(join(copy, 'plugins/y.yaml'), "kind: plugin\nsummary: 'Y.'\n");
@@ -214,30 +215,26 @@ describe('program', () => {
         expect([linkedFound, decoder.decode(linkedRaw)]).toStrictEqual([false, '']);
     });
 
-    // invariant: a file the store keeps for a plugin is read through the real door, below the plugin's own folder of the
-    // store, as the bytes the file holds: a path the store does not carry is refused before the door is asked, and a
-    // link is refused by the door, its file never read (PLAN-TS T2-CORE row, T2-PLUGIN read 3).
-    test('a file the store keeps for a plugin is read as its bytes through the real door, and a link or a path the store does not carry is refused', async () => {
-        // Given - a store whose plugin `p` keeps a file, a link to a file outside the store, and a hidden file
-        const { above, grounds } = await laidOut(true);
-        const store = join(above, 'store');
-        lay(join(store, 'plugins/p.yaml'), "kind: plugin\nsummary: 'P.'\n");
-        lay(join(store, 'plugins/p/settings.json'), '{"theme":"dark"}\n');
-        lay(join(store, 'plugins/p/.hidden'), 'hidden\n');
-        writeFileSync(join(above, 'secret'), 'not his to give\n');
-        symlinkSync(join(above, 'secret'), join(store, 'plugins/p/leak'));
+    // invariant: a file the store keeps for a plugin is read from the store the program carries, below the plugin's own
+    // folder, as the bytes the file holds: a path the store does not carry is refused before the store is asked, and a
+    // file it does not hold is none (PLAN-TS T2-CORE row, T2-PLUGIN read 3, amendment 103 (b)).
+    test('a file the store keeps for a plugin is read as its bytes from the store the program carries, and a path the store does not carry is refused', async () => {
+        // Given - a carried store whose plugin `p` keeps a file and a hidden one, and a file of `q`
+        const encoder = new TextEncoder();
+        const { grounds } = await laidOut(
+            new Map([
+                ['plugins/p.yaml', encoder.encode("kind: plugin\nsummary: 'P.'\n")],
+                ['plugins/p/settings.json', encoder.encode('{"theme":"dark"}\n')],
+                ['plugins/p/.hidden', encoder.encode('hidden\n')],
+                ['plugins/q/settings.json', encoder.encode('{"theme":"light"}\n')],
+            ]),
+        );
         const beside = program(grounds).beside({ shelf: inProcess() });
 
         // When - each is read for the plugin, then paths that leave its folder, and a file it does not keep
         const bytes = await beside.file(context, 'p', 'settings.json');
         const refused = [];
-        for (const from of [
-            'leak',
-            '.hidden',
-            '../q/settings.json',
-            '../../../secret',
-            '/etc/passwd',
-        ]) {
+        for (const from of ['.hidden', '../q/settings.json', '../../../secret', '/etc/passwd']) {
             refused.push(await refusal(async () => await beside.file(context, 'p', from)));
         }
         const none = await beside.file(context, 'p', 'gone.json');
@@ -245,7 +242,6 @@ describe('program', () => {
         // Then - the file kept is its very bytes, each other path is refused, and a file it does not keep is none
         expect(decoder.decode(bytes)).toBe('{"theme":"dark"}\n');
         expect(refused).toStrictEqual([
-            'system.link',
             'it is no file the store carries',
             'it is no clean path inside the store',
             'it is no clean path inside the store',
@@ -258,7 +254,7 @@ describe('program', () => {
     // name the Library does not hold, or that is no name, is no file.
     test('the readers of the Library hand a plugin and a Machinefile by their names, and none for a name it does not hold', async () => {
         // Given - a project whose Library holds a plugin and a Machinefile of the owner's
-        const { grounds } = await laidOut(false);
+        const { grounds } = await laidOut();
         lay(join(grounds.project, 'plugins/tool.yaml'), "kind: plugin\nsummary: 'Tool.'\n");
         lay(join(grounds.project, 'machinefiles/dev.yaml'), "kind: machinefile\nsummary: 'Dev.'\n");
         const beside = program(grounds).beside({ shelf: inProcess() });
