@@ -8,6 +8,9 @@ export type Bound = {
 // value: the grace of an engine handed none, in milliseconds: what the oracle gives a child told to end.
 export const endGrace = 5000;
 
+// value: how long a call waits for the engine's turn before it is refused, in milliseconds.
+export const turnWait = 60_000;
+
 // invariant: work is waited for to its end, or for the grace of the bound and no longer: it answers whether the work
 // ended in time. With no bound, the work is waited for whole. What the work is refused with is its own to tell.
 export async function within(work: Promise<unknown>, bound: Bound | undefined): Promise<boolean> {

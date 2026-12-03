@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { answers } from './answers.ts';
-import { endGrace } from './bounded.ts';
+import { endGrace, turnWait } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded, One } from './guarded.ts';
@@ -204,6 +204,7 @@ export class Process {
                     keep,
                     log,
                     now,
+                    turn: { ...grace, grace: turnWait },
                 }),
                 log,
                 now,

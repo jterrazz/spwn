@@ -5,40 +5,76 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { kept } from '@spwn/core/kernel/secret/screen';
 
+import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
+import { busy } from './modes.ts';
 import { closedOn, write } from './serve.ts';
 import type { Logged } from './serve.ts';
+import { stamped } from './stamped.ts';
 
 // value: what the guarded calls are handed: the calls, the log, what the engine does with every act that ended, and
 // the grace the journal is waited for, none waiting for it whole.
 export type Guards = Acts &
-    Logged & { readonly bound?: Bound | undefined; readonly calls: readonly Handler[] };
+    Logged & {
+        readonly bound?: Bound | undefined;
+        readonly calls: readonly Handler[];
+        readonly turn?: Bound | undefined;
+    };
+
+// value: the call that holds the engine's turn, and the moment it took it.
+type Holder = { readonly name: string; readonly since: number };
+
+// value: the call that asks for the turn: its name, the clock its moment is read on, and how long it waits.
+type Asking = {
+    readonly name: string;
+    readonly now: () => number;
+    readonly turn: Bound | undefined;
+};
 
 // value: the engine's one turn: a call runs alone once every call that took it before has ended, and holds it to its
 // own end.
+// invariant: a call that waited the bound of its turn is refused `engine.busy`, by the name of the call that holds the
+// engine and the moment it took it, and keeps its place in the turn, so no call asked after it runs before the holder
+// ended. With no bound, the turn is waited for whole.
 export class One {
     #tail: Promise<void> = Promise.resolve();
-    #held = false;
+    #holder: Holder | undefined;
 
     held(): boolean {
-        return this.#held;
+        return this.#holder !== undefined;
     }
 
-    async alone<T>(work: () => Promise<T>): Promise<T> {
+    async alone<T>(work: () => Promise<T>, asking?: Asking): Promise<T> {
         const before = this.#tail;
         const { promise, resolve } = Promise.withResolvers<undefined>();
-        this.#tail = promise;
-        await before;
-        this.#held = true;
+        this.#tail = both(before, promise);
+        if (!(await within(before, asking?.turn))) {
+            resolve(undefined);
+            throw busy.of(waited(this.#holder, asking?.turn?.grace ?? 0));
+        }
+        this.#holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
         try {
             return await work();
         } finally {
-            this.#held = false;
+            this.#holder = undefined;
             resolve(undefined);
         }
     }
+}
+
+async function both(before: Promise<void>, own: Promise<undefined>): Promise<void> {
+    await before;
+    await own;
+}
+
+function waited(holder: Holder | undefined, grace: number): string {
+    const held =
+        holder === undefined
+            ? 'another call holds the engine'
+            : `${holder.name} holds the engine since ${stamped(holder.since)}`;
+    return `${held}, and this call waited ${String(grace)} ms for it`;
 }
 
 // invariant: a call that fails is a line of the log, said under the noun of its call, by its code alone, never its
@@ -61,10 +97,11 @@ function logging(handler: Handler, logged: Logged): Handler {
     };
 }
 
-function alone(handler: Handler, one: One): Handler {
+function alone(handler: Handler, one: One, asked: Guards): Handler {
+    const asking = { name: handler.meta().name, now: asked.now, turn: asked.turn };
     return {
         invoke: async (context, input, each) =>
-            await one.alone(async () => await handler.invoke(context, input, each)),
+            await one.alone(async () => await handler.invoke(context, input, each), asking),
         meta: () => handler.meta(),
     };
 }
@@ -99,7 +136,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         const answering =
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
-                : logging(alone(acting, one), asked);
+                : logging(alone(acting, one, asked), asked);
         return meta.confirms && keep !== undefined
             ? journaled(answering, {
                   bound: asked.bound,

@@ -144,7 +144,8 @@ describe('guarded', () => {
                 },
             },
         });
-        const holder = settled(slow?.invoke(given(background()), '{}'));
+        const yes = given(background());
+        const holder = settled(slow?.invoke(yes, '{}'));
         const refused = await settled(reading?.invoke(background(), '{}'));
         const passed = await settled(next?.invoke(background(), '{}'));
         letGo.resolve(undefined);
