@@ -1,5 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { thrown } from '../../../../device/specs/device/__setup__/mac.ts';
+import type { Files } from '../../../../system/contract/files.ts';
+import { keptIn } from '../../../composition.ts';
+import type { Standing } from '../../../internal/infrastructure/devices/devices.ts';
 import { newMac, pairing, started } from './__setup__/mac.ts';
 
 const context = background();
@@ -9,6 +12,14 @@ function altered(file: Uint8Array | undefined): Uint8Array {
     const changed = Uint8Array.from(file ?? []);
     changed[changed.length - 1] = (changed.at(-1) ?? 0) === 0 ? 1 : 0;
     return changed;
+}
+
+// value: the file of the wrapping as it stands, a file at 0600 of the user given, for an engine run by the user 501.
+function standing(uid: number): () => Promise<Standing> {
+    return async () => ({
+        owner: 501,
+        stat: { dev: 1n, ino: 1n, kind: 'file', mode: 0o10_0600, nlink: 1, size: 2, uid },
+    });
 }
 
 describe('key', () => {
@@ -153,5 +164,30 @@ describe('key', () => {
             0,
             [],
         ]);
+    });
+
+    test('a file of the wrapping at 0600 that another user owns is no key, and nothing is written over it', async () => {
+        // Given - the file of the wrapping read whole, at 0600, owned by the user 502 while the engine runs as 501, then by 501
+        const writes: string[] = [];
+        const files = async (): Promise<Pick<Files, 'read' | 'write'>> => ({
+            read: async () => ({ bytes: Uint8Array.of(4, 5), seen: { sum: 'seen', there: true } }),
+            write: async (_, name) => {
+                writes.push(name);
+            },
+        });
+        const another = keptIn(files, standing(502));
+        const own = keptIn(files, standing(501));
+
+        // When - the wrapping is read and written in each case
+        const answered = [
+            await thrown(async () => await another.read(context)),
+            await thrown(async () => {
+                await another.write(context, Uint8Array.of(6));
+            }),
+            [...((await own.read(context)) ?? [])],
+        ];
+
+        // Then - another user's file is refused both ways and never written; the owner's own is read
+        expect([answered, writes]).toStrictEqual([['device.no-key', 'device.no-key', [4, 5]], []]);
     });
 });
