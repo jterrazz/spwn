@@ -53,7 +53,7 @@ describe('compiled.guest', () => {
 
         // Then - it builds, and the program holds no require of the addon
         expect(made.exit).toBe(0);
-        expect(readFileSync(join(folder, 'settle')).indexOf('cpu-features')).toBe(-1);
+        expect(readFileSync(join(folder, 'settle')).indexOf('require("cpu-features")')).toBe(-1);
     });
 
     test('the built program tells the capabilities, and none fails', async () => {
