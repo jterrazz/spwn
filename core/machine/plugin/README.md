@@ -27,7 +27,6 @@ A guest Spwn made is the plugin's own wall (A-022, now `core/agent/agent`, a dra
 - A plugin the key `plugins` installed is taken back alone when the file no longer lists it: what it required stays, even when nothing else requires it.
 - A script install's record says that it ran and what it ran, never what it wrote: a removal forgets the record and takes nothing back, since a script's writes are not declared.
 - A confined script may still leave a file that launchd reads at the next login, a property list under `~/Library/LaunchAgents`, whose job then runs outside the sandbox: the profile refuses starting `launchctl` and `open`, not that write.
-- `brick.yaml`'s `refuses` lacks `plugins.root-unsupervised`: the frozen oracle reads that file, so it changes with the engine's composition (T2-CORE) or the oracle's end (GO-DELETE).
 - A script that starts a sandbox of its own, as a Homebrew build from source does, fails confined. `sandbox-exec` is marked deprecated by Apple, and is still what macOS 27.2.1 ships.
 
 ## Owns
