@@ -213,7 +213,9 @@ describe('ended', () => {
             ...logged,
             calls: [
                 change('images.build', async () => await Promise.resolve({})),
-                change('machines.create', async () => await Promise.reject(stalled.of('')), [stalled]),
+                change('machines.create', async () => await Promise.reject(stalled.of('')), [
+                    stalled,
+                ]),
                 change('engine.beat', async () => await Promise.resolve({})),
                 change('machines.exec', async () => await Promise.resolve({})),
                 read('read', async () => await Promise.resolve({})),

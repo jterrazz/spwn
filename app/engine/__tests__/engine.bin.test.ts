@@ -191,30 +191,6 @@ describe('engine.bin', () => {
         expect(since).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u);
     });
 
-    // invariant: SMOKE-REAL's F2 (plan amendment 108 (d)): an engine whose stdin is a named pipe ends once the one
-    // process that held its other end is gone, as the oracle's does (`__legacy__/go/app/engine/engine.go:110`).
-    test('an engine held by a named pipe ends within its grace once the process that held the pipe is killed', async () => {
-        // Given - a named pipe held open by a process, and the engine started reading it
-        const home = homed();
-        const pipe = join(home, 'held');
-        Bun.spawnSync(['mkfifo', pipe]);
-        const holder = Bun.spawn(['/bin/sh', '-c', `exec sleep 600 > '${pipe}'`], {
-            stdin: 'ignore',
-        });
-        const opened = Bun.spawn(['/bin/sh', '-c', `exec '${process.execPath}' '${entry}' < '${pipe}'`], {
-            env: { HOME: home },
-            stderr: 'ignore',
-            stdin: 'ignore',
-            stdout: 'ignore',
-        });
-        const said = await answered(home);
-        holder.kill('SIGKILL');
-        await holder.exited;
-
-        // Then - the engine answered, then ended well within the grace
-        expect([said.exit, await endedWithin(opened)]).toStrictEqual([0, 0]);
-    });
-
     test('the engine opens its memory in the folder it holds as it opens: a file of its user alone at 0600, its dump answered through its socket', async () => {
         // Given - the engine's entry started in a home, its stdin held, then the memory's dump asked on its socket
         const home = homed();

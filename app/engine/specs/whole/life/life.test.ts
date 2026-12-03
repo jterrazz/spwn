@@ -1,11 +1,15 @@
+import { join } from 'node:path';
+
 import {
     answers,
     endedWithin,
     following,
     opened,
+    openedOn,
     pidOf,
     placed,
     soon,
+    started,
     told,
     unmade,
 } from '../__setup__/homes.ts';
@@ -48,5 +52,24 @@ describe('life', () => {
             interrupted,
             await endedWithin(engine),
         ]).toStrictEqual([true, true, 2, true, false, 130, 0]);
+    }, 60_000);
+
+    // invariant: SMOKE-REAL's F2 (plan amendment 108 (d)): an engine whose stdin is a named pipe ends once the one
+    // process that held its other end is gone, as the oracle's does (`__legacy__/go/app/engine/engine.go:110`).
+    test('an engine held by a named pipe ends within its grace once the process that held the pipe is killed', async () => {
+        // Given - a named pipe held open by a process, and the engine started reading it
+        const place = placed();
+        const pipe = join(place.home, 'held');
+        Bun.spawnSync(['mkfifo', pipe]);
+        const holder = started(place.home, ['/bin/sh', '-c', 'exec sleep 600 > "$0"', pipe]);
+        const engine = openedOn(place.home, pipe);
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - the process that held the pipe is killed
+        holder.kill('SIGKILL');
+        await holder.exited;
+
+        // Then - the engine answered, then ended well within the grace
+        expect([opening, await endedWithin(engine)]).toStrictEqual([true, 0]);
     }, 60_000);
 });

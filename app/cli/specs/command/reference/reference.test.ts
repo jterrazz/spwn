@@ -12,7 +12,7 @@ function rowsOf(text: string): readonly (readonly [string, boolean])[] {
     const rows: (readonly [string, boolean])[] = [];
     for (const line of text.split('\n')) {
         const cells = line.split('|').map((cell) => cell.trim());
-        const call = /^`([a-z-]+\.[a-z-]+)`/u.exec(cells[2] ?? '')?.[1];
+        const call = /^`(?<call>[a-z-]+\.[a-z-]+)`/u.exec(cells[2] ?? '')?.groups?.call;
         if (call !== undefined) {
             rows.push([call, (cells[5] ?? '').includes('`--plan`')]);
         }
@@ -25,14 +25,18 @@ describe('reference', () => {
     // the program declares with a plan, so no `--plan` it offers is refused "it has no plan".
     test('the commands reference offers --plan only on a call the program declares with a plan', () => {
         // Given - the calls the program declares, and the rows of the reference that offer --plan
-        const kernel = realKernel(() => undefined);
+        const kernel = realKernel(() => {
+            throw new Error('the proof ends no process');
+        });
         const plans = new Map(declared(kernel).map((one) => [one.meta().name, one.meta().plans]));
         const rows = rowsOf(readFileSync(page, 'utf8'));
 
         // Then - the reference has its rows, and none offers --plan on a call with no plan
         expect([
             rows.length > 50,
-            rows.filter(([call, offers]) => offers && plans.get(call) !== true).map(([call]) => call),
+            rows
+                .filter(([call, offers]) => offers && plans.get(call) !== true)
+                .map(([call]) => call),
         ]).toStrictEqual([true, []]);
     });
 });
