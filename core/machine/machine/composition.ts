@@ -57,6 +57,9 @@ export type { Reaching } from './internal/application/reaching.ts';
 // value: the page of a machine's place, folded from what `machines.show` answered.
 export { place } from './internal/application/place.ts';
 
+// value: the words the command line runs a login to a machine reached by, the system's own ssh first.
+export { login } from './internal/domain/login.ts';
+
 // value: the folders of the owner's home no machine shares, nor one above them: keys, the Mac's own data, and the
 // roots that hold this program's tree.
 export const unshared: readonly string[] = [...kept];

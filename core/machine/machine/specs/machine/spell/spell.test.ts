@@ -84,13 +84,15 @@ describe('spell', () => {
         const config = readFileSync(join(at, 'ssh/config'), 'utf8');
         const included = readFileSync(join(at, 'ssh/included'), 'utf8');
 
-        // Then - Spwn's own configuration pins both, strictly; his Include reads a block for other alone; the known
-        // hosts hold both pins; his file leads Spwn's Include, then his bytes
+        // Then - Spwn's file pins both; his Include reads other alone; both pinned; his file leads the Include
         expect([
             host.ssh?.path === undefined ? '' : `${host.ssh.path}/ssh/config`,
-            ['Host build\n', 'Host other\n', 'UserKnownHostsFile "/state/ssh/known_hosts"', 'StrictHostKeyChecking yes'].map(
-                (line) => config.includes(line),
-            ),
+            [
+                'Host build\n',
+                'Host other\n',
+                'UserKnownHostsFile "/state/ssh/known_hosts"',
+                'StrictHostKeyChecking yes',
+            ].map((line) => config.includes(line)),
             [included.includes('Host build\n'), included.includes('Host other\n')],
             readFileSync(join(at, 'ssh/known_hosts'), 'utf8'),
             readFileSync(join(his, '.ssh/config'), 'utf8'),
@@ -145,26 +147,27 @@ describe('spell', () => {
         ]).toStrictEqual(['system.link', 'his own\n', '644']);
     });
 
-    test('a login runs /usr/bin/ssh alone, on Spwn\'s own configuration, with -- before every word it is handed', () => {
+    test("a login runs /usr/bin/ssh alone, on Spwn's own configuration, with -- before every word it is handed", () => {
         // Given - a machine reached, and a command whose words a shell would read as more
         const reached = { address: '192.168.64.9', config: '/state/ssh/config', machine: 'build' };
         const words = ['sh', '-c', 'exit 7', 'a b', '$(id)', "it's", ''];
 
         // When - a session and a command are asked, then a machine named as a flag and a word holding a NUL
         const refused = [
-            [{ ...reached, machine: '-oProxyCommand=touch /tmp/x' }, undefined],
-            [reached, ['true', 'a\0b']],
-        ].map(([one, asked]) => {
+            () => login({ ...reached, machine: '-oProxyCommand=touch /tmp/x' }, undefined),
+            () => login(reached, ['true', 'a\0b']),
+        ].map((asked) => {
             try {
-                login(one as typeof reached, asked as readonly string[] | undefined);
+                asked();
                 return '';
             } catch (error) {
-                return error instanceof Error ? error.message.slice(0, error.message.indexOf(':')) : '';
+                return error instanceof Error
+                    ? error.message.slice(0, error.message.indexOf(':'))
+                    : '';
             }
         });
 
-        // Then - /usr/bin/ssh, -F on Spwn's configuration, -t or -T, then -- before the machine and its one line,
-        // each word quoted whole; the flag and the NUL refused
+        // Then - /usr/bin/ssh -F, -t or -T, then -- before the machine and its line of quoted words; flag and NUL refused
         expect([login(reached, undefined), login(reached, words), refused]).toStrictEqual([
             ['/usr/bin/ssh', '-F', '/state/ssh/config', '-t', '--', 'build'],
             [
