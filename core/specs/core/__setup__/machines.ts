@@ -111,9 +111,10 @@ function watched(kernel: Kernel, seen: string[]): Kernel {
 }
 
 // value: what a proof lays beside its machines: parts, rows planted, fields of the world, the guests the double cannot
-// stand, what the program composes beside the core over the files of the project, and a home that holds no marker.
+// stand, what the program composes beside the core over the files of the project and what the engine gives it, and a
+// home that holds no marker.
 export type Options = {
-    readonly besides?: (project: Grounds['project']['files']) => Besides;
+    readonly besides?: (project: Grounds['project']['files'], given: Given) => Besides;
     readonly extensions?: readonly Extension[];
     readonly guests?: Guests;
     readonly planted?: readonly Row[];
@@ -136,11 +137,10 @@ async function groundsOf(
     const project = join(home, 'project');
     mkdirSync(project);
     const files = await local.files(project);
-    const besides = parts.besides?.(files) ?? {};
     return {
         beside: (given) => {
             parts.kept(given);
-            return besides;
+            return parts.besides?.(files, given) ?? {};
         },
         data: join(home, leaf),
         folder: async (root) => {

@@ -2,33 +2,77 @@ import { settled } from '@spwn/test/double';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { Given } from '../../../engine/engine/composition.ts';
+import { thisMac } from '../../../extension/machine.ts';
+import { bind } from '../../../kernel/call/call.ts';
+import type { Handler } from '../../../kernel/call/call.ts';
+import { Program } from '../../../kernel/command/command.ts';
 import { given, named } from '../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
+import { wire } from '../../../kernel/schema/schema.ts';
 import { fleet } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { debian, library } from './__setup__/library.ts';
 import { pairedMac } from './__setup__/paired.ts';
 import type { Far } from './__setup__/paired.ts';
 
+// value: what the relay does with the context it was asked in, which a proof sets before it asks: the context is the
+// one the caller's door made, never one a proof built.
+type Relay = {
+    relayed?: (context: Context, given: Given) => Promise<unknown>;
+};
+
+// value: a far call of the program, composed beside the core as the Library's calls are: it hands the context it was
+// asked in, and what the engine gave the program, to what the proof set, and answers what that said.
+function relaying(relay: Relay, handed: Given): Handler {
+    return bind(
+        {
+            answers: wire.document('Relayed', { said: wire.text() }),
+            errors: [],
+            example: 'relay read',
+            far: true,
+            inputs: {},
+            mark: 'reads',
+            name: 'relay.read',
+            summary: 'Hand the context of the call to the proof.',
+        },
+        async (context) => ({ said: JSON.stringify(await relay.relayed?.(context, handed)) }),
+    );
+}
+
 const refused =
     "system.root-refused: %s: root is asked only on This Mac's own engine, never by a paired device";
 
 // value: the composed core over dev, running, lab, stopped, and the machine of the double that stands for an image of
 // a registry; and every command a guest ran as root, by its machine.
-async function composed(): Promise<{ readonly on: Fleet; readonly rooted: string[] }> {
+async function composed(): Promise<{
+    readonly on: Fleet;
+    readonly relay: Relay;
+    readonly rooted: string[];
+}> {
     const rooted: string[] = [];
+    const relay: Relay = {};
     const on = await fleet(
         [
             { name: 'dev', running: true },
             { name: 'lab', running: false },
             { name: 'ubuntu', recorded: false, running: false, whole: true },
         ],
-        { besides: library, guests: debian(rooted) },
+        {
+            besides: (project, handed) => ({
+                ...library(project, handed),
+                calls: [relaying(relay, handed)],
+            }),
+            guests: debian(rooted),
+        },
     );
     writeFileSync(join(on.project, 'Machinefile'), 'plugins: [tool]\n');
-    return { on, rooted };
+    return { on, relay, rooted };
 }
+
+// value: the words of `link.local`, a call answered at This Mac alone.
+const local = 'is answered at this Mac alone, and never to a device that asks over a link';
 
 // value: a paired Mac whose link is answered under the owner's word, as no shipped engine answers one: the one way
 // past the confirmation, so what stands behind it is reached.
@@ -53,6 +97,47 @@ function lines(rooted: readonly string[]): readonly string[] {
 
 describe('root', () => {
     afterEach(settled);
+
+    test("the port the core hands the plugins refuses a paired Mac whoever hands it the call: a far call of the program that passes its own context to `plugins install` is answered system.root-refused, and the owner's install runs as root", async () => {
+        // Given - the composed core, and a far call of the program that asks `plugins install` in the context its door made
+        const { on, relay, rooted } = await composed();
+        const words = new Program({ calls: on.calls, name: 'spwn' });
+        const install = ['plugins', 'install', 'tool', '--on', 'dev', '--confirm', 'tool'];
+        relay.relayed = async (context) => await words.told(context, install);
+        const far = await pairedMac(on);
+
+        // When - a paired Mac asks it, then the owner installs the plugin at This Mac
+        const relayed = await far('relay.read', {});
+        const between = [...rooted];
+        const [exit, , told] = await on.run(...install);
+
+        // Then - the far install refused by root's port with nothing run as root; the owner's ran apt as root
+        expect(relayed).toContain(refused.replace('%s', 'dev'));
+        expect([between, exit, told, rooted]).toStrictEqual([
+            [],
+            0,
+            '',
+            ['dev: apt-get install -y -qq tool'],
+        ]);
+    });
+
+    test("checkpoint finding 6: a far call of the program that asks the needs of This Mac reaches through the engine's peers only what the door would serve: its permissions are read as link.local for a paired Mac, and read for This Mac", async () => {
+        // Given - the composed core, and a far call of the program that asks the engine the needs of This Mac
+        const { on, relay } = await composed();
+        relay.relayed = async (context, handed) => await handed.needs(context, thisMac);
+        const far = await pairedMac(on);
+
+        // When - a paired Mac asks it over the link, then This Mac asks it
+        const paired = await far('relay.read', {});
+        const [, here] = await on.run('relay', 'read');
+
+        // Then - the paired Mac's read of the permissions refused at the peers as at the door; This Mac's was not
+        expect([paired.includes(local), here.includes(local), here.startsWith('{')]).toStrictEqual([
+            true,
+            false,
+            true,
+        ]);
+    });
 
     test('a far apply of a Machinefile whose plan holds an admin step answers system.root-refused even under a word: the port the core hands the Machinefile and the plugins refuses a paired Mac, and the same apply at This Mac runs the step as root', async () => {
         // Given - dev following a Machinefile that installs `tool` as root, and its plan read by a paired Mac
