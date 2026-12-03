@@ -1,1 +1,4 @@
 Bind defineCall
+KeyOf defineKey
+PreparedOf defineKey
+RemovingOf defineKey

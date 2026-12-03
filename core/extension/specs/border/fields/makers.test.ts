@@ -1,4 +1,4 @@
-import { defineCall, wire } from '../../../index.ts';
+import { defineCall, defineKey, wire } from '../../../index.ts';
 
 // value: a declaration of a call the makers are handed, which no test runs.
 const said = {
@@ -27,6 +27,19 @@ describe('makers', () => {
         // Then - the maker refuses it, saying the field and the ones it takes
         expect(() => defineCall(given)).toThrow(
             'defineCall: `commands` is no field of a call; it takes command, declaration, run',
+        );
+    });
+
+    test('(e) defineKey refuses a field it does not name, in a sentence that names the fields it takes', () => {
+        // Given - a key defined with `waits`, where its field is `after`
+        const given = misspelt(
+            { name: 'packages', plan: async () => await Promise.resolve([]), wanted: wire.text() },
+            'waits',
+        );
+
+        // Then - the maker refuses it, saying the field and the ones it takes
+        expect(() => defineKey(given)).toThrow(
+            'defineKey: `waits` is no field of a key; it takes after, items, name, phase, plan, prepare, remove, wanted',
         );
     });
 });

@@ -9,11 +9,9 @@ import type { Wired } from '../kernel/schema/schema.ts';
 import { closed } from './closed.ts';
 import type { Call, Command } from './command.ts';
 import type { Kind } from './concepts.ts';
-import { Key } from './key.ts';
-import type { Prepared, Removal } from './key.ts';
 import type { Machine } from './machine.ts';
 import { named, refusal, strict } from './strict.ts';
-import type { Handler, Section, Step } from './vocabulary.ts';
+import type { Handler, Section } from './vocabulary.ts';
 
 // value: a call as it is defined: its declaration, what answers it, and how the command line offers it, the name of the
 // call written once, by its declaration.
@@ -45,70 +43,6 @@ export function configurationOf<F extends Fields>(
     machine: Machine,
 ): Shaped<F> {
     return readSection(section, machine.configuration());
-}
-
-// invariant: a wanted document that is not the key's own is refused before the plan is asked.
-export function keyOf<Wanted>(
-    wanted: Wired<Wanted>,
-    name: string,
-    plan: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly Step[]>,
-): Key {
-    return new Key({
-        accepts: (raw) => refusal(() => strict(raw, wanted)),
-        name,
-        plan: async (context, machine, raw) => await plan(context, machine, strict(raw, wanted)),
-    });
-}
-
-// value: the same key, which also takes back by name the items its last document listed and the wanted one does not.
-export function removingOf<Wanted>(
-    wanted: Wired<Wanted>,
-    k: Key,
-    items: (document: Wanted) => readonly string[],
-    remove: (
-        context: Context,
-        machine: Machine,
-        items: readonly string[],
-    ) => Promise<readonly Removal[]>,
-): Key {
-    return new Key(k, { items: (raw) => items(strict(raw, wanted)), remove });
-}
-
-// value: a key whose owner carries out its own steps: items names what a document lists, and prepare answers one plan
-// for the wanted document, none when the file no longer holds the key, and the items to take back. Its plan is the
-// steps prepare answers for the wanted document alone, so `diff` and a validation read it as any other key.
-export function preparedOf<Wanted>(
-    wanted: Wired<Wanted>,
-    name: string,
-    items: (document: Wanted) => readonly string[],
-    prepare: (
-        context: Context,
-        machine: Machine,
-        wanted: undefined | Wanted,
-        gone: readonly string[],
-    ) => Promise<Prepared>,
-): Key {
-    const read = (raw: string): undefined | Wanted =>
-        raw === '' || raw === 'null' ? undefined : strict(raw, wanted);
-    const prepared = async (
-        context: Context,
-        machine: Machine,
-        raw: string,
-        gone: readonly string[],
-    ): Promise<Prepared> => await prepare(context, machine, read(raw), gone);
-    return new Key({
-        accepts: (raw) => refusal(() => read(raw)),
-        items: (raw) => {
-            const document = read(raw);
-            return document === undefined ? [] : items(document);
-        },
-        name,
-        plan: async (context, machine, raw) => {
-            const planned = await prepared(context, machine, raw, []);
-            return planned.steps;
-        },
-        prepare: prepared,
-    });
 }
 
 export function kindOf<Document>(

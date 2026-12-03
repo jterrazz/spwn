@@ -1,8 +1,9 @@
 import { example } from '@spwn/extensions/example';
 
-import { configured, keyOf } from '../../../extension/bind.ts';
+import { configured } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../extension/extension.ts';
+import { defineKey } from '../../../extension/key.ts';
 import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { grants, listed, refused, validate } from '../host.ts';
@@ -20,7 +21,11 @@ const page = first(specimen.pages);
 const everywhere = first(
     specimen.pages?.flatMap((one) => (one.every === undefined ? [] : [one.every])),
 );
-const unnamed = keyOf(wire.text(), 'Bad', async () => await Promise.resolve([]));
+const unnamed = defineKey({
+    name: 'Bad',
+    wanted: wire.text(),
+    plan: async () => await Promise.resolve([]),
+});
 const warm = { does: [writes('warm up', ['up']).asRoot()], name: 'warm' };
 
 // value: the extensions the core cannot hold, each the specimen with one declaration changed, and the words of its
