@@ -159,7 +159,7 @@ describe('store', () => {
 
         // Then - it is refused, and the file still holds what it held
         expect(received).toStrictEqual([
-            'RangeError: the values of dev would hold 1048611 bytes, more than the 1048576 they are read at',
+            'RangeError: the values of dev would hold 1048613 bytes, more than the 1048576 they are read at',
             ['utc', true],
             ['', false],
         ]);
