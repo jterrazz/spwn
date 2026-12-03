@@ -8,8 +8,6 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import { program as named, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
-import { ssh } from '@spwn/core/machine/machine/contract/machines';
-import { unlock } from '@spwn/core/machine/machine/contract/macs';
 import { join } from 'node:path';
 
 import { Run } from './application/command/run.ts';
@@ -69,10 +67,11 @@ const bindings: readonly Handler[] = [
 // invariant: the composition root of the shipped command line. Every call the engine declares is asked of the engine
 // through its socket, placed by the home alone, and none is answered here; the command line's own lists are the files
 // of the face. Who reads a stream, the folder of a terminal's choice, the person at a terminal and the desktop app are
-// T5-CLI-2's adapters: until then both streams are read as a pipe, `use` keeps no choice, `machines ssh` and `machines
-// unlock` say that they need a terminal, `machines exec`, which runs ssh with no person, is asked of the engine, and
-// `open` asks no app. The doctor judges the PATH of the engine, since no variable but the home reaches the program.
-const lists = await listed();
+// T5-CLI-2's adapters: until then both streams are read as a pipe, `use` keeps no choice, and `open` asks no app. The
+// reach of `machines ssh|exec|unlock` waits for the seat and for `core/core.ts`, the one file a program names the
+// machines' declarations through, so its words are asked of the engine. The doctor judges the PATH of the engine, since
+// no variable but the home reaches the program.
+const lists = listed();
 const said = messages(lists.messages, named);
 const declared = calls({ pid: 0, since: '', socket: '' });
 const [excepted, closedCommands] = commands(lists.commands, {});
@@ -95,13 +94,11 @@ const run = new Run({
     notOpened: said['not-opened'],
     on: (words) => program.on(words),
     opening: said.opening,
-    reaches: [bind(ssh, refusing), bind(unlock, refusing)].map((handler) => handler.meta()),
     shells: new Completion({
         commands: typed(lists.commands, program, []),
         program: named,
         scripts: lists.scripts,
     }),
-    ssh: '/usr/bin/ssh',
 });
 
 const [context, cancel] = withCancel(background());

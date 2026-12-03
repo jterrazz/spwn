@@ -49,9 +49,9 @@ async function seated(
     preferences: string,
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
-    const said = await sayings();
+    const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
-    const { scripts } = await listed();
+    const { scripts } = listed();
     const run = new Run({
         data,
         drawn: out,
@@ -153,7 +153,7 @@ describe('terminal', () => {
         // Given - the owner's preferences file, and persons whose editor ends well or not, or no person
         const asked: string[][] = [];
         const file = '/home/ada/.config/spwn-next/preferences.yaml';
-        const said = await sayings();
+        const said = sayings();
         const edited: (readonly [number, readonly string[], string])[] = [];
         for (const [exits, here] of [
             [0, true],

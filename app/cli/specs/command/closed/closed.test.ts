@@ -14,8 +14,8 @@ import { listed } from '../../../infrastructure/outbound/terminal/listed.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
 import { drawn, refusing, sayings } from '../__setup__/run.ts';
 
-async function declared(): Promise<readonly [Readonly<Record<string, string>>, readonly string[]]> {
-    const { commands: list } = await listed();
+function declared(): readonly [Readonly<Record<string, string>>, readonly string[]] {
+    const { commands: list } = listed();
     return commands(list, {});
 }
 
@@ -56,7 +56,7 @@ describe('closed', () => {
     // Spwn closed.
     test('testTheListOfCommandsIsWhatTheCommandLineReads', async () => {
         // Given - the list of commands the command line holds
-        const [excepted, shut] = await declared();
+        const [excepted, shut] = declared();
 
         // Then - its exceptions and bare nouns name their calls, and `memory dump` alone of the two answers closed
         expect([excepted.reset, excepted.devices, excepted.machines]).toStrictEqual([
@@ -75,7 +75,7 @@ describe('closed', () => {
     // them, says that Spwn is not open without the memory recalled, so without its lock taken.
     test('testOnlyACallTheProgramRecallsTakesTheMemoryWithSpwnClosed', async () => {
         // Given - what answers alone, which recalls the memory for `memory.dump` alone
-        const [excepted] = await declared();
+        const [excepted] = declared();
         let recalled = 0;
         const answering = new Alone({
             calls: [named('engine.status'), named('memory.dump'), named('engine.logs')],
@@ -109,8 +109,8 @@ describe('closed', () => {
     // other says that Spwn is not open, never asking it.
     test('testACommandDeclaredClosedIsAnsweredWithSpwnClosed', async () => {
         // Given - an engine that is closed, and what answers alone, which keeps what it is asked
-        const [, shut] = await declared();
-        const said = await sayings();
+        const [, shut] = declared();
+        const said = sayings();
         const ended: (readonly [number, boolean])[] = [];
         for (const args of [
             ['memory', 'dump', '--json'],
@@ -151,7 +151,7 @@ describe('closed', () => {
     // program unchanged, and a `--yes` given to a call that names its word is refused, its words said back.
     test('a yes is handed to the program unchanged, which refuses it for its typed word', async () => {
         // Given - an engine that refuses `--yes` as a bad usage
-        const said = await sayings();
+        const said = sayings();
         const { data, drawn: out, errors } = drawn(said, pipe);
         const asked: string[][] = [];
         const engine: Engine = {

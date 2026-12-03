@@ -20,8 +20,8 @@ export class Written {
 }
 
 // value: the sentences of the command line's own list, `messages.yaml`, for the program `spwn-next`.
-export async function sayings(): Promise<Readonly<Record<string, Message>>> {
-    const { messages: list } = await listed();
+export function sayings(): Readonly<Record<string, Message>> {
+    const { messages: list } = listed();
     return messages(list, 'spwn-next');
 }
 

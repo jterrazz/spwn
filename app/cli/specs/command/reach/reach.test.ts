@@ -69,7 +69,7 @@ async function reachedRun(
     engine: Engine,
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
-    const said = await sayings();
+    const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
     const run = new Run({
         data,

@@ -43,7 +43,7 @@ async function choosing(
     readonly out: { readonly said: string };
     readonly run: Run;
 }> {
-    const said = await sayings();
+    const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, reader);
     return {
         errors,

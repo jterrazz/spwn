@@ -17,7 +17,7 @@ async function ran(
     reader: Reader,
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
-    const said = await sayings();
+    const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, reader);
     const run = new Run({ data, drawn: out, engine, notOpen: said['not-open'] });
     const exit = await run.do(background(), args);
