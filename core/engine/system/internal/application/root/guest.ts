@@ -1,11 +1,56 @@
+import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { notMade, rootRefused } from '../../../contract/errors.ts';
+import { notMade, rootRefused, tooLong } from '../../../contract/errors.ts';
+import type { KernelClock } from '../../../contract/kernel.ts';
+import type { Command, Ran } from '../../../contract/local.ts';
 import type { Admin, Authorized, GuestRun, RootPort } from '../../../contract/root.ts';
 import { argv, authorized, sound } from './steps.ts';
 
-// invariant: a command is its program and its words behind `sudo -n --`, run in the guest; what the guest's run does
-// not carry, a folder and an environment, it is not given. Once ended, nothing runs.
-function guestRoot(run: GuestRun, steps: readonly Admin[]): Authorized {
+// value: the clock a guest's root steps are bounded by: the time of the wall, and a timer to a time of it.
+export type Bounding = Pick<KernelClock, 'now' | 'timer'>;
+
+// value: the longest a root step runs in a guest, thirty minutes: no guard runs there to end what it started, so the
+// step's run is ended at its bound (DECISIONS, the engine checkpoint's finding 8, a residue named for beta 1.0).
+const bound = 30 * 60 * 1000;
+
+// invariant: a root step in a guest runs until its bound at most: past it, the step's run is ended by its context and
+// the step is refused as `system.too-long`, whatever the run then answers. What it started in the guest may outlive
+// it, since no guard runs there.
+async function bounded(
+    context: Context,
+    step: { readonly clock: Bounding; readonly command: Command; readonly name: string },
+    running: (context: Context) => Promise<Ran>,
+): Promise<Ran> {
+    const { clock, command } = step;
+    const [stepping, end] = withCancel(context);
+    const timer = async (): Promise<'bound'> => {
+        await clock.timer(clock.now() + bound, stepping.signal);
+        return 'bound';
+    };
+    const ran = running(stepping);
+    try {
+        const first = await Promise.race([ran, timer()]);
+        if (first !== 'bound') {
+            return first;
+        }
+        if (context.signal.aborted) {
+            return await ran;
+        }
+        end();
+        const words = [command.program, ...(command.args ?? [])].join(' ');
+        throw tooLong.of(`${step.name}: ${words}, past 30 minutes`);
+    } finally {
+        end();
+    }
+}
+
+// invariant: a command is its program and its words behind `sudo -n --`, run in the guest, bounded; what the guest's
+// run does not carry, a folder and an environment, it is not given. Once ended, nothing runs.
+function guestRoot(
+    given: { readonly clock: Bounding; readonly name: string; readonly run: GuestRun },
+    steps: readonly Admin[],
+): Authorized {
+    const { clock, name, run } = given;
     let ended = false;
     return {
         end: async () => {
@@ -16,7 +61,11 @@ function guestRoot(run: GuestRun, steps: readonly Admin[]): Authorized {
             if (ended || !authorized(steps, command)) {
                 throw rootRefused.of(command.program);
             }
-            return await run(context, argv(command, 'sudo', '-n'));
+            return await bounded(
+                context,
+                { clock, command, name },
+                async (stepping) => await run(stepping, argv(command, 'sudo', '-n')),
+            );
         },
     };
 }
@@ -25,11 +74,13 @@ function guestRoot(run: GuestRun, steps: readonly Admin[]): Authorized {
 // it there itself, over the machine's own run. `made` is what the record the host keeps of the machine says: Spwn made
 // it.
 export class Guest implements RootPort {
+    readonly #clock: Bounding;
     readonly #made: boolean;
     readonly #name: string;
     readonly #run: GuestRun | undefined;
 
-    constructor(name: string, made: boolean, run: GuestRun | undefined) {
+    constructor(name: string, made: boolean, run: GuestRun | undefined, clock: Bounding) {
+        this.#clock = clock;
         this.#made = made;
         this.#name = name;
         this.#run = run;
@@ -43,6 +94,8 @@ export class Guest implements RootPort {
             throw notMade.of(this.#name);
         }
         sound(steps);
-        return await Promise.resolve(guestRoot(this.#run, steps));
+        return await Promise.resolve(
+            guestRoot({ clock: this.#clock, name: this.#name, run: this.#run }, steps),
+        );
     }
 }

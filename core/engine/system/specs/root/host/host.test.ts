@@ -1,6 +1,6 @@
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { createRoot, guest, realKernel } from '../../../composition.ts';
+import { createRoot, realKernel } from '../../../composition.ts';
 import { rootKept, rootRefused, rootUnsupervised } from '../../../contract/errors.ts';
 import type { Child } from '../../../contract/root.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
@@ -61,7 +61,7 @@ describe('host', () => {
             async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps),
         );
         const inGuest = await code(
-            async () => await guest('dev', true, run.run).authorize(context, steps),
+            async () => await roots().guest('dev', true, run.run).authorize(context, steps),
         );
 
         // Then - both refuse it, and nothing was asked or run
@@ -217,7 +217,7 @@ describe('host', () => {
             async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps),
         );
         const inGuest = await code(
-            async () => await guest('dev', true, run.run).authorize(context, steps),
+            async () => await roots().guest('dev', true, run.run).authorize(context, steps),
         );
 
         // Then - both refuse it, and nothing was asked or run

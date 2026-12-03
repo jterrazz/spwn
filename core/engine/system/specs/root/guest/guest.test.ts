@@ -1,16 +1,75 @@
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { guest } from '../../../composition.ts';
-import { notMade, rootRefused } from '../../../contract/errors.ts';
+import { notMade, rootRefused, tooLong } from '../../../contract/errors.ts';
+import type { KernelClock } from '../../../contract/kernel.ts';
+import type { Ran } from '../../../contract/local.ts';
 import { admin, command, context, GuestRun } from '../../__setup__/plan.ts';
 import { code, thrown } from '../../__setup__/runner.adapter.ts';
 
+type Clock = Pick<KernelClock, 'now' | 'timer'>;
+
+// value: a clock at the start of time whose timer fires only once it is cancelled: no step reaches its bound.
+const still: Clock = {
+    now: () => 0,
+    timer: async (_at, cancelled) => {
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        cancelled?.addEventListener('abort', () => {
+            resolve(undefined);
+        });
+        await promise;
+    },
+};
+
+// value: a clock at the start of time whose timer fires at once, so every step is past its bound; each time it was
+// set for is written.
+function elapsed(set: number[]): Clock {
+    return {
+        now: () => 0,
+        timer: async (at) => {
+            set.push(at);
+            await Promise.resolve();
+        },
+    };
+}
+
 describe('guest', () => {
+    test('a root step in a guest that runs past its bound is ended at the bound and refused in the words of its bound', async () => {
+        // Given - a guest Spwn made, whose run of a step never ends until it is ended, and a clock past every bound
+        const [set, ended]: [number[], string[]] = [[], []];
+        const hanging = async (running: typeof context): Promise<Ran> => {
+            const { promise, resolve } = Promise.withResolvers<Ran>();
+            running.signal.addEventListener('abort', () => {
+                ended.push('ended');
+                resolve({ errors: '', exit: 0, output: 'late' });
+            });
+            return await promise;
+        };
+        const authorized = await guest('dev', true, hanging, elapsed(set)).authorize(context, [
+            admin('upgrade', 'apt-get', 'upgrade', '-y'),
+        ]);
+
+        // When - its step runs
+        const told = held(
+            await thrown(
+                async () => await authorized.run(context, command('apt-get', 'upgrade', '-y')),
+            ),
+        );
+
+        // Then - the step was ended at its bound of thirty minutes, and refused as too long, its words named
+        expect([told?.mode.code, told?.message, set, ended]).toStrictEqual([
+            tooLong.code,
+            'system.too-long: dev: apt-get upgrade -y, past 30 minutes',
+            [1_800_000],
+            ['ended'],
+        ]);
+    });
+
     test('testAGuestSpwnMadeRunsAsRootBySudoNAskingNothing', async () => {
         // Given - a guest Spwn made, and a plan of one admin step
         const run = new GuestRun();
 
         // When - it is authorized, its step runs, another command is tried, it ends, and its step is tried again
-        const authorized = await guest('dev', true, run.run).authorize(context, [
+        const authorized = await guest('dev', true, run.run, still).authorize(context, [
             admin('install git', 'apt-get', 'install', '-y', 'git'),
         ]);
         const asked = run.ran.length;
@@ -41,7 +100,7 @@ describe('guest', () => {
         const told = held(
             await thrown(
                 async () =>
-                    await guest('borrowed', false, run.run).authorize(context, [
+                    await guest('borrowed', false, run.run, still).authorize(context, [
                         admin('install git', 'apt-get', 'install', 'git'),
                     ]),
             ),

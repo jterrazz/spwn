@@ -11,6 +11,7 @@ import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
 import { childProcess, forget, rootPlan as served } from './internal/application/root/child.ts';
 import { Guest } from './internal/application/root/guest.ts';
+import type { Bounding } from './internal/application/root/guest.ts';
 import { Held } from './internal/application/root/held.ts';
 import { Host } from './internal/application/root/host.ts';
 import { startOf as started } from './internal/application/root/started.ts';
@@ -59,9 +60,14 @@ export async function account(door: Door): Promise<string> {
 }
 
 // value: root in a guest, by `sudo -n` over the machine's own run, only where the record the host keeps of the machine
-// says Spwn made it.
-export function guest(name: string, made: boolean, run: GuestRun | undefined): RootPort {
-    return new Guest(name, made, run);
+// says Spwn made it, each step bounded by the clock it is handed.
+export function guest(
+    name: string,
+    made: boolean,
+    run: GuestRun | undefined,
+    clock: Bounding,
+): RootPort {
+    return new Guest(name, made, run, clock);
 }
 
 // value: the start of the child of one plan: the program its words name, given nothing of the engine's environment,
@@ -76,6 +82,7 @@ export function startOf(kernel: Kernel, argv: readonly string[]): ReturnType<typ
 export function createRoot(kernel: Kernel): Root {
     const held = new Held();
     return {
+        guest: (name, made, run) => new Guest(name, made, run, kernel.clock),
         host: (askpass) =>
             new Host(
                 held,

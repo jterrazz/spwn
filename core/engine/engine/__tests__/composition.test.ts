@@ -24,7 +24,6 @@ describe('composition', () => {
                     'home',
                     'loginOf',
                     'over',
-                    'reporting',
                     'rootOnThisMac',
                     'rooted',
                     'sheetOf',

@@ -7,7 +7,7 @@ import { needsOf } from '../../../../findings/specs/findings/__setup__/mac.ts';
 import { join, newMacOf, pairOf } from '../../../../link/specs/link/__setup__/linktest.ts';
 import type { Mac } from '../../../../link/specs/link/__setup__/linktest.ts';
 import { list as permissionsList } from '../../../../permissions/contract/permissions.ts';
-import { reporting } from '../../../composition.ts';
+import { reporting } from '../../../internal/application/reporting.ts';
 
 // value: one engine of the story: its link on a build of the specimen, and the needs brick it lists what each Mac it
 // dialed needs with, through the engine's own wiring of the reporters.
