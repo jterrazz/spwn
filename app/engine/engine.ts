@@ -1,12 +1,4 @@
-import type {
-    Held,
-    Hold,
-    Identity,
-    Listener,
-    Local,
-    Peer,
-    System,
-} from '@spwn/core/engine/system/contract';
+import type { Held, Hold, Identity, Local, Peer, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { lock as lockName, socket as socketName } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -31,6 +23,7 @@ import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
 import type { Log } from './serve.ts';
 import { same, stale, unbound } from './unbound.ts';
+import type { Bound } from './unbound.ts';
 
 // value: the engine as the program runs it while it is open: the calls it answers and what it does with each act that
 // ended (`Acts`), the home, the folders of its state and of its data, each empty when the home gives none, the stream
@@ -63,11 +56,6 @@ export type Fields = Acts & {
 
 // value: the place the engine holds once its lock is taken: its folder, the system opened for it, and its lock.
 type Place = { readonly folder: Held; readonly local: Local; readonly lock: Marking };
-
-// value: the socket bound, its listener and what it is, or the failure that refused it.
-type Bound =
-    | { readonly listener: Listener; readonly made: Identity }
-    | { readonly refused: FailureError };
 
 export class Process {
     readonly fields: Fields;

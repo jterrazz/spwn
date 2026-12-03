@@ -23,8 +23,8 @@ import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
 import { briefsOf, toldOf } from './pages.ts';
-import { heldEffects, heldKeys, opensOf, spelledFirst } from './planned.ts';
-import type { Opened } from './planned.ts';
+import { checksOf, heldEffects, heldKeys, jobsOf, opensOf, spelledFirst } from './planned.ts';
+import type { Check, Opened } from './planned.ts';
 import type { Fleet, Given, Made, Pinned, Reach, Spaces } from './spaces.ts';
 import { openSwitches, Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
@@ -50,27 +50,6 @@ export type Parts = {
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
-
-// value: a check a part gave, as the needs read it on a machine by its name.
-export type Check = {
-    readonly name: string;
-    readonly read: (
-        context: Context,
-        machine: string,
-    ) => Promise<readonly { readonly repair: string; readonly says: string }[]>;
-};
-
-// invariant: the checks of every part, each read through the handle the part is opened with on the machine named,
-// scoped by what the part declared: a check reaches no more than its part's grants.
-function checksOf(parts: readonly Extension[], open: Opened): readonly Check[] {
-    return parts.flatMap((part) =>
-        (part.checks ?? []).map((check): Check => ({
-            name: check.name,
-            read: async (context, machine) =>
-                await check.read(context, await open(part)(context, machine)),
-        })),
-    );
-}
 
 // value: a history a part declares, as the memory keeps it: the name of its store and the one line it says.
 export type Kept = { readonly name: string; readonly says: string };
@@ -304,16 +283,4 @@ export function composeParts(given: Holding): Parts {
         },
         unled: settled.fleet.unled,
     };
-}
-
-// invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared.
-function jobsOf(parts: readonly Extension[], open: Opened): readonly Job[] {
-    return parts.flatMap((part) =>
-        (part.jobs ?? []).map((job): Job => ({
-            name: `${part.name}.${job.name}`,
-            run: async (context, machine, at) => {
-                await job.run(context, await open(part)(context, machine), at);
-            },
-        })),
-    );
 }
