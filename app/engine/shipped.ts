@@ -1,4 +1,5 @@
 import { compose } from '@spwn/core';
+import type { Guest } from '@spwn/core';
 import { compose as composeEngine, devicesOf, loginOf, sheetOf } from '@spwn/core/engine/engine';
 import type { Installed } from '@spwn/core/engine/engine';
 import { createSystem } from '@spwn/core/engine/system';
@@ -125,7 +126,13 @@ export function anew(given: Shipping) {
 // folder read through its door (Go `composition.go:507`), a file that holds no sections refusing the start; with
 // neither, the engine is composed for its own calls alone. Either way its link is joined. A place whose socket no one
 // could dial opens nothing, so the start it refuses has made nothing in the home (Go `app/specs/engine_test.go:574`).
-export async function composing(given: Shipping, made: ReturnType<typeof anew>, world: World) {
+// The grounded core is handed the guest programs the build ships, unpacked once for the process.
+export async function composing(
+    given: Shipping,
+    made: ReturnType<typeof anew>,
+    world: World,
+    shippedOnce: Promise<readonly Guest[]>,
+) {
     const { cwd, executable, home, kernel } = given;
     const place = placesOf(home);
     const { homed, system } = made;
@@ -154,12 +161,14 @@ export async function composing(given: Shipping, made: ReturnType<typeof anew>, 
     if (sections instanceof FailureError) {
         return sections;
     }
+    const guests = await shippedOnce;
     return joined(
         composedOr(() =>
             compose(
                 { ...installed, configuration: sections },
                 grounded(opened.local, {
                     data: place.data,
+                    guests,
                     home: homed,
                     kernel,
                     project,

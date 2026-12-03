@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,5 +67,20 @@ describe('sign', () => {
             said: '',
             told: `ad hoc: ${program} is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, "Spwn Dev"\n`,
         });
+    });
+
+    // invariant: the engine is signed asking the hardened runtime for its JIT alone: no unsigned executable memory, no
+    // library of another signer, no variable of dyld. A weaker one is the owner's to grant, with what was measured
+    // (PLAN-TS section 9, "The release build needs the JIT entitlements").
+    test("asks the hardened runtime for the engine's JIT and for nothing else", () => {
+        // Given - the entitlements every signature of the engine is made with
+        const asked = readFileSync(join(tree, 'app/engine/engine.entitlements'), 'utf8');
+        const granted = [...asked.matchAll(/<key>(?<key>[^<]+)<\/key>\s*<(?<value>\w+)\/>/gu)];
+
+        // Then - each key it holds is read with its value, and it names the JIT alone, granted
+        expect(granted).toHaveLength(asked.split('<key>').length - 1);
+        expect(
+            granted.map((found) => `${found.groups?.key ?? ''}=${found.groups?.value ?? ''}`),
+        ).toStrictEqual(['com.apple.security.cs.allow-jit=true']);
     });
 });

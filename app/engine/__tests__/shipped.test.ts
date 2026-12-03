@@ -88,7 +88,12 @@ async function uninstalled(
         },
         state: join(home, '.local', 'state', 'spwn-next'),
     });
-    const core = await composing(shipping, made, { ...made.world, process: life });
+    const core = await composing(
+        shipping,
+        made,
+        { ...made.world, process: life },
+        Promise.resolve([]),
+    );
     if (core instanceof FailureError) {
         throw core;
     }
@@ -174,7 +179,12 @@ describe('shipped', () => {
             },
             state: join(mac.home, '.local', 'state', 'spwn-next'),
         });
-        const core = await composing(shipping, fresh, { ...fresh.world, process: life });
+        const core = await composing(
+            shipping,
+            fresh,
+            { ...fresh.world, process: life },
+            Promise.resolve([]),
+        );
         if (core instanceof FailureError) {
             throw core;
         }

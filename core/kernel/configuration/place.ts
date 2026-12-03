@@ -9,6 +9,10 @@ export const lock = 'engine.lock';
 export const machines = 'vms';
 export const keychain = 'sh.spwn.next';
 
+// value: the version the program was built as, the one its guest's program answers. No build sets another, so every
+// build answers `dev`, and a machine whose program answers `dev` is not kept again by a later build.
+export const version = 'dev';
+
 // value: the roots the system gives a program in a home, by their path from it: the root of its state first, then of
 // its data, its settings and its caches. A folder beside the leaf in the root of state is another program's, and so is
 // the folder of its name in each root.

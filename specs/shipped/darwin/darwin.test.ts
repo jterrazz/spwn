@@ -6,7 +6,9 @@ const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
 describe('darwin', () => {
     test('checks each program it builds at the line after the one that built it', () => {
         // Given - the recipe of make darwin, printed and not run
-        const run = Bun.spawnSync(['make', '--no-print-directory', '-n', 'darwin'], { cwd: tree });
+        const run = Bun.spawnSync(['make', '--no-print-directory', '-n', 'darwin', 'GUESTS='], {
+            cwd: tree,
+        });
         const lines = run.stdout.toString().split('\n');
         const programs = lines.flatMap((line, at) => {
             const program = built.exec(line)?.groups?.program;
@@ -31,7 +33,7 @@ describe('darwin', () => {
         const sealed =
             '--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json';
         const lines = ['darwin', 'port-differential'].flatMap((target) =>
-            Bun.spawnSync(['make', '--no-print-directory', '-n', target], { cwd: tree })
+            Bun.spawnSync(['make', '--no-print-directory', '-n', target, 'GUESTS='], { cwd: tree })
                 .stdout.toString()
                 .split('\n')
                 .filter((line) =>

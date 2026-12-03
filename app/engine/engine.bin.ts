@@ -5,6 +5,7 @@ import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
+import { shipped } from './guests.ts';
 import { heldOnce, Life, lived } from './life.ts';
 import { handed, told } from './opening.ts';
 import { anew, composing, placesOf } from './shipped.ts';
@@ -34,7 +35,10 @@ const place = placesOf(shipping.home);
 const held = heldOnce(kernel.self.held);
 
 // value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused.
+// The guest programs this build embeds are unpacked and held to their sums once for the process, and handed to every
+// run's core; a build of the sources hands none.
 async function served(): Promise<FailureError | undefined> {
+    const shippedOnce = shipped();
     let made = anew(shipping);
     let runs = 0;
     const life = new Life({
@@ -56,11 +60,12 @@ async function served(): Promise<FailureError | undefined> {
         }
         runs += 1;
         const { system } = made;
-        const core = await composing(shipping, made, {
-            ...made.world,
-            log: life.log(),
-            process: life,
-        });
+        const core = await composing(
+            shipping,
+            made,
+            { ...made.world, log: life.log(), process: life },
+            shippedOnce,
+        );
         return core instanceof FailureError
             ? core
             : await new Process({

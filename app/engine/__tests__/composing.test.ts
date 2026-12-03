@@ -161,7 +161,7 @@ describe('composing', () => {
         const made = anew(shipping);
 
         // When - the shipped composition composes it, and its link is asked to join again
-        const core = await composing(shipping, made, made.world);
+        const core = await composing(shipping, made, made.world, Promise.resolve([]));
         const again =
             core instanceof FailureError
                 ? core.message
