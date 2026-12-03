@@ -75,7 +75,7 @@ function carried(): readonly Embedded[] {
     }));
 }
 
-// value: the guest's own programs this build ships, read from the files it embeds.
-export async function shipped(files: readonly Embedded[] = carried()): Promise<readonly Guest[]> {
-    return guests(await unpacked(files));
+// value: the guest's own programs this build ships, read from the files it embeds and from nothing a caller hands.
+export async function shipped(): Promise<readonly Guest[]> {
+    return guests(await unpacked(carried()));
 }

@@ -195,9 +195,11 @@ endef
 # beside the sum of its bytes and compressed (`specs/shipped/__setup__/packed.ts`). The engine `make darwin` builds
 # embeds what this folder holds, each file by its own name, and holds each program to its sum before it ships it
 # (`app/engine/guests.ts`); with nothing packed, the engine ships none. A Linux bench builds both, since the door of
-# each system is linked there; the command line embeds no guest.
-GUEST_FOLDER := .artifacts/guests
-GUESTS ?= $(wildcard $(GUEST_FOLDER)/*.program.zst $(GUEST_FOLDER)/*.sha256)
+# each system is linked there; the command line embeds no guest. The folder is the port's own, since the oracle's
+# `make guests` writes a file under each name a pack makes a folder of; what is embedded is never read from the
+# environment, only from that folder or a GUESTS given on the command line.
+GUEST_FOLDER := .artifacts/guest-programs
+GUESTS := $(wildcard $(GUEST_FOLDER)/*.program.zst $(GUEST_FOLDER)/*.sha256)
 PACK := bun specs/shipped/__setup__/packed.ts
 
 # value: one guest's program built for its system, checked, then packed beside its sum, given `<os>-<arch>`.
@@ -207,12 +209,12 @@ $(STRIKE) bun-$(1) $(GUEST_FOLDER)/$(1)/runtime
 $(call shipped,bun-$(1),$(GUEST_FOLDER)/$(1),spwn:app/cli/spwn.bin.ts)$(PACK) $(GUEST_FOLDER)/$(1)/spwn $(GUEST_FOLDER)/$(1)
 endef
 
-guest-programs: bun door ## On a Linux bench: build the guest's own program, the command line, for Linux and macOS on arm64, check it, and pack it beside its sum into .artifacts/guests, which make darwin then embeds in the engine
+guest-programs: bun door ## On a Linux bench: build the guest's own program, the command line, for Linux and macOS on arm64, check it, and pack it beside its sum into .artifacts/guest-programs, which make darwin then embeds in the engine
 	rm -rf $(GUEST_FOLDER)
 	$(call guest,linux-arm64)
 	$(call guest,darwin-arm64)
 
-darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, the guest programs packed in .artifacts/guests embedded in the engine, and check what each was built from
+darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, the guest programs packed in .artifacts/guest-programs embedded in the engine, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
 	$(STRIKE) bun-darwin-arm64 .artifacts/bun/darwin-arm64/runtime
 	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,engine:app/engine/engine.bin.ts,$(GUESTS))
