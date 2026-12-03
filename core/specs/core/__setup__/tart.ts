@@ -1,39 +1,169 @@
 import type { Machine } from '@spwn/test/double';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import type { Command, Ran, Runner } from '../../../engine/system/contract/local.ts';
 
 // value: the PATH and the variable every run of the engine's own `tart` is handed, and no other.
 const environment = ['PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'TART_HOME='];
 
+// value: what the double says of the address of a guest that is running: it leases none.
+const unleased = 'no IP address found';
+
+// value: the guests of a proof, which the double of `tart` cannot stand: what a running guest answers a command run
+// in it over the hypervisor's channel, none where the double's own words stand; and whether a run of a guest that is
+// there boots it, held as the double holds a running guest until the proof ends, its address then the one given; and
+// the machine of the double that stands for every image a registry holds, which a fetch by digest clones, each clone
+// then holding in the engine's folder of guests the configuration of a Linux guest, where the engine reads its system.
+export type Guests = {
+    readonly address?: string;
+    readonly answers?: (name: string, command: readonly string[]) => Ran | undefined;
+    readonly boots?: boolean;
+    readonly registry?: string;
+};
+
+// value: what a proof saw of the engine's own `tart`: every run asked of it, each one the double did not answer, and
+// the end of every guest a proof booted.
+export type Seen = {
+    readonly asked: string[][];
+    readonly ending: (() => void)[];
+    readonly unanswered: string[];
+};
+
+// value: the double, the guests a proof lays over it, the engine's folder of guests, and what the proof sees.
+type Stood = {
+    readonly double: Machine;
+    readonly folder: string;
+    readonly guests: Guests;
+    readonly seen: Seen;
+};
+
+// value: the words a Linux guest is powered off with from inside, which end the double's hold of it once they ran.
+const poweroff = 'systemctl --no-block poweroff';
+
+// value: what a guest's shell says of a command it does not have.
+const missing: Ran = {
+    errors: 'the guest of the proof has no such command\n',
+    exit: 127,
+    output: '',
+};
+
+function asks(double: Machine, args: readonly string[]): Ran {
+    const said = double.run({ argv: ['tart', ...args] });
+    return { errors: said.stderr, exit: said.exit, output: said.stdout };
+}
+
+// value: whether the double lists a machine, and running: its own word, whatever the proof's guests are.
+function listed(double: Machine, name: string): boolean | undefined {
+    const found: unknown = JSON.parse(asks(double, ['list', '--format', 'json']).output);
+    if (!Array.isArray(found)) {
+        return undefined;
+    }
+    const one = found.find(
+        (each: unknown): each is { Name: string; Running: boolean } =>
+            typeof each === 'object' && each !== null && 'Name' in each && each.Name === name,
+    );
+    return one?.Running;
+}
+
+// invariant: a guest is a guest's alone. What `tart` says of a machine stopped or not there is always the double's;
+// only where the double itself lists the machine running does a proof's guest answer a command run in it, in the
+// place of the double's word that it holds no agent. A guest powered off from inside is the double's hold ended.
+function executed(stood: Stood, name: string, command: readonly string[]): Ran {
+    const { double, guests } = stood;
+    if (guests.answers === undefined) {
+        return asks(double, ['exec', name, ...command]);
+    }
+    if (listed(double, name) !== true) {
+        return asks(double, ['exec', name, command[0] ?? '']);
+    }
+    const ran = guests.answers(name, command) ?? missing;
+    if (ran.exit === 0 && command.slice(-3).join(' ') === poweroff) {
+        asks(double, ['stop', '--timeout', '0', name]);
+    }
+    return ran;
+}
+
+// invariant: the address of a guest is the proof's only where the double says the guest runs and leases none.
+function addressed(stood: Stood, args: readonly string[]): Ran {
+    const said = asks(stood.double, args);
+    const { address } = stood.guests;
+    if (address === undefined || said.exit !== 1 || said.errors.trim() !== unleased) {
+        return said;
+    }
+    return { errors: '', exit: 0, output: `${address}\n` };
+}
+
+// invariant: a fetch from a registry by digest is a clone of the machine of the double that stands for its images,
+// and every clone then holds a Linux guest's configuration where the engine reads its system.
+function cloned(stood: Stood, registry: string, args: readonly string[]): Ran {
+    const [, source = '', name = ''] = args;
+    const from = source.includes('@sha256:') ? registry : source;
+    const said = asks(stood.double, ['clone', from, name]);
+    if (said.exit === 0) {
+        const folder = join(stood.folder, 'vms', name);
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, 'config.json'), '{"os":"linux"}\n');
+    }
+    return said;
+}
+
+// invariant: a run of a guest the double lists stopped is, where the proof's guests boot, the double's own hold of
+// that guest, and lasts until the proof ends.
+async function booted(stood: Stood, name: string): Promise<Ran> {
+    stood.double.serve({ env: { MACHINE: name }, process: 'held', program: 'tart' });
+    return await new Promise<Ran>((resolve) => {
+        stood.seen.ending.push(() => {
+            resolve({ errors: '', exit: 0, output: '' });
+        });
+    });
+}
+
+async function answered(stood: Stood, args: readonly string[]): Promise<Ran> {
+    const { double, guests } = stood;
+    const [verb, name = ''] = args;
+    const last = args.at(-1) ?? '';
+    if (verb === 'run' && guests.boots === true && listed(double, last) === false) {
+        return await booted(stood, last);
+    }
+    if (verb === 'clone' && guests.registry !== undefined) {
+        return cloned(stood, guests.registry, args);
+    }
+    if (verb === 'exec') {
+        return executed(stood, name, args.slice(2));
+    }
+    return verb === 'ip' ? addressed(stood, args) : asks(double, args);
+}
+
 // invariant: a run of `tart` is answered by the double only when it is the engine's own `tart`, handed the engine's
 // folder of guests and nothing else; any other run is a finding the proof fails on.
 export function tartOf(
     double: Machine,
     place: { readonly binary: string; readonly guests: string },
-    seen: { readonly asked: string[][]; readonly unanswered: string[] },
+    seen: Seen,
+    guests: Guests = {},
 ): Runner {
-    const { binary } = place;
-    const { unanswered } = seen;
     const want = [environment[0], `${environment[1]}${place.guests}`];
+    const stood: Stood = { double, folder: place.guests, guests, seen };
+    const own = (command: Command): boolean =>
+        command.program === place.binary &&
+        command.env?.length === want.length &&
+        command.env.every((one, at) => one === want[at]);
     return {
         run: async (_context, command: Command): Promise<Ran> => {
-            const env = command.env ?? [];
             const args = command.args ?? [];
             seen.asked.push([...args]);
-            if (
-                command.program !== binary ||
-                env.length !== want.length ||
-                env.some((one, at) => one !== want[at])
-            ) {
-                unanswered.push(`${command.program} ${args.join(' ')}: env ${env.join(' ')}`);
-                return await Promise.resolve({ errors: '', exit: 127, output: '' });
+            if (!own(command)) {
+                seen.unanswered.push(
+                    `${command.program} ${args.join(' ')}: env ${(command.env ?? []).join(' ')}`,
+                );
+                return { errors: '', exit: 127, output: '' };
             }
             try {
-                const said = double.run({ argv: ['tart', ...args] });
-                return { errors: said.stderr, exit: said.exit, output: said.stdout };
+                return await answered(stood, args);
             } catch (error) {
                 const why = error instanceof Error ? error.message : String(error);
-                unanswered.push(why);
+                seen.unanswered.push(why);
                 return { errors: why, exit: 127, output: '' };
             }
         },

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { bench } from '../__setup__/bench.ts';
+import { fleet } from '../__setup__/machines.ts';
 
 const machine = join(import.meta.dir, '../../../machine');
 
@@ -18,10 +18,11 @@ function published(lines: readonly string[], list: string): readonly string[] {
         .map((line) => line.slice('        - '.length));
 }
 
-// value: each brick of the Machine space that publishes calls, with its calls, the ones it declares far, and the ones
-// whose `here` it declares.
+// value: each brick of the Machine space that publishes calls, with its calls, the ones it declares far, the ones
+// whose `here` it declares, and the ones it owes.
 function declarations(): readonly (readonly [
     string,
+    readonly string[],
     readonly string[],
     readonly string[],
     readonly string[],
@@ -36,6 +37,7 @@ function declarations(): readonly (readonly [
                 published(lines, 'calls'),
                 published(lines, 'far'),
                 published(lines, 'here'),
+                published(lines, 'owed'),
             ] as const;
         });
 }
@@ -43,7 +45,7 @@ function declarations(): readonly (readonly [
 describe('declared', () => {
     test('each brick of the Machine space declares far the calls the composed core answers a paired Mac, and their here, no more and no less', async () => {
         // Given - the composed core, and each brick's declaration
-        const on = await bench();
+        const on = await fleet([]);
         const metas = new Map(on.calls.map((one) => [one.meta().name, one.meta()]));
 
         // When - each brick's composed calls are read for whether they are far and hold a here
@@ -56,7 +58,7 @@ describe('declared', () => {
             ];
         });
 
-        // Then - each is what the brick declares under publishes
+        // Then - each is what the brick declares under publishes, and no brick declares far or here a call not its own
         expect(composed).toStrictEqual(
             declarations().map(([brick, calls, far, here]) => [
                 brick,
@@ -64,6 +66,13 @@ describe('declared', () => {
                 here.filter((call) => metas.has(call) && calls.includes(call)).toSorted(),
             ]),
         );
+        expect(
+            declarations().flatMap(([brick, calls, far, here, owed]) =>
+                [...far, ...here]
+                    .filter((call) => !calls.includes(call) && !owed.includes(call))
+                    .map((call) => `${brick}: ${call}`),
+            ),
+        ).toStrictEqual([]);
     });
 
     test('the plugin brick declares no far call: every call of the plugins is answered to This Mac alone', () => {

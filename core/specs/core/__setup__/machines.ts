@@ -1,15 +1,16 @@
-import { packageData } from '@spwn/test/data';
-import { composeMachine, defineSeed, macos } from '@spwn/test/double';
 import type { Machine } from '@spwn/test/double';
-import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { compose } from '../../../core.ts';
-import type { Grounds } from '../../../core.ts';
+import type { Besides, Grounds } from '../../../core.ts';
+import { Anchor } from '../../../engine/device/specs/device/__setup__/anchor.adapter.ts';
+import { Key } from '../../../engine/device/specs/device/__setup__/key.ts';
+import { Presence } from '../../../engine/device/specs/device/__setup__/presence.ts';
 import type { Core, Given, World } from '../../../engine/engine/composition.ts';
 import { createSystem, realKernel } from '../../../engine/system/composition.ts';
+import type { Kernel } from '../../../engine/system/contract/kernel.ts';
 import type { Installed, Runner, System } from '../../../engine/system/contract/local.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import type { Handler } from '../../../kernel/call/call.ts';
@@ -18,14 +19,17 @@ import { leaf } from '../../../kernel/configuration/place.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import type { Row, Shelf } from '../../../kernel/record/record.ts';
 import { marker } from '../../../machine/machine/composition.ts';
+import { guestsOf, lay, placed, plant } from './laid.ts';
+import type { Laid } from './laid.ts';
 import { tartOf } from './tart.ts';
+import type { Guests, Seen } from './tart.ts';
 
 // value: every memory a proof opened, closed after it, and every folder it made, removed then.
 const closing: (() => Promise<void>)[] = [];
 const made: string[] = [];
 
 afterEach(async () => {
-    for (const closed of closing.splice(0)) {
+    for (const closed of closing.splice(0).toReversed()) {
         await closed();
     }
     for (const folder of made.splice(0)) {
@@ -33,68 +37,53 @@ afterEach(async () => {
     }
 });
 
+// value: what a proof ends with, before the memories opened before it are closed.
+export function ending(end: () => Promise<void> | void): void {
+    closing.push(async () => {
+        await end();
+    });
+}
+
 const real = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
 
 const system = createSystem(real);
 
-// value: the first bytes of a program of a Mac, which the engine's own `tart` is held to on the system it runs on.
-const macho = [0xcf, 0xfa, 0xed, 0xfe];
-
-// value: a machine of the proofs: its name, whether its guest runs, and whether the engine's memory holds the record
-// that Spwn made it.
-export type Laid = {
-    readonly name: string;
-    readonly recorded?: boolean;
-    readonly running: boolean;
+// value: what a proof saw the composed core reach of this Mac: each part of the kernel its one root is made over, and
+// each folder the grounds were asked to open.
+export type Spied = {
+    readonly folders: string[];
+    readonly kernel: string[];
 };
 
 // value: a core of the proofs over machines that answer: composed as the shipped engine composes it, its own `tart` the
-// emulator's double on a Mac of its systems behind the owner's marker, its memory open; the command line that asks
-// it, the shelf of its memory, the folders it runs in, and every run of `tart` the double did not answer.
+// emulator's double on a Mac of its systems, behind the owner's marker unless the proof says the home holds none, its
+// memory open and the doors of its devices a Mac's; the command line that asks it, the shelf of its memory, the
+// folders it runs in, what it reached of this Mac, the key of its device, every run of `tart` and each one the double
+// did not answer.
 export type Fleet = {
     readonly asked: readonly (readonly string[])[];
     readonly calls: readonly Handler[];
     readonly core: Core;
     readonly double: Machine;
     readonly home: string;
+    readonly key: Key;
     readonly project: string;
     readonly rows: () => Promise<readonly Row[]>;
     readonly run: (...args: readonly string[]) => Promise<readonly [number, string, string]>;
     readonly shelf: Shelf;
+    readonly spied: Spied;
+    readonly state: string;
     readonly unanswered: string[];
 };
 
-function scratch(name: string): string {
+// value: a folder of the proof's own, removed after it.
+export function scratch(name: string): string {
     const temporary = realpathSync(tmpdir());
     const folder = mkdtempSync(join(temporary, `${name}-`));
     made.push(folder);
     return folder;
-}
-
-function lay(at: string, bytes: string | Uint8Array): void {
-    mkdirSync(dirname(at), { recursive: true });
-    writeFileSync(at, bytes);
-}
-
-// value: the engine's own `tart` placed as an install leaves it: its program, a Mac's, owned by the engine's account
-// and closed to others, and the sum recorded beside it.
-function placed(data: string): Installed {
-    const bytes = new Uint8Array([...macho, 0, 0, 0, 0]);
-    const sum = createHash('sha256').update(bytes).digest('hex');
-    lay(join(data, 'tart/tart.app/Contents/MacOS/tart'), bytes);
-    lay(join(data, 'tart/tart.sum'), `${sum}\n`);
-    return {
-        file: { dev: 1n, ino: 2n },
-        folder: { dev: 1n, ino: 3n },
-        folderOwner: 'self',
-        folderPermissions: 0o755,
-        head: new Uint8Array(macho),
-        owner: 'self',
-        path: join(data, 'tart/tart.app/Contents/MacOS/tart'),
-        permissions: 0o755,
-    };
 }
 
 // value: the system the composition root hands, its installs and its programs those of the emulator's Mac.
@@ -112,23 +101,52 @@ function systemOf(found: Installed, programs: Runner): System {
 
 type Local = Extract<Awaited<ReturnType<typeof system.opened>>, { local: unknown }>['local'];
 
-// value: the grounds of a proof in a home of its own that holds the owner's marker, its data, state and project
-// folders made, and the program's besides asked for the shelf alone.
+function watched(kernel: Kernel, seen: string[]): Kernel {
+    return new Proxy(kernel, {
+        get: (target, key, receiver): unknown => {
+            seen.push(String(key));
+            return Reflect.get(target, key, receiver);
+        },
+    });
+}
+
+// value: what a proof lays beside its machines: parts, rows planted, fields of the world, the guests the double cannot
+// stand, what the program composes beside the core over the files of the project, and a home that holds no marker.
+export type Options = {
+    readonly besides?: (project: Grounds['project']['files']) => Besides;
+    readonly extensions?: readonly Extension[];
+    readonly guests?: Guests;
+    readonly planted?: readonly Row[];
+    readonly unmarked?: boolean;
+    readonly world?: Partial<World>;
+};
+
+// value: the grounds of a proof in a home of its own, its data, state and project folders made, the kernel its root is
+// made over and the folders it opens spied, and the program's besides those the proof hands, asked for the shelf too.
 async function groundsOf(
     home: string,
     local: Local,
-    parts: { readonly kept: (given: Given) => void; readonly system: System },
+    parts: {
+        readonly besides: Options['besides'];
+        readonly kept: (given: Given) => void;
+        readonly spied: Spied;
+        readonly system: System;
+    },
 ): Promise<Grounds> {
-    const data = join(home, leaf);
     const project = join(home, 'project');
     mkdirSync(project);
+    const files = await local.files(project);
+    const besides = parts.besides?.(files) ?? {};
     return {
         beside: (given) => {
             parts.kept(given);
-            return {};
+            return besides;
         },
-        data,
-        folder: async (root) => await local.files(root),
+        data: join(home, leaf),
+        folder: async (root) => {
+            parts.spied.folders.push(root);
+            return await local.files(root);
+        },
         home: {
             homed: async () => ({ account: '', files: await local.files(home), path: home }),
             path: home,
@@ -139,82 +157,99 @@ async function groundsOf(
                 await Promise.resolve();
             },
         },
-        kernel: real,
-        project: { files: await local.files(project), path: project },
+        kernel: watched(real, parts.spied.kernel),
+        project: { files, path: project },
         self: '/usr/bin/true',
         state: join(home, 'state'),
         system: parts.system,
     };
 }
 
-const encoder = new TextEncoder();
-
-// value: the record of a machine Spwn made, as the machine brick keeps it.
-function recordOf(name: string): Uint8Array {
-    return encoder.encode(
-        JSON.stringify({
-            image: 'base',
-            kind: 'machine-record',
-            made: '2026-11-30T00:00:00Z',
-            name,
-            system: 'linux',
-        }),
-    );
-}
-
-// invariant: the core is composed over the real kernel, its own `tart` the emulator's double on a Mac holding a guest
-// for each machine laid, the running ones held by a run of `tart`, in a home of the proof's own that holds the owner's
-// marker; the memory holds the record of each machine laid as Spwn's, and the rows a proof plants before any call.
-export async function fleet(
-    laid: readonly Laid[],
-    options: {
-        readonly extensions?: readonly Extension[];
-        readonly planted?: readonly Row[];
-        readonly world?: Partial<World>;
-    } = {},
-): Promise<Fleet> {
-    const home = scratch('fleet');
-    lay(join(home, marker), '');
-    const data = join(home, leaf);
-    const found = placed(data);
-    const double = guestsOf(data, laid);
-    const seen = { asked: [] as string[][], unanswered: [] as string[] };
+// value: the home of a proof opened as the shipped engine opens its own: the door of its files, and its state folder
+// held.
+async function openedIn(home: string): Promise<{
+    readonly held: Parameters<Core['remember']>[0];
+    readonly local: Local;
+}> {
     const state = join(home, 'state');
     const opened = await system.opened(state, home);
     if ('refused' in opened) {
         throw new Error(opened.refused);
     }
+    const held = await opened.local.held(state);
+    if (typeof held === 'string') {
+        throw new TypeError(held);
+    }
+    return { held, local: opened.local };
+}
+
+// invariant: the core is composed over the real kernel, its own `tart` the emulator's double on a Mac holding a guest
+// for each machine laid, the running ones held by a run of `tart`, in a home of the proof's own that holds the owner's
+// marker unless the proof says none; the memory holds the record of each machine laid as Spwn's, and the rows a proof
+// plants before any call.
+export async function fleet(laid: readonly Laid[], options: Options = {}): Promise<Fleet> {
+    const home = scratch('fleet');
+    if (options.unmarked !== true) {
+        lay(join(home, marker), '');
+    }
+    const data = join(home, leaf);
+    const found = placed(data);
+    const double = guestsOf(data, laid);
+    const seen: Seen = { asked: [], ending: [], unanswered: [] };
+    const spied: Spied = { folders: [], kernel: [] };
+    const { held, local } = await openedIn(home);
     const given: { shelf?: Shelf } = {};
-    const runner = tartOf(double, { binary: found.path, guests: join(data, 'vms') }, seen);
-    const grounds = await groundsOf(home, opened.local, {
+    const place = { binary: found.path, guests: join(data, 'vms') };
+    const grounds = await groundsOf(home, local, {
+        besides: options.besides,
         kept: (handed) => {
             given.shelf = handed.shelf;
         },
-        system: systemOf(found, runner),
+        spied,
+        system: systemOf(found, tartOf(double, place, seen, options.guests)),
     });
+    const key = new Key();
     const core = compose(
         {
             clock: { now: () => new Date('2026-11-30T00:00:00Z') },
+            devices: { anchor: new Anchor(), key, presence: new Presence() },
             started: { pid: 0, since: '', socket: '' },
             ...options.world,
         },
         grounds,
         ...(options.extensions ?? []),
     );
-    const held = await opened.local.held(state);
-    if (typeof held === 'string') {
-        throw new TypeError(held);
-    }
-    closing.push(await core.remember(held, opened.local.uid));
+    closing.push(await core.remember(held, local.uid));
+    ending(() => {
+        for (const ended of seen.ending.splice(0)) {
+            ended();
+        }
+    });
     const shelf = await plant(given.shelf, laid, options.planted ?? []);
-    const program = new Program({ calls: core.calls, name: 'spwn' });
+    spied.folders.splice(0);
+    spied.kernel.splice(0);
     return {
-        ...seen,
-        calls: core.calls,
-        core,
+        ...asking(core, shelf),
+        asked: seen.asked,
         double,
         home,
+        key,
         project: join(home, 'project'),
+        spied,
+        state: join(home, 'state'),
+        unanswered: seen.unanswered,
+    };
+}
+
+// value: how a proof asks the core it composed: its calls, its command line, and the rows of its memory.
+function asking(
+    core: Core,
+    shelf: Shelf,
+): Pick<Fleet, 'calls' | 'core' | 'rows' | 'run' | 'shelf'> {
+    const program = new Program({ calls: core.calls, name: 'spwn' });
+    return {
+        calls: core.calls,
+        core,
         rows: async () => await shelf.all(background()),
         run: async (...args) => {
             const [exit, out, refused] = await program.told(background(), args);
@@ -222,39 +257,4 @@ export async function fleet(
         },
         shelf,
     };
-}
-
-// value: the double of `tart` on a Mac of the emulator, holding a guest of each machine laid, the running ones held by
-// a run of `tart`; each guest's configuration laid in the engine's folder of guests too, where the engine reads it.
-function guestsOf(data: string, laid: readonly Laid[]): Machine {
-    const configs = laid.map((one) => [`.tart/vms/${one.name}/config.json`, '{}\n'] as const);
-    for (const one of laid) {
-        lay(join(data, 'vms', one.name, 'config.json'), '{}\n');
-    }
-    const seed = defineSeed({ files: Object.fromEntries(configs) });
-    const double = composeMachine(macos, { data: packageData(), seeds: [seed] });
-    for (const one of laid.filter((guest) => guest.running)) {
-        double.serve({ env: { MACHINE: one.name }, process: 'held', program: 'tart' });
-    }
-    return double;
-}
-
-// invariant: the rows are planted through the shelf of the memory the core opened: the record of each machine laid
-// as Spwn's, unless the proof says it has none, then each row the proof hands.
-async function plant(
-    shelf: Shelf | undefined,
-    laid: readonly Laid[],
-    planted: readonly Row[],
-): Promise<Shelf> {
-    if (shelf === undefined) {
-        throw new TypeError('the program was never asked its besides');
-    }
-    const context = background();
-    for (const one of laid.filter((guest) => guest.recorded !== false)) {
-        await shelf.put(context, 'machine.machines', one.name, recordOf(one.name));
-    }
-    for (const row of planted) {
-        await shelf.put(context, row.store, row.key, row.document);
-    }
-    return shelf;
 }

@@ -1,0 +1,141 @@
+import { settled } from '@spwn/test/double';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { given, named } from '../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../kernel/confirmation/context.ts';
+import { fleet } from '../__setup__/machines.ts';
+import type { Fleet } from '../__setup__/machines.ts';
+import { debian, library } from './__setup__/library.ts';
+import { pairedMac } from './__setup__/paired.ts';
+import type { Far } from './__setup__/paired.ts';
+
+const refused =
+    "system.root-refused: %s: root is asked only on This Mac's own engine, never by a paired device";
+
+// value: the composed core over dev, running, lab, stopped, and the machine of the double that stands for an image of
+// a registry; and every command a guest ran as root, by its machine.
+async function composed(): Promise<{ readonly on: Fleet; readonly rooted: string[] }> {
+    const rooted: string[] = [];
+    const on = await fleet(
+        [
+            { name: 'dev', running: true },
+            { name: 'lab', running: false },
+            { name: 'ubuntu', recorded: false, running: false, whole: true },
+        ],
+        { besides: library, guests: debian(rooted) },
+    );
+    writeFileSync(join(on.project, 'Machinefile'), 'plugins: [tool]\n');
+    return { on, rooted };
+}
+
+// value: a paired Mac whose link is answered under the owner's word, as no shipped engine answers one: the one way
+// past the confirmation, so what stands behind it is reached.
+async function worded(on: Fleet, name = ''): Promise<Far> {
+    return await pairedMac(on, (context: Context) =>
+        name === '' ? given(context) : named(given(context), name),
+    );
+}
+
+// value: the steps a boot runs as root in a Linux guest to let this Mac's key in for its user `admin`, the key left out.
+const keyed = [
+    '/bin/mkdir -p /home/admin/.ssh',
+    String.raw`/bin/sh -c umask 077 && printf '%s\n' "$1" > /home/admin/.ssh/authorized_keys sh`,
+    '/bin/chown -R admin:admin /home/admin/.ssh',
+    '/bin/chmod 700 /home/admin/.ssh',
+];
+
+// value: each command run as root, the key a boot puts in left out of its line.
+function lines(rooted: readonly string[]): readonly string[] {
+    return rooted.map((line) => line.replace(/ (?:ecdsa|ssh)-[a-z0-9-]+ [A-Za-z0-9+/=]+$/u, ''));
+}
+
+describe('root', () => {
+    afterEach(settled);
+
+    test('a far apply of a Machinefile whose plan holds an admin step answers system.root-refused even under a word: the port the core hands the Machinefile and the plugins refuses a paired Mac, and the same apply at This Mac runs the step as root', async () => {
+        // Given - dev following a Machinefile that installs `tool` as root, and its plan read by a paired Mac
+        const { on, rooted } = await composed();
+        await on.run('machinefile', 'follow', '--on', 'dev', 'Machinefile');
+        const far = await worded(on);
+        const plan = await far('machinefile.plan', { machine: 'dev' });
+        const digest = /"digest":"(?<digest>[^"]+)"/u.exec(plan)?.groups?.digest ?? '';
+
+        // When - the paired Mac applies the plan it read, then the owner applies it at This Mac
+        const applied = await far('machinefile.apply', { machine: 'dev', seen: digest });
+        const between = [...rooted];
+        const [exit, , told] = await on.run(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            digest,
+            '--yes',
+        );
+
+        // Then - the far apply refused by root's port with nothing run as root; the owner's ran the step, on no host root
+        expect(plan).toContain('"run":"apt-get install -y -qq tool","root":true');
+        expect(applied).toContain(refused.replace('%s', 'dev'));
+        expect([between, exit, told, rooted, on.spied.kernel.includes('spawn')]).toStrictEqual([
+            [],
+            0,
+            '',
+            ['dev: apt-get install -y -qq tool'],
+            false,
+        ]);
+    });
+
+    test('a far image build whose Machinefile bakes a plugin with an admin step answers system.root-refused: the port the core hands its bake refuses a paired Mac, the build guest is dropped, and the same build at This Mac bakes as root', async () => {
+        // Given - the composed core whose Library holds `kit`, an image that bakes `tool`
+        const { on, rooted } = await composed();
+        const far = await pairedMac(on);
+
+        // When - a paired Mac builds it, then the owner does
+        const built = await far('images.build', { machinefile: 'kit' });
+        const between = [...rooted];
+        const guests = await on.run('machines', 'list');
+        const [exit, , told] = await on.run('images', 'build', 'kit');
+
+        // Then - the far build refused at its image phase with nothing run as root and no guest left; the owner's baked
+        expect(built).toContain(`the image phase of kit: machinefile.root-refused: build-kit: `);
+        expect(built).toContain(refused.replace('%s', 'build-kit'));
+        expect([between, guests[1].includes('build-kit'), exit, told]).toStrictEqual([
+            [],
+            false,
+            0,
+            '',
+        ]);
+        expect(rooted).toContain('build-kit: apt-get install -y -qq tool');
+    });
+
+    test("a far start and a far delete run as root only the fleet's fixed guest step lists, through the raw port the core hands the fleet alone: this Mac's key at the boot, the poweroff at the stop, nothing at the delete", async () => {
+        // Given - the composed core over lab, stopped, and a paired Mac whose link is answered under lab's name
+        const { on, rooted } = await composed();
+        const far = await worded(on, 'lab');
+
+        // When - the paired Mac starts lab and deletes it running; This Mac stops it; the paired Mac deletes it
+        const started = await far('machines.start', { name: 'lab' });
+        const atStart = [...rooted];
+        const running = await far('machines.delete', { name: 'lab' });
+        const [, stopped] = await on.run('machines', 'stop', 'lab', '--yes');
+        const atStop = rooted.slice(atStart.length);
+        const deleted = await far('machines.delete', { name: 'lab' });
+        const [, listed] = await on.run('machines', 'list');
+
+        // Then - started with the key's steps, a running machine not deleted, the poweroff at the stop, then deleted with no step
+        expect([started, running.includes('machine.running'), stopped]).toStrictEqual([
+            '{"name":"lab","state":"running"}',
+            true,
+            '{"name":"lab","state":"stopped"}',
+        ]);
+        expect([lines(atStart), atStop, rooted.length]).toStrictEqual([
+            keyed.map((step) => `lab: ${step}`),
+            ['lab: systemctl --no-block poweroff'],
+            keyed.length + 1,
+        ]);
+        expect([deleted.startsWith('{'), listed.includes('"lab"')]).toStrictEqual([true, false]);
+        expect(atStart[1]).toContain(await on.key.public(background()));
+    });
+});
