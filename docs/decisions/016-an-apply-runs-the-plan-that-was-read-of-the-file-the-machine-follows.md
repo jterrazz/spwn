@@ -7,7 +7,7 @@ An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context
 
-The Machinefile is the owner's file: the schema system's fourth decision says Spwn never rewrites it, and the command line's section 6 says no command writes it. Today's engine bound a machine to a file by copying it into its own folder (`station init --machinefile`, `apply --machinefile`), and read a file named after the machine when none was bound. His answer to the command line's question 12 refused that binding in passing: an apply against a machine that follows another file is refused, with `machinefile follow` as the way. The desktop shows a plan in a sheet and applies it after a yes, and the file or the machine can change between the two: the yes was given to the plan read, not to the one that would run.
+The Machinefile is the owner's file: the schema system's fourth decision says Spwn never rewrites it, and the command line's section 6 says no command writes it. Today's engine bound a machine to a file by copying it into its own folder (its command line's `init --machinefile` and `apply --machinefile`), and read a file named after the machine when none was bound. His answer to the command line's question 12 refused that binding in passing: an apply against a machine that follows another file is refused, with `machinefile follow` as the way. The desktop shows a plan in a sheet and applies it after a yes, and the file or the machine can change between the two: the yes was given to the plan read, not to the one that would run.
 
 ## Decision
 
