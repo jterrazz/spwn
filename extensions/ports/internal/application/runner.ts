@@ -93,7 +93,7 @@ export class Runner {
             throw unreadable.of(`${name}: \`uname -s\` answered exit ${String(uname.exit)}`);
         }
         const kernel = uname.output.trim();
-        const command = lists[kernel];
+        const command = Object.hasOwn(lists, kernel) ? lists[kernel] : undefined;
         if (command === undefined) {
             throw unreadable.of(`${name}: no program lists the listeners of ${kernel}`);
         }

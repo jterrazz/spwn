@@ -35,27 +35,44 @@ export class Tailnet {
     }
 }
 
-function fields(value: unknown): Fields {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+// invariant: a field is read as Go's decoding reads it into its type: null or left out is the field's zero value, and
+// a value of another type is an error naming the field, never the zero value.
+function fields(value: unknown, field: string): Fields {
+    if (value === undefined || value === null) {
         return {};
+    }
+    if (typeof value !== 'object' || Array.isArray(value)) {
+        throw new TypeError(`json: ${field} of \`tailscale serve status --json\` is no object`);
     }
     return Object.fromEntries(Object.entries(value));
 }
 
-function said(output: string): Fields {
-    const parsed: unknown = JSON.parse(output);
-    if (parsed !== null && (typeof parsed !== 'object' || Array.isArray(parsed))) {
-        throw new TypeError('json: what `tailscale serve status --json` printed is no object');
+function flag(value: unknown, field: string): boolean {
+    if (value === undefined || value === null) {
+        return false;
     }
-    return fields(parsed);
+    if (typeof value !== 'boolean') {
+        throw new TypeError(`json: ${field} of \`tailscale serve status --json\` is no boolean`);
+    }
+    return value;
+}
+
+function word(value: unknown, field: string): string {
+    if (value === undefined || value === null) {
+        return '';
+    }
+    if (typeof value !== 'string') {
+        throw new TypeError(`json: ${field} of \`tailscale serve status --json\` is no string`);
+    }
+    return value;
 }
 
 type Listened = { readonly funnel: boolean; readonly plain: boolean; readonly served: number };
 
-function entriesOf(handlers: Fields, listened: Listened): readonly Entry[] {
+function entriesOf(handlers: Fields, listened: Listened, at: string): readonly Entry[] {
     return Object.entries(handlers).map(([path, handler]) => {
-        const proxy = fields(handler).Proxy;
-        const proxied = typeof proxy === 'string' ? proxy : '';
+        const where = `Web.${at}.Handlers.${path}`;
+        const proxied = word(fields(handler, where).Proxy, `${where}.Proxy`);
         return {
             ...listened,
             port: 0,
@@ -66,23 +83,34 @@ function entriesOf(handlers: Fields, listened: Listened): readonly Entry[] {
 
 // invariant: each handler at the root of a listener is one entry, served on the listener's port, reached by the
 // internet when Funnel is allowed on that listener, and over plain http when its port says HTTP; a handler on a path
-// below the root is an entry too, which holds its port, and no share of Spwn serves one. What is no JSON object is an
-// error, never an empty network.
+// below the root is an entry too, which holds its port, and no share of Spwn serves one. What is no JSON object, or a
+// field of another type than Tailscale writes, is an error, never an empty network.
 export function read(output: string): Tailnet {
-    const document = said(output);
-    const tcp = fields(document.TCP);
-    const allowed = fields(document.AllowFunnel);
-    const entries = Object.entries(fields(document.Web)).flatMap(([at, listener]) => {
-        const word = at.includes(':') ? at.slice(at.indexOf(':') + 1) : '';
-        const served = port(word);
+    const document = fields(JSON.parse(output), 'the answer');
+    const tcp = fields(document.TCP, 'TCP');
+    const allowed = fields(document.AllowFunnel, 'AllowFunnel');
+    const entries = Object.entries(fields(document.Web, 'Web')).flatMap(([at, listener]) => {
+        const said = at.includes(':') ? at.slice(at.indexOf(':') + 1) : '';
+        const served = port(said);
         if (served === undefined) {
             throw new Error(`a listener on ${at} names no port`);
         }
-        return entriesOf(fields(fields(listener).Handlers), {
-            funnel: allowed[at] === true,
-            plain: fields(tcp[word]).HTTP === true,
-            served,
-        });
+        const handlers = fields(fields(listener, `Web.${at}`).Handlers, `Web.${at}.Handlers`);
+        return entriesOf(
+            handlers,
+            {
+                funnel: flag(allowed[at], `AllowFunnel.${at}`),
+                plain: flag(fields(tcp[said], `TCP.${said}`).HTTP, `TCP.${said}.HTTP`),
+                served,
+            },
+            at,
+        );
     });
+    for (const [at, value] of Object.entries(allowed)) {
+        flag(value, `AllowFunnel.${at}`);
+    }
+    for (const [at, value] of Object.entries(tcp)) {
+        flag(fields(value, `TCP.${at}`).HTTP, `TCP.${at}.HTTP`);
+    }
     return new Tailnet(entries);
 }
