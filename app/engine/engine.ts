@@ -1,15 +1,6 @@
-import type {
-    Held,
-    Hold,
-    Identity,
-    Listener,
-    Local,
-    Peer,
-    System,
-} from '@spwn/core/engine/system/contract';
+import type { Held, Hold, Identity, Local, Peer, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { lock as lockName, socket as socketName } from '@spwn/core/kernel/configuration/place';
-import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -19,18 +10,20 @@ import type { Agent } from './agent.ts';
 import { endGrace, turnWait } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
-import { guarded, One } from './guarded.ts';
+import { guarded } from './guarded.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
+import { living } from './life.ts';
 import { logged } from './log.ts';
 import { marked } from './marked.ts';
 import type { Marking } from './marked.ts';
 import { foreign, held, socketBytes, unplaced } from './modes.ts';
+import { setRight } from './opening.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
-import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 import { same, stale, unbound } from './unbound.ts';
+import type { Bound } from './unbound.ts';
 
 // value: the engine as the program runs it while it is open: the calls it answers and what it does with each act that
 // ended (`Acts`), the home, the folders of its state and of its data, each empty when the home gives none, the stream
@@ -48,7 +41,9 @@ export type Fields = Acts & {
     // value: the stream the engine is held by, taken once it holds its place, so an engine refused before reads none.
     readonly held?: (() => Hold) | undefined;
     readonly home: string;
+    readonly life?: Parameters<typeof living>[0];
     readonly log?: Log | undefined;
+    readonly open?: Parameters<typeof setRight>[0];
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
@@ -61,11 +56,6 @@ export type Fields = Acts & {
 
 // value: the place the engine holds once its lock is taken: its folder, the system opened for it, and its lock.
 type Place = { readonly folder: Held; readonly local: Local; readonly lock: Marking };
-
-// value: the socket bound, its listener and what it is, or the failure that refused it.
-type Bound =
-    | { readonly listener: Listener; readonly made: Identity }
-    | { readonly refused: FailureError };
 
 export class Process {
     readonly fields: Fields;
@@ -216,16 +206,17 @@ export class Process {
         const log = this.fields.log ?? { write: () => undefined };
         const { now, uid: user } = local;
         const grace = { grace: this.fields.grace ?? endGrace, wait: local.wait };
-        const [serving, end] = withCancel(context);
+        const lived = living(this.fields.life, context, { ...bound, folder, local });
         const unsignalled = local.signalled(() => local.exit(0));
         const holder = (this.fields.held ?? unheld)();
-        const watching = watched(holder, end);
+        const watching = watched(holder, lived.letGo);
         try {
-            write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
-            await besideAgent(serving, folder, bound.listener, {
+            await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
+            await besideAgent(lived.serving, folder, bound.listener, {
+                ...lived.said,
                 agent: this.fields.agent,
                 bound: grace,
-                calls: guarded(new One(), serving, {
+                calls: guarded(lived.one, lived.watching, {
                     bound: grace,
                     calls,
                     clock,
@@ -241,7 +232,7 @@ export class Process {
                 user,
             });
         } finally {
-            end();
+            lived.letGo();
             await unbound(folder, bound.listener, bound.made);
             await bound.listener.drained();
             await holder.release();

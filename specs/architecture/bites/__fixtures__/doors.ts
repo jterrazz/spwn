@@ -1,4 +1,4 @@
-import { engineComposition, localAdapter } from '../../__fixtures__/sound.ts';
+import { engineComposition, localAdapter, readsOutside } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const pure = 'a contract and a domain do no I/O; what needs the world is a gateway of the application, filled by an adapter';
@@ -347,6 +347,21 @@ export const fixturesI16: readonly Fixture[] = [
         breaks: 'a file of the storage extension beside the one listed as still reading outside its door, that reads a file',
         patch: { 'extensions/storage/internal/infrastructure/local/size.ts': "import { statSync } from 'node:fs';\nstatSync('.');\n" },
         says: [`extensions/storage/internal/infrastructure/local/size.ts: says statSync: ${read}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'the file listed as still reading outside its door, that reads no file',
+        patch: { [readsOutside]: 'export const kept = 0;\n' },
+        says: [`${readsOutside}: listed as still reading outside its door, and reads no file: its line leaves the list`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'the file listed as still reading outside its door, that writes a file',
+        patch: {
+            [readsOutside]:
+                "import { readdir, rm } from 'node:fs/promises';\nexport const kept = async (folder: string) => (await readdir(folder)).length;\nawait rm('kept');\n",
+        },
+        says: [`${readsOutside}: says rm: ${written}`],
     },
     {
         rule: 'I-16',

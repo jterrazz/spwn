@@ -42,9 +42,10 @@ export function startedIn(home: string, cwd: string): Bun.Subprocess<'pipe', 'ig
     });
 }
 
-// value: the code an engine ended with within five seconds, or `hung`; one still running then is killed.
+// value: the code an engine ended with within five seconds, or `hung`; one still running then is killed with SIGKILL,
+// which no engine can ignore, so a proof never leaves one behind.
 export async function endedWithin(engine: Bun.Subprocess): Promise<'hung' | number> {
     const ended = await Promise.race([engine.exited, Bun.sleep(5000).then(() => 'hung' as const)]);
-    engine.kill();
+    engine.kill('SIGKILL');
     return ended;
 }

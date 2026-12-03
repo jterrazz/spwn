@@ -118,6 +118,43 @@ describe('root', () => {
         ]);
     });
 
+    test('an admin step that ran past its bound in a guest stops the whole plan and tells the owner it may still run: nothing runs after it, the rights are given back, and no key it stopped is recorded', async () => {
+        // Given - a plan whose admin key runs first and whose first step runs past its bound, then a key of the user
+        const project = await projectOf({ Machinefile: 'admin: loose\nwords: [hi]\n' });
+        const root = new Held();
+        root.tooLong = 'apt-get install loose';
+        const dev = machineOf('dev', compose(project.files, [admin, words], root.port));
+        const shown = refusedOf(
+            await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes'),
+        );
+
+        // When - its plan is applied
+        const told = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--yes',
+            '--seen',
+            shownDigest(shown),
+        );
+        const kept = await historyOf(record, background(), dev, applies);
+
+        // Then - the owner is told the step may still run, nothing ran after it, the rights went back, nothing recorded
+        expect(told).toStrictEqual([
+            1,
+            '',
+            'machinefile.root-unsupervised: dev: system.too-long: apt-get',
+        ]);
+        expect([root.ran, dev.ran, root.ended, kept]).toStrictEqual([
+            ['apt-get install loose'],
+            [],
+            1,
+            [],
+        ]);
+    });
+
     test('an admin step whose guard was killed is said as unsupervised even when the record of the file cannot be read', async () => {
         // Given - the plan of the killed guard, and a record of what was applied that is no record
         const project = await projectOf({ Machinefile: 'admin: loose\nwords: [hi]\n' });

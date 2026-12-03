@@ -1,3 +1,4 @@
+import type { Held } from '../../../contract/local.ts';
 import {
     held as heldBy,
     trusted as trustedBy,
@@ -5,6 +6,13 @@ import {
 import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 import { held, homed, trusted } from './__setup__/held.ts';
+
+function folderOf(told: Held | string): Held {
+    if (typeof told === 'string') {
+        throw new TypeError(told);
+    }
+    return told;
+}
 
 describe('locks', () => {
     test.each(kernels(marked))(
@@ -152,6 +160,137 @@ describe('locks', () => {
 
             // Then - the socket's name is gone, and the lock is free to be taken again
             expect(result.value).toStrictEqual([0, ['object', 'object'], ['engine.lock'], true]);
+        },
+    );
+
+    test.each(kernels(marked))(
+        "%s: a lock read shared is taken beside another reader and keeps a writer out, is refused with the writer's mark while one holds it, is none when not there, and a link is refused",
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a held folder with no lock yet, then a writer that takes and marks it, then two readers
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                await trusted(ground, state, home);
+                const folder = await held(ground, state);
+                if (typeof folder === 'string') {
+                    throw new TypeError(folder);
+                }
+                const absent = await folder.shared('engine.lock');
+                const left = await ground.list(state);
+                const writer = await folder.lock('engine.lock');
+                if ('release' in writer) {
+                    await writer.mark('4242');
+                }
+                const refused = await folder.shared('engine.lock');
+                if ('release' in writer) {
+                    await writer.release();
+                }
+                const first = await folder.shared('engine.lock');
+                const second = await folder.shared('engine.lock');
+                const kept = await folder.lock('engine.lock');
+                for (const reader of [first, second]) {
+                    if ('release' in reader) {
+                        await reader.release();
+                    }
+                }
+                const free = await folder.lock('engine.lock');
+                if ('release' in free) {
+                    await free.release();
+                }
+                await ground.symlink(`${home}/outside`, `${state}/linked`);
+                const link = await folder.shared('linked');
+                await folder.close();
+                return {
+                    evidence: [
+                        absent,
+                        left,
+                        refused,
+                        'release' in first,
+                        'release' in second,
+                        kept,
+                        'release' in free,
+                        link,
+                    ],
+                    state,
+                };
+            });
+
+            // Then - none, nothing made; the writer's mark; both readers in, the writer out until they let go; the link refused
+            const { state } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                { absent: true },
+                [],
+                { busy: true, holder: '4242' },
+                true,
+                true,
+                { busy: true, holder: '4242' },
+                true,
+                { refused: `refused: ${state}/linked is a link` },
+            ]);
+        },
+    );
+
+    test.each(kernels(marked))(
+        "%s: a lock read shared with a second name, another user's, or swapped while it is taken is refused, and the file it took is let go",
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a lock of two names, one another user's, and one replaced just before it is taken
+                const ground = await open(kernelName, machines);
+                const { door, kernel } = ground;
+                const { home, state } = await homed(ground);
+                await trusted(ground, state, home);
+                await ground.write(`${state}/named`, '');
+                await ground.link(`${state}/named`, `${state}/second`);
+                await ground.write(`${state}/owned`, '');
+                await ground.write(`${state}/engine.lock`, '');
+                const foreign = {
+                    ...kernel,
+                    boot: {
+                        ...kernel.boot,
+                        fstat: async (fd: number) => {
+                            const told = await kernel.boot.fstat(fd);
+                            return 'value' in told && told.value.kind === 'file'
+                                ? { value: { ...told.value, uid: told.value.uid + 1 } }
+                                : told;
+                        },
+                    },
+                };
+                let swapped = false;
+                const swapping = {
+                    ...door,
+                    flock: async (fd: number, operation: number) => {
+                        if (!swapped) {
+                            swapped = true;
+                            await ground.rename(`${state}/engine.lock`, `${state}/aside`);
+                            await ground.write(`${state}/engine.lock`, '');
+                        }
+                        return await door.flock(fd, operation);
+                    },
+                };
+                const plain = folderOf(await held(ground, state));
+                const owner = folderOf(await heldBy(foreign, door, state));
+                const moving = folderOf(await heldBy(kernel, swapping, state));
+                const named = await plain.shared('named');
+                const owned = await owner.shared('owned');
+                const taken = await moving.shared('engine.lock');
+                const aside = await plain.lock('aside');
+                if ('release' in aside) {
+                    await aside.release();
+                }
+                for (const folder of [plain, owner, moving]) {
+                    await folder.close();
+                }
+                return { evidence: [named, owned, taken, 'release' in aside], state };
+            });
+
+            // Then - each refused by what it is, and the file the swapped take locked is free to a writer
+            const { state } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                { refused: `refused: ${state}/named is not a lock of its own` },
+                { refused: `refused: ${state}/owned is not a lock of its own` },
+                { refused: `refused: ${state}/engine.lock was swapped while it was taken` },
+                true,
+            ]);
         },
     );
 

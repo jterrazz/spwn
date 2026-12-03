@@ -10,6 +10,13 @@ needs:
     - core/kernel/page
     - core/kernel/schema
     - core/kernel/step
+handed:
+    - keys
+    - library
+    - open
+    - ported
+    - project
+    - root
 publishes:
     calls:
         - machinefile.plan

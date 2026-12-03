@@ -18,7 +18,7 @@ import {
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
 import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
-import { askings, judgedAskings, watched, writtenAskings } from '../__setup__/lines.ts';
+import { askings, endingLast, judgedAskings, watched, writtenAskings } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
 import { recordings } from '../__setup__/recordings.ts';
@@ -309,8 +309,16 @@ describe('differential', () => {
                 ? []
                 : await stillHeld('the oracle', join(theirs.home, socketIn), heldLines)),
         ];
+        const refusing = new Set(
+            lines
+                .filter((one) => one.kind === 'refused' || one.kind === 'refusal')
+                .map((one) => one.line),
+        );
         const found = await compare(
-            [...asked, ...[...lets.lines.keys()].filter((one) => !asked.includes(one))],
+            endingLast(
+                [...asked, ...[...lets.lines.keys()].filter((one) => !asked.includes(one))],
+                refusing,
+            ),
             oracleSide,
             { ...portSide, ask: async (line) => unclocked(line, await portSide.ask(line)) },
             lets,

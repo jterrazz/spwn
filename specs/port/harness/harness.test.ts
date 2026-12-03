@@ -198,6 +198,18 @@ describe('harness', () => {
         );
     });
 
+    test('a restart names the process it answers as the recording does, which no two engines share', () => {
+        // Given - a restart told by an engine of its own process
+        const told = normalized(
+            '{"call":"engine.restart","input":{}}',
+            '{"answer":{"pid":4242}}\n',
+            '/tmp/h',
+        );
+
+        // Then - the recording's own words
+        expect(told).toBe('{"answer":{"pid":0}}\n');
+    });
+
     test('a status whose process or moment has no shape of its own is compared as it is told', () => {
         // Given - the reader's attack: a port telling a pid of no process and a moment that is no time
         const shaped = [

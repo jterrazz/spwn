@@ -123,6 +123,8 @@ export async function serve(
     context: Context,
     listener: Listening,
     asked: Logged & {
+        // value: what is done once a connection's call answered; none does nothing.
+        readonly answered?: (() => void) | undefined;
         readonly bound?: Bound | undefined;
         readonly calls: readonly Handler[];
         readonly peer: Peer | undefined;
@@ -143,6 +145,7 @@ export async function serve(
             const one = connection;
             tracked(taken, async () => {
                 await answered(context, one, handlers);
+                asked.answered?.();
             });
         } else {
             connection.close();

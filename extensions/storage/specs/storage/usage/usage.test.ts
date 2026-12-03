@@ -1,0 +1,55 @@
+import { newMachine } from '@spwn/core/engine/extensiontest';
+import type { Context, Extension } from '@spwn/core/extension';
+import { settled, ubuntu } from '@spwn/test/double';
+
+import { configuration } from '../../../contract/storage.ts';
+import { Disk } from '../../../internal/application/disk.ts';
+import type { Bound } from '../../../internal/application/gateway/bound.ts';
+import { Images } from '../__setup__/images.adapter.ts';
+import { context, said } from '../__setup__/said.ts';
+import { bootable } from '../__setup__/systems.ts';
+
+// value: a bound that never passes.
+const open: Bound = (asked: Context) => [asked, () => false];
+
+const configured: Extension = {
+    configuration,
+    name: 'storage',
+    summary: 'How storage runs on this host.',
+};
+
+describe('usage', () => {
+    afterEach(settled);
+
+    test('testUsageCountsWhatTheConfiguredFolderKeeps: the folder the configuration names, counted in whole megabytes, a closed place failed in its own words', async () => {
+        // Given - a place that keeps images in the default folder and in another, and a place that is closed
+        const images = new Images({
+            folders: { '.spwn/images': [3 * 1024 * 1024, 1], '/elsewhere': [1] },
+        });
+        const dev = newMachine('dev', configured).on(bootable(ubuntu));
+
+        // When - the default folder, a configured one, and the closed place are read
+        const usage = new Disk({ bound: open, images });
+        const byDefault = await said(usage.usage(context, dev));
+        const system = bootable(ubuntu);
+        const elsewhere = newMachine('dev', configured)
+            .on(system)
+            .configure('images', '/elsewhere');
+        const configuredFolder = await said(usage.usage(context, elsewhere));
+        const closed = await said(
+            new Disk({ bound: open, images: new Images({ broken: true }) }).usage(context, dev),
+        );
+
+        // Then - 4 MB in the default folder, 1 in the configured one, and the closed place fails the reading
+        expect(byDefault).toStrictEqual({
+            free: 24_839,
+            images: 4,
+            machine: 'dev',
+            rebuilt: [],
+            unread: [],
+            used: 4748,
+        });
+        expect(configuredFolder).toMatchObject({ images: 1 });
+        expect(closed).toBe('storage.unreadable: the images: the folder of images is closed');
+    });
+});

@@ -6,6 +6,13 @@ space: machine
 grants:
     - run-on-machine
     - run-as-root
+admin:
+    - plan: hold-lid
+      does:
+          - 'keep the Mac awake with its lid closed: pmset -a disablesleep 1'
+    - plan: free-lid
+      does:
+          - 'let the Mac sleep again when its lid closes: pmset -a disablesleep 0'
 calls:
     - awake.show
     - awake.keep

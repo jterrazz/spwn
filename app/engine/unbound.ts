@@ -1,9 +1,14 @@
-import type { Held, Identity, Local } from '@spwn/core/engine/system/contract';
+import type { Held, Identity, Listener, Local } from '@spwn/core/engine/system/contract';
 import { socket as socketName } from '@spwn/core/kernel/configuration/place';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 
 import { answers } from './answers.ts';
 import { held, unplaced } from './modes.ts';
+
+// value: the socket bound, its listener and what it is, or the failure that refused it.
+export type Bound =
+    | { readonly listener: Listener; readonly made: Identity }
+    | { readonly refused: FailureError };
 
 // invariant: nothing is left at the socket's place once this answers nothing: a socket that answers, or does not
 // within the dial's bound, is another engine's; on no answer, a socket there is removed through the held folder,

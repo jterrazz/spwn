@@ -1,5 +1,5 @@
 import type { Door, Kernel } from '../../../contract/kernel.ts';
-import type { Identity, Locked } from '../../../contract/local.ts';
+import type { Identity, Locked, Shared } from '../../../contract/local.ts';
 
 // value: whether a name of the folder still leads to the file read, with no link followed.
 async function still(door: Door, folder: number, name: string, stat: Identity): Promise<boolean> {
@@ -119,4 +119,61 @@ export async function locked(
         mark: async (text) => await marked(kernel, { fd, named: `${state}/${name}` }, text),
         release,
     };
+}
+
+// invariant: a reader's lock is a file of the folder opened through its descriptor, read-only, with no link followed,
+// and made never: nothing at its name is no lock, and nothing is made. It is taken only when it is a regular file of
+// its user's with one name, shared without waiting, so any number of readers hold it at once and a writer holding it
+// tells the reader `busy` at once, with the mark that writer wrote. Once taken, the name must still lead to the file
+// locked, and it is handed to the kernel, which lets it go if the process exits first.
+export async function shared(
+    kernel: Kernel,
+    door: Door,
+    where: { readonly folder: number; readonly name: string; readonly state: string },
+): Promise<Shared> {
+    const { folder, name, state } = where;
+    const { constants: numbers } = door;
+    const told = await door.openat(folder, name, numbers.O_RDONLY + numbers.O_NOFOLLOW, 0);
+    if ('errno' in told) {
+        if (told.errno === numbers.ENOENT) {
+            return { absent: true };
+        }
+        return {
+            refused:
+                told.errno === numbers.ELOOP
+                    ? `refused: ${state}/${name} is a link`
+                    : `refused: ${state}/${name} cannot be opened: errno ${String(told.errno)}`,
+        };
+    }
+    const fd = told.value;
+    const stat = await kernel.boot.fstat(fd);
+    if (
+        'errno' in stat ||
+        stat.value.kind !== 'file' ||
+        stat.value.uid !== kernel.self.uid ||
+        stat.value.nlink !== 1
+    ) {
+        await door.close(fd);
+        return { refused: `refused: ${state}/${name} is not a lock of its own` };
+    }
+    const taken = await door.flock(fd, numbers.LOCK_SH + numbers.LOCK_NB);
+    if ('errno' in taken) {
+        const holder = taken.errno === numbers.EWOULDBLOCK ? await markOf(kernel, fd) : '';
+        await door.close(fd);
+        return taken.errno === numbers.EWOULDBLOCK
+            ? { busy: true, holder }
+            : {
+                  refused: `refused: ${state}/${name} cannot be locked: errno ${String(taken.errno)}`,
+              };
+    }
+    kernel.self.releaseAtExit({ fd });
+    const release = async (): Promise<void> => {
+        await door.flock(fd, numbers.LOCK_UN);
+        await door.close(fd);
+    };
+    if (!(await still(door, folder, name, stat.value))) {
+        await release();
+        return { refused: `refused: ${state}/${name} was swapped while it was taken` };
+    }
+    return { release };
 }
