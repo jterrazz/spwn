@@ -10,6 +10,7 @@ import { unread } from './rules/drafts.ts';
 import { loadedOnce, proved, standsAlone, throughItsApi } from './rules/emulator.ts';
 import { custody, oneValue, recorded, spaced, surfaces } from './rules/extended.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
+import { displays, emptiness, faces } from './rules/faced.ts';
 import { doorBudget, guardNamed } from './rules/guard.ts';
 import { hostAwaited } from './rules/hosted.ts';
 import { kernelDocuments } from './rules/kernel.ts';
@@ -41,7 +42,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // specification (TEST-PACKAGE rule 7). K-01, K-02 and K-05 hold the configuration and the leaf, W-01 and W-04 root
 // and the ssh agent, ported from the oracle's text rules (T5-RULES-2). A-03, A-07, A-08, D-07, D-08 and E-07 hold an
 // extension's one value, the API's surface, what an extension keeps, its space, a record's one owner and a fixture's
-// stand-ins, read from the tree (T5-RULES-1B); A-04 is I-09's. The family R holds the borders of the cell's harness and of the suites of a
+// stand-ins, read from the tree (T5-RULES-1B); A-04 is I-09's. D-02, D-04 and D-05 hold a unit's emptiness, a display
+// that never fetches and the program's three thin faces (T5-RULES-1D). The family R holds the borders of the cell's harness and of the suites of a
 // cell specification (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
 export const rules: readonly Rule[] = [
     zoneOrder,
@@ -97,4 +99,7 @@ export const rules: readonly Rule[] = [
     spaced,
     recorded,
     unsecret,
+    emptiness,
+    displays,
+    faces,
 ];
