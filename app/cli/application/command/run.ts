@@ -8,11 +8,12 @@ import { closed as closedError } from '../gateway/engine.ts';
 import type { Answer, Desktop, Engine } from '../gateway/engine.ts';
 import type { Message, Output } from '../gateway/output.ts';
 import type { Header, Question, Seat, Shells } from '../gateway/terminal.ts';
+import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
 import { asked, local } from './local.ts';
 import { reached } from './reach.ts';
 import { refuse, say } from './refused.ts';
-import { chosenAt, followed, opened, terminalName, use } from './use.ts';
+import { chosenAt, followed, opened, use } from './use.ts';
 
 // value: what the command line is composed of. `name` is the name the program answers to; `notOpen`, `opening` and
 // `notOpened` what it says when the engine is not there, when it asked the desktop app to start, and when the app could

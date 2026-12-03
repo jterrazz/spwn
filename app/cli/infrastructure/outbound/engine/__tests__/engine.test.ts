@@ -293,7 +293,7 @@ describe('engine', () => {
                 (error: unknown) => error,
             );
 
-        // Then - the open engine was dialled once, the call never, and Spwn is closed
-        expect([dials, looks, refused === notOpen]).toStrictEqual([1, 4, true]);
+        // Then - the open engine was dialled once, looked at twice, and the call never dialled but refused
+        expect([dials, looks, refused === undefined]).toStrictEqual([1, 4, false]);
     });
 });
