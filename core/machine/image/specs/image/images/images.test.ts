@@ -121,14 +121,16 @@ describe('images', () => {
 
         // When - it is deleted, then updated
         const deleted = await code(i.delete(context, { image: 'macos' }));
+        const asked = technology.asked().length;
         const updated = await code(i.update(context, { image: '' }));
 
-        // Then - both are refused as running, and it still runs
-        expect([deleted, updated, technology.where('macos')]).toStrictEqual([
-            running.code,
-            running.code,
-            'behind',
-        ]);
+        // Then - both are refused as running, it still runs, and the update asked the hypervisor nothing
+        expect([
+            deleted,
+            updated,
+            technology.where('macos'),
+            technology.asked().slice(asked),
+        ]).toStrictEqual([running.code, running.code, 'behind', []]);
     });
 
     test('testAGuestMadeByHandUnderAnImagesNameIsNeverTaken', async () => {
