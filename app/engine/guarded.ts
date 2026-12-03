@@ -133,10 +133,14 @@ function watched(handler: Handler, watching: Context): Handler {
     };
 }
 
+// value: the calls that ask no word and are journaled all the same, an image built and a machine made (plan amendment
+// 108 (d)); every other call that asks none, the engine's beat among them, is no line (amendment 109).
+const journaledUnasked = new Set(['images.build', 'machines.create']);
+
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; every other
 // call runs alone, to its end, and an act, a call that asks its word, is timed while it runs alone and handed with
-// what it ended on. Every call that changes something, an act or a call marked so that asks no word (an image built,
-// a machine made), is journaled as it ended; a read never is. A call that fails is a line of the log, by its code
+// what it ended on. The journal keeps the acts the oracle's keeps, the calls that ask their word, and an image built
+// and a machine made as they ended; a read never is a line. A call that fails is a line of the log, by its code
 // alone.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
     const { ended, keep } = asked;
@@ -149,7 +153,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
                 : logging(alone(acting, one, asked), asked);
-        return (meta.confirms || meta.acts) && keep !== undefined
+        return (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined
             ? journaled(answering, {
                   bound: asked.bound,
                   keep,
