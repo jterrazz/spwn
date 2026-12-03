@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import { defineCall } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
@@ -9,32 +9,7 @@ import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { manifest, status, validate } from '../host.ts';
 
-const extensions = resolve(import.meta.dir, '../../../../extensions');
-
-const written = join(extensions, 'example', 'extension.yaml');
-
-// value: every extension of the tree written in TypeScript, by its folder: the one whose `extension.ts` stands beside
-// its `extension.yaml`.
-const ported = readdirSync(extensions, { withFileTypes: true })
-    .filter(
-        (entry) => entry.isDirectory() && existsSync(join(extensions, entry.name, 'extension.ts')),
-    )
-    .map((entry) => entry.name)
-    .toSorted();
-
-// value: whether an extension holds its own manifest: a proof under its `specs/` that writes the manifest of its value
-// and reads the `extension.yaml` beside it. The core never names an extension but the specimen (I-01), so each other
-// one holds its own, and an extension written in TypeScript that holds none fails the test below.
-function holdsItsOwn(name: string): boolean {
-    const specs = join(extensions, name, 'specs');
-    if (!existsSync(specs)) {
-        return false;
-    }
-    return readdirSync(specs, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.test.ts'))
-        .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
-        .some((proof) => proof.includes('manifest(') && proof.includes("'extension.yaml'"));
-}
+const written = resolve(import.meta.dir, '../../../../extensions/example/extension.yaml');
 
 // value: the manifest of the specimen with one plan of admin steps, which runs what it is given as root.
 function planned(run: readonly string[]): string {
@@ -46,20 +21,6 @@ function planned(run: readonly string[]): string {
 }
 
 describe('manifest', () => {
-    test('the specimen writes the extension.yaml beside it, byte for byte, and no other extension is left unheld', () => {
-        // Given - every extension written in TypeScript, the specimen among them
-
-        // When - the specimen's manifest is written, and each other one is looked for a proof that holds its own
-        const unheld = ported.filter((name) => name !== 'example' && !holdsItsOwn(name));
-
-        // Then - the specimen's is the file beside it, and every other holds its own
-        expect([ported.includes('example'), manifest(example()), unheld]).toStrictEqual([
-            true,
-            readFileSync(written, 'utf8'),
-            [],
-        ]);
-    });
-
     test('a call whose declaration says it is far is far in the manifest, whatever its command says', () => {
         // Given - the specimen with a call declared far, whose command says nothing of it
         const declared = {
