@@ -218,14 +218,9 @@ function adhoc(program: string): string {
     return `ad hoc: ${program} is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, "Spwn Dev"`;
 }
 
-// value: the entitlements an identity's build carries, these three and no other: its JIT, and the door, a library no
-// Team ID signs. One more, the variables of dyld or `get-task-allow` among them, opens the engine to a program of the
-// same user.
-const entitlements = [
-    'com.apple.security.cs.allow-jit',
-    'com.apple.security.cs.allow-unsigned-executable-memory',
-    'com.apple.security.cs.disable-library-validation',
-];
+// value: the entitlements an identity's build carries, its JIT and no other. One more, the variables of dyld or
+// `get-task-allow` among them, opens the engine to a program of the same user.
+const entitlements = ['com.apple.security.cs.allow-jit'];
 
 // value: the longest an act of a build may take: one that asks a person waits on a prompt for good.
 const atOnce = 2000;

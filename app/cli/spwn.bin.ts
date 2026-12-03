@@ -8,7 +8,7 @@ import { realKernel } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
-import { program as named, socket, state } from '@spwn/core/kernel/configuration/place';
+import { program as named, socket, state, version } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { join } from 'node:path';
 
@@ -123,7 +123,14 @@ const run = new Run({
     ssh: '/usr/bin/ssh',
 });
 
-const [context, cancel] = withCancel(background());
-process.once('SIGINT', cancel);
-process.exitCode = await run.do(context, Bun.argv.slice(2));
-process.removeListener('SIGINT', cancel);
+// invariant: asked `--version` alone, the program prints the version it was built as and nothing else, before any
+// engine is asked: it is the hello a machine's engine asks the program it keeps in the machine (Go `main.go:36`).
+const words = Bun.argv.slice(2);
+if (words.length === 1 && words[0] === '--version') {
+    out.write(`${version}\n`);
+} else {
+    const [context, cancel] = withCancel(background());
+    process.once('SIGINT', cancel);
+    process.exitCode = await run.do(context, words);
+    process.removeListener('SIGINT', cancel);
+}
