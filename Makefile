@@ -187,11 +187,13 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 	$(call signed,.artifacts/bun/darwin-arm64/engine)
 
 # invariant: an engine built on a Mac is signed by the identity SPWN_SIGNING_IDENTITY names, with the one identifier
-# sh.spwn.next.engine, when it names a code-signing identity of the keychain search list: "Spwn Dev", which the owner
-# makes once per Mac (PLAN-TS amendment 90). A keychain item holds any program to its keeper's designated requirement,
-# that identifier and that certificate, so each later build of the identity opens what an earlier one kept, and no item
-# is opened to another program. Otherwise, and on any other host, the build stays ad hoc and says so in one line, and
-# what it keeps answers every other build `keychain.untrusted`.
+# sh.spwn.next.engine, when it names a code-signing identity of the keychain search list: "Spwn Dev", whose key lives
+# in a keychain of the macOS build VM alone (PLAN-TS amendments 90 and 93). A keychain item holds a read to its keeper's
+# designated requirement, that identifier and that certificate, so each later build of the identity opens what an
+# earlier one kept, and another program cannot read the item directly. It does not stop a program of the same user
+# that drives the signed engine (BUN_BE_BUN, DYLD_INSERT_LIBRARIES), nor one that replaces or deletes an item: both
+# are ENGINE-HARDEN's. Otherwise, and on any other host, the build stays ad hoc and says so in one line, and what it
+# keeps answers every other build `keychain.untrusted`.
 define signed
 @if [ "$$(uname -s)" = Darwin ] && [ -n "$$SPWN_SIGNING_IDENTITY" ] && /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$SPWN_SIGNING_IDENTITY\"" -e ") $$SPWN_SIGNING_IDENTITY "; then /usr/bin/codesign --force -s "$$SPWN_SIGNING_IDENTITY" --identifier sh.spwn.next.engine $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
 endef
