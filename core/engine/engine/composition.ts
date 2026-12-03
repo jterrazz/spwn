@@ -285,9 +285,3 @@ function listing(world: World, spaces: Spaces | undefined): Listing {
 function placeOf(folder: Held, uid: number): Parameters<Memory['open']>[0] {
     return { at: folder.stat, here: folder.here, made: folder.made, path: folder.path, uid };
 }
-
-// invariant: the calls the engine composes, each bound to the engine that started: the one list the shipped engine
-// serves, and the one the differential reads as the calls the port declares.
-export function calls(started: Omit<Status, 'open'>): readonly Handler[] {
-    return compose({ started }).calls;
-}

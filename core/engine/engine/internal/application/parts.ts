@@ -12,7 +12,9 @@ import type { Need } from '../../../findings/contract/findings.ts';
 import { calls, hold, noMachine, refused, scoped, section, validate } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
+import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
 import { off, on } from '../../contract/switches.ts';
+import { build, shownExtension } from './build.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
 import type { Sections } from './gateway/configuration.ts';
@@ -269,6 +271,12 @@ export function composeParts(given: Holding): Parts {
             ...(settled.fleet.calls ?? []),
             bind(on, switches.turn(true)),
             bind(off, switches.turn(false)),
+            bind(extensionsOf, async () => await Promise.resolve(build(held))),
+            bind(
+                extensionOf,
+                async (_context, input) =>
+                    await Promise.resolve(shownExtension(held, input.extension)),
+            ),
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],

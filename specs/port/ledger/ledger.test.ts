@@ -1,7 +1,8 @@
-import { calls } from '@spwn/core/engine/engine';
+import { realKernel } from '@spwn/core/engine/system';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { divergences, engines, lots, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
 import { commandBy, held, owed } from '../__setup__/owing.ts';
@@ -9,6 +10,15 @@ import { sumsOf, unmoved } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
+
+// value: the names of the calls the program declares, its composition read as the shipped engine serves it in a project.
+function programCalls(): readonly string[] {
+    return declaredBy(
+        realKernel((code) => {
+            throw new Error('the process was asked to end', { cause: code });
+        }),
+    ).map((handler) => handler.meta().name);
+}
 
 // value: a file as the base branch of the port keeps it, or nothing while the base does not have that file yet; a
 // base branch the clone lacks is a failure of the proof, never a skip.
@@ -223,9 +233,7 @@ describe('ledger', () => {
 
     test('no call a line drops by a decision is declared by the engine the port serves', () => {
         // Given - the calls the shipped engine declares, the calls the ledger drops, and a declaration that would bring one back
-        const declared = calls({ pid: 0, since: '', socket: '' }).map(
-            (handler) => handler.meta().name,
-        );
+        const declared = programCalls();
         const dropped = untranslated(read('untranslated.txt'))
             .lines.filter((one) => one.path === 'call' && one.dropped !== '')
             .map((one) => one.name);
@@ -250,9 +258,7 @@ describe('ledger', () => {
         const dropped = untranslated(read('untranslated.txt'))
             .lines.filter((one) => one.path === commandBy && one.dropped !== '')
             .map((one) => one.name);
-        const declared = calls({ pid: 0, since: '', socket: '' }).map(
-            (handler) => handler.meta().name,
-        );
+        const declared = programCalls();
         const first = dropped[0] ?? '';
 
         // Then - the two lists are one, no dropped command is declared, and the same check names one that is

@@ -1,10 +1,11 @@
-import { calls } from '@spwn/core/engine/engine';
+import { realKernel } from '@spwn/core/engine/system';
 import { bin } from '@spwn/test/bin';
 import { packageData } from '@spwn/test/data';
-import { settled, ubuntu } from '@spwn/test/double';
+import { macos, settled } from '@spwn/test/double';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { divergences, engines, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import {
@@ -21,6 +22,7 @@ import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/froze
 import { askings, endingLast, judgedAskings, watched, writtenAskings } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
+import { ownHypervisor, owned } from '../__setup__/owned.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn, stillHeld } from '../__setup__/socket.ts';
 import { keptOwed, owedOut, unclocked } from '../__setup__/stores.ts';
@@ -44,9 +46,13 @@ const mode = existsSync(join(root, '.artifacts/port/oracle'))
 const fixture = join(import.meta.dir, '__fixtures__/oracle.json');
 const compared = join(port, 'compared.txt');
 
-// value: the calls the port declares, read from the composition its shipped engine serves, never asked of its socket,
-// each with the document it declares it reads.
-const handlers = calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta());
+// value: the calls the port declares, read from the program's composition its shipped engine serves in a project, never
+// asked of its socket, each with the document it declares it reads.
+const handlers = declaredBy(
+    realKernel((code) => {
+        throw new Error('the process was asked to end', { cause: code });
+    }),
+).map((handler) => handler.meta());
 const declared = handlers.map((meta) => meta.name);
 
 // invariant: a compared call is asked every line the oracle's recording holds of it, every input written for it in
@@ -185,15 +191,16 @@ function goOracle(): string {
 }
 
 // invariant: an engine started for a differential runs from its home with that home and the PATH given alone, and
-// what the proof adds; it is open once its socket answers `opening`, waited on for at most twenty seconds, and it ends
-// when its stdin closes.
+// what the proof adds, the oracle's mode the only variable told; it is open once its socket answers `opening`, waited
+// on for at most twenty seconds, and it ends when its stdin closes.
 async function started(
     command: readonly string[],
     on: { readonly home: string; readonly path: string },
+    told: Readonly<Record<string, string>> = {},
 ): Promise<Side> {
     const engine = Bun.spawn([...command], {
         cwd: on.home,
-        env: { HOME: on.home, PATH: on.path },
+        env: { ...told, HOME: on.home, PATH: on.path },
         stderr: 'pipe',
         stdin: 'pipe',
         stdout: 'ignore',
@@ -254,16 +261,17 @@ describe('differential', () => {
     afterEach(settled);
 
     test('the port answers every call it declares, and every refusal, as the oracle does, and leaves the same files', async () => {
-        // Given - the oracle and the port each in a world of Ubuntu, the port asked every call the oracle composes
+        // Given - the oracle and the port each in a world of macOS whose engine runs machines of its own, the port asked every call the oracle composes
         const oracle = mode === 'frozen' ? '' : goOracle();
         const fixtureSum = heldTo(kept, mode === 'frozen' ? { fixture: fileSum(fixture) } : {});
         const composed = oracleCalls();
         const held = { data: packageData() };
-        const ours = await bin(ubuntu, held);
-        const theirs = await bin(ubuntu, held);
+        const ours = await bin(macos, held);
+        const theirs = await bin(macos, held);
         // invariant: each home is its owner's alone, as a real home is whatever the guest's umask: the port refuses any other
         chmodSync(ours.home, 0o700);
         chmodSync(theirs.home, 0o700);
+        owned([ours, theirs]);
         const portSide = await started([program], ours);
         const callLines = untranslated(
             readFileSync(join(port, 'untranslated.txt'), 'utf8'),
@@ -281,7 +289,7 @@ describe('differential', () => {
         const live: Side =
             mode === 'frozen'
                 ? frozen(fixture)
-                : await started([oracle, 'internal', 'engine'], theirs);
+                : await started([oracle, 'internal', 'engine'], theirs, ownHypervisor);
         const recording = mode === 'record' ? recorded(live, fixture, composed) : undefined;
         const owed = owedStores();
         const told = recording ?? live;

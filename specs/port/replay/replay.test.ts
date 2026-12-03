@@ -1,7 +1,8 @@
-import { calls } from '@spwn/core/engine/engine';
+import { realKernel } from '@spwn/core/engine/system';
 import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
 import { called, document, field, shapes, unshared } from '../__setup__/differential.ts';
 import type { Told } from '../__setup__/differential.ts';
@@ -266,7 +267,11 @@ describe('replay', () => {
         // Given - the recording the oracle's test writes, every line of a call the port declares asked of the engine of this tree
         const kept = recordings(root);
         const declared = new Set(
-            calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta().name),
+            declaredBy(
+                realKernel((code) => {
+                    throw new Error('the process was asked to end', { cause: code });
+                }),
+            ).map((handler) => handler.meta().name),
         );
         const callLines = untranslated(ledgerText('untranslated.txt')).lines.filter(
             (one) => one.path === callBy,

@@ -1,5 +1,5 @@
 import { reaches } from '@spwn/core';
-import { calls, home } from '@spwn/core/engine/engine';
+import { compose, home } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
 import { editOf } from '@spwn/core/engine/engine/contract/preferences';
@@ -78,7 +78,7 @@ const bindings: readonly Handler[] = [
 const kernel = realKernel((code) => process.exit(code));
 const lists = listed();
 const said = messages(lists.messages, named);
-const declared = calls({ pid: 0, since: '', socket: '' });
+const declared = compose({ started: { pid: 0, since: '', socket: '' } }).calls;
 const reached = reaches();
 const [excepted, closedCommands] = commands(lists.commands, {});
 const engineProgram = new Program({
