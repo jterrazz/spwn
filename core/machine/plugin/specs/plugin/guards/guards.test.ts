@@ -87,7 +87,7 @@ describe('guards', () => {
         [
             'a script fetched from a file of the machine',
             "app:\n    methods:\n        - os: any\n          script:\n              url: 'file:///etc/passwd'\n",
-            'plugins.unfit: evil: its script is fetched from "file:///etc/passwd", which is no address of https: a script is fetched over https alone',
+            'plugins.unfit: evil: its script is fetched from "file:///etc/passwd", which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host',
         ],
     ])(
         'a manifest with %s is refused as unfit before any record is written and anything is fetched',
@@ -117,7 +117,16 @@ describe('guards', () => {
             'fine',
             "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: vercel-labs/agent-browser\napp:\n    methods:\n        - os: any\n          script:\n              url: https://bun.sh/install\n",
         );
-        dev.answer(unlit, 0, 'curl', '-fsSL', '--proto', '=https', 'https://bun.sh/install');
+        dev.answer(
+            unlit,
+            0,
+            'curl',
+            '-fsSL',
+            '--globoff',
+            '--proto',
+            '=https',
+            'https://bun.sh/install',
+        );
         dev.answer('', 0, 'sh', '-c', unlit);
 
         // When - it is shown, then installed

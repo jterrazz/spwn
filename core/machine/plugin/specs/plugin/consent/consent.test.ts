@@ -11,7 +11,7 @@ describe('consent', () => {
     test.each([
         [
             'a setting that puts a file on the machine',
-            "settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ~/.ssh/authorized_keys\n",
+            "settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ~/.config/tool/keys\n",
         ],
         [
             'a skill taken from a repository',

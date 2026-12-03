@@ -42,7 +42,8 @@ export function recordOf(install: Install): Record {
 // invariant: a script's body is fetched once per act, as the user, into the engine, which hashes those bytes and hands
 // the very same bytes to the step that runs them: nothing between the hash and the run is read again, from the address
 // or from a file. No file is written, since a machine's run takes words and no input; so a body past the most a
-// machine takes in one word refuses the plan here, before anything of it runs.
+// machine takes in one word refuses the plan here, before anything of it runs. curl reads the address as it is
+// written, never as a pattern of several (`--globoff`).
 export async function fetched(
     context: Context,
     machine: Machine,
@@ -51,7 +52,15 @@ export async function fetched(
 ): Promise<readonly [body: string, digest: string]> {
     let got: Awaited<ReturnType<Machine['run']>>;
     try {
-        got = await machine.run(context, 'curl', '-fsSL', '--proto', '=https', address);
+        got = await machine.run(
+            context,
+            'curl',
+            '-fsSL',
+            '--globoff',
+            '--proto',
+            '=https',
+            address,
+        );
     } catch (error) {
         throw stepFailed.because(`${plugin}: curl ${address}`, error);
     }

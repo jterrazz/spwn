@@ -157,7 +157,7 @@ export const fetchedPlugin = `kind: plugin\nsummary: 'A fetched script.'\napp:\n
 
 // value: what the address serves, and the script that runs it, on a machine of the proofs.
 export function serve(dev: Machine, body: string): void {
-    dev.answer(body, 0, 'curl', '-fsSL', '--proto', '=https', address).answer(
+    dev.answer(body, 0, 'curl', '-fsSL', '--globoff', '--proto', '=https', address).answer(
         '',
         0,
         'sh',

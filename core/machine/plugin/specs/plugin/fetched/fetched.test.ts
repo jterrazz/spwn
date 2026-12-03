@@ -17,7 +17,7 @@ import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
 
-const fetching = ['curl', '-fsSL', '--proto', '=https', address];
+const fetching = ['curl', '-fsSL', '--globoff', '--proto', '=https', address];
 
 function curls(ran: readonly string[]): number {
     return ran.filter((line) => line.startsWith('curl ')).length;
