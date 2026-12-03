@@ -1,4 +1,4 @@
-import type { Hold } from '@spwn/core/engine/system/contract';
+import type { Hold, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -89,6 +89,30 @@ async function deaf(): Promise<void> {
     await never;
 }
 
+// value: the real system, but for its wait, which passes no longer than `most` milliseconds whatever it is asked: a
+// bound of a minute is then reached within a proof, and still read as a minute by what waited it.
+function hurried(most: number): System {
+    return {
+        ...real,
+        opened: async (state, home) => {
+            const told = await real.opened(state, home);
+            if ('refused' in told) {
+                return told;
+            }
+            const { wait } = told.local;
+            return {
+                ...told,
+                local: {
+                    ...told.local,
+                    wait: async (ms, cancelled) => {
+                        await wait(Math.min(ms, most), cancelled);
+                    },
+                },
+            };
+        },
+    };
+}
+
 describe('bounded', () => {
     test('work is waited for to its end with no bound, and no longer than the grace with one, whose wait is let go once the work ended', async () => {
         // Given - a wait that says when it was let go, work that ends, and work that never does
@@ -141,6 +165,52 @@ describe('bounded', () => {
             lstatSync(one.process.socket(), { throwIfNoEntry: false }),
             one.lines().includes('\tengine\tthe parts did not let go within 100 ms\n'),
         ]).toStrictEqual([undefined, undefined, true]);
+    });
+
+    test('parts whose letting go fails are waited for no longer, the log says nothing of them, and the engine lets go of its place', async () => {
+        // Given - an engine whose parts fail as they let go, then its stream ended
+        const one = engine({
+            end: async () => {
+                await Promise.resolve();
+                throw new Error('a part failed to let go');
+            },
+        });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '{"call":"engine.status","input":{}}');
+        one.end();
+        const ended = await settled(endedOr(running));
+
+        // Then - the run ended on nothing, its socket gone, and no line says the parts were late
+        expect([
+            ended,
+            lstatSync(one.process.socket(), { throwIfNoEntry: false }),
+            one.lines().includes('the parts did not let go'),
+        ]).toStrictEqual([undefined, undefined, false]);
+    });
+
+    test('a call asked while an act holds the engine waits a minute for its turn, whatever grace the engine ends within', async () => {
+        // Given - an engine of a 100 ms grace whose wait passes 200 ms at most, holding one act that never ends
+        const one = engine({
+            calls: [stuck('stuck'), read('after', async () => await Promise.resolve({ ran: true }))],
+            system: hurried(200),
+        });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '{"call":"specimen.stuck","input":{},"confirmed":true}');
+
+        // When - a read is asked behind it
+        const answer = await Promise.race([
+            asked(one.process.socket(), '{"call":"specimen.after","input":{}}'),
+            late(),
+        ]);
+        one.end();
+        await endedOr(running);
+
+        // Then - refused busy by the act that holds the engine, once it waited the minute of a turn, never the grace
+        expect([
+            answer.startsWith('{"failure":') && answer.includes('engine.busy'),
+            answer.includes('specimen.stuck holds the engine since'),
+            answer.includes('and this call waited 60000 ms for it'),
+        ]).toStrictEqual([true, true, true]);
     });
 
     test('an act that never ends holds the engine no longer than its grace once its stream ended, and the log counts it', async () => {
