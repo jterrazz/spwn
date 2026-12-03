@@ -138,7 +138,10 @@ export class Memory {
         }
         const held = await this.shelf.all(context);
         const emptied = [
-            ...new Set([...this.stores.map((store) => store.name), ...held.map((row) => row.store)]),
+            ...new Set([
+                ...this.stores.map((store) => store.name),
+                ...held.map((row) => row.store),
+            ]),
         ].toSorted(byBytes);
         await this.shelf.empty(context, ...emptied);
         return { emptied: forgotten > 0 ? [...emptied, `keychain: ${service}`] : emptied };

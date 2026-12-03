@@ -1,5 +1,5 @@
 import type { Plan } from '../../../../kernel/call/meta.ts';
-import { keychain as service, leaf, program } from '../../../../kernel/configuration/place.ts';
+import { leaf, program, keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts';
@@ -105,7 +105,12 @@ async function there(context: Context, files: Files, folder: string): Promise<bo
 
 // invariant: the link the installer made is taken away only when it is a link to the program in the app; a file or a
 // link to anything else at its name was put there by another program or by hand, and is kept and said.
-async function unlinked(context: Context, install: Install, home: Files, taken: Taken): Promise<void> {
+async function unlinked(
+    context: Context,
+    install: Install,
+    home: Files,
+    taken: Taken,
+): Promise<void> {
     const said = `${install.path}/${command}`;
     try {
         await home.unlink(context, command, `${install.at}/${install.app}/${install.program}`);

@@ -14,7 +14,9 @@ const encoder = new TextEncoder();
 const described = new Document({
     address: 'docs/reference/probe.md',
     kind: 'probe',
-    root: object('a probe', 'one thing it says', { says: required(string(), 'what it says', label) }),
+    root: object('a probe', 'one thing it says', {
+        says: required(string(), 'what it says', label),
+    }),
 });
 
 const kept = declare('probe.kept', keeps, described);
@@ -121,7 +123,7 @@ describe('fresh', () => {
 
         // Then - it is refused, and every row is still there
         expect(refused).toBe(keychainKept.code);
-        expect((await shelf.all(context)).length).toBe(3);
+        expect(await shelf.all(context)).toHaveLength(3);
     });
 
     test('a computer with no keychain starts fresh with the memory alone, and says no keychain', async () => {
@@ -134,7 +136,7 @@ describe('fresh', () => {
 
         // Then - every store is emptied, and no keychain is said
         expect(reset.emptied).toStrictEqual(['probe.kept', 'probe.seen', 'probe.undeclared']);
-        expect(await shelf.all(context)).toStrictEqual([]);
+        await expect(shelf.all(context)).resolves.toStrictEqual([]);
     });
 
     test('a fresh start killed between the keychain and the memory is finished by the next run', async () => {

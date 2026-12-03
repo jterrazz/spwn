@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
-import type { Context } from '../../kernel/confirmation/context.ts';
 import { marshal } from '../../kernel/call/json.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf, Store } from '../../kernel/record/record.ts';
 import { wireShape } from '../../kernel/schema/schema.ts';
 import type { Described } from '../../kernel/schema/schema.ts';

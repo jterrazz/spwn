@@ -16,9 +16,9 @@ import { dirname, join } from 'node:path';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
+import { createSystem, realKernel } from '../../../../system/composition.ts';
 import type { Files } from '../../../../system/contract/files.ts';
 import type { Command, Ran, Runner } from '../../../../system/contract/local.ts';
-import { createSystem, realKernel } from '../../../../system/composition.ts';
 import { Keychain } from '../../../../vault/specs/vault/__setup__/keychain.adapter.ts';
 import { compose, loginOf, over } from '../../../composition.ts';
 import type { Spaces, World } from '../../../composition.ts';
@@ -98,7 +98,11 @@ async function kept(): Promise<Keychain> {
 
 function untouched(keys: Keychain): boolean {
     const others = keys.others.get('com.other');
-    return keys.others.size === 1 && others?.size === 1 && new TextDecoder().decode(others.get('token')) === 'theirs';
+    return (
+        keys.others.size === 1 &&
+        others?.size === 1 &&
+        new TextDecoder().decode(others.get('token')) === 'theirs'
+    );
 }
 
 type Told = (...args: readonly string[]) => Promise<readonly [number, string, string]>;
@@ -116,7 +120,12 @@ function toldOf(world: World, spaces?: Spaces): Told {
 // said, the doors handed, the process and the keychain as the proof says.
 async function uninstalling(
     place: ReturnType<typeof scratch>,
-    given: { readonly apps?: Files; readonly at?: string; readonly keys?: Keychain; readonly process?: World['process'] },
+    given: {
+        readonly apps?: Files;
+        readonly at?: string;
+        readonly keys?: Keychain;
+        readonly process?: World['process'];
+    },
 ): Promise<Told> {
     const apps = given.apps ?? (await doorOn(place.root, place.apps));
     return toldOf({
@@ -155,8 +164,15 @@ function heldIn(root: string): ReadonlyMap<string, string> {
     return seen;
 }
 
-function without(seen: ReadonlyMap<string, string>, ...own: readonly string[]): ReadonlyMap<string, string> {
-    return new Map([...seen].filter(([name]) => !own.some((one) => name === one || name.startsWith(`${one}/`))));
+function without(
+    seen: ReadonlyMap<string, string>,
+    ...own: readonly string[]
+): ReadonlyMap<string, string> {
+    return new Map(
+        [...seen].filter(
+            ([name]) => !own.some((one) => name === one || name.startsWith(`${one}/`)),
+        ),
+    );
 }
 
 // value: a door on the folder of the apps that refuses to discard anything, as one the program cannot write.
@@ -213,7 +229,12 @@ describe('uninstall', () => {
         const place = uninstallable();
         const told = toldOf({
             home: { files: async () => await doorOn(place.root, place.home), path: place.home },
-            install: { app, apps: await doorOn(place.root, place.apps), at: '/Applications', program },
+            install: {
+                app,
+                apps: await doorOn(place.root, place.apps),
+                at: '/Applications',
+                program,
+            },
             started,
         });
 
@@ -248,10 +269,14 @@ describe('uninstall', () => {
             ],
             [2, 'confirmation.mismatch: reset'],
         ]);
-        expect([before, exit, names(place.apps)]).toStrictEqual([['Other.app', app], 0, ['Other.app']]);
+        expect([before, exit, names(place.apps)]).toStrictEqual([
+            ['Other.app', app],
+            0,
+            ['Other.app'],
+        ]);
     });
 
-    test("testAnUninstallLeavesNothingButWhatIsNotItsOwn: it takes its link, state, app and keychain items, and nothing else; run again it finds nothing", async () => {
+    test('testAnUninstallLeavesNothingButWhatIsNotItsOwn: it takes its link, state, app and keychain items, and nothing else; run again it finds nothing', async () => {
         // Given - Spwn installed and closed, beside another program
         const place = uninstallable();
         const keys = await kept();
@@ -274,7 +299,10 @@ describe('uninstall', () => {
             keys.items(),
             untouched(keys),
         ]).toStrictEqual([['Other.app'], ['other', 'tool'], ['other'], 'disk', [], true]);
-        expect([again, answeredAgain]).toStrictEqual([0, `{"removed":[],"left":[${disksLeft(place.home)}]}`]);
+        expect([again, answeredAgain]).toStrictEqual([
+            0,
+            `{"removed":[],"left":[${disksLeft(place.home)}]}`,
+        ]);
     });
 
     test('testAnUninstallPlanNamesTheSshConfigurationItEdits: the plan names .ssh/config in the home, never in .local', async () => {
@@ -283,7 +311,12 @@ describe('uninstall', () => {
         const told = toldOf(
             {
                 home: { files: async () => await doorOn(place.root, place.home), path: place.home },
-                install: { app, apps: await doorOn(place.root, place.apps), at: '/Applications', program },
+                install: {
+                    app,
+                    apps: await doorOn(place.root, place.apps),
+                    at: '/Applications',
+                    program,
+                },
                 keychain: await kept(),
                 process: closed,
                 started,
@@ -319,25 +352,38 @@ describe('uninstall', () => {
     });
 
     test.each([
-        ['a file', (at: string) => { lay(at, '#!/bin/sh\n', 0o755); }],
-        ['a link elsewhere', (at: string) => { symlinkSync('/opt/elsewhere/spwn-next', at); }],
-    ])('testAnUninstallKeepsWhatAnotherPutAtItsCommand: %s at the name of the command is kept, and said', async (_, put) => {
-        // Given - Spwn installed, with something another put at its command
-        const place = uninstallable();
-        rmSync(join(place.home, '.local/bin/spwn-next'));
-        put(join(place.home, '.local/bin/spwn-next'));
-        const told = await uninstalling(place, { keys: await kept() });
+        [
+            'a file',
+            (at: string) => {
+                lay(at, '#!/bin/sh\n', 0o755);
+            },
+        ],
+        [
+            'a link elsewhere',
+            (at: string) => {
+                symlinkSync('/opt/elsewhere/spwn-next', at);
+            },
+        ],
+    ])(
+        'testAnUninstallKeepsWhatAnotherPutAtItsCommand: %s at the name of the command is kept, and said',
+        async (_, put) => {
+            // Given - Spwn installed, with something another put at its command
+            const place = uninstallable();
+            rmSync(join(place.home, '.local/bin/spwn-next'));
+            put(join(place.home, '.local/bin/spwn-next'));
+            const told = await uninstalling(place, { keys: await kept() });
 
-        // When - it is uninstalled
-        const [exit, answered] = await told('engine', 'uninstall', '--confirm', 'uninstall');
+            // When - it is uninstalled
+            const [exit, answered] = await told('engine', 'uninstall', '--confirm', 'uninstall');
 
-        // Then - it is kept, and said with why
-        expect(exit).toBe(0);
-        expect(answered).toContain(
-            `{"path":"${place.home}/.local/bin/spwn-next","why":"it is no link Spwn made to its app, so it was kept as it is"}`,
-        );
-        expect(names(join(place.home, '.local/bin'))).toContain('spwn-next');
-    });
+            // Then - it is kept, and said with why
+            expect(exit).toBe(0);
+            expect(answered).toContain(
+                `{"path":"${place.home}/.local/bin/spwn-next","why":"it is no link Spwn made to its app, so it was kept as it is"}`,
+            );
+            expect(names(join(place.home, '.local/bin'))).toContain('spwn-next');
+        },
+    );
 
     test('testAnUninstallForgetsInTheLoginKeychainOfTheHomeNamed: through security alone, naming the service and that file; a home in part opens none', async () => {
         // Given - a home of the proof and a home named in part, and a security that deletes two items then finds none
@@ -350,11 +396,18 @@ describe('uninstall', () => {
                     return { errors: '', exit: 0, output: '' };
                 }
                 deleted += 1;
-                return deleted > 2 ? { errors: '', exit: 44, output: '' } : { errors: '', exit: 0, output: '' };
+                return deleted > 2
+                    ? { errors: '', exit: 44, output: '' }
+                    : { errors: '', exit: 0, output: '' };
             });
             const told = toldOf({
                 home: { files: async () => await doorOn(place.root, place.home), path: home },
-                install: { app, apps: await doorOn(place.root, place.apps), at: '/Applications', program },
+                install: {
+                    app,
+                    apps: await doorOn(place.root, place.apps),
+                    at: '/Applications',
+                    program,
+                },
                 login: loginOf(mac),
                 process: closed,
                 started,
@@ -365,8 +418,14 @@ describe('uninstall', () => {
             said.push(
                 JSON.stringify([
                     exit,
-                    answered.includes('"keychain: sh.spwn.next"]') ? 'removed' : answered.includes('"path":"keychain: sh.spwn.next"') ? 'left' : 'none',
-                    mac.asked.map((command) => [command.program, ...(command.args ?? [])].join(' ')),
+                    answered.includes('"keychain: sh.spwn.next"]')
+                        ? 'removed'
+                        : answered.includes('"path":"keychain: sh.spwn.next"')
+                          ? 'left'
+                          : 'none',
+                    mac.asked.map((command) =>
+                        [command.program, ...(command.args ?? [])].join(' '),
+                    ),
                 ]),
             );
         }
@@ -375,7 +434,11 @@ describe('uninstall', () => {
         const file = join(place.home, 'Library/Keychains/login.keychain-db');
         const deleting = `/usr/bin/security delete-generic-password -s sh.spwn.next ${file}`;
         expect(said).toStrictEqual([
-            JSON.stringify([0, 'removed', [deleting, deleting, deleting, `/usr/bin/security show-keychain-info ${file}`]]),
+            JSON.stringify([
+                0,
+                'removed',
+                [deleting, deleting, deleting, `/usr/bin/security show-keychain-info ${file}`],
+            ]),
             JSON.stringify([0, 'left', []]),
         ]);
     });
@@ -387,7 +450,12 @@ describe('uninstall', () => {
         const mac = new Programs();
         const told = toldOf({
             home: { files: async () => await doorOn(place.root, place.home), path: place.home },
-            install: { app, apps: await doorOn(place.root, place.apps), at: '/Applications', program },
+            install: {
+                app,
+                apps: await doorOn(place.root, place.apps),
+                at: '/Applications',
+                program,
+            },
             keychain: keys,
             process: closed,
             programs: mac,
@@ -415,7 +483,12 @@ describe('uninstall', () => {
 
             // When - it is uninstalled
             const [exit, answered] = await told('engine', 'uninstall', '--confirm', 'uninstall');
-            outcomes.push([exit, answered.includes(why), answered.includes('"keychain: sh.spwn.next"]'), names(place.apps)]);
+            outcomes.push([
+                exit,
+                answered.includes(why),
+                answered.includes('"keychain: sh.spwn.next"]'),
+                names(place.apps),
+            ]);
         }
 
         // Then - each said the items left, and took the app; the refusing keychain kept both items and others'
@@ -430,7 +503,7 @@ describe('uninstall', () => {
     test('testAnUninstallOnASharedHomeLeavesEveryOtherEntryAsItWas: every other entry of the home keeps its mode, bytes and target', async () => {
         // Given - a real home where Spwn is installed beside other programs' commands, states, settings and caches
         const place = uninstallable();
-        const apps = place.apps;
+        const { apps } = place;
         rmSync(join(place.home, '.local/bin/spwn-next'));
         symlinkSync(`${apps}/${app}/${program}`, join(place.home, '.local/bin/spwn-next'));
         lay(join(place.home, '.config/other/settings.yaml'), 'theirs', 0o644);
@@ -457,7 +530,10 @@ describe('uninstall', () => {
         const place = uninstallable();
         lay(join(place.home, '.local/state/.spwn-next.spwn-0123456789abcdef/memory.db'), 'rows');
         lay(join(place.apps, `.${app}.spwn-fedcba9876543210/${program}`), '1.0.0', 0o755);
-        lay(join(place.home, '.local/state/.spwn-next-other.spwn-0123456789abcdef/kept'), "another's");
+        lay(
+            join(place.home, '.local/state/.spwn-next-other.spwn-0123456789abcdef/kept'),
+            "another's",
+        );
         lay(join(place.home, '.local/state/.spwn-next.spwn-short/kept'), 'not a mark of the door');
         const told = await uninstalling(place, { keys: await kept() });
 
@@ -488,29 +564,35 @@ describe('uninstall', () => {
         expect(answered).toContain(
             `{"path":"${place.home}/.config/spwn-next","why":"your preferences, written by you; remove it by hand once you no longer want it"}`,
         );
-        expect([names(join(place.home, '.cache')), readFileSync(join(place.home, '.config/spwn-next/preferences.yaml'), 'utf8')]).toStrictEqual([[], 'colour: blue\n']);
+        expect([
+            names(join(place.home, '.cache')),
+            readFileSync(join(place.home, '.config/spwn-next/preferences.yaml'), 'utf8'),
+        ]).toStrictEqual([[], 'colour: blue\n']);
     });
 
     test.each([
         ['the state', '.local/state/spwn-next'],
         ['the caches', '.cache/spwn-next'],
         ['the folder .local', '.local'],
-    ])('no link is followed out of the home: %s as a link to a folder outside is refused, and what it names is whole', async (_, name) => {
-        // Given - Spwn installed, one of its folders a link to a folder outside the home
-        const place = uninstallable();
-        const outside = join(place.root, 'outside');
-        lay(join(outside, 'kept/precious'), 'the owner\'s');
-        rmSync(join(place.home, name), { force: true, recursive: true });
-        mkdirSync(dirname(join(place.home, name)), { recursive: true });
-        symlinkSync(outside, join(place.home, name));
-        const told = await uninstalling(place, { keys: await kept() });
+    ])(
+        'no link is followed out of the home: %s as a link to a folder outside is refused, and what it names is whole',
+        async (_, name) => {
+            // Given - Spwn installed, one of its folders a link to a folder outside the home
+            const place = uninstallable();
+            const outside = join(place.root, 'outside');
+            lay(join(outside, 'kept/precious'), "the owner's");
+            rmSync(join(place.home, name), { force: true, recursive: true });
+            mkdirSync(dirname(join(place.home, name)), { recursive: true });
+            symlinkSync(outside, join(place.home, name));
+            const told = await uninstalling(place, { keys: await kept() });
 
-        // When - it is uninstalled
-        const [exit, , refused] = await told('engine', 'uninstall', '--confirm', 'uninstall');
+            // When - it is uninstalled
+            const [exit, , refused] = await told('engine', 'uninstall', '--confirm', 'uninstall');
 
-        // Then - it stops, says the part, and the folder outside is whole
-        expect(exit).not.toBe(0);
-        expect(refused).toContain('engine.unremoved');
-        expect(readFileSync(join(outside, 'kept/precious'), 'utf8')).toBe("the owner's");
-    });
+            // Then - it stops, says the part, and the folder outside is whole
+            expect(exit).not.toBe(0);
+            expect(refused).toContain('engine.unremoved');
+            expect(readFileSync(join(outside, 'kept/precious'), 'utf8')).toBe("the owner's");
+        },
+    );
 });
