@@ -1,8 +1,8 @@
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { bytes, code, context } from '../__setup__/disk.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
-import { once, raced } from '../__setup__/raced.ts';
 import { integration, marked } from '../files.specification.ts';
+import { once, raced } from './__setup__/raced.ts';
 
 const none = { sum: '', there: false };
 const later: { act: (name: string) => Promise<void> } = { act: async () => undefined };
