@@ -354,6 +354,7 @@ describe('awake', () => {
         // When - the port refuses, and the lid is asked again
         refuses = true;
         const refused = await said(a.keep(background(), mac, { battery: '', for: '1h', lid: 'true' }));
+        const last = mac.ran.slice(-3);
         const shown = await a.show(background(), mac, {});
         const record = await mac.history(background(), lid);
 
@@ -361,7 +362,7 @@ describe('awake', () => {
         expect(refused).toBe(
             'awake.lid-refused: mac: the keep-awake that held the lid was let go first: the owner did not give the rights',
         );
-        expect(mac.ran.slice(-3)).toStrictEqual(free);
+        expect(last).toStrictEqual(free);
         expect(shown.kept ?? null).toBeNull();
         expect(record.at(-1)).toBe('{"held":false}');
     });
