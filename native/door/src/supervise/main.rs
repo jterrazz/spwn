@@ -104,11 +104,21 @@ pub fn now() -> u64 {
     u64::try_from(time.tv_sec).unwrap_or(0) * 1000 + u64::try_from(time.tv_nsec).unwrap_or(0) / 1_000_000
 }
 
+#[cfg(not(test))]
 fn say(parts: &[&[u8]]) {
     for part in parts {
         unsafe {
             libc::write(2, part.as_ptr().cast(), part.len());
         }
+    }
+}
+
+// invariant: a unit test's words go where the test harness holds them, shown only for a test that fails: a sentence a
+// passing test makes the helper say is never printed among the results, where it reads as the helper's own failure.
+#[cfg(test)]
+fn say(parts: &[&[u8]]) {
+    for part in parts {
+        eprint!("{}", alloc::string::String::from_utf8_lossy(part));
     }
 }
 

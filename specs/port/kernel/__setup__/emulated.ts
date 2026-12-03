@@ -1,39 +1,13 @@
-import { packageData } from '@spwn/test/data';
-import { composeMachine, defineSeed, macos, ubuntu } from '@spwn/test/double';
-import type { EmulatedKernel, Machine } from '@spwn/test/double';
 import type { KernelCase, KernelSystem } from '@spwn/test/kernel';
 
+import { homeOf, user } from '../../__setup__/account.ts';
+import type { EmulatedKernel, Machine } from '../../kernel.specification.ts';
 import { loaded } from './ground.ts';
 import { runOn } from './run.ts';
-
-// value: the account an emulated case runs as, the same on both systems, and where its folders stand.
-const user = { gid: 20, name: 'neo', uid: 501 };
-
-function homeOf(system: KernelSystem): string {
-    return system === 'darwin' ? '/Users/neo' : '/home/neo';
-}
 
 // value: where a case's folder stands on each system: under the system's temporary folder as the real run's does.
 export function caseRoot(system: KernelSystem): string {
     return system === 'darwin' ? '/private/tmp/spwn-c-case' : '/tmp/spwn-c-case';
-}
-
-// value: a machine of the system a case is held to, its list of users holding the case's account.
-export function machineOf(system: KernelSystem): Machine {
-    const home = homeOf(system);
-    const seed = defineSeed({
-        states: {
-            accounts: {
-                home,
-                uid: user.uid,
-                users: [{ home, name: user.name, shell: '/bin/sh', uid: user.uid }],
-            },
-        },
-    });
-    return composeMachine(system === 'darwin' ? macos : ubuntu, {
-        data: packageData(),
-        seeds: [seed],
-    });
 }
 
 // value: a process of the machine as the case's account, with the mask a process of the benches has.
@@ -46,14 +20,15 @@ export function processOf(
     return machine.process({ gid, uid, umask });
 }
 
-// value: a case run on the emulated kernel of a system: its tree laid in the machine's files at the case's folder, the
-// emulated door loaded by the kernel's own verbs, then every call held to what the case says for that system.
+// value: a case run on the emulated kernel of a system, on the machine its chain handed: its tree laid in the machine's
+// files at the case's folder, the emulated door loaded by the kernel's own verbs, then every call held to what the case
+// says for that system.
 export async function runEmulatedCase(
+    machine: Machine,
     laid: KernelCase,
     system: KernelSystem,
     branches?: Set<string>,
 ): Promise<readonly string[]> {
-    const machine = machineOf(system);
     try {
         return await runOnMachine(machine, laid, system);
     } finally {
@@ -81,5 +56,13 @@ async function runOnMachine(
     return await runOn(
         { door, held: 'value' in held ? held.value : -1, kernel, root, system, taken, words },
         laid,
+    );
+}
+
+// value: every branch the emulated kernel of a machine answers through, by the system it is proven on, as `<system> <branch>`.
+export function provenBranches(machine: Machine): readonly string[] {
+    const { branches } = processOf(machine);
+    return Object.entries(branches.proven).flatMap(([branch, kernels]) =>
+        kernels.map((system) => `${system} ${branch}`),
     );
 }

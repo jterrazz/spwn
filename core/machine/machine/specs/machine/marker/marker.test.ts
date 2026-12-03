@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { allowed, marker, markerSaid } from '../../../composition.ts';
+import { allowed, behindTheMarker, marker, markerSaid } from '../../../composition.ts';
 import type { Home } from '../../../composition.ts';
+import { unmarked } from '../../../contract/modes.ts';
 import { cleaned, fresh } from '../__setup__/copying.ts';
 
 const context = background();
@@ -15,7 +16,7 @@ function holding(files: Files, path: string): () => Promise<Home> {
 }
 
 // value: the refusal an allowance threw, by its code and subject; none when it threw none.
-async function refusal(act: () => Promise<void>): Promise<string> {
+async function refusal(act: () => Promise<unknown>): Promise<string> {
     try {
         await act();
     } catch (error) {
@@ -68,6 +69,36 @@ describe('marker', () => {
                 `machine.unmarked: ${markerSaid}`,
                 `machine.unmarked: ${markerSaid}`,
             ],
+        ]);
+    });
+
+    test('testTheEnginesOwnHypervisorIsRefusedWithoutTheMarker', async () => {
+        // Given - the opening of the engine's own hypervisor, which counts each time it is asked
+        let opened = 0;
+        const open = async (): Promise<string> => {
+            opened += 1;
+            return await Promise.resolve('the hypervisor');
+        };
+        const [bare, barePath] = await fresh();
+        const [marked, markedPath] = await fresh();
+        mkdirSync(join(markedPath, '.config/spwn-next'), { recursive: true });
+        writeFileSync(join(markedPath, marker), '', { mode: 0o600 });
+
+        // When - it is opened behind the marker in a home that holds none, then in one that does
+        const refused = await refusal(
+            async () => await behindTheMarker(holding(bare, barePath), open)(context),
+        );
+        const without = opened;
+        const composed = await behindTheMarker(holding(marked, markedPath), open)(context);
+
+        // Then - the first is refused naming the marker and its repair, and opened nothing; the second opened once
+        expect([refused, without, unmarked.when, unmarked.repair, composed, opened]).toStrictEqual([
+            `${unmarked.code}: ${markerSaid}`,
+            0,
+            'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
+            'make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own',
+            'the hypervisor',
+            1,
         ]);
     });
 });

@@ -6,10 +6,13 @@ const steps = 'steps:\n    - boil: water\n';
 const tabs = '\t'.repeat(400_000);
 const separator = String.fromCodePoint(0x20_28);
 
+// value: what a reading of the document costs the thread that reads it, in milliseconds of that thread's processor
+// time, with the words it refused: the other programs of a loaded host do not lengthen it, as they do the wall clock.
 function timed(raw: string | Uint8Array): readonly [number, readonly string[]] {
-    const start = performance.now();
+    const start = process.threadCpuUsage();
     const refusals = recipes.parse('hostile.yaml', raw)[2];
-    return [performance.now() - start, refusals.sentences()];
+    const spent = process.threadCpuUsage(start);
+    return [(spent.user + spent.system) / 1000, refusals.sentences()];
 }
 
 function sentences(raw: string | Uint8Array): readonly string[] {

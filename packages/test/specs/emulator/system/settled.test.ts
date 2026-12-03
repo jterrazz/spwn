@@ -64,9 +64,25 @@ function reaches(root: string, file: string, seen = new Set<string>()): boolean 
     });
 }
 
+const specified = /['"](?<path>\.[^'"]*\.specification\.ts)['"]/u;
+
+// value: whether a test file runs on a specification that composes its machines through the systems' services: its
+// chain settles them after each test, whatever helper of the test reaches the system's sources.
+function chained(file: string): boolean {
+    const path = specified.exec(code(file))?.groups?.path;
+    if (path === undefined) {
+        return false;
+    }
+    const specification = join(dirname(file), path);
+    return existsSync(specification) && servicesImport.test(code(specification));
+}
+
 function unsettled(root: string): string[] {
     return tests(root)
-        .filter((file) => reaches(root, file) && !code(file).includes('afterEach(settled)'))
+        .filter(
+            (file) =>
+                reaches(root, file) && !chained(file) && !code(file).includes('afterEach(settled)'),
+        )
         .map((file) => relative(root, file));
 }
 

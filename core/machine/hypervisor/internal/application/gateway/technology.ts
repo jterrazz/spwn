@@ -1,0 +1,55 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
+import type { Proof } from '../../domain/proof.ts';
+
+// value: what the guest wrote on its serial console in its last run, then what the hypervisor said of that run.
+export type Console = { readonly console: string; readonly said: string };
+
+// value: a boot onto the network: the interface it is bridged onto, the proof of the guest's lockdown, and the folders
+// of the Mac the run is handed.
+export type Bridged = {
+    readonly onto: string;
+    readonly proof: Proof | undefined;
+    readonly shares: readonly Share[];
+};
+
+// value: the technology that runs guests on this Mac, as the brick asks it: one adapter each.
+//
+// - `guests`: the guests there are, sorted by name.
+// - `boot`: returns once the guest runs behind the Mac, its run left going; a guest that is not there is `missing`.
+//   Each share is handed to the run under its tag, and its console is written where `console` reads it.
+// - `bridge`: boots the guest onto the network through the interface it is given, and takes the proof of its lockdown
+//   to do it: a boot onto the network cannot be asked without one.
+// - `fetch`: makes a stopped guest from an image of a registry, a source already held pinned by its digest, and reads
+//   the system the new guest runs; a name a guest holds is `taken`.
+// - `address`: the address the guest leased on the network it runs on, waited for at most wait seconds; empty when it
+//   leased none.
+// - `stop`: asks the run to end; whether it ended is what `guests` says after it.
+// - `create`: makes a stopped guest from another under a name no guest holds, and reads the system the new guest runs;
+//   a name a guest holds is `taken`, a source that is not there `missing`.
+// - `delete`: removes a stopped guest; one that runs is refused. A guest that is not there is `missing`.
+// - `rename`: gives a stopped guest a name no guest holds, its console going with it; one that runs is refused,
+//   `running`, a name a guest holds is `taken`, and a guest that is not there `missing`.
+// - `resize`: gives a stopped guest the size it is told, what is zero left as it is; one that runs is refused.
+// - `exec`: runs a command in a running guest; a guest that is not there is `missing`.
+// - `interface`: the Mac's default network interface, empty when it has none.
+export type Technology = {
+    readonly address: (
+        context: Context,
+        name: string,
+        network: Network,
+        wait: number,
+    ) => Promise<string>;
+    readonly boot: (context: Context, name: string, shares: readonly Share[]) => Promise<void>;
+    readonly bridge: (context: Context, name: string, run: Bridged) => Promise<void>;
+    readonly console: (context: Context, name: string) => Promise<Console>;
+    readonly create: (context: Context, name: string, from: string) => Promise<Made>;
+    readonly delete: (context: Context, name: string) => Promise<void>;
+    readonly exec: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
+    readonly guests: (context: Context) => Promise<readonly Guest[]>;
+    readonly interface: (context: Context) => Promise<string>;
+    readonly rename: (context: Context, from: string, to: string) => Promise<void>;
+    readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    readonly stop: (context: Context, name: string) => Promise<void>;
+};
