@@ -1,0 +1,118 @@
+import {
+    asArgument,
+    defineCall,
+    defineExtension,
+    defineKey,
+    defineKind,
+    keyIcon,
+    listing,
+    machineSpace,
+    nameGrammar,
+    onMachine,
+    runOnMachine,
+    takesText,
+    wire,
+} from '@spwn/core/extension';
+import type { Call, Extension, Input, Key } from '@spwn/core/extension';
+
+import { kind, provider } from './contract/provider.ts';
+import { list, signIn, signOut } from './contract/signins.ts';
+import {
+    expired,
+    list as listed,
+    plan,
+    signIn as signingIn,
+    signOut as signingOut,
+} from './internal/application/signins.ts';
+import { signIns } from './internal/domain/page.ts';
+import gh from './store/sign-in/gh.yaml' with { type: 'text' };
+import npm from './store/sign-in/npm.yaml' with { type: 'text' };
+
+// value: the entries the extension ships under `store/sign-in/`, each file by its name there.
+const shipped: ReadonlyMap<string, Uint8Array> = new Map([
+    ['gh.yaml', new TextEncoder().encode(String(gh))],
+    ['npm.yaml', new TextEncoder().encode(String(npm))],
+]);
+
+const service: Input = {
+    as: asArgument,
+    grammar: nameGrammar,
+    name: 'service',
+    required: true,
+    takes: takesText,
+};
+
+function listCall(): Call {
+    return defineCall({
+        command: { bare: true, far: true, on: onMachine, refuses: ['accounts.machine-failed'] },
+        declaration: list,
+        run: listed,
+    });
+}
+
+function signInCall(): Call {
+    return defineCall({
+        command: {
+            inputs: [service],
+            on: onMachine,
+            plans: true,
+            refuses: [
+                'accounts.no-provider',
+                'accounts.already-signed-in',
+                'accounts.machine-failed',
+            ],
+            terminal: true,
+        },
+        declaration: signIn,
+        run: signingIn,
+    });
+}
+
+function signOutCall(): Call {
+    return defineCall({
+        command: {
+            confirms: true,
+            inputs: [service],
+            on: onMachine,
+            plans: true,
+            question: {
+                detail: 'The machine is signed out of the service, by the sign-out the service gives.',
+                loses: 'The sign-in on the machine, until it is signed in again.',
+                title: 'Sign out of this service?',
+            },
+            refuses: ['accounts.no-provider', 'accounts.not-signed-in', 'accounts.machine-failed'],
+        },
+        declaration: signOut,
+        run: signingOut,
+    });
+}
+
+// value: the key `signins` of a Machinefile: the providers a machine should be signed in to, by name.
+function signinsKey(): Key {
+    return defineKey({ name: 'signins', plan, wanted: wire.list(wire.text()) });
+}
+
+export function accounts(): Extension {
+    return defineExtension({
+        calls: [listCall(), signInCall(), signOutCall()],
+        checks: [{ name: 'expired', read: expired }],
+        grants: [runOnMachine],
+        keys: [signinsKey()],
+        kinds: [defineKind({ document: provider, name: kind, shipped })],
+        name: 'accounts',
+        pages: [
+            {
+                acts: [signIn.name, signOut.name],
+                answers: list.name,
+                blocks: signIns,
+                icon: keyIcon,
+                id: 'sign-ins',
+                order: 4,
+                pattern: listing,
+                title: 'Sign-ins',
+            },
+        ],
+        space: machineSpace,
+        summary: 'Sign a machine in to the services its tools need.',
+    });
+}
