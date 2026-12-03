@@ -1,5 +1,5 @@
 import { compose } from '@spwn/core';
-import type { Guest } from '@spwn/core';
+import type { Grounds, Guest } from '@spwn/core';
 import { compose as composeEngine, devicesOf, loginOf, sheetOf } from '@spwn/core/engine/engine';
 import type { Installed } from '@spwn/core/engine/engine';
 import { createSystem } from '@spwn/core/engine/system';
@@ -11,13 +11,17 @@ import { basename, dirname, join } from 'node:path';
 
 import { configured, joined } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
+import type { Keep } from './ended.ts';
+import { extensions } from './extensions.ts';
 import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
 import { housing } from './housing.ts';
 import { keychainOf } from './keying.ts';
 import { socketBytes } from './modes.ts';
 import { composedOr } from './opening.ts';
+import { gitSearched, program as programOf } from './program.ts';
 import { stamped } from './stamped.ts';
+import { store } from './stored.ts';
 
 type Kernel = ReturnType<typeof realKernel>;
 type World = Parameters<typeof composeEngine>[0];
@@ -94,7 +98,8 @@ export function placesOf(home: string): {
 }
 
 // value: what one run of the engine makes for itself: the system, its door opened once for the run, the home, the
-// keychain and the device key read through it, the world they are composed in, and the time the run opened.
+// keychain and the device key read through it, the world they are composed in, the time the run opened, and the keep
+// of the run's journal, which keeps nothing until the composition hands it the journal's (`kept`).
 export function anew(given: Shipping) {
     const { home, kernel, mac } = given;
     const place = placesOf(home);
@@ -105,8 +110,15 @@ export function anew(given: Shipping) {
     const login = loginOf(keys);
     const enclave = enclaveOf(system, place.state, home);
     const since = stamped(kernel.clock.now());
+    let journaled: Keep | undefined;
     return {
         homed,
+        keep: (async (context, name, ended) => {
+            await journaled?.(context, name, ended);
+        }) satisfies Keep,
+        kept: (keep: Keep) => {
+            journaled = keep;
+        },
         system,
         world: {
             home: homed,
@@ -126,7 +138,9 @@ export function anew(given: Shipping) {
 // folder read through its door (Go `composition.go:507`), a file that holds no sections refusing the start; with
 // neither, the engine is composed for its own calls alone. Either way its link is joined. A place whose socket no one
 // could dial opens nothing, so the start it refuses has made nothing in the home (Go `app/specs/engine_test.go:574`).
-// The grounded core is handed the guest programs the build ships, unpacked once for the process.
+// The grounded core is handed the guest programs the build ships, unpacked once for the process, the journal and the
+// Library beside it, the extensions the program lists, and the store the engine carries, embedded when it was built;
+// the run's keep hands the journal every act that ended through. With no project, it keeps none.
 export async function composing(
     given: Shipping,
     made: ReturnType<typeof anew>,
@@ -135,7 +149,7 @@ export async function composing(
 ) {
     const { cwd, executable, home, kernel } = given;
     const place = placesOf(home);
-    const { homed, system } = made;
+    const { system } = made;
     const looked =
         Buffer.byteLength(join(place.state, socket)) >= socketBytes
             ? 'no socket can be bound at this place'
@@ -162,20 +176,53 @@ export async function composing(
         return sections;
     }
     const guests = await shippedOnce;
+    const grounds = groundsOf(given, made, { guests, local: opened.local, project });
     return joined(
         composedOr(() =>
-            compose(
-                { ...installed, configuration: sections },
-                grounded(opened.local, {
-                    data: place.data,
-                    guests,
-                    home: homed,
-                    kernel,
-                    project,
-                    state: place.state,
-                    system,
-                }),
-            ),
+            compose({ ...installed, configuration: sections }, grounds, ...extensions),
         ),
     );
+}
+
+// value: the grounds of one run's core: the folders, the home, the kernel and the system the run made, the guest
+// programs the build ships, and the program composed beside the core over the folder the engine was started in: the
+// journal and the Library, their stores, git searched for in `/usr/bin` alone and the store the engine carries,
+// embedded when it was built. The journal's keep is handed to the run, through `made.kept`.
+function groundsOf(
+    given: Shipping,
+    made: ReturnType<typeof anew>,
+    run: {
+        readonly guests: readonly Guest[];
+        readonly local: Local;
+        readonly project: {
+            readonly files: Awaited<ReturnType<Local['files']>>;
+            readonly path: string;
+        };
+    },
+): Grounds {
+    const { home, kernel } = given;
+    const place = placesOf(home);
+    const { local, project } = run;
+    const composed = programOf({
+        clock: () => new Date(kernel.clock.now()),
+        data: place.data,
+        files: async (root) => await local.files(root),
+        home,
+        path: gitSearched(process.platform),
+        programs: made.system.programs,
+        project: project.path,
+        store: store(),
+    });
+    made.kept(composed.keep);
+    return grounded(local, {
+        beside: composed.beside,
+        data: place.data,
+        guests: run.guests,
+        home: made.homed,
+        kernel,
+        project,
+        state: place.state,
+        stores: composed.stores,
+        system: made.system,
+    });
 }

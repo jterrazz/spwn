@@ -93,9 +93,15 @@ importers:
       '@spwn/core':
         specifier: workspace:*
         version: link:../../core
+      '@spwn/extensions':
+        specifier: workspace:*
+        version: link:../../extensions
       '@spwn/primitives':
         specifier: workspace:*
         version: link:../../primitives
+      '@spwn/store':
+        specifier: workspace:*
+        version: link:../../store
     devDependencies:
       '@types/bun':
         specifier: 1.4.5

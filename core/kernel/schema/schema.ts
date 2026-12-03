@@ -1,5 +1,5 @@
 export { openText, variantsOf, wordsOf } from './closed.ts';
-export type { Carried, Holding, Whole, Wired } from './described.ts';
+export type { Carried, Holding, Named, Whole, Wired } from './described.ts';
 export { describe, shapeDocument, wholeOf, wire } from './described.ts';
 export type { Change, Difference } from './diff.ts';
 export { breaks, diff, report, says } from './diff.ts';

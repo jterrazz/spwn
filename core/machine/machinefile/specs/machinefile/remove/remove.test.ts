@@ -217,7 +217,7 @@ describe('remove', () => {
 
     test('an image build carries out the image phase of a file at once: its plan read and run, nothing of another phase', async () => {
         // Given - a file with a key baked in an image and a key of apply, and a build that opens `dev`
-        const project = await projectOf({ Machinefile: 'baked: crust\nwords: [hi]\n' });
+        const project = await projectOf({ 'machines/dev.yaml': 'baked: crust\nwords: [hi]\n' });
         const keys = [imaged, words];
         const dev = machineOf('dev', compose(project.files, keys, undefined));
         const bake = baked({
@@ -229,7 +229,7 @@ describe('remove', () => {
         });
 
         // When - the build bakes the file into `dev`
-        await bake(background(), 'dev', 'Machinefile');
+        await bake(background(), 'dev', 'machines/dev.yaml');
 
         // Then - the step of the image phase ran alone, and nothing asked a digest
         expect(dev.ran).toStrictEqual(['say crust']);

@@ -9,7 +9,7 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose, declared, resolved } from '../../../composition.ts';
 import { follows, plan } from '../../../contract/documents.ts';
-import { noFile } from '../../../contract/modes.ts';
+import { noFile, unreadable } from '../../../contract/modes.ts';
 import {
     digest,
     fails,
@@ -131,7 +131,7 @@ describe('files', () => {
 
         // When - each word is read
         const found = [];
-        for (const word of ['@studio/dev', 'dev', 'machines/dev.yaml', './dev']) {
+        for (const word of ['@studio/dev', 'dev', 'machines/dev.yaml', './machines/dev.yaml']) {
             found.push([...(await read(background(), word))]);
         }
         const plugin = await refusal(async () => await read(background(), '@spwn/git'));
@@ -144,13 +144,47 @@ describe('files', () => {
             [['plugins', '["mise"]']],
             [['plugins', '["bun"]']],
             [['plugins', '["git"]']],
-            [['plugins', '["node"]']],
+            [['plugins', '["git"]']],
         ]);
         expect([
             plugin.includes('kind: machinefile'),
             none.startsWith(noFile.code),
             noLibrary.startsWith(noFile.code),
         ]).toStrictEqual([true, true, true]);
+    });
+
+    // invariant: the file an image is built from, named by a path, is read below the project's folder `machines/` alone
+    // (PLAN-TS amendment 88, T2-IMAGE read finding 5): a path that climbs, is absolute, hides a step or lies outside
+    // that folder is refused before the project is read, for a build as for a bake.
+    test('a Machinefile an image is built from is read below the folder machines/ of the project alone', async () => {
+        // Given - a project whose root and whose folder `machines/` each hold a file, read as an image build reads them
+        const project = await projectOf({
+            dev: 'plugins: [node]\n',
+            'machines/dev.yaml': 'plugins: [git]\n',
+        });
+        const read = resolved(project.files, undefined);
+
+        // When - a path inside the folder is read, then every path that leaves it
+        const inside = [...(await read(background(), 'machines/dev.yaml'))];
+        const outside = [];
+        for (const word of [
+            './dev',
+            '../../etc/passwd',
+            '/etc/passwd',
+            'machines/../dev',
+            'machines/./dev.yaml',
+            'machines//dev.yaml',
+            String.raw`machines\dev.yaml`,
+            'machines/',
+        ]) {
+            outside.push(await refusal(async () => await read(background(), word)));
+        }
+
+        // Then - the file inside is read, and each path that leaves the folder is refused as no file of the project
+        expect(inside).toStrictEqual([['plugins', '["git"]']]);
+        expect(outside.map((said) => said.split(':')[0])).toStrictEqual(
+            outside.map(() => unreadable.code),
+        );
     });
 
     test('testWhatTheFileAMachineFollowsDeclaresUnderAKey: read from the real file it follows, under a key the brick never heard of', async () => {

@@ -76,6 +76,7 @@ async function served(): Promise<FailureError | undefined> {
                   },
                   held,
                   home: shipping.home,
+                  keep: made.keep,
                   life,
                   state: place.state,
                   system,

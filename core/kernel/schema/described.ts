@@ -3,8 +3,9 @@ import type { Field, Shape } from './shape.ts';
 
 const carries: unique symbol = Symbol('carries');
 
-// value: a document of the wire by the name it is declared with, its identity wherever it is held; a document of the
-// kernel is the vocabulary every channel speaks, owned by none.
+// value: a named document of the wire as it is declared: this one value is its identity wherever it is held, as the
+// oracle tells a Go type by its package and its name, so two documents of one name declared apart are two documents;
+// its name alone is what the wire writes. A document of the kernel is the vocabulary every channel speaks, owned by none.
 export type Named = { readonly kernel: boolean; readonly name: string };
 
 // value: what a document holds as the wire carries it: its name when it is a named document, the form a list or a map
