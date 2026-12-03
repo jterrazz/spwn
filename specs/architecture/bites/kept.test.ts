@@ -2,6 +2,7 @@ import { sound } from '../__fixtures__/sound.ts';
 import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
+import { nounsKept } from './__fixtures__/nouns.ts';
 import { rootKept } from './__fixtures__/root.ts';
 
 const none = { breaks: '', patch: {}, says: [] };
@@ -28,4 +29,12 @@ describe('kept', () => {
             expect(said(rules, files, { ...none, rule })).toStrictEqual([]);
         },
     );
+
+    test('the rule of the nouns leaves alone a call under the name of a brick of the kernel or of a brick it needs, and a noun two bricks share when one needs the other', () => {
+        // Given - the sound tree where the machine and the image give calls under `machines` and the image and the setting under `images`, each pair one needing the other, the image a call under the kernel's `call` and the setting one under `machine`, which it needs
+        const files = { ...sound(), ...nounsKept };
+
+        // Then - the rule says nothing of it
+        expect(said(rules, files, { ...none, rule: 'V-02' })).toStrictEqual([]);
+    });
 });

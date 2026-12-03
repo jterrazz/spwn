@@ -31,36 +31,49 @@ function owners(bricks: readonly Brick[]): {
     return { named, taken };
 }
 
-function given(tree: Tree, named: ReadonlyMap<string, string>, bricks: readonly Brick[]): string[] {
+// value: what one call a brick gives says: under the name of a unit it does not need, the kernel's excepted, or else
+// under a noun a brick it has no need with already gives.
+type Giving = {
+    readonly holder: string | undefined;
+    readonly others: readonly string[];
+    readonly path: string;
+    readonly published: string;
+};
+
+function refused(tree: Tree, { holder, others, path, published }: Giving): readonly string[] {
+    const [noun = ''] = published.split('.');
+    if (
+        holder !== undefined &&
+        holder !== path &&
+        tree.bricks.get(holder)?.zone !== kernel &&
+        !needs(tree, path, holder)
+    ) {
+        return [
+            `${path}/brick.yaml: gives ${published} under \`${noun}\`, the name of ${holder}, which it does not need`,
+        ];
+    }
+    return others
+        .filter((other) => other !== path && !needs(tree, path, other) && !needs(tree, other, path))
+        .map(
+            (other) =>
+                `${path}/brick.yaml: gives ${published} under the noun \`${noun}\`, which ${other} gives too: two bricks share a noun only when one needs the other`,
+        );
+}
+
+function given(
+    tree: Tree,
+    named: ReadonlyMap<string, string>,
+    bricks: readonly Brick[],
+): readonly string[] {
     const said: string[] = [];
-    const givers = new Map<string, string[]>();
+    const givers = new Map<string, readonly string[]>();
     for (const brick of bricks) {
         for (const published of brick.publishes) {
             const [noun = ''] = published.split('.');
-            const holder = named.get(noun);
             const others = givers.get(noun) ?? [];
-            if (
-                holder !== undefined &&
-                holder !== brick.path &&
-                tree.bricks.get(holder)?.zone !== kernel &&
-                !needs(tree, brick.path, holder)
-            ) {
-                said.push(
-                    `${brick.path}/brick.yaml: gives ${published} under \`${noun}\`, the name of ${holder}, which it does not need`,
-                );
-            } else {
-                for (const other of others) {
-                    if (
-                        other !== brick.path &&
-                        !needs(tree, brick.path, other) &&
-                        !needs(tree, other, brick.path)
-                    ) {
-                        said.push(
-                            `${brick.path}/brick.yaml: gives ${published} under the noun \`${noun}\`, which ${other} gives too: two bricks share a noun only when one needs the other`,
-                        );
-                    }
-                }
-            }
+            said.push(
+                ...refused(tree, { holder: named.get(noun), others, path: brick.path, published }),
+            );
             if (!others.includes(brick.path)) {
                 givers.set(noun, [...others, brick.path]);
             }
