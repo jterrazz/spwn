@@ -17,13 +17,9 @@ export const fixturesE06: readonly Fixture[] = [
         rule: 'E-06',
         breaks: 'a function that builds a failure',
         patch: {
-            [goneFile]: `${imported}export function gone(name: string): Mode {\n    return new Mode({ code: 'machines.gone', repair: 'list them', type: refused, when: name });\n}\n`,
+            [goneFile]: `${imported}export function gone(name: string): Mode {\n    return new Mode({ code: 'machines.gone', repair: 'list them', type: refused, when: 'the machine is gone' });\n}\n`,
         },
-        says: [
-            `${goneFile}:3: answers a failure: ${builds}`,
-            `${goneFile}:4: builds a failure in a function: a failure is one literal of a contract, and no function builds one`,
-            `${goneFile}:4: the failure machines.gone does not hold its sentence: \`when\` is one text, word for word what a person reads`,
-        ],
+        says: [`${goneFile}:3: answers a failure: ${builds}`],
     },
     {
         rule: 'E-06',
@@ -32,7 +28,7 @@ export const fixturesE06: readonly Fixture[] = [
             [goneFile]: `${imported}export const gone = new Mode('machines.gone', refused, 'the machine is gone', 'list them');\n`,
         },
         says: [
-            `${goneFile}:3: declares a failure that is not one literal: its code, its type, its sentence and its repair are each written under their name`,
+            `${goneFile}:3: declares a failure by position: its code, its type, its sentence and its repair are each written under their name`,
         ],
     },
     {
@@ -72,7 +68,7 @@ export const fixturesE06: readonly Fixture[] = [
         breaks: 'a finding whose sentence is formed elsewhere',
         patch: {
             'extensions/accounts/internal/application/expired.ts':
-                "function sentence(name: string): string {\n    return name;\n}\nexport const expired = { repair: 'sign in', says: sentence('gh') };\nexport const shorthand = (says: string) => ({ repair: 'sign in', says });\n",
+                "function sentence(name: string): string {\n    return name;\n}\nexport const expired: Finding = { repair: 'sign in', says: sentence('gh') };\nexport const shorthand = (says: string): readonly Finding[] => [{ repair: 'sign in', says }];\n",
         },
         says: [
             'extensions/accounts/internal/application/expired.ts:4: forms the sentence of a finding elsewhere: `says` is written where the finding is, as a text, texts joined or one template of written words, so that it is read where it is declared',
@@ -87,13 +83,27 @@ export const fixturesE06: readonly Fixture[] = [
             `${goneFile}:3: declares a failure whose code is not written in it: a code is one text, \`<noun>.<what-failed>\``,
         ],
     },
+    {
+        rule: 'E-06',
+        breaks: 'a failure whose code names no noun',
+        patch: { [goneFile]: gone.replace("code: 'machines.gone'", "code: 'Gone'") },
+        says: [
+            `${goneFile}:3: declares a failure whose code is not written in it: a code is one text, \`<noun>.<what-failed>\``,
+        ],
+    },
 ];
 
-// value: a failure as the kernel declares one, the specimen's copy of it, and findings whose sentence is a text, a
-// template of written words, texts joined or relayed from a declaration, which E-06 leaves be.
+// value: a failure as the kernel declares one, under a type imported by another name, the specimen's copy of it, a
+// failure copied from one that crossed, findings whose sentence is a text, a template of written words, texts joined
+// or relayed from a declaration, and an object that says what it is handed but is no finding, which E-06 leaves be.
 export const readableKept: Readonly<Record<string, string>> = {
-    [goneFile]: gone,
+    [goneFile]: gone.replaceAll('refused', 'refusedType').replace(
+        '{ refusedType }',
+        '{ refused as refusedType }',
+    ),
     'extensions/example/contract/gone.ts': gone.replaceAll('../../../kernel', '../../../core/kernel'),
+    'core/kernel/command/carried.ts':
+        "import { Mode } from '../failure/mode.ts';\nexport function failureOf(carried: Mode): object {\n    return new Mode(carried);\n}\n",
     'extensions/accounts/internal/application/expired.ts':
-        "export function expired(label: string, declared: { readonly says: string }) {\n    return [\n        { repair: 'sign in', says: 'the sign-in has expired' },\n        { repair: 'sign in', says: `the sign-in to ${label} has expired` },\n        { repair: 'sign in', says: 'the sign-in to ' + 'gh' },\n        { repair: 'sign in', says: declared.says },\n    ];\n}\n",
+        "export function expired(label: string, declared: { readonly says: string }): readonly Finding[] {\n    return [\n        { repair: 'sign in', says: 'the sign-in has expired' },\n        { repair: 'sign in', says: `the sign-in to ${label} has expired` },\n        { repair: 'sign in', says: 'the sign-in to ' + 'gh' },\n        { repair: 'sign in', says: declared.says },\n    ];\n}\nexport function drafted(says: string, repair: string): Need {\n    return { repair, says };\n}\n",
 };
