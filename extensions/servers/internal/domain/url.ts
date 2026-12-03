@@ -64,19 +64,98 @@ function rewritten(part: string, mode: Mode): string | undefined {
     return validEncoded(part, mode) ? part : escaped(bytes, mode);
 }
 
-// value: the host of an authority with no brackets and no port, as Go's `Hostname` answers it; undefined for an
-// authority Go refuses: a port that is not digits, or brackets that do not close.
-function hostOf(authority: string): string | undefined {
-    if (authority.startsWith('[')) {
-        const closed = authority.indexOf(']');
-        const rest = authority.slice(closed + 1);
-        return closed === -1 || !/^(?::\d*)?$/u.test(rest) ? undefined : authority.slice(1, closed);
+// value: whether a field of an address of version 4 is one as Go's `netip` reads it: a number to 255, with no leading
+// zero.
+function octet(field: string): boolean {
+    return /^(?:0|[1-9]\d{0,2})$/u.test(field) && Number(field) <= 255;
+}
+
+// invariant: an address of version 6 as Go's `netip.ParseAddr` reads one with no zone: groups of one to four hex digits
+// joined by colons, at most one `::` that stands for one group of zeros or more, an address of version 4 in place of
+// the last two groups only, and sixteen bytes in all.
+function groups(text: string): boolean {
+    let rest = text;
+    let ellipsis = -1;
+    let filled = 0;
+    if (rest.startsWith('::')) {
+        ellipsis = 0;
+        rest = rest.slice(2);
+        if (rest === '') {
+            return true;
+        }
     }
-    const colon = authority.lastIndexOf(':');
+    while (filled < 16) {
+        const digits = /^[\dA-Fa-f]*/u.exec(rest)?.[0] ?? '';
+        if (digits.length === 0 || digits.length > 4) {
+            return false;
+        }
+        if (rest[digits.length] === '.') {
+            const fields = rest.split('.');
+            if (
+                (ellipsis < 0 && filled !== 12) ||
+                filled + 4 > 16 ||
+                fields.length !== 4 ||
+                !fields.every(octet)
+            ) {
+                return false;
+            }
+            rest = '';
+            filled += 4;
+            break;
+        }
+        filled += 2;
+        rest = rest.slice(digits.length);
+        if (rest === '') {
+            break;
+        }
+        if (!rest.startsWith(':') || rest.length === 1) {
+            return false;
+        }
+        rest = rest.slice(1);
+        if (rest.startsWith(':')) {
+            if (ellipsis >= 0) {
+                return false;
+            }
+            ellipsis = filled;
+            rest = rest.slice(1);
+            if (rest === '') {
+                break;
+            }
+        }
+    }
+    return rest === '' && (filled < 16 ? ellipsis >= 0 : ellipsis < 0);
+}
+
+// invariant: the text between brackets is an address of version 6, never one of version 4 alone, as Go reads it: the
+// first of `.`, `:` and `%` it holds is a colon. A zone, after `%`, is refused here and by the check alike.
+function bracketed(text: string): boolean {
+    return /^[^%.:]*:/u.test(text) && !text.includes('%') && groups(text);
+}
+
+// value: the host of an authority with no brackets and no port, as Go's `Hostname` answers it for http and https;
+// undefined for an authority Go refuses: a bracket that opens past the first character, brackets that do not close or
+// hold no address of version 6, a port that is not digits, or a second colon outside brackets.
+function hostOf(authority: string): string | undefined {
+    const opened = authority.lastIndexOf('[');
+    if (opened > 0) {
+        return undefined;
+    }
+    if (opened === 0) {
+        const closed = authority.lastIndexOf(']');
+        const host = authority.slice(1, closed);
+        return closed === -1 ||
+            !/^(?::\d*)?$/u.test(authority.slice(closed + 1)) ||
+            !bracketed(host)
+            ? undefined
+            : host;
+    }
+    const colon = authority.indexOf(':');
     if (colon === -1) {
         return authority;
     }
-    return /^\d*$/u.test(authority.slice(colon + 1)) ? authority.slice(0, colon) : undefined;
+    return colon === authority.lastIndexOf(':') && /^\d*$/u.test(authority.slice(colon + 1))
+        ? authority.slice(0, colon)
+        : undefined;
 }
 
 // invariant: a URL Go would refuse is none, and a user in its authority stays in its host, which the check then holds to
