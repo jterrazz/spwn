@@ -8,6 +8,7 @@ packages:
     - 'app/engine'
     - 'packages/ssh2-types'
     - 'packages/test'
+    - 'primitives'
     - 'specs'
 
 minimumReleaseAgeExclude:

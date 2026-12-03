@@ -14,8 +14,7 @@ export default defineConfig({
             reason: "the primitives' tests run on bun test, whose globals it declares, as app/engine does",
         },
         roots: {
-            journal:
-                'a primitive: what happened, one line per act, kept and read back by time and by subject',
+            journal: 'a primitive: what happened, one line per act, kept and read back by time',
             library:
                 "a primitive: the three sources of the Library read as one tree, the owner's files, what ships, and the shared sources this Mac follows",
             quality: 'a primitive: the rule engine a repository is judged by',

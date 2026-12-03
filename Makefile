@@ -50,7 +50,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
-BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./packages/test ./specs
+BUN_TESTS   := ./core ./primitives ./extensions ./store ./app/engine ./packages/test ./specs
 VITEST_ONLY := --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='packages/test/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of

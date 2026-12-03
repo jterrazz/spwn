@@ -5,9 +5,11 @@ language: go
 needs:
     - core/kernel/call
     - core/kernel/command
+    - core/kernel/confirmation
     - core/kernel/failure
     - core/kernel/record
     - core/kernel/schema
+    - core/kernel/secret
 publishes:
     calls:
         - journal.show
