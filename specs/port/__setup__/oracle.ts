@@ -6,9 +6,16 @@ export function oracleFile(pathInTheRework: string): string {
     return `${oracle}/${pathInTheRework}`;
 }
 
-// value: the brick of a Go test: the folder just under the zone that holds it in the oracle's module, or the zone when it
-// holds it directly.
-export function brickOf(zone: string, path: string): string {
-    const [first = '', ...rest] = path.slice(oracle.length + zone.length + 2).split('/');
-    return rest.length === 0 ? zone : `${zone}/${first}`;
+// invariant: the brick of a file is the nearest folder above it, inside the zone, that holds a `brick.yaml`, or the zone
+// when none does; a file of the oracle is read at the same path from the root of the rework, so a Go test and the
+// TypeScript twin of it belong to one brick whatever folder of it each stands in.
+export function brickOf(zone: string, bricks: ReadonlySet<string>, path: string): string {
+    const own = path.startsWith(`${oracle}/`) ? path.slice(oracle.length + 1) : path;
+    for (let at = own.lastIndexOf('/'); at > zone.length; at = own.lastIndexOf('/', at - 1)) {
+        const folder = own.slice(0, at);
+        if (bricks.has(folder)) {
+            return folder;
+        }
+    }
+    return zone;
 }
