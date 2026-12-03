@@ -1,5 +1,5 @@
 import type { Plan } from '../../../../kernel/call/meta.ts';
-import { leaf, program, keychain as service } from '../../../../kernel/configuration/place.ts';
+import { leaf, program, keychain as service, socket } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts';
@@ -199,7 +199,7 @@ async function forgotten(context: Context, install: Install, taken: Taken): Prom
 // preferences are never touched, and are said where they are.
 export async function uninstall(context: Context, install: Install): Promise<Uninstall> {
     if (install.answers()) {
-        throw stillOpen.of('');
+        throw stillOpen.of(`${install.path}/${state}/${socket}`);
     }
     const taken = new Taken();
     await local(context, install, taken);
