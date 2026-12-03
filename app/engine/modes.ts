@@ -8,13 +8,6 @@ export const held = new Mode({
     when: 'another engine answers on this socket',
 });
 
-export const busy = new Mode({
-    code: 'engine.busy',
-    repair: 'wait for the call that holds the engine to end, or quit Spwn Next and open it again, then ask again',
-    type: refused,
-    when: 'a call waited its bound for the engine, which another call still holds',
-});
-
 export const foreign = new Mode({
     code: 'engine.foreign',
     repair: 'move aside what stands at that place, then open Spwn again: the engine makes its own folder there',

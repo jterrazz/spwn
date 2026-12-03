@@ -1,3 +1,4 @@
+import { busy } from '@spwn/core/engine/engine/contract';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
@@ -9,7 +10,6 @@ import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
-import { busy } from './modes.ts';
 import { closedOn, write } from './serve.ts';
 import type { Logged } from './serve.ts';
 import { stamped } from './stamped.ts';

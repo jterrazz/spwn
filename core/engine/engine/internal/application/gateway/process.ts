@@ -4,9 +4,10 @@
 export type Process = {
     // value: whether an engine answers on the socket at the engine's place.
     readonly answers: () => boolean;
-    // invariant: asked once a call answered: the engine ends after every call it took has answered, then starts again
-    // in the same process when `again`. A process that is no engine held open ignores it.
-    readonly end?: (again: boolean) => void;
+    // invariant: asked by the call that ends the engine: the engine ends once that call answered and every call it took
+    // has, then starts again in the same process when `again`. It answers whether the end was kept: an end asked of no
+    // engine held open, or behind another end, is not.
+    readonly end?: (again: boolean) => boolean;
     // value: the program of that name the system finds first in the folders it searches, and whether it is this
     // program's own file, links followed; an empty path when none is found. Nothing is run to read it.
     readonly first?: (

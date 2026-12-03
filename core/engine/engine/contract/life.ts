@@ -3,6 +3,7 @@ import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { noMachine, unreachable } from '../../host/host.ts';
+import { busy } from './status.ts';
 
 // value: one line the engine wrote while it ran: when, the part of the program it is about, `engine` for its own life,
 // and what it says.
@@ -41,7 +42,7 @@ export const quitOf: Plans<typeof quitInput, Quit> = {
                 ? 'Spwn closes, and what it shares from this Mac ends with it, while its machines keep running'
                 : 'every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it',
     }),
-    errors: [machinesUnread, machineKept, noMachine, unreachable],
+    errors: [machinesUnread, machineKept, noMachine, unreachable, busy],
     example: 'quit --stop-machines --yes',
     inputs: quitInput,
     mark: 'plans',
@@ -55,7 +56,7 @@ export type Restart = { readonly pid: number };
 
 export const restartOf: Plans<Readonly<Record<never, never>>, Restart> = {
     answers: wire.document('Restart', { pid: wire.number() }),
-    errors: [],
+    errors: [busy],
     example: 'restart',
     inputs: {},
     mark: 'plans',

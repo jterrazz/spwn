@@ -17,6 +17,7 @@ import {
     restartOf,
 } from '../../contract/life.ts';
 import type { Line, Logs, Quit, Restart } from '../../contract/life.ts';
+import { busy } from '../../contract/status.ts';
 import { doctor } from './doctor.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
@@ -84,6 +85,16 @@ async function stopped(context: Context, life: Life): Promise<readonly string[]>
     return ran;
 }
 
+// invariant: an end the engine held open does not keep, another end asked before it, refuses the call that asked it
+// `engine.busy`, so it never answers what it did not do.
+function ended(life: Life, again: boolean): void {
+    if (life.process.end?.(again) === false) {
+        throw busy.of(
+            `${again ? 'engine.restart' : 'engine.quit'}: the engine already ends on a call asked before it`,
+        );
+    }
+}
+
 // invariant: a plain quit lists no machine, so it closes even when the program that runs them does not answer.
 async function quit(
     context: Context,
@@ -91,7 +102,7 @@ async function quit(
     life: Life,
 ): Promise<Quit> {
     const machines = input['stop-machines'] === '' ? [] : await stopped(context, life);
-    life.process.end?.(false);
+    ended(life, false);
     return { stopped: machines };
 }
 
@@ -119,7 +130,7 @@ function quitPlan(input: { readonly 'stop-machines': string }, life: Life): Plan
 }
 
 function restart(life: Life): Restart {
-    life.process.end?.(true);
+    ended(life, true);
     return { pid: life.pid };
 }
 

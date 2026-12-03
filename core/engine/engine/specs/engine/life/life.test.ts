@@ -232,7 +232,13 @@ describe('life', () => {
         );
 
         // Then - the first stopped dev and web and ended; the second refused on dev, said as any refused stop with its repair
-        expect([stopped, held.ends, kept[2], failure?.mode.when, failure?.mode.repair]).toStrictEqual([
+        expect([
+            stopped,
+            held.ends,
+            kept[2],
+            failure?.mode.when,
+            failure?.mode.repair,
+        ]).toStrictEqual([
             [0, '{"stopped":["dev","web"]}', ''],
             [false],
             'engine.machine-kept: dev',
@@ -251,16 +257,16 @@ describe('life', () => {
         const restart = await told({ process: restarting.process }, {}, 'engine', 'restart');
 
         // Then - each refused engine.busy with no answer, its end asked once
-        expect([quit[0] !== 0, quit[1], quit[2].startsWith('engine.busy'), restart[0] !== 0, restart[1], restart[2].startsWith('engine.busy'), quitting.ends, restarting.ends]).toStrictEqual([
-            true,
-            '',
-            true,
-            true,
-            '',
-            true,
-            [false],
-            [true],
-        ]);
+        expect([
+            quit[0] !== 0,
+            quit[1],
+            quit[2].startsWith('engine.busy'),
+            restart[0] !== 0,
+            restart[1],
+            restart[2].startsWith('engine.busy'),
+            quitting.ends,
+            restarting.ends,
+        ]).toStrictEqual([true, '', true, true, '', true, [false], [true]]);
     });
 
     test('a restart asks the engine to end and start again, and answers the pid of its process', async () => {

@@ -265,11 +265,11 @@ describe('life', () => {
             .catch((error: unknown) => (error instanceof Error ? error.message : ''));
 
         // Then - the quit kept, the restart not, the end a quit, and the call refused in the quit's words
-        expect([ends, life.again(), refused.startsWith('engine.busy: engine.quit holds the engine')]).toStrictEqual([
-            [true, false],
-            false,
-            true,
-        ]);
+        expect([
+            ends,
+            life.again(),
+            refused.startsWith('engine.busy: engine.quit holds the engine'),
+        ]).toStrictEqual([[true, false], false, true]);
     });
 
     test('the stream the process is held by is taken once for every run, and ends every hold when it ends', async () => {
@@ -299,7 +299,15 @@ describe('life', () => {
 
     test('a socket is left when one stands at the place and no engine answers on it, and not when one answers', async () => {
         // Given - a socket at the place, dialled by an engine that answers, then by none
-        const stood: Stat = { dev: 1n, ino: 1n, kind: 'socket', mode: 0o600, nlink: 1, size: 0, uid: 0 };
+        const stood: Stat = {
+            dev: 1n,
+            ino: 1n,
+            kind: 'socket',
+            mode: 0o600,
+            nlink: 1,
+            size: 0,
+            uid: 0,
+        };
         const socketThere = async (): Promise<{ readonly value: Stat }> =>
             await Promise.resolve({ value: stood });
         const lifeOf = (answers: boolean): Life =>
@@ -307,7 +315,9 @@ describe('life', () => {
                 foreign: async () => await Promise.resolve(''),
                 senses: {
                     dial: async () =>
-                        await Promise.resolve(answers ? { value: { end: () => {} } } : { errno: 111 }),
+                        await Promise.resolve(
+                            answers ? { value: { end: () => {} } } : { errno: 111 },
+                        ),
                     executable: '',
                     lstat: socketThere,
                     stat: socketThere,

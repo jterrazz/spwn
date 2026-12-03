@@ -43,13 +43,17 @@ type Ending = 'again' | 'none' | 'quit';
 export const restarting =
     'engine.restart holds the engine: it starts again, and takes no call before it has';
 
+// value: the line a call refused once a quit closed the turn says.
+export const quitting = 'engine.quit holds the engine: Spwn closes, and takes no call after it';
+
 // value: the process the program runs in, as the calls of its own life ask it, for the engine held open: the folder of
 // the program's state it reads, whether it holds the engine, and the end a call asked, nothing, a quit or a restart.
 // The log it reads is the one the engine writes in that folder.
-// invariant: an end is asked only of an engine held open, and once: the first one asked is the one kept. A restart
-// closes the engine's turn as it is asked, from within the turn it holds, so no call asked after it runs before the
-// engine starts again; the one before it ended, since the turn is one. No act of this run ever runs beside an act of
-// the next.
+// invariant: an end is asked only of an engine held open, and once: the first one asked is the one kept, and each
+// asking is told whether its end was kept. A quit and a restart close the engine's turn as they are asked, from within
+// the turn they hold, so no call asked after either runs once it answered: a call behind a quit never runs after the
+// quit said what it stopped, and none behind a restart runs before the engine starts again; the one before it ended,
+// since the turn is one. No act of this run ever runs beside an act of the next.
 export class Life implements Process {
     readonly #senses: Senses;
     readonly #state: string;
@@ -76,14 +80,13 @@ export class Life implements Process {
         this.#holding = undefined;
     }
 
-    end(again: boolean): void {
+    end(again: boolean): boolean {
         if (this.#holding === undefined || this.#ending !== 'none') {
-            return;
+            return false;
         }
         this.#ending = again ? 'again' : 'quit';
-        if (again) {
-            this.#holding.one.close(restarting);
-        }
+        this.#holding.one.close(again ? restarting : quitting);
+        return true;
     }
 
     // value: once a call answered, the run ends when that call asked it.
