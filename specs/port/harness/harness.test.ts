@@ -198,6 +198,18 @@ describe('harness', () => {
         );
     });
 
+    test('a restart names the process it answers as the recording does, which no two engines share', () => {
+        // Given - a restart told by an engine of its own process
+        const told = normalized(
+            '{"call":"engine.restart","input":{}}',
+            '{"answer":{"pid":4242}}\n',
+            '/tmp/h',
+        );
+
+        // Then - the recording's own words
+        expect(told).toBe('{"answer":{"pid":0}}\n');
+    });
+
     test('a status whose process or moment has no shape of its own is compared as it is told', () => {
         // Given - the reader's attack: a port telling a pid of no process and a moment that is no time
         const shaped = [
@@ -280,7 +292,7 @@ describe('harness', () => {
         );
     });
 
-    test('a path the port owes excuses a file one side leaves alone, never a file both leave with other content, a pid set aside', async () => {
+    test('a path the port owes excuses a file one side leaves alone, never a file both leave with other content, an empty lock among them', async () => {
         // Given - the reader's attack: the port appending to its lock where the oracle wrote its pid, the lock owed; then the lock the port leaves empty
         const homes = [fixture(), fixture(), fixture(), fixture()].map((one) =>
             one.replace(/\/oracle\.json$/u, ''),
@@ -301,13 +313,13 @@ describe('harness', () => {
             return differences;
         };
         const attack = await against(appended, owing);
-        const excused = await against(empty, owing);
+        const unmarked = await against(empty, owing);
         const unowed = await against(empty, none);
         const written = await against(pid, none);
-        const found = [attack.length, excused, unowed.length, written];
+        const found = [attack.length, unmarked.length, unowed.length, written];
 
-        // Then - the appended lock is named on both sides, a lock the port leaves empty is excused by the owed path alone, and a pid of any value is the pid
-        expect(found).toStrictEqual([2, [], 2, []]);
+        // Then - the appended lock and the empty one are named on both sides, owed or not, and a pid of any value is the pid
+        expect(found).toStrictEqual([2, 2, 2, []]);
     });
 
     test('two engines that ran other programs, or left the kit in another state, differ', () => {

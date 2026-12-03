@@ -5,10 +5,13 @@
     "description": "What the product is with nothing added: the kernel, the engine, the three spaces, the API of extensions and the plugin API, on Bun.",
     "type": "module",
     "exports": {
+        ".": "./core.ts",
         "./kernel/*": "./kernel/*.ts",
         "./engine/device": "./engine/device/composition.ts",
         "./engine/engine": "./engine/engine/composition.ts",
         "./engine/engine/contract": "./engine/engine/contract/status.ts",
+        "./engine/extensiontest": "./engine/specs/extensiontest/__setup__/suite.ts",
+        "./engine/extensiontest/systems": "./engine/specs/extensiontest/host/__setup__/systems.ts",
         "./engine/findings": "./engine/findings/composition.ts",
         "./engine/link": "./engine/link/composition.ts",
         "./engine/link/contract": "./engine/link/contract/link.ts",

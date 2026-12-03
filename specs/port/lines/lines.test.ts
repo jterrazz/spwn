@@ -8,6 +8,7 @@ import {
     askings,
     built,
     comparedOf,
+    endingLast,
     judgedAskings,
     writtenAskings,
 } from '../__setup__/lines.ts';
@@ -217,7 +218,7 @@ describe('lines', () => {
         expect([[...read.lines], read.refused]).toStrictEqual([
             [['machines.show', ['{"call":"machines.show","input":{"machine":"dev"}}']]],
             [
-                'accepted.txt:2: `machines.show not json` is no `<call> <input as a JSON document>`, then ` typed=<word>` or ` confirmed`',
+                'accepted.txt:2: `machines.show not json` is no `<call> <input as a JSON document>`, then ` typed=<word>`, ` confirmed` or ` planned`',
             ],
         ]);
     });
@@ -321,5 +322,28 @@ describe('lines', () => {
             ],
         ]);
         expect(compact(`{ "a b" : [ 1, "c ${quote} d" ] }\n`)).toBe(`{"a b":[1,"c ${quote} d"]}`);
+    });
+
+    test('the lines that may end the engine are asked last, a quit before a restart, each one refused before one it may run', () => {
+        // Given - a restart and a quit asked among other lines, a restart's refusal after the line it runs
+        const quit = '{"call":"engine.quit","input":{"stop-machines":"spwn"}}';
+        const restart = '{"call":"engine.restart","input":{}}';
+        const unread = '{"call":"engine.restart","input":{"undeclared":true}}';
+        const lines = [
+            restart,
+            '{"call":"engine.status","input":{}}',
+            quit,
+            unread,
+            'not a line of JSON',
+        ];
+
+        // Then - the others in their order, then the quit, then the restart's refusal, then the restart
+        expect(endingLast(lines, new Set([unread]))).toStrictEqual([
+            '{"call":"engine.status","input":{}}',
+            'not a line of JSON',
+            quit,
+            unread,
+            restart,
+        ]);
     });
 });

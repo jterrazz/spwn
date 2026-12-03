@@ -5,12 +5,20 @@
     "description": "Every feature of the program that is not the core, each one a folder that gives the core one value through the API, on Bun.",
     "type": "module",
     "exports": {
-        "./example": "./example/extension.ts"
+        "./accounts": "./accounts/extension.ts",
+        "./activity": "./activity/extension.ts",
+        "./automations": "./automations/extension.ts",
+        "./awake": "./awake/extension.ts",
+        "./example": "./example/extension.ts",
+        "./ports": "./ports/extension.ts",
+        "./servers": "./servers/extension.ts",
+        "./storage": "./storage/extension.ts"
     },
     "dependencies": {
         "@spwn/core": "workspace:*"
     },
     "devDependencies": {
+        "@spwn/test": "workspace:*",
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5"
     }

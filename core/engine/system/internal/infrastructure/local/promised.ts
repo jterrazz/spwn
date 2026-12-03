@@ -4,6 +4,8 @@ import type { Answer, Door, Stat } from '../../../contract/kernel.ts';
 import { done, kindOf } from './answered.ts';
 import type { Numbering } from './answered.ts';
 import type { Door as Native, Stat as Said } from './door.ts';
+import { promisedEnclave } from './enclave.ts';
+import { promisedKeychain } from './keychain.ts';
 
 // value: whether a flag is among the flags given, each flag one bit of the number.
 function holds(flags: number, flag: number): boolean {
@@ -43,6 +45,7 @@ export function promised(
         constants,
         dup: async (fd) =>
             await Promise.resolve(kept(appending, native.dup(fd), appending.has(fd))),
+        enclave: promisedEnclave(native.enclave),
         fchmodat: async (dir, name, mode) =>
             await Promise.resolve(native.fchmodat(dir, name, mode)),
         flock: async (fd, operation) => await Promise.resolve(native.flock(fd, operation)),
@@ -51,6 +54,7 @@ export function promised(
         getpgid: async (pid) => await Promise.resolve(native.getpgid(pid)),
         getpwuid: async () => await Promise.resolve(native.getpwuid()),
         getsid: async (pid) => await Promise.resolve(native.getsid(pid)),
+        keychain: promisedKeychain(native.keychain),
         linkat: async (dir, from, to) => await Promise.resolve(native.linkat(dir, from, to)),
         mkdirat: async (dir, name, mode) => await Promise.resolve(native.mkdirat(dir, name, mode)),
         openat: async (dir, name, flags, mode) =>

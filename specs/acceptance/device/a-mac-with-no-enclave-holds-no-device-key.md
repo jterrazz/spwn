@@ -1,6 +1,6 @@
 # A Mac with no Secure Enclave holds no device key and pairs nothing
 
-- Where: a throwaway macOS guest made for the proof, which has no enclave; deleted pass or fail.
+- Where: a macOS machine whose Secure Enclave answers that it has none, made for the proof and deleted pass or fail. The throwaway guests of the lab answer a virtual enclave and make a key, so none of them runs this story; the engine's tests prove it by the door's answer (`core/engine/engine/specs/engine/devices/key.test.ts`).
 - Given: Spwn Next installed in the guest, never opened.
 - Do: open Spwn Next; run `spwn-next devices show`; run `spwn-next devices pair phone --key '<a public key line of a test key>'`.
 - Expect:

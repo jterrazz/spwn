@@ -182,13 +182,27 @@ function said(facts: Facts): readonly Crossing[] {
     return [...called, ...reached];
 }
 
+// value: the adapters that still read a file outside the door, each by its one file with why it is not behind the door
+// yet (plan amendment 97, the oracle's `readsOutside`); a line leaves when its adapter comes behind it. A listed file
+// may read; it still writes, runs and opens nothing but through its door.
+const readsOutside: Readonly<Record<string, string>> = {
+    'extensions/storage/internal/infrastructure/local/folder.ts':
+        'the storage extension sizes a folder of the host its grant host-files names, which the door has no act for',
+};
+
+// value: what is said of a file listed as still reading outside its door that reads nothing.
+const leaves =
+    'listed as still reading outside its door, and reads no file: its line leaves the list';
+
 // invariant: product code reaches a real system through one door each, and the native door through its one adapter;
-// a proof is no product code. No adapter is outside its door: the oracle's two lists of those still outside start
-// empty in the port, so a later need is a list of its own with its fixture. An extension's code says no member of Bun or of
-// `process`, no `Worker` and no `import.meta` but a name of its own module, whatever the doors list.
+// a proof is no product code. No adapter writes, runs or opens outside its door; the files listed in `readsOutside`
+// alone read outside it, each listed by its one file, and a listed file that reads nothing is named, so its line
+// leaves. An extension's code says no member of Bun or of `process`, no `Worker` and no `import.meta` but a name of its
+// own module, whatever the doors list.
 export const doors: Rule = {
     check(tree) {
-        return zoneScripts(tree)
+        const reading = new Set<string>();
+        const crossings = zoneScripts(tree)
             .filter((file) => !proof(tree, file))
             .flatMap((file) => {
                 const place = { file, listens: listens(tree, file) };
@@ -201,19 +215,31 @@ export const doors: Rule = {
                     .filter((crossing) => !opens(place, crossing.reach))
                     .map((crossing) => `${file}: imports ${crossing.name}: ${crossing.reach}`);
                 const around = extensionCode(tree, file) ? aroundTheApi(facts) : [];
+                const listed = Object.hasOwn(readsOutside, file);
                 const spoken = [
                     ...said(facts).filter(
                         (crossing) => !around.some((one) => one.name === crossing.name),
                     ),
                     ...around,
                 ]
-                    .filter((crossing) => !opens(place, crossing.reach))
+                    .filter((crossing) => {
+                        if (listed && crossing.reach === read) {
+                            reading.add(file);
+                            return false;
+                        }
+                        return !opens(place, crossing.reach);
+                    })
                     .map((crossing) => `${file}: says ${crossing.name}: ${crossing.reach}`);
                 const holds = facts.held
                     .filter((member) => fileModules.has(member.module) && !opens(place, aside))
                     .map((member) => `${file}: holds ${member.name}: ${aside}`);
                 return [...new Set([...imported, ...spoken, ...holds])];
             });
+        const unread = Object.keys(readsOutside)
+            .filter((file) => tree.files.read(file) !== undefined && !reading.has(file))
+            .toSorted()
+            .map((file) => `${file}: ${leaves}`);
+        return [...crossings, ...unread];
     },
     id: 'I-16',
     name: 'one door per real system',

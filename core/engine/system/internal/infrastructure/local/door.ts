@@ -2,6 +2,10 @@ import { fstatSync, lstatSync, readFileSync } from 'node:fs';
 
 import type { Account, Answer, Numbers, Refused } from '../../../contract/kernel.ts';
 import { fixed } from './digest.ts' with { type: 'macro' };
+import { enclaveOf } from './enclave.ts';
+import type { EnclaveActs } from './enclave.ts';
+import { keychainOf } from './keychain.ts';
+import type { KeychainActs } from './keychain.ts';
 
 export type { Answer, Numbers };
 
@@ -29,6 +33,14 @@ const verbs = [
     'symlinkat',
     'linkat',
     'getpwuid',
+    'keychainFind',
+    'keychainKeep',
+    'keychainDelete',
+    'keychainForget',
+    'enclaveCreate',
+    'enclavePublic',
+    'enclaveSign',
+    'presenceAsk',
 ] as const;
 
 const numbers = [
@@ -77,7 +89,7 @@ const numbers = [
 ] as const;
 
 type Native = Readonly<
-    Record<(typeof verbs)[number], (...given: readonly (number | string)[]) => unknown>
+    Record<(typeof verbs)[number], (...given: readonly (number | string | Uint8Array)[]) => unknown>
 >;
 
 // value: what the door says of a file: where it is, what it is, how many names it has, how long it is and whose.
@@ -132,6 +144,7 @@ function isStat(told: unknown): told is Stat {
 export type Door = {
     readonly constants: Numbers;
     readonly dup: (fd: number) => Answer<number>;
+    readonly enclave: EnclaveActs;
     readonly fchdir: (fd: number) => Answer<undefined>;
     readonly fchmodat: (dir: number, name: string, mode: number) => Answer<undefined>;
     readonly flock: (fd: number, operation: number) => Answer<undefined>;
@@ -139,6 +152,7 @@ export type Door = {
     readonly getpgid: (pid: number) => Answer<number>;
     readonly getpwuid: () => Answer<Account>;
     readonly getsid: (pid: number) => Answer<number>;
+    readonly keychain: KeychainActs;
     readonly linkat: (dir: number, from: string, to: string) => Answer<undefined>;
     readonly mkdirat: (dir: number, name: string, mode: number) => Answer<undefined>;
     readonly openat: (dir: number, name: string, flags: number, mode: number) => Answer<number>;
@@ -201,6 +215,7 @@ function faced(native: Native, constants: Numbers): Door {
     return {
         constants,
         dup: (fd) => counted(native.dup(fd)),
+        enclave: enclaveOf(native),
         fchdir: (fd) => done(native.fchdir(fd)),
         fchmodat: (dir, name, mode) => done(native.fchmodat(dir, name, mode)),
         flock: (fd, operation) => done(native.flock(fd, operation)),
@@ -214,6 +229,7 @@ function faced(native: Native, constants: Numbers): Door {
             return isAccount(told) ? { value: { home: told.home, name: told.name } } : failed(told);
         },
         getsid: (pid) => counted(native.getsid(pid)),
+        keychain: keychainOf(native),
         linkat: (dir, from, to) => done(native.linkat(dir, from, to)),
         mkdirat: (dir, name, mode) => done(native.mkdirat(dir, name, mode)),
         openat: (dir, name, flags, mode) => counted(native.openat(dir, name, flags, mode)),

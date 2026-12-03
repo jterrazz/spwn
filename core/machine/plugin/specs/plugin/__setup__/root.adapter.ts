@@ -1,5 +1,5 @@
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { rootUnsupervised } from '../../../../../engine/system/contract/errors.ts';
+import { rootUnsupervised, tooLong } from '../../../../../engine/system/contract/errors.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Machine as Handle } from '../../../../../extension/machine.ts';
@@ -16,7 +16,7 @@ function said(command: Command): string {
 // value: the port of root of the proofs. What it runs changes what the machine holds, as dpkg-query reads it: an
 // install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
 // authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
-// and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a command, it answers it, once run, as a step whose guard was killed.
+// and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a command, it answers it, once run, as a step whose guard was killed, or as one that ran past its bound in a guest.
 export class Root implements RootPort {
     machine: Machine | undefined;
     readonly asked: string[][] = [];
@@ -29,6 +29,7 @@ export class Root implements RootPort {
     readonly files = new Map<string, string>();
     ended = 0;
     unsupervised = '';
+    tooLong = '';
     authorizing: (() => void) | undefined;
     readonly #shelf: Shelf;
 
@@ -77,6 +78,9 @@ export class Root implements RootPort {
         }
         if (line === this.unsupervised) {
             throw rootUnsupervised.of(command.program);
+        }
+        if (line === this.tooLong) {
+            throw tooLong.of(command.program);
         }
         return { errors: '', exit: 0, output: '' };
     }

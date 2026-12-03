@@ -2,7 +2,7 @@ import { readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Command, Ran, Runner } from '../../../../system/contract/local.ts';
-import { Alarm } from '../../../../vault/specs/vault/__setup__/timer.adapter.ts';
+import { Keys } from '../../../../vault/specs/vault/__setup__/keychain-door.adapter.ts';
 import { loginOf } from '../../../composition.ts';
 import {
     app,
@@ -27,8 +27,7 @@ import {
 
 afterEach(cleaned);
 
-// value: the programs of this Mac as a proof answers them: `security`, whose answers the proof gives, each command
-// kept as it was asked.
+// value: the programs of this Mac as a proof answers them, each command kept as it was asked.
 class Programs implements Runner {
     readonly asked: Command[] = [];
     readonly #answer: (command: Command) => Ran;
@@ -42,6 +41,14 @@ class Programs implements Runner {
         return await Promise.resolve(this.#answer(command));
     }
 }
+
+// value: the engine held open as its life holds it: whether it answers is read from itself.
+const holding = {
+    answers(): boolean {
+        return this.open;
+    },
+    open: true,
+};
 
 describe('uninstall', () => {
     test('testAnUninstallWhileSpwnIsOpenTakesNothing: an uninstall while Spwn is open takes nothing away', async () => {
@@ -63,6 +70,20 @@ describe('uninstall', () => {
             ['other', 'spwn-next', 'tool'],
         ]);
         expect([keys.items().length, untouched(keys)]).toStrictEqual([2, true]);
+    });
+
+    test('testAnUninstallWhileSpwnIsOpenTakesNothing: a process that answers by its own state, as the life of the engine held open does, is asked as itself', async () => {
+        // Given - Spwn installed and open, the process an instance that reads its own field
+        const place = uninstallable();
+        const told = await uninstalling(place, { keys: await kept(), process: holding });
+
+        // When - it is uninstalled with its word
+        const said = await told('engine', 'uninstall', '--confirm', 'uninstall');
+
+        // Then - it is refused as open, never broken
+        expect(said[2]).toContain(
+            `engine.still-open: ${place.home}/.local/state/spwn-next/engine.sock`,
+        );
     });
 
     test('testAnUninstallWhileSpwnIsOpenTakesNothing: with no process said, the program is the engine that answers, and refuses', async () => {
@@ -235,21 +256,14 @@ describe('uninstall', () => {
         },
     );
 
-    test('testAnUninstallForgetsInTheLoginKeychainOfTheHomeNamed: through security alone, naming the service and that file; a home in part opens none', async () => {
-        // Given - a home of the proof and a home named in part, and a security that deletes two items then finds none
+    test("testAnUninstallForgetsInTheLoginKeychainOfTheHomeNamed: through the door's keychain acts alone, naming that file; a home in part opens none", async () => {
+        // Given - a home of the proof and a home named in part, and a door whose keychain holds two items of the service
         const place = uninstallable();
         const said: string[] = [];
         for (const home of [place.home, 'a/home/in/part']) {
-            let deleted = 0;
-            const mac = new Programs((command) => {
-                if (command.args?.[0] !== 'delete-generic-password') {
-                    return { errors: '', exit: 0, output: '' };
-                }
-                deleted += 1;
-                return deleted > 2
-                    ? { errors: '', exit: 44, output: '' }
-                    : { errors: '', exit: 0, output: '' };
-            });
+            const door = new Keys();
+            door.items.set('vault.a', Uint8Array.of(1));
+            door.items.set('vault.b', Uint8Array.of(2));
             const told = toldOf({
                 home: { files: async () => await doorOn(place.root, place.home), path: home },
                 install: {
@@ -258,7 +272,7 @@ describe('uninstall', () => {
                     at: '/Applications',
                     program,
                 },
-                login: loginOf(mac, new Alarm()),
+                login: loginOf(door),
                 process: closed,
                 started,
             });
@@ -273,23 +287,17 @@ describe('uninstall', () => {
                         : answered.includes('"path":"keychain: sh.spwn.next"')
                           ? 'left'
                           : 'none',
-                    mac.asked.map((command) =>
-                        [command.program, ...(command.args ?? [])].join(' '),
-                    ),
+                    door.asked,
+                    door.items.size,
                 ]),
             );
         }
 
-        // Then - the whole home's login keychain was reached by security alone; the home in part is refused, and reached none
+        // Then - the whole home's login keychain was forgotten by the door alone; the home in part is refused, and reached none
         const file = join(place.home, 'Library/Keychains/login.keychain-db');
-        const deleting = `/usr/bin/security delete-generic-password -s sh.spwn.next ${file}`;
         expect(said).toStrictEqual([
-            JSON.stringify([
-                0,
-                'removed',
-                [deleting, deleting, deleting, `/usr/bin/security show-keychain-info ${file}`],
-            ]),
-            JSON.stringify([1, 'none', []]),
+            JSON.stringify([0, 'removed', [{ act: 'forget', path: file }], 0]),
+            JSON.stringify([1, 'none', [], 2]),
         ]);
     });
 

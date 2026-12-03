@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { conformances } from '../../../../../engine/specs/extensiontest/host/__setup__/conforms.ts';
+import { conformances } from '../../../../../engine/specs/extensiontest/__setup__/conforms.ts';
 import { compose } from '../../../composition.ts';
 import {
     asked,

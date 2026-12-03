@@ -24,7 +24,7 @@ import { Sessions } from './internal/application/sessions.ts';
 import { Codesign } from './internal/application/signatures.ts';
 import { looked } from './internal/infrastructure/local/housed.ts';
 import { guardDigest } from './internal/infrastructure/local/kernel.ts';
-import { opened } from './internal/infrastructure/local/local.ts';
+import { opened, standing } from './internal/infrastructure/local/local.ts';
 
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
@@ -42,6 +42,7 @@ export function createSystem(kernel: Kernel): System {
         looked: async (where) => await looked(kernel, where),
         opened: async (state, home) => await opened(kernel, state, home),
         programs: new Runner(kernel),
+        standing: async (state, home) => await standing(kernel, state, home),
     };
 }
 

@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   ssh2@1.17.0:
-    hash: 8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c
+    hash: 8c1e046bdadfa2f6bf204106fd6a4175099947c03d2876521af4f21cf4107eb6
     path: specs/port/ssh-settle/ssh2@1.17.0.patch
 
 importers:
@@ -108,7 +108,7 @@ importers:
     dependencies:
       ssh2:
         specifier: 1.17.0
-        version: 1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c)
+        version: 1.17.0(patch_hash=8c1e046bdadfa2f6bf204106fd6a4175099947c03d2876521af4f21cf4107eb6)
     devDependencies:
       '@spwn/extensions':
         specifier: workspace:*
@@ -132,6 +132,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@spwn/test':
+        specifier: workspace:*
+        version: link:../packages/test
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
@@ -189,7 +192,7 @@ importers:
         version: 1.4.5
       ssh2:
         specifier: 1.17.0
-        version: 1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c)
+        version: 1.17.0(patch_hash=8c1e046bdadfa2f6bf204106fd6a4175099947c03d2876521af4f21cf4107eb6)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -6199,7 +6202,7 @@ snapshots:
 
   source-map@0.7.6: {}
 
-  ssh2@1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c):
+  ssh2@1.17.0(patch_hash=8c1e046bdadfa2f6bf204106fd6a4175099947c03d2876521af4f21cf4107eb6):
     dependencies:
       asn1: 0.2.6
       bcrypt-pbkdf: 1.0.2

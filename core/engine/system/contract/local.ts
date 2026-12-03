@@ -1,9 +1,10 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
+import type { Asked, EnclaveDoor } from './enclave.ts';
 import type { Files } from './files.ts';
-import type { Connection, Hold, Listener, Stat } from './kernel.ts';
+import type { Connection, Hold, Kept, KeychainDoor, Listener, Stat } from './kernel.ts';
 
-export type { Connection, Hold, Listener, Stat };
+export type { Asked, Connection, EnclaveDoor, Hold, Kept, KeychainDoor, Listener, Stat };
 
 // value: what a file is, whatever its name: the device it is on and its number there.
 export type Identity = { readonly dev: bigint; readonly ino: bigint };
@@ -16,20 +17,36 @@ export type Peered = { readonly errno: number } | { readonly value: number };
 // local socket alone has one.
 export type Peer = (connection: object) => Promise<Peered>;
 
-// value: a lock asked of the folder: its letting go once taken, `busy` while another holds it, or the sentence that
-// refuses the file at its name.
+// value: a lock asked of the folder: once taken, its letting go and its mark, the text its holder writes in it from
+// its start, what it held past that text written over with ends of line, so that it reads as the mark alone, or the
+// sentence that says why it was not written; `busy` while another holds it, with the mark that holder wrote, its ends
+// cut, empty when it wrote none; or the sentence that refuses the file at its name.
 export type Locked =
-    | { readonly busy: true }
+    | { readonly busy: true; readonly holder: string }
+    | {
+          readonly mark: (text: string) => Promise<string | undefined>;
+          readonly release: () => Promise<void>;
+      }
+    | { readonly refused: string };
+
+// value: a lock asked of the folder by a reader: once taken shared, beside any other reader, its letting go; `busy`
+// while a writer holds it, with the mark that writer wrote; `absent` when no file stands at its name, and nothing is
+// made; or the sentence that refuses the file at its name.
+export type Shared =
+    | { readonly absent: true }
+    | { readonly busy: true; readonly holder: string }
     | { readonly refused: string }
     | { readonly release: () => Promise<void> };
 
 // value: the folder the engine works in, held by its descriptor from the moment it was judged: a socket listened on
 // under a bare name in it, the lock taken on a file of its own under a bare name, what lies in it under a bare name,
 // read with no link followed, and what a path leads to, each told by its identity. What it listens on and the lock it
-// takes are let go by the process's end as well, if it comes first. A file of it is made at 0600 under a bare name
+// takes are let go by the process's end as well, if it comes first; `shared` takes a lock as a reader, opened
+// read-only with no link followed and made never. A file of it is made at 0600 under a bare name
 // through its descriptor and never through a link, `link` when one stands there, and what a bare name holds is read
-// with no link followed; `here` says whether its path still leads to the folder held. A refusal of the system other
-// than a name with nothing at it is thrown as `system.failed`.
+// with no link followed; `here` says whether its path still leads to the folder held. `within` opens a folder inside
+// it, `Inner`, made at 0700 first when `making`, nothing when it is not there and nothing is made, or the sentence that
+// refuses it. A refusal of the system other than a name with nothing at it is thrown as `system.failed`.
 export type Held = {
     readonly at: (path: string) => Promise<Identity | undefined>;
     readonly close: () => Promise<void>;
@@ -39,8 +56,34 @@ export type Held = {
     readonly made: (name: string) => Promise<'link' | Stat>;
     readonly path: string;
     readonly remove: (name: string) => Promise<void>;
+    readonly shared: (name: string) => Promise<Shared>;
     readonly socket: (name: string) => Promise<Identity | undefined>;
     readonly stat: (name: string) => Promise<Stat | undefined>;
+    readonly within: (name: string, making: boolean) => Promise<Inner | string | undefined>;
+};
+
+// value: a file of an inner folder opened to be written at its end: its bytes written whole after the last ones, a
+// write the system refuses thrown as `system.failed`, and its closing.
+export type Appending = {
+    readonly close: () => Promise<void>;
+    readonly write: (bytes: Uint8Array) => Promise<void>;
+};
+
+// value: what a file of an inner folder holds, whole, and which file it is.
+export type Whole = { readonly bytes: Uint8Array; readonly file: Identity };
+
+// value: a folder inside the held one, opened through its descriptor with no link followed and its user's alone at
+// 0700, and held by its own descriptor: a file of it opened to be written at its end, made at 0600 when it is not
+// there, and moved aside under `older` first when it holds more than `past` bytes; a file of it read whole; each only
+// when it is a regular file of its user's with one name that neither the group nor the others may read, else the
+// sentence that refuses it; nothing read for a name with nothing at it.
+export type Inner = {
+    readonly appended: (
+        name: string,
+        aside: { readonly older: string; readonly past: number },
+    ) => Promise<Appending | string>;
+    readonly close: () => Promise<void>;
+    readonly read: (name: string) => Promise<string | undefined | Whole>;
 };
 
 // value: the folder of the program's data in a home, and the bare name of a folder inside it the engine keeps alone.
@@ -53,13 +96,17 @@ export type Housed = { readonly data: string; readonly home: string; readonly na
 // answering every ask of the same folder, or `system.no-folder` thrown; the process's number and its user's, the time of the wall in milliseconds, and a wait of
 // so many, which ends at once when its signal is aborted. `housed` makes the folder of the data as the folder of the
 // state is made and judged, then the folder `name` in it at 0700 through its descriptor, opened with no link followed:
-// nothing when both are the user's alone at 0700, else the sentence that refuses.
+// nothing when both are the user's alone at 0700, else the sentence that refuses. `keychain` is the door's own acts on
+// a keychain file, which reach spwn's items alone and never draw a prompt. `enclave` is the door's own acts on a key
+// of this Mac's Secure Enclave and the sheet that asks its owner.
 export type Local = {
     readonly dial: (path: string) => Promise<{ readonly end: () => void }>;
+    readonly enclave: EnclaveDoor;
     readonly exit: (code: number) => never;
     readonly files: (root: string) => Promise<Files>;
     readonly held: (state: string) => Promise<Held | string>;
     readonly housed: (where: Housed) => Promise<string | undefined>;
+    readonly keychain: KeychainDoor;
     readonly now: () => number;
     readonly peer: Peer;
     readonly pid: number;
@@ -128,10 +175,13 @@ export type Installs = {
 // run time; it opens for a state folder in a home, runs the programs of the computer, and reads a program installed.
 // `looked` reads, and makes nothing, whether the folders from the home to a folder `name` inside the folder of the data
 // that stand are the engine's own: nothing when they are, a folder not made yet included, else the sentence that
-// refuses.
+// refuses. `standing` opens it for a reader with no engine: the folders from the home to the folder of the state judged
+// as `opened` judges them and none made, nothing when one is not there, else the system opened as `opened` opens it,
+// its door loaded from the folder `door` of the state, made when it is not there.
 export type System = {
     readonly installs: Installs;
     readonly looked: (where: Housed) => Promise<string | undefined>;
     readonly opened: (state: string, home: string) => Promise<Opened>;
     readonly programs: Runner;
+    readonly standing: (state: string, home: string) => Promise<Opened | undefined>;
 };

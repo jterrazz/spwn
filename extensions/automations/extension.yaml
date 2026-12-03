@@ -6,6 +6,8 @@ space: machine
 grants:
     - run-on-machine
     - home-files
+home:
+    - Library/LaunchAgents
 calls:
     - automations.list
     - automations.remove
@@ -34,7 +36,6 @@ commands:
       refuses:
           - automations.not-yours
           - automations.spwns-own
-          - automations.released
           - automations.outside
           - automations.no-job-manager
           - automations.unreadable

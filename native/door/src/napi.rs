@@ -1,21 +1,33 @@
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::ffi::{c_char, c_int, c_void, CStr};
 use core::ptr;
 
+use crate::enclave;
+use crate::keychain;
 use crate::verbs::{self, Account, Answer, Stat};
 
 type Env = *mut c_void;
 type Value = *mut c_void;
 type Info = *mut c_void;
 type Verb = unsafe extern "C" fn(Env, Info) -> Value;
+type Deferred = *mut c_void;
+type Safe = *mut c_void;
 
 // value: the calls of Node-API the door makes, which the program that loads it answers: `build.rs` names the same
 // list to the linker, so a call added here and not there fails the build for macOS.
 extern "C" {
     fn napi_create_array_with_length(env: Env, length: usize, result: *mut Value) -> c_int;
     fn napi_create_bigint_uint64(env: Env, value: u64, result: *mut Value) -> c_int;
+    fn napi_create_buffer_copy(
+        env: Env,
+        length: usize,
+        data: *const c_void,
+        copied: *mut *mut c_void,
+        result: *mut Value,
+    ) -> c_int;
     fn napi_create_double(env: Env, value: f64, result: *mut Value) -> c_int;
     fn napi_create_function(
         env: Env,
@@ -35,6 +47,15 @@ extern "C" {
         this: *mut Value,
         data: *mut *mut c_void,
     ) -> c_int;
+    fn napi_get_typedarray_info(
+        env: Env,
+        value: Value,
+        kind: *mut c_int,
+        length: *mut usize,
+        data: *mut *mut c_void,
+        buffer: *mut Value,
+        offset: *mut usize,
+    ) -> c_int;
     fn napi_get_value_double(env: Env, value: Value, result: *mut f64) -> c_int;
     fn napi_get_value_string_utf16(
         env: Env,
@@ -43,12 +64,30 @@ extern "C" {
         size: usize,
         result: *mut usize,
     ) -> c_int;
+    fn napi_call_threadsafe_function(safe: Safe, data: *mut c_void, blocking: c_int) -> c_int;
+    fn napi_create_promise(env: Env, deferred: *mut Deferred, promise: *mut Value) -> c_int;
+    fn napi_create_threadsafe_function(
+        env: Env,
+        function: Value,
+        resource: Value,
+        name: Value,
+        queued: usize,
+        threads: usize,
+        ended: *mut c_void,
+        ending: *mut c_void,
+        context: *mut c_void,
+        call: unsafe extern "C" fn(Env, Value, *mut c_void, *mut c_void),
+        result: *mut Safe,
+    ) -> c_int;
+    fn napi_release_threadsafe_function(safe: Safe, mode: c_int) -> c_int;
+    fn napi_resolve_deferred(env: Env, deferred: Deferred, value: Value) -> c_int;
     fn napi_set_element(env: Env, object: Value, index: u32, value: Value) -> c_int;
     fn napi_set_named_property(env: Env, object: Value, name: *const c_char, value: Value) -> c_int;
 }
 
-// value: the most arguments a verb takes.
+// value: the most arguments a verb takes, and the kind napi_uint8_array.
 const MOST: usize = 4;
+const UINT8: c_int = 1;
 
 // value: one call of a verb: where it answers, and what it was given, a missing argument being no value.
 struct Call {
@@ -109,6 +148,49 @@ impl Call {
         }
         held.truncate(written);
         String::from_utf16(&held).map_err(|_| libc::EILSEQ)
+    }
+
+    // invariant: a word of a keychain act is a text, and its value bytes held in a Uint8Array, read where they are;
+    // what is neither is refused as errSecParam.
+    unsafe fn word(&self, at: usize) -> Answer<String> {
+        self.text(at).map_err(|_| keychain::PARAM)
+    }
+
+    unsafe fn bytes(&self, at: usize) -> Answer<&[u8]> {
+        let (mut kind, mut length, mut data) = (-1, 0, ptr::null_mut());
+        if self.given[at].is_null()
+            || napi_get_typedarray_info(
+                self.env,
+                self.given[at],
+                &mut kind,
+                &mut length,
+                &mut data,
+                ptr::null_mut(),
+                ptr::null_mut(),
+            ) != 0
+            || kind != UINT8
+        {
+            return Err(keychain::PARAM);
+        }
+        if length == 0 {
+            return Ok(&[]);
+        }
+        Ok(core::slice::from_raw_parts(data.cast::<u8>(), length))
+    }
+
+    // invariant: a value read from a keychain is copied into a Buffer of the program, then its bytes held here are
+    // overwritten before they are let go.
+    unsafe fn buffer(&self, answer: Answer<Vec<u8>>) -> Value {
+        let mut held = match answer {
+            Ok(held) => held,
+            Err(why) => return self.number(Err(why)),
+        };
+        let mut made = ptr::null_mut();
+        let told = napi_create_buffer_copy(self.env, held.len(), held.as_ptr().cast(), ptr::null_mut(), &mut made);
+        for byte in &mut held {
+            ptr::write_volatile(byte, 0);
+        }
+        if told == 0 { made } else { ptr::null_mut() }
     }
 
     // invariant: a verb answers its value, or the number of its refusal below zero; an answer that cannot be made is
@@ -287,8 +369,100 @@ unsafe extern "C" fn getpwuid(env: Env, info: Info) -> Value {
     call.account(verbs::getpwuid())
 }
 
+unsafe extern "C" fn keychain_find(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))())
+}
+
+unsafe extern "C" fn keychain_keep(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| keychain::keep(&call.word(0)?, &call.word(1)?, call.bytes(2)?))())
+}
+
+unsafe extern "C" fn keychain_delete(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| keychain::delete(&call.word(0)?, &call.word(1)?))())
+}
+
+unsafe extern "C" fn keychain_forget(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.word(0).and_then(|path| keychain::forget(&path)).map(f64::from))
+}
+
+unsafe extern "C" fn enclave_create(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.buffer(enclave::create())
+}
+
+unsafe extern "C" fn enclave_public(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.buffer(call.bytes(0).and_then(enclave::public))
+}
+
+unsafe extern "C" fn enclave_sign(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.buffer((|| enclave::sign(call.bytes(0)?, call.bytes(1)?))())
+}
+
+// value: one asking of the owner: the promise the program waits on, and the way back to the program's own thread.
+struct Asked {
+    deferred: Deferred,
+    safe: Safe,
+}
+
+// invariant: the sheet answers on a thread of the system's, where nothing of the program may be touched: the answer
+// is only handed back to the program's own thread, which alone settles the promise.
+unsafe extern "C" fn told(context: *mut c_void, answer: c_int) {
+    napi_call_threadsafe_function((*context.cast::<Asked>()).safe, answer as usize as *mut c_void, 1);
+}
+
+unsafe extern "C" fn answered(env: Env, _function: Value, context: *mut c_void, answer: *mut c_void) {
+    let asked = Box::from_raw(context.cast::<Asked>());
+    if !env.is_null() {
+        let mut made = ptr::null_mut();
+        napi_create_double(env, answer as usize as f64, &mut made);
+        napi_resolve_deferred(env, asked.deferred, made);
+    }
+    napi_release_threadsafe_function(asked.safe, 0);
+}
+
+// invariant: the owner is asked without the program standing still: the verb answers a promise at once, settled by
+// 0 when the sheet recognised him, 1 when he refused, 2 when nobody could be asked; an asking that cannot be made is
+// nobody there, never an acceptance.
+unsafe extern "C" fn presence_ask(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    let Ok(reason) = call.text(0) else {
+        return call.number(Err(libc::EINVAL));
+    };
+    let (mut deferred, mut promise) = (ptr::null_mut(), ptr::null_mut());
+    if napi_create_promise(env, &mut deferred, &mut promise) != 0 {
+        return ptr::null_mut();
+    }
+    let asked = Box::into_raw(Box::new(Asked { deferred, safe: ptr::null_mut() }));
+    let made = napi_create_threadsafe_function(
+        env,
+        ptr::null_mut(),
+        ptr::null_mut(),
+        call.string("presence"),
+        0,
+        1,
+        ptr::null_mut(),
+        ptr::null_mut(),
+        asked.cast(),
+        answered,
+        &raw mut (*asked).safe,
+    );
+    if made != 0 {
+        drop(Box::from_raw(asked));
+        napi_resolve_deferred(env, deferred, call.number(Ok(f64::from(enclave::ABSENT))));
+        return promise;
+    }
+    enclave::ask(&reason, told, asked.cast());
+    promise
+}
+
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 17] = [
+const VERBS: [(&CStr, Verb); 25] = [
     (c"peercred", peercred),
     (c"openat", openat),
     (c"fstatat", fstatat),
@@ -306,6 +480,14 @@ const VERBS: [(&CStr, Verb); 17] = [
     (c"symlinkat", symlinkat),
     (c"linkat", linkat),
     (c"getpwuid", getpwuid),
+    (c"keychainFind", keychain_find),
+    (c"keychainKeep", keychain_keep),
+    (c"keychainDelete", keychain_delete),
+    (c"keychainForget", keychain_forget),
+    (c"enclaveCreate", enclave_create),
+    (c"enclavePublic", enclave_public),
+    (c"enclaveSign", enclave_sign),
+    (c"presenceAsk", presence_ask),
 ];
 
 // value: every number the program names a flag, a kind of file or a refusal by, as this system numbers it.

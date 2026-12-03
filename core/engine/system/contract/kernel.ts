@@ -1,3 +1,5 @@
+import type { EnclaveDoor } from './enclave.ts';
+
 // value: what a verb of the kernel answers: its value, or the system's number for why not.
 export type Refused = { readonly errno: number };
 export type Answered<Value> = { readonly value: Value };
@@ -74,20 +76,38 @@ export type Described = Stat & { readonly mtime: number; readonly rdev: bigint }
 // read: HOME, USER and LOGNAME may name anything.
 export type Account = { readonly home: string; readonly name: string };
 
+// value: what an act of the keychain answers: its value, or the status of the Security framework for why not, a
+// number below zero (errSecItemNotFound -25300, errSecAuthFailed -25293 of a keychain locked, errSecUnimplemented -4
+// where no keychain is).
+export type Kept<Value> = { readonly status: number } | { readonly value: Value };
+
+// value: the keychain's acts of the door, each on the keychain file at a whole path, each item a generic password of
+// spwn's own service named by its account, and none drawing a prompt: an item's value read, kept (changed, or added
+// when there is none), deleted, and every item of the service deleted, counted.
+export type KeychainDoor = {
+    readonly delete: (path: string, item: string) => Promise<Kept<undefined>>;
+    readonly forget: (path: string) => Promise<Kept<number>>;
+    readonly keep: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;
+    readonly read: (path: string, item: string) => Promise<Kept<Uint8Array>>;
+};
+
 // value: the verbs of the door once it is loaded, each relative to a folder held by its descriptor, none following a
 // link it is not asked to, and the numbers of the system they speak in. A copy of a descriptor shares its place in
 // the file and is closed to a program started; a link made names the text it is given; a second name is given to a
-// link itself, never to what it points to; the account is read from the system's list of users.
+// link itself, never to what it points to; the account is read from the system's list of users; the keychain's acts
+// reach spwn's own items alone.
 export type Door = {
     readonly close: (fd: number) => Promise<Answer<undefined>>;
     readonly constants: Numbers;
     readonly dup: (fd: number) => Promise<Answer<number>>;
+    readonly enclave: EnclaveDoor;
     readonly fchmodat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
     readonly flock: (fd: number, operation: number) => Promise<Answer<undefined>>;
     readonly fstatat: (dir: number, path: string, flags: number) => Promise<Answer<Stat>>;
     readonly getpgid: (pid: number) => Promise<Answer<number>>;
     readonly getpwuid: () => Promise<Answer<Account>>;
     readonly getsid: (pid: number) => Promise<Answer<number>>;
+    readonly keychain: KeychainDoor;
     readonly linkat: (dir: number, from: string, to: string) => Promise<Answer<undefined>>;
     readonly mkdirat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
     readonly openat: (
@@ -191,10 +211,12 @@ export type Connection = {
     readonly write: (bytes: Uint8Array) => void;
 };
 
-// value: a local socket listened on: the next connection it accepted, nothing once it is let go, and its letting go,
-// which takes away its name in the folder it was bound in.
+// value: a local socket listened on: the next connection it accepted, nothing once it is let go, its letting go,
+// which takes away its name in the folder it was bound in, and its draining, which answers once every connection
+// closed with bytes waiting has handed them to the system, or was cut once its linger passed.
 export type Listener = {
     readonly accept: () => Promise<Connection | undefined>;
+    readonly drained: () => Promise<void>;
     readonly stop: () => void;
 };
 

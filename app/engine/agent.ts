@@ -7,7 +7,8 @@ import type {
 import type { Connection } from '@spwn/core/kernel/command/lines';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { closedOn, owned, serve, tracked, unanswered, write } from './serve.ts';
+import type { Bound } from './bounded.ts';
+import { closedOn, drained, owned, serve, tracked, unanswered, write } from './serve.ts';
 import type { Logged } from './serve.ts';
 
 // value: the agent's socket, by its bare name in the folder the engine works in, beside the engine's own.
@@ -32,6 +33,7 @@ async function answered(context: Context, connection: Accepted, serving: Agent):
 // and the log it says a connection closed unanswered in.
 type Asked = Logged & {
     readonly agent: Agent | undefined;
+    readonly bound?: Bound | undefined;
     readonly peer: Peer | undefined;
     readonly user: number;
 };
@@ -60,7 +62,7 @@ async function agented(
             connection.close();
         }
     }
-    await Promise.all(each);
+    await drained(each, asked, 'agent connection');
 }
 
 // invariant: the agent's socket is bound on its bare name in the folder the engine holds by its descriptor, made 0600
@@ -68,7 +70,8 @@ async function agented(
 // connection is served only when the kernel says its peer runs as the engine's own user, as the engine's own are: a
 // peer of another user, one whose user cannot be read, or any peer when no reader of a peer is handed, is closed
 // unanswered, and the log says so in one line, as the engine's socket does. Each connection is served on its own and
-// ends when the engine does; the socket is removed when the agent is let go. With no agent, nothing is bound.
+// ends when the engine does, waited for no longer than the grace it is handed; the socket is removed when the agent is
+// let go. With no agent, nothing is bound.
 export async function agent(
     context: Context,
     folder: Held,
@@ -104,7 +107,11 @@ export async function besideAgent(
     context: Context,
     folder: Held,
     listener: Listening,
-    asked: Parameters<typeof serve>[2] & { readonly agent: Agent | undefined },
+    asked: Parameters<typeof serve>[2] & {
+        readonly agent: Agent | undefined;
+        // value: the line the log closes with once the calls end; none says `closed`.
+        readonly closing?: (() => string) | undefined;
+    },
 ): Promise<void> {
     const { log, now } = asked;
     const unagent = await agent(context, folder, asked);
@@ -116,7 +123,7 @@ export async function besideAgent(
             });
         }
         await serve(context, listener, asked);
-        write(log, now(), { about: 'engine', says: 'closed' });
+        write(log, now(), { about: 'engine', says: asked.closing?.() ?? 'closed' });
     } finally {
         if (typeof unagent !== 'string') {
             await unagent();

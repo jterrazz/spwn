@@ -10,11 +10,12 @@ export const acceptedFile = 'specs/port/accepted.txt';
 export const refusedFile = 'specs/port/refused.txt';
 
 // value: the marks a line written by hand carries beside its input, as the oracle's wire names them (its command's
-// `asked`): the word typed after `--confirm`, and the yes.
-const marks = /(?<marks>(?: typed=\S+| confirmed)*)$/u;
+// `asked`): the word typed after `--confirm`, the yes, and the plan asked instead of the act.
+const marks = /(?<marks>(?: typed=\S+| confirmed| planned)*)$/u;
 
-// value: a line written by hand: `<call> <input as a JSON document>`, then ` typed=<word>` or ` confirmed`, which the
-// line carries beside its input; the line as both engines are asked it, or nothing when it is none.
+// value: a line written by hand: `<call> <input as a JSON document>`, then ` typed=<word>`, ` confirmed` or
+// ` planned`, which the line carries beside its input; the line as both engines are asked it, or nothing when it is
+// none.
 export function writtenLine(
     text: string,
 ): undefined | { readonly call: string; readonly line: string } {
@@ -34,6 +35,7 @@ export function writtenLine(
             input,
             ...(marked.includes(' confirmed') ? { confirmed: true } : {}),
             ...(typed === undefined ? {} : { typed }),
+            ...(marked.includes(' planned') ? { planned: true } : {}),
         }),
     };
 }
@@ -49,7 +51,7 @@ export function writtenInputs(text: string): {
         const read = line === '' ? undefined : writtenLine(line);
         if (line !== '' && read === undefined) {
             refused.push(
-                `accepted.txt:${String(index + 1)}: \`${line}\` is no \`<call> <input as a JSON document>\`, then \` typed=<word>\` or \` confirmed\``,
+                `accepted.txt:${String(index + 1)}: \`${line}\` is no \`<call> <input as a JSON document>\`, then \` typed=<word>\`, \` confirmed\` or \` planned\``,
             );
         } else if (read !== undefined) {
             lines.set(read.call, [...(lines.get(read.call) ?? []), read.line]);

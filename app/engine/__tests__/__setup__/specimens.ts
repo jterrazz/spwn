@@ -1,4 +1,3 @@
-import type { Command, Ran, Runner } from '@spwn/core/engine/system/contract';
 import { bind, bindWatch } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
@@ -164,16 +163,4 @@ export function joined(): readonly [Dialled, Dialled] {
         },
     });
     return [end(toHere, toThere), end(toThere, toHere)];
-}
-
-// value: the programs of a Mac whose one program, `/usr/bin/security`, answers what `says` makes it say.
-export function securityOf(says: (command: Command) => Ran): Runner {
-    return {
-        run: async (_context, command) => {
-            if (command.program !== '/usr/bin/security') {
-                throw new Error(`no program ${command.program}`);
-            }
-            return await Promise.resolve(says(command));
-        },
-    };
 }

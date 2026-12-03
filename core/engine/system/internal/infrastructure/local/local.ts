@@ -3,7 +3,7 @@ import type { Files as Door } from '../../../contract/files.ts';
 import type { Kernel, Door as Verbs } from '../../../contract/kernel.ts';
 import type { Opened } from '../../../contract/local.ts';
 import { Files } from '../../application/files.ts';
-import { held, trusted } from './held.ts';
+import { found, held, trusted } from './held.ts';
 import { housed } from './housed.ts';
 import { opened as loaded } from './placed.ts';
 
@@ -13,40 +13,63 @@ import { opened as loaded } from './placed.ts';
 export async function opened(kernel: Kernel, state: string, home: string): Promise<Opened> {
     try {
         const refused = await trusted(kernel, state, home);
-        if (refused !== undefined) {
-            return { refused };
-        }
-        const told = await loaded(kernel, state);
-        if ('refused' in told) {
-            return told;
-        }
-        const { door } = told;
-        const kept = new Map<string, Door>();
-        return {
-            local: {
-                dial: async (path) => {
-                    const dialled = await kernel.dial(path);
-                    return 'errno' in dialled
-                        ? await Promise.reject(new Error(kernel.named(dialled.errno)))
-                        : dialled.value;
-                },
-                exit: (code) => kernel.self.exit(code),
-                files: async (root) => await folder(kernel, door, root, kept),
-                held: async (at) => await held(kernel, door, at),
-                housed: async (where) => await housed(kernel, door, where),
-                now: () => kernel.clock.now(),
-                peer: async (connection) => await door.peercred(connection),
-                pid: kernel.self.pid,
-                signalled: (handler) => kernel.self.signalled(['SIGTERM', 'SIGINT'], handler),
-                uid: kernel.self.uid,
-                wait: async (ms, cancelled) => {
-                    await kernel.clock.timer(kernel.clock.now() + ms, cancelled);
-                },
-            },
-        };
+        return refused === undefined ? await composed(kernel, state) : { refused };
     } catch (error) {
         return { refused: `refused: the system could not be opened: ${described(error)}` };
     }
+}
+
+// invariant: the system a reader with no engine opens: the folders from the home to the folder of the state judged as
+// the engine's start judges them, and none made: one not there opens nothing, and loads no door. Where they all stand,
+// the door is loaded as `opened` loads it, so the folder `door` of the state is made when it is not there, and left
+// empty.
+export async function standing(
+    kernel: Kernel,
+    state: string,
+    home: string,
+): Promise<Opened | undefined> {
+    try {
+        const told = await found(kernel, state, home);
+        if (told === false) {
+            return undefined;
+        }
+        return typeof told === 'string' ? { refused: told } : await composed(kernel, state);
+    } catch (error) {
+        return { refused: `refused: the system could not be opened: ${described(error)}` };
+    }
+}
+
+async function composed(kernel: Kernel, state: string): Promise<Opened> {
+    const told = await loaded(kernel, state);
+    if ('refused' in told) {
+        return told;
+    }
+    const { door } = told;
+    const kept = new Map<string, Door>();
+    return {
+        local: {
+            dial: async (path) => {
+                const dialled = await kernel.dial(path);
+                return 'errno' in dialled
+                    ? await Promise.reject(new Error(kernel.named(dialled.errno)))
+                    : dialled.value;
+            },
+            enclave: door.enclave,
+            exit: (code) => kernel.self.exit(code),
+            files: async (root) => await folder(kernel, door, root, kept),
+            held: async (at) => await held(kernel, door, at),
+            housed: async (where) => await housed(kernel, door, where),
+            keychain: door.keychain,
+            now: () => kernel.clock.now(),
+            peer: async (connection) => await door.peercred(connection),
+            pid: kernel.self.pid,
+            signalled: (handler) => kernel.self.signalled(['SIGTERM', 'SIGINT'], handler),
+            uid: kernel.self.uid,
+            wait: async (ms, cancelled) => {
+                await kernel.clock.timer(kernel.clock.now() + ms, cancelled);
+            },
+        },
+    };
 }
 
 // invariant: the root is resolved once, its links followed, then opened as a folder with no link at its end and held

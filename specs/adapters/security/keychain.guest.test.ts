@@ -1,31 +1,46 @@
 import { createSystem, realKernel } from '@spwn/core/engine/system';
-import type { Ran } from '@spwn/core/engine/system/contract';
+import type { KeychainDoor, Ran } from '@spwn/core/engine/system/contract';
 import { keychainFile } from '@spwn/core/engine/vault';
 import type { Keychain } from '@spwn/core/engine/vault';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { hold } from '@spwn/core/kernel/secret/value';
 import { guest, guestMarker } from '@spwn/test/bin';
 import { settled } from '@spwn/test/double';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const context = background();
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// value: the programs of the guest, run through the one door over the real kernel, as the shipped engine runs them,
-// and the kernel's clock every run of `security` is bounded by.
+// value: the system of the guest over the real kernel, as the shipped engine opens it: its programs, which lay and
+// read the items of the proof by `security`, and the door it loads, whose keychain acts the vault reaches alone.
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
-const { programs } = createSystem(kernel);
-const { clock } = kernel;
+const system = createSystem(kernel);
+const { programs } = system;
 
-// value: a home of the run's own, under which every keychain of the run is made and taken away.
-const home = mkdtempSync('/tmp/vault-security-');
+// value: a home of the run's own, under which every keychain of the run is made and taken away, and the folder of the
+// engine's state in it that the door is loaded for.
+const home = realpathSync(mkdtempSync('/tmp/vault-security-'));
 const keychains = join(home, 'Library', 'Keychains');
 mkdirSync(keychains, { recursive: true });
 const made: string[] = [];
+
+let door: Promise<KeychainDoor> | undefined;
+
+// invariant: the door is loaded once, for the run's own home, and every keychain of the run is reached through it.
+async function keysAt(path: string): Promise<Keychain> {
+    door ??= (async () => {
+        const told = await system.opened(join(home, '.local/state/spwn-next'), home);
+        if ('refused' in told) {
+            throw new Error(told.refused);
+        }
+        return told.local.keychain;
+    })();
+    return keychainFile(await door, path);
+}
 
 // value: whether this guest is macOS, the one system that has `security`.
 const mac = process.platform === 'darwin';
@@ -103,7 +118,7 @@ async function othersHold(path: string): Promise<readonly string[]> {
 // keychain keeping and opening, an item dropped twice, two forgettings, and the other services' items after.
 async function acted(): Promise<readonly unknown[]> {
     const path = await keychainOfTheRun();
-    const keys = keychainFile(programs, path, clock);
+    const keys = await keysAt(path);
     const long = Uint8Array.from({ length: 1500 }, (_, at) => (at * 89 + 7) % 256);
     await keys.keep(context, 'vault.a', hold('a', encoder.encode('one\nline "and" a \\')));
     await keys.keep(context, 'vault.long', hold('long', long));
@@ -134,16 +149,16 @@ afterAll(async () => {
 describe('keychain.guest', () => {
     afterEach(settled);
 
-    test('the keychain in a file keeps as the vault says, beside the items of other services, on the real security', async () => {
+    test("the keychain in a file keeps as the vault says, beside the items of other services, through the real door's acts", async () => {
         // Given - a marked throwaway guest
         if (!guest(guestMarker)) {
             throw new Error(
-                'refused: the real security runs for a proof on a marked throwaway guest alone',
+                'refused: the real keychain is reached for a proof on a marked throwaway guest alone',
             );
         }
 
-        // When - the keychain acts on a keychain of the run on macOS, or forgets where no `security` is
-        const keys = keychainFile(programs, join(keychains, 'login.keychain-db'), clock);
+        // When - the keychain acts on a keychain of the run on macOS, or forgets where no keychain is
+        const keys = await keysAt(join(keychains, 'login.keychain-db'));
         const answered = mac
             ? await acted()
             : [await failure(async () => await keys.forget(context))];
@@ -160,21 +175,19 @@ describe('keychain.guest', () => {
                   [1, 0],
                   others.map((service) => `kept by ${service}\n`),
               ]
-            : answered.map((one) =>
-                  String(one).includes('/usr/bin/security') ? one : 'no word of security',
-              );
+            : ['the keychain refused to forget sh.spwn.next (status -4)'];
         expect(answered).toStrictEqual(wanted);
     });
 
-    test('a keychain that is not there is never read as one that holds nothing, on the real security', async () => {
+    test("a keychain that is not there is never read as one that holds nothing, through the real door's acts", async () => {
         // Given - a marked throwaway guest, and the place of a login keychain in a home that holds none
         if (!guest(guestMarker)) {
             throw new Error(
-                'refused: the real security runs for a proof on a marked throwaway guest alone',
+                'refused: the real keychain is reached for a proof on a marked throwaway guest alone',
             );
         }
         const path = join(keychains, 'login.keychain-db');
-        const keys = keychainFile(programs, path, clock);
+        const keys = await keysAt(path);
 
         // When - the program's items are forgotten there, an item dropped and one opened
         const said = [
@@ -185,11 +198,15 @@ describe('keychain.guest', () => {
             await opened(keys, 'vault.a'),
         ];
 
-        // Then - each fails: on macOS saying no keychain is at the path, elsewhere that `security` could not run
-        const missing = `no keychain is at ${path} (exit 50): security: SecKeychainCopySettings ${path}: The specified keychain could not be found.`;
+        // Then - each fails: on macOS saying no keychain is at the path, elsewhere that the door has no keychain
+        const missing = `no keychain is at ${path} (status -25294)`;
         const wanted = mac
             ? [missing, missing, missing]
-            : said.map((one) => (one.includes('/usr/bin/security') ? one : 'no word of security'));
+            : [
+                  'the keychain refused to forget sh.spwn.next (status -4)',
+                  'the keychain refused to drop vault.a (status -4)',
+                  'the keychain refused to open vault.a (status -4)',
+              ];
         expect(said).toStrictEqual(wanted);
     });
 });

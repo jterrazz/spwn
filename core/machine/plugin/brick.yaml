@@ -10,6 +10,14 @@ needs:
     - core/kernel/record
     - core/kernel/schema
     - core/kernel/step
+handed:
+    - confine
+    - escalates
+    - file
+    - plugin
+    - plugins
+    - root
+    - shelf
 publishes:
     calls:
         - plugins.list
@@ -18,13 +26,6 @@ publishes:
         - plugins.update
         - plugins.remove
         - plugins.move
-    far:
-        - plugins.list
-        - plugins.show
-        - plugins.install
-        - plugins.update
-        - plugins.move
-        - plugins.remove
     plans:
         - plugins.install
         - plugins.update

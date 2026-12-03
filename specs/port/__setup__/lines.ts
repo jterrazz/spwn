@@ -1,7 +1,7 @@
 import { describe as described } from '@spwn/core/kernel/schema/schema';
 import type { Shape, Wired } from '@spwn/core/kernel/schema/schema';
 
-import { document } from './differential.ts';
+import { called, document } from './differential.ts';
 import { isDocument } from './recordings.ts';
 import type { Recorded } from './recordings.ts';
 
@@ -126,6 +126,19 @@ export function askings(
         ],
         refused: typeof two === 'string' ? [two] : [],
     };
+}
+
+// invariant: every line is asked before a line that may end the engine: a quit's lines, then a restart's, which starts
+// it again, last of all; each one's refused lines before those it may run, so no line is asked of an engine ending.
+export function endingLast(
+    lines: readonly string[],
+    refusing: ReadonlySet<string>,
+): readonly string[] {
+    const rank = (line: string): number => {
+        const at = ['engine.quit', 'engine.restart'].indexOf(called(line));
+        return at === -1 ? 0 : at * 2 + (refusing.has(line) ? 1 : 2);
+    };
+    return lines.toSorted((one, other) => rank(one) - rank(other));
 }
 
 // invariant: a watch is compared by its refusals, the lines of `refused.txt` and the input built to be refused, since a

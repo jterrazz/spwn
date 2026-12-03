@@ -229,8 +229,14 @@ describe('configuration', () => {
         const cases = [
             { args: ['configuration', 'show'], does: 'it says how it runs', exit: 0, says: '' },
             {
-                args: ['example', 'read', '--on', 'dev'],
+                args: ['engine', 'beat', 'dev'],
                 does: 'no machine is there',
+                exit: 2,
+                says: 'extension.no-machine: dev',
+            },
+            {
+                args: ['example', 'read', '--on', 'dev'],
+                does: 'and none for a part either',
                 exit: 2,
                 says: 'extension.no-machine: dev',
             },
