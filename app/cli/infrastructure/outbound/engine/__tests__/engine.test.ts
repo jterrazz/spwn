@@ -6,7 +6,29 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
 import { describe, expect, test } from 'vitest';
 
-import { reached, Socket } from '../engine.ts';
+import { closed as notOpen } from '../../../../application/gateway/engine.ts';
+import { reached, Socket, trusted } from '../engine.ts';
+import type { Looked } from '../engine.ts';
+
+// value: the user the command line runs as in these proofs, and another.
+const self = 501;
+const other = 502;
+
+// value: what the system says of the files of one folder, by their path, read with no link followed.
+function looking(
+    files: Readonly<Record<string, Looked>>,
+): (path: string) => Promise<Looked | undefined> {
+    return async (path) => await Promise.resolve(files[path]);
+}
+
+// value: the engine's socket and its folder as the engine leaves them: a socket of its user, in a folder of its user
+// closed to others.
+const stateFolder: Looked = { kind: 'folder', mode: 0o4_0700, uid: self };
+const engineSocket: Looked = { kind: 'socket', mode: 0o14_0755, uid: self };
+const sound: Readonly<Record<string, Looked>> = {
+    '/home/state': stateFolder,
+    '/home/state/engine.sock': engineSocket,
+};
 
 // value: a call that destroys, and names its word, as the memory's reset does.
 function reset(): Handler {
@@ -56,7 +78,9 @@ async function typed(
     const socket = new Socket({
         bound: untold,
         dial: recording(written),
-        path: 'engine.sock',
+        look: looking(sound),
+        path: '/home/state/engine.sock',
+        uid: self,
         program: new Program({
             calls: [reset()],
             name: 'spwn-next',
@@ -170,5 +194,69 @@ describe('engine', () => {
         // Then - the yes is refused and writes nothing, and the word typed crosses as one line
         expect([yes, refused]).toStrictEqual([[], true]);
         expect(worded).toHaveLength(1);
+    });
+
+    // invariant: the command line dials the engine's socket only when it is a socket, not a link, of the user it runs
+    // as, in a folder of that user closed to others (0700); anything else is no engine of his, and is never dialled.
+    test('the socket is dialled only when it is a socket of its user in a folder closed to others', async () => {
+        // Given - the engine's socket as the engine leaves it, then each part of it changed
+        const socketPath = '/home/state/engine.sock';
+        const judged: boolean[] = [];
+        for (const files of [
+            sound,
+            { ...sound, [socketPath]: { ...engineSocket, kind: 'link' } },
+            { ...sound, [socketPath]: { ...engineSocket, kind: 'file' } },
+            { ...sound, [socketPath]: { ...engineSocket, uid: other } },
+            { ...sound, '/home/state': { ...stateFolder, mode: 0o4_0755 } },
+            { ...sound, '/home/state': { ...stateFolder, mode: 0o4_0710 } },
+            { ...sound, '/home/state': { ...stateFolder, uid: other } },
+            { ...sound, '/home/state': { ...stateFolder, kind: 'link' } },
+            { '/home/state': stateFolder },
+        ] satisfies readonly Readonly<Record<string, Looked>>[]) {
+            judged.push(await trusted(socketPath, looking(files), self));
+        }
+
+        // Then - the socket the engine left alone is trusted
+        expect(judged).toStrictEqual([
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+        ]);
+    });
+
+    test('a socket that is not the engine of its user is never dialled, and finds Spwn closed', async () => {
+        // Given - a link at the engine's socket, and a dial that counts the times it is asked
+        let dials = 0;
+        const socket = new Socket({
+            bound: untold,
+            dial: async () => {
+                dials += 1;
+                return await recording([])('');
+            },
+            look: looking({
+                ...sound,
+                '/home/state/engine.sock': { kind: 'link', mode: 0o12_0755, uid: self },
+            }),
+            path: '/home/state/engine.sock',
+            program: new Program({ calls: [reset()], name: 'spwn-next' }),
+            uid: self,
+        });
+
+        // When - a call is asked
+        const refused = await socket
+            .ask(background(), ['memory', 'reset', '--confirm', 'reset'], () => undefined)
+            .then(
+                () => undefined,
+                (error: unknown) => error,
+            );
+
+        // Then - nothing was dialled, and Spwn is closed
+        expect([dials, refused === notOpen]).toStrictEqual([0, true]);
     });
 });
