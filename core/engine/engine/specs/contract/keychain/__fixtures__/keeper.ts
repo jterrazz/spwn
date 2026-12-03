@@ -5,7 +5,7 @@ import { hold } from '../../../../../../kernel/secret/value.ts';
 import { createSystem, realKernel } from '../../../../../system/composition.ts';
 import { keychainFile } from '../../../../../vault/composition.ts';
 
-const [act = '', home = '', path = ''] = process.argv.slice(2);
+const [act = '', home = '', path = '', value = 'kept'] = process.argv.slice(2);
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
@@ -17,11 +17,13 @@ try {
     }
     const keys = keychainFile(told.local.keychain, path);
     if (act === 'keep') {
-        await keys.keep(background(), 'vault.a', hold('a', new TextEncoder().encode('kept')));
+        await keys.keep(background(), 'vault.a', hold('a', new TextEncoder().encode(value)));
         process.stdout.write('kept');
+    } else if (act === 'forget') {
+        process.stdout.write(String(await keys.forget(background())));
     } else {
-        const value = await keys.open(background(), 'vault.a');
-        process.stdout.write(new TextDecoder().decode(value.reveal()));
+        const opened = await keys.open(background(), 'vault.a');
+        process.stdout.write(new TextDecoder().decode(opened.reveal()));
     }
 } catch (error) {
     process.stdout.write(error instanceof Error ? error.message : String(error));
