@@ -157,6 +157,52 @@ describe('guards', () => {
         ]);
     });
 
+    test('an admin step that ran past its bound in a guest stops the plan and tells the owner it may still run: nothing runs after it, the rights are given back, and its record is not read against the machine', async () => {
+        // Given - dev, whose port answers the first step of tool as one that ran past its bound
+        const { dev, root, shelf } = bench();
+        root.tooLong = 'apt-get install -y -qq tool';
+
+        // When - tool is installed
+        const told = await dev.command(...installing('tool'));
+        const record = await recordOf(shelf, context, 'tool');
+
+        // Then - the owner told it may still run, nothing ran after it, the rights went back, the record stays begun
+        expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
+            [1, '', 'plugins.root-unsupervised: dev: system.too-long: apt-get'],
+            ['apt-get install -y -qq tool'],
+            1,
+            ['tool'],
+            true,
+        ]);
+    });
+
+    test('the key whose admin step ran past its bound answers a failure the Machinefile stops its plan on, and takes nothing back after it', async () => {
+        // Given - tool applied by the key, then a port that answers the install of other as past its bound
+        const benched = bench();
+        const { dev, root, shelf } = benched;
+        root.library.set(
+            'other',
+            "kind: plugin\nsummary: 'Other.'\napp:\n    needs: [sudo]\n    methods:\n        - family: debian\n          apt: [other]\n",
+        );
+        root.hold('other', false);
+        simulates(dev, 'tool');
+        await carriedByKey(benched, '["tool"]', []);
+        root.tooLong = 'apt-get install -y -qq other';
+        root.ran.splice(0);
+
+        // When - the key is carried for other, with tool gone
+        const failed = await carriedByKey(benched, '["other"]', ['tool']);
+        const record = await recordOf(shelf, context, 'other');
+
+        // Then - unsupervised over too-long, the removal of tool never ran, and other's record stays as begun
+        expect([failed?.message, root.ran, record?.added, record?.begun]).toStrictEqual([
+            'plugins.root-unsupervised: dev: system.too-long: apt-get',
+            ['apt-get install -y -qq other'],
+            ['other'],
+            true,
+        ]);
+    });
+
     test('a removal whose guard was killed keeps its record whole, so the removal can be taken again', async () => {
         // Given - tool installed, then a port that answers its removal as one whose guard was killed after it ran
         const { dev, root, shelf } = bench();
