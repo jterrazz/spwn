@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { standIn } from '../../__setup__/stand-in.js';
+import { internalEngine, standIn } from '../../__setup__/stand-in.js';
 
 const made: string[] = [];
 
@@ -28,7 +28,9 @@ describe('ended', () => {
             mode: 0o755,
         });
         const script = join(folder('script'), 'spwn-opened');
-        writeFileSync(script, standIn(program, process.execPath, '/nonexistent'), { mode: 0o755 });
+        writeFileSync(script, standIn(program, process.execPath, '/nonexistent', internalEngine), {
+            mode: 0o755,
+        });
         const run = spawnSync('/bin/sh', [script, 'status'], {
             cwd: folder('cwd'),
             encoding: 'utf8',
