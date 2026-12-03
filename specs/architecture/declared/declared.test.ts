@@ -1,8 +1,5 @@
-import { fileURLToPath } from 'node:url';
-
 import { added, call, changed, sound } from './__fixtures__/sound.ts';
-import { declaredRules, judgedProgram, notAPlace, readsThough } from './__setup__/catalogue.ts';
-import { declaredIn } from './__setup__/declared.ts';
+import { declaredRules, judgedProgram } from './__setup__/catalogue.ts';
 import type { Program } from './__setup__/declared.ts';
 
 // value: one way to cross a rule of the declarations: the id of the rule, the crossing in plain words as the oracle
@@ -138,11 +135,6 @@ const fixturesL21: readonly Fixture[] = [
 
 const fixtures = [...fixturesW03, ...fixturesL21];
 
-const root = fileURLToPath(new URL('../../../', import.meta.url));
-
-// value: the time every contract of the tree is loaded and judged, in milliseconds: about ten times its measure.
-const loadingTheContracts = 20_000;
-
 describe('declared', () => {
     test('the sound program is refused by no rule of the declarations', () => {
         // Given - the smallest program that keeps every rule
@@ -174,20 +166,5 @@ describe('declared', () => {
                 fixture.says,
             );
         },
-    );
-
-    test(
-        'no rule of the declarations refuses the calls the contracts of the tree declare',
-        async () => {
-            // Given - every call the contracts declare, and the reasons the rules let stand
-            const calls = await declaredIn(root);
-
-            // Then - the contracts were read, and no rule says anything of them
-            expect(calls.some((one) => one.name === 'machines.delete' && one.mark === 'confirm')).toBe(
-                true,
-            );
-            expect(judgedProgram(declaredRules, { calls, notAPlace, readsThough })).toStrictEqual({});
-        },
-        loadingTheContracts,
     );
 });

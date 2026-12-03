@@ -93,15 +93,14 @@ function confirmed(program: Program): readonly string[] {
     const said = program.calls.flatMap((call) =>
         [destroys(call), marked(call, program)].filter((line) => line !== ''),
     );
-    const needed = new Set(
-        program.calls
-            .filter((call) => call.mark === 'reads' && changing.has(verbOf(call.name)))
-            .map((call) => call.name),
-    );
-    const present = new Set(program.calls.map((call) => call.name));
     return [
         ...said,
-        ...stale(file, program.readsThough, needed, present, 'call marked reads whose verb changes'),
+        ...stale(
+            { file, names: program.readsThough },
+            program.calls,
+            (call) => call.mark === 'reads' && changing.has(verbOf(call.name)),
+            'call marked reads whose verb changes',
+        ),
     ];
 }
 

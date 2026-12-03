@@ -53,13 +53,15 @@ function pathed(call: Declared, program: Program): string {
 // still takes such an input and says no `here`.
 function placed(program: Program): readonly string[] {
     const said = program.calls.map((call) => pathed(call, program)).filter((line) => line !== '');
-    const needed = new Set(
-        program.calls
-            .filter((call) => call.far && !call.here && takesAPlace(call))
-            .map((call) => call.name),
-    );
-    const present = new Set(program.calls.map((call) => call.name));
-    return [...said, ...stale(file, program.notAPlace, needed, present, 'far call that takes a place')];
+    return [
+        ...said,
+        ...stale(
+            { file, names: program.notAPlace },
+            program.calls,
+            (call) => call.far && !call.here && takesAPlace(call),
+            'far call that takes a place',
+        ),
+    ];
 }
 
 export const pathedRule: DeclaredRule = {

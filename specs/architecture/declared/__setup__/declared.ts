@@ -78,8 +78,8 @@ export async function declaredIn(root: string): Promise<readonly Declared[]> {
     const read: Declared[] = [];
     const files = [...contracts.scanSync(root)].filter((file) => !isProof(file)).toSorted();
     for (const file of files) {
-        const exported: Readonly<Record<string, unknown>> = await import(join(root, file));
-        for (const [name, value] of Object.entries(exported)) {
+        const exported: unknown = await import(join(root, file));
+        for (const [name, value] of Object.entries(isRecord(exported) ? exported : {})) {
             const declared = declaredOf(value, `${file}#${name}`);
             if (declared !== undefined) {
                 read.push(declared);
@@ -97,14 +97,15 @@ export function verbOf(name: string): string {
 
 // value: the names a rule lets stand that no call it judges still needs, in their order, each said as stale.
 export function stale(
-    file: string,
-    written: Readonly<Record<string, string>>,
-    needed: ReadonlySet<string>,
-    present: ReadonlySet<string>,
+    written: { readonly file: string; readonly names: Readonly<Record<string, string>> },
+    calls: readonly Declared[],
+    needs: (call: Declared) => boolean,
     what: string,
 ): readonly string[] {
-    return Object.keys(written)
+    const needed = new Set(calls.filter((call) => needs(call)).map((call) => call.name));
+    const present = new Set(calls.map((call) => call.name));
+    return Object.keys(written.names)
         .toSorted()
         .filter((name) => !needed.has(name) && present.has(name))
-        .map((name) => `${file}: exempts ${name}, which is no ${what}: remove its line`);
+        .map((name) => `${written.file}: exempts ${name}, which is no ${what}: remove its line`);
 }
