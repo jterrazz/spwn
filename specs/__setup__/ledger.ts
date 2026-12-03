@@ -29,6 +29,18 @@ export const filesLeft = 'The files left';
 // answer as the recording keeps it and the port's engine's, each exactly as told, the end of its line left out.
 export const recordedRows = 'The recordings';
 
+// value: the section whose rows the differential reads as reads of the hypervisor: each writes, in backticks, the
+// programs and verbs that only read it (`tart list`), which the settled world compares by presence, never by count.
+export const settledReads = 'The settled world';
+
+// value: the reads of the hypervisor a row of the settled world names, each a span in backticks of its first cell.
+export function readsOf(rows: readonly Divergence[]): readonly string[] {
+    return rows
+        .filter((one) => one.section === settledReads)
+        .flatMap((one) => [...one.subject.matchAll(/`(?<read>[^`]+)`/gu)])
+        .map((one) => one.groups?.read ?? '');
+}
+
 // value: one line of `untranslated.txt`: the Go test with no twin, and why; for a line owed, the lot of the plan that
 // owes it, for a line dropped (plan amendment 38), the section of DECISIONS or STATE.md it cites, the other one empty.
 export type Untranslated = Named & {

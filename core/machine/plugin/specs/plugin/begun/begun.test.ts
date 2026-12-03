@@ -40,7 +40,7 @@ describe('begun', () => {
         // Given - dev, whose port kills the guard of the second step of tool
         const benched = bench();
         const { dev, root, shelf } = benched;
-        root.unsupervised = 'apt-get install -y -qq tool-data';
+        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
         const killed = await dev.command(...installing('tool'));
         const begun = await recordOf(shelf, context, 'tool');
         const shownBegun = await installed(benched, 'tool');
@@ -63,9 +63,9 @@ describe('begun', () => {
             0,
             '',
             [
-                'apt-get install -y -qq tool',
-                'apt-get install -y -qq tool-data',
-                'apt-get install -y -qq git',
+                'apt-get install -y -qq tool=1.0',
+                'apt-get install -y -qq tool-data=1.0',
+                'apt-get install -y -qq git=1.0',
             ],
             undefined,
             ['tool'],
@@ -105,7 +105,7 @@ describe('begun', () => {
         // Given - dev, whose port kills the guard of the first step of tool, then the owner installs tool-data by hand
         const benched = bench();
         const { dev, root, shelf } = benched;
-        root.unsupervised = 'apt-get install -y -qq tool';
+        root.unsupervised = 'apt-get install -y -qq tool=1.0';
         await dev.command(...installing('tool'));
         const begun = await recordOf(shelf, context, 'tool');
         root.unsupervised = '';
@@ -131,7 +131,7 @@ describe('begun', () => {
         // Given - dev, whose port kills the guard of the first step of tool
         const benched = bench();
         const { root, shelf } = benched;
-        root.unsupervised = 'apt-get install -y -qq tool';
+        root.unsupervised = 'apt-get install -y -qq tool=1.0';
 
         // When - the key is carried for tool
         const failed = await carriedByKey(benched, '["tool"]');
@@ -148,7 +148,7 @@ describe('begun', () => {
     test('`plugins list` marks a record still begun, and no longer once its install settled', async () => {
         // Given - dev, whose port kills the guard of the second step of tool
         const { dev, root } = bench();
-        root.unsupervised = 'apt-get install -y -qq tool-data';
+        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
         await dev.command(...installing('tool'));
         const [, begun] = await dev.command('plugins', 'list', '--on', 'dev');
         root.unsupervised = '';
@@ -170,7 +170,7 @@ describe('begun', () => {
         const { dev, root, shelf } = benched;
         await dev.command(...installing('tool'));
         simulates(dev, 'tool');
-        root.unsupervised = 'apt-get install -y -qq tool-data';
+        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
         const killed = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
         const begun = await recordOf(shelf, context, 'tool');
         const shownBegun = await installed(benched, 'tool');
@@ -193,9 +193,9 @@ describe('begun', () => {
             '',
             [
                 'apt-get remove -y -qq tool',
-                'apt-get install -y -qq tool',
-                'apt-get install -y -qq tool-data',
-                'apt-get install -y -qq git',
+                'apt-get install -y -qq tool=1.0',
+                'apt-get install -y -qq tool-data=1.0',
+                'apt-get install -y -qq git=1.0',
             ],
             undefined,
             ['tool'],

@@ -141,7 +141,7 @@ describe('guards', () => {
     test('an admin step whose guard was killed stops the plan as unsupervised: nothing runs after it, the rights are given back, and its record is not read against the machine', async () => {
         // Given - dev, whose port answers the first step of tool as one whose guard was killed after it landed
         const { dev, root, shelf } = bench();
-        root.unsupervised = 'apt-get install -y -qq tool';
+        root.unsupervised = 'apt-get install -y -qq tool=1.0';
 
         // When - tool is installed
         const told = await dev.command(...installing('tool'));
@@ -150,7 +150,7 @@ describe('guards', () => {
         // Then - unsupervised, nothing ran after it, the rights went back, and the record stays begun with tool
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get'],
-            ['apt-get install -y -qq tool'],
+            ['apt-get install -y -qq tool=1.0'],
             1,
             ['tool'],
             true,
@@ -160,7 +160,7 @@ describe('guards', () => {
     test('an admin step that ran past its bound in a guest stops the plan and tells the owner it may still run: nothing runs after it, the rights are given back, and its record is not read against the machine', async () => {
         // Given - dev, whose port answers the first step of tool as one that ran past its bound
         const { dev, root, shelf } = bench();
-        root.tooLong = 'apt-get install -y -qq tool';
+        root.tooLong = 'apt-get install -y -qq tool=1.0';
 
         // When - tool is installed
         const told = await dev.command(...installing('tool'));
@@ -169,7 +169,7 @@ describe('guards', () => {
         // Then - the owner told it may still run, nothing ran after it, the rights went back, the record stays begun
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.too-long: apt-get'],
-            ['apt-get install -y -qq tool'],
+            ['apt-get install -y -qq tool=1.0'],
             1,
             ['tool'],
             true,
@@ -187,7 +187,7 @@ describe('guards', () => {
         root.hold('other', false);
         simulates(dev, 'tool');
         await carriedByKey(benched, '["tool"]', []);
-        root.tooLong = 'apt-get install -y -qq other';
+        root.tooLong = 'apt-get install -y -qq other=1.0';
         root.ran.splice(0);
 
         // When - the key is carried for other, with tool gone
@@ -197,7 +197,7 @@ describe('guards', () => {
         // Then - unsupervised over too-long, the removal of tool never ran, and other's record stays as begun
         expect([failed?.message, root.ran, record?.added, record?.begun]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.too-long: apt-get',
-            ['apt-get install -y -qq other'],
+            ['apt-get install -y -qq other=1.0'],
             ['other'],
             true,
         ]);
@@ -233,7 +233,7 @@ describe('guards', () => {
         root.hold('other', false);
         simulates(dev, 'tool');
         await carriedByKey(benched, '["tool"]', []);
-        root.unsupervised = 'apt-get install -y -qq other';
+        root.unsupervised = 'apt-get install -y -qq other=1.0';
         root.ran.splice(0);
 
         // When - the key is carried for other, with tool gone
@@ -244,7 +244,7 @@ describe('guards', () => {
         expect([failed?.message, unsupervised(failed), root.ran, record?.added]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
             true,
-            ['apt-get install -y -qq other'],
+            ['apt-get install -y -qq other=1.0'],
             ['other'],
         ]);
     });
@@ -315,12 +315,12 @@ describe('guards', () => {
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask')
             .answer('{"name":"tool","version":"3.1.0"}\n', 0, 'bun', 'pm', 'view', 'tool', '--json')
-            .answer('', 0, 'bun', 'add', '-g', 'tool');
+            .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');
 
         // When - it is installed bare, with --yes, then with its name typed again
         const bare = await mac.command('plugins', 'install', 'bunned');
         const yes = await mac.command('plugins', 'install', 'bunned', '--yes');
-        const unran = mac.ran.includes('bun add -g tool');
+        const unran = mac.ran.includes('bun add -g tool@3.1.0');
         const [exit, answered] = await mac.command(
             'plugins',
             'install',
@@ -333,7 +333,7 @@ describe('guards', () => {
         expect([bare[0], yes[0], unran]).toStrictEqual([2, 2, false]);
         expect([
             exit,
-            mac.ran.includes('bun add -g tool'),
+            mac.ran.includes('bun add -g tool@3.1.0'),
             answered.includes('"writes":[".bun"]'),
         ]).toStrictEqual([0, true, true]);
     });
