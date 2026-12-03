@@ -5,6 +5,7 @@ import { keychainFile, sheet } from '../../../composition.ts';
 import {
     authFailed,
     interactionNotAllowed,
+    invalidOwnerEdit,
     Keys,
     noAccessForItem,
     noKeychain,
@@ -60,6 +61,7 @@ describe('keychain', () => {
 
         // Then - each act names the file and the item, the value reaches the door as its bytes, and no program runs
         expect(door.asked).toStrictEqual([
+            { act: 'read', item: 'vault.deploy-token', path: file },
             { act: 'keep', item: 'vault.deploy-token', path: file, value: plain },
             { act: 'read', item: 'vault.deploy-token', path: file },
             { act: 'delete', item: 'vault.deploy-token', path: file },
@@ -200,13 +202,14 @@ describe('keychain', () => {
         expect(said).toStrictEqual(said.map(() => `keychain.locked: ${file}`));
     });
 
-    test('an item another build kept fails as untrusted on every act, never as locked', async () => {
-        // Given - a door that answers each act as it does of an unlocked keychain whose item trusts another build
+    test('an item another build kept fails as untrusted on every act, never as locked, and a keep leaves it as it was', async () => {
+        // Given - a door that answers as the real one does of an unlocked keychain whose item another build kept: a
+        // read refused, a delete refused its owner's right, and a keep that macOS lets change the value
         const door = new Keys();
+        door.items.set('vault.a', encoder.encode('kept by another build'));
         door.refuses = {
-            delete: noAccessForItem,
-            forget: noAccessForItem,
-            keep: noAccessForItem,
+            delete: invalidOwnerEdit,
+            forget: invalidOwnerEdit,
             read: noAccessForItem,
         };
         const keys = keychainFile(door, file);
@@ -223,13 +226,17 @@ describe('keychain', () => {
             await failure(async () => await keys.forget(context)),
         ];
 
-        // Then - each act fails as untrusted, naming the item and the file
+        // Then - each act fails as untrusted, naming the item and the file, and the door was never asked to keep
         expect(said).toStrictEqual([
             `keychain.untrusted: vault.a in ${file}`,
             `keychain.untrusted: vault.a in ${file}`,
             `keychain.untrusted: vault.a in ${file}`,
             `keychain.untrusted: sh.spwn.next in ${file}`,
         ]);
+        expect([
+            door.asked.map((one) => one.act),
+            new TextDecoder().decode(door.items.get('vault.a')),
+        ]).toStrictEqual([['read', 'read', 'delete', 'forget'], 'kept by another build']);
     });
 
     test('testTheSheetAcceptsOnlyTheOwnerItRecognised', async () => {

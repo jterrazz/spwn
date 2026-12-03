@@ -9,12 +9,14 @@ export type Act = {
 };
 
 // value: the statuses of the Security framework a proof makes the door answer: no item, no keychain at the path, a
-// keychain locked with the user interaction off and on, and a refusal of no other name.
+// keychain locked with the user interaction off and on, a read of an item that trusts another program, and a delete
+// of an item whose owner is another program.
 export const notFound = -25_300;
 export const noKeychain = -25_294;
 export const authFailed = -25_293;
 export const interactionNotAllowed = -25_308;
 export const noAccessForItem = -25_243;
+export const invalidOwnerEdit = -25_244;
 
 // value: the door's keychain acts as a fake: the items of spwn's service in one keychain, by their account, each act
 // said, and the status `refuses` names for an act answered instead of acting.

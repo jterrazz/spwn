@@ -169,23 +169,28 @@ mod mac {
         let _one = serial();
         let proof = Proof::made();
         assert_eq!(unsafe { SecKeychainSetUserInteractionAllowed(1) }, 0);
-        let threads: Vec<_> = ["vault.a", "vault.b"]
-            .into_iter()
-            .map(|item| {
-                let path = proof.path.clone();
-                std::thread::spawn(move || {
-                    (0..25)
-                        .map(|at| {
-                            let value = format!("{item} {at}");
-                            keychain::keep(&path, item, value.as_bytes())?;
-                            keychain::find(&path, item).map(|found| found == value.as_bytes())
+        let rounds: Vec<_> = (0..20)
+            .map(|_| {
+                let threads: Vec<_> = ["vault.a", "vault.b"]
+                    .into_iter()
+                    .map(|item| {
+                        let path = proof.path.clone();
+                        std::thread::spawn(move || {
+                            (0..25)
+                                .map(|at| {
+                                    let value = format!("{item} {at}");
+                                    keychain::keep(&path, item, value.as_bytes())?;
+                                    keychain::find(&path, item).map(|found| found == value.as_bytes())
+                                })
+                                .collect::<Vec<_>>()
                         })
-                        .collect::<Vec<_>>()
-                })
+                    })
+                    .collect();
+                let answered: Vec<_> = threads.into_iter().flat_map(|one| one.join().expect("a thread ends")).collect();
+                (answered, interaction())
             })
             .collect();
-        let answered: Vec<_> = threads.into_iter().flat_map(|one| one.join().expect("a thread ends")).collect();
-        assert_eq!((answered, interaction()), (vec![Ok(true); 50], 1));
+        assert_eq!(rounds, vec![(vec![Ok(true); 50], 1); 20]);
     }
 
     #[test]

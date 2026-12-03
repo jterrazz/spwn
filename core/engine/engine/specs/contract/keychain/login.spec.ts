@@ -258,7 +258,7 @@ describe('login', () => {
         });
     }, 60_000);
 
-    test('an item one build kept is refused to another build as keychain.untrusted, never as locked, at once', async () => {
+    test('an item one build kept is refused to another build as keychain.untrusted, never as locked, at once, to open, keep or forget', async () => {
         // Given - an unlocked keychain file of the chain, and two builds of one program that keeps and opens an item
         const result = await integration.call(async ({ vm }) => {
             const path = keychainOf(vm);
@@ -284,26 +284,29 @@ describe('login', () => {
                 const ran = (program: string, act: string): readonly [string, boolean] =>
                     ranTimed(vm, [program, act, home, path]);
 
-                // When - build a keeps the item and opens it, then build b opens it and keeps it, then a opens it again
+                // When - build a keeps the item and opens it, then build b opens it, keeps another value over it and
+                // forgets it, then a opens it again
+                const told = [
+                    ran(a, 'keep'),
+                    ran(a, 'open'),
+                    ran(b, 'open'),
+                    ranTimed(vm, [b, 'keep', home, path, 'kept by b']),
+                    ran(b, 'forget'),
+                    ran(a, 'open'),
+                ];
                 return {
                     built: built.map((one) => one.startsWith(`${builds}/`)),
                     held: lookalikesHold(vm, path),
                     path,
-                    told: [
-                        ran(a, 'keep'),
-                        ran(a, 'open'),
-                        ran(b, 'open'),
-                        ran(b, 'keep'),
-                        ran(a, 'open'),
-                    ],
+                    told,
                 };
             } finally {
                 vm.run([security, 'delete-keychain', path]);
             }
         });
 
-        // Then - the other build is refused the value as untrusted at once, yet may change it; the builder reads it
-        const untrusted = `keychain.untrusted: vault.a in ${result.value.path}`;
+        // Then - the other build is refused every act as untrusted at once, and the builder reads its own value whole
+        const untrusted = (item: string) => `keychain.untrusted: ${item} in ${result.value.path}`;
         expect(result.value).toStrictEqual({
             built: [true, true],
             held: whole(),
@@ -311,8 +314,9 @@ describe('login', () => {
             told: [
                 ['kept', true],
                 ['kept', true],
-                [untrusted, true],
-                ['kept', true],
+                [untrusted('vault.a'), true],
+                [untrusted('vault.a'), true],
+                [untrusted('sh.spwn.next'), true],
                 ['kept', true],
             ],
         });
