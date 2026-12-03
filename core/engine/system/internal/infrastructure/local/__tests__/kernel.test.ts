@@ -294,6 +294,9 @@ onGuest('kernel', () => {
             listener: {
                 accept: async () =>
                     'value' in listened ? await listened.value.accept() : undefined,
+                drained: async () => {
+                    await Promise.resolve();
+                },
                 stop: () => {
                     asked.push(
                         door.flock(

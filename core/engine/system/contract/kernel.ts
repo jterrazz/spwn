@@ -208,10 +208,12 @@ export type Connection = {
     readonly write: (bytes: Uint8Array) => void;
 };
 
-// value: a local socket listened on: the next connection it accepted, nothing once it is let go, and its letting go,
-// which takes away its name in the folder it was bound in.
+// value: a local socket listened on: the next connection it accepted, nothing once it is let go, its letting go,
+// which takes away its name in the folder it was bound in, and its draining, which answers once every connection
+// closed with bytes waiting has handed them to the system, or was cut once its linger passed.
 export type Listener = {
     readonly accept: () => Promise<Connection | undefined>;
+    readonly drained: () => Promise<void>;
     readonly stop: () => void;
 };
 

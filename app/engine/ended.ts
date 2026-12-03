@@ -2,6 +2,9 @@ import { isPanic } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
+import { within } from './bounded.ts';
+import type { Bound } from './bounded.ts';
+
 // value: what is handed every act that ended: the name of its call, how long it ran in milliseconds once it ran
 // alone, and what it ended on, none when it answered.
 export type Ended = (name: string, took: number, error: unknown) => void;
@@ -59,18 +62,39 @@ function unended(context: Context): Context {
     return { signal: new AbortController().signal, values: context.values };
 }
 
-async function journal(keep: Keep, context: Context, name: string, error: unknown): Promise<void> {
-    try {
-        await keep(unended(context), name, error);
-    } catch {
-        return;
+// value: what keeps the journal, the grace it is given, none waiting for it whole, and what is told of an act whose
+// line was not kept within it.
+export type Journal = {
+    readonly bound?: Bound | undefined;
+    readonly keep: Keep;
+    readonly late: (name: string, grace: number) => void;
+};
+
+// invariant: the line of the journal is waited for no longer than the grace: past it, the act answers as it ended, and
+// the engine is told the line was not kept in time, by the act's name alone.
+async function journal(
+    kept: Journal,
+    context: Context,
+    name: string,
+    error: unknown,
+): Promise<void> {
+    const keeping = async (): Promise<void> => {
+        try {
+            await kept.keep(unended(context), name, error);
+        } catch {
+            return;
+        }
+    };
+    if (!(await within(keeping(), kept.bound)) && kept.bound !== undefined) {
+        kept.late(name, kept.bound.grace);
     }
 }
 
 // invariant: an act is a call that asks for the word before it runs. Each one that ended keeps one line of the
 // journal, by its declared name and what it ended on, once the engine is free for the next call, in a context its
-// asker going never ends; the answer is the act's, whether the line was kept or not.
-export function journaled(handler: Handler, keep: Keep): Handler {
+// asker going never ends; the answer is the act's, whether the line was kept or not, and waits for the journal no
+// longer than the grace it is handed.
+export function journaled(handler: Handler, kept: Journal): Handler {
     return {
         invoke: async (context, input, each) => {
             const { name } = handler.meta();
@@ -79,11 +103,11 @@ export function journaled(handler: Handler, keep: Keep): Handler {
                 out = await handler.invoke(context, input, each);
             } catch (error) {
                 if (!isPanic(error)) {
-                    await journal(keep, context, name, error);
+                    await journal(kept, context, name, error);
                 }
                 throw error;
             }
-            await journal(keep, context, name, undefined);
+            await journal(kept, context, name, undefined);
             return out;
         },
         meta: () => handler.meta(),

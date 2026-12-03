@@ -2,7 +2,9 @@ import { dirname } from 'node:path';
 
 import { failed } from '../../../contract/errors.ts';
 import type { Described, Door, Kernel, Stat } from '../../../contract/kernel.ts';
-import type { Held, Identity, Locked } from '../../../contract/local.ts';
+import type { Held, Identity } from '../../../contract/local.ts';
+import { locked } from './locking.ts';
+import { within } from './within.ts';
 
 // invariant: the folder of the engine's state is judged from the home down before anything is made or loaded in it:
 // each folder on the way is the user's or root's, no link, and no one else may write in it, so that no other user
@@ -123,88 +125,6 @@ async function identified(kernel: Kernel, path: string): Promise<Identity | unde
     return 'value' in told ? identity(told.value) : undefined;
 }
 
-// value: whether a name of the folder still leads to the file read, with no link followed.
-async function still(door: Door, folder: number, name: string, stat: Identity): Promise<boolean> {
-    const named = await door.fstatat(folder, name, door.constants.AT_SYMLINK_NOFOLLOW);
-    return 'value' in named && named.value.dev === stat.dev && named.value.ino === stat.ino;
-}
-
-const lockTries = 8;
-
-// invariant: an open that makes the lock where no name was may answer ENOENT on macOS while another start makes the
-// same name in the same folder; the folder is held by its descriptor and is still there, so the open is asked again, a
-// bounded number of times, and only the last answer is told.
-async function lockOpened(
-    door: Door,
-    folder: number,
-    name: string,
-): Promise<Awaited<ReturnType<Door['openat']>>> {
-    const { constants: numbers } = door;
-    const flags = numbers.O_RDWR + numbers.O_CREAT + numbers.O_NOFOLLOW;
-    let told = await door.openat(folder, name, flags, 0o600);
-    for (
-        let tries = 1;
-        tries < lockTries && 'errno' in told && told.errno === numbers.ENOENT;
-        tries += 1
-    ) {
-        told = await door.openat(folder, name, flags, 0o600);
-    }
-    return told;
-}
-
-// invariant: the lock is a file of the folder opened through its descriptor, made at 0600 when it is not there and
-// never through a link, and taken only when it is a regular file of its user's with one name; it is taken exclusive
-// without waiting, so a second engine is told `busy` at once, and its descriptor is held until it is let go. Once
-// taken, the name must still lead to the file locked, a name swapped during the take is refused and the lock let go, and
-// it is handed to the kernel, which lets it go synchronously if the process exits first.
-async function locked(
-    kernel: Kernel,
-    door: Door,
-    where: { readonly folder: number; readonly name: string; readonly state: string },
-): Promise<Locked> {
-    const { folder, name, state } = where;
-    const { constants: numbers } = door;
-    const told = await lockOpened(door, folder, name);
-    if ('errno' in told) {
-        return {
-            refused:
-                told.errno === numbers.ELOOP
-                    ? `refused: ${state}/${name} is a link`
-                    : `refused: ${state}/${name} cannot be opened: errno ${String(told.errno)}`,
-        };
-    }
-    const fd = told.value;
-    const stat = await kernel.boot.fstat(fd);
-    if (
-        'errno' in stat ||
-        stat.value.kind !== 'file' ||
-        stat.value.uid !== kernel.self.uid ||
-        stat.value.nlink !== 1
-    ) {
-        await door.close(fd);
-        return { refused: `refused: ${state}/${name} is not a lock of its own` };
-    }
-    const taken = await door.flock(fd, numbers.LOCK_EX + numbers.LOCK_NB);
-    if ('errno' in taken) {
-        await door.close(fd);
-        return taken.errno === numbers.EWOULDBLOCK
-            ? { busy: true }
-            : {
-                  refused: `refused: ${state}/${name} cannot be locked: errno ${String(taken.errno)}`,
-              };
-    }
-    kernel.self.releaseAtExit({ fd });
-    const release = async (): Promise<void> => {
-        await door.flock(fd, numbers.LOCK_UN);
-        await door.close(fd);
-    };
-    if (!(await still(door, folder, name, stat.value))) {
-        await release();
-        return { refused: `refused: ${state}/${name} was swapped while it was taken` };
-    }
-    return { release };
-}
-
 // value: what a bare name of the folder holds, read with no link followed; nothing when nothing is there.
 async function standing(
     kernel: Kernel,
@@ -292,5 +212,7 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
                 ? identity(told.value)
                 : undefined;
         },
+        within: async (name, making) =>
+            await within(kernel, door, { folder: fd, making, name, state }),
     };
 }
