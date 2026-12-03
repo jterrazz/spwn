@@ -1,4 +1,4 @@
-import type { Reads } from '../../../kernel/call/call.ts';
+import type { Acts, Reads } from '../../../kernel/call/call.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -35,6 +35,27 @@ export const unreadablePreferences = new Mode({
     type: failed,
     when: 'the preferences file is there but could not be read',
 });
+
+export const homeless = new Mode({
+    code: 'engine.no-home',
+    repair: 'run it from an account whose HOME is an absolute path',
+    type: refused,
+    when: 'the home of this account is not an absolute path written clean, so it holds no preferences file to open',
+});
+
+// value: the declaration of `preferences edit`, which no engine answers: the command line binds it to the owner's
+// editor, run at his terminal on his preferences file, which Spwn never writes, and reads its words and its help by
+// it, as it reads every command.
+export const editOf: Acts<Readonly<Record<never, never>>, Readonly<Record<never, never>>> = {
+    answers: wire.document('NoInput', {}),
+    errors: [homeless],
+    example: 'preferences edit',
+    inputs: {},
+    mark: 'acts',
+    name: 'preferences.edit',
+    summary:
+        'Open your preferences file in your editor; Spwn never writes it for you (it only makes its folder, 0700, when it is missing, so the editor can save).',
+};
 
 export const preferencesOf: Reads<Readonly<Record<never, never>>, Preferences> = {
     answers: preferences,

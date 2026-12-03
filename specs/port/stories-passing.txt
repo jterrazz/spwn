@@ -1,0 +1,5 @@
+app/cli/specs/stories/completion/no-shell.spec.yaml
+app/cli/specs/stories/preferences/edit-needs-a-terminal.spec.yaml
+app/cli/specs/stories/status/engine-lost.spec.yaml
+app/cli/specs/stories/unknown/closed.spec.yaml
+app/cli/specs/stories/use/closed.spec.yaml

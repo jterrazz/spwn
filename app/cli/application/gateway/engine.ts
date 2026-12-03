@@ -1,8 +1,14 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 // value: one answer the engine gave a command: the document a call answered, under the name of that call; or the
-// words of the machinery, the help of a command or the list of every command, which no call answers.
-export type Answer = { readonly call: string; readonly document: unknown; readonly words: string };
+// words of the machinery, the help of a command or the list of every command, which no call answers. `machine` is the
+// machine the command line named for it, by `--on` or by `use`, none for This Mac.
+export type Answer = {
+    readonly call: string;
+    readonly document: unknown;
+    readonly machine?: string;
+    readonly words: string;
+};
 
 // value: what the engine answers when it is not there to answer: the program is closed.
 export const closed = new Error('closed');
@@ -16,3 +22,7 @@ export type Engine = {
         each: (answer: Answer) => void,
     ) => Promise<void>;
 };
+
+// value: the desktop app, which `open` asks to start, open or not; the app starts the engine. What refused its start
+// is thrown.
+export type Desktop = { readonly open: (context: Context, background: boolean) => Promise<void> };

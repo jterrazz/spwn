@@ -14,14 +14,15 @@ export function told(
     return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
 }
 
-// value: the status the command line tells once an engine answers in this home, asked again for up to five seconds.
+// value: the status the command line tells as data once an engine answers in this home, asked again for up to five
+// seconds.
 export async function answered(
     home: string,
 ): Promise<{ exit: number; stderr: string; stdout: string }> {
-    let said = told(home, ['status']);
+    let said = told(home, ['status', '--json']);
     for (let tries = 0; tries < 100 && said.exit !== 0; tries += 1) {
         await Bun.sleep(50);
-        said = told(home, ['status']);
+        said = told(home, ['status', '--json']);
     }
     return said;
 }
