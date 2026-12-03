@@ -10,5 +10,6 @@ exports:
                    _close, _closedir, _fchdir, _fchmod, _fcntl, _fdopendir, _flock, _fstatat, _getpeername,
                    _getpgid, _getpwuid_r, _getsid, _getuid, _getsockname, _getsockopt, _linkat, _mkdirat, _openat, _readdir,
                    _readlinkat, _renameat, _renameatx_np, _symlinkat, _unlinkat,
+                   __NSConcreteStackBlock, _dispatch_after_f, _dispatch_get_global_queue, _dispatch_time, _dlopen,
                    _abort, _calloc, _free, _malloc, _memcpy, _realloc, _strlen ]
 ...
