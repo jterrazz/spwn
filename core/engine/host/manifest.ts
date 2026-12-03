@@ -2,7 +2,7 @@ import type { Command, Input } from '../../extension/command.ts';
 import { api } from '../../extension/extension.ts';
 import type { Extension } from '../../extension/extension.ts';
 import type { Step } from '../../extension/vocabulary.ts';
-import { nowhere } from './calls.ts';
+import { commandsOf, nowhere } from './calls.ts';
 
 // value: whether an extension is written, or is the names of what it will give.
 export function status(e: Extension): string {
@@ -102,7 +102,7 @@ function command(one: Command, far: boolean): string {
 // invariant: a command is far when it says so or when the declaration of its call does, as the host composes it
 // (`calls.ts`, `metaOf`): the manifest says what the program does, never less.
 function commands(e: Extension): string {
-    const all = e.commands ?? [];
+    const all = commandsOf(e);
     const declared = (e.calls ?? []).map((bound) => bound(nowhere).meta());
     const far = (one: Command): boolean =>
         one.far === true || declared.some((meta) => meta.name === one.call && meta.far);

@@ -1,7 +1,7 @@
 import {
-    bind,
     configurationOf,
     configured,
+    defineCall,
     document,
     entriesOf,
     failed,
@@ -184,9 +184,14 @@ async function welcomed(
 // it, so that none of them names an extension a program ships.
 export function example(): Extension {
     return {
-        calls: [bind(read, answer)],
+        calls: [
+            defineCall({
+                declaration: read,
+                run: answer,
+                command: { on: onMachine, refuses: ['example.unanswered'] },
+            }),
+        ],
         checks: [{ name: 'welcomed', read: welcomed }],
-        commands: [{ call: read.name, on: onMachine, refuses: ['example.unanswered'] }],
         configuration: section,
         grants: [runOnMachine],
         histories: [

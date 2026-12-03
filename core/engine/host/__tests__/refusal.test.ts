@@ -34,7 +34,14 @@ const refusals: readonly (readonly [string, Partial<Extension>, string])[] = [
     ['a summary that is no sentence', { summary: 'no stop' }, 'its summary is not one sentence'],
     [
         'a command of another noun',
-        { commands: [{ ...first(specimen.commands), call: 'other.read' }] },
+        {
+            commands: [
+                {
+                    ...first(specimen.calls?.flatMap((call) => call.command ?? [])),
+                    call: 'other.read',
+                },
+            ],
+        },
         'is no call named example.<verb>',
     ],
     ['a grant of root with no plan', { grants: [runAsRoot] }, 'declares no plan of `Admin`'],

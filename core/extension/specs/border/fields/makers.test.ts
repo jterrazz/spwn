@@ -1,0 +1,32 @@
+import { defineCall, wire } from '../../../index.ts';
+
+// value: a declaration of a call the makers are handed, which no test runs.
+const said = {
+    answers: wire.text(),
+    errors: [],
+    example: 'example say',
+    inputs: {},
+    mark: 'reads',
+    name: 'example.say',
+    summary: 'Say a word.',
+} as const;
+
+// value: a maker handed one field it does not name, as a misspelt literal reaches it through a value typed loosely.
+function misspelt<T extends object>(given: T, field: string): T {
+    return { ...given, [field]: true };
+}
+
+describe('makers', () => {
+    test('(e) defineCall refuses a field it does not name, in a sentence that names the fields it takes', () => {
+        // Given - a call defined with `commands`, where its field is `command`
+        const given = misspelt(
+            { declaration: said, run: async () => await Promise.resolve('word') },
+            'commands',
+        );
+
+        // Then - the maker refuses it, saying the field and the ones it takes
+        expect(() => defineCall(given)).toThrow(
+            'defineCall: `commands` is no field of a call; it takes command, declaration, run',
+        );
+    });
+});

@@ -5,7 +5,7 @@ import { brick } from '../../kernel/call/call.ts';
 import { Section } from '../../kernel/configuration/configuration.ts';
 import { icons } from '../../kernel/page/icon.ts';
 import { holds } from '../../kernel/page/pattern.ts';
-import { nowhere } from './calls.ts';
+import { commandsOf, nowhere } from './calls.ts';
 import { shelved } from './entries.ts';
 import { admin, homeFolders } from './root.ts';
 
@@ -124,7 +124,7 @@ function headRefusal(e: Extension): string {
     if (grant !== undefined) {
         return `the grant ${JSON.stringify(grant)} is unknown, or declared twice`;
     }
-    const command = (e.commands ?? []).find((one) => {
+    const command = commandsOf(e).find((one) => {
         const dot = one.call.indexOf('.');
         return dot === -1 || one.call.slice(0, dot) !== e.name || one.call.slice(dot + 1) === '';
     });

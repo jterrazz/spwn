@@ -73,6 +73,7 @@ export type Extension = {
     readonly home?: readonly string[];
     readonly kinds?: readonly Kind[];
     readonly calls?: readonly Call[];
+    // value: the commands of the calls the extension owes; a written call carries its own.
     readonly commands?: readonly Command[];
     readonly keys?: readonly Key[];
     readonly pages?: readonly Page[];

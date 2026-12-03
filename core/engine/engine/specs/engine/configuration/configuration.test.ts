@@ -1,6 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
-import { bind, configured } from '../../../../../extension/bind.ts';
+import { configured, defineCall } from '../../../../../extension/bind.ts';
 import { onMachine } from '../../../../../extension/command.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
@@ -54,17 +54,17 @@ const shown = {
 function other(): Extension {
     return {
         calls: [
-            bind(
-                shown,
-                async (_context, machine) =>
+            defineCall({
+                declaration: shown,
+                run: async (_context, machine) =>
                     await Promise.resolve({
                         values: [...machine.configuration()].map(
                             ([key, value]) => `${key}=${value}`,
                         ),
                     }),
-            ),
+                command: { on: onMachine, refuses: [] },
+            }),
         ],
-        commands: [{ call: shown.name, on: onMachine, refuses: [] }],
         configuration: configured(
             {
                 token: { help: 'a secret of its own', json: 'token', kind: 'text', secret: true },

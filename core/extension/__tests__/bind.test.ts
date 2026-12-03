@@ -1,9 +1,9 @@
 import { background } from '../../kernel/confirmation/context.ts';
 import { wire } from '../../kernel/schema/schema.ts';
 import {
-    bind,
     configurationOf,
     configured,
+    defineCall,
     entriesOf,
     historyOf,
     keyOf,
@@ -209,8 +209,8 @@ describe('bind', () => {
 
     test('a handler reads a document and the machine it is called for', async () => {
         // Given - a call bound for two machines
-        const call = bind(
-            {
+        const call = defineCall({
+            declaration: {
                 answers: wire.document('', { machine: wire.text(), said: wire.text() }),
                 errors: [],
                 example: 'example say hello',
@@ -219,8 +219,11 @@ describe('bind', () => {
                 name: 'example.say',
                 summary: 'Say words on a machine.',
             },
-            async (_context, machine, input) => ({ machine: machine.name(), said: input.words }),
-        );
+            run: async (_context, machine, input) => ({
+                machine: machine.name(),
+                said: input.words,
+            }),
+        });
 
         // When - each machine's handler is asked the same words
         const dev = await call(machineOf({ name: 'dev' })).invoke(background(), '{"words":"hi"}');

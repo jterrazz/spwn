@@ -6,21 +6,32 @@ import { declare, read as readSection } from '../kernel/configuration/configurat
 import type { Fields, Shaped } from '../kernel/configuration/configuration.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
 import type { Wired } from '../kernel/schema/schema.ts';
-import type { Call } from './command.ts';
+import { closed } from './closed.ts';
+import type { Call, Command } from './command.ts';
 import type { Kind } from './concepts.ts';
 import { Key } from './key.ts';
 import type { Prepared, Removal } from './key.ts';
 import type { Machine } from './machine.ts';
 import { named, refusal, strict } from './strict.ts';
-import type { Section, Step } from './vocabulary.ts';
+import type { Handler, Section, Step } from './vocabulary.ts';
+
+// value: a call as it is defined: its declaration, what answers it, and how the command line offers it, the name of the
+// call written once, by its declaration.
+type CallDefinition<I extends Inputs, Out> = {
+    readonly declaration: Unplanned<I, Out>;
+    readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
+    readonly command?: Omit<Command, 'call'>;
+};
 
 // invariant: a handler reads a document and the machine it is called for, and answers a document.
-export function bind<const I extends Inputs, Out>(
-    declared: Unplanned<I, Out>,
-    run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>,
-): Call {
-    return (machine) =>
-        bindCall(declared, async (context, input) => await run(context, machine, input));
+export function defineCall<const I extends Inputs, Out>(definition: CallDefinition<I, Out>): Call {
+    closed('defineCall', 'a call', definition, ['command', 'declaration', 'run']);
+    const { command, declaration, run } = definition;
+    const bound = (machine: Machine): Handler =>
+        bindCall(declaration, async (context, input) => await run(context, machine, input));
+    return command === undefined
+        ? bound
+        : Object.assign(bound, { command: { ...command, call: declaration.name } });
 }
 
 // value: the section an extension declares by its keys, which the core names after the extension.

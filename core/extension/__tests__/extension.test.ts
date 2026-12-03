@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { unknown as unknownCall } from '../../kernel/call/call.ts';
 import { wire } from '../../kernel/schema/schema.ts';
-import { bind } from '../bind.ts';
+import { defineCall } from '../bind.ts';
 import { onMachine } from '../command.ts';
 import { api } from '../extension.ts';
 import type { Extension } from '../extension.ts';
@@ -153,6 +153,7 @@ describe('extension', () => {
         expect(files).toStrictEqual([
             'bind.ts',
             'blocks.ts',
+            'closed.ts',
             'command.ts',
             'concepts.ts',
             'display.ts',
@@ -242,16 +243,21 @@ describe('extension', () => {
             summary: 'Say words on a machine.',
         } as const satisfies Declaration<{ readonly words: { readonly how: 'argument' } }, string>;
         const extension: Extension = {
-            calls: [bind(declared, async (_context, _machine, input) => input.words)],
-            commands: [{ call: declared.name, on: onMachine, refuses: [] }],
+            calls: [
+                defineCall({
+                    declaration: declared,
+                    run: async (_context, _machine, input) => input.words,
+                    command: { on: onMachine, refuses: [] },
+                }),
+            ],
             name: 'example',
             summary: 'An extension that says words.',
         };
 
-        // Then - the extension gives its call and the command of that call
-        expect([extension.calls?.length, extension.commands?.[0]?.call]).toStrictEqual([
+        // Then - the extension gives its call, which carries its command, named by the declaration alone
+        expect([extension.calls?.length, extension.calls?.[0]?.command]).toStrictEqual([
             1,
-            'example.say',
+            { call: 'example.say', on: onMachine, refuses: [] },
         ]);
     });
 
