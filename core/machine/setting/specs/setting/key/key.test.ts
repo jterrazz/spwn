@@ -144,12 +144,13 @@ describe('key', () => {
         const blocks = await carried(part, mac, '{"motd":"hi"}');
         await store.set(thisMac, 'motd', 'hi');
         const back = await carried(part, mac, '', 'motd');
+        const received: unknown[] = [steps, blocks, back, mac.ran, tree(home)];
 
-        // Then - each plan is refused, nothing ran, and every file is the same bytes with the same mode
-        expect([steps[1], blocks[1], back[1], mac.ran, tree(home)]).toStrictEqual([
-            'settings.not-here-yet: wallpaper',
-            'settings.not-here-yet: motd',
-            'settings.not-here-yet: motd',
+        // Then - each plan is refused before it is prepared, nothing ran, and every file is the same bytes and mode
+        expect(received).toStrictEqual([
+            [undefined, 'settings.not-here-yet: wallpaper'],
+            [undefined, 'settings.not-here-yet: motd'],
+            [undefined, 'settings.not-here-yet: motd'],
             [],
             seen,
         ]);
