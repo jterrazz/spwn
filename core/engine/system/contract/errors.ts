@@ -148,6 +148,13 @@ export const notMade = new Mode({
     when: "the machine's record does not say Spwn made it, so nothing runs as root there and nothing was asked",
 });
 
+export const noDoor = new Mode({
+    code: 'system.no-door',
+    repair: 'run it on the machine itself, with its own Spwn',
+    type: refused,
+    when: 'the engine holds no door to the files of this machine: only the files of the Mac it runs on are reached',
+});
+
 export const rootRefused = new Mode({
     code: 'system.root-refused',
     repair: 'plan again, and give the rights when the plan asks for them',

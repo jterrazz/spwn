@@ -1,3 +1,4 @@
+import type { Extension } from '../../extension/extension.ts';
 import { bind, brick, Router } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { of } from '../../kernel/channel/channel.ts';
@@ -17,9 +18,12 @@ import {
     store as findingsStore,
 } from '../findings/composition.ts';
 import type { Findings } from '../findings/composition.ts';
+import { refused, unanswered } from '../host/host.ts';
 import { compose as composeLink } from '../link/composition.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
+import type { Memory } from '../memory/composition.ts';
+import { compose as composeNavigation } from '../navigation/composition.ts';
 import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
 import {
@@ -31,7 +35,13 @@ import {
 import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
+import { composeParts } from './internal/application/parts.ts';
+import type { Spaces } from './internal/application/parts.ts';
+import { store as switchesStore } from './internal/application/switches.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
+
+export type { Fleet, Given, Reach, Spaces } from './internal/application/parts.ts';
+export type { Declared } from './internal/application/switches.ts';
 
 export { home } from './internal/infrastructure/process/environment.ts';
 
@@ -111,12 +121,7 @@ function doorsOf(doors: Doors | undefined): Partial<Doors> {
 }
 
 // value: the stores of the memory the engine's own bricks keep.
-const stores = [deviceStore, vaultStore, findingsStore, clearedStore];
-
-// value: the machines the engine knows with no space handed: none.
-async function machines(): Promise<readonly string[]> {
-    return await Promise.resolve([]);
-}
+const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore];
 
 // value: the link of this Mac and its ssh agent, over the device key and the book the devices hold, and the needs that
 // are told what a device tried.
@@ -149,14 +154,31 @@ function linked(devices: Device, needs: Findings): Pick<Core, 'agent' | 'link'> 
 
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with
-// the one clock; the needs, and the permissions of this Mac. The families of its far calls are known once the program
-// is listed, as the devices ask. No machine is known until a space is handed, and the tree and its pages wait for the
-// Machine composition that gives them their lists (PLAN-TS amendment 76). The link and the agent hold the device key
-// the devices hold, and the link's door answers the calls it is handed behind their book; with no machine known, the
-// agent pins no host key and so signs no login.
+// the one clock; the needs, the permissions of this Mac, and the switches of the parts it holds. The families of its
+// far calls are known once the program is listed, as the devices ask. The link and the agent hold the device key the
+// devices hold, and the link's door answers the calls it is handed behind their book; with no machine known, the agent
+// pins no host key and so signs no login.
 export function compose(world: World): Core {
+    return over(world, undefined);
+}
+
+// invariant: the engine holds whatever parts it is handed, none by name, over the spaces that give the machines. The
+// tree and its pages are composed over a space, so a program handed none declares no tree: its tree waits for the
+// Machine composition that gives it its lists (PLAN-TS amendment 76), and is never answered empty. The program is
+// judged once every call is composed.
+export function over(
+    world: World,
+    spaces: Spaces | undefined,
+    ...extensions: readonly Extension[]
+): Core {
     const clock = world.clock ?? processClock;
     const remembered = composeMemory({ driver: disk, stores });
+    const held = composeParts({
+        extensions,
+        process: world.started.pid,
+        shelf: () => remembered.shelf,
+        spaces,
+    });
     const peers = new Router();
     let families: readonly string[] = [];
     const devices = composeDevice({
@@ -167,48 +189,55 @@ export function compose(world: World): Core {
     });
     const secrets = composeVault({
         clock,
-        machines,
+        machines: held.machines,
         shelf: remembered.shelf,
         ...(world.keychain === undefined ? {} : { keychain: world.keychain }),
         ...(world.presence === undefined ? {} : { presence: world.presence }),
     });
-    const needs = composeFindings({ machines, peers, shelf: () => remembered.shelf });
+    const needs = composeFindings({
+        machines: held.machines,
+        peers,
+        shelf: () => remembered.shelf,
+    });
     const program: readonly Handler[] = [
-        bind(
-            statusOf,
-            async () =>
-                await Promise.resolve({
-                    open: true,
-                    pid: world.started.pid,
-                    since: world.started.since,
-                    socket: world.started.socket,
-                }),
-        ),
+        bind(statusOf, async () => await Promise.resolve({ open: true, ...world.started })),
         ...composePermissions(world.programs),
+        ...held.calls,
         ...needs.calls,
+        ...(held.pages === undefined
+            ? []
+            : composeNavigation({ machines: held.machines, pages: held.pages })),
         ...remembered.calls,
         ...devices.calls,
         ...secrets.calls,
     ];
-    families = [
-        ...new Set(
-            program.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
-        ),
-    ];
-    channels(program);
+    families = judged(held.parts, program);
     peers.list(...program);
     return {
         ...linked(devices, needs),
         calls: program,
-        remember: async (folder, uid) =>
-            await remembered.open({
-                at: folder.stat,
-                here: folder.here,
-                made: folder.made,
-                path: folder.path,
-                uid,
-            }),
+        remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
+}
+
+// invariant: an act a part of the core offers is a call of the program, and the program's wire names no document
+// twice; then its far calls give the families of its channels, each once.
+function judged(parts: readonly Extension[], program: readonly Handler[]): readonly string[] {
+    const acted = unanswered(parts, program);
+    if (acted !== '') {
+        throw refused.of(acted);
+    }
+    channels(program);
+    return [
+        ...new Set(
+            program.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
+        ),
+    ];
+}
+
+// value: the place the memory opens in: the folder the engine holds, and the user it runs as.
+function placeOf(folder: Held, uid: number): Parameters<Memory['open']>[0] {
+    return { at: folder.stat, here: folder.here, made: folder.made, path: folder.path, uid };
 }
 
 // invariant: the calls the engine composes, each bound to the engine that started: the one list the shipped engine
