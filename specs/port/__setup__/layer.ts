@@ -5,10 +5,11 @@ import { divergences, untranslated } from '../../__setup__/ledger.ts';
 import type { Named, Untranslated } from '../../__setup__/ledger.ts';
 import { askedUnanswered, comparedOf } from './lines.ts';
 import type { Asking } from './lines.ts';
-import { brickOf, oracle } from './oracle.ts';
+import { oracle } from './oracle.ts';
 import { callBy } from './owing.ts';
 import { recordings } from './recordings.ts';
 import type { Case } from './report.ts';
+import { twinless } from './twins.ts';
 
 // value: what the repository holds of one zone: its Go tests, the tests of its TypeScript that ran and passed, its lines
 // of `untranslated.txt`, the calls its Go declares, the calls the port declares and the calls `untranslated.txt` owes
@@ -16,6 +17,7 @@ import type { Case } from './report.ts';
 // the lines the differential last asked each call it compares, as `compared.txt` keeps them.
 export type Facts = {
     readonly asked: ReadonlyMap<string, readonly Asking[]>;
+    readonly bricks: ReadonlySet<string>;
     readonly calls: readonly string[];
     readonly declared: ReadonlySet<string>;
     readonly dropped: ReadonlySet<string>;
@@ -126,6 +128,11 @@ export function facts(
     const kept = recordings(root);
     return {
         asked: comparedOf(text(root, 'specs/port/compared.txt')),
+        bricks: new Set(
+            (isFolder(zone) ? files(root, zone) : [])
+                .filter((one) => one.endsWith('/brick.yaml'))
+                .map((one) => one.slice(0, -'/brick.yaml'.length)),
+        ),
         calls: found
             .filter((one) => one.endsWith('.go') && !one.endsWith('_test.go'))
             .flatMap((one) => matched(text(root, one), calledOf, 'call'))
@@ -165,11 +172,6 @@ export function withMac(found: Facts, onMac: readonly Case[]): Facts {
     return { ...found, passedOnMac: onMac.filter((one) => one.file.startsWith(`${found.zone}/`)) };
 }
 
-// value: the title a Go test is given as a TypeScript test: its name with `test` for `Test`.
-function twin(name: string): string {
-    return `test${name.slice('Test'.length)}`;
-}
-
 function lineCount(count: number): string {
     return `${String(count)} ${count === 1 ? 'line' : 'lines'}`;
 }
@@ -177,41 +179,6 @@ function lineCount(count: number): string {
 // value: the calls of a zone the differential compares, which it runs for.
 export function compares(found: Facts): readonly string[] {
     return found.calls.filter((one) => found.declared.has(one));
-}
-
-// invariant: a Go test has a twin when a test of its brick ran, passed and asserted, named `test<Name>` alone or
-// followed by a colon and what it does, on the system the Go test runs on: a Go test of macOS alone in the macOS VM's
-// report, every other in this machine's; a twin that asserted nothing is named as that, never counted.
-function twinless(found: Facts): readonly string[] {
-    const owes = new Set(found.owed.map((one) => `${one.path}::${one.name}`));
-    return found.goTests.flatMap((one) => {
-        const key = `${one.path}::${one.name}`;
-        const brick = brickOf(found.zone, one.path);
-        const title = twin(one.name);
-        const onMac = found.systems.get(one.path) === 'darwin';
-        const report = onMac ? found.passedOnMac : found.passed;
-        if (owes.has(key) || found.dropped.has(key)) {
-            return [];
-        }
-        if (report === undefined) {
-            return [
-                `${key} runs on macOS alone, and no report of the macOS VM was given (make port-layer MACOS=<report>)`,
-            ];
-        }
-        const twins = report.filter(
-            (ran) =>
-                ran.file.startsWith(`${brick}/`) &&
-                (ran.name === title || ran.name.startsWith(`${title}:`)),
-        );
-        if (twins.some((passing) => passing.assertions > 0)) {
-            return [];
-        }
-        return [
-            twins.length === 0
-                ? `${key} has no twin \`${title}\` that ran and passed in ${brick}${onMac ? ' on macOS' : ''}, and no line of untranslated.txt`
-                : `${key} has a twin \`${title}\` that asserts nothing`,
-        ];
-    });
 }
 
 function unknown(found: Facts): readonly string[] {
