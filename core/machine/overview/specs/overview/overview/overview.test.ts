@@ -11,7 +11,8 @@ import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { fits, sound } from '../../../../../kernel/page/document.ts';
 import { compose } from '../../../composition.ts';
-import { every } from '../../../internal/infrastructure/page/overview.ts';
+import { marker } from '../../../../../kernel/secret/value.ts';
+import { every, overview } from '../../../internal/infrastructure/page/overview.ts';
 
 // value: what the needs brick read of a machine in the proofs, ranked: a need this Mac fixes by a call, one fixed by
 // hand, a check that could not be read, and one that holds a call yet was read on another Mac.
@@ -90,6 +91,13 @@ const briefs: readonly Page[] = [
 const lines =
     '"lines":[{"page":"lamp","title":"Lamp","says":"the lamp of dev is lit"},{"page":"blind","title":"Blind","says":"could not be read: the room is dark"}]';
 
+// value: the one need the brick answers when no needs brick is handed to it.
+const notRead =
+    '{"id":"","check":"needs","tone":"warn","says":"what this machine needs was not read: no brick reads it here","repair":"read the overview again once the engine reads what a machine needs","fixes":false,"unread":true}';
+
+// value: a token a tool may write into what a page shows.
+const token = `ghp_${'A1b2C3d4E5'.repeat(4)}`;
+
 // value: the page of the brick drawn from what its read answered on the machine, held sound and fitting its pattern.
 async function drawn(part: Extension): Promise<string> {
     const [read] = part.calls ?? [];
@@ -131,7 +139,7 @@ describe('overview', () => {
                     `{"id":"aaaa0004","check":"disk","tone":"warn","says":"full","repair":"rm -rf ~","fixes":false,"unread":false}],${lines}}\n`,
                 '',
             ],
-            [0, '{"machine":"dev","needs":[],"lines":[]}\n', ''],
+            [0, `{"machine":"dev","needs":[${notRead}],"lines":[]}\n`, ''],
             [0, `{"machine":"dev",${lines}}\n`, ''],
             [0, '{"machine":"dev","lines":[]}\n', ''],
         ]);
@@ -152,8 +160,41 @@ describe('overview', () => {
                 '{"kind":"notice","detail":"rm -rf ~","title":"full","tone":"warn"},' +
                 '{"kind":"briefs","briefs":[{"says":"the lamp of dev is lit","title":"Lamp"},{"says":"could not be read: the room is dark","title":"Blind"}],"none":"No page says anything of dev yet."}],' +
                 '"says":"dev · 4 things need you"}',
-            '{"blocks":[{"kind":"briefs","briefs":[],"none":"No page says anything of dev yet."}],"says":"dev · nothing needs you"}',
+            '{"blocks":[' +
+                '{"kind":"notice","detail":"read the overview again once the engine reads what a machine needs","title":"what this machine needs was not read: no brick reads it here","tone":"warn"},' +
+                '{"kind":"briefs","briefs":[],"none":"No page says anything of dev yet."}],"says":"dev · 1 thing needs you"}',
         ]);
+    });
+
+    test('testThePageSaysNoSecretOfWhatAToolWrote: a need, a line and why a machine was not read are screened of a token', () => {
+        // Given - a read and a scope whose words a tool wrote with a token in them
+        const answer =
+            '{"machine":"dev","needs":[{"id":"aaaa0001","check":"disk","tone":"warn","says":"' +
+            `full: ${token}` +
+            '","repair":"free it","fixes":false,"unread":false}],"lines":[{"page":"lamp","title":"Lamp","says":"' +
+            `lit by ${token}` +
+            '"}]}';
+        const scoped = `{"scope":"all","rows":[{"target":"far","missed":{"why":"refused ${token}"}}]}`;
+
+        // When - both pages are drawn
+        const pages = marshal([overview(answer), every(scoped)]);
+
+        // Then - no page holds the token, and each says where it was withheld
+        expect([pages.includes(token), pages.split(marker).length - 1]).toStrictEqual([false, 3]);
+    });
+
+    test.each([
+        [['far'], 'All machines · 1 machine not read'],
+        [['far', 'near'], 'All machines · 2 machines not read'],
+    ])('testTheHeadOfEveryMachineCountsTheMachinesNotRead: %j unread', (targets, says) => {
+        // Given - a scope whose every machine could not be read
+        const rows = targets.map((target) => `{"target":"${target}","missed":{"why":"the machine does not answer"}}`);
+
+        // When - the page of every machine is drawn
+        const document = every(`{"scope":"all","rows":[${rows.join(',')}]}`);
+
+        // Then - the head says how many could not be read, never that nothing needs the owner
+        expect(document.says).toBe(says);
     });
 
     test('testTheOverviewOfEveryMachineSaysEachMachinesNeedsUnderItsName: each machine read, then a row each, one unread said so', () => {
@@ -176,7 +217,7 @@ describe('overview', () => {
                 '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":false,"text":"nothing needs you"},{"kind":"badge","text":"Fine","tone":"ok"}],' +
                 '[{"kind":"named","label":"far","mark":"blue","nested":false,"opens":"machine/far"},{"kind":"text","quiet":true,"text":"the machine does not answer"},{"kind":"badge","text":"Not read","tone":"warn"}]],' +
                 '"title":"Machines"}],' +
-                '"says":"All machines · 1 thing needs you"}',
+                '"says":"All machines · 1 thing needs you · 1 machine not read"}',
         );
     });
 

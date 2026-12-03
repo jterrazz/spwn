@@ -10,11 +10,11 @@ export type Needs = (context: Context, machine: string) => Promise<readonly Need
 export class Overviews {
     // invariant: what a machine needs is the needs brick's, read on this Mac and ranked there; the overview reads no
     // check itself and orders nothing.
-    readonly #needs: Needs | undefined;
+    readonly #needs: Needs;
     // invariant: every page that says a line says it on every reading, in the order the pages were given.
     readonly #briefs: readonly Page[];
 
-    constructor(needs: Needs | undefined, briefs: readonly Page[]) {
+    constructor(needs: Needs, briefs: readonly Page[]) {
         this.#needs = needs;
         this.#briefs = briefs;
     }
@@ -40,7 +40,7 @@ export class Overviews {
     }
 
     async read(context: Context, machine: Machine): Promise<Overview> {
-        const needs = this.#needs === undefined ? [] : await this.#needs(context, machine.name());
+        const needs = await this.#needs(context, machine.name());
         return { machine: machine.name(), needs, lines: await this.#lines(context, machine) };
     }
 }
