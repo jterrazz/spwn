@@ -77,6 +77,7 @@ const unasked: Git = {
     },
     fetch: async () => await Promise.reject(new Error('git is asked')),
     head: async () => await Promise.reject(new Error('git is asked')),
+    status: async () => await Promise.reject(new Error('git is asked')),
 };
 
 // value: the Library over a real project folder.

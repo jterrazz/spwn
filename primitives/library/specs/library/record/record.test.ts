@@ -89,6 +89,34 @@ async function standing(at: string): Promise<Folder> {
     return await Promise.reject(new Error('permission denied'));
 }
 
+// value: the folder of a copy that holds one plugin, `plugins/lint.yaml`, and says each file it is asked to read.
+function linted(read: string[]): Folder {
+    return {
+        create: async () => {
+            await Promise.reject(new Error('permission denied'));
+        },
+        list: async (_context, folder) => {
+            const names = new Map([
+                ['.', ['plugins']],
+                ['plugins', ['lint.yaml']],
+            ]).get(folder);
+            if (names === undefined) {
+                throw errNoFolder;
+            }
+            return await Promise.resolve(names);
+        },
+        read: async (_context, name) => {
+            read.push(name);
+            if (name !== 'plugins/lint.yaml') {
+                throw errNoFile;
+            }
+            return await Promise.resolve(
+                new TextEncoder().encode('kind: plugin\nsummary: Lint.\n'),
+            );
+        },
+    };
+}
+
 // value: what the calls that read a record did with it: their exits, the copies laid, what was written beside the
 // folder of the copies, the record after, and how many times git ran.
 async function told(held: Kept): Promise<unknown> {
@@ -168,30 +196,7 @@ describe('record', () => {
     test('a tampered record is refused by the list and the show, even over a copy that stands', async () => {
         // Given - a copy laid at the commit its record holds, and a record of it whose address git would run as a program
         const read: string[] = [];
-        const copy: Folder = {
-            create: async () => {
-                await Promise.reject(new Error('permission denied'));
-            },
-            list: async (_context, folder) => {
-                const names = new Map([
-                    ['.', ['plugins']],
-                    ['plugins', ['lint.yaml']],
-                ]).get(folder);
-                if (names === undefined) {
-                    throw errNoFolder;
-                }
-                return await Promise.resolve(names);
-            },
-            read: async (_context, name) => {
-                read.push(name);
-                if (name !== 'plugins/lint.yaml') {
-                    throw errNoFile;
-                }
-                return await Promise.resolve(
-                    new TextEncoder().encode('kind: plugin\nsummary: Lint.\n'),
-                );
-            },
-        };
+        const copy = linted(read);
         const { git, runs } = laying();
         const program = new Program({
             calls: compose({

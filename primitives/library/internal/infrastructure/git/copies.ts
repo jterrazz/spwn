@@ -128,7 +128,8 @@ export class Copies implements Held {
         if (!whole.test(commit) || (await this.#git.head(context, copy)) !== commit) {
             throw errElsewhere;
         }
-        if ((await this.#git.status(context, copy)).length > 0) {
+        const touched = await this.#git.status(context, copy);
+        if (touched.length > 0) {
             throw errTouched;
         }
     }

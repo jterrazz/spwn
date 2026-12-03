@@ -121,10 +121,10 @@ describe('rules', () => {
 
         // When - each is read as the folder of a source
         const taken = climbing.filter((written) => refusal(() => inside(written)) === undefined);
-        const read = Object.keys(kept).map((written) => inside(written));
+        const cleaned = Object.keys(kept).map((written) => inside(written));
 
         // Then - each that climbs is refused, and each inside is read as its path
-        expect([taken, read]).toStrictEqual([[], Object.values(kept)]);
+        expect([taken, cleaned]).toStrictEqual([[], Object.values(kept)]);
     });
 
     // invariant: a source is read whole, and each fault of its layout is said of its file, in the order of the files.

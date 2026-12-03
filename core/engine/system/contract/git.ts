@@ -26,3 +26,7 @@ export type Git = {
 // value: the files below the folder of the copies, as git's typed program needs them: the lock a run of git cut short
 // left in a copy, read and taken away.
 export type Locks = Pick<Files, 'read' | 'remove'>;
+
+// value: the folder of the copies: its path from the root, which git never climbs into to find a repository, and the
+// files below it.
+export type Copies = { readonly at: string; readonly locks: Locks };

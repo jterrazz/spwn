@@ -204,8 +204,7 @@ describe('Copies', () => {
     // file changed, added or ignored, or a tree a run cut short left mixed, is refused before any file is read, and a
     // fetch that leaves one is refused, nothing answered to follow.
     test('a copy that holds a file its commit does not is never read, nor fetched', async () => {
-        // Given - copies that stand at their commit, one with a file changed, one with a file added, one with a file
-        // ignored, and one clean
+        // Given - copies at their commit, one with a file changed, one added, one ignored, and one clean
         const touched = [
             [' M plugins/lint.yaml'],
             ['?? plugins/evil.yaml'],
@@ -229,8 +228,12 @@ describe('Copies', () => {
         // When - each is read at its commit and fetched, and the clean one read
         const told: string[] = [];
         for (const status of touched) {
-            told.push(String(await failure(reading(status).tree(context, 'acme', '', fetched))));
-            told.push(String(await failure(reading(status).fetch(context, 'acme', address))));
+            const copies = reading(status);
+            const refused = await Promise.all([
+                failure(copies.tree(context, 'acme', '', fetched)),
+                failure(copies.fetch(context, 'acme', address)),
+            ]);
+            told.push(...refused.map(String));
         }
         const clean = await reading([]).tree(context, 'acme', '', fetched);
         await clean.read(context, 'plugins/lint.yaml');

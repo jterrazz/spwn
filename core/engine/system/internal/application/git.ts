@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { failed, noFile } from '../../contract/errors.ts';
 import type { Read } from '../../contract/files.ts';
-import type { Locks, Git as Typed } from '../../contract/git.ts';
+import type { Copies, Locks, Git as Typed } from '../../contract/git.ts';
 import type { Ran, Runner } from '../../contract/local.ts';
 import { fields, trimmed } from '../domain/spaces.ts';
 
@@ -41,15 +41,15 @@ const commit = /^[0-9a-f]{40,64}$/u;
 // value: the lock git takes on the index of a copy, by its path in the copy, and the most of it read before it is
 // taken away: git writes the whole index into it.
 const indexLock = '.git/index.lock';
-const lockMost = 1 << 30;
+const lockMost = 2 ** 30;
 
 export const errAddress = new Error('an address git reaches over https or ssh alone');
 export const errCopy = new Error('a copy is a folder named by an absolute path');
 export const errCommit = new Error('a commit is named by its whole hash');
 
 // value: git run through the door, found on `path` alone, with `home` as its home and nothing else of the process, and
-// `ceiling`, the folder of the copies, which it never climbs into to find a repository, and whose files `locks` reads
-// and removes below it.
+// the folder of the copies, which it never climbs into to find a repository, and whose files it reads and removes
+// below it.
 export class Git implements Typed {
     readonly #ceiling: string;
     readonly #home: string;
@@ -58,10 +58,10 @@ export class Git implements Typed {
     readonly #runner: Runner;
     readonly #running = new Map<string, number>();
 
-    constructor(runner: Runner, path: string, home: string, ceiling: string, locks: Locks) {
-        this.#ceiling = ceiling;
+    constructor(runner: Runner, path: string, home: string, copies: Copies) {
+        this.#ceiling = copies.at;
         this.#home = home;
-        this.#locks = locks;
+        this.#locks = copies.locks;
         this.#path = path;
         this.#runner = runner;
     }
