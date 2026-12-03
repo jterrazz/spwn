@@ -115,6 +115,9 @@ export const soundWire =
 
 export const localAdapter ='extensions/accounts/internal/infrastructure/local/local.ts';
 
+// value: the one adapter listed as still reading a file outside the door.
+export const readsOutside = 'extensions/storage/internal/infrastructure/local/folder.ts';
+
 const kernel = {
     'core/kernel/zone.yaml': zone('core/kernel'),
     'core/kernel/call/README.md': '# call\n',
@@ -250,8 +253,10 @@ const extensions = {
     'extensions/accounts/display/contract.ts': 'export interface SignIns {}\n',
     'extensions/accounts/display/signins.ts':
         "import { api } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\n",
-    'extensions/storage/extension.yaml': manifest('storage'),
+    'extensions/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n'),
     'extensions/storage/extension.ts': "import type { Api } from '@spwn/core/extension';\n",
+    [readsOutside]:
+        "import { lstat, readdir } from 'node:fs/promises';\nexport const kept = async (folder: string) => (await readdir(folder)).length + (await lstat(folder)).size;\n",
 };
 
 const app = {

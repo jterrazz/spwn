@@ -7,7 +7,7 @@ import type { Row } from '../../../../../kernel/record/record.ts';
 import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
-import { code, owned, sudoer } from '../__setup__/owned.ts';
+import { another, code, owned, sudoer } from '../__setup__/owned.ts';
 
 const context = background();
 
@@ -126,5 +126,32 @@ describe('pin', () => {
             await host.pinnedKey(context, hostKey),
             shelf.reads - before,
         ]).toStrictEqual([[false, false, false, false], 0, true, 1]);
+    });
+
+    test('a host key in the grammar that no record of a machine pins is no pinned key, so the agent signs nothing for it', async () => {
+        // Given - a machine whose record pins one key, and the memory with no record at all
+        const shelf = inProcess();
+        const host = owned(new Technology({ disk: 20, name: 'base' }), shelf);
+        const empty = owned(new Technology({ disk: 20, name: 'base' }), inProcess());
+        await host.create(context, order);
+        await host.book.amend(context, 'dev', (kept) =>
+            written({
+                ...(kept ?? { image: '', made: '', name: 'dev', system: '' }),
+                host_key: hostKey,
+            }),
+        );
+
+        // When - another key of the grammar is asked of each, and the key pinned of the empty one
+        const said = [
+            await host.pinnedKey(context, another),
+            await empty.pinnedKey(context, another),
+            await empty.pinnedKey(context, hostKey),
+        ];
+
+        // Then - none is pinned: the records alone pin a key
+        expect([said, await host.pinnedKey(context, hostKey)]).toStrictEqual([
+            [false, false, false],
+            true,
+        ]);
     });
 });

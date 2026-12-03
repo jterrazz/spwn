@@ -5,6 +5,7 @@ import {
     readdirSync,
     readFileSync,
     rmSync,
+    statSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,7 +45,7 @@ const packaged =
 const servicesImport = /['"](?:@spwn\/test\/systems|(?:\.{1,2}\/)+double\/src\/services\.ts)['"]/u;
 
 function reaches(root: string, file: string, seen = new Set<string>()): boolean {
-    if (seen.has(file) || !existsSync(file)) {
+    if (seen.has(file) || !existsSync(file) || !statSync(file).isFile()) {
         return false;
     }
     if (file.endsWith('.specification.ts') && servicesImport.test(code(file))) {

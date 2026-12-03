@@ -2,18 +2,23 @@ use std::{env, fs};
 
 // value: the calls of Node-API the door makes, which the program that loads it answers; `src/napi.rs` declares the
 // same list.
-const HOST: [&str; 13] = [
+const HOST: [&str; 18] = [
+    "napi_call_threadsafe_function",
     "napi_create_array_with_length",
     "napi_create_bigint_uint64",
     "napi_create_buffer_copy",
     "napi_create_double",
     "napi_create_function",
     "napi_create_object",
+    "napi_create_promise",
     "napi_create_string_utf8",
+    "napi_create_threadsafe_function",
     "napi_get_cb_info",
     "napi_get_typedarray_info",
     "napi_get_value_double",
     "napi_get_value_string_utf16",
+    "napi_release_threadsafe_function",
+    "napi_resolve_deferred",
     "napi_set_element",
     "napi_set_named_property",
 ];
@@ -50,7 +55,8 @@ const FRAMEWORKS: [&str; 2] = ["CoreFoundation", "Security"];
 
 // invariant: the addon and the guard each link against their own list, so the addon binds no call the guard alone
 // makes: `darwin/libSystem.tbd` for the addon, `darwin/supervise.tbd` for `spwn-supervise`. The addon alone is handed
-// the frameworks, `darwin/<name>.tbd` each, so the guard binds none of them.
+// the frameworks, `darwin/<name>.tbd` each, and the four calls of the Objective-C runtime the sheet is asked through,
+// `darwin/objc.tbd`, so the guard binds none of them.
 fn stand_in() {
     let out = env::var("OUT_DIR").expect("cargo names the folder a build script writes in");
     for (list, folder) in [("darwin/libSystem.tbd", "door"), ("darwin/supervise.tbd", "supervise")] {
@@ -60,6 +66,8 @@ fn stand_in() {
             fs::copy(list, format!("{out}/{folder}/lib{name}.tbd")).expect("the list of the system's calls is copied");
         }
     }
+    println!("cargo:rerun-if-changed=darwin/objc.tbd");
+    fs::copy("darwin/objc.tbd", format!("{out}/door/libobjc.tbd")).expect("the list of the runtime's calls is copied");
     for name in FRAMEWORKS {
         let list = format!("darwin/{name}.tbd");
         println!("cargo:rerun-if-changed={list}");

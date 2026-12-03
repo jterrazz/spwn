@@ -8,6 +8,7 @@ exports:
     symbols:     [ _CFArrayCreate, _CFArrayGetCount, _CFArrayGetTypeID, _CFArrayGetValueAtIndex, _CFDataCreate,
                    _CFDataGetBytePtr, _CFDataGetLength, _CFDataGetTypeID, _CFDictionaryCreate, _CFGetTypeID,
                    _CFRelease, _CFStringCreateWithBytes,
+                   _CFDictionaryGetValue, _CFErrorGetCode, _CFNumberCreate, _kCFBooleanFalse,
                    _kCFBooleanTrue, _kCFTypeArrayCallBacks, _kCFTypeDictionaryKeyCallBacks,
                    _kCFTypeDictionaryValueCallBacks ]
 ...

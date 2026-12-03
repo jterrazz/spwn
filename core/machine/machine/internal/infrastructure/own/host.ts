@@ -17,7 +17,7 @@ import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
 import { created, marked } from './create.ts';
 import { stopped } from './ending.ts';
-import { fingerprint, hostKey, lockdown, sealed } from './lockdown.ts';
+import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { document, store, unread } from './record.ts';
 import type { Record } from './record.ts';
@@ -64,7 +64,7 @@ export class Host {
     readonly shelf: Shelf;
     carries: readonly Carry[] = [];
     // value: what follows a rename done outside the memory, told once the machine is whole under the new name.
-    follow: ((context: Context, from: string, to: string) => void) | undefined;
+    follow: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
     // value: the files Spwn keeps for the owner's own ssh; none keeps none.
     ssh: SSH | undefined;
     readonly watch = watched;
@@ -159,9 +159,10 @@ export class Host {
         if (kept === undefined) {
             throw noMachine.of(name);
         }
+        const locked = await lockedFor(context, name, kept.image, this.locks);
         const shared = await shares(context, this, kept.mounts ?? []);
         const at = { name, opened };
-        if (this.locks !== undefined && (await this.locks(context, kept.image))) {
+        if (locked) {
             await opened
                 .start(context, name, {
                     lockdown: lockdown(this, opened),
@@ -267,7 +268,7 @@ export class Host {
         } finally {
             this.#moving.delete(from);
         }
-        this.follow?.(withoutCancel(context), from, to);
+        await this.follow?.(withoutCancel(context), from, to);
     }
 
     // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.

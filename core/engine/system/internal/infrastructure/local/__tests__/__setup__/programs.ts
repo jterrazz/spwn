@@ -77,6 +77,7 @@ export class Folders {
             'clock.ts',
             'door.ts',
             'digest.ts',
+            'enclave.ts',
             'filed.ts',
             'holding.ts',
             'kernel.ts',
@@ -88,6 +89,7 @@ export class Folders {
             'spawned.ts',
             'standard.ts',
             'written.ts',
+            '../../../contract/enclave.ts',
             '../../../contract/kernel.ts',
             '__tests__/__fixtures__/program.ts',
         ]) {

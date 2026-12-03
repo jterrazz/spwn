@@ -1,0 +1,199 @@
+import type { Context, Machine } from '@spwn/core/extension';
+
+import {
+    noJobManager,
+    notRemoved,
+    notYours,
+    outside,
+    spwnsOwn,
+    unreadable,
+} from '../../contract/automations.ts';
+import {
+    file,
+    folder,
+    groups,
+    judge,
+    own,
+    program,
+    read as readJobs,
+    sorted,
+    unfolded,
+} from '../domain/automations.ts';
+import type { Job } from '../domain/automations.ts';
+
+const listed = ['launchctl', 'list'];
+const numbered = ['id', '-u'];
+
+// value: the exit of a shell asked for a program it does not have.
+const noProgram = 127;
+
+type Shown = {
+    readonly machine: string;
+    readonly automations: readonly Job[];
+    readonly folded: readonly { readonly group: string; readonly jobs: number }[];
+};
+
+// value: what a reach answers, or nothing when it is refused.
+async function unless<T>(reach: () => Promise<T>): Promise<T | undefined> {
+    try {
+        return await reach();
+    } catch {
+        return undefined;
+    }
+}
+
+async function gone(context: Context, machine: Machine, job: Job): Promise<boolean> {
+    const name = await unless(async () => await Promise.resolve(file(job.label)));
+    if (name === undefined || own(job.label)) {
+        return false;
+    }
+    const plist = await unless(async () => await machine.read(context, folder, name));
+    const runs = plist === undefined ? '' : program(new TextDecoder().decode(plist));
+    if (!runs.startsWith('/')) {
+        return false;
+    }
+    return (await unless(async () => await machine.installed(context, runs))) === false;
+}
+
+// invariant: a machine whose shell has no `launchctl` has no job manager of a Mac, and is refused. A job is an orphan
+// when its file, in the user's `~/Library/LaunchAgents`, names a program that is not installed; a job whose file is
+// not read there, on a machine the engine holds no door to among them, is not judged an orphan.
+async function read(context: Context, machine: Machine): Promise<readonly Job[]> {
+    let answered: { readonly exit: number; readonly output: string };
+    try {
+        answered = await machine.run(context, ...listed);
+    } catch (error) {
+        throw unreadable.because(machine.name(), error);
+    }
+    if (answered.exit === noProgram) {
+        throw noJobManager.of(machine.name());
+    }
+    if (answered.exit !== 0) {
+        throw unreadable.of(
+            `${machine.name()}: \`launchctl list\` answered exit ${String(answered.exit)}`,
+        );
+    }
+    let jobs: readonly Job[];
+    try {
+        jobs = readJobs(answered.output);
+    } catch (error) {
+        throw unreadable.because(machine.name(), error);
+    }
+    const judged: Job[] = [];
+    for (const job of jobs) {
+        judged.push(judge(job, await gone(context, machine, job)));
+    }
+    return sorted(judged);
+}
+
+// invariant: every job is judged, then the list says whole the groups that need the owner, and every other group as
+// its count, unless it is asked for all.
+export async function list(
+    context: Context,
+    machine: Machine,
+    input: { readonly all: string },
+): Promise<Shown> {
+    const jobs = await read(context, machine);
+    const counted = new Map<string, number>();
+    const shown: Job[] = [];
+    for (const job of jobs) {
+        if (input.all !== 'true' && !unfolded.includes(job.group)) {
+            counted.set(job.group, (counted.get(job.group) ?? 0) + 1);
+            continue;
+        }
+        shown.push(job);
+    }
+    return {
+        machine: machine.name(),
+        automations: shown.map((job) => ({
+            label: job.label,
+            group: job.group,
+            app: job.app,
+            run: job.run,
+            pid: job.pid,
+            exit: job.exit,
+        })),
+        folded: groups.flatMap((group) => {
+            const many = counted.get(group) ?? 0;
+            return many > 0 ? [{ group, jobs: many }] : [];
+        }),
+    };
+}
+
+// value: the line a machine says to a program, trimmed; a program that does not answer is unread.
+async function said(
+    context: Context,
+    machine: Machine,
+    command: readonly string[],
+): Promise<string> {
+    let answered: { readonly exit: number; readonly output: string };
+    try {
+        answered = await machine.run(context, ...command);
+    } catch (error) {
+        throw unreadable.because(machine.name(), error);
+    }
+    if (answered.exit !== 0 || answered.output.trim() === '') {
+        throw unreadable.of(
+            `${machine.name()}: \`${command.join(' ')}\` answered exit ${String(answered.exit)}`,
+        );
+    }
+    return answered.output.trim();
+}
+
+async function ran(
+    context: Context,
+    machine: Machine,
+    ...command: readonly string[]
+): Promise<void> {
+    let answered: { readonly exit: number };
+    try {
+        answered = await machine.run(context, ...command);
+    } catch (error) {
+        throw notRemoved.because(machine.name(), error);
+    }
+    if (answered.exit !== 0) {
+        throw notRemoved.of(
+            `${machine.name()}: \`${command.join(' ')}\` answered exit ${String(answered.exit)}`,
+        );
+    }
+}
+
+// invariant: a job is removed only when its label is one the job manager lists for the machine's user and is not
+// Spwn's own, refused before anything runs, and when its file is a plain file of one name right in the user's
+// `~/Library/LaunchAgents`, read through the one door of files with no link followed, before anything runs: a job of
+// every user from `/Library/LaunchAgents`, a link, a linked folder or a file that is not there is refused, and nothing
+// is stopped. Then it is taken out of the user's own domain, and its file removed through the same door as it was
+// read. Nothing runs as root: a job of the whole system is refused with the line its administrator types.
+export async function remove(
+    context: Context,
+    machine: Machine,
+    input: { readonly label: string },
+): Promise<{ readonly machine: string; readonly label: string }> {
+    const { label } = input;
+    if (own(label)) {
+        throw spwnsOwn.of(label);
+    }
+    const jobs = await read(context, machine);
+    if (!jobs.some((job) => job.label === label)) {
+        throw notYours.of(`${machine.name()}: ${label}`);
+    }
+    let name: string;
+    try {
+        name = file(label);
+    } catch (error) {
+        throw outside.because(machine.name(), error);
+    }
+    try {
+        await machine.read(context, folder, name);
+    } catch (error) {
+        throw outside.because(`${machine.name()}: ${label}`, error);
+    }
+    const uid = await said(context, machine, numbered);
+    await ran(context, machine, 'launchctl', 'bootout', `gui/${uid}/${label}`);
+    try {
+        await machine.remove(context, folder, name);
+    } catch (error) {
+        throw notRemoved.because(`${machine.name()}: ${label}`, error);
+    }
+    return { machine: machine.name(), label };
+}

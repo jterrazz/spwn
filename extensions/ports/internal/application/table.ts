@@ -1,0 +1,93 @@
+import { remember, strict, wire } from '@spwn/core/extension';
+import type { Context, Machine } from '@spwn/core/extension';
+
+import { audience, unreadable } from '../../contract/ports.ts';
+import type { Ports as Answered } from '../../contract/ports.ts';
+import { Table } from '../domain/table.ts';
+
+// value: the history Spwn keeps the ports of a machine in, its last word alone: the whole table, written at once.
+export const kept = 'ports';
+
+const entryDocument = wire.document('', {
+    port: wire.integer(),
+    served: wire.integer(),
+    funnel: wire.bool(),
+    plain: wire.sometimes(wire.bool()),
+    target: wire.text(),
+});
+
+const shareDocument = wire.document('', {
+    port: wire.integer(),
+    to: wire.text(),
+    link: wire.text(),
+    entry: wire.sometimes(entryDocument),
+});
+
+const declaredDocument = wire.document('', {
+    port: wire.integer(),
+    via: wire.text(),
+    url: wire.sometimes(wire.text()),
+});
+
+const tableDocument = wire.document('', {
+    plain: wire.sometimes(wire.bool()),
+    shares: wire.list(shareDocument),
+    declared: wire.list(declaredDocument),
+    owed: wire.list(entryDocument),
+});
+
+// value: the table of the machine, its last word, or an empty one when none was written.
+export async function tableOf(context: Context, machine: Machine): Promise<Table> {
+    try {
+        const said = await machine.history(context, kept);
+        const last = said.at(-1);
+        return last === undefined ? new Table() : new Table(strict(last, tableDocument));
+    } catch (error) {
+        throw unreadable.because(machine.name(), error);
+    }
+}
+
+export async function save(context: Context, machine: Machine, table: Table): Promise<void> {
+    try {
+        await remember(context, machine, kept, table);
+    } catch (error) {
+        throw unreadable.because(machine.name(), error);
+    }
+}
+
+// value: what a call answers of a table: its shares, its declarations and its entries owed, and no port that
+// listens, which the list alone reads.
+export function answer(machine: string, table: Table): Answered {
+    return {
+        machine,
+        https: !table.plain,
+        shares: table.shares.map((one) => ({ port: one.port, to: one.to, link: one.link })),
+        declared: table.declared.map((one) => ({
+            port: one.port,
+            via: one.via,
+            ...(one.url === undefined || one.url === '' ? {} : { url: one.url }),
+        })),
+        owed: table.owed.map((one) => ({
+            port: one.port,
+            served: one.served,
+            to: one.funnel ? audience.public : audience.private,
+        })),
+        listening: [],
+    };
+}
+
+// value: what the page says on the overview: how many ports are shared, and how many of them the internet reaches.
+export async function brief(context: Context, machine: Machine): Promise<string> {
+    let table: Table;
+    try {
+        table = await tableOf(context, machine);
+    } catch {
+        return 'Not read';
+    }
+    if (table.shares.length === 0) {
+        return 'Nothing shared';
+    }
+    const open = table.shares.filter((one) => one.to === audience.public).length;
+    const line = `${String(table.shares.length)} shared`;
+    return open > 0 ? `${line} · ${String(open)} public` : line;
+}

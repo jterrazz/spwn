@@ -9,21 +9,18 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
-import type { Device } from '../device/composition.ts';
 import {
     clearedStore,
     compose as composeFindings,
     store as findingsStore,
 } from '../findings/composition.ts';
-import type { Findings } from '../findings/composition.ts';
+import type { Need } from '../findings/contract/findings.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory } from '../memory/composition.ts';
-import { compose as composeNavigation } from '../navigation/composition.ts';
-import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
 import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
-import type { Keychain, Presence, Vault } from '../vault/composition.ts';
+import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { judged } from './internal/application/channels.ts';
 import { doorsOf } from './internal/application/doors.ts';
@@ -32,15 +29,19 @@ import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Histories } from './internal/application/gateway/histories.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
 import { homedOf } from './internal/application/handle.ts';
-import { forgettingOf, keychainOf, uninstallCalls } from './internal/application/installed.ts';
+import { forgettingOf, keychainOf } from './internal/application/installed.ts';
 import type { Answering, Home, Installed } from './internal/application/installed.ts';
+import { listed } from './internal/application/listed.ts';
+import type { Listing } from './internal/application/listed.ts';
 import { composeNotices } from './internal/application/notices.ts';
-import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Parts } from './internal/application/parts.ts';
+import { peered } from './internal/application/peers.ts';
 import { homed } from './internal/application/preferences.ts';
+import { reachOf, ready } from './internal/application/reach.ts';
+import type { Late } from './internal/application/reach.ts';
 import { reporting } from './internal/application/reporting.ts';
-import type { Deliver, Spaces } from './internal/application/spaces.ts';
+import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { linked } from './internal/infrastructure/link/linked.ts';
@@ -50,6 +51,8 @@ import { preferenceNames } from './internal/infrastructure/process/preferences.t
 export type { Line } from './contract/life.ts';
 export type { Doors } from './internal/application/doors.ts';
 export type { Log } from './internal/application/gateway/log.ts';
+export { devicesOf, keptIn } from './internal/infrastructure/devices/devices.ts';
+export type { Mac, Standing, Wrapped } from './internal/infrastructure/devices/devices.ts';
 export type { Port } from './internal/application/handle.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { loginOf, sheetOf } from './internal/application/installed.ts';
@@ -68,7 +71,7 @@ export type { Declared } from './internal/application/switches.ts';
 export { channels, guards } from './internal/application/channels.ts';
 export { told } from './internal/application/notices.ts';
 export { oldInstall, oldPlaces, oldStands } from './internal/application/old-install.ts';
-export { forgetRoot, rooted, rootOnThisMac } from './internal/application/rooted.ts';
+export { forgetRoot, hereAlone, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { home } from './internal/infrastructure/process/environment.ts';
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
@@ -149,10 +152,12 @@ export function over(
     const forgetting = forgettingOf(keychain, () => secrets);
     const deliver: Deliver = async (context, machine, name) =>
         await secrets.deliver(context, machine, name);
+    const late: Late = {};
     const { held, remembered } = holding(world, spaces, extensions, {
-        deliver,
         forgetting,
+        needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
+        reach: reachOf(world.home, clock, deliver, late),
     });
     let families: readonly string[] = [];
     const devices = composeDevice({
@@ -177,9 +182,11 @@ export function over(
         shelf: () => remembered.shelf,
     });
     const notices = composeNotices(peers);
-    const program = listed(world, spaces, { devices, held, needs, notices, remembered, secrets });
+    Object.assign(late, { devices, needs, notices });
+    const bricks = { devices, held, needs, notices, remembered, secrets };
+    const program = listed(listing(world, spaces), bricks);
     families = judged(held.parts, program);
-    peers.list(...program);
+    peers.list(...program.map(peered));
     return {
         ...linked(devices, needs, {
             joined: (link) => {
@@ -194,36 +201,6 @@ export function over(
     };
 }
 
-// value: the bricks the engine composed, whose calls the program lists.
-type Bricks = {
-    readonly devices: Device;
-    readonly held: Parts;
-    readonly needs: Findings;
-    readonly notices: { readonly calls: readonly Handler[] };
-    readonly remembered: Memory;
-    readonly secrets: Vault;
-};
-
-// value: the calls of the program: the engine's own, its notices, its uninstall, the permissions of this Mac, the
-// parts', the needs', the tree's over a space, then the memory's, the devices' and the vault's.
-function listed(world: World, spaces: Spaces | undefined, bricks: Bricks): readonly Handler[] {
-    const { devices, held, needs, notices, remembered, secrets } = bricks;
-    return [
-        ...own(world.started, spaces !== undefined, held.configuration, namesOf(world.home)),
-        ...notices.calls,
-        ...uninstallCalls(world, secrets.forget, held.unled),
-        ...composePermissions(world.programs),
-        ...held.calls,
-        ...needs.calls,
-        ...(held.pages === undefined
-            ? []
-            : composeNavigation({ machines: held.machines, pages: held.pages })),
-        ...remembered.calls,
-        ...devices.calls,
-        ...secrets.calls,
-    ];
-}
-
 // invariant: the parts are held before the memory is composed, since the memory keeps a store for each history a part
 // declares; until then the shelf, and every history read through it, refuses. The memory is handed the vault's
 // forgetting of the keychain's items, which a fresh start asks first.
@@ -232,9 +209,10 @@ function holding(
     spaces: Spaces | undefined,
     extensions: readonly Extension[],
     given: {
-        readonly deliver: Deliver;
         readonly forgetting: ReturnType<typeof forgettingOf>;
+        readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
         readonly peers: Router;
+        readonly reach: Omit<Reach, 'pages' | 'shelf'>;
     },
 ): { readonly held: Parts; readonly remembered: Memory } {
     const memory: { histories?: Histories; remembered?: Memory } = {};
@@ -245,22 +223,24 @@ function holding(
         return memory.remembered.shelf;
     };
     const held = composeParts({
-        deliver: given.deliver,
         effects: world.effects ?? [],
         extensions,
         faces: world.faces ?? [],
         file: world.configuration,
         histories: () => memory.histories ?? openHistories([], shelf()),
         homed: homedOf(world.home),
+        needs: given.needs,
         peers: given.peers,
         process: world.started.pid,
+        reach: given.reach,
         shelf,
         spaces,
     });
-    const kept = historyStores(held.parts, stores);
+    const owned = [...stores, ...(spaces?.stores ?? [])];
+    const kept = historyStores(held.parts, owned);
     const remembered = composeMemory({
         driver: disk,
-        stores: [...stores, ...kept],
+        stores: [...owned, ...kept],
         ...given.forgetting,
     });
     memory.remembered = remembered;
@@ -274,6 +254,11 @@ function namesOf(home: World['home']): Names | undefined {
     return home === undefined || home.path === ''
         ? undefined
         : homed(home.path, preferences(), preferenceNames(home.files, preferences()));
+}
+
+// value: the world as the program's list reads it.
+function listing(world: World, spaces: Spaces | undefined): Listing {
+    return { ...world, names: namesOf(world.home), spaced: spaces !== undefined };
 }
 
 // value: the place the memory opens in: the folder the engine holds, and the user it runs as.
