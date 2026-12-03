@@ -1,6 +1,74 @@
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { bind } from '@spwn/core/kernel/call/call';
+import { Program } from '@spwn/core/kernel/command/command';
+import type { Dialled } from '@spwn/core/kernel/command/lines';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { wire } from '@spwn/core/kernel/schema/schema';
 import { describe, expect, test } from 'vitest';
 
-import { reached } from '../engine.ts';
+import { reached, Socket } from '../engine.ts';
+
+// value: a call that destroys, and names its word, as the memory's reset does.
+function reset(): Handler {
+    return bind(
+        {
+            answers: wire.document('', {}),
+            confirm: () => ({ consequence: 'everything' }),
+            errors: [],
+            example: 'memory reset --confirm reset',
+            inputs: {},
+            mark: 'confirm',
+            name: 'memory.reset',
+            summary: 'Empty the memory.',
+            word: 'reset',
+        },
+        async () => await Promise.resolve({}),
+    );
+}
+
+// value: a dial that opens a connection the engine never answers on, and keeps every line written to it.
+function recording(written: string[]): (path: string) => Promise<Dialled> {
+    const decoder = new TextDecoder();
+    const answered: Uint8Array[] = [];
+    return async () =>
+        await Promise.resolve({
+            close: () => {
+                answered.length = 0;
+            },
+            read: async () => await Promise.resolve(answered.shift()),
+            write: (bytes: Uint8Array) => {
+                written.push(decoder.decode(bytes));
+            },
+        });
+}
+
+// value: a bound that never tells, so an engine is open whenever its dial opens.
+async function untold(): Promise<void> {
+    const { promise } = Promise.withResolvers<undefined>();
+    await promise;
+}
+
+// value: what a command typed through the socket wrote to the engine, and whether it was refused.
+async function typed(
+    ...words: readonly string[]
+): Promise<readonly [written: readonly string[], refused: boolean]> {
+    const written: string[] = [];
+    const socket = new Socket({
+        bound: untold,
+        dial: recording(written),
+        path: 'engine.sock',
+        program: new Program({
+            calls: [reset()],
+            name: 'spwn-next',
+        }),
+    });
+    try {
+        await socket.ask(background(), words, () => undefined);
+    } catch {
+        return [written, true];
+    }
+    return [written, false];
+}
 
 // value: a connection that counts the times it was closed.
 function connection(): { readonly close: () => void; readonly closed: () => number } {
@@ -88,5 +156,19 @@ describe('engine', () => {
 
         // Then - the bound answered first, closed, and the late connection was closed once it opened
         expect([answer, before, await shut.promise]).toStrictEqual([false, 0, 1]);
+    });
+
+    // invariant: a destructive command asks for its typed word: a `--yes` given to a call that names its word is
+    // refused before the call crosses the socket, so the engine is never asked it.
+    test('a yes given to a call that names its word never reaches the engine', async () => {
+        // Given - an engine open on its socket, which declares the reset of the memory, named by `reset`
+
+        // When - the reset is typed with `--yes`, then with its word
+        const [yes, refused] = await typed('memory', 'reset', '--yes');
+        const [worded] = await typed('memory', 'reset', '--confirm', 'reset');
+
+        // Then - the yes is refused and writes nothing, and the word typed crosses as one line
+        expect([yes, refused]).toStrictEqual([[], true]);
+        expect(worded).toHaveLength(1);
     });
 });

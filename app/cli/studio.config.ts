@@ -37,9 +37,9 @@ export default defineConfig({
         },
         roots: {
             application:
-                'the run of a command, in Go: what the command line needs from outside, and how it asks',
+                'the run of a command: what the command line needs from outside, and how it asks',
             infrastructure:
-                'the adapters of the command line, in Go: the engine, the terminal and `--json`',
+                'the adapters of the command line: the engine, the terminal and `--json`',
             presentation: 'what the command line draws, in Go: the generic UI and the presenters',
         },
     },

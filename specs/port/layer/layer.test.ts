@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { reported } from '../../../packages/test/route/names.ts';
-import { facts, judged, withMac } from '../__setup__/layer.ts';
+import { compares, facts, judged, withBound, withMac } from '../__setup__/layer.ts';
 import type { Facts } from '../__setup__/layer.ts';
 import { oracleFile } from '../__setup__/oracle.ts';
 import { passed, passedElsewhere } from '../__setup__/report.ts';
@@ -203,6 +203,19 @@ describe('layer', () => {
 
         // Then - it matches
         expect(judged(found, green, level).missing).toStrictEqual([]);
+    });
+
+    test('a call the command line alone binds is declared by the port, and never compared', () => {
+        // Given - the zone `core/two`, its Go test twinned, and its call bound by the command line, not by the engine
+        const found = withBound(
+            zone('core/two', [
+                { assertions: 1, file: 'core/two/__tests__/two.test.ts', name: 'testGamma' },
+            ]),
+            ['two.show'],
+        );
+
+        // Then - it matches, and compares no call
+        expect([judged(found, green, level).missing, compares(found)]).toStrictEqual([[], []]);
     });
 
     test('a red bun test and a raised ceiling each stop a zone that is otherwise whole', () => {

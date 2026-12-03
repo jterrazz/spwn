@@ -1,7 +1,8 @@
 import { calls } from '@spwn/core/engine/engine';
 import { join } from 'node:path';
 
-import { compares, facts, judged, owedIn, withMac } from './layer.ts';
+import { bound } from '../../../app/cli/application/command/bound.ts';
+import { compares, facts, judged, owedIn, withBound, withMac } from './layer.ts';
 import type { Level } from './layer.ts';
 import { passed, passedElsewhere } from './report.ts';
 import { listed } from './stories.ts';
@@ -107,10 +108,11 @@ async function answer(): Promise<number> {
         process.stderr.write(`${here}\n`);
         return 2;
     }
-    const found =
+    const onMac =
         macReport === undefined || macReport === ''
             ? here
             : withMac(here, passedElsewhere(await Bun.file(macReport).text(), zone));
+    const found = withBound(onMac, bound);
     const compared = compares(found).length > 0;
     const differential = compared ? await run(['make', 'port-differential']) : undefined;
     const replay = compared ? await run(['bun', 'test', './specs/port/replay']) : undefined;
