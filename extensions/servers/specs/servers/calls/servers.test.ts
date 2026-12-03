@@ -1,4 +1,4 @@
-import { newMachine } from '@spwn/core/engine/extensiontest';
+import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { defineSystem, settled, systemOf, ubuntu } from '@spwn/core/engine/extensiontest/systems';
 import { servers } from '@spwn/extensions/servers';
@@ -204,18 +204,21 @@ describe('servers', () => {
             'web',
         );
         const offListed = await listed(off);
+        const offKept = await off.history(background(), 'check');
         const refusedOff = await on.command('servers', 'disable', '--on', 'web', '--yes');
         const kept = await enabled(on, 'db.invalid:5432');
 
-        // Then - each refusal names the file, and the file that says on keeps the check
+        // Then - each refusal names the file, the refused enable keeps no check, and the file that says on keeps the check
         expect([
             refusedOn,
             offListed,
+            offKept,
             refusedOff,
             kept.includes('"server":true,"check":"db.invalid:5432"'),
         ]).toStrictEqual([
             [2, '', 'servers.declared: Machinefile: servers: off'],
             none,
+            [],
             [2, '', 'servers.declared: Machinefile: servers: on'],
             true,
         ]);
