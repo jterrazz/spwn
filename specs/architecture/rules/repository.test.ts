@@ -22,6 +22,9 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const tree = load(filesOnDisk(root));
 const debts = readFileSync(fileURLToPath(new URL('../baseline.txt', import.meta.url)), 'utf8');
 const baseline = debtsOf(debts);
+
+// value: the time the judgement of the whole tree is given, in milliseconds: about four times its slowest measure,
+// 4780 ms under twenty-four busy loops and the other runs of tmp-bench6 at load 57 (2026-12-03).
 const judgingTheTree = 20_000;
 
 describe('repository', () => {

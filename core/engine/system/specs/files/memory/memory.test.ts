@@ -10,7 +10,12 @@ const size = 256;
 // value: the most memory the program that moves it may hold, in mebibytes: below the file itself.
 const ceiling = 192;
 
+// value: the time the moving of the file is given, in milliseconds: about seven times its slowest measure, 2749 ms
+// under twenty-four busy loops on tmp-bench6 (2026-12-03).
 const movingTheFile = 20_000;
+
+// value: the time the 500 asks and the two settled counts are given, in milliseconds: the asks took 509 ms at worst
+// under twenty-four busy loops on tmp-bench6 (2026-12-03), and each settled count may wait up to its 5000 ms deadline.
 const countingAroundTheAsks = 15_000;
 
 async function sumOf(path: string): Promise<string> {
@@ -26,12 +31,11 @@ function descriptors(): number {
     return readdirSync(existsSync('/proc/self/fd') ? '/proc/self/fd' : '/dev/fd').length;
 }
 
-// value: the descriptors this process holds once collected and stood still for a fifth of a second: the test shares
-// its process with the files before it, whose streams close when they are collected or a few milliseconds after their
-// answer, longer on a loaded host, so a count taken at once holds descriptors already on their way out.
+// value: the descriptors this process holds once the count has stood still for a fifth of a second: a stream closes a
+// few milliseconds after its answer, longer on a loaded host, so a count taken at once holds descriptors on their way
+// out. It collects nothing, so a stream left open for the collector to close is still counted.
 async function steady(): Promise<number> {
     const deadline = Date.now() + 5000;
-    Bun.gc(true);
     let last = descriptors();
     let still = 0;
     while (still < 10 && Date.now() < deadline) {
@@ -41,6 +45,13 @@ async function steady(): Promise<number> {
         last = now;
     }
     return last;
+}
+
+// value: the count a proof starts from: the test shares its process with the files before it, whose streams close when
+// they are collected, so they are collected first, then the count is left to stand still.
+async function collected(): Promise<number> {
+    Bun.gc(true);
+    return await steady();
 }
 
 describe('memory', () => {
@@ -54,7 +65,7 @@ describe('memory', () => {
             const local = await localOf(ground);
             const root = await ground.folder('root-');
             await local.files(root);
-            const before = await steady();
+            const before = await collected();
 
             // When - they are asked 499 times more
             for (let asked = 1; asked < 500; asked += 1) {

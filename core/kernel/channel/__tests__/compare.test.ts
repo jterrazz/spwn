@@ -11,6 +11,8 @@ function states(verdict: Verdict): Readonly<Record<string, string>> {
 
 const names = ['example', 'notes', 'shelves', 'vault', 'lamps', 'link'];
 
+// value: the time 2,000 pairs compared both ways are given, in milliseconds: about five times their slowest measure,
+// 12714 ms under twenty-four busy loops and the other runs of tmp-bench6 at load 57 (2026-12-03).
 const comparingTwoThousandPairs = 60_000;
 
 function pick(random: (below: number) => number, from: readonly string[]): string {
