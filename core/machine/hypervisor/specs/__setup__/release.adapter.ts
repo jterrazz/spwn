@@ -45,8 +45,8 @@ export function fetching(bytes: Uint8Array | undefined): Program {
     };
 }
 
-// value: the listing of an archive of one program, as the system's own `tar -tzv` writes a line.
-export const listed = '-rwxr-xr-x  0 someone staff 10 Jan  1 00:00 tart.app/Contents/MacOS/tart\n';
+// value: the listing of an archive of one program, as the system's own `tar --numeric-owner -tzv` writes a line.
+export const listed = '-rwxr-xr-x  0 501 20 10 Jan  1 00:00 tart.app/Contents/MacOS/tart\n';
 
 // value: a `tar` that says the listing it is handed for `-tzvf`, and lays the program of `tart.app` holding the words
 // it is handed in the folder its command names after `-C`, as the real one unpacks the release; with no words it fails
