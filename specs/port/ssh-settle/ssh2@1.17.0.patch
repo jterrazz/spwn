@@ -64,6 +64,20 @@ index 7302488102161b5b627f6f089d502caa6df0f356..66d0f2663b6e06f4637e751be1b6ace1
    windowChange(chan, rows, cols, height, width) {
      if (this._server)
        throw new Error('Client-only method called in server mode');
+diff --git a/lib/protocol/constants.js b/lib/protocol/constants.js
+index ad7759257d6bdbcafa353dec8946258d64c14eb0..e51140594b0c757d1a5b05df6a3588453ff37872 100644
+--- a/lib/protocol/constants.js
++++ b/lib/protocol/constants.js
+@@ -3,9 +3,6 @@
+ const crypto = require('crypto');
+ 
+ let cpuInfo;
+-try {
+-  cpuInfo = require('cpu-features')();
+-} catch {}
+ 
+ const { bindingAvailable, CIPHER_INFO, MAC_INFO } = require('./crypto.js');
+ 
 diff --git a/lib/protocol/kex.js b/lib/protocol/kex.js
 index 811e631b8ab78d32776e540919d25aae56d628f7..eb4bd68679c7a0cf94418b558139afa6867f68df 100644
 --- a/lib/protocol/kex.js

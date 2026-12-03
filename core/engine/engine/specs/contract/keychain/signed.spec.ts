@@ -142,15 +142,32 @@ function built(
     source: string,
     identity: string | undefined,
 ): string {
+    const tree = fileURLToPath(new URL('../../../../../../', import.meta.url));
+    const runtime = `${outfile}.runtime`;
     must(
-        chain.run([process.execPath, 'build', '--compile', `--outfile=${outfile}`, source]),
+        chain.run([
+            process.execPath,
+            join(tree, 'specs/shipped/__setup__/strike.ts'),
+            'host',
+            runtime,
+        ]),
+        'strike',
+    );
+    must(
+        chain.run([
+            process.execPath,
+            'build',
+            '--compile',
+            `--compile-executable-path=${runtime}`,
+            `--outfile=${outfile}`,
+            source,
+        ]),
         'bun build',
     );
     const named =
         identity === undefined
             ? ['-u', 'SPWN_SIGNING_IDENTITY']
             : [`SPWN_SIGNING_IDENTITY=${identity}`];
-    const tree = fileURLToPath(new URL('../../../../../../', import.meta.url));
     const signed = chain.run([
         '/usr/bin/env',
         ...named,
@@ -176,8 +193,20 @@ function signature(chain: Chain, program: string) {
         .run(['/usr/bin/codesign', '-d', '-r-', program])
         .stdout.replace(/^designated => /u, '')
         .trim();
+    const entitled = chain.run([
+        '/usr/bin/codesign',
+        '-d',
+        '--entitlements',
+        '-',
+        '--xml',
+        program,
+    ]).stdout;
     return {
         adhoc: /flags=\S*\badhoc\b/u.test(shown),
+        entitled: [...entitled.matchAll(/<key>(?<key>[^<]+)<\/key>/gu)]
+            .map((found) => found.groups?.key ?? '')
+            .toSorted(),
+        hardened: /flags=\S*\bruntime\b/u.test(shown),
         hash: field('CDHash'),
         identifier: field('Identifier'),
         requirement,
@@ -188,6 +217,15 @@ function signature(chain: Chain, program: string) {
 function adhoc(program: string): string {
     return `ad hoc: ${program} is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, "Spwn Dev"`;
 }
+
+// value: the entitlements an identity's build carries, these three and no other: its JIT, and the door, a library no
+// Team ID signs. One more, the variables of dyld or `get-task-allow` among them, opens the engine to a program of the
+// same user.
+const entitlements = [
+    'com.apple.security.cs.allow-jit',
+    'com.apple.security.cs.allow-unsigned-executable-memory',
+    'com.apple.security.cs.disable-library-validation',
+];
 
 // value: the longest an act of a build may take: one that asks a person waits on a prompt for good.
 const atOnce = 2000;
@@ -204,8 +242,10 @@ function ranTimed(chain: Chain, argv: readonly string[]): readonly [string, bool
 // an ad hoc build, and a build signed by another identity, are refused it as `keychain.untrusted`, at once and with no
 // prompt. A name that is no identity of the search list whole, though one holds it in part, leaves the build ad hoc,
 // as codesign alone would sign with the identity holding it in part. macOS holds the item's owner, whose right a forget needs, to the path
-// of the program that kept it, so every build runs from the engine's one path, as an install leaves it. The
-// identities and keychains are the chain's, never the owner's.
+// of the program that kept it, so every build runs from the engine's one path, as an install leaves it. A build an
+// identity signs runs under the hardened runtime, entitled to its JIT and never to the variables of dyld (PLAN-TS
+// amendment 94), and still loads its door and reads its item. The identities and keychains are the chain's, never
+// the owner's.
 describe('signed', () => {
     test('a build signed by the identity that kept an item finds it, changes it and forgets it; an ad hoc build and another identity are refused', async () => {
         // Given - two identities; a and b (changed source) by the first, c by none, d by the second, e by a name none holds whole
@@ -245,6 +285,8 @@ describe('signed', () => {
                 said,
                 signatures: {
                     adhoc: signatures.map((one) => one.adhoc),
+                    entitled: signatures.map((one) => one.entitled),
+                    hardened: signatures.map((one) => one.hardened),
                     hashes: new Set(signatures.slice(0, 4).map((one) => one.hash)).size,
                     identified: signatures.map((one) => one.identifier === 'sh.spwn.next.engine'),
                     sameRequirement: [
@@ -275,6 +317,8 @@ describe('signed', () => {
             said: ['', '', `${adhoc(unnamed)}\n`, '', `${adhoc(unfound)}\n`],
             signatures: {
                 adhoc: [false, false, true, false, true],
+                entitled: [entitlements, entitlements, [], entitlements, []],
+                hardened: [true, true, false, true, false],
                 hashes: 4,
                 identified: [true, true, false, true, false],
                 sameRequirement: [true, false],
