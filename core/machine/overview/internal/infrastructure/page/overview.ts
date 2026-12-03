@@ -76,7 +76,7 @@ function noticed(needs: readonly Need[], before: string): readonly Block[] {
                       }),
                   }
                 : {}),
-            detail: need.repair,
+            detail: kept(need.repair),
             title: before + kept(need.says),
             tone: need.tone === 'bad' ? bad : warn,
         }),
