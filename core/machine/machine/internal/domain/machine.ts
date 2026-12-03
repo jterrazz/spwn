@@ -174,6 +174,55 @@ export function clean(fleet: readonly Machine[], given: readonly string[]): Clea
     };
 }
 
+// value: how a machine's run ends when it is stopped: by its own shutdown, waited for, or by the hypervisor's hard
+// stop at once.
+export type Ending = 'hard-stop' | 'own-shutdown';
+
+export const ownShutdown: Ending = 'own-shutdown';
+export const hardStop: Ending = 'hard-stop';
+
+// value: the program and words that power a guest off from inside, run as root through the port of root, and answer
+// before the guest goes: macOS's own shutdown, systemd's poweroff not waited for.
+export function powerOff(system: string): readonly [program: string, words: readonly string[]] {
+    if (system === macOS) {
+        return ['/sbin/shutdown', ['-h', 'now']];
+    }
+    return ['systemctl', ['--no-block', 'poweroff']];
+}
+
+// value: the line that ends with status zero when a guest is already going down: systemd stopping, or logind holding
+// a poweroff; macOS refuses its line only for its sudo rule, so it has none.
+export function goingDown(system: string): readonly string[] | undefined {
+    if (system === macOS) {
+        return undefined;
+    }
+    return [
+        'sh',
+        '-c',
+        '[ "$(systemctl is-system-running)" = stopping ] || busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager PreparingForShutdown | grep -qx "b true"',
+    ];
+}
+
+// value: what a guest answered a line, through its dial: dropped when the dial ended before the line's status came
+// back.
+export type Answer = { readonly dropped: boolean; readonly exit: number };
+
+// invariant: a guest is left to its own shutdown when it took its poweroff, or refused it while it is already going
+// down, which a dial dropped on the question of going down says too; a poweroff that never answered, or one refused
+// by a guest that is not going down, goes to the hard stop at once.
+export function ends(poweroff: Answer, down: Answer | undefined): Ending {
+    if (poweroff.dropped) {
+        return hardStop;
+    }
+    if (poweroff.exit === 0) {
+        return ownShutdown;
+    }
+    if (down === undefined) {
+        return hardStop;
+    }
+    return down.dropped || down.exit === 0 ? ownShutdown : hardStop;
+}
+
 // value: how many virtual machines running macOS a Mac runs at once: the most macOS lets one Mac run.
 export const mostMacs = 2;
 

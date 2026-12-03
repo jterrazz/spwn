@@ -1,0 +1,296 @@
+import type { Ran as Said } from '../../../../../engine/system/contract/local.ts';
+import type { GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { open } from '../../../../../kernel/record/record.ts';
+import type { Book, Carry, Shelf } from '../../../../../kernel/record/record.ts';
+import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import {
+    running as guestRunning,
+    unlocked as guestUnlocked,
+    unaddressed,
+} from '../../../../hypervisor/contract/modes.ts';
+import { noMachine, running, unlocked } from '../../../contract/modes.ts';
+import type { Shell } from '../../application/gateway/guest.ts';
+import type { Ran } from '../../application/gateway/host.ts';
+import { deletable, find, macOS } from '../../domain/machine.ts';
+import type { Machine, Order, Size } from '../../domain/machine.ts';
+import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
+import { created, marked } from './create.ts';
+import { stopped } from './ending.ts';
+import { fingerprint, hostKey, lockdown, sealed } from './lockdown.ts';
+import type { Keys, Reach } from './lockdown.ts';
+import { document, store, unread } from './record.ts';
+import type { Record } from './record.ts';
+import { putBack, renamed } from './rename.ts';
+import { is, watched, withoutCancel } from './said.ts';
+import { shares, still } from './shares.ts';
+import { edited, spelled } from './ssh.ts';
+import type { Home, SSH } from './ssh.ts';
+
+export type { Keys } from './lockdown.ts';
+export type { Home, SSH } from './ssh.ts';
+
+// value: the port of root in a guest, over the guest's own run, as `core/engine/system` gives it.
+export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
+
+function systemOf(kept: Record): string {
+    return kept.system === unread ? macOS : kept.system;
+}
+
+// value: the machines the engine made on this Mac, run by the hypervisor it is handed, each known by its record in the
+// engine's memory. The hypervisor is opened at the first call that needs it, and a hypervisor that cannot be opened
+// fails every call with its cause.
+export class Host {
+    open: (context: Context) => Promise<Hypervisor>;
+    readonly book: Book<Record>;
+    readonly clock: () => Date;
+    // value: how long a guest is given to end its own run when stopped, how often it is looked at, and how long a guest
+    // that booted is given to print its host key, in milliseconds; zero is each one's own default.
+    readonly grace: number;
+    readonly look: number;
+    readonly boot: number;
+    // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
+    root: Root | undefined;
+    // value: the owner's home, the only place a machine shares a folder of, and the folders of it no machine shares.
+    home: ((context: Context) => Promise<Home>) | undefined;
+    unshared: readonly string[] = [];
+    // value: whether a machine made from the image of that name is locked down before it reaches the network.
+    locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    // value: this Mac's key, which a lockdown puts in for `admin` and proves; with none, a lockdown refuses.
+    keys: Keys | undefined;
+    // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
+    reach: Reach | undefined;
+    // value: the shelf of the records, and the carry of every other store whose keys or documents name a machine.
+    readonly shelf: Shelf;
+    carries: readonly Carry[] = [];
+    // value: what follows a rename done outside the memory, told once the machine is whole under the new name.
+    follow: ((context: Context, from: string, to: string) => void) | undefined;
+    // value: the files Spwn keeps for the owner's own ssh; none keeps none.
+    ssh: SSH | undefined;
+    readonly watch = watched;
+    // value: the names a rename of this engine is moving now, which no read puts back.
+    readonly #moving = new Set<string>();
+
+    constructor(given: {
+        readonly boot?: number;
+        readonly clock: () => Date;
+        readonly grace?: number;
+        readonly look?: number;
+        readonly open: (context: Context) => Promise<Hypervisor>;
+        readonly root?: Root;
+        readonly shelf: Shelf;
+    }) {
+        this.open = given.open;
+        this.book = open(store, document, given.shelf);
+        this.clock = given.clock;
+        this.grace = given.grace ?? 0;
+        this.look = given.look ?? 0;
+        this.boot = given.boot ?? 0;
+        this.root = given.root;
+        this.shelf = given.shelf;
+    }
+
+    // value: the print of the host key pinned in the record of the machine of that name; empty when it holds none, or
+    // when no record says Spwn made it.
+    async pinned(context: Context, name: string): Promise<string> {
+        const [kept] = await this.book.get(context, name);
+        const key = kept?.host_key ?? '';
+        return key === '' ? '' : fingerprint(key);
+    }
+
+    // invariant: a machine is dialed at the address its hypervisor says it runs at, and only under the print handed:
+    // the address proves nothing, the host key that answers does.
+    async dial(context: Context, name: string, print: string): Promise<Shell> {
+        if (this.reach === undefined) {
+            throw new Error('this engine dials no machine');
+        }
+        return await this.reach(context, await this.address(context, name), print);
+    }
+
+    // value: the address a machine runs at now, as its hypervisor says it.
+    async address(context: Context, name: string): Promise<string> {
+        const opened = await this.open(context);
+        const address = await opened.located(context, name);
+        if (address === '') {
+            throw new Error('no address of it was found');
+        }
+        return address;
+    }
+
+    // invariant: the fleet is the guests that hold a record: a guest of the folder with no record was made by hand and
+    // is never listed, and a record whose guest is gone is not listed either.
+    async machines(context: Context): Promise<readonly Machine[]> {
+        const opened = await this.open(context);
+        let guests = await opened.guests(context);
+        const [records] = await this.book.list(context);
+        const made = new Map<string, Record>();
+        for (const { document: kept, key } of records) {
+            made.set(key, kept);
+            const to = kept.renaming ?? '';
+            if (to !== '' && !this.#moving.has(key)) {
+                await putBack(context, this.book, guests, { from: key, opened, to });
+                guests = await opened.guests(context);
+            }
+        }
+        return guests.flatMap((guest) => {
+            const kept = made.get(guest.name);
+            const state = guest.running ? 'running' : 'stopped';
+            return kept === undefined
+                ? []
+                : [
+                      {
+                          disk: guest.disk,
+                          ephemeral: kept.ephemeral === true,
+                          name: guest.name,
+                          state,
+                          system: systemOf(kept),
+                      },
+                  ];
+        });
+    }
+
+    // invariant: only a machine with the record that Spwn made it is started. One whose image declares a lockdown is
+    // started onto the network, handing the hypervisor its lockdown, which runs behind the Mac first at every start;
+    // any other machine is started behind the Mac alone, then pinned and keyed. It shares the folders its record names,
+    // each read again by the door of the home at this start and once more once it runs.
+    async start(context: Context, name: string): Promise<void> {
+        const opened = await this.open(context);
+        const [kept] = await this.book.get(context, name);
+        if (kept === undefined) {
+            throw noMachine.of(name);
+        }
+        const shared = await shares(context, this, kept.mounts ?? []);
+        const at = { name, opened };
+        if (this.locks !== undefined && (await this.locks(context, kept.image))) {
+            await opened
+                .start(context, name, {
+                    lockdown: lockdown(this, opened),
+                    network: 'bridged',
+                    shares: shared.shares,
+                })
+                .catch((error: unknown) => {
+                    throw is(error, guestUnlocked) || is(error, unaddressed)
+                        ? unlocked.because(name, error)
+                        : error;
+                });
+            await still(context, shared, at);
+            return;
+        }
+        await opened.start(context, name, {
+            lockdown: undefined,
+            network: 'behind',
+            shares: shared.shares,
+        });
+        await still(context, shared, at);
+        await pinBehind(context, this, at);
+        await keyBehind(context, this, at, systemOf(kept));
+    }
+
+    async pin(context: Context, guest: string, said: Said): Promise<string> {
+        return await pin(context, this, guest, said);
+    }
+
+    async stop(context: Context, name: string): Promise<void> {
+        await stopped(context, this, { name, opened: await this.open(context) });
+    }
+
+    async create(context: Context, order: Order): Promise<void> {
+        await created(context, this, await this.open(context), order);
+    }
+
+    async resize(context: Context, name: string, size: Size): Promise<void> {
+        const opened = await this.open(context);
+        await opened.resize(context, name, size).catch((error: unknown) => {
+            throw is(error, guestRunning) ? running.of(name) : error;
+        });
+    }
+
+    // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a
+    // delete that fails leaves the machine known as Spwn's.
+    async delete(context: Context, name: string): Promise<void> {
+        deletable(find(await this.machines(context), name));
+        const opened = await this.open(context);
+        await opened.delete(context, name).catch((error: unknown) => {
+            throw is(error, guestRunning) ? running.of(name) : error;
+        });
+        await this.book.delete(context, name);
+    }
+
+    async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
+        const opened = await this.open(context);
+        const ran = await opened.exec(context, name, command);
+        return { exit: ran.exit, output: ran.output };
+    }
+
+    // invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.
+    async console(context: Context, name: string, lines: number): Promise<readonly string[]> {
+        if (!(await this.made(context, name))) {
+            throw noMachine.of(name);
+        }
+        const opened = await this.open(context);
+        return await opened.console(context, name, lines);
+    }
+
+    async mark(context: Context, name: string, image: string): Promise<void> {
+        await marked(context, this, await this.open(context), { image, name });
+    }
+
+    async unmark(context: Context, name: string): Promise<void> {
+        await this.book.delete(context, name);
+    }
+
+    // invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock. On Linux the
+    // password of `admin` is locked as root, through the one port of root, so a guest with no record runs nothing; a
+    // step that answers another exit than 0 refuses. A macOS guest keeps it: the lockdown every machine made from its
+    // image runs at each start takes it away before the network. Any other system is refused.
+    async seal(context: Context, name: string, system: string): Promise<void> {
+        if (system === macOS) {
+            return;
+        }
+        if (system !== 'linux') {
+            throw new Error(
+                `${name} runs no system whose own login Spwn knows how to lock: ${system}`,
+            );
+        }
+        await rooted(context, this, { name, opened: await this.open(context) }, [sealed]);
+    }
+
+    // invariant: once whole under the new name, what follows a rename outside the memory is told it.
+    async rename(context: Context, from: string, to: string): Promise<void> {
+        const opened = await this.open(context);
+        this.#moving.add(from);
+        try {
+            await renamed(context, this, { from, opened, to });
+        } finally {
+            this.#moving.delete(from);
+        }
+        this.follow?.(withoutCancel(context), from, to);
+    }
+
+    // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.
+    async made(context: Context, name: string): Promise<boolean> {
+        const [, found] = await this.book.get(context, name);
+        return found;
+    }
+
+    async spell(context: Context): Promise<void> {
+        await spelled(context, this.ssh, this.book, this.home);
+    }
+
+    async led(context: Context): Promise<void> {
+        await edited(context, this.ssh, this.home, true);
+    }
+
+    async unled(context: Context): Promise<void> {
+        await edited(context, this.ssh, this.home, false);
+    }
+
+    // value: whether a host key, its line `ssh-ed25519` then its key, is pinned in the record of a machine of this Mac.
+    async pinnedKey(context: Context, line: string): Promise<boolean> {
+        if (!hostKey.test(line)) {
+            return false;
+        }
+        const listed = await this.book.list(context).catch(() => undefined);
+        return listed?.[0].some((entry) => entry.document.host_key === line) === true;
+    }
+}
