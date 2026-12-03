@@ -57,6 +57,16 @@ export const noKeychain = new Mode({
     when: "this Mac's keychain could not keep or give the value, so nothing changed",
 });
 
+// invariant: a keychain that is locked, or that does not answer within the bound, is never waited on: Spwn asks it
+// nothing more and draws no prompt of its own, the `security` it ran is ended, and nothing of it changed (PLAN-TS
+// amendment 84).
+export const keychainLocked = new Mode({
+    code: 'keychain.locked',
+    repair: "unlock this Mac's login keychain (log in again, or unlock it in Keychain Access), then ask again",
+    type: failed,
+    when: "this Mac's keychain is locked or did not answer in time, so Spwn stopped asking it and nothing changed",
+});
+
 export const unknownMachine = new Mode({
     code: 'vault.unknown-machine',
     repair: 'run `spwn machines list` to read the name of each machine of this Mac',

@@ -2,6 +2,7 @@ import { readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Command, Ran, Runner } from '../../../../system/contract/local.ts';
+import { Alarm } from '../../../../vault/specs/vault/__setup__/timer.adapter.ts';
 import { loginOf } from '../../../composition.ts';
 import {
     app,
@@ -253,7 +254,7 @@ describe('uninstall', () => {
                     at: '/Applications',
                     program,
                 },
-                login: loginOf(mac),
+                login: loginOf(mac, new Alarm()),
                 process: closed,
                 started,
             });

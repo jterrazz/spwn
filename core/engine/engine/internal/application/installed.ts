@@ -5,15 +5,15 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import type { Runner } from '../../../system/contract/local.ts';
 import { keychainFile, sheet } from '../../../vault/composition.ts';
-import type { Keychain, Presence } from '../../../vault/composition.ts';
+import type { Keychain, Presence, Timer } from '../../../vault/composition.ts';
 import { uninstallOf } from '../../contract/uninstall.ts';
 import { uninstall, uninstallPlan } from './uninstall.ts';
 import type { Install } from './uninstall.ts';
 
 // value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
-// programs of this Mac.
-export function loginOf(programs: Runner): (file: string) => Keychain {
-    return (file) => keychainFile(programs, file);
+// programs of this Mac, each run bounded on the clock it is handed.
+export function loginOf(programs: Runner, clock: Timer): (file: string) => Keychain {
+    return (file) => keychainFile(programs, file, clock);
 }
 
 // value: the sheet of this Mac that asks its owner, Touch ID or the account's password, through the door to its

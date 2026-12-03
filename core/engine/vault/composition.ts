@@ -21,6 +21,7 @@ import {
     signIns as noSignIns,
 } from './internal/infrastructure/absent/absent.ts';
 import { File } from './internal/infrastructure/keychain/keychain.ts';
+import type { Timer } from './internal/infrastructure/keychain/keychain.ts';
 import { sheetOf } from './internal/infrastructure/presence/presence.ts';
 
 // value: the doors of the vault to this Mac, as whoever composes it hands them: the keychain that keeps each value,
@@ -42,10 +43,15 @@ export { store } from './internal/application/store.ts';
 // value: what a machine renamed takes of the book: every grant it held, under its new name.
 export { carried } from './internal/application/carried.ts';
 
+// value: the clock every run of `security` is bounded by, and that bound.
+export type { Timer } from './internal/infrastructure/keychain/keychain.ts';
+export { bound } from './internal/infrastructure/keychain/keychain.ts';
+
 // value: the keychain of this Mac in the file at path, a whole path, reached through the programs it is handed by
-// `security` alone: the login keychain the engine opens, or a keychain a proof made for itself.
-export function keychainFile(programs: Runner, path: string): Keychain {
-    return new File(programs, path);
+// `security` alone, each run bounded on the clock it is handed: the login keychain the engine opens, or a keychain a
+// proof made for itself.
+export function keychainFile(programs: Runner, path: string, clock: Timer): Keychain {
+    return new File(programs, path, clock);
 }
 
 // value: the sheet of this Mac that asks its owner, Touch ID or the account's password, run through the programs it
