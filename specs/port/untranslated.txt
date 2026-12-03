@@ -118,7 +118,7 @@ differential::.local/state/spwn-next/engine.lock owed by T5-LIFE: the oracle wri
 store::activity.samples owed by T4-ACTIVITY: a history of the activity extension, which the oracle's reset empties and the port's engine does not keep until its extension is composed (PLAN-TS amendment 76, refined again)
 store::awake.ends owed by T4-AUTOMATIONS: a history of the awake extension, emptied by the oracle's reset, kept by the port once its extension is composed (amendment 76, refined again)
 store::awake.lid owed by T4-AUTOMATIONS: a history of the awake extension, as above
-store::journal.lines owed by T3-PRIM-2: the journal, whose lines the oracle's dump holds for each call it took, kept by the port once its primitive is composed (amendment 76, refined again)
+store::journal.lines owed by T2-CORE: the journal, whose lines the oracle's dump holds for each call it took, kept by the port once its primitive is composed (amendment 76, refined again)
 store::machine.images owed by T2-CORE: the images of the Machine space, kept by the oracle; its brick declares it (core/machine/image/composition.ts, T2-IMAGE) and the port keeps it once the Machine composition composes the brick (amendment 76, refined again)
 store::machinefile.applied owed by T2-CORE: a history of the Machinefile, emptied by the oracle's reset; its brick declares it (core/machine/machinefile/composition.ts, T2-MACHINEFILE) and the port keeps it once the engine composes that brick at T2-CORE (amendment 76, refined again)
 store::machinefile.follows owed by T2-CORE: a history of the Machinefile, as above
@@ -168,8 +168,8 @@ call::images.delete owed by T2-CORE: the oracle composes it and the port's engin
 call::images.list owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/image/composition.ts, T2-IMAGE) and the engine composes it at T2-CORE
 call::images.show owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/image/composition.ts, T2-IMAGE) and the engine composes it at T2-CORE
 call::images.update owed by T2-CORE: the oracle composes it and the port's engine does not; its brick's call is ported (core/machine/image/composition.ts, T2-IMAGE) and the engine composes it at T2-CORE
-call::journal.kept owed by T3-PRIM-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
-call::journal.show owed by T3-PRIM-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
+call::journal.kept owed by T2-CORE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
+call::journal.show owed by T2-CORE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-2
 call::library.copy owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
 call::library.edit owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
 call::library.list owed by T3-PRIM-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-PRIM-1
