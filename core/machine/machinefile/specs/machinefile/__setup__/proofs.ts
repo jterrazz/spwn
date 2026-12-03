@@ -221,9 +221,7 @@ function digested(
     return createHash('sha256').update(written).digest('hex').slice(0, 16);
 }
 
-// value: the digest of a plan as the brick must name it, written here again from the steps so a plan that changes in
-// any word changes it: the first 8 bytes of the SHA-256 of the machine, the call, the file and the steps as JSON, each
-// command as its list of words. The steps are shown as a plan says them, so a command is cut at each space.
+// value: the digest of a plan as the brick names it, written again here, each shown command cut at its spaces.
 export function digest(machine: string, file: string, ...steps: readonly Shown[]): string {
     return digested('plan', machine, file, steps);
 }

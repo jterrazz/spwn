@@ -304,7 +304,10 @@ describe('outcomes', () => {
         const changed = await dev.command('machinefile', ...apply, '--seen', shown, '--yes');
 
         // Then - it is refused as another plan and nothing ran
-        expect([changed, dev.ran]).toStrictEqual([[2, '', `machinefile.plan-changed: ${shown}`], []]);
+        expect([changed, dev.ran]).toStrictEqual([
+            [2, '', `machinefile.plan-changed: ${shown}`],
+            [],
+        ]);
     });
 
     test('testAnUpdateRunsOnlyTheUpdateItShowed: the digest of an apply of the same steps is another plan', async () => {
@@ -313,7 +316,9 @@ describe('outcomes', () => {
         const root = new Held();
         const dev = machineOf('dev', compose(project.files, [admin], root.port));
         const shown = shownDigest(
-            refusedOf(await dev.command('machinefile', 'apply', '--on', 'dev', 'kept.yaml', '--yes')),
+            refusedOf(
+                await dev.command('machinefile', 'apply', '--on', 'dev', 'kept.yaml', '--yes'),
+            ),
         );
 
         // When - the update is given the digest of that apply
