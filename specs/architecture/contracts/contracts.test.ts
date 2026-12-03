@@ -1,7 +1,12 @@
 import { fileURLToPath } from 'node:url';
 
-import { declaredRules, judgedProgram, notAPlace, readsThough } from './__setup__/catalogue.ts';
-import { declaredIn } from './__setup__/declared.ts';
+import {
+    declaredRules,
+    judgedProgram,
+    notAPlace,
+    readsThough,
+} from '../__setup__/declared/catalogue.ts';
+import { declaredIn } from '../__setup__/declared/declared.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -17,10 +22,12 @@ describe('contracts', () => {
             const calls = await declaredIn(root);
 
             // Then - the contracts were read, and no rule says anything of them
-            expect(calls.some((one) => one.name === 'machines.delete' && one.mark === 'confirm')).toBe(
-                true,
+            expect(
+                calls.some((one) => one.name === 'machines.delete' && one.mark === 'confirm'),
+            ).toBe(true);
+            expect(judgedProgram(declaredRules, { calls, notAPlace, readsThough })).toStrictEqual(
+                {},
             );
-            expect(judgedProgram(declaredRules, { calls, notAPlace, readsThough })).toStrictEqual({});
         },
         loadingTheContracts,
     );

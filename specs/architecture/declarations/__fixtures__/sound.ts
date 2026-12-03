@@ -1,4 +1,4 @@
-import type { Declared, Program } from '../__setup__/declared.ts';
+import type { Declared, Program } from '../../__setup__/declared/declared.ts';
 
 // value: one call of the sound program, every field it does not say left as a call that reads and names no place.
 export function call(given: Partial<Declared> & Pick<Declared, 'at' | 'name'>): Declared {

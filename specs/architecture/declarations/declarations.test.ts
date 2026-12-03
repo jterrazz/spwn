@@ -1,6 +1,6 @@
+import { declaredRules, judgedProgram } from '../__setup__/declared/catalogue.ts';
+import type { Program } from '../__setup__/declared/declared.ts';
 import { added, call, changed, sound } from './__fixtures__/sound.ts';
-import { declaredRules, judgedProgram } from './__setup__/catalogue.ts';
-import type { Program } from './__setup__/declared.ts';
 
 // value: one way to cross a rule of the declarations: the id of the rule, the crossing in plain words as the oracle
 // names it, the sound program changed by it, and every line the rule says of it, in its order.
@@ -11,8 +11,8 @@ type Fixture = {
     readonly says: readonly string[];
 };
 
-const confirmedFile = 'specs/architecture/declared/__setup__/confirmed.ts';
-const pathedFile = 'specs/architecture/declared/__setup__/pathed.ts';
+const confirmedFile = 'specs/architecture/__setup__/declared/confirmed.ts';
+const pathedFile = 'specs/architecture/__setup__/declared/pathed.ts';
 
 // value: the oracle's fixtures of W-03 (`w03_confirmed_test.go`), under their names, then ACTS-MARKED's.
 const fixturesW03: readonly Fixture[] = [
@@ -26,7 +26,9 @@ const fixturesW03: readonly Fixture[] = [
     },
     {
         breaks: 'a call that resets and states nothing lost',
-        program: added(call({ at: 'core/engine/memory/contract/memory.ts#empty', name: 'memory.reset' })),
+        program: added(
+            call({ at: 'core/engine/memory/contract/memory.ts#empty', name: 'memory.reset' }),
+        ),
         rule: 'W-03',
         says: [
             'core/engine/memory/contract/memory.ts#empty: the call `memory.reset` destroys and declares no `confirm`: it states what is lost, so the surface asks first',
@@ -44,7 +46,7 @@ const fixturesW03: readonly Fixture[] = [
         ),
         rule: 'W-03',
         says: [
-            'core/machine/machine/contract/machines.ts#forget: the call `machines.forget` declares a `confirm` that is no function of its input: the confirmation is the kernel\'s, a function that says what is lost',
+            "core/machine/machine/contract/machines.ts#forget: the call `machines.forget` declares a `confirm` that is no function of its input: the confirmation is the kernel's, a function that says what is lost",
         ],
     },
     {
@@ -59,7 +61,7 @@ const fixturesW03: readonly Fixture[] = [
         ),
         rule: 'W-03',
         says: [
-            'core/machine/machine/contract/machines.ts#wipe: the call `machines.wipe` declares a `confirm` that is no function of its input: the confirmation is the kernel\'s, a function that says what is lost',
+            "core/machine/machine/contract/machines.ts#wipe: the call `machines.wipe` declares a `confirm` that is no function of its input: the confirmation is the kernel's, a function that says what is lost",
         ],
     },
     {
@@ -125,7 +127,9 @@ const fixturesL21: readonly Fixture[] = [
     },
     {
         breaks: 'a far call whose input is a mount, a place word no help has to say',
-        program: changed('machines.start', { inputs: { mount: { path: false }, name: { path: false } } }),
+        program: changed('machines.start', {
+            inputs: { mount: { path: false }, name: { path: false } },
+        }),
         rule: 'L-21',
         says: [
             'core/machine/machine/contract/machines.ts#start: machines.start is reached from a paired Mac and takes a place of the Mac that answers: mark the input `path` and declare `here`, or write why it is none in `notAPlace`',
@@ -135,7 +139,7 @@ const fixturesL21: readonly Fixture[] = [
 
 const fixtures = [...fixturesW03, ...fixturesL21];
 
-describe('declared', () => {
+describe('declarations', () => {
     test('the sound program is refused by no rule of the declarations', () => {
         // Given - the smallest program that keeps every rule
         const program = sound();

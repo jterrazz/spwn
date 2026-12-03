@@ -1,10 +1,19 @@
 import { stale, verbOf } from './declared.ts';
 import type { Declared, DeclaredRule, Program } from './declared.ts';
 
-const file = 'specs/architecture/declared/__setup__/confirmed.ts';
+const file = 'specs/architecture/__setup__/declared/confirmed.ts';
 
 // value: the verbs of a call that destroys what it names.
-const destroying = new Set(['delete', 'destroy', 'erase', 'forget', 'purge', 'remove', 'reset', 'wipe']);
+const destroying = new Set([
+    'delete',
+    'destroy',
+    'erase',
+    'forget',
+    'purge',
+    'remove',
+    'reset',
+    'wipe',
+]);
 
 // value: the verbs of a call that changes the machine it is asked on, or what the program holds of it.
 const changing = new Set([

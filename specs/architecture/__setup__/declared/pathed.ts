@@ -1,7 +1,7 @@
 import { stale } from './declared.ts';
 import type { Declared, DeclaredRule, Program } from './declared.ts';
 
-const file = 'specs/architecture/declared/__setup__/pathed.ts';
+const file = 'specs/architecture/__setup__/declared/pathed.ts';
 
 // value: the words an input is named by that may name a place of the Mac that answers, judged from the input's name
 // as its declaration states it, never from its help.
