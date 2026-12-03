@@ -6,6 +6,7 @@ import type { Machine as Handle } from '../../../../extension/machine.ts';
 import { home as heldHome } from '../../../host/host.ts';
 import type { Held } from '../../../host/host.ts';
 import { createSystem, realKernel } from '../../../system/composition.ts';
+import { noDoor } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import type { Local } from '../../../system/contract/local.ts';
 
@@ -16,9 +17,10 @@ export interface Laid {
     readonly owner?: string;
 }
 
-// value: a reach to files that only a home holds the door to.
+// value: a reach to files that only a home holds the door to, refused as the engine refuses a machine whose files it
+// holds no door to, as the oracle's harness does (`machine.go:265`).
 export function unheld(name: string): never {
-    throw new Error(`${name}: a machine held in memory holds no door to files`);
+    throw noDoor.of(name);
 }
 
 // value: the handle of a machine whose reach to files is shut, whatever the machine itself holds the door to.

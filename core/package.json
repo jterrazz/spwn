@@ -9,6 +9,7 @@
         "./engine/device": "./engine/device/composition.ts",
         "./engine/engine": "./engine/engine/composition.ts",
         "./engine/engine/contract": "./engine/engine/contract/status.ts",
+        "./engine/extensiontest": "./engine/specs/extensiontest/__setup__/suite.ts",
         "./engine/findings": "./engine/findings/composition.ts",
         "./engine/link": "./engine/link/composition.ts",
         "./engine/link/contract": "./engine/link/contract/link.ts",
