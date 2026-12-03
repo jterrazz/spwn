@@ -19,7 +19,10 @@ function homed(): string {
 }
 
 // value: what the entry said and how it ended, run from a folder of a home with stdin closed.
-function ranFrom(home: string, args: readonly string[] = []): { code: number; err: string; out: string } {
+function ranFrom(
+    home: string,
+    args: readonly string[] = [],
+): { code: number; err: string; out: string } {
     const run = Bun.spawnSync([process.execPath, entry, ...args], {
         cwd: home,
         env: { HOME: home },
@@ -32,14 +35,7 @@ function ranFrom(home: string, args: readonly string[] = []): { code: number; er
 // value: whether a socket at that path takes a connection within ten seconds, asked again every 50 milliseconds.
 async function answering(path: string): Promise<boolean> {
     for (let tries = 0; tries < 200; tries += 1) {
-        const taken = await Bun.connect({ socket: { data: () => undefined }, unix: path }).then(
-            (connected) => {
-                connected.end();
-                return true;
-            },
-            () => false,
-        );
-        if (taken) {
+        if (await taken(path)) {
             return true;
         }
         await Bun.sleep(50);
@@ -63,27 +59,43 @@ async function identities(path: string): Promise<Uint8Array> {
         unix: path,
     });
     asking.write(new Uint8Array([0, 0, 0, 1, 11]));
-    const late = Bun.sleep(5000).then(() => new Uint8Array());
-    const said = await Promise.race([reply.promise, late]);
+    const said = await Promise.race([reply.promise, late()]);
     asking.end();
     return said;
 }
 
+// value: no bytes, five seconds later.
+async function late(): Promise<Uint8Array> {
+    await Bun.sleep(5000);
+    return new Uint8Array();
+}
+
+// value: whether a socket at that path takes a connection now, which is closed at once.
+async function taken(path: string): Promise<boolean> {
+    try {
+        const connected = await Bun.connect({ socket: { data: () => undefined }, unix: path });
+        connected.end();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 // invariant: the engine as engine.bin.ts composes it: the child of one plan when started as one, the configuration
 // file of the folder it starts in read, and its link joined, so its ssh agent answers.
-describe('composed', () => {
+describe('composing', () => {
     test('internal root-plan is the child of one plan: it reads the engine on its input, ends with it, and opens no engine', () => {
         // Given - the entry run as `internal root-plan` in a home, its input ended at once
         const home = homed();
         const run = ranFrom(home, ['internal', 'root-plan']);
 
         // Then - it read no request and said so as the oracle's child does, and no folder of an engine's state was made
-        expect([run.code, run.out, run.err, existsSync(join(home, '.local', 'state'))]).toStrictEqual([
-            1,
-            '',
-            'error: EOF\n',
-            false,
-        ]);
+        expect([
+            run.code,
+            run.out,
+            run.err,
+            existsSync(join(home, '.local', 'state')),
+        ]).toStrictEqual([1, '', 'error: EOF\n', false]);
     });
 
     test('a configuration file of the folder the engine starts in that holds no sections refuses the start, and binds nothing', () => {
@@ -92,9 +104,10 @@ describe('composed', () => {
         writeFileSync(join(home, 'configuration.yaml'), '- one\n- two\n', { mode: 0o600 });
         const run = ranFrom(home);
         const [first] = run.err.split('\n');
+        const socket = join(stateOf(home), 'engine.sock');
 
         // Then - it is refused as a configuration the engine cannot read, the file named, and no socket is left
-        expect([run.code, first, existsSync(join(stateOf(home), 'engine.sock'))]).toStrictEqual([
+        expect([run.code, first, existsSync(socket)]).toStrictEqual([
             2,
             'the configuration of the program names a key nothing declares, or gives one a value of another kind: the file: configuration.yaml is not sections of keys: it is not a map of sections',
             false,

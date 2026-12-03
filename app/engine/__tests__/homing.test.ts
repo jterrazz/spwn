@@ -72,7 +72,11 @@ describe('homing', () => {
     test('the folder that holds the home is reached through the same opening, for an uninstall to tell a home that is a link', async () => {
         // Given - a home read through a system opened once
         const { asked, system } = counting();
-        const home = homeOf({ opened: openedOnce(system.opened) }, '/home/you/.local/state/spwn-next', '/home/you');
+        const home = homeOf(
+            { opened: openedOnce(system.opened) },
+            '/home/you/.local/state/spwn-next',
+            '/home/you',
+        );
 
         // When - the home's files, then the files of the folder that holds it, are asked
         const said = [await failed(home.files), await failed(home.parent)];

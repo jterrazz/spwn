@@ -1,9 +1,7 @@
 import { compose } from '@spwn/core';
 import {
-    channels,
     compose as composeEngine,
     devicesOf,
-    fileConfiguration,
     forgetRoot,
     home,
     loginOf,
@@ -11,12 +9,12 @@ import {
     sheetOf,
 } from '@spwn/core/engine/engine';
 import { createSystem, realKernel, rootPlan } from '@spwn/core/engine/system';
-import { refused as unread } from '@spwn/core/kernel/configuration/configuration';
 import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
+import { configured, joined } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
@@ -95,14 +93,7 @@ async function composing(
     if ('refused' in opened || project === undefined) {
         return joined(composedOr(() => composeEngine(world)));
     }
-    const sections = await fileConfiguration(project.files)
-        .file(background())
-        .catch((error: unknown) =>
-            unread.because(
-                `the file: ${error instanceof Error ? error.message : String(error)}`,
-                error,
-            ),
-        );
+    const sections = await configured(project.files);
     if (sections instanceof FailureError) {
         return sections;
     }
@@ -121,21 +112,6 @@ async function composing(
             ),
         ),
     );
-}
-
-// invariant: the link of this Mac is joined once the engine is composed, on every call it answers and their channels,
-// as the oracle's program joins it (Go `program.go:203`): its door then answers those calls behind the book of devices,
-// and its ssh agent answers; a program whose calls give no channels refuses the start.
-function joined<Core extends Parameters<typeof handed>[0]>(
-    core: Core | FailureError,
-): Core | FailureError {
-    if (core instanceof FailureError) {
-        return core;
-    }
-    return composedOr(() => {
-        core.link({ commit: '', version: '' }, channels(core.calls), core.calls);
-        return core;
-    });
 }
 
 // value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused.
