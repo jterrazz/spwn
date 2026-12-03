@@ -1,0 +1,72 @@
+import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+
+export const unknownSetting = new Mode({
+    code: 'settings.unknown-setting',
+    repair: 'declare it in the file of a plugin, `store/plugins/<name>.yaml`, under `settings`, or check the name',
+    type: notFound,
+    when: 'no plugin of the store holds this setting',
+});
+
+export const badValue = new Mode({
+    code: 'settings.bad-value',
+    repair: 'give one of the values the setting declares',
+    type: refused,
+    when: 'the setting does not take this value',
+});
+
+export const notSet = new Mode({
+    code: 'settings.not-set',
+    repair: 'set it first with `settings set`',
+    type: notFound,
+    when: 'the setting was never set on this machine',
+});
+
+export const notApplied = new Mode({
+    code: 'settings.not-applied',
+    repair: 'check that the machine is running, then run it again',
+    type: failed,
+    when: 'a step of the setting did not succeed on the machine, and the value was not kept',
+});
+
+export const notHere = new Mode({
+    code: 'settings.not-here-yet',
+    repair: 'set it on a machine of the fleet',
+    type: refused,
+    when: "a setting that changes files would change this Mac's, and no setting writes a file of this Mac yet",
+});
+
+export const noHome = new Mode({
+    code: 'settings.no-home',
+    repair: "set it again once the machine's home has a door; nothing was written",
+    type: failed,
+    when: "the files of the machine's home have no door a block can be written through",
+});
+
+export const ownersBlock = new Mode({
+    code: 'settings.owners-block',
+    repair: 'take the block out of the file, or set the value it holds, then set it again',
+    type: refused,
+    when: "a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written",
+});
+
+export const deletedBlock = new Mode({
+    code: 'settings.deleted-block',
+    repair: 'put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it)',
+    type: refused,
+    when: 'a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written',
+});
+
+export const damaged = new Mode({
+    code: 'settings.damaged-block',
+    repair: 'mend the markers at the lines said, then set it again',
+    type: refused,
+    when: "the markers of the setting's block in a file do not pair; nothing was written",
+});
+
+export const storeFailed = new Mode({
+    code: 'settings.store-failed',
+    repair: 'check the rights of the `.spwn/` and `store/` folders, then run it again',
+    type: failed,
+    when: 'the settings could not be read or written',
+});

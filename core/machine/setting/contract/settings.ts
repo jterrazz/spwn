@@ -1,0 +1,100 @@
+import type { Acts, Confirms, InputOf, Reads } from '../../../kernel/call/call.ts';
+import { wire } from '../../../kernel/schema/schema.ts';
+import {
+    badValue,
+    damaged,
+    deletedBlock,
+    noHome,
+    notApplied,
+    notHere,
+    notSet,
+    ownersBlock,
+    storeFailed,
+    unknownSetting,
+} from './errors.ts';
+
+export type Setting = { readonly machine: string; readonly name: string; readonly value: string };
+
+const setting = wire.document('Setting', {
+    machine: wire.text(),
+    name: wire.text(),
+    value: wire.text(),
+});
+
+export type Applied = {
+    readonly machine: string;
+    readonly name: string;
+    readonly value: string;
+    readonly effect: string;
+};
+
+const applied = wire.document('SettingApplied', {
+    machine: wire.text(),
+    name: wire.text(),
+    value: wire.text(),
+    effect: wire.text(),
+});
+
+export type Cleared = { readonly machine: string; readonly name: string; readonly effect: string };
+
+const cleared = wire.document('SettingCleared', {
+    machine: wire.text(),
+    name: wire.text(),
+    effect: wire.text(),
+});
+
+const setInput = {
+    name: { help: 'the setting', how: 'argument' },
+    value: { help: 'the value it takes', how: 'argument' },
+} as const;
+
+const nameInput = { name: { help: 'the setting', how: 'argument' } } as const;
+
+export type SetInput = InputOf<typeof setInput>;
+export type NameInput = InputOf<typeof nameInput>;
+
+export const set: Acts<typeof setInput, Applied> = {
+    answers: applied,
+    errors: [
+        unknownSetting,
+        badValue,
+        notApplied,
+        notHere,
+        noHome,
+        ownersBlock,
+        deletedBlock,
+        damaged,
+        storeFailed,
+    ],
+    example: 'settings set dev timezone utc',
+    far: true,
+    inputs: setInput,
+    mark: 'acts',
+    name: 'settings.set',
+    summary: 'Set a setting on a machine, and say what it did.',
+};
+
+export const get: Reads<typeof nameInput, Setting> = {
+    answers: setting,
+    errors: [unknownSetting, notSet, storeFailed],
+    example: 'settings show dev timezone',
+    far: true,
+    inputs: nameInput,
+    mark: 'reads',
+    name: 'settings.show',
+    summary: 'Read the value a setting has on a machine.',
+};
+
+export const unset: Confirms<typeof nameInput, Cleared> = {
+    answers: cleared,
+    confirm: (input) => ({
+        consequence: `the setting ${input.name} on the machine, taken back as far as it is still exactly Spwn's`,
+    }),
+    errors: [unknownSetting, notSet, notApplied, notHere, noHome, damaged, storeFailed],
+    example: 'settings unset timezone --on dev --yes',
+    far: true,
+    inputs: nameInput,
+    mark: 'confirm',
+    name: 'settings.unset',
+    summary: 'Take a setting back from a machine, and say what was undone.',
+};

@@ -1,0 +1,206 @@
+import type { Files } from '../../../../engine/system/contract/files.ts';
+import type { Machine } from '../../../../extension/machine.ts';
+import { thisMac } from '../../../../extension/machine.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Step } from '../../../../kernel/step/step.ts';
+import type { Effect } from '../../../../plugin/plugin.ts';
+import {
+    badValue,
+    noHome,
+    notApplied,
+    notHere,
+    notSet,
+    storeFailed,
+    unknownSetting,
+} from '../../contract/errors.ts';
+import type { Applied, Cleared, NameInput, SetInput, Setting } from '../../contract/settings.ts';
+import { accept, effect, named } from '../domain/setting.ts';
+import type { Declared } from '../domain/setting.ts';
+import { land, takeBack, undo } from './blocks.ts';
+import type { Homes, Shelf, Values } from './gateway/contract.ts';
+
+// value: what makes a name a setting: a setting given by code under that name, or else an entry of the store.
+export type Found = readonly [given: Effect | undefined, declared: Declared];
+
+// invariant: a setting that changes files, by steps or by blocks, changes none of This Mac's: no setting writes a
+// file of the computer the engine runs on yet. A setting that is a value alone is kept for This Mac as for any machine.
+export function here(machine: Machine, given: Effect | undefined): void {
+    if (given !== undefined && machine.name() === thisMac) {
+        throw notHere.of(given.name);
+    }
+}
+
+// invariant: the steps run in order, on the machine, through the handle; the first that does not succeed stops the
+// rest, and nothing is kept.
+async function run(
+    context: Context,
+    machine: Machine,
+    name: string,
+    steps: readonly Step[],
+): Promise<readonly string[]> {
+    const did: string[] = [];
+    for (const step of steps) {
+        let ran: Awaited<ReturnType<Machine['run']>>;
+        try {
+            ran = await machine.run(context, ...step.run());
+        } catch (error) {
+            throw notApplied.because(name, error);
+        }
+        if (ran.exit !== 0) {
+            throw notApplied.of(`${name}: ${step.does()} (exit ${String(ran.exit)})`);
+        }
+        did.push(step.does());
+    }
+    return did;
+}
+
+// value: the steps of a value of an effect set by steps, a value it does not take refused in its words.
+export function stepsOf(given: Effect, value: string): readonly Step[] {
+    try {
+        return given.set?.(value) ?? [];
+    } catch (error) {
+        throw badValue.because(`${given.name}=${value}`, error);
+    }
+}
+
+async function nothing(): Promise<void> {
+    await Promise.resolve();
+}
+
+export class Settings {
+    readonly #shelf: Shelf;
+    readonly #values: Values;
+    // invariant: the effects of the plugins of the store are found by their name, and no name is written in this
+    // brick.
+    readonly #given: readonly Effect[];
+    readonly #homes: Homes | undefined;
+
+    constructor(shelf: Shelf, values: Values, homes: Homes | undefined, given: readonly Effect[]) {
+        this.#shelf = shelf;
+        this.#values = values;
+        this.#homes = homes;
+        this.#given = given;
+    }
+
+    async set(context: Context, machine: Machine, input: SetInput): Promise<Applied> {
+        const [given, declared] = await this.find(input.name);
+        here(machine, given);
+        let steps: readonly Step[] = [];
+        let did: readonly string[] = [];
+        let back = nothing;
+        if (given === undefined) {
+            accept(declared, input.value);
+        } else if (given.blocks === undefined) {
+            steps = stepsOf(given, input.value);
+        } else {
+            const [last, held] = await this.#kept(machine.name(), input.name);
+            const home = await this.#home(context, machine, input.name);
+            const [landed, changes] = await land({ context, home }, given, input.value, {
+                held,
+                last,
+            });
+            did = landed;
+            back = async () => {
+                await undo(context, home, changes);
+            };
+        }
+        const ran = await run(context, machine, input.name, steps);
+        // invariant: a block is never left unrecorded: when its value cannot be kept, every file the value wrote is put
+        // back as it was read, so the next set finds no block of the owner's where Spwn wrote one.
+        try {
+            await this.#values.set(machine.name(), input.name, input.value);
+        } catch (error) {
+            await back();
+            throw storeFailed.because(input.name, error);
+        }
+        return {
+            machine: machine.name(),
+            name: input.name,
+            value: input.value,
+            effect: effect([...did, ...ran], 'kept'),
+        };
+    }
+
+    async get(_context: Context, machine: Machine, input: NameInput): Promise<Setting> {
+        await this.find(input.name);
+        const value = await this.value(machine, input.name);
+        return { machine: machine.name(), name: input.name, value };
+    }
+
+    async unset(context: Context, machine: Machine, input: NameInput): Promise<Cleared> {
+        const [given] = await this.find(input.name);
+        here(machine, given);
+        const value = await this.value(machine, input.name);
+        let steps: readonly Step[] = [];
+        let did: readonly string[] = [];
+        if (given?.blocks !== undefined) {
+            const home = await this.#home(context, machine, input.name);
+            did = await takeBack({ context, home }, given, value);
+        } else if (given !== undefined) {
+            steps = given.undo;
+        }
+        const ran = await run(context, machine, input.name, steps);
+        try {
+            await this.#values.unset(machine.name(), input.name);
+        } catch (error) {
+            throw storeFailed.because(input.name, error);
+        }
+        return {
+            machine: machine.name(),
+            name: input.name,
+            effect: effect([...did, ...ran], 'forgotten'),
+        };
+    }
+
+    // value: what makes a name a setting: a setting given by code under that name, or else an entry of the store,
+    // whose value is accepted by the rule and kept.
+    async find(raw: string): Promise<Found> {
+        const name = named(raw);
+        const given = this.#given.find((one) => one.name === name);
+        if (given !== undefined) {
+            return [given, { name: '', values: [] }];
+        }
+        let found: readonly [Declared, boolean];
+        try {
+            found = await this.#shelf.setting(name);
+        } catch (error) {
+            throw storeFailed.because(name, error);
+        }
+        if (!found[1]) {
+            throw unknownSetting.of(name);
+        }
+        return [undefined, found[0]];
+    }
+
+    // value: the value kept for a setting on a machine, and whether one is.
+    async kept(machine: string, name: string): Promise<readonly [string, boolean]> {
+        return await this.#kept(machine, name);
+    }
+
+    async value(machine: Machine, name: string): Promise<string> {
+        const [value, set] = await this.#kept(machine.name(), name);
+        if (!set) {
+            throw notSet.of(name);
+        }
+        return value;
+    }
+
+    async #kept(machine: string, name: string): Promise<readonly [string, boolean]> {
+        try {
+            return await this.#values.get(machine, name);
+        } catch (error) {
+            throw storeFailed.because(name, error);
+        }
+    }
+
+    async #home(context: Context, machine: Machine, name: string): Promise<Files> {
+        if (this.#homes === undefined) {
+            throw noHome.of(`${name} on ${machine.name()}`);
+        }
+        try {
+            return await this.#homes(context, machine);
+        } catch (error) {
+            throw noHome.because(`${name} on ${machine.name()}`, error);
+        }
+    }
+}
