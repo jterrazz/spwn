@@ -16,16 +16,7 @@ import {
 import { hostFailed, noImage, running } from '../../../contract/modes.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
-import {
-    bookOn,
-    clock,
-    code,
-    images,
-    older,
-    pinned,
-    plant,
-    plantAt,
-} from '../__setup__/images.ts';
+import { bookOn, clock, code, images, older, pinned, plant, plantAt } from '../__setup__/images.ts';
 
 const context = background();
 
