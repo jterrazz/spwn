@@ -1,13 +1,25 @@
 import { notMade } from '../../../../../engine/system/contract/errors.ts';
 import type { Admin } from '../../../../../engine/system/contract/root.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { inProcess } from '../../../../../kernel/record/process.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { inProcess, Process } from '../../../../../kernel/record/process.ts';
+import type { Row } from '../../../../../kernel/record/record.ts';
 import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
 import { code, owned, sudoer } from '../__setup__/owned.ts';
 
 const context = background();
+
+// value: a memory held in this process that counts how many times a store is listed.
+class Counted extends Process {
+    reads = 0;
+
+    override async list(asked: Context, store: string): Promise<readonly Row[]> {
+        this.reads += 1;
+        return await super.list(asked, store);
+    }
+}
 
 const order: Order = {
     ephemeral: false,
@@ -82,21 +94,29 @@ describe('pin', () => {
         ]);
     });
 
-    test('a line is a pinned key only when it is of the host key grammar, whatever a record holds', async () => {
-        // Given - a record whose host key is outside the grammar, as a tampered memory could hold
-        const host = owned(new Technology({ disk: 20, name: 'base' }), inProcess());
+    test('a line outside the host key grammar is no pinned key, and the memory is never read for it', async () => {
+        // Given - a machine pinned, over a memory that counts its reads
+        const shelf = new Counted();
+        const host = owned(new Technology({ disk: 20, name: 'base' }), shelf);
         await host.create(context, order);
         await host.book.amend(context, 'dev', (kept) =>
-            written({
-                ...(kept ?? { image: '', made: '', name: 'dev', system: '' }),
-                host_key: 'ssh-ed25519 AAAA',
-            }),
+            written({ ...(kept ?? { image: '', made: '', name: 'dev', system: '' }), host_key: hostKey }),
         );
+        const before = shelf.reads;
 
-        // When - that line is asked
-        const pinnedLine = await host.pinnedKey(context, 'ssh-ed25519 AAAA');
+        // When - lines outside the grammar are asked, then the key pinned
+        const outside = [];
+        for (const line of ['', 'ssh-ed25519 AAAA', `${hostKey}\nevil`, `ssh-rsa ${hostKey.slice(12)}`]) {
+            outside.push(await host.pinnedKey(context, line));
+        }
+        const read = shelf.reads - before;
 
-        // Then - it is no pinned key
-        expect(pinnedLine).toBe(false);
+        // Then - none is pinned and none read the memory; the key pinned is, by one read
+        expect([outside, read, await host.pinnedKey(context, hostKey), shelf.reads - before]).toStrictEqual([
+            [false, false, false, false],
+            0,
+            true,
+            1,
+        ]);
     });
 });
