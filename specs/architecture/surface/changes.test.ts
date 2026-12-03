@@ -43,6 +43,20 @@ function homeLiteral(surface: string): string {
 }
 
 describe('changes', () => {
+    test('a value of the API whose type inference alone knows is refused before anything is emitted', () => {
+        // Given - a concept file exporting a list whose type no annotation says
+        const loose = patched(
+            'core/extension/concepts.ts',
+            'export type Check = {\n',
+            'export const loose = [1].map((n) => n);\n\nexport type Check = {\n',
+        );
+
+        // Then - the emitter refuses it under isolatedDeclarations, naming the place
+        expect(() => emit(extension, loose)).toThrow(
+            'the API is not written for isolatedDeclarations:\ncore/extension/concepts.ts:',
+        );
+    }, 60_000);
+
     test('(g) a removed export changes api.txt', () => {
         // Given - the face without the names of the scope of a handle
         const change = moved(
