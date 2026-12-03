@@ -67,29 +67,47 @@ async function holderIn(home: string): Promise<number | undefined> {
     return undefined;
 }
 
+// value: an engine ended well: it answered first, the pid of its lock its own, gone within two seconds with its
+// socket and lock let go, ended with 0, its folder of state holding no socket, and its log's last line `closed`.
+const endedWell = [0, true, true, 0, ['door', 'engine.lock', 'logs', 'memory.db'], 'closed'];
+
+// value: how the engine's entry ends once it is sent the signal, its stdin still held.
+async function endsOn(signal: 'SIGINT' | 'SIGTERM'): Promise<unknown> {
+    const home = homed();
+    const opened = startedIn(home, home);
+    const said = await answered(home);
+    const pid = pidOf(home);
+    const folder = await heldAt(home, stateOf(home));
+    process.kill(pid, signal);
+    const left = await gone(folder, pid);
+    const ended = await endedWithin(opened);
+    await folder.close();
+    const log = readFileSync(join(stateOf(home), 'logs', 'engine.log'), 'utf8');
+    return [
+        said.exit,
+        pid === opened.pid,
+        left,
+        ended,
+        readdirSync(stateOf(home)).toSorted(),
+        log.trimEnd().split('\n').at(-1)?.split('\t').at(-1),
+    ];
+}
+
 describe('holding', () => {
     test('testTheEngineEndsOnTerm: an engine sent SIGTERM ends well at once, its socket and its lock let go', async () => {
-        // Given - the engine's entry started in a home, its stdin held, answering, and the pid it wrote in its lock
-        const home = homed();
-        const opened = startedIn(home, home);
-        const said = await answered(home);
-        const pid = pidOf(home);
-        const folder = await heldAt(home, stateOf(home));
+        // Given - the engine's entry started in a home, its stdin held, answering; When - it is sent SIGTERM
+        const ended = await endsOn('SIGTERM');
 
-        // When - it is sent SIGTERM, its stdin still held
-        process.kill(pid, 'SIGTERM');
-        const left = await gone(folder, pid);
-        const ended = await endedWithin(opened);
-        await folder.close();
+        // Then - gone within two seconds, its socket and lock let go, ended with 0, its log closed as by its stream
+        expect(ended).toStrictEqual(endedWell);
+    }, 20_000);
 
-        // Then - within two seconds the process is gone, its socket removed and its lock free, and it ended with 0
-        expect([said.exit, pid, left, ended, readdirSync(stateOf(home)).toSorted()]).toStrictEqual([
-            0,
-            opened.pid,
-            true,
-            0,
-            ['door', 'engine.lock', 'logs', 'memory.db'],
-        ]);
+    test('an engine sent SIGINT ends well at once, its socket and its lock let go, as on SIGTERM', async () => {
+        // Given - the engine's entry started in a home, its stdin held, answering; When - it is sent SIGINT
+        const ended = await endsOn('SIGINT');
+
+        // Then - it ends as on SIGTERM
+        expect(ended).toStrictEqual(endedWell);
     }, 20_000);
 
     test('testTheEngineDiesWithItsParent: the holder of its stdin killed with no word, the engine is gone within two seconds and ends well', async () => {

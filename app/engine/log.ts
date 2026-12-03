@@ -30,8 +30,10 @@ async function done(): Promise<void> {
 // invariant: the log is opened in the held folder through its descriptor: the folder `logs` made 0700 and opened with
 // no link followed, then the file opened to be written at its end, made 0600 and opened with no link followed; each
 // must say its owner's alone, a folder at 0700 and a regular file of one name. A log that grew past `logBytes` is moved
-// aside to `logOlder` first, through the same descriptor. Lines are written in the order they are handed, one at a
-// time, and one the system refuses is lost. A log handed already is written to as it is, and no file is opened.
+// aside to `logOlder` first, through the same descriptor, and so is one that grew past it during the engine's life:
+// once a life wrote more than `logBytes` to one file, the file is closed and opened again by the same checks, which move
+// it aside; a file refused then writes no line more. Lines are written in the order they are handed, one at a time, and
+// one the system refuses is lost. A log handed already is written to as it is, and no file is opened.
 export async function logged(folder: Held, given?: Writer): Promise<FailureError | Written> {
     if (given !== undefined) {
         return { closed: done, write: given.write, written: done };
@@ -40,25 +42,41 @@ export async function logged(folder: Held, given?: Writer): Promise<FailureError
     if (inner === undefined || typeof inner === 'string') {
         return foreign.of(`${folder.path}: ${inner ?? `${logFolder} was not made`}`);
     }
-    const file = await inner.appended(logFile, { older: logOlder, past: logBytes });
-    await inner.close();
-    if (typeof file === 'string') {
-        return foreign.of(`${folder.path}: ${file}`);
+    const aside = { older: logOlder, past: logBytes };
+    const first = await inner.appended(logFile, aside);
+    if (typeof first === 'string') {
+        await inner.close();
+        return foreign.of(`${folder.path}: ${first}`);
     }
+    let file: Awaited<ReturnType<typeof inner.appended>> = first;
+    let since = 0;
     const encoder = new TextEncoder();
     const after = async (before: Promise<void>, line: string): Promise<void> => {
         await before;
+        if (typeof file === 'string') {
+            return;
+        }
+        const bytes = encoder.encode(line);
         try {
-            await file.write(encoder.encode(line));
+            await file.write(bytes);
         } catch {
             return;
+        }
+        since += bytes.length;
+        if (since > logBytes) {
+            await file.close();
+            file = await inner.appended(logFile, aside);
+            since = 0;
         }
     };
     let tail = Promise.resolve();
     return {
         closed: async () => {
             await tail;
-            await file.close();
+            if (typeof file !== 'string') {
+                await file.close();
+            }
+            await inner.close();
         },
         write: (line) => {
             tail = after(tail, line);
