@@ -150,7 +150,7 @@ function manifestOf(tree: Tree, extension: string): Readonly<Record<string, unkn
 }
 
 // value: each document of the store's kinds, by its path without `.yaml`: `store/plugins/timezone`.
-function entries(tree: Tree): readonly string[] {
+export function entries(tree: Tree): readonly string[] {
     return [...tree.zones.values()].flatMap((zone) =>
         zone.kinds.flatMap((kind) =>
             tree.files
