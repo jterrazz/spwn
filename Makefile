@@ -335,12 +335,14 @@ sshd-story: oracle-shared ## A guest reached under its pinned host key, its prog
 
 # invariant: the clean before the copy names each path it removes, and each under $(LEGACY_GO): a list read empty, or one
 # path that climbs out, is refused before git runs, since `git clean -X` with no path removes every ignored file of the
-# checkout.
+# checkout. The effects the store keeps in TypeScript beside its manifests are the port's, so the copy leaves them out:
+# the oracle embeds the same bytes it embedded when it was frozen.
 oracle-shared: ## The oracle: copy the data it reads from the root, each path of __legacy__/go/.gitignore, to the same path under it
 	$(if $(strip $(SHARED)),,$(error refused: no path to share was read from $(LEGACY_GO)/.gitignore, and git clean runs only on the paths it names))
 	$(if $(findstring ..,$(SHARED)),$(error refused: a path to share climbs out of $(LEGACY_GO): $(SHARED)))
 	git clean -fdqX -- $(addprefix $(LEGACY_GO)/,$(SHARED))
 	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
+	find $(LEGACY_GO)/store -name '*.ts' -delete
 
 oracle-fix: ## The oracle: gofmt
 	cd $(LEGACY_GO) && gofmt -w $(FOLDERS)
