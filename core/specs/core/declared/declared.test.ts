@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -43,6 +44,8 @@ function declarations(): readonly (readonly [
 }
 
 describe('declared', () => {
+    afterEach(settled);
+
     test('each brick of the Machine space declares far the calls the composed core answers a paired Mac, and their here, no more and no less', async () => {
         // Given - the composed core, and each brick's declaration
         const on = await fleet([]);

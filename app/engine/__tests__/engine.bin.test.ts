@@ -246,11 +246,11 @@ describe('engine.bin', () => {
         await opened.stdin.end();
         const ended = await endedWithin(opened);
 
-        // Then - it ended well, its socket gone, its ssh files spelled, and its place free: no engine answers there
+        // Then - it ended well, its socket gone, and its place free: no engine answers there
         expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'memory.db', 'ssh'],
+            ['door', 'engine.lock', 'memory.db'],
             3,
         ]);
     }, 20_000);
@@ -274,7 +274,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'memory.db', 'ssh'],
+            ['door', 'engine.lock', 'memory.db'],
             0,
             0,
         ]);
