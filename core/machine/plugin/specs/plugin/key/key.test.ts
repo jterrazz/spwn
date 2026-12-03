@@ -1,0 +1,158 @@
+import { settled } from '@spwn/test/double';
+
+import type { Admin, Authorized } from '../../../../../engine/system/contract/root.ts';
+import type { Carried, Prepared } from '../../../../../extension/key.ts';
+import { given } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { bench, installing, parsed, recordOf, requiring, simulates } from '../__setup__/bench.ts';
+import type { Bench } from '../__setup__/bench.ts';
+
+const context = background();
+
+type Applied = readonly [Prepared, readonly Carried[], Error | undefined];
+
+function errorOf(thrown: unknown): Error {
+    return thrown instanceof Error ? thrown : new Error(String(thrown));
+}
+
+// value: the admin steps of a plan, each with its exact command, as the Machinefile asks the rights for them.
+function adminOf(prepared: Prepared): readonly Admin[] {
+    return [...prepared.steps, ...prepared.removes.flatMap((removal) => removal.steps)]
+        .filter((step) => step.root())
+        .map((step) => {
+            const [program = '', ...args] = step.run();
+            return { command: { args, program }, does: step.does() };
+        });
+}
+
+// value: the key `plugins` as a Machinefile carries it out: one plan prepared, the rights asked once for every admin
+// step of it, then the act it prepared, handed that one authorization, on the owner's word.
+async function applied(
+    benched: Bench,
+    wanted: string,
+    gone: readonly string[] = [],
+): Promise<Applied> {
+    const { dev, part, root } = benched;
+    const key = (part.keys ?? []).find((one) => one.name === 'plugins');
+    if (part.keys?.length !== 1 || key?.prepare === undefined) {
+        throw new Error('the brick gives no key `plugins` that carries out its own steps');
+    }
+    let prepared: Prepared;
+    try {
+        prepared = await key.prepare(context, dev, wanted, gone);
+    } catch (error) {
+        return [{ removes: [], steps: [] }, [], errorOf(error)];
+    }
+    const admin = adminOf(prepared);
+    const authorized = admin.length > 0 ? await root.authorize(context, admin) : undefined;
+    const [carried, failed] = await carriedWith(prepared, authorized);
+    return [prepared, carried, failed];
+}
+
+// value: a prepared plan carried out on the owner's word, its admin steps through the one authorization asked.
+async function carriedWith(
+    prepared: Prepared,
+    authorized: Authorized | undefined,
+): Promise<readonly [readonly Carried[], Error | undefined]> {
+    const carried = await prepared.carry?.(given(context), async (ran, step) => {
+        const [program = '', ...args] = step.run();
+        if (authorized === undefined) {
+            throw new Error('no authorization was asked for an admin step');
+        }
+        const done = await authorized.run(ran, { args, program });
+        return { exit: done.exit, output: done.output };
+    });
+    return carried ?? [[], undefined];
+}
+
+describe('key', () => {
+    afterEach(settled);
+
+    test('testTheKeyInstallsThroughThePathOfAnInstall: the record is written before the manager runs, root is asked once, by the Machinefile', async () => {
+        // Given - dev and the brick's key
+        const benched = bench();
+        const { root, shelf } = benched;
+
+        // When - the key is applied for tool, then again
+        const [prepared, carried, failed] = await applied(benched, '["tool"]');
+        const after = await recordOf(shelf, context, 'tool');
+        const [again, , againFailed] = await applied(benched, '["tool"]');
+
+        // Then - three steps planned and carried, root asked once, the record written before and after, then nothing
+        expect([
+            failed,
+            prepared.steps.length,
+            carried.length,
+            carried[0]?.does === prepared.steps[0]?.does(),
+            root.seen.length,
+        ]).toStrictEqual([undefined, 3, 3, true, 1]);
+        expect([
+            parsed(root.first?.get('tool on dev'))?.added,
+            after?.added,
+            after?.source.startsWith('sha256:'),
+        ]).toStrictEqual([['tool', 'tool-data'], ['tool'], true]);
+        expect([againFailed, again.steps.length]).toStrictEqual([undefined, 0]);
+    });
+
+    test('testTheKeyRefusesAChangedSourceUntilItIsNamedAgain: a changed app refuses the whole plan of the key, and the owner names it again by an install', async () => {
+        // Given - tool applied, then its app changed
+        const benched = bench();
+        const { dev, root } = benched;
+        await applied(benched, '["tool"]');
+        const changed = (root.library.get('tool') ?? '').replace(
+            'app:\n',
+            'app:\n    needs: [sudo]\n',
+        );
+        root.library.set('tool', changed);
+        const ran = root.ran.length;
+
+        // When - the key is applied, then the owner names it again, then the key is applied again
+        const refusedApply = await applied(benched, '["tool"]');
+        const refused = refusedApply[2];
+        const [ranAfter, askedAfter] = [root.ran.length, root.asked.length];
+        const named = await dev.command(...installing('tool'));
+        const [again, , againFailed] = await applied(benched, '["tool"]');
+
+        // Then - refused before anything ran, named again by the owner, then the key plans nothing
+        expect([refused?.message, ranAfter, askedAfter]).toStrictEqual([
+            'plugins.source-changed: tool',
+            ran,
+            1,
+        ]);
+        expect([named[0], named[2], againFailed, again.steps.length]).toStrictEqual([
+            0,
+            '',
+            undefined,
+            0,
+        ]);
+    });
+
+    test('testTheKeyTakesBackOnlyWhatTheInstallRecordHolds: only a recorded plugin, only what it added, and never one the file still wants requires', async () => {
+        // Given - tool applied, plain held by another program, and a plugin that requires tool
+        const benched = bench();
+        const { dev, root, shelf } = benched;
+        root.library.set('needs-tool', requiring('tool'));
+        root.hold('plain', true);
+        simulates(dev, 'tool');
+        await applied(benched, '["tool"]');
+
+        // When - the file wants what requires tool while tool is gone, then wants nothing with tool and plain gone
+        const [kept, , keptFailed] = await applied(benched, '["needs-tool"]', ['tool']);
+        const [prepared, , failed] = await applied(benched, '[]', ['tool', 'plain']);
+        const record = await recordOf(shelf, context, 'tool');
+
+        // Then - tool is kept while required, then taken back alone; git and plain stay, and the record is gone
+        expect([
+            keptFailed,
+            kept.removes,
+            failed,
+            prepared.removes.map((one) => one.item),
+        ]).toStrictEqual([undefined, [], undefined, ['tool']]);
+        expect([
+            root.asked.at(-1),
+            root.held.get('git'),
+            root.held.get('plain'),
+            record,
+        ]).toStrictEqual([['apt-get remove -y -qq tool'], true, true, undefined]);
+    });
+});

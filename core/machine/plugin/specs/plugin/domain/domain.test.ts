@@ -1,0 +1,205 @@
+import { settled, ubuntu as ubuntuSystem } from '@spwn/test/double';
+
+import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { systemOf } from '../../../../../engine/specs/extensiontest/host/__setup__/systems.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { App, Manifest } from '../../../../../plugin/manifest.ts';
+import { compose } from '../../../composition.ts';
+import { brings, choose, way } from '../../../internal/domain/method.ts';
+import type { System } from '../../../internal/domain/method.ts';
+import { order } from '../../../internal/domain/order.ts';
+import { begin, settled as kept, removal } from '../../../internal/domain/record.ts';
+import type { Record } from '../../../internal/domain/record.ts';
+import { Shelf } from '../__setup__/bench.ts';
+
+// value: a Library of the proofs: what each plugin requires, by its name.
+const library = new Map<string, readonly string[]>([
+    ['node', ['@spwn/curl']],
+    ['bun', ['@spwn/curl']],
+    ['@spwn/curl', []],
+    ['web', ['node', 'bun']],
+    ['alone', []],
+    ['broken', ['@spwn/gone']],
+    ['egg', ['hen']],
+    ['hen', ['egg']],
+]);
+
+function requires(name: string): readonly [readonly string[], boolean] {
+    const needs = library.get(name);
+    return [needs ?? [], needs !== undefined];
+}
+
+function said(run: () => unknown): readonly [unknown, string] {
+    try {
+        return [run(), ''];
+    } catch (error) {
+        return [undefined, error instanceof Error ? error.message : String(error)];
+    }
+}
+
+const ubuntu: System = { families: ['debian', 'linux'], os: 'linux', ways: ['apt'] };
+const mac: System = { families: [], os: 'macos', ways: [] };
+const tool: App = {
+    methods: [
+        { cask: 'tool', os: 'macos' },
+        { apt: ['tool', 'tool-data'], family: 'debian' },
+    ],
+};
+
+describe('domain', () => {
+    afterEach(settled);
+
+    test.each([
+        ['a plugin that requires nothing installs alone', ['alone'], ['alone'], ''],
+        ['what a plugin requires is installed before it', ['node'], ['@spwn/curl', 'node'], ''],
+        [
+            'a plugin two others require is installed once, and requires are expanded',
+            ['web'],
+            ['@spwn/curl', 'node', 'bun', 'web'],
+            '',
+        ],
+        [
+            'plugins asked keep their order',
+            ['alone', 'bun', 'node'],
+            ['alone', '@spwn/curl', 'bun', 'node'],
+            '',
+        ],
+        [
+            'a plugin no source holds is refused',
+            ['alone', 'gone'],
+            undefined,
+            'plugins.unknown: gone',
+        ],
+        [
+            'a plugin that requires one no source holds is refused before anything',
+            ['alone', 'broken'],
+            undefined,
+            'plugins.unknown: @spwn/gone, which broken requires',
+        ],
+        [
+            'a ring of requires is refused, named round',
+            ['egg'],
+            undefined,
+            'plugins.cycle: egg requires hen requires egg',
+        ],
+    ])('testPluginsInstallAfterWhatTheyRequireEachOnce: %s', (_does, wanted, ordered, says) => {
+        // Given - the Library of the proofs
+
+        // When - the plugins wanted are ordered
+        const got = said(() => order(wanted, requires));
+
+        // Then - each comes after what it requires, or the order is refused
+        expect(got).toStrictEqual([ordered, says]);
+    });
+
+    test('testTheMethodIsTheFirstWrittenForTheSystemOfTheMachine: the first method for the system, by os or family, or a refusal', () => {
+        // Given - an app with a cask for macOS and apt for Debian
+
+        // When - a method is chosen on each system, with none, and for any system
+        const onUbuntu = choose('tool', tool, ubuntu);
+        const onMac = choose('tool', tool, mac);
+        const none = said(() => choose('tool', { methods: tool.methods.slice(0, 1) }, ubuntu));
+        const any = choose('tool', { methods: [{ bun: 'tool', os: 'any' }] }, ubuntu);
+
+        // Then - each is the one written for its system
+        expect([way(onUbuntu), onUbuntu.apt, way(onMac), none[1], way(any)]).toStrictEqual([
+            'apt',
+            ['tool', 'tool-data'],
+            'cask',
+            'plugins.no-method: tool on linux',
+            'bun',
+        ]);
+    });
+
+    test('testAMethodRequiresThePluginThatGivesItsWayWhereTheMachineLacksIt: a cask on a Mac with no Homebrew brings the plugin that installs casks', () => {
+        // Given - a Library where one plugin gives casks and one gives bun
+        const plugins = new Map<string, Manifest>([
+            [
+                '@spwn/homebrew',
+                { app: { installs: ['cask'], methods: [] }, internal: false, summary: 'brew' },
+            ],
+            [
+                '@spwn/bun',
+                { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'bun' },
+            ],
+            ['tool', { app: tool, internal: false, summary: 'tool' }],
+        ]);
+        const cask = choose('tool', tool, mac);
+        const apt = choose('tool', tool, ubuntu);
+
+        // When - each method is asked what it brings
+        const bare = brings(cask, mac, plugins);
+        const brewed = brings(cask, { families: [], os: 'macos', ways: ['cask'] }, plugins);
+        const onUbuntu = brings(apt, ubuntu, plugins);
+
+        // Then - only the Mac without Homebrew needs the plugin that gives casks
+        expect([bare, brewed, onUbuntu]).toStrictEqual([['@spwn/homebrew'], [], []]);
+    });
+
+    test('testAnInstallRecordsOnlyWhatTheMachineDidNotHold: git, which the image of Ubuntu holds, is the owner, and the install added only tool', async () => {
+        // Given - a fresh Ubuntu of the doubled systems, read by dpkg-query
+        const machine = newMachine('ubuntu', compose({ shelf: new Shelf() })).on(
+            systemOf(ubuntuSystem),
+        );
+        const heldNames = new Set<string>();
+        for (const name of ['git', 'tool']) {
+            const ran = await machine.run(
+                background(),
+                'dpkg-query',
+                '--show',
+                ['--showformat=$', String.raw`{Version}\n`].join(''),
+                name,
+            );
+            if (ran.exit === 0) {
+                heldNames.add(name);
+            }
+        }
+        const held = (name: string): boolean => heldNames.has(name);
+
+        // When - a record is begun for git and tool, and one for git alone
+        const record = begin('tool', ['git', 'tool'], held);
+        const owned = begin('git', ['git'], held);
+
+        // Then - only tool was added, and the owner's git is never taken back
+        expect([record.names, record.added, removal(owned, [])]).toStrictEqual([
+            ['git', 'tool'],
+            ['tool'],
+            [],
+        ]);
+    });
+
+    test('testARemovalKeepsWhatAnotherAppStillHolds: a name another record holds is never taken back', () => {
+        // Given - tool, which added libtool, and another app that holds it too
+        const tooled: Record = {
+            added: ['tool', 'libtool'],
+            names: ['tool', 'libtool'],
+            plugin: 'tool',
+        };
+        const other: Record = { added: ['other'], names: ['other', 'libtool'], plugin: 'other' };
+
+        // When - tool is taken back beside the other, then alone
+        const beside = removal(tooled, [tooled, other]);
+        const alone = removal(tooled, []);
+
+        // Then - libtool stays beside the other
+        expect([beside, alone]).toStrictEqual([['tool'], ['tool', 'libtool']]);
+    });
+
+    test.each([
+        [false, false, true],
+        [true, false, false],
+        [true, true, true],
+        [false, true, true],
+    ])(
+        'testARecordIsKeptUnlessTheRunFailedWholeUninterrupted: failed %p, interrupted %p, kept %p',
+        (failed, interrupted, expected) => {
+            // Given - a run that failed or not, interrupted or not
+
+            // When - the record is judged
+            const got = kept(failed, interrupted);
+
+            // Then - it is kept unless the run failed whole without being interrupted
+            expect(got).toBe(expected);
+        },
+    );
+});

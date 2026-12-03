@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync, utimesSync } from 'node:fs';
+import { chmodSync, readdirSync, readFileSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -101,6 +101,28 @@ describe('ssh', () => {
                 'ssh/known_hosts 600',
             ],
             'ssh-ed25519 OTHER\n',
+        ]);
+    });
+
+    test('a folder and files left loose are closed again by the next spell, though no byte of them changes', async () => {
+        // Given - the files written once, then the folder opened to all and every file to its group and others
+        const [state, at] = await fresh();
+        await spell(context, state, spelled(at, 'ssh-ed25519 DEVICE'));
+        chmodSync(join(at, 'ssh'), 0o777);
+        for (const file of ['ssh/config', 'ssh/device.pub', 'ssh/included', 'ssh/known_hosts']) {
+            chmodSync(join(at, file), 0o666);
+        }
+
+        // When - they are written again from the same records
+        await spell(context, state, spelled(at, 'ssh-ed25519 DEVICE'));
+
+        // Then - the folder is 0700 again and every file 0600
+        expect(tree(at)).toStrictEqual([
+            'ssh 700',
+            'ssh/config 600',
+            'ssh/device.pub 600',
+            'ssh/included 600',
+            'ssh/known_hosts 600',
         ]);
     });
 });

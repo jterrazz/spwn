@@ -47,6 +47,11 @@ export type Bounds = {
 // - `under`: a name is under one of the folders when the deepest folder of its way that is there, or any folder above
 //   it up to the system's root, is one of them, each known by its device and its number.
 // - `identity`: the device and the number of a folder, reached as `list` reaches it.
+// - `tighten`: a file of the owner's of one name keeps no permission past 0600, a folder of the owner's none past 0700;
+//   a mode is only ever lowered, and nothing is written when there is nothing to lower. The name is reached as `read`
+//   reaches it, judged with no link followed, opened with no link followed and held to what was judged by its device
+//   and its number before its mode is set through that descriptor, so nothing but the name handed ever changes: a link,
+//   the way through a link and a name not there are refused.
 export type Files = {
     readonly discard: (context: Context, folder: string) => Promise<void>;
     readonly erase: (context: Context, folder: string) => Promise<void>;
@@ -58,6 +63,7 @@ export type Files = {
     readonly private: (context: Context, folder: string) => Promise<void>;
     readonly read: (context: Context, name: string, most: number) => Promise<Read>;
     readonly remove: (context: Context, name: string, seen: Seen) => Promise<void>;
+    readonly tighten: (context: Context, name: string) => Promise<void>;
     readonly under: (
         context: Context,
         name: string,

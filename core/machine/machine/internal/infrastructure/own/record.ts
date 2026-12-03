@@ -1,0 +1,115 @@
+import { declare, kept } from '../../../../../kernel/record/record.ts';
+import {
+    bool,
+    Document,
+    enumOf,
+    label,
+    list,
+    nonEmpty,
+    object,
+    optional,
+    pattern,
+    required,
+    string,
+    unique,
+} from '../../../../../kernel/schema/schema.ts';
+
+// value: the system of a machine whose record is written before it is made, and so before its system is read.
+export const unread = 'unread';
+
+const named = string(pattern('^[a-z0-9][a-z0-9-]{0,62}$', 'small letters, digits and dashes'));
+const filled = string(nonEmpty());
+const folders = list(filled, unique());
+const pinnedKey = string(
+    pattern(
+        '^ssh-ed25519 [A-Za-z0-9+/]{68}$',
+        'the type ssh-ed25519, a space, then the key in base64',
+    ),
+);
+const systems = enumOf(
+    { says: 'macOS', value: 'macos' },
+    { says: 'Linux', value: 'linux' },
+    {
+        says: 'not read yet: the record is written before its machine is made, and a machine of an unread system counts as one running macOS',
+        value: unread,
+    },
+);
+
+const root = object('a machine record', 'One machine the engine of this Mac made.', {
+    name: required(named, 'the name of the machine, the key of its record', label),
+    image: required(filled, 'the image it was made from', label),
+    system: required(systems, 'the system it runs', label),
+    made: required(filled, 'when it was made, in UTC', label),
+    ephemeral: optional(
+        bool(),
+        'a throwaway, which a cleanup deletes once stopped; a machine is kept when it is left out',
+        label,
+    ),
+    mounts: optional(
+        folders,
+        "the folders of the owner's home it shares at each start, each by its path from the home; none when left out",
+        label,
+    ),
+    host_key: optional(
+        pinnedKey,
+        'the host key its first lockdown printed, pinned; none before its first lockdown',
+        label,
+    ),
+    renaming: optional(
+        named,
+        'the name a rename under way gives it; a record that holds one when no rename runs is put back whole under its own name',
+        label,
+    ),
+});
+
+// value: what the engine keeps of a machine it made, on this Mac, in its own memory: its name, the image it was made
+// from, the system it runs, and when. A record is the fact that Spwn made the machine: a guest of the folder with no
+// record is one made by hand, and is never listed, started or deleted here.
+// invariant: the record lives in the memory of the engine on the Mac, never on the machine's disk, so nothing run
+// inside the machine reads or writes it.
+export const document = new Document({
+    address: 'core/machine/machine/README.md',
+    kind: 'machine-record',
+    root,
+});
+
+// value: a record as a step of the host or a proof hands it to be written: its name, image, system and when it was
+// made, then what it holds beside them, each left out when it holds nothing.
+export type Record = {
+    readonly ephemeral?: boolean;
+    readonly host_key?: string;
+    readonly image: string;
+    readonly made: string;
+    readonly mounts?: readonly string[];
+    readonly name: string;
+    readonly renaming?: string;
+    readonly system: string;
+};
+
+const encoder = new TextEncoder();
+
+function filledOr(key: string, value: unknown, empty: boolean): object {
+    return value === undefined || empty ? {} : { [key]: value };
+}
+
+// value: a record as the memory keeps it: its kind, then its fields in the oracle's order, each optional one left out
+// when it holds nothing.
+export function written(one: Record): Uint8Array {
+    return encoder.encode(
+        JSON.stringify({
+            kind: document.kind,
+            name: one.name,
+            image: one.image,
+            system: one.system,
+            made: one.made,
+            ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
+            ...filledOr('mounts', one.mounts, one.mounts?.length === 0),
+            ...filledOr('host_key', one.host_key, one.host_key === ''),
+            ...filledOr('renaming', one.renaming, one.renaming === ''),
+        }),
+    );
+}
+
+// value: the store of the machines the engine made, kept: a reset never reaches it, since a machine Spwn made is
+// known as such only by its record.
+export const store = declare('machine.machines', kept, document);

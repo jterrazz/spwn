@@ -17,6 +17,7 @@ import { moved } from './move.ts';
 import { held, land, ownFolder, readFile, still } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
+import { tightened } from './tighten.ts';
 import { unpacked } from './unpack.ts';
 
 // invariant: a name traded is there by the name it has, a file or a folder of the owner's, and no link.
@@ -135,6 +136,10 @@ export class Files implements Door {
         bounds: Bounds,
     ): Promise<void> {
         await unpacked(this.#reach, archive, into, bounds);
+    }
+
+    async tighten(_context: Context, name: string): Promise<void> {
+        await tightened(this.#reach, name);
     }
 
     async erase(context: Context, folder: string): Promise<void> {
