@@ -60,7 +60,7 @@ const unwritten: Log = {
 
 // invariant: asked to stop the machines, the quit lists them, and each one that runs is stopped first, its disk kept:
 // machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays open; one whose stop is
-// refused, since the released Spwn still runs it, is said as kept. The process is asked to end once the call answered.
+// refused is said as kept. The process is asked to end once the call answered.
 async function stopped(context: Context, life: Life): Promise<readonly string[]> {
     let names: readonly string[];
     try {

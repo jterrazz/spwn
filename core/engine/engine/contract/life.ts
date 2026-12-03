@@ -28,9 +28,9 @@ export const machinesUnread = new Mode({
 
 export const machineKept = new Mode({
     code: 'engine.machine-kept',
-    repair: 'stop it from the released Spwn, which runs it, or quit without --stop-machines',
+    repair: 'stop it by what refused it, or quit without --stop-machines',
     type: refused,
-    when: 'this machine is still run by the released Spwn, so it was not stopped and Spwn stays open',
+    when: 'this machine refused to stop, so it was not stopped and Spwn stays open',
 });
 
 export const quitOf: Plans<typeof quitInput, Quit> = {

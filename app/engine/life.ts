@@ -143,7 +143,7 @@ export class Life implements Process {
         name: string,
         search: readonly string[],
     ): Promise<{ readonly own: boolean; readonly path: string }> {
-        const self = await this.#senses.stat(this.#senses.executable);
+        const running = await this.#senses.stat(this.#senses.executable);
         for (const folder of search) {
             if (!isAbsolute(folder)) {
                 continue;
@@ -152,9 +152,9 @@ export class Life implements Process {
             const found = await this.#senses.stat(path);
             if ('value' in found && found.value.kind === 'file' && runs(found.value.mode)) {
                 const own =
-                    'value' in self &&
-                    self.value.dev === found.value.dev &&
-                    self.value.ino === found.value.ino;
+                    'value' in running &&
+                    running.value.dev === found.value.dev &&
+                    running.value.ino === found.value.ino;
                 return { own, path };
             }
         }

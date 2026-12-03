@@ -10,12 +10,12 @@ import type { Line, Log, Process, Spaces, World } from '../../../composition.ts'
 
 const started = { pid: 41, since: '', socket: '' };
 
-// value: a stop the machines refuse, as the released Spwn's machine refuses it.
+// value: a stop the machines refuse.
 const released = new Mode({
-    code: 'machines.released',
-    repair: 'stop it from the released Spwn',
+    code: 'machines.kept',
+    repair: 'stop it by what keeps it',
     type: refusedType,
-    when: 'the released Spwn runs this machine',
+    when: 'something else keeps this machine running',
 });
 
 // value: the engine held open, which records each end it was asked.
@@ -70,7 +70,7 @@ function fields(answered: string, name: string): readonly string[] {
     );
 }
 
-// value: machines that stop each one but `db`, which ran not, and refuse the one the released Spwn runs.
+// value: machines that stop each one but `db`, which ran not, and refuse to stop the one kept.
 function stopping(kept: string): Spaces {
     return {
         fleet: () => ({
@@ -178,8 +178,8 @@ describe('life', () => {
         ]);
     });
 
-    test('a quit asked to stop the machines stops each that runs, sorted, and refuses on one the released Spwn runs', async () => {
-        // Given - three machines, one of them stopped already, then the same with one the released Spwn runs
+    test('a quit asked to stop the machines stops each that runs, sorted, and refuses on one whose stop is refused', async () => {
+        // Given - three machines, one of them stopped already, then the same with one whose stop is refused
         const held = ending();
 
         // When - each is asked to quit and stop its machines

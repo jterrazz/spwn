@@ -22,8 +22,8 @@ export function sentence(error: unknown): string {
     return said;
 }
 
-async function installed(path: string, process: Process): Promise<readonly Finding[]> {
-    const { own, path: first } = (await process.first?.(program, path.split(':'))) ?? {
+async function installed(path: string, running: Process): Promise<readonly Finding[]> {
+    const { own, path: first } = (await running.first?.(program, path.split(':'))) ?? {
         own: false,
         path: '',
     };
@@ -47,11 +47,11 @@ async function installed(path: string, process: Process): Promise<readonly Findi
           ];
 }
 
-async function unopened(process: Process): Promise<readonly Finding[]> {
-    if (process.answers()) {
+async function unopened(running: Process): Promise<readonly Finding[]> {
+    if (running.answers()) {
         return [];
     }
-    const socket = (await process.stale?.()) ?? '';
+    const socket = (await running.stale?.()) ?? '';
     return [
         ...(socket === ''
             ? []
@@ -83,8 +83,8 @@ export async function doctor(
         readonly process: Process;
     },
 ): Promise<Doctor> {
-    const { process } = given;
-    const foreign = (await process.foreign?.()) ?? '';
+    const running = given.process;
+    const foreign = (await running.foreign?.()) ?? '';
     const findings: Finding[] = [
         ...(foreign === ''
             ? []
@@ -95,10 +95,10 @@ export async function doctor(
                       says: `the folder of Spwn's state is not its own: ${foreign}`,
                   },
               ]),
-        ...(await installed(input.path, process)),
+        ...(await installed(input.path, running)),
     ];
-    if (process.held?.() !== true) {
-        return { findings: [...findings, ...(await unopened(process))] };
+    if (running.held?.() !== true) {
+        return { findings: [...findings, ...(await unopened(running))] };
     }
     try {
         await given.names(context);
