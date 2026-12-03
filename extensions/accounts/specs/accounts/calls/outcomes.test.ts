@@ -1,0 +1,203 @@
+import { newMachine } from '@spwn/core/engine/extensiontest';
+import type { Machine } from '@spwn/core/engine/extensiontest';
+import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
+import { writesUnknown } from '@spwn/core/extension';
+import { accounts } from '@spwn/extensions/accounts';
+
+import { grounded, planned } from '../__setup__/planted.ts';
+
+const noProvider = 'accounts.no-provider: eas';
+const unplugged = 'accounts.machine-failed: off: the machine does not answer';
+const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
+
+type On = 'dev' | 'off' | 'seen';
+
+// value: every declared outcome of every call, once: the call, the outcome, the machine asked, the words typed, and
+// the exit, the document and the refusal it answers exactly.
+const outcomes: readonly (readonly [
+    string,
+    string,
+    On,
+    readonly string[],
+    number,
+    string,
+    string,
+])[] = [
+    [
+        'accounts.list',
+        'done',
+        'seen',
+        ['accounts', 'list', '--on', 'seen'],
+        0,
+        '{"machine":"seen","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]}\n',
+        '',
+    ],
+    [
+        'accounts.list',
+        'accounts.machine-failed',
+        'off',
+        ['accounts', 'list', '--on', 'off'],
+        1,
+        '',
+        unplugged,
+    ],
+    [
+        'accounts.sign-in',
+        'done',
+        'dev',
+        ['accounts', 'sign-in', '--on', 'dev', 'npm'],
+        0,
+        '{"machine":"dev","provider":"npm","code":"1A2B-3C4D"}\n',
+        '',
+    ],
+    [
+        'accounts.sign-in',
+        'accounts.already-signed-in',
+        'dev',
+        ['accounts', 'sign-in', '--on', 'dev', 'gh'],
+        2,
+        '',
+        'accounts.already-signed-in: gh as a…@example.com',
+    ],
+    [
+        'accounts.sign-in',
+        'accounts.no-provider',
+        'dev',
+        ['accounts', 'sign-in', '--on', 'dev', 'eas'],
+        2,
+        '',
+        noProvider,
+    ],
+    [
+        'accounts.sign-in',
+        'accounts.machine-failed',
+        'off',
+        ['accounts', 'sign-in', '--on', 'off', 'gh'],
+        1,
+        '',
+        unplugged,
+    ],
+    [
+        'accounts.sign-out',
+        'no word, nobody signed out',
+        'dev',
+        ['accounts', 'sign-out', '--on', 'dev', 'gh'],
+        2,
+        '',
+        'confirmation.needed: the sign-in to gh on the machine, until it is signed in again',
+    ],
+    [
+        'accounts.sign-out',
+        'done',
+        'dev',
+        ['accounts', 'sign-out', '--on', 'dev', 'gh', '--yes'],
+        0,
+        '{"machine":"dev","provider":"gh"}\n',
+        '',
+    ],
+    [
+        'accounts.sign-out',
+        'accounts.not-signed-in',
+        'dev',
+        ['accounts', 'sign-out', '--on', 'dev', 'npm', '--yes'],
+        2,
+        '',
+        'accounts.not-signed-in: npm',
+    ],
+    [
+        'accounts.sign-out',
+        'accounts.no-provider',
+        'dev',
+        ['accounts', 'sign-out', '--on', 'dev', 'eas', '--yes'],
+        2,
+        '',
+        noProvider,
+    ],
+    [
+        'accounts.sign-out',
+        'accounts.machine-failed',
+        'off',
+        ['accounts', 'sign-out', '--on', 'off', 'gh', '--yes'],
+        1,
+        '',
+        unplugged,
+    ],
+];
+
+// value: `seen`, an Ubuntu of the kit signed in to one provider of two; `dev`, held in memory, since no model says yet
+// what a sign-in or a sign-out prints; and `off`, which does not answer.
+function machines(): Readonly<Record<On, Machine>> {
+    const e = accounts();
+    const signed = { 'a-token-github-takes': 'ada@example.com' };
+    return {
+        dev: newMachine('dev', e)
+            .answer('ada@example.com\n', 0, 'gh', 'api', 'user', '--jq', '.login')
+            .answer('', 0, 'gh', 'auth', 'logout')
+            .answer('npm error code ENEEDAUTH\n', 1, 'npm', 'whoami', '--logs-max=0')
+            .answer('1A2B-3C4D\n', 0, 'npm', 'login'),
+        off: newMachine('off', e).unplug(),
+        seen: newMachine('seen', e).on(grounded(ubuntu, { '.config/gh/hosts.yml': hosts }, signed)),
+    };
+}
+
+// value: every success and every declared failure of every call of the extension, as `<call> <outcome>`.
+function declared(dev: Machine): readonly string[] {
+    return (accounts().calls ?? []).flatMap((bound) => {
+        const meta = bound(dev).meta();
+        return [`${meta.name} done`, ...meta.errors.map((mode) => `${meta.name} ${mode.code}`)];
+    });
+}
+
+describe('outcomes', () => {
+    afterEach(settled);
+
+    test('testEveryDeclaredOutcomeOfAccounts: every declared outcome of every call, once, through the command the core derives', async () => {
+        // Given - a machine signed in to one provider of two, one held in memory, and one that does not answer
+        const on = machines();
+
+        // When - each outcome is asked through its command
+        const got: unknown[][] = [];
+        for (const [call, outcome, machine, args] of outcomes) {
+            got.push([call, outcome, ...(await on[machine].command(...args))]);
+        }
+
+        // Then - each answers exactly, and every call's success and declared failure is proved once
+        expect(got).toStrictEqual(outcomes.map((one) => [one[0], one[1], one[4], one[5], one[6]]));
+        const proven = new Set(outcomes.map(([call, outcome]) => `${call} ${outcome}`));
+        expect(declared(on.dev).filter((one) => !proven.has(one))).toStrictEqual([]);
+    });
+
+    test('testTheKeyPlansTheSignInsThatAreMissing: the key plans one step per provider not signed in, runs none, and refuses one nothing offers', async () => {
+        // Given - a machine signed in to GitHub alone
+        const dev = newMachine('dev', accounts()).answer(
+            'ada\n',
+            0,
+            'gh',
+            'api',
+            'user',
+            '--jq',
+            '.login',
+        );
+
+        // When - the key is planned for both providers, then for one nothing offers
+        const steps = await planned(dev, '["gh","npm"]');
+        let refused = '';
+        try {
+            await planned(dev, '["eas"]');
+        } catch (error) {
+            refused = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - one step signs it in to npm, none ran, and the provider nothing offers is refused
+        const step = writesUnknown(
+            'sign dev in to npm',
+            ['npm', 'login'],
+            'the tool signed in to keeps its credentials where it chooses',
+        );
+        expect([steps, dev.ran.includes('npm login'), refused]).toStrictEqual([
+            [step],
+            false,
+            'no sign-in is offered under the name "eas"',
+        ]);
+    });
+});
