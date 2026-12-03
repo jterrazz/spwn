@@ -73,7 +73,7 @@ async function reachedRun(
 }
 
 async function reachedBy(
-    ssh: string,
+    sshProgram: string,
     person: Person | undefined,
     engine: Engine,
     ...args: readonly string[]
@@ -90,7 +90,7 @@ async function reachedBy(
         notOpen: said['not-open'],
         reaches,
         ...(person === undefined ? {} : { seat: person }),
-        ssh,
+        ssh: sshProgram,
     });
     const exit = await run.do(background(), args);
     return [exit, written.said, errors.said];

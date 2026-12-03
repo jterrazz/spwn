@@ -157,17 +157,19 @@ rm -rf "$held"
 exit "$said"
 `;
 
-// value: the words that open the oracle's engine: its one program, asked its hidden entry.
-export const internalEngine = '"$program" internal engine';
+// value: how the oracle's engine is opened: its one program, asked its hidden entry, over a home linked short.
+export const internalEngine: Opening = { home: 'linked', opens: '"$program" internal engine' };
 
-// value: the stand-in of Spwn Next a story runs through, for the program, the node, the lost engine it is handed, the
-// words that open the engine, and how its short home stands for the runner's.
-export function standIn(
-    program: string,
-    node: string,
-    engine: string,
-    opens: string,
-    home: Homing,
-): string {
-    return homed(program, node, home) + LOGGED + HOMED + lost(node, engine) + opened(opens);
+// value: the words that open the engine, and how the short home stands for the runner's.
+export type Opening = { readonly home: Homing; readonly opens: string };
+
+// value: the stand-in of Spwn Next a story runs through.
+export function standIn(program: string, node: string, engine: string, opening: Opening): string {
+    return (
+        homed(program, node, opening.home) +
+        LOGGED +
+        HOMED +
+        lost(node, engine) +
+        opened(opening.opens)
+    );
 }

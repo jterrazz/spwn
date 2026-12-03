@@ -28,7 +28,9 @@ describe('ended', () => {
             mode: 0o755,
         });
         const script = join(folder('script'), 'spwn-opened');
-        writeFileSync(script, standIn(program, process.execPath, '/nonexistent', internalEngine, 'linked'), { mode: 0o755 });
+        writeFileSync(script, standIn(program, process.execPath, '/nonexistent', internalEngine), {
+            mode: 0o755,
+        });
         const run = spawnSync('/bin/sh', [script, 'status'], {
             cwd: folder('cwd'),
             encoding: 'utf8',

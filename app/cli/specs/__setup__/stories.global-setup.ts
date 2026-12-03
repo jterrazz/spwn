@@ -4,7 +4,7 @@ import { existsSync, renameSync } from 'node:fs';
 import { BINARY, ENGINE, LOST, OPENED, ORACLE, ROOT, TYPESCRIPT } from './built.js';
 import { placed } from './placed.js';
 import { internalEngine, standIn } from './stand-in.js';
-import type { Homing } from './stand-in.js';
+import type { Opening } from './stand-in.js';
 
 // invariant: an engine that stops answering in the middle of a call: it holds the socket, takes each connection, and
 // closes it on the first line it reads, before any answer.
@@ -26,8 +26,7 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 // it refuses a folder of its state reached through a link, and the runner's home is too deep for the socket's path to
 // hold under its bound. The stories themselves are the same files, unchanged.
 export default function setup(): void {
-    let opens = internalEngine;
-    let home: Homing = 'linked';
+    let opening: Opening = internalEngine;
     if (existsSync(TYPESCRIPT)) {
         for (const [built, entry] of [
             [BINARY, 'app/cli/spwn.bin.ts'],
@@ -40,8 +39,7 @@ export default function setup(): void {
             );
         }
         renameSync(`${ENGINE}.${process.pid}`, ENGINE);
-        opens = `'${ENGINE}'`;
-        home = 'copied';
+        opening = { home: 'copied', opens: `'${ENGINE}'` };
     } else {
         execFileSync('make', ['-s', 'oracle-shared'], { cwd: ROOT, stdio: 'inherit' });
         execFileSync(
@@ -63,5 +61,5 @@ export default function setup(): void {
     }
     renameSync(`${BINARY}.${process.pid}`, BINARY);
     placed(LOST, LOST_ENGINE);
-    placed(OPENED, standIn(BINARY, process.execPath, LOST, opens, home), 0o755);
+    placed(OPENED, standIn(BINARY, process.execPath, LOST, opening), 0o755);
 }
