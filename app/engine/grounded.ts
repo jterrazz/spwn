@@ -19,19 +19,19 @@ type Home = {
 export function grounded(
     local: Pick<Local, 'account' | 'files' | 'wait'>,
     given: {
-        readonly beside: NonNullable<Grounds['beside']>;
+        readonly beside?: NonNullable<Grounds['beside']>;
         readonly data: string;
         readonly home: Home;
         readonly kernel: Kernel;
         readonly project: Grounds['project'];
         readonly state: string;
-        readonly stores: NonNullable<Grounds['stores']>;
+        readonly stores?: NonNullable<Grounds['stores']>;
         readonly system: System;
     },
 ): Grounds {
     const folder = async (root: string): ReturnType<Local['files']> => await local.files(root);
     return {
-        beside: given.beside,
+        ...(given.beside === undefined ? {} : { beside: given.beside }),
         data: given.data,
         folder,
         home: {
@@ -52,7 +52,7 @@ export function grounded(
         project: given.project,
         self: given.kernel.self.executable,
         state: given.state,
-        stores: given.stores,
+        ...(given.stores === undefined ? {} : { stores: given.stores }),
         system: given.system,
     };
 }
