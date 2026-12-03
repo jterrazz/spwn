@@ -34,7 +34,6 @@ import type { Names } from './internal/application/gateway/preferences.ts';
 import { homedOf } from './internal/application/handle.ts';
 import { forgettingOf, keychainOf, uninstallCalls } from './internal/application/installed.ts';
 import type { Answering, Home, Installed } from './internal/application/installed.ts';
-import { linked } from './internal/infrastructure/link/linked.ts';
 import { composeNotices } from './internal/application/notices.ts';
 import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
@@ -44,6 +43,7 @@ import { reporting } from './internal/application/reporting.ts';
 import type { Deliver, Spaces } from './internal/application/spaces.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
+import { linked } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
