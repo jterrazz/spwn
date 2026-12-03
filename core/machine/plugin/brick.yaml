@@ -75,6 +75,7 @@ publishes:
                 plugins.record-unwritten,
                 plugins.root-refused,
                 plugins.root-kept,
+                plugins.root-unsupervised,
                 plugins.step-failed,
                 plugins.removal-widens,
                 plugins.not-installed,
@@ -82,6 +83,7 @@ publishes:
                 plugins.escalates,
                 plugins.source-changed,
                 plugins.script-too-large,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -95,6 +97,7 @@ publishes:
                 plugins.record-unwritten,
                 plugins.root-refused,
                 plugins.root-kept,
+                plugins.root-unsupervised,
                 plugins.step-failed,
                 plugins.removal-widens,
                 plugins.not-installed,
@@ -102,6 +105,7 @@ publishes:
                 plugins.escalates,
                 plugins.source-changed,
                 plugins.script-too-large,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -115,6 +119,7 @@ publishes:
                 plugins.record-unwritten,
                 plugins.root-refused,
                 plugins.root-kept,
+                plugins.root-unsupervised,
                 plugins.step-failed,
                 plugins.removal-widens,
                 plugins.not-installed,
@@ -122,6 +127,7 @@ publishes:
                 plugins.escalates,
                 plugins.source-changed,
                 plugins.script-too-large,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -136,6 +142,7 @@ publishes:
                 plugins.record-unwritten,
                 plugins.root-refused,
                 plugins.root-kept,
+                plugins.root-unsupervised,
                 plugins.step-failed,
                 plugins.removal-widens,
                 plugins.not-installed,
@@ -143,6 +150,7 @@ publishes:
                 plugins.escalates,
                 plugins.source-changed,
                 plugins.script-too-large,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
