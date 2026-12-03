@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import core from '../../../core/studio.config.ts';
 import extensions from '../../../extensions/studio.config.ts';
+import primitives from '../../../primitives/studio.config.ts';
 import { filesOnDisk } from '../../__setup__/files.ts';
 import { debtsOf, judged, owed } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
@@ -69,19 +70,23 @@ describe('repository', () => {
     });
 
     test('each zone on Bun that holds TypeScript hands the toolchain the layers of its bricks', () => {
-        // Given - the layer maps the two member zones declare
-        const maps = [declared(core), declared(extensions)];
+        // Given - the layer maps the three member zones declare
+        const maps = [declared(core), declared(extensions), declared(primitives)];
 
         // Then - each is the layers of a brick at its depth
-        expect(maps).toStrictEqual([brickLayers('[^/]+/[^/]+'), brickLayers('[^/]+')]);
+        expect(maps).toStrictEqual([
+            brickLayers('[^/]+/[^/]+'),
+            brickLayers('[^/]+'),
+            brickLayers('[^/]+'),
+        ]);
     });
 
     test('a zone with no TypeScript is no member of the workspace and has no toolchain file, as ui has none', () => {
         // Given - the zones whose bricks are not ported yet, and the files that make a member
-        const zones = ['primitives'];
+        const zones = ['store'];
         const members = ['package.json', 'studio.config.ts', 'tsconfig.json'];
 
-        // Then - the primitives hold no script, so none of the three files stands, and the workspace does not list them
+        // Then - the store holds no script, so none of the three files stands, and the workspace does not list them
         expect(
             zones.flatMap((zone) => [
                 ...walk(tree, zone, isScript),
