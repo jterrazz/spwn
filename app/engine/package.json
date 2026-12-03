@@ -6,6 +6,7 @@
     "type": "module",
     "dependencies": {
         "@spwn/core": "workspace:*",
+        "@spwn/extensions": "workspace:*",
         "@spwn/primitives": "workspace:*",
         "@spwn/store": "workspace:*"
     },

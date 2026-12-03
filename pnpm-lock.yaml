@@ -90,6 +90,9 @@ importers:
       '@spwn/core':
         specifier: workspace:*
         version: link:../../core
+      '@spwn/extensions':
+        specifier: workspace:*
+        version: link:../../extensions
       '@spwn/primitives':
         specifier: workspace:*
         version: link:../../primitives

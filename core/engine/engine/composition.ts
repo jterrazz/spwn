@@ -79,7 +79,7 @@ export { channels, guards } from './internal/application/channels.ts';
 export { told } from './internal/application/notices.ts';
 export { oldInstall, oldPlaces, oldStands } from './internal/application/old-install.ts';
 export { forgetRoot, hereAlone, rooted, rootOnThisMac } from './internal/application/rooted.ts';
-export { home } from './internal/infrastructure/process/environment.ts';
+export { home, searched } from './internal/infrastructure/process/environment.ts';
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
 // programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the sheet that asks its owner,

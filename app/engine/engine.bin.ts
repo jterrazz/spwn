@@ -6,6 +6,7 @@ import {
     home,
     loginOf,
     oldInstall,
+    searched,
     sheetOf,
 } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
@@ -16,6 +17,7 @@ import { join } from 'node:path';
 
 import { enclaveOf } from './enclaving.ts';
 import { Process } from './engine.ts';
+import { extensions } from './extensions.ts';
 import { forgetting } from './forgetting.ts';
 import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
@@ -23,6 +25,7 @@ import { housing } from './housing.ts';
 import { keychainOf } from './keying.ts';
 import { heldOnce, Life, lived } from './life.ts';
 import { composedOr, handed, told } from './opening.ts';
+import { program } from './program.ts';
 import { stamped } from './stamped.ts';
 
 // invariant: the composition root of the shipped engine: it names the real kernel, and nothing it runs can choose
@@ -71,7 +74,9 @@ function anew() {
 }
 
 // value: one run's composition: the data home looked at, then its system opened and the program grounded in the
-// folder it was started from; with neither, the engine is composed for its own calls alone.
+// folder it was started from, the journal and the Library beside the core and the extensions it lists, with the keep
+// the journal is handed every act that ended through; with neither, the engine is composed for its own calls alone,
+// and keeps no journal. No store's folder is handed yet: a plugin that takes a file of the store is refused unfit.
 async function composing(
     made: ReturnType<typeof anew>,
     world: Parameters<typeof composeEngine>[0],
@@ -87,21 +92,33 @@ async function composing(
                   (files) => ({ files, path: process.cwd() }),
                   () => undefined,
               );
-    return composedOr(() =>
-        'refused' in opened || project === undefined
-            ? composeEngine(world)
-            : compose(
-                  world,
-                  grounded(opened.local, {
-                      data: data(variable),
-                      home: homed,
-                      kernel,
-                      project,
-                      state: place,
-                      system,
-                  }),
-              ),
-    );
+    if ('refused' in opened || project === undefined) {
+        return { core: composedOr(() => composeEngine(world)) };
+    }
+    const { local } = opened;
+    const composed = program({
+        clock: () => new Date(kernel.clock.now()),
+        data: data(variable),
+        files: async (root) => await local.files(root),
+        home: home() ?? '',
+        path: searched() ?? '',
+        programs: system.programs,
+        project: project.path,
+    });
+    const grounds = grounded(local, {
+        beside: composed.beside,
+        data: data(variable),
+        home: homed,
+        kernel,
+        project,
+        state: place,
+        stores: composed.stores,
+        system,
+    });
+    return {
+        core: composedOr(() => compose(world, grounds, ...extensions)),
+        keep: composed.keep,
+    };
 }
 
 // value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused.
@@ -127,7 +144,11 @@ async function served(): Promise<FailureError | undefined> {
         }
         runs += 1;
         const { system } = made;
-        const core = await composing(made, { ...made.world, log: life.log(), process: life });
+        const { core, keep } = await composing(made, {
+            ...made.world,
+            log: life.log(),
+            process: life,
+        });
         return core instanceof FailureError
             ? core
             : await new Process({
@@ -138,6 +159,7 @@ async function served(): Promise<FailureError | undefined> {
                   },
                   held,
                   home: home() ?? '',
+                  keep,
                   life,
                   state: place,
                   system,
