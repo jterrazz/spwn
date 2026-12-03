@@ -54,16 +54,8 @@ publishes:
         - machines.start
         - machines.delete
         - machines.watch
-        - machines.create
-        - machines.stop
-        - machines.restart
-        - machines.edit
-        - machines.cleanup
-        - machines.ssh
-        - machines.exec
         - machines.cp
         - machines.logs
-        - machines.wake
     here:
         - machines.cp
     plans:
