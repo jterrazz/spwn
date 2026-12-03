@@ -44,6 +44,17 @@ The keychain's acts take the whole path of one keychain file and, but for `keych
 | `keychainDelete` | nothing: the item is deleted                                                     | `SecItemDelete`                                                  |
 | `keychainForget` | how many items of the service were deleted, each the item a search answered      | `SecItemCopyMatching` of them all, then `SecItemDelete` of each  |
 
+The enclave's four acts are the device key's (`src/enclave.rs`). On a system with no Secure Enclave each act of a key answers `errSecUnimplemented` (-4) and the sheet answers that nobody is there.
+
+| Verb            | Answers                                                                                                  | Call                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `enclaveCreate` | the enclave's own wrapping of a new P-256 key, which only that enclave can use; nothing is kept          | `SecKeyCreateRandomKey` on the Secure Enclave token, not permanent            |
+| `enclavePublic` | the 65 bytes of the public point of the key a wrapping names, once the enclave signed a proof by it      | `SecKeyCreateWithData` naming the wrapping, `SecKeyCreateSignature`, a verify |
+| `enclaveSign`   | a message's SHA-256 signed by that key, in ASN.1                                                         | `SecKeyCreateSignature`, ECDSA X9.62 SHA-256                                  |
+| `presenceAsk`   | a promise of 0 (the owner was recognised), 1 (he refused) or 2 (nobody could be asked), a new sheet each | `LAContext evaluatePolicy:` device owner authentication, withdrawn after 60 s |
+
+A wrapping altered anywhere still restores a key object and a public point: the enclave refuses it only at the first signature, which is why `enclavePublic` signs before it answers. No verb answers a private key, and the enclave exports none.
+
 Beside them it hands `constants`: every number the program names a flag, a kind of file or a refusal by, as the system it runs on numbers it. What a descriptor then reads, writes, flushes, has its mode set or closes goes through `node:fs`, which takes a descriptor as it is; a program is started, a signal sent and a terminal recognised through Bun and `node:*`, which do it on both systems (the kernel's `Kernel`, in `core/engine/system/contract/kernel.ts`, names which verb comes from where). The account is the door's, since `node:os`'s `userInfo` answers HOME and USER when they are set.
 
 A path is opened, and a descriptor described, by `node:fs` too: the door holds no `open` and no `fstat`, since Bun's `openSync` with flags given as a number passes `O_NOFOLLOW` and `O_DIRECTORY` as they are and closes the descriptor to a program started, and its `fstatSync` with `bigint` hands the device and the number of a file whole, on both systems.
@@ -67,9 +78,10 @@ The crate builds one program beside the addon, `spwn-supervise` (`src/supervise/
 ## Never
 
 - A rule of the product: no path is judged, no owner compared, no folder called held. The keychain's one service is the exception, and the only one.
-- A keychain item of another service, another class, or reached by any attribute but its account; a prompt of any kind.
-- A call that is not in `src/verbs.rs` or `src/keychain.rs`, for the addon, or in `src/supervise/`, for the guard. For macOS the linker holds it: each binds the names its own list names, `darwin/libSystem.tbd` with `darwin/Security.tbd` and `darwin/CoreFoundation.tbd` for the addon, `darwin/supervise.tbd` for the guard, and a call its list does not name fails the build.
-- The standard library, a second crate, or a thread.
+- A keychain item of another service, another class, or reached by any attribute but its account; a keychain prompt of any kind. The one sheet the door shows is `presenceAsk`'s.
+- A key of the enclave kept anywhere by the door: it keeps no wrapping, writes no file and adds no keychain item for one.
+- A call that is not in `src/verbs.rs`, `src/keychain.rs` or `src/enclave.rs`, for the addon, or in `src/supervise/`, for the guard. For macOS the linker holds it: each binds the names its own list names, `darwin/libSystem.tbd` with `darwin/Security.tbd`, `darwin/CoreFoundation.tbd` and `darwin/objc.tbd` for the addon, `darwin/supervise.tbd` for the guard, and a call its list does not name fails the build.
+- The standard library, a second crate, or a thread of its own: the sheet's answer comes on a queue of the framework's, and reaches JavaScript through one thread-safe function.
 
 ## How it is built
 

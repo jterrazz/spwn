@@ -1,0 +1,71 @@
+import {
+    asOption,
+    dashboard,
+    defineCall,
+    defineExtension,
+    machineSpace,
+    onMachine,
+    pulseIcon,
+    runOnMachine,
+} from '@spwn/core/extension';
+import type { Extension } from '@spwn/core/extension';
+
+import { configuration, read as declaration, kept, samples, spans } from './contract/activity.ts';
+import { brief, overloaded, read, Work } from './internal/application/work.ts';
+import { kernel } from './internal/infrastructure/kernel/meter.ts';
+import { every, page } from './internal/infrastructure/page/activity.ts';
+
+// value: the extension: a grant, a call, a page of blocks that says a line, a check, a job, a history, a section of
+// the configuration; no kind and no key.
+export function activity(): Extension {
+    const work = new Work(kernel);
+    return defineExtension({
+        calls: [
+            defineCall({
+                command: {
+                    bare: true,
+                    far: true,
+                    inputs: [{ among: spans, as: asOption, default: spans[0] ?? '', name: 'span' }],
+                    on: onMachine,
+                    refuses: ['activity.unreadable', 'activity.unknown-span'],
+                },
+                declaration,
+                run: read,
+            }),
+        ],
+        checks: [{ name: 'overloaded', read: overloaded }],
+        configuration,
+        grants: [runOnMachine],
+        histories: [
+            {
+                description: "The samples of a machine's activity, the newest last.",
+                keeps: kept,
+                name: samples,
+            },
+        ],
+        jobs: [
+            {
+                name: 'sample',
+                run: async (context, machine, at) => {
+                    await work.sample(context, machine, at);
+                },
+            },
+        ],
+        name: 'activity',
+        pages: [
+            {
+                answers: declaration.name,
+                blocks: page,
+                brief,
+                every,
+                icon: pulseIcon,
+                id: 'activity',
+                order: 1,
+                pattern: dashboard,
+                title: 'Activity',
+            },
+        ],
+        space: machineSpace,
+        summary: 'See how hard a machine works, now and over the last hours.',
+    });
+}

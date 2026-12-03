@@ -30,6 +30,7 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
                         ? await Promise.reject(new Error(kernel.named(dialled.errno)))
                         : dialled.value;
                 },
+                enclave: door.enclave,
                 exit: (code) => kernel.self.exit(code),
                 files: async (root) => await folder(kernel, door, root, kept),
                 held: async (at) => await held(kernel, door, at),

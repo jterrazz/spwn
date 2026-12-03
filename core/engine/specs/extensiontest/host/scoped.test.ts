@@ -103,7 +103,7 @@ describe('scoped', () => {
         const unseen = await said(without.installed(background(), '/usr/bin/tool'));
 
         // Then - a reach it may make arrives at the machine, which holds no door, and every other is not granted
-        const held = 'dev: a machine held in memory holds no door to files';
+        const held = 'system.no-door: dev';
         const grant = 'extension.not-granted: example: home-files';
         expect([read, removed, installed]).toStrictEqual([held, held, held]);
         expect(elsewhere).toBe('extension.not-granted: example: the folder of the home other');

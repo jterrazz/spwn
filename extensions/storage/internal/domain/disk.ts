@@ -1,0 +1,99 @@
+// value: a disk, in megabytes.
+export type Disk = {
+    readonly used: number;
+    readonly free: number;
+};
+
+const unsaid = 'the disk did not say what it holds';
+
+function whole(word: string | undefined): number | undefined {
+    return word !== undefined && /^[+-]?\d+$/u.test(word) ? Number.parseInt(word, 10) : undefined;
+}
+
+function fieldsOf(line: string): readonly string[] {
+    return line.split(/\s+/u).filter((word) => word !== '');
+}
+
+// invariant: a disk is read from the last line of what `df -Pk` prints: the third and fourth numbers, in kilobytes.
+export function read(printed: string): Disk {
+    const lines = printed.trim().split('\n');
+    const fields = fieldsOf(lines.at(-1) ?? '');
+    const used = whole(fields[2]);
+    const free = whole(fields[3]);
+    if (fields.length < 4 || used === undefined || free === undefined) {
+        throw new Error(unsaid);
+    }
+    return { free: Math.trunc(free / 1024), used: Math.trunc(used / 1024) };
+}
+
+// invariant: a disk is nearly full when less than the given percentage of it is free.
+export function nearlyFull(disk: Disk, percent: number): boolean {
+    return disk.free * 100 < (disk.used + disk.free) * percent;
+}
+
+// value: a folder of a machine's home that its tool rebuilds: the plugin it is the cache of, what goes when it is
+// freed, and where it is, from the home.
+export type Cache = {
+    readonly plugin: string;
+    readonly goes: string;
+    readonly folder: string;
+};
+
+// value: the caches a machine's home may hold, in the order the page lists them. Docker's are its engine's, read by
+// no folder, and Homebrew's sit under a root the program names only for its own leaf, so neither has one here yet.
+export const caches: readonly Cache[] = [
+    { folder: 'Library/Developer/Xcode/DerivedData', goes: 'derived data', plugin: 'xcode' },
+    { folder: '.npm/_cacache', goes: 'npm cache', plugin: 'npm' },
+];
+
+// value: what one read of a folder's size said: its megabytes, that it is not there, that it could not be read, or
+// that it was not said within the bound.
+export type Sized = number;
+
+export const absent: Sized = -1;
+export const unread: Sized = -2;
+export const slow: Sized = -3;
+
+const sized = /^\d+\t/mu;
+
+// invariant: megabytes are whole, and a file that takes any space counts for one.
+export function megabytes(bytes: number): number {
+    return Math.trunc((bytes + 1024 * 1024 - 1) / (1024 * 1024));
+}
+
+// invariant: a folder is sized from what `du -skP` printed and how it ended: the kilobytes its first line opens
+// with, counted in whole megabytes. A folder it says is not there, with no size beside, is absent; every other
+// answer is unread, never a size, and so is one that sized the folder and lost a path under it.
+export function size(exit: number, printed: string): Sized {
+    if (exit !== 0) {
+        return printed.includes('No such file or directory') && !sized.test(printed)
+            ? absent
+            : unread;
+    }
+    const first = printed.trim().split('\n')[0] ?? '';
+    const kilobytes = whole(fieldsOf(first)[0]);
+    if (kilobytes === undefined || kilobytes < 0) {
+        return unread;
+    }
+    return megabytes(kilobytes * 1024);
+}
+
+function clean(at: string): boolean {
+    return (
+        at === '/' ||
+        (at.startsWith('/') &&
+            at
+                .slice(1)
+                .split('/')
+                .every((part) => part !== '' && part !== '.' && part !== '..'))
+    );
+}
+
+// invariant: a home is the one line a machine printed for it, a whole path already clean; anything else names none.
+export function home(printed: string): readonly [string, boolean] {
+    const named = printed.endsWith('\n') ? printed.slice(0, -1) : printed;
+    if (named === '' || named.includes('\n') || !clean(named)) {
+        return ['', false];
+    }
+    return [named, true];
+}
