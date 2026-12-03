@@ -4,7 +4,6 @@ import type { Home, Machine, Ran } from '../../../../extension/machine.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { admittedFor } from '../../../device/contract/presented.ts';
 import {
     entries,
     homeless,
@@ -35,9 +34,8 @@ export type Fleet = {
 // section of the configuration that part declared, the histories of the memory, the home of This Mac, as the engine
 // opened it once, none when the engine was handed no home, and the one port of root of the machine, none when no
 // space hands one. The files of a machine's disk are handed by the engine that holds them; this engine holds none
-// yet, so the handle refuses each in the words of what it lacks.
-// invariant: root is asked only by This Mac's own engine: a far call a paired device asked never reaches the port,
-// whatever plan it names, and nothing is asked or run.
+// yet, so the handle refuses each in the words of what it lacks. Root is asked of the port alone, which refuses a far
+// call a paired device asked (`rooted`).
 export type Handed = {
     readonly fleet: Fleet;
     readonly histories: Histories;
@@ -108,11 +106,6 @@ export function handle(given: Handed): Machine {
             await Promise.reject(noDoor.of(machine));
         },
         root: async (context, name) => {
-            if (admittedFor(context) !== undefined) {
-                throw rootRefused.of(
-                    `${machine}: root is asked only on This Mac's own engine, never by a paired device`,
-                );
-            }
             const declared = plan(of, name);
             if (port === undefined || declared === undefined) {
                 throw rootRefused.of(machine);
