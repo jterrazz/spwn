@@ -1,1 +1,0 @@
-.local/state/spwn-next/memory.db file 600 amendment 108 (d): every act that changes something is journaled, one that asks no word among them
