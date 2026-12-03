@@ -126,3 +126,12 @@ export function doors(metafile: string): readonly string[] {
 }
 
 export const listed = `${process.platform}: the folder holds link; the link is refused as a link\n`;
+
+// invariant: the folders of a test are taken away when it ends, however it ended.
+export function foldersOfTest(): Folders {
+    const made = new Folders();
+    afterEach(() => {
+        made.end();
+    });
+    return made;
+}

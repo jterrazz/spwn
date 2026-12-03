@@ -1,8 +1,12 @@
-import { guest, guestMarker } from '@spwn/test/bin';
-import { settled } from '@spwn/test/double';
-import { caseVerbs, kernelCases, refusedName } from '@spwn/test/kernel';
 import { join } from 'node:path';
 
+import {
+    caseVerbs,
+    integration,
+    kernelCases,
+    onMarkedGuest,
+    refusedName,
+} from '../kernel.specification.ts';
 import { runEmulatedCase } from './__setup__/emulated.ts';
 import { runKernelCase } from './__setup__/real.ts';
 import { hostSystem } from './__setup__/run.ts';
@@ -16,11 +20,9 @@ const alone = join(import.meta.dir, '__fixtures__/alone.ts');
 // the files runs on both kernels there: the real one, and the emulated one of the system the guest runs, each held to
 // what the case says.
 describe('files.guest', () => {
-    afterEach(settled);
-
     test('the run stands in a marked throwaway guest', () => {
         // Given - the marker this host holds, or none
-        const marked = guest(guestMarker);
+        const marked = onMarkedGuest();
 
         // Then - it says this host is a throwaway guest
         expect(marked).toBe(true);
@@ -44,12 +46,14 @@ describe('files.guest', () => {
         ),
     )('%s', async (_name, laid) => {
         // Given - the case's tree laid in a folder of its own on a marked guest, the door loaded by each kernel
-        expect(guest(guestMarker)).toBe(true);
+        expect(onMarkedGuest()).toBe(true);
         const real = await runKernelCase(laid, alone);
-        const emulated = await runEmulatedCase(laid, hostSystem);
+        const emulated = await integration.call(
+            async (machines) => await runEmulatedCase(machines[hostSystem], laid, hostSystem),
+        );
 
         // Then - every call answered as the case says, on the real kernel and on the emulated one
-        expect({ emulated, real }).toStrictEqual({ emulated: [], real: [] });
+        expect({ emulated: emulated.value, real }).toStrictEqual({ emulated: [], real: [] });
     });
 
     test('every folder of cases is run by one file or the other', () => {
