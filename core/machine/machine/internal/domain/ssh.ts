@@ -14,16 +14,42 @@ export type Places = {
 const plainName = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 const plainKey = /^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$/u;
 
-// invariant: a path is one word of ssh only in double quotes, its quote, backslash, dollar and backtick escaped; a path
-// that holds a control character is refused, since no quote keeps a line's end inside one line of ssh.
+// invariant: a path is one word of ssh only in double quotes, its quote, backslash, dollar and backtick escaped for the
+// shell a ProxyCommand runs in, and its `%` doubled, so ssh reads no token in it; a path that holds a control character
+// is refused, since no quote keeps a line's end inside one line of ssh.
 function quoted(text: string): string {
     if (/\p{Cc}/u.test(text)) {
         throw new Error(
             `a place of Spwn's own ssh holds a control character: ${JSON.stringify(text)}`,
         );
     }
-    return `"${text.replaceAll(/[\\"$`]/gu, (one) => `\\${one}`)}"`;
+    return `"${text.replaceAll(/[\\"$`]/gu, (one) => `\\${one}`).replaceAll('%', '%%')}"`;
 }
+
+// invariant: a place of the program's state is read by ssh with no shell, where a backslash escapes nothing and `${`
+// names a variable, so a state path that holds a dollar or a backtick is refused rather than escaped.
+function stated(text: string): string {
+    if (/[$`]/u.test(text)) {
+        throw new Error(`a place of Spwn's own ssh holds a dollar or a backtick: ${JSON.stringify(text)}`);
+    }
+    return quoted(text);
+}
+
+// value: the tail of Spwn's own configuration, which a name with no block of its own reads: no way to it, no key of
+// the owner's offered, no agent, no password, and no host key trusted.
+const closed = [
+    'Host *',
+    '  ProxyCommand /usr/bin/false',
+    '  StrictHostKeyChecking yes',
+    '  UserKnownHostsFile /dev/null',
+    '  GlobalKnownHostsFile none',
+    '  IdentityAgent none',
+    '  IdentityFile none',
+    '  IdentitiesOnly yes',
+    '  PasswordAuthentication no',
+    '  KbdInteractiveAuthentication no',
+    '',
+].join('\n');
 
 // invariant: a machine is pinned when its record holds a host key; only a name of the machines' grammar and a key
 // `ssh-ed25519` then its base64 alone are ever written, so a record cannot write a line of its own into the files ssh
@@ -37,9 +63,11 @@ function pinned(machines: readonly Reachable[]): readonly Reachable[] {
 // invariant: each machine pinned of those handed gets one block, by its bare name, which ssh reaches only through the
 // program's `internal pipe`, offering the device key through Spwn's agent alone, no password and no forwarding, and
 // holding the host key to the pin: Spwn's own known hosts and no other, the key checked strictly, never updated. The
-// file ends with `Host *`, so the lines after the `Include` of the owner's file read as they did before it.
-export function config(machines: readonly Reachable[], at: Places): string {
-    const blocks = pinned(machines).map((one) =>
+// file his `Include` reads ends with a bare `Host *`, so the lines after the `Include` of the owner's file read as they
+// did before it; Spwn's own configuration ends closed (`own`), so a name with no block is dialed nowhere.
+function blocks(machines: readonly Reachable[], at: Places): string {
+    return pinned(machines)
+        .map((one) =>
         [
             `Host ${one.name}`,
             ...[
@@ -47,13 +75,13 @@ export function config(machines: readonly Reachable[], at: Places): string {
                 ['HostKeyAlias', one.name],
                 ['User', 'admin'],
                 ['ProxyCommand', `${quoted(at.program)} internal pipe %h`],
-                ['IdentityAgent', quoted(at.agent)],
-                ['IdentityFile', quoted(at.device)],
+                ['IdentityAgent', stated(at.agent)],
+                ['IdentityFile', stated(at.device)],
                 ['IdentitiesOnly', 'yes'],
                 ['PasswordAuthentication', 'no'],
                 ['KbdInteractiveAuthentication', 'no'],
                 ['ForwardAgent', 'no'],
-                ['UserKnownHostsFile', quoted(at.known)],
+                ['UserKnownHostsFile', stated(at.known)],
                 ['GlobalKnownHostsFile', 'none'],
                 ['StrictHostKeyChecking', 'yes'],
                 ['UpdateHostKeys', 'no'],
@@ -62,8 +90,16 @@ export function config(machines: readonly Reachable[], at: Places): string {
             ].map(([key = '', value = '']) => `  ${key} ${value}`),
             '',
         ].join('\n'),
-    );
-    return `${blocks.join('')}Host *\n`;
+        )
+        .join('');
+}
+
+export function config(machines: readonly Reachable[], at: Places): string {
+    return `${blocks(machines, at)}Host *\n`;
+}
+
+export function own(machines: readonly Reachable[], at: Places): string {
+    return `${blocks(machines, at)}${closed}`;
 }
 
 // value: the line of Spwn's known hosts for each machine pinned.
@@ -93,7 +129,11 @@ export function declared(his: string): readonly string[] {
     });
 }
 
-// value: the one line of the block led in the owner's file: the `Include` of the file Spwn writes for it.
+// value: the one line of the block led in the owner's file: the `Include` of the file Spwn writes for it, whose path
+// ssh reads with no token, so one holding a `%` is refused rather than doubled.
 export function include(path: string): string {
-    return `Include ${quoted(path)}`;
+    if (path.includes('%')) {
+        throw new Error(`a place of Spwn's own ssh holds a %: ${JSON.stringify(path)}`);
+    }
+    return `Include ${stated(path)}`;
 }
