@@ -1,0 +1,127 @@
+import {
+    asArgument,
+    asSwitch,
+    dashboard,
+    databaseIcon,
+    defineCall,
+    defineExtension,
+    defineKey,
+    hostFiles,
+    machineSpace,
+    onMachine,
+    runOnMachine,
+} from '@spwn/core/extension';
+import type { Call, Command, Extension } from '@spwn/core/extension';
+
+import { configuration, erase, free, move, usageOf, wanted } from './contract/storage.ts';
+import { erase as erasing, move as moving } from './internal/application/acts.ts';
+import { Disk, free as freed, nearlyFull, plan } from './internal/application/disk.ts';
+import { storage as drawn } from './internal/application/page.ts';
+import { Host } from './internal/infrastructure/local/folder.ts';
+import { within } from './internal/infrastructure/timer/bound.ts';
+
+// value: how long `du` may take to size one cache before it is named too slow, in milliseconds.
+const sizing = 30_000;
+
+type Commanded = Omit<Command, 'call'>;
+
+const shown: Commanded = {
+    bare: true,
+    far: true,
+    inputs: [{ as: asSwitch, name: 'all', owed: true }],
+    on: onMachine,
+    refuses: ['storage.unreadable'],
+};
+
+const freeing: Commanded = {
+    confirms: true,
+    far: true,
+    inputs: [{ as: asArgument, many: true, name: 'plugin', of: 'plugins', owed: true }],
+    on: onMachine,
+    plans: true,
+    question: {
+        detail: 'What the machine can rebuild is deleted from its disk.',
+        loses: 'Caches and downloads, which are fetched or built again.',
+        title: 'Free this space?',
+    },
+    refuses: ['storage.unreadable', 'storage.not-freed'],
+};
+
+const erasingData: Commanded = {
+    inputs: [{ as: asArgument, name: 'plugin', of: 'plugins', required: true }],
+    names: true,
+    on: onMachine,
+    plans: true,
+    question: {
+        detail: 'What the plugin keeps in the home of This Mac is deleted.',
+        loses: 'Its data, which nothing rebuilds.',
+        title: 'Erase the data of this plugin?',
+    },
+    refuses: ['storage.no-data', 'storage.linked', 'storage.no-home', 'storage.not-erased'],
+};
+
+const movingLeft: Commanded = {
+    inputs: [{ as: asArgument, name: 'plugin', of: 'plugins', required: true }],
+    names: true,
+    on: onMachine,
+    plans: true,
+    question: {
+        detail: 'The folder moves to where its tool keeps it now, each file checked before the old one goes.',
+        loses: 'Nothing: a file that did not land stays where it was.',
+        title: 'Move the folder this plugin left?',
+    },
+    refuses: [
+        'storage.not-misplaced',
+        'storage.linked',
+        'storage.no-home',
+        'storage.unsaid',
+        'storage.held',
+        'storage.not-moved',
+    ],
+};
+
+function calls(disk: Disk): readonly Call[] {
+    return [
+        defineCall({
+            command: shown,
+            declaration: usageOf,
+            run: async (context, machine) => await disk.usage(context, machine),
+        }),
+        defineCall({
+            command: freeing,
+            declaration: free,
+            run: freed,
+        }),
+        defineCall({ command: erasingData, declaration: erase, run: erasing }),
+        defineCall({ command: movingLeft, declaration: move, run: moving }),
+    ];
+}
+
+// value: the extension that reads what a machine's disk keeps, frees what it can rebuild, and erases or moves what
+// the home of This Mac keeps, ported from `extensions/storage/extension.go`.
+export function storage(): Extension {
+    const disk = new Disk({ bound: within(sizing), images: new Host() });
+    return defineExtension({
+        calls: calls(disk),
+        checks: [{ name: 'nearly-full', read: nearlyFull }],
+        configuration,
+        grants: [runOnMachine, hostFiles],
+        keys: [defineKey({ name: 'storage', plan, wanted })],
+        name: 'storage',
+        pages: [
+            {
+                acts: [free.name, erase.name, move.name],
+                answers: usageOf.name,
+                blocks: drawn,
+                icon: databaseIcon,
+                id: 'storage',
+                order: 2,
+                pattern: dashboard,
+                title: 'Storage',
+            },
+        ],
+        space: machineSpace,
+        summary:
+            'See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.',
+    });
+}
