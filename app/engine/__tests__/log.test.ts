@@ -38,6 +38,11 @@ async function attacked(): Promise<{
     return { folder, logs: join(state, logFolder), theirs };
 }
 
+// value: a wait that ends at once, for a read that never follows.
+async function wait(): Promise<void> {
+    await Promise.resolve();
+}
+
 // value: the sentence the log's opening was refused with, none when it opened; a log that opened is closed.
 async function opening(folder: Awaited<ReturnType<typeof heldAt>>): Promise<string | undefined> {
     const file = await logged(folder);
@@ -170,9 +175,6 @@ describe('log', () => {
         const seen: Line[] = [];
 
         // When - the log is read
-        const wait = async (): Promise<void> => {
-            await Promise.resolve();
-        };
         const read = await new Log({ every: 10, folder: g.folder, wait })
             .read(background(), false, (lines) => {
                 seen.push(...lines);

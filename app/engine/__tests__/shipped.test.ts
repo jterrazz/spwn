@@ -16,7 +16,13 @@ import { dirname, join } from 'node:path';
 
 import { Life } from '../life.ts';
 import { anew, composing, inside, installedAt } from '../shipped.ts';
-import { answered, endedWithin, startedIn, stateOf, told } from './__setup__/entry.ts';
+import {
+    endedWithin,
+    startedIn,
+    stateOf,
+    answered as statusAnswered,
+    told as toldIn,
+} from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
 
 const folders: string[] = [];
@@ -189,7 +195,7 @@ describe('shipped', () => {
         const home = realpathSync(mkdtempSync('/tmp/c'));
         folders.push(home);
         const opened = startedIn(home, home);
-        const first = await answered(home);
+        const first = await statusAnswered(home);
         const before = opening(first.stdout);
         await Bun.sleep(1100);
         const restarted = await asked(
@@ -201,7 +207,7 @@ describe('shipped', () => {
         let after = before;
         for (let tries = 0; tries < 100 && after[1] === before[1]; tries += 1) {
             await Bun.sleep(50);
-            const said = told(home, ['status']);
+            const said = toldIn(home, ['status']);
             after = said.exit === 0 ? opening(said.stdout) : before;
         }
         await opened.stdin.end();
