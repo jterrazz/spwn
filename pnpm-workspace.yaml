@@ -1,6 +1,7 @@
 packages:
     - 'core'
     - 'extensions'
+    - 'primitives'
     - 'ui/*/package'
     - 'app/cli'
     - 'app/desktop'
