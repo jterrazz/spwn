@@ -91,10 +91,10 @@ describe('refused', () => {
         // When - it is removed, its label typed again
         const [exit, , refused] = await machine.command(...removing('../../.zshrc'));
 
-        // Then - it is refused as outside, and nothing but the list ran
-        expect([exit === 0, refused.startsWith('automations.outside: mac')]).toStrictEqual([
+        // Then - it is refused as outside by its label alone, before the door is asked, and nothing but the list ran
+        expect([exit === 0, refused]).toStrictEqual([
             false,
-            true,
+            'automations.outside: mac: a label that names no file: "../../.zshrc"',
         ]);
         expect(runs(machine)).toStrictEqual(['launchctl list']);
     });
@@ -134,14 +134,18 @@ describe('refused', () => {
         // Given - a Mac of five jobs
         const machine = mac().on();
 
-        // When - Spwn's own job is removed, its label typed again
+        // When - Spwn's own job, then its app's, is removed, its label typed again
         const told = await machine.command(...removing('sh.spwn.next'));
+        const app = await machine.command(...removing('com.jterrazz.spwn.next'));
 
-        // Then - it is Spwn's own, and nothing ran
-        expect([...told, machine.ran]).toStrictEqual([
+        // Then - each is Spwn's own, and nothing ran
+        expect([...told, ...app, machine.ran]).toStrictEqual([
             2,
             '',
             'automations.spwns-own: sh.spwn.next',
+            2,
+            '',
+            'automations.spwns-own: com.jterrazz.spwn.next',
             [],
         ]);
     });

@@ -63,7 +63,7 @@ export type Watched = Machine & {
 };
 
 // value: a machine of the harness, its every reach the harness's but its runs, which note each hold's context and
-// answer as `ran` does.
+// answer as `ran` does, and its port of root, which refuses a context that ended, as a port that asks the owner or runs a program would.
 export function watching(
     held: Held,
     ran: (context: Context, command: readonly string[]) => Promise<Ran>,
@@ -84,7 +84,12 @@ export function watching(
         read: held.read,
         remember: held.remember,
         remove: held.remove,
-        root: held.root,
+        root: async (context, plan) => {
+            if (context.signal.aborted) {
+                throw new Error(`the port of root refuses ${plan}: its context ended`);
+            }
+            return await held.root(context, plan);
+        },
         run: async (context, ...command) => {
             if (command[0] === 'caffeinate') {
                 holds.push(context);

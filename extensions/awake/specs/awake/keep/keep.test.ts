@@ -5,7 +5,16 @@ import { settled, ubuntu } from '@spwn/test/double';
 
 import { followsItsMac } from '../../../contract/awake.ts';
 import { awake } from '../../../extension.ts';
-import { answering, batt, clock, kept, refusedWith, term, watched } from '../__setup__/awake.ts';
+import {
+    answering,
+    batt,
+    clock,
+    kept,
+    letGo,
+    refusedWith,
+    term,
+    watched,
+} from '../__setup__/awake.ts';
 import { desktop, ended, laptop, on } from '../__setup__/laptop.ts';
 
 // value: a keep-awake the Mac's power would end, the words it is refused in, and the refusal the emulated system
@@ -99,6 +108,21 @@ describe('keep', () => {
 
         // Then - `caffeinate` watches the engine's process
         expect(mac.ran).toStrictEqual([batt, clock, 'caffeinate -i -w 4242 -t 14400']);
+    });
+
+    test('testANewKeepAwakeLetsTheOneThatHeldGo: a second keep-awake lets the first hold go before it holds, and off ends the second', async () => {
+        // Given - a laptop on its adapter, kept for 4 hours
+        const a = kept();
+        const mac = on(laptop(85, false));
+        await a.keep(background(), mac, term('4h'));
+
+        // When - it is kept for 1 hour, then let go
+        await a.keep(background(), mac, term('1h'));
+        const first = letGo(mac.holds[0]);
+        await a.off(background(), mac, {});
+
+        // Then - the first hold was let go by the second keep-awake, and the second by off
+        expect([mac.holds.length, first, letGo(mac.holds[1])]).toStrictEqual([2, true, true]);
     });
 
     test.each(unheld.map((one) => [one.name, one] as const))(
