@@ -21,6 +21,8 @@ export default defineConfig({
                     'the answer to whether a zone meets the gate of a layer, which `make port-layer` runs',
                 'port/__setup__/plan.ts':
                     'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
+                'architecture/surface/__setup__/generate.ts':
+                    'the writer of the two api.txt `make generate` runs, which refuses a surface changed under its number',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },

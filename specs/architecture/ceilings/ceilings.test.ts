@@ -144,11 +144,15 @@ describe('ceilings', () => {
         ).counts;
         const gone = filesOf(without('core/plugin/api.txt'));
 
-        // Then - the rise is named once, not counted as debt, and a tree with no plugin API number is refused
+        // Then - the rise is named once, not counted as debt, and a tree with no plugin API number or header is refused
         expect(loosened(base, raised, new Set(['plugin-api']))).toStrictEqual([
             'the ceiling of plugin-api rose from 7 to 8',
         ]);
         expect(() => measure(gone)).toThrow('core/plugin/api.txt is not in the tree');
+        const unheaded = filesOf({ ...tree(), 'core/extension/api.txt': 'x\napi: 31\n' });
+        expect(() => measure(unheaded)).toThrow(
+            'core/extension/api.txt opens with no `api: <number>`',
+        );
     });
 
     test('the untranslated ceiling is two counts, call lines and test lines, so a call declared frees no slot for a test', () => {
