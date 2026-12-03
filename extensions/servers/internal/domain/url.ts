@@ -64,66 +64,45 @@ function rewritten(part: string, mode: Mode): string | undefined {
     return validEncoded(part, mode) ? part : escaped(bytes, mode);
 }
 
-// value: whether a field of an address of version 4 is one as Go's `netip` reads it: a number to 255, with no leading
-// zero.
-function octet(field: string): boolean {
-    return /^(?:0|[1-9]\d{0,2})$/u.test(field) && Number(field) <= 255;
+const hex = /^[\dA-Fa-f]{1,4}$/u;
+
+// value: an address of version 4 as Go's `netip` reads one: four numbers to 255, none with a leading zero.
+function ipv4(text: string): boolean {
+    const fields = text.split('.');
+    return (
+        fields.length === 4 &&
+        fields.every((field) => /^(?:0|[1-9]\d{0,2})$/u.test(field) && Number(field) <= 255)
+    );
+}
+
+// value: how many groups of two bytes a run of fields joined by colons holds, an address of version 4 at the end of
+// the address counted as two; undefined when a field is none.
+function counted(fields: readonly string[], last: boolean): number | undefined {
+    const tail = fields.at(-1) ?? '';
+    const four = last && tail.includes('.');
+    const heads = four ? fields.slice(0, -1) : fields;
+    if (!heads.every((field) => hex.test(field)) || (four && !ipv4(tail))) {
+        return undefined;
+    }
+    return fields.length + (four ? 1 : 0);
 }
 
 // invariant: an address of version 6 as Go's `netip.ParseAddr` reads one with no zone: groups of one to four hex digits
 // joined by colons, at most one `::` that stands for one group of zeros or more, an address of version 4 in place of
-// the last two groups only, and sixteen bytes in all.
+// the last two groups only, and eight groups in all.
 function groups(text: string): boolean {
-    let rest = text;
-    let ellipsis = -1;
-    let filled = 0;
-    if (rest.startsWith('::')) {
-        ellipsis = 0;
-        rest = rest.slice(2);
-        if (rest === '') {
-            return true;
-        }
+    const halves = text.split('::');
+    if (halves.length > 2) {
+        return false;
     }
-    while (filled < 16) {
-        const digits = /^[\dA-Fa-f]*/u.exec(rest)?.[0] ?? '';
-        if (digits.length === 0 || digits.length > 4) {
-            return false;
-        }
-        if (rest[digits.length] === '.') {
-            const fields = rest.split('.');
-            if (
-                (ellipsis < 0 && filled !== 12) ||
-                filled + 4 > 16 ||
-                fields.length !== 4 ||
-                !fields.every(octet)
-            ) {
-                return false;
-            }
-            rest = '';
-            filled += 4;
-            break;
-        }
-        filled += 2;
-        rest = rest.slice(digits.length);
-        if (rest === '') {
-            break;
-        }
-        if (!rest.startsWith(':') || rest.length === 1) {
-            return false;
-        }
-        rest = rest.slice(1);
-        if (rest.startsWith(':')) {
-            if (ellipsis >= 0) {
-                return false;
-            }
-            ellipsis = filled;
-            rest = rest.slice(1);
-            if (rest === '') {
-                break;
-            }
-        }
+    const counts = halves.map((half, at) =>
+        half === '' ? 0 : counted(half.split(':'), at === halves.length - 1),
+    );
+    if (counts.includes(undefined)) {
+        return false;
     }
-    return rest === '' && (filled < 16 ? ellipsis >= 0 : ellipsis < 0);
+    const total = counts.reduce<number>((sum, one) => sum + (one ?? 0), 0);
+    return halves.length === 2 ? total < 8 : total === 8;
 }
 
 // value: the host of an authority with no brackets and no port, as Go's `Hostname` answers it for http and https;
@@ -134,9 +113,7 @@ function hostOf(authority: string): string | undefined {
     if (authority.startsWith('[')) {
         const closed = authority.lastIndexOf(']');
         const host = authority.slice(1, closed);
-        return closed === -1 ||
-            !/^(?::\d*)?$/u.test(authority.slice(closed + 1)) ||
-            !groups(host)
+        return closed === -1 || !/^(?::\d*)?$/u.test(authority.slice(closed + 1)) || !groups(host)
             ? undefined
             : host;
     }
