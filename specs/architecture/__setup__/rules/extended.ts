@@ -10,10 +10,10 @@ import type { Tree } from '../tree.ts';
 export const threeSpaces: readonly string[] = ['machine', 'agent', 'os'];
 
 // value: what an API zone may hold beside its flat surface: its proofs alone.
-const surfaceHolds: readonly string[] = ['__tests__', marker];
+const surfaceHolds: ReadonlySet<string> = new Set(['__tests__', marker]);
 
 // value: the folders an extension never holds: the custody of a secret, and a chain of steps over what is kept.
-const ownersAlone: readonly string[] = ['vault', 'migrations'];
+const ownersAlone: ReadonlySet<string> = new Set(['vault', 'migrations']);
 
 // value: one name a module exports, and whether it is a function declared under that name.
 type Exported = {
@@ -29,12 +29,16 @@ function exportsAt(statement: ts.Statement): boolean {
         : false;
 }
 
+function reExported(statement: ts.ExportDeclaration): readonly Exported[] {
+    const clause = statement.exportClause;
+    return clause !== undefined && ts.isNamedExports(clause)
+        ? clause.elements.map((element) => ({ name: element.name.text, runs: false }))
+        : [{ name: '*', runs: false }];
+}
+
 function exportedBy(statement: ts.Statement): readonly Exported[] {
     if (ts.isExportDeclaration(statement)) {
-        const clause = statement.exportClause;
-        return clause !== undefined && ts.isNamedExports(clause)
-            ? clause.elements.map((element) => ({ name: element.name.text, runs: false }))
-            : [{ name: '*', runs: false }];
+        return reExported(statement);
     }
     if (ts.isExportAssignment(statement)) {
         return [{ name: 'default', runs: false }];
@@ -48,6 +52,10 @@ function exportedBy(statement: ts.Statement): readonly Exported[] {
             runs: false,
         }));
     }
+    return declaredBy(statement);
+}
+
+function declaredBy(statement: ts.Statement): readonly Exported[] {
     const named =
         ts.isFunctionDeclaration(statement) ||
         ts.isClassDeclaration(statement) ||
@@ -56,14 +64,12 @@ function exportedBy(statement: ts.Statement): readonly Exported[] {
         ts.isEnumDeclaration(statement)
             ? statement.name?.text
             : undefined;
-    return named === undefined
-        ? []
-        : [{ name: named, runs: ts.isFunctionDeclaration(statement) }];
+    return named === undefined ? [] : [{ name: named, runs: ts.isFunctionDeclaration(statement) }];
 }
 
 // value: the name an extension's function goes by, its folder's name in camel case.
 function camel(name: string): string {
-    return name.replace(/-(?<letter>[a-z0-9])/gu, (_, letter: string) => letter.toUpperCase());
+    return name.replaceAll(/-(?<letter>[a-z0-9])/gu, (_, letter: string) => letter.toUpperCase());
 }
 
 // value: the files at the root of an extension that make it: its scripts there, no proof among them.
@@ -111,7 +117,7 @@ export const surfaces: Rule = {
             const zone = tree.zones.get(path);
             return zone?.api === true
                 ? zone.holds
-                      .filter((held) => !surfaceHolds.includes(held))
+                      .filter((held) => !surfaceHolds.has(held))
                       .map(
                           (held) =>
                               `${path}/zone.yaml: holds ${held}: an API is a surface and holds no holder; what holds a part is the engine's`,
@@ -130,9 +136,12 @@ export const custody: Rule = {
     check(tree) {
         return extensions(tree).flatMap((brick) =>
             walk(tree, brick, () => true).flatMap((file) => {
-                const folders = file.slice(brick.length + 1).split('/').slice(0, -1);
+                const folders = file
+                    .slice(brick.length + 1)
+                    .split('/')
+                    .slice(0, -1);
                 return folders
-                    .filter((folder) => ownersAlone.includes(folder))
+                    .filter((folder) => ownersAlone.has(folder))
                     .map(
                         (folder) =>
                             `${file}: an extension keeps nothing only the owner can redo: a folder \`${folder}\` is the engine's`,
@@ -143,7 +152,7 @@ export const custody: Rule = {
     id: 'A-08',
     name: 'an extension keeps nothing only the owner can redo',
     protects:
-        'a secret, a pairing and a chain of steps are the engine\'s: what an extension keeps is a history the engine can empty and fill again, so deleting an extension loses nothing of the owner',
+        "a secret, a pairing and a chain of steps are the engine's: what an extension keeps is a history the engine can empty and fill again, so deleting an extension loses nothing of the owner",
 };
 
 // invariant: an extension says which of the three spaces it adds a capability to.
@@ -182,21 +191,33 @@ function misplaced(
     record: string,
     other: string | undefined,
 ): string | undefined {
-    const declared = tree.bricks.get(brick);
-    const declaration = `${brick}/${declared?.declaration ?? ''}`;
-    const zone = declared?.zone ?? '';
-    const noun = record.slice(0, Math.max(0, record.indexOf('.')));
+    const declaration = `${brick}/${tree.bricks.get(brick)?.declaration ?? ''}`;
     if (!recordName.test(record)) {
         return `${declaration}: keeps the record ${JSON.stringify(record)}, which is not named \`<noun>.<store>\``;
     }
     if (other !== undefined) {
         return `${declaration}: keeps the record ${record}, which ${other} keeps already: a record has one owner`;
     }
-    if (zone === 'primitives' && noun !== brick.slice(brick.lastIndexOf('/') + 1)) {
-        return `${declaration}: keeps the record ${record}: a primitive keeps only a record of its own noun, ${brick.slice(brick.lastIndexOf('/') + 1)}`;
+    return homeless(tree, brick, record, declaration);
+}
+
+// value: what is wrong with where a record of a sound name is kept, or nothing.
+function homeless(
+    tree: Tree,
+    brick: string,
+    record: string,
+    declaration: string,
+): string | undefined {
+    const zone = tree.bricks.get(brick)?.zone ?? '';
+    const noun = record.slice(0, record.indexOf('.'));
+    const name = brick.slice(brick.lastIndexOf('/') + 1);
+    if (zone === 'primitives') {
+        return noun === name
+            ? undefined
+            : `${declaration}: keeps the record ${record}: a primitive keeps only a record of its own noun, ${name}`;
     }
     const space = tree.zones.get(zone)?.space ?? '';
-    return zone !== engineZone && zone !== 'primitives' && space === ''
+    return zone !== engineZone && space === ''
         ? `${declaration}: keeps the record ${record}: a record is kept by a brick of the engine, of a space, or by a primitive of its own noun`
         : undefined;
 }

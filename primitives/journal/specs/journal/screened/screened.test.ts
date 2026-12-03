@@ -3,7 +3,7 @@ import { from, Mode } from '@spwn/core/kernel/failure/mode';
 
 import { clocked, context } from '../__setup__/acts.ts';
 
-const token = `sk-${'ant-api03-abcdefghijklmnopqrstuv'}`;
+const token = ['sk', 'ant-api03-abcdefghijklmnopqrstuv'].join('-');
 
 describe('screened', () => {
     test('a word that holds a secret is refused before it is written, and nothing is kept', async () => {

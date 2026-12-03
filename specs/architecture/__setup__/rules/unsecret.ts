@@ -18,8 +18,21 @@ const secretShapes: readonly (readonly [string, RegExp])[] = [
 ];
 
 // value: the folders a fixture lives in, the port's folder of a test's fixtures among them, and the kinds of file it is.
-const fixtureFolders: readonly string[] = ['specs', 'testdata', 'fixtures', '__fixtures__'];
-const fixtureKinds: readonly string[] = ['.json', '.jsonl', '.yaml', '.yml', '.txt', '.golden', '.log'];
+const fixtureFolders: ReadonlySet<string> = new Set([
+    'specs',
+    'testdata',
+    'fixtures',
+    '__fixtures__',
+]);
+const fixtureKinds: ReadonlySet<string> = new Set([
+    '.json',
+    '.jsonl',
+    '.yaml',
+    '.yml',
+    '.txt',
+    '.golden',
+    '.log',
+]);
 
 function judgedFile(path: string): boolean {
     const dot = path.lastIndexOf('.');
@@ -27,7 +40,7 @@ function judgedFile(path: string): boolean {
     const folders = path.split('/').slice(0, -1);
     return (
         isScript(path) ||
-        (fixtureKinds.includes(kind) && folders.some((folder) => fixtureFolders.includes(folder)))
+        (fixtureKinds.has(kind) && folders.some((folder) => fixtureFolders.has(folder)))
     );
 }
 
