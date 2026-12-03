@@ -52,7 +52,10 @@ engine.status compared
   recorded {"call":"engine.status","input":{}}
   accepted {"call":"engine.status","input":{}}
   refused {"call":"engine.status","input":{"undeclared":true}}
-engine.uninstall unknown to the port
+engine.uninstall compared
+  refusal {"call":"engine.uninstall","input":{},"typed":"uninstall"}
+  unaccepted {"call":"engine.uninstall","input":{}}
+  refused {"call":"engine.uninstall","input":{"undeclared":true}}
 engine.upgrade dropped by a decision
 extensions.list unknown to the port
 extensions.off compared
@@ -108,8 +111,8 @@ memory.dump compared
   refused {"call":"memory.dump","input":{"store":"spwn","undeclared":true}}
 memory.reset compared
   written {"call":"memory.reset","input":{},"typed":"reset"}
-  unaccepted {"call":"memory.reset","input":{}}
-  refused {"call":"memory.reset","input":{"undeclared":true}}
+  unaccepted {"call":"memory.reset","input":{"fresh":"spwn"}}
+  refused {"call":"memory.reset","input":{"fresh":"spwn","undeclared":true}}
 navigation.read unknown to the port
 needs.clear compared
   refusal {"call":"needs.clear","input":{"id":"d326b5cc"},"confirmed":true}
