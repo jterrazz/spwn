@@ -11,10 +11,12 @@ import {
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
+import { oldPlaces, oldStands } from '@spwn/core/engine/engine';
+import type { Held } from '@spwn/core/engine/system/contract';
 import { join } from 'node:path';
 
 import { answered, endedWithin, entry, startedIn, stateOf, told } from './__setup__/entry.ts';
-import { asked } from './__setup__/ground.ts';
+import { asked, local } from './__setup__/ground.ts';
 
 const homes: string[] = [];
 
@@ -76,6 +78,44 @@ function ranIn(home: string): Bun.SyncSubprocess<'pipe', 'pipe'> {
         stdin: 'ignore',
         timeout: 10_000,
     });
+}
+
+// value: the pid the engine wrote in its lock, the one that holds the socket.
+function pidOf(home: string): number {
+    return Number(readFileSync(join(stateOf(home), 'engine.lock'), 'utf8').trim());
+}
+
+// value: the folder of the engine's state held by a system of the proof's own, whose lock it asks.
+async function heldIn(home: string): Promise<Held> {
+    const folder = await (await local(home, stateOf(home))).held(stateOf(home));
+    if (typeof folder === 'string') {
+        throw new TypeError(folder);
+    }
+    return folder;
+}
+
+function alive(pid: number): boolean {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// value: whether, within two seconds, the process of that pid is gone, its socket removed and its lock free.
+async function gone(folder: Held, pid: number): Promise<boolean> {
+    for (let tries = 0; tries < 40; tries += 1) {
+        const lock = alive(pid) ? undefined : await folder.lock('engine.lock');
+        if (lock !== undefined && 'release' in lock) {
+            await lock.release();
+            if ((await folder.stat('engine.sock')) === undefined) {
+                return true;
+            }
+        }
+        await Bun.sleep(50);
+    }
+    return false;
 }
 
 function fields(line: string): readonly unknown[] {
@@ -255,30 +295,85 @@ describe('engine.bin', () => {
         ]);
     }, 20_000);
 
-    test('an engine sent SIGTERM ends well at once, its socket and its lock let go', async () => {
-        // Given - the engine's entry started in a home, its stdin held, answering
+    test('testTheEngineEndsOnTerm: an engine sent SIGTERM ends well at once, its socket and its lock let go', async () => {
+        // Given - the engine's entry started in a home, its stdin held, answering, and the pid it wrote in its lock
         const home = homed();
         const opened = startedIn(home, home);
         const said = await answered(home);
+        const pid = pidOf(home);
+        const folder = await heldIn(home);
 
         // When - it is sent SIGTERM, its stdin still held
-        opened.kill('SIGTERM');
+        process.kill(pid, 'SIGTERM');
+        const left = await gone(folder, pid);
         const ended = await endedWithin(opened);
-        const left = listed(home);
+        await folder.close();
 
-        // Then - it ended with 0, its socket is gone, and its lock is free: a new engine answers in the home
-        const next = startedIn(home, home);
-        const again = await answered(home);
-        await next.stdin.end();
-        const last = await endedWithin(next);
-        expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
+        // Then - within two seconds the process is gone, its socket removed and its lock free, and it ended with 0
+        expect([said.exit, pid, left, ended, listed(home)]).toStrictEqual([
             0,
+            opened.pid,
+            true,
             0,
             ['door', 'engine.lock', 'logs', 'memory.db'],
-            0,
-            0,
         ]);
     }, 20_000);
+
+    test('testTheEngineDiesWithItsParent: the holder of its stdin killed with no word, the engine is gone within two seconds and ends well', async () => {
+        // Given - a shell that holds the write end of the engine's stdin and says its pid, and the engine reading it
+        const home = homed();
+        const holder = join(home, 'holder');
+        const pipeline = Bun.spawn(
+            [
+                '/bin/sh',
+                '-c',
+                `/bin/sh -c 'echo $$ > "$HOME/holder"; exec /bin/sleep 30' | exec "$0" "$1"`,
+                process.execPath,
+                entry,
+            ],
+            { env: { HOME: home }, stderr: 'pipe', stdin: 'ignore', stdout: 'ignore' },
+        );
+        const said = await answered(home);
+        const pid = pidOf(home);
+        const folder = await heldIn(home);
+        const holding = await soon(async () =>
+            Promise.resolve(existsSync(holder) && /^\d+\n$/u.test(readFileSync(holder, 'utf8'))),
+        );
+
+        // When - the holder of the pipe is killed with SIGKILL
+        process.kill(Number(readFileSync(holder, 'utf8').trim()), 'SIGKILL');
+        const left = await gone(folder, pid);
+        const ended = await endedWithin(pipeline);
+        await folder.close();
+
+        // Then - the engine is gone within two seconds, its socket removed and its lock free, and it ended with 0
+        expect([said.exit, holding, left, ended]).toStrictEqual([0, true, true, 0]);
+    }, 20_000);
+
+    test('an engine whose home still holds the old program refuses to open, says to remove it first, and makes nothing', () => {
+        // Given - a home where the old program's command stands
+        const home = homed();
+        const [, command] = oldPlaces(home);
+        if (command === undefined) {
+            throw new Error('the old program has a command');
+        }
+        mkdirSync(join(home, '.local', 'bin'), { mode: 0o700, recursive: true });
+        writeFileSync(command, '#!/bin/sh\n', { mode: 0o700 });
+        const run = ranIn(home);
+
+        // Then - it is refused, the command named with the repair, and no folder of state was made
+        expect([
+            run.exitCode,
+            run.stdout.toString(),
+            run.stderr.toString(),
+            existsSync(join(home, '.local', 'state')),
+        ]).toStrictEqual([
+            2,
+            '',
+            `${oldStands.when}: ${command}\n  repair: ${oldStands.repair}\n`,
+            false,
+        ]);
+    });
 
     test('testTheSocketIsTheOwnersAlone', async () => {
         // Given - the engine started in a home until its agent answers and its folder of machines is made (amendment 55)

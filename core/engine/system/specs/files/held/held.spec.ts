@@ -1,7 +1,7 @@
 import { judged, made as madeBy } from '../../../internal/infrastructure/local/held.ts';
 import { kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
-import { held, homed, modeOf, trusted } from './__setup__/held.ts';
+import { found, held, homed, modeOf, trusted } from './__setup__/held.ts';
 
 describe('held', () => {
     test.each(kernels(marked))(
@@ -32,6 +32,33 @@ describe('held', () => {
                 '700',
                 '700',
                 ground.user,
+            ]);
+        },
+    );
+
+    test.each(kernels(marked))(
+        '%s: a reader finds no folder of state where none stands and makes nothing; one that stands is found, and one under a folder others may write is refused',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a home with no folder of state, then the folder made, then `.local` opened to its group
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                const none = await found(ground, state, home);
+                const left = await ground.list(home);
+                await trusted(ground, state, home);
+                const standing = await found(ground, state, home);
+                await ground.chmod(`${home}/.local`, 0o770);
+                const open = await found(ground, state, home);
+                return { evidence: [none, left, standing, open], home };
+            });
+
+            // Then - none and nothing made, then found, then refused by that folder
+            const { home } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                false,
+                [],
+                true,
+                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770`,
             ]);
         },
     );

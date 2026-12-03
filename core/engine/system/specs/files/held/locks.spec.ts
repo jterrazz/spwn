@@ -156,6 +156,73 @@ describe('locks', () => {
     );
 
     test.each(kernels(marked))(
+        "%s: a lock read shared is taken beside another reader and keeps a writer out, is refused with the writer's mark while one holds it, is none when not there, and a link is refused",
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a held folder with no lock yet, then a writer that takes and marks it, then two readers
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                await trusted(ground, state, home);
+                const folder = await held(ground, state);
+                if (typeof folder === 'string') {
+                    throw new TypeError(folder);
+                }
+                const absent = await folder.shared('engine.lock');
+                const left = await ground.list(state);
+                const writer = await folder.lock('engine.lock');
+                if ('release' in writer) {
+                    await writer.mark('4242');
+                }
+                const refused = await folder.shared('engine.lock');
+                if ('release' in writer) {
+                    await writer.release();
+                }
+                const first = await folder.shared('engine.lock');
+                const second = await folder.shared('engine.lock');
+                const kept = await folder.lock('engine.lock');
+                for (const reader of [first, second]) {
+                    if ('release' in reader) {
+                        await reader.release();
+                    }
+                }
+                const free = await folder.lock('engine.lock');
+                if ('release' in free) {
+                    await free.release();
+                }
+                await ground.symlink(`${home}/outside`, `${state}/linked`);
+                const link = await folder.shared('linked');
+                await folder.close();
+                return {
+                    evidence: [
+                        absent,
+                        left,
+                        refused,
+                        'release' in first,
+                        'release' in second,
+                        kept,
+                        'release' in free,
+                        link,
+                    ],
+                    state,
+                };
+            });
+
+            // Then - none, nothing made; the writer's mark; both readers in, the writer out until they let go; the link refused
+            const { state } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                { absent: true },
+                [],
+                { busy: true, holder: '4242' },
+                true,
+                true,
+                { busy: true, holder: '4242' },
+                true,
+                { refused: `refused: ${state}/linked is a link` },
+            ]);
+        },
+    );
+
+    test.each(kernels(marked))(
         '%s: a folder of state open to others, or a link, is not held',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
