@@ -1,5 +1,5 @@
 import { loginOf, told } from '@spwn/core/engine/engine';
-import type { Command, Ran } from '@spwn/core/engine/system/contract';
+import type { KeychainDoor } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import { serve as answer, remote } from '@spwn/core/kernel/command/wire';
@@ -14,54 +14,49 @@ import { compose as journalOf } from '@spwn/primitives/journal';
 
 import { guarded, One } from '../../guarded.ts';
 import { kept } from './ground.ts';
-import { act, failing, inner, joined, leaked, securityOf, settled, watch } from './specimens.ts';
+import { act, failing, inner, joined, leaked, settled, watch } from './specimens.ts';
 
 const decoder = new TextDecoder();
 
-// value: a `security` that says back on its errors what it was told, as the real one does with a line it splits: the
-// whole line, the value as it was told in two pieces, and the value in clear, each with an exit that refuses.
-function tellers(key: Value): readonly ((command: Command) => Ran)[] {
+// value: what a door that fails says back of the value it was handed, as a program that splits a line would: the
+// whole value, the value in base64 in two pieces, and the value in clear.
+function tellers(key: Value): readonly ((value: Uint8Array) => string)[] {
     const plain = key.reveal() ?? new Uint8Array();
     const based = Buffer.from(plain).toString('base64');
     const half = Math.trunc(based.length / 2);
     const first = based.slice(0, half);
     const second = based.slice(half);
     return [
-        (command) => ({
-            errors: `security: unknown command "${decoder.decode(command.input?.reveal())}": returned 1\n`,
-            exit: 1,
-            output: '',
-        }),
-        () => ({
-            errors: `security: unknown command "${first}"\nsecurity: unknown command "${second}"\n`,
-            exit: 1,
-            output: '',
-        }),
-        () => ({ errors: `add-generic-password: ${decoder.decode(plain)}\n`, exit: 2, output: '' }),
+        (value) => `keychain: unknown value "${decoder.decode(value)}": returned 1\n`,
+        () => `keychain: unknown value "${first}"\nkeychain: unknown value "${second}"\n`,
+        () => `add-generic-password: ${decoder.decode(plain)}\n`,
     ];
 }
 
-// value: a clock whose timer reaches its time only once it is called off, so no run of `security` is cut short.
-const unhurried = {
-    now: (): number => 0,
-    timer: async (_at: number, cancelled?: AbortSignal): Promise<void> => {
-        const { promise, resolve } = Promise.withResolvers<undefined>();
-        cancelled?.addEventListener('abort', () => {
-            resolve(undefined);
-        });
-        await promise;
-    },
-};
+// value: what the door answers of an item it does not hold: errSecItemNotFound.
+async function unheld(): Promise<{ readonly status: number }> {
+    return await Promise.resolve({ status: -25_300 });
+}
+
+// value: the door's keychain acts holding no item, whose keep fails saying what `says` makes of the value.
+function doorOf(says: (value: Uint8Array) => string): KeychainDoor {
+    return {
+        delete: unheld,
+        forget: unheld,
+        keep: async (_path, _item, value) => await Promise.reject(new Error(says(value))),
+        read: unheld,
+    };
+}
 
 function wordsOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-// value: the refusals of the keychain the engine opens, kept under a `security` of each teller, joined in one error.
+// value: the refusals of the keychain the engine opens, kept through a door of each teller, joined in one error.
 async function keychained(key: Value): Promise<Error> {
     const refused: string[] = [];
     for (const says of tellers(key)) {
-        const keys = loginOf(securityOf(says), unhurried)('/keychains/login.keychain-db');
+        const keys = loginOf(doorOf(says))('/keychains/login.keychain-db');
         const ended = await settled(keys.keep(background(), 'vault.deploy-token', key));
         if (ended !== undefined) {
             refused.push(wordsOf(ended));

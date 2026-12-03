@@ -51,6 +51,13 @@ export function promised(
         getpgid: async (pid) => await Promise.resolve(native.getpgid(pid)),
         getpwuid: async () => await Promise.resolve(native.getpwuid()),
         getsid: async (pid) => await Promise.resolve(native.getsid(pid)),
+        keychain: {
+            delete: async (path, item) => await Promise.resolve(native.keychain.delete(path, item)),
+            forget: async (path) => await Promise.resolve(native.keychain.forget(path)),
+            keep: async (path, item, value) =>
+                await Promise.resolve(native.keychain.keep(path, item, value)),
+            read: async (path, item) => await Promise.resolve(native.keychain.read(path, item)),
+        },
         linkat: async (dir, from, to) => await Promise.resolve(native.linkat(dir, from, to)),
         mkdirat: async (dir, name, mode) => await Promise.resolve(native.mkdirat(dir, name, mode)),
         openat: async (dir, name, flags, mode) =>

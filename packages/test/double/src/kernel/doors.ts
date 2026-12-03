@@ -33,6 +33,18 @@ export const doorBytes = new TextEncoder().encode('the emulated door of @spwn/te
 
 export const doorDigest = createHash('sha256').update(doorBytes).digest('hex');
 
+// value: the keychain's acts of the emulated door: the emulated machine holds no keychain, so every act answers
+// errSecUnimplemented, as the real door does on Linux.
+const unimplemented = { status: -4 } as const;
+
+const keychain = {
+    delete: async (_path: string, _item: string) => await Promise.resolve(unimplemented),
+    forget: async (_path: string) => await Promise.resolve(unimplemented),
+    keep: async (_path: string, _item: string, _value: Uint8Array) =>
+        await Promise.resolve(unimplemented),
+    read: async (_path: string, _item: string) => await Promise.resolve(unimplemented),
+};
+
 // value: the door's verbs that name files in a folder, each answered as a promise through a branch named by its verb.
 function namesOf(way: Doorway, { answered, done }: Answers) {
     return {
@@ -101,6 +113,7 @@ export function doorOf(
             }),
         getsid: async (pid: number) =>
             await carried(() => groupOf(bin.processes, bin.own, pid, 'sid')),
+        keychain,
         openat: async (dir: number, name: string, flags: number, mode: number) =>
             await answered('openat', () => openat(way, dir, name, { flags, mode })),
         peercred: async (_connection: object) => await Promise.resolve(unheld('peercred')),

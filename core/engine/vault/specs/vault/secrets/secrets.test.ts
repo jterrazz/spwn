@@ -3,23 +3,18 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
-import type { Command } from '../../../../system/contract/local.ts';
+import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 import { compose, keychainFile } from '../../../composition.ts';
 import { Field } from '../__setup__/field.ts';
+import { Keys, notFound } from '../__setup__/keychain-door.adapter.ts';
 import { ask, clock, code, typed } from '../__setup__/mac.ts';
 import { Presence } from '../__setup__/presence.ts';
-import { Runner } from '../__setup__/runner.adapter.ts';
-import { security, SecurityTool } from '../__setup__/security.ts';
-import { Alarm } from '../__setup__/timer.adapter.ts';
 
 const context = background();
 const decoder = new TextDecoder();
 const clear = decoder.decode(typed);
 const told = Buffer.from(typed).toString('base64');
 const file = '/tmp/t1-vault-proof/login.keychain-db';
-
-// value: the clock the proofs bound `security` by, never rung: every run of theirs answers before the bound.
-const alarm = new Alarm();
 
 // value: every way a failure is printed: its message, its text, what an inspector and a serialiser show of it, what
 // it says its cause said, and its cause's own message.
@@ -45,24 +40,21 @@ async function thrownBy(act: () => Promise<unknown>): Promise<unknown> {
     return undefined;
 }
 
-// value: a `security` that says back on its errors what it was told, line and arguments, and fails every act.
-function echoing(): SecurityTool {
-    return new SecurityTool((command: Command) => ({
-        errors: `security: ${(command.args ?? []).join(' ')} "${decoder.decode(command.input?.reveal())}"\n`,
-        exit: 1,
-        output: '',
-    }));
+// value: a door that fails every act rather than answer it, saying what `said` makes of the value it was handed.
+function failing(said: (value: string) => string): KeychainDoor {
+    const fail = async (value = ''): Promise<Kept<never>> =>
+        await Promise.reject(new Error(said(value)));
+    return {
+        delete: async () => await fail(),
+        forget: async () => await fail(),
+        keep: async (_path, _item, value) => await fail(decoder.decode(value)),
+        read: async () => await fail(),
+    };
 }
 
-// value: programs of a Mac that cannot run `security`, and say on their failure the value they were handed.
-function failing(): Runner {
-    return new Runner({
-        '/usr/bin/security': (command) => {
-            throw new Error(
-                `could not run: ${decoder.decode(command.input?.reveal())} ${clear} ${told}`,
-            );
-        },
-    });
+// value: a door that fails, saying on its failure the value it was handed.
+function saying(): KeychainDoor {
+    return failing((value) => `could not run: ${value}`);
 }
 
 function leaks(text: string): readonly string[] {
@@ -71,14 +63,14 @@ function leaks(text: string): readonly string[] {
 
 describe('secrets', () => {
     test('no failure of the keychain carries the value, in its text, its cause or its print', async () => {
-        // Given - a `security` that says back what it is told, and programs that cannot run it and say the value
-        const echoed = keychainFile(security(echoing()), file, alarm);
-        const broken = keychainFile(failing(), file, alarm);
+        // Given - a door that refuses every act with a status, and a door that fails saying the value
+        const refusing = new Keys();
+        refusing.refuses = { delete: -34, forget: -34, keep: -34, read: -34 };
         const value = hold('deploy-token', typed);
 
-        // When - every act of the keychain fails, by each
+        // When - every act of the keychain fails, through each
         const errors: unknown[] = [];
-        for (const keys of [echoed, broken]) {
+        for (const keys of [keychainFile(refusing, file), keychainFile(saying(), file)]) {
             const acts: readonly (() => Promise<unknown>)[] = [
                 async () => {
                     await keys.keep(context, 'vault.deploy-token', value);
@@ -94,61 +86,43 @@ describe('secrets', () => {
             }
         }
 
-        // Then - each failed, and none says the value, in clear or as told, however it is printed
+        // Then - each failed, and none says the value, in clear or as base64, however it is printed
         expect(errors.map((one) => one instanceof Error)).toStrictEqual(errors.map(() => true));
         expect(errors.flatMap((one) => leaks(printed(one)))).toStrictEqual([]);
         expect(printed(errors[0])).toContain(
-            'the keychain refused to keep vault.deploy-token (exit 1)',
+            'the keychain refused to keep vault.deploy-token (status -34)',
         );
         expect(printed(errors[4])).toContain('could not run');
     });
 
     test('a value of words too short to be withheld alone is withheld whole when it is said back in clear', async () => {
-        // Given - a value of short words, and a `security` that says it back in clear on its errors
+        // Given - a value of short words, and a door that holds no item and says the value back in clear on its failure
         const plain = new TextEncoder().encode('a b c d e f');
-        const tool = new SecurityTool(() => ({
-            errors: 'add-generic-password: [a b c d e f]\n',
-            exit: 1,
-            output: '',
-        }));
-        const keys = keychainFile(security(tool), file, alarm);
+        const keys = keychainFile(
+            {
+                ...failing((value) => `add-generic-password: [${value}]`),
+                read: async () => await Promise.resolve({ status: notFound }),
+            },
+            file,
+        );
 
         // When - the value is kept
         const error = await thrownBy(async () => {
             await keys.keep(context, 'vault.deploy-token', hold('x', plain));
         });
 
-        // Then - what security said is told with the value withheld
+        // Then - what the door said is told with the value withheld
         expect(error instanceof Error ? error.message : '').toBe(
-            'the keychain refused to keep vault.deploy-token (exit 1): add-generic-password: [withheld]',
+            'add-generic-password: [withheld]',
         );
     });
 
-    test('a value read back otherwise than it was kept is refused, and the refusal says no value', async () => {
-        // Given - a `security` that takes every line and answers another value than the one told
-        const other = Buffer.from('another value').toString('base64');
-        const tool = new SecurityTool(() => ({ errors: '', exit: 0, output: `${other}\n` }));
-        const keys = keychainFile(security(tool), file, alarm);
-
-        // When - a value is kept
-        const error = await thrownBy(async () => {
-            await keys.keep(context, 'vault.deploy-token', hold('x', typed));
-        });
-
-        // Then - it is refused by the item's name alone
-        expect(error instanceof Error ? error.message : '').toBe(
-            'the keychain did not keep vault.deploy-token',
-        );
-        expect(leaks(printed(error))).toStrictEqual([]);
-    });
-
-    test('no failure of the vault carries the value, and no command it ran prints it', async () => {
-        // Given - a vault whose keychain says back what it is told, and fails
-        const programs = security(echoing());
+    test('no failure of the vault carries the value, and no act of the door it asked prints it', async () => {
+        // Given - a vault whose keychain fails, saying the value it was handed
         const vault = compose({
             clock,
             field: new Field(typed),
-            keychain: keychainFile(programs, file, alarm),
+            keychain: keychainFile(saying(), file),
             presence: new Presence(),
             shelf: inProcess(),
         });
@@ -156,20 +130,17 @@ describe('secrets', () => {
         // When - a secret is added
         const added = await ask(vault.calls, given(context), 'vault.add', { name: 'deploy-token' });
 
-        // Then - it is refused, `vault.no-keychain`, and no print of the failure or of a command it ran says the value
-        const commands = programs.asked.map((one) => `${Bun.inspect(one)} ${JSON.stringify(one)}`);
+        // Then - it is refused, `vault.no-keychain`, and no print of the failure says the value
         expect(code(added.error)).toBe('vault.no-keychain');
         expect(leaks(printed(added.error))).toStrictEqual([]);
-        expect(commands.flatMap((one) => leaks(one))).toStrictEqual([]);
     });
 
     test('a secret delivered prints, formats and marshals as its name alone', async () => {
-        // Given - a vault that keeps a secret granted to build, through the fake `security`
-        const programs = security(new SecurityTool());
+        // Given - a vault that keeps a secret granted to build, through the fake door
         const vault = compose({
             clock,
             field: new Field(typed),
-            keychain: keychainFile(programs, file, alarm),
+            keychain: keychainFile(new Keys(), file),
             machines: async () => await Promise.resolve(['build']),
             presence: new Presence(),
             shelf: inProcess(),

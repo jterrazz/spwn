@@ -57,10 +57,11 @@ export const guardNamed: Rule = {
         'every confirmed step runs as root under the guard the child of a plan resolves beside its own program, never one an engine, an extension or a plugin names',
 };
 
-// value: the crate of the door, and the most lines of Rust it holds outside its tests, its proofs and its build: the
-// addon and the root guard, at their measured size and a small margin (PLAN-TS amendment 73).
+// value: the crate of the door, and the most lines of Rust it holds outside its tests and its proofs: the addon, its
+// keychain over the Security framework (amendment 84) and the root guard, at their measured size and a small margin
+// (PLAN-TS amendment 73).
 const crate = 'native/door';
-const budget = 1520;
+const budget = 1940;
 const aside = new Set(['target', 'tests']);
 
 function counted(path: string): boolean {
@@ -90,7 +91,7 @@ export const doorBudget: Rule = {
         );
         return held > budget
             ? [
-                  `${crate}: ${String(held)} lines: the crate of the door holds the addon and the one root guard in ${String(budget)} lines of Rust outside its tests`,
+                  `${crate}: ${String(held)} lines: the crate of the door holds the addon, its keychain and the one root guard in ${String(budget)} lines of Rust outside its tests`,
               ]
             : [];
     },

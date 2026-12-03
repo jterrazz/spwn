@@ -57,14 +57,24 @@ export const noKeychain = new Mode({
     when: "this Mac's keychain could not keep or give the value, so nothing changed",
 });
 
-// invariant: a keychain that is locked, or that does not answer within the bound, is never waited on: Spwn asks it
-// nothing more and draws no prompt of its own, the `security` it ran is ended, and nothing of it changed (PLAN-TS
-// amendment 84).
+// invariant: a keychain that is locked is never waited on: the door asks it with the user interaction off, so it
+// answers at once, Spwn asks it nothing more and draws no prompt, and nothing of it changed (PLAN-TS amendment 84).
 export const keychainLocked = new Mode({
     code: 'keychain.locked',
-    repair: "unlock this Mac's login keychain (log in again, or unlock it in Keychain Access), then ask again",
+    repair: 'unlock it in Keychain Access, then ask again',
     type: failed,
-    when: "this Mac's keychain is locked or did not answer in time, so Spwn stopped asking it and nothing changed",
+    when: "this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed",
+});
+
+// invariant: an item of an unlocked keychain whose access does not name this program is no lock: macOS trusts the
+// builds signed as the one that kept it alone, by its identity and its identifier (PLAN-TS amendment 90), and a
+// build signed otherwise, or ad hoc, is refused without a prompt; nothing of the item changed. A keep over it is
+// refused too, though macOS would let it change the value, and so is a delete macOS refuses its owner's right.
+export const keychainUntrusted = new Mode({
+    code: 'keychain.untrusted',
+    repair: 'remove the item in Keychain Access, then keep it again',
+    type: failed,
+    when: 'this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change',
 });
 
 export const unknownMachine = new Mode({
