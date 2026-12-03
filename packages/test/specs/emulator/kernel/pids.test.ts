@@ -1,5 +1,4 @@
-import { settled } from '@spwn/test/double';
-
+import { integration } from '../kernel.specification.ts';
 import { ending, grounded, owner, systems } from './__setup__/grounded.ts';
 import { cat, started } from './__setup__/started.ts';
 
@@ -8,20 +7,21 @@ import { cat, started } from './__setup__/started.ts';
 // as is any number already given, and a signal or a question to another process of the machine, or to a program
 // another one started, is refused, never answered as gone.
 describe('pids', () => {
-    afterEach(settled);
-
     test.each(systems)(
         '$name: a second process asking a number already given is refused',
         async (at) => {
             // Given - a machine whose first process took the default number, and one that took 5000
-            const { machine } = await grounded(at);
-            machine.process({ ...owner, pid: 5000 });
+            const result = await integration.call(async (machines) => {
+                const { machine } = await grounded(at, machines);
+                machine.process({ ...owner, pid: 5000 });
 
-            // When - a second process asks the default number, and a third 5000
-            const told = [
-                await ending(() => machine.process(owner)),
-                await ending(() => machine.process({ ...owner, pid: 5000 })),
-            ];
+                // When - a second process asks the default number, and a third 5000
+                return [
+                    await ending(() => machine.process(owner)),
+                    await ending(() => machine.process({ ...owner, pid: 5000 })),
+                ];
+            });
+            const told = result.value;
 
             // Then - each is refused
             expect(
@@ -40,23 +40,28 @@ describe('pids', () => {
         '$name: another process of the machine, and a program it started, are refused, never answered as gone',
         async (at) => {
             // Given - a second process of the machine, which started a cat
-            const { door, kernel, machine } = await grounded(at);
-            const other = machine.process({ ...owner, pid: 5000 });
-            const child = await started(other, { ...cat, session: true });
+            const result = await integration.call(async (machines) => {
+                const { door, kernel, machine } = await grounded(at, machines);
+                const other = machine.process({ ...owner, pid: 5000 });
+                const child = await started(other, { ...cat, session: true });
 
-            // When - the first process signals and asks the second, and the cat the second started
-            const told = [
-                await ending(async () => await kernel.kill(5000, 0)),
-                await ending(async () => await kernel.kill(-5000, 0)),
-                await ending(async () => await door.getpgid(5000)),
-                await ending(async () => await door.getsid(5000)),
-                await ending(async () => await kernel.kill(child.pid, 0)),
-            ];
+                // When - the first process signals and asks the second, and the cat the second started
+                const told = [
+                    await ending(async () => await kernel.kill(5000, 0)),
+                    await ending(async () => await kernel.kill(-5000, 0)),
+                    await ending(async () => await door.getpgid(5000)),
+                    await ending(async () => await door.getsid(5000)),
+                    await ending(async () => await kernel.kill(child.pid, 0)),
+                ];
+                await other.kill(child.pid, 'SIGTERM');
+                await child.exited;
+                return told;
+            });
 
             // Then - each is refused
-            expect(told.every((each) => each.startsWith('refused: nobody has proven'))).toBe(true);
-            await other.kill(child.pid, 'SIGTERM');
-            await child.exited;
+            expect(
+                result.value.every((each) => each.startsWith('refused: nobody has proven')),
+            ).toBe(true);
         },
     );
 });

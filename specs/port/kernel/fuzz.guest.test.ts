@@ -1,11 +1,9 @@
 import { realKernel } from '@spwn/core/engine/system';
-import { guest, guestMarker } from '@spwn/test/bin';
-import { settled } from '@spwn/test/double';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { integration, onMarkedGuest } from '../kernel.specification.ts';
 import { gateSeeds } from './__setup__/draw.ts';
-import { machineOf } from './__setup__/emulated.ts';
 import { drawn } from './__setup__/fuzzed.ts';
 import { loaded } from './__setup__/ground.ts';
 import type { Door, Kernel } from './__setup__/ground.ts';
@@ -23,6 +21,8 @@ const gate = gateSeeds;
 type Seeds = { readonly count: number; readonly first: number };
 
 type Real = { readonly door: Door; readonly kernel: Kernel };
+
+type Machine = Parameters<Parameters<typeof integration.call>[0]>[0]['linux'];
 
 const ending = (code: number): never => {
     throw new Error(`the kernel fuzz asked the process to end with ${String(code)}`);
@@ -71,10 +71,9 @@ async function onReal(real: Real, plan: Plan): Promise<Told> {
     }
 }
 
-// value: the same sequence on the emulated kernel of this host's system, at a folder of the same path, made as this
-// process is, so that every answer a path or a user is said in is the same.
-async function onEmulated(steps: readonly Step[], root: string): Promise<Told> {
-    const machine = machineOf(hostSystem);
+// value: the same sequence on the emulated kernel of this host's system, on the machine a chain handed, at a folder of
+// the same path, made as this process is, so that every answer a path or a user is said in is the same.
+async function onEmulated(machine: Machine, steps: readonly Step[], root: string): Promise<Told> {
     const owner = self();
     machine.lay(root, {}, owner);
     machine.lay(`${root}-door`, {}, owner);
@@ -84,15 +83,19 @@ async function onEmulated(steps: readonly Step[], root: string): Promise<Told> {
 }
 
 // invariant: a seed's sequence is drawn from what the real kernel answers, and the emulated kernel is asked the very
-// steps the real one played; up to the first step where they part, both drew alike.
+// steps the real one played, each sequence on a fresh machine of a chain of its own; up to the first step where they
+// part, both drew alike.
 async function differs(
     real: Real,
     plan: Plan,
 ): Promise<{ readonly part?: string; readonly told: Told }> {
     const told = await onReal(real, plan);
     const root = realpathSync('/tmp');
-    const emulated = await onEmulated(told.steps, `${root}/spwn-f-emulated`);
-    const part = parted(told, emulated);
+    const emulated = await integration.call(
+        async (machines) =>
+            await onEmulated(machines[hostSystem], told.steps, `${root}/spwn-f-emulated`),
+    );
+    const part = parted(told, emulated.value);
     return part === undefined ? { told } : { part, told };
 }
 
@@ -118,11 +121,9 @@ async function shrunk<S>(
 // every state the system brick's policy depends on, each at least ten times. On any other host the run fails, never
 // skips green.
 describe('fuzz.guest', () => {
-    afterEach(settled);
-
     test(`the real and the emulated ${hostSystem} kernels answer every drawn sequence alike`, async () => {
         // Given - a marked guest, the real kernel with its door, and the seeds of this run
-        expect(guest(guestMarker)).toBe(true);
+        expect(onMarkedGuest()).toBe(true);
         const real = await realOnce();
         const { count, first } = asked(gate);
         const parts: string[] = [];

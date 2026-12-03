@@ -1,7 +1,4 @@
-import { processBranches } from '@spwn/test/cases';
-import { settled } from '@spwn/test/double';
-import { kernelCases } from '@spwn/test/kernel';
-
+import { integration, kernelCases, processBranches } from '../kernel.specification.ts';
 import { runEmulatedCase } from './__setup__/emulated.ts';
 import { fileVerbs, processVerbs } from './__setup__/verbs.ts';
 
@@ -11,7 +8,6 @@ import { fileVerbs, processVerbs } from './__setup__/verbs.ts';
 // shell or a script runs on the real kernel alone until TIER-R: the emulated kernel runs none (PLAN-TS amendment 63).
 describe('cases', () => {
     const taken = new Set<string>();
-    afterEach(settled);
 
     test.each(
         kernelCases([...fileVerbs, ...processVerbs])
@@ -28,10 +24,12 @@ describe('cases', () => {
             ),
     )('%s', async (_name, system, laid) => {
         // Given - the case's tree laid in a machine of the system, the emulated door loaded by its kernel
-        const wrong = await runEmulatedCase(laid, system, taken);
+        const result = await integration.call(
+            async (machines) => await runEmulatedCase(machines[system], laid, system, taken),
+        );
 
         // Then - every call answered as the case says that system's kernel answers
-        expect(wrong).toStrictEqual([]);
+        expect(result.value).toStrictEqual([]);
     });
 
     test('every branch a process verb answers by is taken by a case, on each system', () => {

@@ -1,78 +1,77 @@
-import { packageData } from '@spwn/test/data';
-import { composeMachine, defineSeed, macos, settled, ubuntu } from '@spwn/test/double';
-
+import type { Kernel } from '../../../../../contract/kernel.ts';
+import { account } from './accounts.ts';
 import { ground } from './ground.ts';
-import { marked, real } from './real.ts';
-import type { Open, World } from './real.ts';
+import type { Ground } from './ground.ts';
+import { real } from './world.ts';
+import type { World } from './world.ts';
 
 export type { Ground } from './ground.ts';
-export { settled };
+
+// value: what a policy test asks of an emulated machine of a specification: a folder laid, and a process of a user.
+interface Emulated {
+    readonly lay: (
+        path: string,
+        tree: Readonly<Record<string, never>>,
+        owner: { readonly gid: number; readonly uid: number; readonly umask: number },
+    ) => void;
+    readonly process: (options: {
+        readonly gid: number;
+        readonly pid: number;
+        readonly uid: number;
+        readonly umask: number;
+    }) => Kernel;
+}
+
+// value: the machines a specification of the system brick's policy composes, one for each system, which a chain hands.
+export type Machines = { readonly darwin: Emulated; readonly linux: Emulated };
 
 // value: the kernels the system brick's policy is held to, each answering as a system does: the real one, on a marked
 // throwaway guest alone, and the emulated one of each system, anywhere.
-type Name = 'darwin' | 'linux' | 'real';
+export type Name = 'darwin' | 'linux' | 'real';
 
-const account = { gid: 20, name: 'neo', uid: 501 };
 const owner = { gid: account.gid, uid: account.uid, umask: 0o022 };
 
-function machineOf(name: 'darwin' | 'linux'): ReturnType<typeof composeMachine> {
-    const home = name === 'darwin' ? '/Users/neo' : '/home/neo';
-    const seed = defineSeed({
-        states: {
-            accounts: {
-                home,
-                uid: account.uid,
-                users: [{ home, name: account.name, shell: '/bin/sh', uid: account.uid }],
-            },
-        },
-    });
-    return composeMachine(name === 'darwin' ? macos : ubuntu, {
-        data: packageData(),
-        seeds: [seed],
-    });
-}
+// value: how many grounds a test opened on a machine, so that the second is a folder of its own, as a machine of its own
+// would have given it.
+const opened = new WeakMap<Emulated, number>();
 
-function emulated(name: 'darwin' | 'linux'): World {
-    return {
-        end: () => undefined,
-        open: async () => {
-            const machine = machineOf(name);
-            const base = name === 'darwin' ? '/private/tmp/spwn-k' : '/tmp/spwn-k';
-            machine.lay(base, {}, owner);
-            let pid = 4242;
-            const another = (): ReturnType<typeof machine.process> => {
-                pid += 1;
-                return machine.process({ ...owner, pid });
-            };
-            return await ground(another(), base, false, another);
-        },
+// value: the last process number a test took on a machine, which no second process of the machine may take again.
+const pids = new WeakMap<Emulated, number>();
+
+async function emulated(machine: Emulated, name: 'darwin' | 'linux'): Promise<Ground> {
+    const count = (opened.get(machine) ?? 0) + 1;
+    opened.set(machine, count);
+    const base = `${name === 'darwin' ? '/private/tmp/spwn-k' : '/tmp/spwn-k'}${count === 1 ? '' : String(count)}`;
+    machine.lay(base, {}, owner);
+    const another = (): Kernel => {
+        const pid = (pids.get(machine) ?? 4242) + 1;
+        pids.set(machine, pid);
+        return machine.process({ ...owner, pid });
     };
+    return await ground(another(), base, false, another);
 }
 
-// value: the worlds a policy test is held to here: the emulated kernel of each system everywhere, the real one where
-// the host says it is a marked throwaway guest, since a real kernel's folders are the host's.
-const makers: readonly (readonly [Name, () => World])[] = [
-    ['linux', () => emulated('linux')],
-    ['darwin', () => emulated('darwin')],
-    ...(marked ? [['real', real] as const] : []),
-];
+const worlds: World[] = [];
 
-// invariant: a test is run once for each kernel this host holds it to, titled with the kernel it runs on, and given
-// the way to open the ground of that kernel; what a test opened is taken away when it ends, and an emulated one that
-// refused a verb nobody read fails it.
-export function kernels(): readonly (readonly [Name, Open])[] {
-    const worlds: World[] = [];
+// invariant: a test is run once for each kernel this host holds it to, titled with the kernel it runs on; what a test
+// opened of the real kernel is taken away when it ends, and an emulated machine that refused a verb nobody read fails
+// the chain that composed it.
+export function kernels(marked: boolean): readonly (readonly [Name])[] {
     afterEach(() => {
         for (const world of worlds.splice(0)) {
             world.end();
         }
     });
-    return makers.map(([name, make]) => [
-        name,
-        async () => {
-            const world = make();
-            worlds.push(world);
-            return await world.open();
-        },
-    ]);
+    return [['linux'], ['darwin'], ...(marked ? [['real'] as const] : [])];
+}
+
+// value: the ground of the kernel a test is run on: a folder of the emulated machine the chain composed for its system,
+// or a folder of the host's own for the real kernel.
+export async function open(name: Name, machines: Machines): Promise<Ground> {
+    if (name === 'real') {
+        const world = real();
+        worlds.push(world);
+        return await world.open();
+    }
+    return await emulated(machines[name], name);
 }

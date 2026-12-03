@@ -1,7 +1,8 @@
 import type { KernelSystem } from '@spwn/test/kernel';
 
+import type { Machine } from '../../kernel.specification.ts';
 import { drawerOf, gateSeeds, longest } from './draw.ts';
-import { caseRoot, machineOf, processOf } from './emulated.ts';
+import { caseRoot, processOf } from './emulated.ts';
 import { loaded } from './ground.ts';
 import type { Played } from './mutants.ts';
 import { replayed } from './replay.ts';
@@ -18,15 +19,15 @@ export function drawn(seed: number): Plan {
     return { drawer: drawerOf(seed), length: longest };
 }
 
-// value: a plan run on the emulated kernel of a system, in a fresh machine at the case's folder, as the account the
-// cases run as, with the branches of the emulated kernel the run went through, the door's loading left out; a mutant,
-// when one is given, plays the kernel wrong in its one way.
+// value: a plan run on the emulated kernel of a system, on the fresh machine its chain handed, at the case's folder, as
+// the account the cases run as, with the branches of the emulated kernel the run went through, the door's loading left
+// out; a mutant, when one is given, plays the kernel wrong in its one way.
 export async function fuzzedOn(
+    machine: Machine,
     system: KernelSystem,
     plan: Plan,
     mutant: (played: Played) => Played = (played) => played,
 ): Promise<Told & { readonly branches: readonly string[] }> {
-    const machine = machineOf(system);
     const root = caseRoot(system);
     const owner = { gid: 20, uid: 501, umask: 0o022 };
     machine.lay(root, {}, owner);
