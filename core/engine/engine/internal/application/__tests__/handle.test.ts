@@ -4,9 +4,17 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import type { Home } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { heldHistories } from '../../../__setup__/histories.ts';
+import type { Histories } from '../gateway/histories.ts';
 import { handle, noFleet } from '../handle.ts';
 import { openSwitches, Switches } from '../switches.ts';
+
+// value: histories that keep nothing, which no proof of the home reads.
+const unkept: Histories = {
+    append: async () => {
+        await Promise.resolve();
+    },
+    read: async () => await Promise.resolve([]),
+};
 
 // value: what asking a machine's home through the engine's own handle was refused with, and how many times the home
 // of This Mac was opened.
@@ -25,7 +33,7 @@ async function asked(machine: string): Promise<readonly [string, number]> {
     });
     const handed = handle({
         fleet: noFleet,
-        histories: heldHistories(),
+        histories: unkept,
         homed,
         machine,
         of: example(),

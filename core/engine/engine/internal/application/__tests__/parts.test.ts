@@ -2,8 +2,18 @@ import { example } from '@spwn/extensions/example';
 
 import { Router } from '../../../../../kernel/call/call.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { heldHistories } from '../../../__setup__/histories.ts';
+import type { Histories } from '../gateway/histories.ts';
 import { composeParts } from '../parts.ts';
+
+// value: histories that keep nothing, which no page of the proof reads.
+function unkept(): Histories {
+    return {
+        append: async () => {
+            await Promise.resolve();
+        },
+        read: async () => await Promise.resolve([]),
+    };
+}
 
 // value: whether each page the parts give says when its part is on, by the page's id.
 function switchedPages(composed: ReturnType<typeof composeParts>): readonly [string, boolean][] {
@@ -17,7 +27,7 @@ describe('parts', () => {
         const handed = {
             faces: [],
             file: undefined,
-            histories: heldHistories,
+            histories: unkept,
             homed: undefined,
             peers: new Router(),
             process: 0,

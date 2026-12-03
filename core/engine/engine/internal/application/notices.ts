@@ -87,9 +87,15 @@ function tell(watch: Watch, notice: Notice): void {
     }
 }
 
-// value: the one reader of the needs while a watch is open: whether it was asked to read again, what wakes it, and
-// whether it was stopped.
-type Reader = { again: boolean; stopped: boolean; wake: (() => void) | undefined };
+// value: the one reader of the needs while a watch is open: whether it was asked to read again, what wakes it, whether
+// it was stopped, what cancels the reading it is in, and its end, which the last watch to close awaits.
+type Reader = {
+    again: boolean;
+    readonly cancel: () => void;
+    done: Promise<void>;
+    stopped: boolean;
+    wake: (() => void) | undefined;
+};
 
 // value: what the engine tells the owner, to every watch of `engine.notices`: the acts that ran long as they end, and
 // the needs that were not there when the last reading was made.
@@ -145,7 +151,7 @@ export class Notices {
             }
         } finally {
             context.signal.removeEventListener('abort', stop);
-            this.#close(watch);
+            await this.#close(watch);
         }
     }
 
@@ -166,29 +172,41 @@ export class Notices {
             return opened;
         }
         if (this.#reader === undefined) {
-            const reader: Reader = { again: false, stopped: false, wake: undefined };
+            const [context, cancel] = withReading();
+            const reader: Reader = {
+                again: false,
+                cancel,
+                done: Promise.resolve(),
+                stopped: false,
+                wake: undefined,
+            };
             this.#reader = reader;
-            void this.#read(reader, this.#needs);
+            reader.done = this.#read(reader, context, this.#needs);
         } else {
             this.#again();
         }
         return opened;
     }
 
-    #close(closed: Watch): void {
+    // invariant: the last watch to close stops the reader, cancels the reading it is in, and waits for its end, so no
+    // reading outlives every watch.
+    async #close(closed: Watch): Promise<void> {
         this.#watching.delete(closed);
-        if (this.#watching.size === 0 && this.#reader !== undefined) {
-            this.#reader.stopped = true;
-            this.#reader.wake?.();
+        const reader = this.#reader;
+        if (this.#watching.size === 0 && reader !== undefined) {
+            reader.stopped = true;
+            reader.cancel();
+            reader.wake?.();
             this.#reader = undefined;
+            await reader.done;
         }
     }
 
     async #read(
         reader: Reader,
+        context: Context,
         needs: (context: Context) => Promise<readonly Need[]>,
     ): Promise<void> {
-        const [context, cancel] = withReading();
         while (!reader.stopped) {
             reader.again = false;
             await this.#reading(context, needs);
@@ -203,7 +221,6 @@ export class Notices {
                 reader.wake = undefined;
             }
         }
-        cancel();
     }
 
     async #reading(

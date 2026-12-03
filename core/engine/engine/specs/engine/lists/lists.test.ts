@@ -100,7 +100,7 @@ describe('lists', () => {
         // Then - the document is refused before it reaches a face
         expect(pages).toBeDefined();
         expect(refused).toContain(
-            'the page shelf offers the call shelf.empty, which is none of the acts it declares',
+            'the page shelf offers the call "shelf.empty", which is none of the acts it declares',
         );
     });
 

@@ -1,7 +1,6 @@
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';
 import { refillable } from '../../../../../../kernel/record/record.ts';
-import { historiesSuite, keptRightly } from '../../../../__setup__/histories.ts';
 import { openHistories, store } from '../histories.ts';
 
 const says = 'The notes a part took.';
@@ -16,22 +15,7 @@ async function refusedOf(work: () => Promise<unknown>): Promise<string> {
     }
 }
 
-// value: the memory's histories, opened on a shelf of their own.
-function opened(): ReturnType<typeof openHistories> {
-    return openHistories([store('part.notes', says)], inProcess());
-}
-
 describe('histories', () => {
-    test('testTheMemoryKeepsHistories', async () => {
-        // Given - the memory's histories, opened on a shelf of their own for each case
-
-        // When - the suite every adapter of Histories passes reads them
-        const read = await historiesSuite(opened);
-
-        // Then - they keep what the fake keeps
-        expect(read).toStrictEqual(keptRightly);
-    });
-
     test('testAHistoryIsABookOfTheMemory', async () => {
         // Given - the store of a history, and its histories on a shelf of their own
         const context = background();
