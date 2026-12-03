@@ -133,7 +133,7 @@ describe('build', () => {
 
         // When - both are built, a machine is made from each, and each is started
         const [built, , told] = await on.run('images', 'build', 'machines/dev.yaml', 'machines/xcode.yaml');
-        const locked = rooted.indexOf('build-dev: /usr/bin/passwd -l admin');
+        const locked = rooted.includes('build-dev: /usr/bin/passwd -l admin');
         const inMac = rooted.filter((line) => line.startsWith('build-xcode: '));
         const made = [
             await on.run('machines', 'create', 'web', '--image', 'dev'),
@@ -143,9 +143,8 @@ describe('build', () => {
         const before = rooted.length;
         const [mac, , macTold] = await on.run('machines', 'start', 'mac');
 
-        // Then - dev's admin was locked as root, nothing ran in the macOS guest, web starts, and mac is refused unlocked
-        // after its lockdown ran first
-        expect([built, told, locked >= 0, inMac]).toStrictEqual([0, '', true, []]);
+        // Then - dev's admin locked as root, nothing run in the macOS guest, web started, mac's lockdown run and refused
+        expect([built, told, locked, inMac]).toStrictEqual([0, '', true, []]);
         expect(made).toStrictEqual([0, 0]);
         expect([web, webTold]).toStrictEqual([0, '']);
         expect([mac === 0, macTold.startsWith('machine.unlocked')]).toStrictEqual([false, true]);

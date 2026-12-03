@@ -111,25 +111,33 @@ function addressed(stood: Stood, args: readonly string[]): Ran {
 // system that guest holds.
 function cloned(stood: Stood, registry: string, args: readonly string[]): Ran {
     const [, source = '', name = ''] = args;
-    const digested = source.includes('@sha256:');
-    const base = digested ? stood.guests.bases?.[source.split('@sha256:')[0] ?? ''] : undefined;
-    const from = base?.machine ?? (digested ? registry : source);
+    const { from, os } = sourceOf(stood, registry, source);
     const said = asks(stood.double, ['clone', from, name]);
     if (said.exit === 0) {
         const folder = join(stood.folder, 'vms', name);
         mkdirSync(folder, { recursive: true });
-        writeFileSync(
-            join(folder, 'config.json'),
-            `${JSON.stringify({ os: base?.os ?? systemOfGuest(stood.folder, digested ? '' : source) })}\n`,
-        );
+        writeFileSync(join(folder, 'config.json'), `${JSON.stringify({ os })}\n`);
     }
     return said;
+}
+
+// value: the machine of the double a clone is made from, and the system the clone holds.
+function sourceOf(
+    stood: Stood,
+    registry: string,
+    source: string,
+): { readonly from: string; readonly os: string } {
+    if (!source.includes('@sha256:')) {
+        return { from: source, os: systemOfGuest(stood.folder, source) };
+    }
+    const base = stood.guests.bases?.[source.split('@sha256:')[0] ?? ''];
+    return base === undefined ? { from: registry, os: 'linux' } : { from: base.machine, os: base.os };
 }
 
 // value: the system a guest of the folder holds, read from its configuration; a Linux guest's where none is read.
 function systemOfGuest(folder: string, guest: string): string {
     const config = join(folder, 'vms', guest, 'config.json');
-    if (guest === '' || !existsSync(config)) {
+    if (!existsSync(config)) {
         return 'linux';
     }
     const read: unknown = JSON.parse(readFileSync(config, 'utf8'));
@@ -212,10 +220,17 @@ async function answered(stood: Stood, context: Context, args: readonly string[])
     if (verb === 'exec') {
         return await exec(stood, context, name, args.slice(2));
     }
-    if (verb === 'set' && guests.resizes === true && listed(double, name) === false) {
-        return { errors: '', exit: 0, output: '' };
+    if (verb === 'set') {
+        return resized(stood, name, args);
     }
     return verb === 'ip' ? addressed(stood, args) : asks(double, args);
+}
+
+// invariant: a resize of a stopped guest is done where the proof's guests say so; any other is the double's word.
+function resized(stood: Stood, name: string, args: readonly string[]): Ran {
+    return stood.guests.resizes === true && listed(stood.double, name) === false
+        ? { errors: '', exit: 0, output: '' }
+        : asks(stood.double, args);
 }
 
 // invariant: a run of `tart` is answered by the double only when it is the engine's own `tart`, handed the engine's

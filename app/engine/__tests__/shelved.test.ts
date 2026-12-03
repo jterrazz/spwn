@@ -68,7 +68,7 @@ function gitIn(folder: string, ...args: readonly string[]): string {
     return ran.stdout.toString().trim();
 }
 
-describe('library', () => {
+describe('shelved', () => {
     // invariant: a link inside a source is refused, never read: a file of the owner's folder, or of a folder he names,
     // that is a link to a file outside, or a second name of one, is said as a fault, and what it points at is never read.
     test.each([
@@ -142,7 +142,8 @@ describe('library', () => {
         // When - a new pack is asked at each, then at a name that holds nothing
         const held = [];
         for (const name of ['web', 'linked', 'named']) {
-            held.push((await asked(beside, 'library.new', { kind: 'pack', name })).refused);
+            const told = await asked(beside, 'library.new', { kind: 'pack', name });
+            held.push(told.refused);
         }
         const fresh = await asked(beside, 'library.new', { kind: 'pack', name: 'fresh' });
 

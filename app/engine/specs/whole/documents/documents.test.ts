@@ -1,4 +1,4 @@
-import { document } from '@spwn/core/engine/documenttest';
+import * as decoding from '@spwn/core/engine/documenttest';
 import { sound } from '@spwn/core/kernel/page/document';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,10 +33,17 @@ const drawnAsTheReference: Readonly<Record<string, { readonly refused: string; r
     },
 };
 
+// value: the entries of an object read from JSON, sorted by their keys; none for anything else.
+function entries(read: unknown): readonly (readonly [string, unknown])[] {
+    return typeof read === 'object' && read !== null && !Array.isArray(read)
+        ? Object.entries(read).toSorted(([one], [other]) => one.localeCompare(other))
+        : [];
+}
+
 // value: what the kernel says of one document the demo writes: why it would not send it, or nothing.
 function judged(raw: unknown): string {
     try {
-        return sound(document(JSON.stringify(raw)));
+        return sound(decoding.document(JSON.stringify(raw)));
     } catch (error) {
         return error instanceof Error ? error.message : String(error);
     }
@@ -49,26 +56,25 @@ describe('documents', () => {
     // above, and by nothing else.
     test('testEveryDocumentTheDemoAnswersIsSound', () => {
         // Given - every document the demo writes, by page and by what it was asked
-        const written = JSON.parse(
-            readFileSync(join(import.meta.dir, '../../desktop/specs/pages/demo.json'), 'utf8'),
-        ) as Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+        const written = entries(
+            JSON.parse(
+                readFileSync(join(import.meta.dir, '../../../../desktop/specs/pages/demo.json'), 'utf8'),
+            ),
+        );
 
         // When - each is judged by the kernel
-        const wrong = Object.keys(written)
-            .toSorted()
-            .flatMap((page) =>
-                Object.keys(written[page] ?? {})
-                    .toSorted()
-                    .flatMap((asked) => {
-                        const said = judged(written[page]?.[asked]);
-                        const want = drawnAsTheReference[page]?.refused ?? '';
-                        return said === want ? [] : [`${page}, asked ${asked}: ${said || 'sound'}`];
-                    }),
-            );
+        const wrong = written.flatMap(([page, answers]) =>
+            entries(answers).flatMap(([asked, raw]) => {
+                const said = judged(raw);
+                const want = drawnAsTheReference[page]?.refused ?? '';
+                return said === want ? [] : [`${page}, asked ${asked}: ${said || 'sound'}`];
+            }),
+        );
 
         // Then - the demo answers pages, each listed page is written and refused as listed, and every other is sound
-        expect(Object.keys(written).length).toBeGreaterThan(0);
-        expect(Object.keys(drawnAsTheReference).filter((page) => written[page] === undefined)).toStrictEqual([]);
+        const pages = new Set(written.map(([page]) => page));
+        expect(pages.size).toBeGreaterThan(0);
+        expect(Object.keys(drawnAsTheReference).filter((page) => !pages.has(page))).toStrictEqual([]);
         expect(wrong).toStrictEqual([]);
     });
 });

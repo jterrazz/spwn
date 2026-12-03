@@ -2,6 +2,7 @@ import { compose } from '@spwn/core';
 import type { Grounds } from '@spwn/core';
 import { createSystem } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
+import type { Extension } from '@spwn/core/extension';
 import type { Handler } from '@spwn/core/kernel/call/call';
 
 import { extensions } from './extensions.ts';
@@ -34,8 +35,11 @@ const closed: Files = {
 // invariant: the calls the shipped engine declares in a project, the program's composition as `composing` makes it
 // (the core, the journal and the Library beside it, the extensions the program lists), composed over grounds whose
 // doors refuse and never opened: the one list the differential and the gate of a layer read as the calls the port
-// declares.
-export function declared(kernel: Grounds['kernel']): readonly Handler[] {
+// declares. A proof of the wire hands the extensions it composes in their place.
+export function declared(
+    kernel: Grounds['kernel'],
+    listed: readonly Extension[] = extensions,
+): readonly Handler[] {
     const system = createSystem(kernel);
     const composed = program({
         clock: () => new Date(0),
@@ -61,5 +65,5 @@ export function declared(kernel: Grounds['kernel']): readonly Handler[] {
         stores: composed.stores,
         system,
     };
-    return compose({ started: { pid: 0, since: '', socket: '' } }, grounds, ...extensions).calls;
+    return compose({ started: { pid: 0, since: '', socket: '' } }, grounds, ...listed).calls;
 }

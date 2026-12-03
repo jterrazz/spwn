@@ -1,21 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const desktop = join(import.meta.dir, '../../desktop');
+const desktop = join(import.meta.dir, '../../../../desktop');
 
 // value: the line of the process of the desktop that names the gestures of a machine's life, and each name in it.
 const lifeLine = /^pub const LIFE: \[&str; \d+\] = \[(?<names>.*)\];$/mu;
 const quoted = /"(?<name>[^"]+)"/gu;
 
-type Recorded = {
-    readonly call: string;
-    readonly input: { readonly page?: string };
-    readonly told: {
-        readonly answer?: {
-            readonly document?: { readonly actions?: readonly { readonly call: string }[] };
-        };
-    };
-};
+// value: the value under a key of an object read from JSON; nothing for anything else.
+function field(read: unknown, key: string): unknown {
+    return typeof read === 'object' && read !== null ? Reflect.get(read, key) : undefined;
+}
+
+function list(read: unknown): readonly unknown[] {
+    return Array.isArray(read) ? read : [];
+}
 
 describe('gestures', () => {
     // invariant: the process lets through, by hand, exactly the gestures a machine's place offers in any state, since
@@ -28,26 +27,31 @@ describe('gestures', () => {
         const life = [...(line?.groups?.names ?? '').matchAll(quoted)].map(
             (one) => one.groups?.name ?? '',
         );
-        const recorded = JSON.parse(
-            readFileSync(join(desktop, 'specs/pages/engine.json'), 'utf8'),
-        ) as readonly Recorded[];
+        const recorded = list(
+            JSON.parse(readFileSync(join(desktop, 'specs/pages/engine.json'), 'utf8')),
+        );
         const places = recorded.filter(
             (one) =>
-                one.call === 'pages.read' &&
-                ['machine/dev', 'machine/lab'].includes(one.input.page ?? ''),
+                field(one, 'call') === 'pages.read' &&
+                ['machine/dev', 'machine/lab'].includes(String(field(field(one, 'input'), 'page'))),
         );
 
         // When - the gestures each place offers are gathered
         const offered = [
             ...new Set(
                 places.flatMap((one) =>
-                    (one.told.answer?.document?.actions ?? []).map((action) => action.call),
+                    list(
+                        field(field(field(field(one, 'told'), 'answer'), 'document'), 'actions'),
+                    ).map((action) => String(field(action, 'call'))),
                 ),
             ),
         ];
 
         // Then - both places are recorded, and LIFE lets through exactly what they offer
-        expect(places.map((one) => one.input.page)).toStrictEqual(['machine/dev', 'machine/lab']);
+        expect(places.map((one) => field(field(one, 'input'), 'page'))).toStrictEqual([
+            'machine/dev',
+            'machine/lab',
+        ]);
         expect(life.toSorted()).toStrictEqual(offered.toSorted());
     });
 });
