@@ -31,13 +31,15 @@ export function composedOr<Core>(compose: () => Core): Core | FailureError {
     }
 }
 
-// invariant: what the parts set right on This Mac runs once the memory is open and before the first call is served;
-// what it refuses is written in the log, and the engine serves on (Go `engine.go:199`).
+// invariant: the engine says it opened, with its pid; then what the parts set right on This Mac, the owner's ssh files
+// first, runs once the memory is open and before the first call is served; what it refuses is written in the log, and
+// the engine serves on (Go `engine.go:199`).
 export async function setRight(
     open: ((context: Context) => Promise<void>) | undefined,
     context: Context,
-    logged: { readonly log: Log; readonly now: () => number },
+    logged: { readonly log: Log; readonly now: () => number; readonly pid: number },
 ): Promise<void> {
+    write(logged.log, logged.now(), { about: 'engine', says: `opened, pid ${String(logged.pid)}` });
     if (open === undefined) {
         return;
     }

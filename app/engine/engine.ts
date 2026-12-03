@@ -29,7 +29,6 @@ import { foreign, held, socketBytes, unplaced } from './modes.ts';
 import { setRight } from './opening.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
-import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 import { same, stale, unbound } from './unbound.ts';
 
@@ -50,9 +49,7 @@ export type Fields = Acts & {
     readonly held?: (() => Hold) | undefined;
     readonly home: string;
     readonly log?: Log | undefined;
-    // value: what the parts set right on This Mac once the memory is open, the owner's ssh files first; a failure of it
-    // is written in the log and the engine serves on.
-    readonly open?: ((context: Context) => Promise<void>) | undefined;
+    readonly open?: Parameters<typeof setRight>[0];
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
@@ -225,8 +222,7 @@ export class Process {
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, end);
         try {
-            write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
-            await setRight(this.fields.open, serving, { log, now });
+            await setRight(this.fields.open, serving, { log, now, pid: local.pid });
             await besideAgent(serving, folder, bound.listener, {
                 agent: this.fields.agent,
                 bound: grace,
