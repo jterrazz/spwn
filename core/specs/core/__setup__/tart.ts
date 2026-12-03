@@ -131,7 +131,9 @@ function sourceOf(
         return { from: source, os: systemOfGuest(stood.folder, source) };
     }
     const base = stood.guests.bases?.[source.split('@sha256:')[0] ?? ''];
-    return base === undefined ? { from: registry, os: 'linux' } : { from: base.machine, os: base.os };
+    return base === undefined
+        ? { from: registry, os: 'linux' }
+        : { from: base.machine, os: base.os };
 }
 
 // value: the system a guest of the folder holds, read from its configuration; a Linux guest's where none is read.
@@ -141,7 +143,8 @@ function systemOfGuest(folder: string, guest: string): string {
         return 'linux';
     }
     const read: unknown = JSON.parse(readFileSync(config, 'utf8'));
-    const os: unknown = typeof read === 'object' && read !== null ? Reflect.get(read, 'os') : undefined;
+    const os: unknown =
+        typeof read === 'object' && read !== null ? Reflect.get(read, 'os') : undefined;
     return typeof os === 'string' ? os : 'linux';
 }
 

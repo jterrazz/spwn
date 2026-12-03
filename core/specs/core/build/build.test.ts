@@ -132,7 +132,12 @@ describe('build', () => {
         lay(join(on.project, 'machines/xcode.yaml'), `vm:\n    image:\n        from: ${macBase}\n`);
 
         // When - both are built, a machine is made from each, and each is started
-        const [built, , told] = await on.run('images', 'build', 'machines/dev.yaml', 'machines/xcode.yaml');
+        const [built, , told] = await on.run(
+            'images',
+            'build',
+            'machines/dev.yaml',
+            'machines/xcode.yaml',
+        );
         const locked = rooted.includes('build-dev: /usr/bin/passwd -l admin');
         const inMac = rooted.filter((line) => line.startsWith('build-xcode: '));
         const made = [

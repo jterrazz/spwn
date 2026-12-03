@@ -121,7 +121,10 @@ describe('shelved', () => {
 
         // When - each name is read as a Machinefile
         const [raw, found] = await beside.library(context, 'dev');
-        const others = [await beside.library(context, 'lint'), await beside.library(context, 'none')];
+        const others = [
+            await beside.library(context, 'lint'),
+            await beside.library(context, 'none'),
+        ];
 
         // Then - dev is the owner's file, and the plugin and the name it does not hold are none
         expect([found, decoder.decode(raw).includes('plugins: [git]')]).toStrictEqual([true, true]);

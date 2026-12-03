@@ -1,4 +1,4 @@
-import * as decoding from '@spwn/core/engine/documenttest';
+import { document as decoded } from '@spwn/core/engine/documenttest';
 import { sound } from '@spwn/core/kernel/page/document';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,7 +6,9 @@ import { join } from 'node:path';
 // value: the pages the demo draws as the approved reference draws them, which the kernel's check refuses: each with
 // the refusal and why. Each waits for the kernel or the reference to give way, and a page that is no longer refused
 // leaves this list.
-const drawnAsTheReference: Readonly<Record<string, { readonly refused: string; readonly why: string }>> = {
+const drawnAsTheReference: Readonly<
+    Record<string, { readonly refused: string; readonly why: string }>
+> = {
     'machine/at:linux-dev': {
         refused: 'the page offers 3 next steps: a page ends with two at most',
         why: 'the reference heads a running machine with Open terminal, Stop and Delete',
@@ -43,7 +45,7 @@ function entries(read: unknown): readonly (readonly [string, unknown])[] {
 // value: what the kernel says of one document the demo writes: why it would not send it, or nothing.
 function judged(raw: unknown): string {
     try {
-        return sound(decoding.document(JSON.stringify(raw)));
+        return sound(decoded(JSON.stringify(raw)));
     } catch (error) {
         return error instanceof Error ? error.message : String(error);
     }
@@ -56,11 +58,8 @@ describe('documents', () => {
     // above, and by nothing else.
     test('testEveryDocumentTheDemoAnswersIsSound', () => {
         // Given - every document the demo writes, by page and by what it was asked
-        const written = entries(
-            JSON.parse(
-                readFileSync(join(import.meta.dir, '../../../../desktop/specs/pages/demo.json'), 'utf8'),
-            ),
-        );
+        const demo = join(import.meta.dir, '../../../../desktop/specs/pages/demo.json');
+        const written = entries(JSON.parse(readFileSync(demo, 'utf8')));
 
         // When - each is judged by the kernel
         const wrong = written.flatMap(([page, answers]) =>
@@ -74,7 +73,9 @@ describe('documents', () => {
         // Then - the demo answers pages, each listed page is written and refused as listed, and every other is sound
         const pages = new Set(written.map(([page]) => page));
         expect(pages.size).toBeGreaterThan(0);
-        expect(Object.keys(drawnAsTheReference).filter((page) => !pages.has(page))).toStrictEqual([]);
+        expect(Object.keys(drawnAsTheReference).filter((page) => !pages.has(page))).toStrictEqual(
+            [],
+        );
         expect(wrong).toStrictEqual([]);
     });
 });

@@ -7,9 +7,13 @@ const desktop = join(import.meta.dir, '../../../../desktop');
 const lifeLine = /^pub const LIFE: \[&str; \d+\] = \[(?<names>.*)\];$/mu;
 const quoted = /"(?<name>[^"]+)"/gu;
 
-// value: the value under a key of an object read from JSON; nothing for anything else.
-function field(read: unknown, key: string): unknown {
-    return typeof read === 'object' && read !== null ? Reflect.get(read, key) : undefined;
+// value: the value under a path of keys of an object read from JSON; nothing where a key leads to no object.
+function field(read: unknown, ...path: readonly string[]): unknown {
+    let at = read;
+    for (const key of path) {
+        at = typeof at === 'object' && at !== null ? Reflect.get(at, key) : undefined;
+    }
+    return at;
 }
 
 function list(read: unknown): readonly unknown[] {
@@ -27,28 +31,22 @@ describe('gestures', () => {
         const life = [...(line?.groups?.names ?? '').matchAll(quoted)].map(
             (one) => one.groups?.name ?? '',
         );
-        const recorded = list(
-            JSON.parse(readFileSync(join(desktop, 'specs/pages/engine.json'), 'utf8')),
-        );
+        const recording = readFileSync(join(desktop, 'specs/pages/engine.json'), 'utf8');
+        const recorded = list(JSON.parse(recording));
         const places = recorded.filter(
             (one) =>
                 field(one, 'call') === 'pages.read' &&
-                ['machine/dev', 'machine/lab'].includes(String(field(field(one, 'input'), 'page'))),
+                ['machine/dev', 'machine/lab'].includes(String(field(one, 'input', 'page'))),
         );
 
         // When - the gestures each place offers are gathered
-        const offered = [
-            ...new Set(
-                places.flatMap((one) =>
-                    list(
-                        field(field(field(field(one, 'told'), 'answer'), 'document'), 'actions'),
-                    ).map((action) => String(field(action, 'call'))),
-                ),
-            ),
-        ];
+        const actions = places.flatMap((one) =>
+            list(field(one, 'told', 'answer', 'document', 'actions')),
+        );
+        const offered = [...new Set(actions.map((action) => String(field(action, 'call'))))];
 
         // Then - both places are recorded, and LIFE lets through exactly what they offer
-        expect(places.map((one) => field(field(one, 'input'), 'page'))).toStrictEqual([
+        expect(places.map((one) => field(one, 'input', 'page'))).toStrictEqual([
             'machine/dev',
             'machine/lab',
         ]);
