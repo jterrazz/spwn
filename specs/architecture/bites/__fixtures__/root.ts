@@ -52,6 +52,18 @@ export const fixturesW01: readonly Fixture[] = [
         patch: { [`${files}/joined.ts`]: "export const climb = 'do' + 'as reboot';\n" },
         says: [spells(`${files}/joined.ts`, 1)],
     },
+    {
+        rule: 'W-01',
+        breaks: 'a word of root put together in a template outside the port',
+        patch: { [`${files}/template.ts`]: "export const climb = `${'su'}do reboot`;\n" },
+        says: [spells(`${files}/template.ts`, 1)],
+    },
+    {
+        rule: 'W-01',
+        breaks: 'a word of root put together by joining a list outside the port',
+        patch: { [`${files}/list.ts`]: "export const climb = ['pk', 'exec'].join('');\n" },
+        says: [spells(`${files}/list.ts`, 1)],
+    },
 ];
 
 const agentCode = (file: string, name: string): string =>
