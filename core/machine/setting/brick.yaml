@@ -9,6 +9,9 @@ needs:
     - core/kernel/failure
     - core/kernel/schema
     - core/kernel/step
+handed:
+    - effects
+    - project
 publishes:
     calls:
         - settings.set

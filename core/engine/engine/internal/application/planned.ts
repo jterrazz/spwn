@@ -159,3 +159,32 @@ export function opensOf(
         }
     };
 }
+
+// invariant: as the engine opens, the owner's ssh files are written again first, then every part sets right what it
+// sets on This Mac; a failure of the first is said once every part had its turn, as the oracle does
+// (`composition.go:957`).
+export function spelledFirst(
+    spell: ((context: Context) => Promise<void>) | undefined,
+    opens: (context: Context) => Promise<void>,
+): (context: Context) => Promise<void> {
+    if (spell === undefined) {
+        return opens;
+    }
+    return async (context) => {
+        let failed: Error | undefined;
+        try {
+            await spell(context);
+        } catch (error) {
+            failed = refused.because("the owner's ssh files, as the engine opens", error);
+        }
+        try {
+            await opens(context);
+        } catch (error) {
+            failed ??=
+                error instanceof Error ? error : refused.because('as the engine opens', error);
+        }
+        if (failed !== undefined) {
+            throw failed;
+        }
+    };
+}

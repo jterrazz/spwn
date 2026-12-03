@@ -4,8 +4,11 @@ import { bind } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Document } from '../../../../kernel/page/page.ts';
+import { keyed } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
+import type { Need } from '../../../findings/contract/findings.ts';
 import { calls, hold, refused, scoped, section, validate } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
@@ -18,9 +21,10 @@ import { handle, noFleet } from './handle.ts';
 import type { Fleet as Reached } from './handle.ts';
 import { later } from './later.ts';
 import { listed, shownOf } from './lists.ts';
-import { heldEffects, heldKeys, opensOf } from './planned.ts';
+import { briefsOf, toldOf } from './pages.ts';
+import { heldEffects, heldKeys, opensOf, spelledFirst } from './planned.ts';
 import type { Opened } from './planned.ts';
-import type { Deliver, Fleet, Given, Made, Pinned, Spaces } from './spaces.ts';
+import type { Fleet, Given, Made, Pinned, Reach, Spaces } from './spaces.ts';
 import { openSwitches, Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
 
@@ -38,6 +42,7 @@ export type Parts = {
     readonly pages: readonly Shown[] | undefined;
     readonly parts: readonly Extension[];
     readonly pinned: Pinned;
+    readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
 
@@ -126,7 +131,8 @@ function configured(
 // of the faces and the file, the histories and the shelf of the memory, each read once the memory is composed, the
 // home of This Mac, the peers a list asks, the process the engine runs as, and the spaces.
 type Holding = {
-    readonly deliver: Deliver;
+    readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
+    readonly reach: Omit<Reach, 'pages' | 'shelf'>;
     readonly effects: readonly Effect[];
     readonly extensions: readonly Extension[];
     readonly faces: readonly Section[];
@@ -190,11 +196,26 @@ function switchesOf(given: Holding, held: readonly Extension[], settled: Settled
 // invariant: what the spaces give is read once the parts are judged and the configuration resolved: what a machine
 // follows, the machines, composed on the shelf as it is at each use and the vault's delivery, and the name This Mac
 // has, read from that shelf.
-function settle(settled: Settled, given: Holding, keys: Given, configuration: Resolved): void {
-    settled.configuration = configuration;
+function settle(
+    settled: Settled,
+    given: Holding,
+    keys: Given,
+    held: { readonly configuration: Resolved; readonly parts: readonly Extension[] },
+): void {
+    settled.configuration = held.configuration;
     settled.declared = given.spaces?.declared?.(keys) ?? undeclared;
     settled.fleet =
-        given.spaces?.fleet?.({ deliver: given.deliver, shelf: later(given.shelf) }) ?? {};
+        given.spaces?.fleet?.({
+            ...given.reach,
+            carries: [
+                ...given.reach.carries,
+                ...held.parts.flatMap((part) =>
+                    (part.histories ?? []).map((history) => keyed(`${part.name}.${history.name}`)),
+                ),
+            ],
+            pages: toldOf(held.parts),
+            shelf: later(given.shelf),
+        }) ?? {};
     const here = given.spaces?.here?.(later(given.shelf));
     if (here !== undefined) {
         settled.here = here;
@@ -234,9 +255,13 @@ export function composeParts(given: Holding): Parts {
     const switches = switchesOf(given, held, settled);
     const { open, opened } = openers(given, settled, switches);
     const keys: Given = {
+        briefs: briefsOf(held, opened),
         effects: heldEffects(given.effects),
         keys: [switches.key(), ...heldKeys(held, opened)],
         made: reachedOf(() => settled.fleet).made,
+        needs: given.needs,
+        open: opened,
+        shelf: later(given.shelf),
     };
     const parts = [...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held];
     const wrong = validate(...parts);
@@ -244,20 +269,23 @@ export function composeParts(given: Holding): Parts {
         throw wrong;
     }
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
-    settle(settled, given, keys, configuration);
+    settle(settled, given, keys, { configuration, parts });
     return {
         calls: [
+            ...(settled.fleet.calls ?? []),
             bind(on, switches.turn(true)),
             bind(off, switches.turn(false)),
+            ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
         checks: checksOf(parts, opened),
         configuration,
         machines: async (context) => await (settled.fleet.names?.(context) ?? Promise.resolve([])),
-        opens: opensOf(parts, opened),
+        opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, switches),
         parts,
         pinned: settled.fleet.pinned ?? unpinned,
+        place: settled.fleet.place,
         unled: settled.fleet.unled,
     };
 }

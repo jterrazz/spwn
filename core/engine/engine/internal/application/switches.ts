@@ -1,7 +1,7 @@
 import { Key } from '../../../../extension/key.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { declare, kept as keeping, open } from '../../../../kernel/record/record.ts';
-import type { Book, Shelf } from '../../../../kernel/record/record.ts';
+import type { Book, Carry, Shelf } from '../../../../kernel/record/record.ts';
 import { noExtension } from '../../contract/extensions.ts';
 import {
     badSwitches,
@@ -32,6 +32,18 @@ export function openSwitches(shelf: Shelf): Book<Switch> {
 function kept(machine: string, name: string): string {
     return `${machine}/${name}`;
 }
+
+// invariant: a machine renamed takes the switches its owner turned on it: a row keyed under the old name moves to the
+// same extension under the new one, and the rows of every other machine stay as they are.
+export const carried: Carry = (from, to) => ({
+    row: (key, document) => {
+        const prefix = `${from}/`;
+        return key.startsWith(prefix)
+            ? [kept(to, key.slice(prefix.length)), document, true]
+            : [key, document, false];
+    },
+    store: store.name,
+});
 
 function word(on: boolean): string {
     return on ? 'on' : 'off';

@@ -130,6 +130,54 @@ function prober(): Extension {
     };
 }
 
+// value: a part granted to run on a machine alone, whose key removes a file of the home of the machine it is planned
+// for.
+function remover(): Extension {
+    return {
+        grants: [runOnMachine],
+        keys: [
+            defineKey({
+                name: 'sweep',
+                wanted: wire.text(),
+                plan: async (context, machine) => {
+                    await machine.remove(context, 'notes', 'a.txt');
+                    return [];
+                },
+            }),
+        ],
+        name: 'remover',
+        space: machineSpace,
+        summary: 'A part of the proofs that removes a file of a home as it plans.',
+    };
+}
+
+// value: the words a key of the part refused in, planned on dev through the engine composed over that part alone.
+async function plannedOnDev(part: Extension, name: string): Promise<string> {
+    let keys: readonly Key[] = [];
+    over(
+        { started: { pid: 0, since: '', socket: '' } },
+        {
+            fleet: () => ({
+                locate: async () => {
+                    await Promise.resolve();
+                },
+            }),
+            parts: ({ keys: handed }) => {
+                keys = handed;
+                return [];
+            },
+        },
+        part,
+    );
+    const key = keys.find((one) => one.name === name);
+    try {
+        await key?.plan?.(background(), named('dev'), '"x"');
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
 describe('seam', () => {
     test('a plan on This Mac is refused before any child of a plan starts while no face draws the question', async () => {
         // Given - the engine over the one root of its composition
@@ -308,5 +356,15 @@ describe('seam', () => {
 
         // Then - the plan reached the machine through the part's own handle, which its grants refuse
         expect(said).toBe('extension.not-granted: prober: home-files');
+    });
+
+    test("a removal a key plans goes through the handle of its part, never the caller's machine: what its grants refuse removes nothing", async () => {
+        // Given - the engine over a part not granted the files of a home, whose key removes one as it plans
+
+        // When - the key is planned on dev
+        const said = await plannedOnDev(remover(), 'sweep');
+
+        // Then - refused by the part's own grants before the machine is asked to remove anything
+        expect(said).toBe('extension.not-granted: remover: home-files');
     });
 });

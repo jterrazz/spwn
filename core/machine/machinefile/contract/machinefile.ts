@@ -53,7 +53,8 @@ export function libraryName(word: string): boolean {
 }
 
 // value: whether a call that reads a file of the project by the word given names a path of the Mac that answers: any
-// word given does, since these calls read the project alone; none given is the file the machine follows.
+// word given does, since these calls read the project alone; none given is the file the machine follows. A follow
+// names a file of the project whatever word it is given, none included, so it is a path of the Mac that answers always.
 
 function projectPath(file: string): boolean {
     return file !== '';
@@ -194,7 +195,7 @@ export const follow: Acts<typeof followInput, Following> = {
     errors: [noFile, badFile, unreadable, unknownKey, badNightly, badExtends],
     example: 'machinefile follow --on dev machines/dev.yaml --nightly 03:00',
     far: true,
-    here: (input) => projectPath(input.machinefile),
+    here: () => true,
     inputs: followInput,
     mark: 'acts',
     name: 'machinefile.follow',

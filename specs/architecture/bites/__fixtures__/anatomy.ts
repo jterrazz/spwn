@@ -2,6 +2,8 @@ import type { Fixture } from '../../__setup__/bites.ts';
 
 const undeclared = 'neither a brick nor a name its zone declares';
 
+const ofTheCore = 'core/specs holds the proofs of core/core.ts alone';
+
 export const fixturesV01: readonly Fixture[] = [
     {
         rule: 'V-01',
@@ -86,5 +88,29 @@ export const fixturesV01: readonly Fixture[] = [
         breaks: 'a file of the infrastructure outside any adapter',
         patch: { 'primitives/board/internal/infrastructure/files.ts': 'export const files = 0;\n' },
         says: ['primitives/board/internal/infrastructure/files.ts: an adapter is a folder of the infrastructure layer'],
+    },
+    {
+        rule: 'V-01',
+        breaks: 'a file of the composition\'s proofs that proves something else than the composed core',
+        patch: {
+            'core/specs/core/stray/stray.test.ts': "import { x } from '../../../kernel/call/call.ts';\nexport const y = x;\n",
+            'core/specs/core/notes.md': 'soon\n',
+        },
+        says: [
+            `core/specs/core/notes.md: no proof of core/core.ts: ${ofTheCore}`,
+            `core/specs/core/stray/stray.test.ts: no proof of core/core.ts: ${ofTheCore}`,
+        ],
+    },
+    {
+        rule: 'V-01',
+        breaks: 'a product file that imports from the composition\'s proofs',
+        patch: {
+            'core/core.ts': "import './specs/core/__setup__/bench.ts';\n",
+            'primitives/board/composition.ts': "import '../../core/specs/core/__setup__/bench.ts';\n",
+        },
+        says: [
+            `core/core.ts: imports core/specs/core/__setup__/bench.ts: ${ofTheCore}`,
+            `primitives/board/composition.ts: imports core/specs/core/__setup__/bench.ts: ${ofTheCore}`,
+        ],
     },
 ];

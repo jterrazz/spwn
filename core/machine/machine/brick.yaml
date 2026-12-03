@@ -7,12 +7,30 @@ needs:
     - core/kernel/command
     - core/kernel/confirmation
     - core/kernel/failure
+    - core/engine/device
     - core/engine/system
     - core/kernel/configuration
     - core/kernel/record
     - core/kernel/schema
     - core/kernel/secret
     - core/machine/hypervisor
+handed:
+    - carries
+    - clock
+    - follow
+    - home
+    - key
+    - locks
+    - open
+    - pages
+    - paired
+    - programs
+    - reach
+    - root
+    - shelf
+    - ssh
+    - state
+    - tell
 publishes:
     calls:
         - machines.list
@@ -37,16 +55,8 @@ publishes:
         - machines.start
         - machines.delete
         - machines.watch
-        - machines.create
-        - machines.stop
-        - machines.restart
-        - machines.edit
-        - machines.cleanup
-        - machines.ssh
-        - machines.exec
         - machines.cp
         - machines.logs
-        - machines.wake
     here:
         - machines.cp
     plans:

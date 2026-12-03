@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
-import { notMade } from '../../../../../engine/system/contract/errors.ts';
+import { admittedFor } from '../../../../../engine/device/contract/presented.ts';
+import { notMade, rootRefused } from '../../../../../engine/system/contract/errors.ts';
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type {
     Admin,
@@ -184,6 +185,23 @@ export function fingerprint(pinned: string): string {
     }
     const blob = Buffer.from(words[1] ?? '', 'base64');
     return `SHA256:${createHash('sha256').update(blob).digest('base64').replace(/[=]+$/u, '')}`;
+}
+
+// invariant: whether a machine's image declares a lockdown. A lockdown runs as root at every start, so the start of
+// such a machine a paired device asked is refused before anything runs (PLAN-TS amendment 101).
+export async function lockedFor(
+    context: Context,
+    name: string,
+    image: string,
+    locks: ((context: Context, image: string) => Promise<boolean>) | undefined,
+): Promise<boolean> {
+    const locked = locks !== undefined && (await locks(context, image));
+    if (locked && admittedFor(context) !== undefined) {
+        throw rootRefused.of(
+            `${name}: root is asked only on This Mac's own engine, never by a paired device`,
+        );
+    }
+    return locked;
 }
 
 // invariant: each step runs in its order, and the first that fails or answers another exit than 0 ends the run.

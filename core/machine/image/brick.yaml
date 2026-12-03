@@ -10,6 +10,12 @@ needs:
     - core/kernel/schema
     - core/machine/hypervisor
     - core/machine/machinefile
+handed:
+    - builds
+    - clock
+    - open
+    - recipes
+    - shelf
 publishes:
     calls:
         - images.list
