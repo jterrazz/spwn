@@ -43,7 +43,8 @@ function seeded(place: Place): void {
 
 // value: the one line a call answers, asked of the engine on a connection of its own.
 async function call(place: Place, line: string): Promise<string> {
-    const [said = ''] = (await asked(place.socket, line)).split('\n');
+    const answered = await asked(place.socket, line);
+    const [said = ''] = answered.split('\n');
     return said;
 }
 
@@ -76,9 +77,10 @@ describe('memory', () => {
             ['reset', '--confirm', 'reset'],
             ['memory', 'reset', '--confirm', 'reset'],
         ].map((words) => told(place.home, words, adds).exit);
-        const journal = JSON.parse(await call(place, '{"call":"journal.show","input":{}}')) as {
-            answer: { lines: { call: string; outcome: string }[] };
-        };
+        const shown = await call(place, '{"call":"journal.show","input":{}}');
+        const journal = [
+            ...shown.matchAll(/"call":"(?<call>[^"]+)","outcome":"(?<outcome>[^"]+)"/gu),
+        ];
         await engine.stdin.end();
         const ended = await endedWithin(engine);
         const ownPaths = new Set([
@@ -106,7 +108,7 @@ describe('memory', () => {
             dumped.startsWith('{"answer":{"rows":'),
             worded,
         ]).toStrictEqual([true, true, 0o600, [2, 2], true, [0, 0]]);
-        expect(journal.answer.lines.map((line) => [line.call, line.outcome])).toStrictEqual([
+        expect(journal.map((line) => [line.groups?.call, line.groups?.outcome])).toStrictEqual([
             ['memory.reset', 'done'],
             ['memory.reset', 'done'],
         ]);

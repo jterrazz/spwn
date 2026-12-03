@@ -8,6 +8,7 @@ import {
     endedWithin,
     following,
     homed,
+    inTree,
     opened,
     pidOf,
     placed,
@@ -16,11 +17,41 @@ import {
     unmade,
 } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
-import { marked, ownTart } from '../__setup__/owned.ts';
 
 afterAll(async () => {
     await unmade();
 });
+
+// value: the marker the owner makes in the one account whose engine may run machines of its own, laid in a home of the
+// proofs.
+function marked(home: string): void {
+    const folder = join(home, '.config', 'spwn-next');
+    mkdirSync(folder, { mode: 0o700, recursive: true });
+    writeFileSync(join(folder, 'own-machines'), '', { mode: 0o600 });
+}
+
+// invariant: the engine's own `tart` of a proof is a program of the system the proof runs on, built by the Bun that
+// runs it from the source handed, laid where the engine finds its own copy, closed to others, with the sum its place
+// records beside it, so the engine runs it as it runs the one it placed.
+function ownTart(place: Place, source: string): void {
+    const work = homed();
+    const script = join(work, 'tart.ts');
+    const built = join(work, 'tart');
+    writeFileSync(script, source);
+    const build = inTree(['bun', 'build', '--compile', script, '--outfile', built]);
+    if (build.exit !== 0) {
+        throw new Error(`the engine's own tart of the proof was not built: ${build.stderr}`);
+    }
+    const bytes = readFileSync(built);
+    const folder = join(place.data, 'tart', 'tart.app', 'Contents', 'MacOS');
+    mkdirSync(folder, { mode: 0o700, recursive: true });
+    writeFileSync(join(folder, 'tart'), bytes, { mode: 0o700 });
+    writeFileSync(
+        join(place.data, 'tart', 'tart.sum'),
+        new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
+        { mode: 0o600 },
+    );
+}
 
 // value: what the command line says when Spwn is not open.
 const notOpen = 'Spwn is not open. Open it: spwn-next open\n';
@@ -41,9 +72,10 @@ async function goneAndFree(place: Place, pid: number): Promise<boolean> {
 }
 
 // value: the one line of a call asked of the engine on a connection of its own, read as the document it answers.
-async function call(place: Place, line: string): Promise<unknown> {
-    const [said = ''] = (await asked(place.socket, line)).split('\n');
-    return JSON.parse(said);
+async function call(place: Place, line: string): Promise<string> {
+    const answered = await asked(place.socket, line);
+    const [said = ''] = answered.split('\n');
+    return said;
 }
 
 describe('life', () => {
@@ -164,9 +196,10 @@ describe('life', () => {
         const samePid = pidOf(place);
         await engine.stdin.end();
         const ended = await endedWithin(engine);
+        const free = await goneAndFree(place, pid);
 
         // Then - the list answered whole, restart answered the same pid, which answers again and ends cleanly
-        expect([opening, listed, restart, taken, back, samePid, again, ended]).toStrictEqual([
+        expect([opening, listed, restart, taken, back, samePid, again, ended, free]).toStrictEqual([
             true,
             true,
             {
@@ -174,13 +207,13 @@ describe('life', () => {
                 stderr: '',
                 stdout: `{"data":{"pid":${String(pid)}},"citation":null,"machine":null}\n`,
             },
-            { answer: { machines: [] } },
+            '{"answer":{"machines":[]}}',
             true,
             pid,
-            { answer: { machines: [] } },
+            '{"answer":{"machines":[]}}',
             0,
+            true,
         ]);
-        expect(await goneAndFree(place, pid)).toBe(true);
     }, 60_000);
 
     // invariant: an engine in a home that holds no marker of its owner composes nothing of its own hypervisor: each
@@ -199,33 +232,27 @@ describe('life', () => {
                 place,
                 '{"call":"machines.create","input":{"name":"dev","image":"base"},"yes":true}',
             ),
-        ].map((said) => {
-            const { failure } = said as {
-                failure?: {
-                    holds?: {
-                        code: string;
-                        repair: string;
-                        said: string;
-                        subject: string;
-                        when: string;
-                    };
-                };
-            };
-            const { code, repair, said: why, subject, when } = failure?.holds ?? {};
-            return { code, repair, said: why, subject, when };
-        });
+        ];
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
         // Then - each refused naming the marker and its repair, and no tart, no guest and no ssh file was made
-        const refused = {
-            code: 'machine.unmarked',
-            repair: 'make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own',
-            said: 'system.no-folder: .config/spwn-next/own-machines',
-            subject: '~/.config/spwn-next/own-machines',
-            when: 'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
-        };
-        expect([opening, refusals, ended]).toStrictEqual([true, [refused, refused], 0]);
+        const refused = [
+            '{"failure":{',
+            '"holds":{"code":"machine.unmarked","type":"refused","when":"the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed","repair":"make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own","subject":"~/.config/spwn-next/own-machines","said":"system.no-folder: .config/spwn-next/own-machines"',
+        ];
+        expect([
+            opening,
+            refusals.map((said) => refused.map((part) => said.includes(part))),
+            ended,
+        ]).toStrictEqual([
+            true,
+            [
+                [true, true],
+                [true, true],
+            ],
+            0,
+        ]);
         expect([
             existsSync(join(place.data, 'tart')),
             existsSync(place.machines) ? readdirSync(place.machines) : [],
