@@ -44,6 +44,7 @@ engine.judge compared
 engine.logs unknown to the port
 engine.notices compared
   refusal {"call":"engine.notices","input":{"all":""}}
+  held {"call":"engine.notices","input":{}}
   refused {"call":"engine.notices","input":{"undeclared":true}}
 engine.quit unknown to the port
 engine.restart unknown to the port
