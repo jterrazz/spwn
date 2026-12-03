@@ -6,6 +6,10 @@ export function zone(name: string, ...more: readonly string[]): string {
     return `zone: ${name}\npurpose: 'It is ${name}.'\n${more.join('')}`;
 }
 
+export function face(name: string, status: string): string {
+    return `face: ${name}\npurpose: 'It is ${name}.'\nstatus: ${status}\nlanguage: typescript\n`;
+}
+
 export function manifest(name: string, ...more: readonly string[]): string {
     return `extension: ${name}\nsummary: 'It is ${name}.'\napi: 0\nstatus: living\nspace: machine\n${more.join('')}`;
 }
@@ -268,6 +272,10 @@ const app = {
     'app/README.md': '# app\n',
     'app/program.yaml':
         "program: spwn\npurpose: 'It is app.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine]\nneeds: [core/kernel/command, core/engine/engine, core/machine/machine, primitives/board]\nimports: [core/kernel, core/extension, core/engine, core/machine, core/agent, primitives, extensions, ui, store]\n",
+    'app/cli/face.yaml': face('cli', 'living'),
+    'app/desktop/face.yaml': face('desktop', 'living'),
+    'app/desktop/src/window.ts': "import { api } from '@spwn/core/extension/display';\n",
+    'app/engine/face.yaml': face('engine', 'living'),
     'app/engine/package.json': member('@spwn/engine'),
     'app/engine/engine.bin.ts':
         "import '@spwn/core';\nimport '@spwn/extensions/accounts';\nimport '@spwn/primitives/board';\n",
