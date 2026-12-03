@@ -3,7 +3,9 @@ import ts from 'typescript';
 
 import { initializerOf, isAlias, literalOf, membersOf, namesOf, ownName } from './literals.ts';
 
-export const root: string = resolve(import.meta.dir, '../../../..');
+const up = '../../../..';
+
+export const root: string = resolve(import.meta.dir, up);
 
 // value: one API of the core: the faces a package export names, its folder, where its `api.txt` is written, and the
 // face that says its number.
