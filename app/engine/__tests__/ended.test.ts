@@ -218,9 +218,15 @@ describe('ended', () => {
     test('an act that throws nothing at all is a slip: never handed or journaled as done, and it passes on as it is', async () => {
         // Given - an act that is refused with no value at all
         const seen: string[] = [];
+        const nothing: unknown = undefined;
         const [bare] = guarded(new One(), background(), {
             ...logged,
-            calls: [act('bare', async () => await Promise.reject())],
+            calls: [
+                act('bare', async () => {
+                    await Promise.resolve();
+                    throw nothing;
+                }),
+            ],
             ended: (name, _took, error) => {
                 seen.push(`ended ${name} ${String(error)}`);
             },

@@ -9,8 +9,8 @@ import { hold } from '@spwn/core/kernel/secret/value';
 import { guarded, One } from '../guarded.ts';
 import { kept } from './__setup__/ground.ts';
 import { clear, drawer, drawn, screenedOut, shapes, unknown } from './__setup__/shapes.ts';
-import { act, settled } from './__setup__/specimens.ts';
 import type { Drawn } from './__setup__/shapes.ts';
+import { act, settled } from './__setup__/specimens.ts';
 import { carrying, holding, holds, surfaces } from './__setup__/surfaces.ts';
 
 // value: the rounds the property runs, each with secrets of every family drawn anew, and the seed they are drawn from.
@@ -99,7 +99,8 @@ describe('guarded', () => {
                 log,
                 now: () => 0,
             });
-            await settled(handler?.invoke(given(background()), '{}'));
+            const asking = given(background());
+            await settled(handler?.invoke(asking, '{}'));
             const where = carrying(
                 { "the engine's log": log.lines(), 'the notices': notices.join('\n') },
                 one.plain,
