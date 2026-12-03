@@ -12,6 +12,25 @@ export type Opens = {
     ) => Promise<{ readonly local: Pick<Local, 'files'> } | { readonly refused: string }>;
 };
 
+// invariant: the system is opened once for the engine and its home alike: the engine's start and the home's first read
+// share one opening, keyed by the folder of state and the home, so the door is loaded once. An opening that refused is
+// not kept: the next asks the system again.
+export function openedOnce<Told extends object>(
+    opened: (state: string, home: string) => Promise<Told>,
+): (state: string, home: string) => Promise<Told> {
+    const openings = new Map<string, Promise<Told>>();
+    return async (state, home) => {
+        const key = JSON.stringify([state, home]);
+        const opening = openings.get(key) ?? opened(state, home);
+        openings.set(key, opening);
+        const told = await opening;
+        if ('refused' in told) {
+            openings.delete(key);
+        }
+        return told;
+    };
+}
+
 // invariant: the files of the home are reached through the system the engine opens at its start, opened for its folder
 // of state, which judges every folder from the home down, when they are first asked and once: every read after goes
 // through the same door. A system that refuses to open fails that read with its sentence, and the next read asks it
