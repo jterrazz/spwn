@@ -38,7 +38,7 @@ import type { Answering, Home, Installed } from './internal/application/installe
 import { composeNotices } from './internal/application/notices.ts';
 import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
-import type { Parts, Spaces } from './internal/application/parts.ts';
+import type { Deliver, Parts, Spaces } from './internal/application/parts.ts';
 import { homed } from './internal/application/preferences.ts';
 import { reporting } from './internal/application/reporting.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
@@ -50,8 +50,15 @@ export type { Doors } from './internal/application/doors.ts';
 export type { Port } from './internal/application/handle.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { loginOf, sheetOf } from './internal/application/installed.ts';
-export type { Fleet, Given, Made, Reach, Spaces } from './internal/application/parts.ts';
-export { reporting } from './internal/application/reporting.ts';
+export type {
+    Deliver,
+    Fleet,
+    Given,
+    Made,
+    Pinned,
+    Reach,
+    Spaces,
+} from './internal/application/parts.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
@@ -88,9 +95,10 @@ export type World = {
 
 // value: the engine composed: the calls it answers, and the opening of its memory in the folder it holds once it holds
 // its lock, which answers what closes it. `link` is the link of this Mac, joined once the program knows every call it
-// answers and their channels: its door answers those calls behind the book of devices. `agent` is the ssh agent the
-// owner's own ssh signs a login to a machine of this Mac through, over one connection the engine took: this Mac's
-// device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else. `open` is what
+// answers and their channels, and only once: its door answers those calls behind the book of devices. `agent` is the
+// ssh agent of that link the owner's own ssh signs a login to a machine of this Mac through, over one connection the
+// engine took: this Mac's device key alone, for a session bound to a host key the machines pin, and nothing else; it
+// answers nothing before the link is joined. `open` is what
 // the parts set right on This Mac as the engine opens, before it takes a call.
 export type Core = {
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
@@ -108,44 +116,42 @@ export type Core = {
     readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
 };
 
-// value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
-const unpinned = async (): Promise<boolean> => await Promise.resolve(false);
-
 // value: the stores of the memory the engine's own bricks keep.
 const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore];
 
-// invariant: the link of this Mac and its ssh agent hold the device key and the book the devices hold, and the needs
-// are told what a device tried; the link last joined is the one whose far Macs report their needs here.
+// invariant: the link of this Mac is joined once, on the program it is handed: a second join is refused, and that one
+// link is the one whose far Macs report their needs here. It and its ssh agent hold the device key and the book the
+// devices hold, and the needs are told what a device tried. The agent is served by that one link alone, and asks the
+// machines whether a host key is pinned; before the link is joined it answers nothing, and the connection is let go
+// unread.
 function linked(
     devices: Device,
     needs: Findings,
-    joined: (link: Link) => Link,
+    held: { readonly joined: (link: Link) => void; readonly pinned: Parts['pinned'] },
 ): Pick<Core, 'agent' | 'link'> {
+    let one: Link | undefined;
     return {
         agent: async (context, connection) => {
-            await composeLink({
-                build: { commit: '', version: '' },
-                calls: [],
-                channels: [],
+            await one?.agent(context, connection, held.pinned);
+        },
+        link: (build, described, answered) => {
+            if (one !== undefined) {
+                throw new TypeError('the link of this Mac is joined once');
+            }
+            one = composeLink({
+                build,
+                calls: devices.door(answered),
+                channels: described,
+                named: devices.named,
                 own: devices.own,
+                proves: devices.proves,
                 recognize: devices.recognize,
                 sign: devices.sign,
-            }).agent(context, connection, unpinned);
+                tried: needs.tried,
+            });
+            held.joined(one);
+            return one;
         },
-        link: (build, described, answered) =>
-            joined(
-                composeLink({
-                    build,
-                    calls: devices.door(answered),
-                    channels: described,
-                    named: devices.named,
-                    own: devices.own,
-                    proves: devices.proves,
-                    recognize: devices.recognize,
-                    sign: devices.sign,
-                    tried: needs.tried,
-                }),
-            ),
     };
 }
 
@@ -172,7 +178,13 @@ export function over(
     const keychain = keychainOf(world);
     const peers = new Router();
     const forgetting = forgettingOf(keychain, () => secrets);
-    const { held, remembered } = holding(world, spaces, extensions, { forgetting, peers });
+    const deliver: Deliver = async (context, machine, name) =>
+        await secrets.deliver(context, machine, name);
+    const { held, remembered } = holding(world, spaces, extensions, {
+        deliver,
+        forgetting,
+        peers,
+    });
     let families: readonly string[] = [];
     const devices = composeDevice({
         clock,
@@ -200,7 +212,12 @@ export function over(
     families = judged(held.parts, program);
     peers.list(...program);
     return {
-        ...linked(devices, needs, (link) => (last = link)),
+        ...linked(devices, needs, {
+            joined: (link) => {
+                last = link;
+            },
+            pinned: held.pinned,
+        }),
         calls: program,
         ended: notices.ended,
         open: held.opens,
@@ -245,7 +262,11 @@ function holding(
     world: World,
     spaces: Spaces | undefined,
     extensions: readonly Extension[],
-    given: { readonly forgetting: ReturnType<typeof forgettingOf>; readonly peers: Router },
+    given: {
+        readonly deliver: Deliver;
+        readonly forgetting: ReturnType<typeof forgettingOf>;
+        readonly peers: Router;
+    },
 ): { readonly held: Parts; readonly remembered: Memory } {
     const memory: { histories?: Histories; remembered?: Memory } = {};
     const shelf = (): Shelf => {
@@ -255,6 +276,7 @@ function holding(
         return memory.remembered.shelf;
     };
     const held = composeParts({
+        deliver: given.deliver,
         effects: world.effects ?? [],
         extensions,
         faces: world.faces ?? [],

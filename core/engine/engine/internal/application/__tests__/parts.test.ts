@@ -108,6 +108,7 @@ function handing(
 ): Omit<Parameters<typeof composeParts>[0], 'extensions' | 'spaces'> {
     const shelf = inProcess();
     return {
+        deliver: async () => await Promise.reject(new Error('no vault in this proof')),
         effects: [],
         faces: [],
         file: undefined,

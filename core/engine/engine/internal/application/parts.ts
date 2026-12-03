@@ -6,9 +6,10 @@ import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import { calls, hold, refused, scoped, section, validate } from '../../../host/host.ts';
-import type { Open } from '../../../host/host.ts';
+import type { Here, Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { off, on } from '../../contract/switches.ts';
 import { resolved } from './configuration.ts';
@@ -34,6 +35,9 @@ export type Made = (context: Context, machine: string) => Promise<boolean>;
 export type Fleet = Partial<Reached> & {
     readonly made?: Made;
     readonly names?: (context: Context) => Promise<readonly string[]>;
+    // value: whether a host key, its line `ssh-ed25519` then its key, is pinned for a machine of this Mac, which the
+    // agent of the owner's ssh asks before it keeps a binding; none says no host key is.
+    readonly pinned?: Pinned;
     // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
     readonly unled?: (context: Context) => Promise<void>;
 };
@@ -47,9 +51,16 @@ export type Given = {
     readonly made: Made;
 };
 
+// value: whether a host key is pinned for a machine of this Mac.
+export type Pinned = (context: Context, hostKey: string) => Promise<boolean>;
+
+// value: the delivery of a secret of the vault to a machine of this Mac it is granted to, which the start of a
+// machine asks; the vault refuses it when the link asks it.
+export type Deliver = (context: Context, machine: string, name: string) => Promise<Value>;
+
 // value: what the machines of a space are composed on: the shelf of the memory, which refuses every read and write
-// until the engine opened it.
-export type Reach = { readonly shelf: Shelf };
+// until the engine opened it, and the vault's delivery of a secret to a machine.
+export type Reach = { readonly deliver: Deliver; readonly shelf: Shelf };
 
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they give
 // through the API, built from what every part gave, the machines, what the file a machine follows declares, and the
@@ -59,6 +70,9 @@ export type Reach = { readonly shelf: Shelf };
 export type Spaces = {
     readonly declared?: (given: Given) => Declared;
     readonly fleet?: (reach: Reach) => Fleet;
+    // value: the name This Mac has, read from the shelf of the memory, which a call confirmed on This Mac is matched
+    // against; with none, This Mac is named This Mac.
+    readonly here?: (shelf: Shelf) => Here;
     // value: the pages that list what a brick of a space keeps, each read once for its whole space.
     readonly lists?: readonly List[];
     readonly parts?: (given: Given) => readonly Extension[];
@@ -80,6 +94,7 @@ export type Parts = {
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
     readonly parts: readonly Extension[];
+    readonly pinned: Pinned;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
 
@@ -168,6 +183,7 @@ function configured(
 // of the faces and the file, the histories and the shelf of the memory, each read once the memory is composed, the
 // home of This Mac, the peers a list asks, the process the engine runs as, and the spaces.
 type Holding = {
+    readonly deliver: Deliver;
     readonly effects: readonly Effect[];
     readonly extensions: readonly Extension[];
     readonly faces: readonly Section[];
@@ -182,7 +198,7 @@ type Holding = {
 
 // value: what the spaces give once the parts are judged: the configuration resolved, what a machine follows, and the
 // machines; each part's handle reads them as they are then.
-type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet };
+type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet; here?: Here };
 
 // value: how a part reaches a machine: its handle opened on a machine the space gives, holding the values of the
 // section named after it, the histories, the home and the one port of root of the spaces; and that handle scoped by
@@ -229,11 +245,22 @@ function switchesOf(given: Holding, held: readonly Extension[], settled: Settled
 }
 
 // invariant: what the spaces give is read once the parts are judged and the configuration resolved: what a machine
-// follows, and the machines, composed on the shelf as it is at each use.
+// follows, the machines, composed on the shelf as it is at each use and the vault's delivery, and the name This Mac
+// has, read from that shelf.
 function settle(settled: Settled, given: Holding, keys: Given, configuration: Resolved): void {
     settled.configuration = configuration;
     settled.declared = given.spaces?.declared?.(keys) ?? undeclared;
-    settled.fleet = given.spaces?.fleet?.({ shelf: later(given.shelf) }) ?? {};
+    settled.fleet =
+        given.spaces?.fleet?.({ deliver: given.deliver, shelf: later(given.shelf) }) ?? {};
+    const here = given.spaces?.here?.(later(given.shelf));
+    if (here !== undefined) {
+        settled.here = here;
+    }
+}
+
+// value: whether a host key is pinned for a machine of this Mac when the machines say nothing of it: none is.
+async function unpinned(): Promise<boolean> {
+    return await Promise.resolve(false);
 }
 
 // value: the pages of the parts and the lists of the spaces for the tree, none when no space is handed.
@@ -279,7 +306,7 @@ export function composeParts(given: Holding): Parts {
         calls: [
             bind(on, switches.turn(true)),
             bind(off, switches.turn(false)),
-            ...parts.flatMap((part) => calls(part, open(part), undefined)),
+            ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
         checks: checksOf(parts, opened),
         configuration,
@@ -287,6 +314,7 @@ export function composeParts(given: Holding): Parts {
         opens: opensOf(parts, opened),
         pages: pagesOf(given, parts, open, switches),
         parts,
+        pinned: settled.fleet.pinned ?? unpinned,
         unled: settled.fleet.unled,
     };
 }
