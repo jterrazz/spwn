@@ -6,7 +6,7 @@ import { declare, read as readSection } from '../kernel/configuration/configurat
 import type { Fields, Shaped } from '../kernel/configuration/configuration.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
 import type { Wired } from '../kernel/schema/schema.ts';
-import { closed, commandFields } from './closed.ts';
+import { closed, closedCommand, commandFields } from './closed.ts';
 import type { Call, Command } from './command.ts';
 import type { Kind } from './concepts.ts';
 import type { Machine } from './machine.ts';
@@ -26,9 +26,8 @@ export function defineCall<const I extends Inputs, Out>(definition: CallDefiniti
     closed('defineCall', 'a call', definition, ['command', 'declaration', 'run']);
     const { command, declaration, run } = definition;
     if (command !== undefined) {
-        closed(
+        closedCommand(
             'defineCall',
-            'a command',
             command,
             commandFields.filter((field) => field !== 'call'),
         );

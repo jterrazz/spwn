@@ -1,5 +1,14 @@
 import type { Context } from '../kernel/confirmation/context.ts';
-import { adminFields, closed, commandFields, pageFields } from './closed.ts';
+import {
+    adminFields,
+    checkFields,
+    closed,
+    closedCommand,
+    commandFields,
+    historyFields,
+    outlineFields,
+    pageFields,
+} from './closed.ts';
 import type { Call, Command } from './command.ts';
 import type { Check, History, Job, Kind } from './concepts.ts';
 import type { Key } from './key.ts';
@@ -122,7 +131,16 @@ const extensionFields = [
 export function defineExtension<const E extends Extension>(extension: E): E {
     closed('defineExtension', 'an extension', extension, extensionFields);
     for (const command of extension.commands ?? []) {
-        closed('defineExtension', 'a command', command, commandFields);
+        closedCommand('defineExtension', command, commandFields);
+    }
+    for (const check of extension.checks ?? []) {
+        closed('defineExtension', 'a check', check, checkFields);
+    }
+    for (const history of extension.histories ?? []) {
+        closed('defineExtension', 'a history', history, historyFields);
+    }
+    if (extension.outline !== undefined) {
+        closed('defineExtension', 'an outline', extension.outline, outlineFields);
     }
     for (const plan of extension.admin ?? []) {
         closed('defineExtension', 'a plan of admin', plan, adminFields);
