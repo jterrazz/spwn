@@ -20,8 +20,8 @@ import {
     unmade,
 } from '../__setup__/homes.ts';
 
-afterAll(() => {
-    unmade();
+afterAll(async () => {
+    await unmade();
 });
 
 // value: the looking calls of the pages the desktop draws from the engine that the shipped engine composes: its
