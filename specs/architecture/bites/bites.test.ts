@@ -37,7 +37,13 @@ import {
     fixturesD08,
     fixturesE07,
 } from './__fixtures__/extended.ts';
-import { fixturesD02, fixturesD04, fixturesD05 } from './__fixtures__/faced.ts';
+import {
+    fixturesD02,
+    fixturesD04,
+    fixturesD05,
+    outlinedExtension,
+    thinFace,
+} from './__fixtures__/faced.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
@@ -341,6 +347,26 @@ describe('bites', () => {
 
         // Then - the rule of the guard's one name says nothing of it
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-35', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('an outline extension keeps the file of its API beside its manifest', () => {
+        // Given - the sound tree with an outline extension that holds its README, its manifest and its extension.ts
+        const files = { ...sound(), ...outlinedExtension };
+
+        // Then - the rule of emptiness says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'D-02', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a face imports a display and asks the runtime by node:, and its composition imports the shell', () => {
+        // Given - the sound tree whose window imports a display and node:path, and whose composition imports the shell
+        const files = { ...sound(), ...thinFace };
+
+        // Then - the rule of the faces says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'D-05', says: [] })).toStrictEqual(
             [],
         );
     });
