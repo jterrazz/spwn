@@ -16,7 +16,6 @@ import {
     store as findingsStore,
 } from '../findings/composition.ts';
 import type { Findings } from '../findings/composition.ts';
-import { compose as composeLink } from '../link/composition.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory } from '../memory/composition.ts';
@@ -36,9 +35,11 @@ import { homedOf } from './internal/application/handle.ts';
 import { forgettingOf, keychainOf, uninstallCalls } from './internal/application/installed.ts';
 import type { Answering, Home, Installed } from './internal/application/installed.ts';
 import { composeNotices } from './internal/application/notices.ts';
+import { linked } from './internal/application/linked.ts';
 import { own } from './internal/application/own.ts';
 import { composeParts } from './internal/application/parts.ts';
-import type { Deliver, Parts, Spaces } from './internal/application/parts.ts';
+import type { Parts } from './internal/application/parts.ts';
+import type { Deliver, Spaces } from './internal/application/spaces.ts';
 import { homed } from './internal/application/preferences.ts';
 import { reporting } from './internal/application/reporting.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
@@ -58,7 +59,7 @@ export type {
     Pinned,
     Reach,
     Spaces,
-} from './internal/application/parts.ts';
+} from './internal/application/spaces.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
@@ -118,42 +119,6 @@ export type Core = {
 
 // value: the stores of the memory the engine's own bricks keep.
 const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore];
-
-// invariant: the link of this Mac is joined once, on the program it is handed: a second join is refused, and that one
-// link is the one whose far Macs report their needs here. It and its ssh agent hold the device key and the book the
-// devices hold, and the needs are told what a device tried. The agent is served by that one link alone, and asks the
-// machines whether a host key is pinned; before the link is joined it answers nothing, and the connection is let go
-// unread.
-function linked(
-    devices: Device,
-    needs: Findings,
-    held: { readonly joined: (link: Link) => void; readonly pinned: Parts['pinned'] },
-): Pick<Core, 'agent' | 'link'> {
-    let one: Link | undefined;
-    return {
-        agent: async (context, connection) => {
-            await one?.agent(context, connection, held.pinned);
-        },
-        link: (build, described, answered) => {
-            if (one !== undefined) {
-                throw new TypeError('the link of this Mac is joined once');
-            }
-            one = composeLink({
-                build,
-                calls: devices.door(answered),
-                channels: described,
-                named: devices.named,
-                own: devices.own,
-                proves: devices.proves,
-                recognize: devices.recognize,
-                sign: devices.sign,
-                tried: needs.tried,
-            });
-            held.joined(one);
-            return one;
-        },
-    };
-}
 
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with

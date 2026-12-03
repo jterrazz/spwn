@@ -163,8 +163,7 @@ export function over(host: Host, pages: readonly Page[], given: Given): Fleet {
     return fleetOf(host, pages, given, undefined);
 }
 
-// value: the fleet over a host whose start keeps what a proof hands in place of the program this build ships; the
-// proofs alone import it, and the composition never hands it.
+// value: the fleet whose start keeps what a proof hands; the proofs alone import it.
 export function kept(host: Host, pages: readonly Page[], given: Given, keep: Keep): Fleet {
     return fleetOf(host, pages, given, keep);
 }

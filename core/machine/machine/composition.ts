@@ -84,8 +84,7 @@ export async function allowed(
 // value: what a fleet of the engine's own is composed with beside its host, and the fleet as the engine holds it.
 export type { Fleet, Given } from './internal/application/fleet.ts';
 
-// value: the calls of the machines over a host, each page every part of the program shows on a machine answered with
-// a machine's detail; a start keeps the program this build ships for the machine's system.
+// value: the machines over a host, a start keeping the program this build ships.
 export function over(host: Host, pages: readonly Page[], given: Given = {}): Fleet {
     return fleetOver(host, pages, given);
 }

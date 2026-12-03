@@ -37,7 +37,6 @@ async function bounded(
             return await ran;
         }
         end();
-        void ran.catch(() => undefined);
         const words = [command.program, ...(command.args ?? [])].join(' ');
         throw tooLong.of(`${step.name}: ${words}, past 30 minutes`);
     } finally {

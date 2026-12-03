@@ -5,7 +5,7 @@ import { rootRefused } from '../../../system/contract/errors.ts';
 import type { Kernel } from '../../../system/contract/kernel.ts';
 import type { Root } from '../../../system/contract/root.ts';
 import type { Port } from './handle.ts';
-import type { Made } from './parts.ts';
+import type { Made } from './spaces.ts';
 
 // value: the program that asks the owner for the rights of an administrator on This Mac: none, while no face draws
 // its question.
