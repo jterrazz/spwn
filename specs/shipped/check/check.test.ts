@@ -44,6 +44,20 @@ describe('check', () => {
         });
     });
 
+    test('refuses a program that names a switch of Bun', () => {
+        // Given - a program built from product code alone, by a runtime that still reads a switch
+        const program = join(scratch, 'open');
+        const meta = join(scratch, 'open.json');
+        writeFileSync(program, 'a runtime that reads BUN_BE_BUN');
+        writeFileSync(meta, '{"inputs":{"app/engine/engine.bin.ts":{}},"outputs":{"./open":{}}}');
+
+        // Then - the switch is named, and the program is not passed
+        expect(checked(program, meta)).toStrictEqual({
+            exitCode: 1,
+            said: `refused: ${program} names BUN_BE_BUN, a switch of Bun that runs a file inside the program before its own code: no shipped program is built from a runtime that reads it\n`,
+        });
+    });
+
     test('refuses a run given no program', () => {
         // Given - no word at all
 

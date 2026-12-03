@@ -1,0 +1,71 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const tree = fileURLToPath(new URL('../../../', import.meta.url));
+const sealed = fileURLToPath(new URL('../__setup__/sealed.ts', import.meta.url));
+const scratch = mkdtempSync(join(tmpdir(), 'sign-'));
+
+afterAll(() => {
+    rmSync(scratch, { force: true, recursive: true });
+});
+
+// value: what `make sign` answers for a program, run with no identity in its environment.
+function signed(program: string): {
+    readonly exitCode: number;
+    readonly said: string;
+    readonly told: string;
+} {
+    const run = Bun.spawnSync(
+        ['make', '--no-print-directory', '-s', '-C', tree, 'sign', `PROGRAM=${program}`],
+        { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
+    );
+    return { exitCode: run.exitCode, said: run.stderr.toString(), told: run.stdout.toString() };
+}
+
+// invariant: the identity signs what runs no code but its own, and nothing else: a keychain item trusts the signature,
+// so a program that still reads a switch of Bun, signed, is one any program of the user drives to read it.
+describe('sign', () => {
+    test('refuses to sign a program that names a switch of Bun, before any signature', () => {
+        // Given - a program built from a runtime that still reads a switch
+        const program = join(scratch, 'open');
+        writeFileSync(program, 'a runtime that reads BUN_OPTIONS');
+
+        // When - make sign is asked to sign it
+        const answered = signed(program);
+
+        // Then - it is refused by the switch it names, and nothing is said of a signature
+        expect({ exitCode: answered.exitCode, told: answered.told }).toStrictEqual({
+            exitCode: 2,
+            told: '',
+        });
+        expect(answered.said).toContain(
+            `refused: ${program} names BUN_OPTIONS, a switch of Bun that runs a file inside the program before its own code: no shipped program is built from a runtime that reads it\n`,
+        );
+    });
+
+    test('the seal refuses a run given no program', () => {
+        // Given - the seal make sign asks, run with no word at all
+        const run = Bun.spawnSync([process.execPath, sealed], { env: {} });
+
+        // Then - it says what it is given
+        expect({ exitCode: run.exitCode, said: run.stderr.toString() }).toStrictEqual({
+            exitCode: 1,
+            said: 'refused: the seal is given the program about to be signed\n',
+        });
+    });
+
+    test('goes on to the signature for a program that names none', () => {
+        // Given - a program that names no switch, and no identity
+        const program = join(scratch, 'sealed');
+        writeFileSync(program, 'a runtime struck of its switches');
+
+        // Then - it is passed to the signature, which leaves it ad hoc and says so
+        expect(signed(program)).toStrictEqual({
+            exitCode: 0,
+            said: '',
+            told: `ad hoc: ${program} is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, "Spwn Dev"\n`,
+        });
+    });
+});

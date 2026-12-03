@@ -1,3 +1,4 @@
+import { open } from './struck.ts';
 import { unproved } from './unproved.ts';
 
 const [program, metafile] = process.argv.slice(2);
@@ -17,7 +18,10 @@ async function refusals(): Promise<readonly string[]> {
     if (!(await Bun.file(program).exists())) {
         return [`refused: ${program} is not there, so it cannot be checked`];
     }
-    return unproved(program, await read(metafile));
+    return [
+        ...unproved(program, await read(metafile)),
+        ...open(program, new Uint8Array(await Bun.file(program).arrayBuffer())),
+    ];
 }
 
 const found = await refusals();
