@@ -1,4 +1,4 @@
-import { realpathSync, rmSync } from 'node:fs';
+import { chmodSync, copyFileSync, realpathSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -159,7 +159,7 @@ function built(chain: Chain, outfile: string, source: string, identity: string |
 // value: what the signature of a program says: its identifier, whether it is ad hoc, its code's hash, and the
 // requirement an item it keeps will hold any program to.
 function signature(chain: Chain, program: string) {
-    const shown = chain.run(['/usr/bin/codesign', '-d', '--verbose=2', program]).stderr;
+    const shown = chain.run(['/usr/bin/codesign', '-d', '--verbose=4', program]).stderr;
     const field = (name: string): string =>
         new RegExp(`^${name}=(.*)$`, 'mu').exec(shown)?.[1] ?? '';
     const requirement = chain
@@ -192,7 +192,9 @@ function ranTimed(chain: Chain, argv: readonly string[]): readonly [string, bool
 // sh.spwn.next.engine (PLAN-TS amendment 90), so an item a build keeps holds every later build to that identity and
 // that identifier: a build of changed source signed by the same identity finds the item, changes it and forgets it;
 // an ad hoc build, and a build signed by another identity, are refused it as `keychain.untrusted`, at once and with no
-// prompt. No item is opened to another program. The identities and keychains are the chain's, never the owner's.
+// prompt. No item is opened to another program. macOS holds the item's owner, whose right a forget needs, to the path
+// of the program that kept it, so every build runs from the engine's one path, as an install leaves it. The
+// identities and keychains are the chain's, never the owner's.
 describe('signed', () => {
     test('a build signed by the identity that kept an item finds it, changes it and forgets it; an ad hoc build and another identity are refused', async () => {
         // Given - two throwaway identities, and four builds: a and b, of changed source, by the first, c ad hoc, d by the second
@@ -218,10 +220,16 @@ describe('signed', () => {
                 vm.run([security, 'delete-keychain', signing]);
             }
             const signatures = [a, b, c, d].map((program) => signature(vm, program ?? ''));
-            const ran = (program: string | undefined, ...act: readonly string[]) =>
-                ranTimed(vm, [program ?? '', act[0] ?? '', home, vault, ...act.slice(1)]);
+            const engine = join(builds, 'engine');
+            const ran = (program: string | undefined, ...act: readonly string[]) => {
+                copyFileSync(program ?? '', `${engine}.next`);
+                chmodSync(`${engine}.next`, 0o755);
+                renameSync(`${engine}.next`, engine);
+                return ranTimed(vm, [engine, act[0] ?? '', home, vault, ...act.slice(1)]);
+            };
 
-            // When - a keeps the item; b opens it; c and d open it; b changes it; a opens it; b forgets it; a opens it
+            // When - each build is moved to the engine's one path in turn, as an install swaps it, and asked: a keeps
+            // the item; b opens it; c and d open it; b changes it; a opens it; b forgets it; a opens it
             return {
                 adhoc: c ?? '',
                 said,
