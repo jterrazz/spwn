@@ -15,7 +15,7 @@ const named = `~/${own}`;
 const reads = 'includeIf.gitdir:/.path';
 
 // value: the global configuration of git, from the home.
-const global = '.gitconfig';
+const configuration = '.gitconfig';
 
 // invariant: the identity is a name and an address, `Name <address>`, written to a file of its own that git reads
 // after the user's keys and his includes: a key of his, in his file or in one he includes for some repositories, is
@@ -30,7 +30,7 @@ export function effect(): Effect {
             writes(
                 'stop reading the identity spwn wrote',
                 ['git', 'config', '--global', '--fixed-value', '--unset-all', reads, named],
-                global,
+                configuration,
             ),
             writes('remove the file of the identity spwn wrote', ['rm', '-f', own], own),
         ],
@@ -46,7 +46,7 @@ function identity(value: string): readonly Step[] {
         writes(
             "read the identity after the user's own keys",
             ['git', 'config', '--global', '--add', reads, named],
-            global,
+            configuration,
         ),
     ];
 }

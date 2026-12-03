@@ -18,7 +18,7 @@ const reads = 'includeIf.gitdir:/.path';
 
 // value: the global configuration of git, from the home, which the section that reads the file of its own is added
 // to and taken from.
-const global = '.gitconfig';
+const configuration = '.gitconfig';
 
 // invariant: signing is on or off, and nothing else; each is the steps that make it so, which the core runs. Its keys
 // are written to a file of its own, read through a section of its own after the user's, so a key the user already had
@@ -33,7 +33,7 @@ export function effect(): Effect {
             writes(
                 'stop reading the signing spwn wrote',
                 ['git', 'config', '--global', '--fixed-value', '--unset-all', reads, named],
-                global,
+                configuration,
             ),
             writes('remove the file of the signing spwn wrote', ['rm', '-f', own], own),
         ],
@@ -57,7 +57,7 @@ function signing(value: string): readonly Step[] {
         writes(
             "read the signing after the user's own keys",
             ['git', 'config', '--global', '--add', reads, named],
-            global,
+            configuration,
         ),
     ];
 }

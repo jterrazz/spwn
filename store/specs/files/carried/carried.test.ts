@@ -1,6 +1,19 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { effects, files } from '../../../store.ts';
+import { carried, effects } from '../../../store.ts';
+import { refusal } from '../../__setup__/said.ts';
+
+const kinds = new Set(['agents', 'images', 'packs', 'plugins', 'teams', 'templates']);
+
+// value: every file of a folder, as a path from the store, but what installing the workspace laid in it.
+function filesOf(folder: string, from: string): string[] {
+    return readdirSync(join(folder, from), { withFileTypes: true })
+        .filter((one) => one.name !== 'node_modules')
+        .flatMap((one) =>
+            one.isDirectory() ? filesOf(folder, `${from}/${one.name}`) : [`${from}/${one.name}`],
+        );
+}
 
 describe('carried', () => {
     test('the store carries three effects, each named after the plugin it applies', () => {
@@ -14,20 +27,25 @@ describe('carried', () => {
         expect(effects.map((one) => one.sound())).toStrictEqual([undefined, undefined, undefined]);
     });
 
-    test('the program carries every folder of a kind as it is written, and the file of the zone is none of them', () => {
-        // Given - the files the program carries, and a manifest as the folder holds it
+    test('every file of a folder of a kind is carried, and no other file of the store is', () => {
+        // Given - every file of the store as the folder holds it, from its root
+        const files = filesOf(join(import.meta.dirname, '../../..'), '.').map((path) =>
+            path.slice(2),
+        );
 
-        // When - they are listed, and that manifest is read through them
-        const names = files.names();
-        const written = readFileSync(new URL('../../../plugins/git-signing.yaml', import.meta.url));
+        // When - each is named as a file the program carries
+        const said = files.map((path) => refusal(() => carried(path)));
 
-        // Then - the manifest is there byte for byte; the zone's own file and the folders of no kind are not
-        expect(Buffer.from(files.read('plugins/git-signing.yaml')).equals(written)).toBe(true);
-        expect([
-            names.includes('plugins/git-signing.yaml'),
-            names.includes('images/ubuntu-24.04.yaml'),
-            names.includes('zone.yaml'),
-            names.some((name) => name.startsWith('specs/')),
-        ]).toStrictEqual([true, true, false, false]);
+        // Then - exactly the files of the six folders are carried, README files and manifests alike, and the manifests are among them
+        expect(files.filter((_, at) => said[at] === undefined)).toStrictEqual(
+            files.filter(
+                (path) =>
+                    kinds.has(path.split('/')[0] ?? '') &&
+                    !path.split('/').some((step) => step.startsWith('.') || step.startsWith('_')),
+            ),
+        );
+        expect(files).toContain('plugins/git-signing.yaml');
+        expect(files).toContain('images/ubuntu-24.04.yaml');
+        expect(files).toContain('zone.yaml');
     });
 });
