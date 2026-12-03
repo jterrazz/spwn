@@ -76,7 +76,7 @@ function documented(engine: Engine, page: string): null | Record<string, PageDoc
 // value: every page of the demo a press reaches: from its navigation, the foot, the Guide and the states measured,
 // value: then every page a document opens, until none is new; a page the demo writes no document for is null.
 function crawled(): Record<string, null | Record<string, PageDocument>> {
-    const engine = demoed('drawn', () => undefined);
+    const engine = demoed('drawn', { allow: () => undefined });
     const queue = new Set<string>(Object.values(AROUND));
     engine.navigate((navigation) => {
         opened(navigation, queue);

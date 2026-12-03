@@ -11,7 +11,6 @@ function tree(space: Space): readonly NavigationGroup[] {
     return [{ entries: [{ label: 'Overview', mark: 'grid', nested: false, page: first(space) }] }];
 }
 
-// invariant: whatever the engine says of a space left for later, its tree is its first page alone.
 /** The navigation as the window draws it: the engine's, with each space left for later reduced to its first page. */
 export function drafted(navigation: Navigation<Space>): Navigation<Space> {
     return { ...navigation, agent: tree('agent'), os: tree('os') };

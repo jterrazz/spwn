@@ -7,9 +7,9 @@ import type {
 } from '@spwn/core/extension/display';
 
 import type { Call, Contribution, Engine, Space } from '../../../application/gateway/engine.ts';
-import type { Mac } from '../../../application/gateway/shell.ts';
+import type { Mac, Shell } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { guided, PAIRED, settings } from './around.ts';
+import { guided, PAIRED } from './around.ts';
 import { call, READ } from './cells.ts';
 import { checked, contributed, declared, recorded } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
@@ -18,6 +18,7 @@ import { overview } from './machine.ts';
 import type { Need } from './machine.ts';
 import { lodge } from './machines.ts';
 import { extensions, navigation, sections } from './navigation.ts';
+import { settings } from './settings.ts';
 import { libraried } from './shelves.ts';
 import { SANDBOXES, WORK, WORKFORCE } from './spaces.ts';
 import type { StandIns } from './stand-in.ts';
@@ -239,15 +240,14 @@ function listed(contributions: readonly Contribution[], standIns: StandIns): Lis
  * It says it is the demo, gives the navigation of the reference with the extensions the program contributes,
  * reads of their pages what `standIns` says, by the name each is handed under, and answers each page it writes
  * in the `variant` asked, under what is asked of it. A call is acknowledged a moment later, or refused in the
- * variant that refuses, and does nothing, but Allow for the notifications, which reaches `allow`. Its Guide says the
- * `mac` the shell read, or that it was not read.
+ * variant that refuses, and does nothing, but Allow for the notifications, which reaches the shell's `allow`. Its
+ * Guide says the `mac` the shell read, or that it was not read.
  */
 export function demoEngine(
     variant: Variant,
     contributions: readonly Contribution[],
     standIns: StandIns,
-    allow: () => void,
-    mac?: Mac,
+    { allow, mac }: Pick<Shell, 'allow' | 'mac'>,
 ): Engine {
     const memory: Memory = { fresh: new Set(), mac };
     return {
