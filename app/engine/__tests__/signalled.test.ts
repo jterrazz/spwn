@@ -138,8 +138,7 @@ describe('signalled', () => {
             one.send(signal);
             const ended = await endedOr(running);
 
-            // Then - its parts let go once, its run answered, its socket is gone, its log closed, and it asked no end of
-            // its own
+            // Then - its parts let go once, its run answered, its socket gone, its log closed, and no end asked
             expect([
                 seen,
                 ended,

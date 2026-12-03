@@ -22,6 +22,7 @@ import { letGo, setRight } from './opening.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
 import type { Log } from './serve.ts';
+import { signalledEnd } from './signalled.ts';
 import { same, stale, unbound } from './unbound.ts';
 import type { Bound } from './unbound.ts';
 
@@ -55,10 +56,6 @@ export type Fields = Acts & {
     // program, never chosen at run time.
     readonly system?: System | undefined;
 };
-
-// value: how many graces an end a signal asked may take, from the signal to the process's end, before the process ends
-// at once: one for the calls it took, one for its parts, one for the answers it closed, and one to spare.
-const drainGraces = 4;
 
 // value: the place the engine holds once its lock is taken: its folder, the system opened for it, and its lock.
 type Place = { readonly folder: Held; readonly local: Local; readonly lock: Marking };
@@ -201,10 +198,8 @@ export class Process {
     // invariant: the socket is bound once the memory is open, and let go before it closes. Once the engine ends, what
     // it took is waited for no longer than its grace, then what its parts let go, within the same grace, counted on the system's own wait, and every answer it closed
     // with bytes waiting is handed whole to the system, or cut past its linger, before the run answers: the process
-    // ends at once after, so an answer still being written would be cut. SIGTERM and SIGINT end the run as the end of
-    // its stream does, its parts let go while the socket and the lock are still held (Go `engine.go:184`); an end that
-    // takes past `drainGraces` from the signal, or a second signal, ends the process at once, the socket then the lock
-    // let go by the system with nothing awaited.
+    // ends at once after, so an answer still being written would be cut. A signal ends the run the same way, as
+    // `signalledEnd` says.
     private async served(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const bound = await this.opened(folder, place.lock, local.pid);
@@ -216,23 +211,7 @@ export class Process {
         const { now, uid: user } = local;
         const grace = { grace: this.fields.grace ?? endGrace, wait: local.wait };
         const lived = living(this.fields.life, context, { ...bound, folder, local });
-        const over = new AbortController();
-        let told = false;
-        const unsignalled = local.signalled(() => {
-            if (told) {
-                local.exit(0);
-            }
-            told = true;
-            lived.letGo();
-            void local
-                .wait(grace.grace * drainGraces, over.signal)
-                .then(() => {
-                    if (!over.signal.aborted) {
-                        local.exit(0);
-                    }
-                })
-                .catch(() => undefined);
-        });
+        const ending = signalledEnd(local, lived.letGo, grace.grace);
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
         try {
@@ -257,14 +236,14 @@ export class Process {
                 user,
             });
         } finally {
-            lived.letGo();
-            await letGo(this.fields.end, context, { bound: grace, log, now });
-            await unbound(folder, bound.listener, bound.made);
-            await bound.listener.drained();
-            await holder.release();
-            await watching;
-            unsignalled();
-            over.abort();
+            await ending(async () => {
+                lived.letGo();
+                await letGo(this.fields.end, context, { bound: grace, log, now });
+                await unbound(folder, bound.listener, bound.made);
+                await bound.listener.drained();
+                await holder.release();
+                await watching;
+            });
         }
         return undefined;
     }

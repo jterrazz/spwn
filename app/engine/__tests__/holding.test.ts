@@ -98,8 +98,7 @@ describe('holding', () => {
         // Given - the engine's entry started in a home, its stdin held, answering; When - it is sent SIGTERM
         const ended = await endsOn('SIGTERM');
 
-        // Then - within two seconds the process is gone, its socket removed and its lock free, it ended with 0, and
-        // its log closed as at the end of its stream
+        // Then - gone within two seconds, its socket and lock let go, ended with 0, its log closed as by its stream
         expect(ended).toStrictEqual(endedWell);
     }, 20_000);
 

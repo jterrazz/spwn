@@ -9,7 +9,7 @@ const placedName = 'spwn-supervise';
 // invariant: the guard `make door` left is placed beside a built engine as `spwn-supervise`, mode 0755, only when its
 // bytes, read back once placed, sum to what its `.sha256` names, the sum the engine carries and holds the guard to
 // before each step it runs as root; a guard missing or of other bytes is refused, and nothing stands beside the engine.
-export function placed(guard: string, into: string): readonly string[] {
+function placed(guard: string, into: string): readonly string[] {
     const at = join(into, placedName);
     rmSync(at, { force: true });
     if (!existsSync(guard) || !existsSync(`${guard}.sha256`)) {
@@ -28,15 +28,12 @@ export function placed(guard: string, into: string): readonly string[] {
     return [];
 }
 
-if (import.meta.main) {
-    const [guard, into] = process.argv.slice(2);
-    if (guard === undefined || into === undefined) {
-        process.stderr.write('refused: guard.ts is given <the guard make door left> <the folder of the engine>\n');
-        process.exit(2);
-    }
-    const refused = placed(guard, into);
-    for (const line of refused) {
-        process.stderr.write(`${line}\n`);
-    }
-    process.exit(refused.length === 0 ? 0 : 1);
+const [guard, into] = process.argv.slice(2);
+const refused =
+    guard === undefined || into === undefined
+        ? ['refused: guard.ts is given <the guard make door left> <the folder of the engine>']
+        : placed(guard, into);
+for (const line of refused) {
+    process.stderr.write(`${line}\n`);
 }
+process.exitCode = refused.length === 0 ? 0 : 1;

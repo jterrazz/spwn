@@ -92,20 +92,23 @@ describe('configuration', () => {
     });
 
     test.each([
-        ['"a\\x1bb": [x]\n','the section "a\\u001bb" is not a map of keys'],
-        ['"a\\nb": [x]\n', 'the section "a\\nb" is not a map of keys'],
+        [String.raw`"a\x1bb": [x]`, String.raw`the section "a\u001bb" is not a map of keys`],
+        [String.raw`"a\nb": [x]`, String.raw`the section "a\nb" is not a map of keys`],
         [
-            'engine:\n    "k\\e\\n": [x]\n',
-            '"engine"."k\\u001b\\n" holds a list or a map, where a key holds a value',
+            `engine:\n    ${String.raw`"k\e\n"`}: [x]`,
+            String.raw`"engine"."k\u001b\n" holds a list or a map, where a key holds a value`,
         ],
-    ])('a refusal quotes the name it says, its escapes and its ends of line written as text: %j', async (says, told) => {
-        // Given - a file whose section or key is named with an escape or an end of line, and holds no keys
-        const read = readOf(says);
+    ])(
+        'a refusal quotes the name it says, its escapes and its ends of line written as text: %j',
+        async (says, told) => {
+            // Given - a file whose section or key is named with an escape or an end of line, and holds no keys
+            const read = readOf(says);
 
-        // When - the configuration is read
-        const refused = await read;
+            // When - the configuration is read
+            const refused = await read;
 
-        // Then - the refusal quotes the name, so no escape and no end of line of the file reaches what tells it
-        expect(refused).toBe(`configuration.yaml is not sections of keys: ${told}`);
-    });
+            // Then - the refusal quotes the name, so no escape and no end of line of the file reaches what tells it
+            expect(refused).toBe(`configuration.yaml is not sections of keys: ${told}`);
+        },
+    );
 });

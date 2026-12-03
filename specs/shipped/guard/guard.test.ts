@@ -1,12 +1,29 @@
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { placed } from '../__setup__/guard.ts';
-
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
+const script = fileURLToPath(new URL('../__setup__/guard.ts', import.meta.url));
+
+// value: what placing a guard beside an engine said on its stream of errors, then its exit when it was not 0.
+function placed(guard: string, into: string): readonly string[] {
+    const run = Bun.spawnSync([process.execPath, script, guard, into]);
+    const said = run.stderr
+        .toString()
+        .split('\n')
+        .filter((line) => line !== '');
+    return run.exitCode === 0 ? said : [...said, `exit ${String(run.exitCode)}`];
+}
 const scratch = mkdtempSync(join(tmpdir(), 'guard-'));
 
 afterAll(() => {
@@ -34,7 +51,9 @@ function recipe(target: string): readonly string[] {
         .stdout.toString()
         .split('\n')
         .filter((line) => /^bun (?:build|specs\/shipped\/__setup__\/guard\.ts) /u.test(line))
-        .map((line) => line.replace(/^bun build .*--outfile=(?<program>\S+) .*$/u, 'built $<program>'));
+        .map((line) =>
+            line.replace(/^bun build .*--outfile=(?<program>\S+) .*$/u, 'built $<program>'),
+        );
 }
 
 describe('guard', () => {
@@ -47,11 +66,11 @@ describe('guard', () => {
 
         // Then - it stands at spwn-supervise with its bytes, mode 0755
         const at = join(into, 'spwn-supervise');
-        expect([refused, readFileSync(at, 'utf8'), statSync(at).mode & 0o7777]).toStrictEqual([
-            [],
-            'guard',
-            0o755,
-        ]);
+        expect([
+            refused,
+            readFileSync(at, 'utf8'),
+            statSync(at).mode.toString(8).slice(-4),
+        ]).toStrictEqual([[], 'guard', '0755']);
     });
 
     test('a guard whose bytes are not the ones its sum names is refused, and none stands beside the engine', () => {
@@ -62,9 +81,13 @@ describe('guard', () => {
         const refused = placed(guard, into);
 
         // Then - it is refused, naming both sums, and nothing stands at spwn-supervise
-        expect([refused, statSync(join(into, 'spwn-supervise'), { throwIfNoEntry: false })]).toStrictEqual([
+        expect([
+            refused,
+            statSync(join(into, 'spwn-supervise'), { throwIfNoEntry: false }),
+        ]).toStrictEqual([
             [
                 `refused: ${guard} sums to ${sumOf('guard')}, and ${guard}.sha256, which the engine carries, names ${sumOf('another')}: run make door again`,
+                'exit 1',
             ],
             undefined,
         ]);
@@ -79,7 +102,7 @@ describe('guard', () => {
         const refused = placed(missing, into);
 
         // Then - it is refused, naming the target that builds it
-        expect(refused).toStrictEqual([`refused: no guard at ${missing}: run make door`]);
+        expect(refused).toStrictEqual([`refused: no guard at ${missing}: run make door`, 'exit 1']);
     });
 
     test('make darwin and port-differential place the guard of their system beside the engine they build, once it is built', () => {
