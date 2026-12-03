@@ -68,12 +68,13 @@ export const keychainLocked = new Mode({
 
 // invariant: an item of an unlocked keychain whose access does not name this program is no lock: macOS trusts the
 // builds signed as the one that kept it alone, by its identity and its identifier (PLAN-TS amendment 90), and a
-// build signed otherwise, or ad hoc, is refused without a prompt; nothing of it changed.
+// build signed otherwise, or ad hoc, is refused without a prompt; nothing of the item changed. A keep over it is
+// refused too, though macOS would let it change the value, and so is a delete macOS refuses its owner's right.
 export const keychainUntrusted = new Mode({
     code: 'keychain.untrusted',
-    repair: 'keep the value again from this build of Spwn, or remove the item in Keychain Access first',
+    repair: 'remove the item in Keychain Access, then keep it again',
     type: failed,
-    when: 'this build of Spwn is not signed as the one that kept the item, so the keychain gave it nothing and nothing changed',
+    when: 'this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change',
 });
 
 export const unknownMachine = new Mode({

@@ -14,11 +14,12 @@ export const service = programService;
 // value: the statuses of the Security framework the keychain reads by name: no item answers, no keychain is at the
 // path, and a keychain that would have to ask a person, locked, which the door answers with the framework's user
 // interaction off (errSecAuthFailed), or with it on (errSecInteractionNotAllowed); and an item of an unlocked keychain
-// whose access does not name this program, which the door answers as errSecNoAccessForItem.
+// that does not trust this program, which the door answers as errSecNoAccessForItem to a read, and macOS as
+// errSecInvalidOwnerEdit to a delete by any program but the one at the path of its keeper.
 const notFound = -25_300;
 const noKeychain = -25_294;
 const locked: ReadonlySet<number> = new Set([-25_293, -25_308]);
-const untrusted = -25_243;
+const untrusted: ReadonlySet<number> = new Set([-25_243, -25_244]);
 
 // value: the letters of an item's name.
 const itemName = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u;
@@ -41,7 +42,7 @@ export class File implements Keychain {
         if (locked.has(told.status)) {
             return keychainLocked.of(this.#path);
         }
-        if (told.status === untrusted) {
+        if (untrusted.has(told.status)) {
             return keychainUntrusted.of(`${item} in ${this.#path}`);
         }
         if (told.status === noKeychain) {
@@ -70,11 +71,20 @@ export class File implements Keychain {
         }
     }
 
+    // invariant: macOS lets any program change the value of an item it may not read, so a keep first reads the item:
+    // one that does not trust this program is refused as untrusted and left as it was, and the value read is
+    // overwritten at once.
     async keep(_context: Context, item: string, value: Value): Promise<void> {
         this.#sound(item);
         const plain = value.reveal() ?? new Uint8Array();
         if (plain.length === 0) {
             throw new Error('the keychain keeps no blank value');
+        }
+        const held = await this.#asked(async (door) => await door.read(this.#path, item), plain);
+        if ('value' in held) {
+            held.value.fill(0);
+        } else if (held.status !== notFound) {
+            throw this.#refused('keep', item, held);
         }
         const told = await this.#asked(
             async (door) => await door.keep(this.#path, item, plain),
