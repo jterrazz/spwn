@@ -266,7 +266,7 @@ describe('layer', () => {
         // Given - the zone `core/one`, its twin of TestAlpha run by the router in a cell, one cell's report beside bun's
         const root = repository();
         const file = 'core/one/__tests__/one.test.ts';
-        const cell = `<testsuites><testsuite name="${file}"><testcase name="testAlpha: a" assertions="2" /></testsuite></testsuites>`;
+        const cell = `<testsuites><testsuite name="${file}"><testsuite name="ended"><testcase name="testBeta" assertions="0"><skipped /></testcase><testcase name="testAlpha: a" assertions="2" /></testsuite></testsuite></testsuites>`;
         const plain = junit([
             { assertions: 1, file: `${root}/core/one/__tests__/two.test.ts`, name: 'other' },
         ]);
@@ -274,7 +274,7 @@ describe('layer', () => {
             root,
             'core/one',
             new Set(['one.read']),
-            passed(`${plain}\n${reported(file, 'testAlpha: a', cell)}`, root),
+            passed(`${plain}\n${reported(file, cell)}`, root),
         );
         if (typeof found === 'string') {
             throw new TypeError(found);

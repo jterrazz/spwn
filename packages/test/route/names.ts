@@ -84,11 +84,15 @@ const escapes: Readonly<Record<string, string>> = {
 const escaped = (text: string): string =>
     text.replaceAll(/["&'<>]/gu, (one) => escapes[one] ?? one);
 
-// value: the JUnit line of one test a cell ran and passed, written from the suite's path from the root of the
-// repository and its name, with the assertions the cell's own report counted.
-export function reported(file: string, name: string, junit: string): string {
-    const assertions = /assertions="(?<count>\d+)"/u.exec(junit)?.groups?.count ?? '0';
-    return `<testcase name="${escaped(name)}" classname="" time="0" file="${escaped(file)}" line="1" assertions="${assertions}" />`;
+// value: the JUnit line of the one test a cell ran and passed: the suite's path from the root of the repository, and the
+// name and the assertions as the cell's own report wrote them, the name being the test's alone, with no describe before
+// it, as every report of `bun test` writes it.
+export function reported(file: string, junit: string): string {
+    const ran =
+        junit.split('<testcase ').find((part, at) => at > 0 && !part.includes('<skipped')) ?? '';
+    const name = /^name="(?<name>[^"]*)"/u.exec(ran)?.groups?.name ?? '';
+    const assertions = /assertions="(?<count>\d+)"/u.exec(ran)?.groups?.count ?? '0';
+    return `<testcase name="${name}" classname="" time="0" file="${escaped(file)}" line="1" assertions="${assertions}" />`;
 }
 
 // invariant: a cell passed when it ended 0 having run exactly one test, never none nor a neighbour too.

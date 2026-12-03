@@ -142,7 +142,7 @@ async function real(given: readonly string[]): Promise<number> {
             );
             if (ranOnce(opened.code, opened.junit)) {
                 passed += 1;
-                cases.push(reported(one.file, one.name, opened.junit));
+                cases.push(reported(one.file, opened.junit));
             } else {
                 failed += 1;
                 process.stderr.write(`${failure(one.name, opened, ranIn(opened.junit))}\n`);
