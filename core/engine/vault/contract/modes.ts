@@ -61,9 +61,9 @@ export const noKeychain = new Mode({
 // answers at once, Spwn asks it nothing more and draws no prompt, and nothing of it changed (PLAN-TS amendment 84).
 export const keychainLocked = new Mode({
     code: 'keychain.locked',
-    repair: "unlock this Mac's login keychain (log in again, or unlock it in Keychain Access), then ask again",
+    repair: 'unlock it in Keychain Access, then ask again',
     type: failed,
-    when: "this Mac's keychain is locked or did not answer in time, so Spwn stopped asking it and nothing changed",
+    when: "this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed",
 });
 
 export const unknownMachine = new Mode({
