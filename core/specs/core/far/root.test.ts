@@ -3,6 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Given } from '../../../engine/engine/composition.ts';
+import { lifter, raise } from '../../../engine/engine/specs/engine/root/__setup__/lifter.ts';
+import { runAsRoot } from '../../../extension/extension.ts';
 import { thisMac } from '../../../extension/machine.ts';
 import { bind } from '../../../kernel/call/call.ts';
 import type { Handler } from '../../../kernel/call/call.ts';
@@ -79,6 +81,13 @@ async function composed(late = false): Promise<{
     return { on, relay, rooted };
 }
 
+const encoder = new TextEncoder();
+
+// value: the manifest of a plugin of the proofs installed on any system by the script written, as the user.
+function scripted(run: string): string {
+    return `kind: plugin\nsummary: 'A script.'\napp:\n    methods:\n        - os: any\n          script:\n              run: '${run}'\n`;
+}
+
 // value: the words of `link.local`, a call answered at This Mac alone.
 const local = 'is answered at this Mac alone, and never to a device that asks over a link';
 
@@ -129,6 +138,66 @@ describe('root', () => {
             '',
             ['dev: apt-get install -y -qq tool'],
         ]);
+    });
+
+    test('the port of root the core hands every part refuses a paired Mac: a far call of a part granted run-as-root that asks its declared admin plan on dev answers system.root-refused, and nothing runs in the guest', async () => {
+        // Given - the composed core holding the lifter, granted run-as-root, its plan `raise` declared, its call far
+        const rooted: string[] = [];
+        const on = await fleet([{ name: 'dev', running: true }], {
+            extensions: [lifter([runAsRoot], [raise('raise', 'pmset')], { far: true })],
+            guests: debian(rooted),
+        });
+        const far = await pairedMac(on);
+        const before = on.asked.length;
+
+        // When - a paired Mac asks the lifter to run its plan on dev
+        const lifted = await far('lifter.lift', { machine: 'dev', plan: 'raise' });
+
+        // Then - refused by root's port, nothing run as root, no command reached the guest
+        expect(lifted).toContain(refused.replace('%s', 'dev'));
+        expect([rooted, on.asked.slice(before).filter((args) => args[0] === 'exec')]).toStrictEqual(
+            [[], []],
+        );
+    });
+
+    test("a plugin of the Library whose step as the user names sudo is refused plugins.escalates before anything runs, and a script on a Mac runs confined: the core hands the plugins the system's guard and its sandbox", async () => {
+        // Given - a guest that says it runs macOS, and a Library holding a script naming sudo and a plain script
+        const ran: string[] = [];
+        const held: ReadonlyMap<string, string> = new Map([
+            ['sudoer', scripted('sudo make install')],
+            ['plain', scripted('make install')],
+        ]);
+        const on = await fleet([{ name: 'mac', running: true }], {
+            besides: () => ({
+                plugin: async (_context, name) =>
+                    await Promise.resolve([encoder.encode(held.get(name) ?? ''), held.has(name)] as const),
+                plugins: async () => await Promise.resolve([...held.keys()]),
+            }),
+            guests: {
+                answers: (_name, command) => {
+                    const line = command.join(' ');
+                    ran.push(line);
+                    return { errors: '', exit: 0, output: line === 'uname -s' ? 'Darwin\n' : '' };
+                },
+                boots: true,
+            },
+        });
+
+        // When - each is installed on it, its name typed
+        const escalating = await on.run('plugins', 'install', 'sudoer', '--on', 'mac', '--confirm', 'sudoer');
+        const between = ran.filter((line) => line.includes('make install'));
+        const plain = await on.run('plugins', 'install', 'plain', '--on', 'mac', '--confirm', 'plain');
+
+        // Then - the first refused with nothing run; the second run under macOS's sandbox
+        expect([escalating[0], escalating[2].startsWith('plugins.escalates: sudoer: '), between]).toStrictEqual([
+            1,
+            true,
+            [],
+        ]);
+        expect([
+            plain[0],
+            ran.filter((line) => line.endsWith('make install')).map((line) => line.startsWith('/usr/bin/sandbox-exec ')),
+        ]).toStrictEqual([0, [true]]);
     });
 
     test("checkpoint finding 6: a far call of the program that asks the needs of This Mac reaches through the engine's peers only what the door would serve: its permissions are read as link.local for a paired Mac, and read for This Mac", async () => {

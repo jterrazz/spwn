@@ -74,6 +74,9 @@ const hereAlone = [
 // value: the families of the Machine space that hold no far call, so a Mac that asks honestly sends none of theirs.
 const silent = /^(?:plugins|setup)\./u;
 
+// value: the calls of those families the composed core answers to This Mac alone.
+const silenced = hereAlone.filter((name) => silent.test(name));
+
 // value: the files of the Mac that answers a paired Mac may try to name, and the Library names it may.
 const paths = [
     'Machinefile',
@@ -293,6 +296,44 @@ describe('far', () => {
                 (name) => !silent.test(name) && refused.get(name)?.startsWith(local) !== true,
             ),
         ).toStrictEqual([]);
+        expect([rooted, on.asked.length - before, on.spied]).toStrictEqual([
+            [],
+            0,
+            { folders: [], kernel: [] },
+        ]);
+    });
+
+    test('a call of the plugins or of setup a paired Mac sends anyway, its channel put on at both ends, is refused link.local by the Mac that answers, before it runs', async () => {
+        // Given - the composed core, and a paired Mac whose link and the core's put the channels of those families on
+        const rooted: string[] = [];
+        const on = await fleet([{ name: 'dev', running: true }], {
+            besides: library,
+            guests: debian(rooted),
+        });
+        const sends = await pairedMac(on, undefined, silent);
+        on.spied.folders.splice(0);
+        on.spied.kernel.splice(0);
+        const before = on.asked.length;
+
+        // When - it asks each of their calls
+        const said: string[] = [];
+        for (const name of silenced) {
+            said.push(await sends(name, {}));
+        }
+
+        // Then - each refused by the Mac that answers as answered at This Mac alone, nothing run, nothing reached
+        expect(silenced).toStrictEqual([
+            'plugins.list',
+            'plugins.show',
+            'plugins.install',
+            'plugins.update',
+            'plugins.remove',
+            'plugins.move',
+            'setup.init',
+        ]);
+        expect(said.map((one) => one.startsWith(`${local}: `))).toStrictEqual(
+            silenced.map(() => true),
+        );
         expect([rooted, on.asked.length - before, on.spied]).toStrictEqual([
             [],
             0,
