@@ -1,0 +1,167 @@
+import { Program } from '@spwn/core/kernel/command/command';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import {
+    existsSync,
+    lstatSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { compose, files } from '../../../composition.ts';
+import type { Given } from '../../../composition.ts';
+import { errNoFile, errNoFolder } from '../../../contract/ports.ts';
+import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
+import { Mapped } from '../__setup__/filesystem.adapter.ts';
+
+const context = background();
+
+// value: a door over a real folder, as the system brick's is for the Library: a link is refused and never followed.
+function door(root: string): Folder {
+    const at = (name: string): string => join(root, name);
+    return {
+        create: async (_context, name, data) => {
+            writeFileSync(at(name), data, { flag: 'wx' });
+            await Promise.resolve();
+        },
+        list: async (_context, folder) => {
+            if (!existsSync(at(folder)) || !lstatSync(at(folder)).isDirectory()) {
+                throw errNoFolder;
+            }
+            return await Promise.resolve(readdirSync(at(folder)).toSorted());
+        },
+        read: async (_context, name) => {
+            const held = lstatSync(at(name), { throwIfNoEntry: false });
+            if (held === undefined) {
+                throw errNoFile;
+            }
+            if (held.isSymbolicLink()) {
+                throw new Error(`${name}: refused: a link`);
+            }
+            if (!held.isFile()) {
+                throw new Error(`${name}: refused: not a file`);
+            }
+            const bytes = readFileSync(at(name));
+            return await Promise.resolve(new Uint8Array(bytes));
+        },
+    };
+}
+
+// value: a record that follows no source.
+const none: Record = {
+    follow: async () => {
+        await Promise.resolve();
+    },
+    forget: async () => {
+        await Promise.resolve();
+    },
+    get: async (): Promise<readonly [Kept, boolean]> =>
+        await Promise.resolve([{ address: '', commit: '', folder: '', name: '' }, false]),
+    list: async () => await Promise.resolve([]),
+};
+
+// value: git, which no read of the Library asks.
+const unasked: Git = {
+    changed: async () => await Promise.reject(new Error('git is asked')),
+    checkout: async () => {
+        await Promise.reject(new Error('git is asked'));
+    },
+    clone: async () => {
+        await Promise.reject(new Error('git is asked'));
+    },
+    fetch: async () => await Promise.reject(new Error('git is asked')),
+    head: async () => await Promise.reject(new Error('git is asked')),
+};
+
+// value: the Library over a real project folder.
+function given(root: string): Given {
+    return {
+        copies: { at: join(root, '.copies'), open: async () => await Promise.reject(errNoFolder) },
+        git: unasked,
+        open: async (path) => await Promise.resolve(door(path)),
+        project: door(root),
+        root,
+        shipped: new Mapped(),
+        sources: none,
+    };
+}
+
+// value: a program file that, were it ever run, would leave a file beside it saying so.
+function program(marker: string): string {
+    return `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker)}, 'ran');\n`;
+}
+
+// value: a script that, were it ever run, would leave the same file.
+function script(marker: string): string {
+    return `#!/bin/sh\necho ran > ${marker}\n`;
+}
+
+// value: a project under a folder: a plugin whose folder carries a program, a script and a folder, and one whose folder
+// holds a link to a file beside the project.
+function laid(above: string, marker: string): string {
+    const root = join(above, 'project');
+    mkdirSync(join(root, 'plugins/x/bin'), { recursive: true });
+    mkdirSync(join(root, 'plugins/y'), { recursive: true });
+    writeFileSync(join(root, 'plugins/x.yaml'), 'kind: plugin\nsummary: X.\n');
+    writeFileSync(join(root, 'plugins/x/effect.ts'), program(marker));
+    writeFileSync(join(root, 'plugins/x/bin/run.sh'), script(marker), { mode: 0o755 });
+    writeFileSync(join(root, 'plugins/y.yaml'), 'kind: plugin\nsummary: Y.\n');
+    writeFileSync(join(above, 'secret'), 'not his to give\n');
+    symlinkSync(join(above, 'secret'), join(root, 'plugins/y/leak'));
+    return root;
+}
+
+describe('entry', () => {
+    // invariant: an entry is read whole, its file and the folder beside it, each file as its bytes through the door, and
+    // a link among them fails the whole read; nothing of an entry ever runs, whatever it holds (row 309 of the Machine
+    // cut: the read of an entry whole, and the refusal of a link, proved on a kind the Library keeps).
+    test('an entry is read whole as its file and its folder, as bytes that never run, and a link among them fails the whole read', async () => {
+        // Given - a plugin whose folder carries a program, a script and a folder, and one whose folder holds a link
+        const above = mkdtempSync(join(tmpdir(), 'library-entry-'));
+        const marker = join(above, 'ran');
+        try {
+            const library = given(laid(above, marker));
+            const asked = new Program({ calls: compose(library), name: 'spwn' });
+
+            // When - the entry is read whole, the link's entry too, and every read of the Library is asked of both
+            const entry = await files(library)(context, 'x');
+            const linked = await files(library)(context, 'y').then(() => 'read', String);
+            const exits = [];
+            for (const args of [
+                ['library', 'list'],
+                ['library', 'show', 'x'],
+                ['library', 'validate'],
+                ['library', 'edit', 'x'],
+            ]) {
+                const [exit] = await asked.told(context, args);
+                exits.push(exit);
+            }
+
+            // Then - the entry is its three files as they are written, the link fails its entry whole, and nothing ran
+            const decoder = new TextDecoder();
+            expect([
+                [...entry].map(([path, bytes]) => [path, decoder.decode(bytes)]),
+                linked,
+                exits,
+                existsSync(marker),
+            ]).toStrictEqual([
+                [
+                    ['plugins/x.yaml', 'kind: plugin\nsummary: X.\n'],
+                    ['plugins/x/bin/run.sh', script(marker)],
+                    ['plugins/x/effect.ts', program(marker)],
+                ],
+                'FailureError: library.unreadable: y: plugins/y/leak: refused: a link',
+                [0, 0, 0, 0],
+                false,
+            ]);
+        } finally {
+            rmSync(above, { force: true, recursive: true });
+        }
+    });
+});

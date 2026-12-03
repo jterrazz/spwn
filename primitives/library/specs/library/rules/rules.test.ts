@@ -1,0 +1,216 @@
+import { background } from '@spwn/core/kernel/confirmation/context';
+
+import { read } from '../../../internal/application/layout.ts';
+import { addressed, same } from '../../../internal/domain/address.ts';
+import { said } from '../../../internal/domain/layout.ts';
+import { named } from '../../../internal/domain/name.ts';
+import { Mapped } from '../__setup__/filesystem.adapter.ts';
+import { shipped } from '../__setup__/sources.ts';
+
+const context = background();
+
+// value: what a check throws, its words, or undefined when it throws nothing.
+function refusal(check: () => unknown): string | undefined {
+    try {
+        check();
+        return undefined;
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
+describe('rules', () => {
+    // invariant: a name says its source and nothing else picks one: bare is the owner's, `@spwn/` ships, `@<source>/` is
+    // shared, and every other spelling is refused, never read as one of them.
+    test('testANameSaysItsSource', () => {
+        // Given - names of each source, and spellings that are none
+        const sourced = {
+            'agent-ready': 'yours agent-ready',
+            '@spwn/agent-ready': 'spwn agent-ready',
+            '@acme/lint': 'acme lint',
+            'ubuntu-24.04': 'yours ubuntu-24.04',
+        };
+        const refused = [
+            '',
+            'Agent',
+            '@spwn',
+            '@spwn/',
+            '@yours/x',
+            '@/x',
+            '../x',
+            'a..b',
+            '@spwn/../x',
+            'a/b',
+            '@a/b/c',
+            '-x',
+            '@Spwn/x',
+        ];
+
+        // When - each is read as a name
+        const names = Object.keys(sourced).map((written) => {
+            const name = named(written);
+            return [`${name.listed()} ${name.base}`, name.toString()];
+        });
+        const taken = refused.filter((written) => refusal(() => named(written)) === undefined);
+
+        // Then - each name says its source and is written back as it was, and no other spelling is read
+        expect(names).toStrictEqual(
+            Object.entries(sourced).map(([written, want]) => [want, written]),
+        );
+        expect(taken).toStrictEqual([]);
+    });
+
+    // invariant: a shared source is reached over https or ssh alone, and an address that carries a sign-in is refused
+    // without being said back.
+    test('testASourceIsReachedOverHttpsOrSshAlone', () => {
+        // Given - addresses over https or ssh, addresses of anything else, and addresses that carry a sign-in
+        const accepted = [
+            'https://github.com/acme/tools.git',
+            'ssh://git@github.com/acme/tools.git',
+            'git@github.com:acme/tools.git',
+            'github.com:acme/tools',
+        ];
+        const refused = [
+            'file:///srv/tools',
+            'http://github.com/acme/tools.git',
+            'git://github.com/acme/tools.git',
+            'ext::sh -c touch% /tmp/x',
+            '/srv/tools',
+            './tools',
+            '../tools',
+            '-uhelp',
+            'fd::17',
+            'https://',
+            'ssh://:22/x',
+        ];
+        const signed = [
+            'https://me:secret@github.com/a/b.git',
+            'https://secret@github.com/a/b.git',
+            'ssh://me:secret@github.com/a/b.git',
+            'me:secret@github.com:a/b.git',
+        ];
+
+        // When - each is checked
+        const kept = accepted.map((written) => refusal(() => addressed(written)));
+        const taken = refused.filter((written) => refusal(() => addressed(written)) === undefined);
+        const told = signed.map((written) => refusal(() => addressed(written)) ?? 'accepted');
+
+        // Then - the first are kept, the others refused, a sign-in refused unsaid, one repository however written
+        expect(kept).toStrictEqual(accepted.map(() => undefined));
+        expect(taken).toStrictEqual([]);
+        expect(told.filter((one) => one === 'accepted' || one.includes('secret'))).toStrictEqual(
+            [],
+        );
+        expect(same('git@github.com:Acme/tools.git', 'ssh://git@GitHub.com/Acme/tools/')).toBe(
+            true,
+        );
+        expect(same('https://github.com/acme/tools.git', 'https://github.com/acme/other.git')).toBe(
+            false,
+        );
+    });
+
+    // invariant: a source is read whole, and each fault of its layout is said of its file, in the order of the files.
+    test('testTheLayoutOfASourceIsSaidFileByFile', async () => {
+        // Given - a source that breaks the layout every way it can
+        const tree = new Mapped({
+            'README.md': '# A source\n',
+            'loose.yaml': 'kind: plugin\n',
+            'kits/old.yaml': 'kind: kit\n',
+            'gadgets/x.yaml': 'kind: gadget\n',
+            'plugins/README.md': '# Plugins\n',
+            'plugins/git.yaml': 'kind: plugin\nsummary: Git.\n',
+            'plugins/git/effect.go': 'package git\n',
+            'plugins/lonely/effect.go': 'package lonely\n',
+            'plugins/named.yaml': 'kind: plugin\nname: named\n',
+            'plugins/wrong.yaml': 'kind: pack\n',
+            'plugins/bare.yaml': 'summary: No kind.\n',
+            'plugins/notes.txt': 'notes\n',
+            'plugins/Upper.yaml': 'kind: plugin\n',
+            'plugins/numbered.yaml': 'kind: plugin\nformat: 2\n',
+            'packs/old.yaml': 'kind: kit\nkits: [x]\n',
+            'packs/far.yaml': "kind: pack\nplugins: ['@spwn/git', 'Bad Name']\n",
+            'templates/broken.yaml': 'kind: template\nimage: [\n',
+        });
+
+        // When - it is read
+        const [, faults] = await read(context, tree);
+        const told = faults.map((fault) => said(fault));
+
+        // Then - each fault is said of its file, in order, the broken file last; the folders named are the Machine's
+        expect(told.slice(0, -1)).toStrictEqual([
+            'gadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles',
+            'kits/: is no kind now: a kit is a plugin pack now: its folder is `packs/`',
+            'loose.yaml: a file of the Library lies in the folder of its kind, `<kind>/<name>.yaml`',
+            "packs/far.yaml: names `Bad Name`, which is no name of the Library: a bare name for a file of yours, `'@spwn/<name>'` for one that ships, `'@<source>/<name>'` for a shared one",
+            'packs/old.yaml: `kind: kit` is no kind now: a kit is a plugin pack now: write `kind: pack`, in `packs/`',
+            'packs/old.yaml: `kits` is no key now: a kit is a plugin pack, so write `packs`',
+            'plugins/Upper.yaml: its name is not lowercase letters, digits, dots and dashes',
+            'plugins/bare.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`',
+            'plugins/lonely/: an entry is one file, `plugins/<name>.yaml`; a folder only carries the files of the entry named like it',
+            'plugins/named.yaml: `name` is no key of a file of the Library: it is named by its file, so remove the line',
+            'plugins/notes.txt: a kind holds its files, `<name>.yaml`, and its README alone',
+            'plugins/numbered.yaml: `format` is no key of a file of the Library: a file says its kind and no number, so remove the line',
+            'plugins/wrong.yaml: it says `kind: pack`, and a file of plugins says `kind: plugin`',
+        ]);
+        expect(told.at(-1)).toStartWith('templates/broken.yaml: it is no YAML: ');
+    });
+
+    // invariant: the program's own store holds the layout of every source, fault for fault none.
+    test('testWhatShipsHoldsTheLayout', async () => {
+        // Given - what ships
+        const tree = shipped();
+
+        // When - it is read
+        const [, faults] = await read(context, tree);
+
+        // Then - it holds no fault
+        expect(faults).toStrictEqual([]);
+    });
+
+    // invariant: the kinds of the Library are the Machine's alone: a folder of a kind of the Agent or the OS space is
+    // no kind, and a file in it is no entry (`DECISIONS "beta 1.0 is the Machine domain alone"`).
+    test('a source holds the kinds of the Machine alone: a folder of agents, teams, skills, workflows or projects is no kind', async () => {
+        // Given - a source that holds a pack and a folder of each kind the Agent and OS spaces had
+        const tree = new Mapped({
+            'packs/web.yaml': 'kind: pack\n',
+            'agents/scout.yaml': 'kind: agent\n',
+            'teams/crew.yaml': 'kind: team\n',
+            'skills/dig.yaml': 'kind: skill\n',
+            'workflows/ship.yaml': 'kind: workflow\n',
+            'projects/site.yaml': 'kind: project\n',
+        });
+
+        // When - it is read
+        const [entries, faults] = await read(context, tree);
+
+        // Then - the pack alone is an entry, and each other folder is no kind of the Library
+        const folders = 'images, plugins, packs, templates, machinefiles';
+        expect([
+            entries.map((entry) => entry.base),
+            faults.map((fault) => said(fault)),
+        ]).toStrictEqual([
+            ['web'],
+            ['agents', 'projects', 'skills', 'teams', 'workflows'].map(
+                (folder) => `${folder}/: is no kind of the Library; its folders are ${folders}`,
+            ),
+        ]);
+    });
+
+    // invariant: a file of the Library is one document of keys; a list or a text is no file of the Library, said so.
+    test('a document that is a list or a text is no file of the Library', async () => {
+        // Given - a pack written as a list, and one written as a text
+        const tree = new Mapped({
+            'packs/listed.yaml': '- kind\n- pack\n',
+            'packs/said.yaml': 'a pack\n',
+        });
+
+        // When - it is read
+        const [, faults] = await read(context, tree);
+
+        // Then - each is no YAML of the Library, in words of the port's own
+        expect(faults.map((fault) => said(fault))).toStrictEqual([
+            'packs/listed.yaml: it is no YAML: the document is a list, not a map of keys',
+            'packs/said.yaml: it is no YAML: the document is a value, not a map of keys',
+        ]);
+    });
+});
