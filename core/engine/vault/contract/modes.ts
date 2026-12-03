@@ -66,6 +66,15 @@ export const keychainLocked = new Mode({
     when: "this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed",
 });
 
+// invariant: an item of an unlocked keychain whose access does not name this program is no lock: macOS trusts the
+// build that kept it alone, and a build signed otherwise is refused without a prompt; nothing of it changed.
+export const keychainUntrusted = new Mode({
+    code: 'keychain.untrusted',
+    repair: 'keep the value again from this build of Spwn, or remove the item in Keychain Access first',
+    type: failed,
+    when: 'this build of Spwn is not the one that kept the item, so the keychain gave it nothing and nothing changed',
+});
+
 export const unknownMachine = new Mode({
     code: 'vault.unknown-machine',
     repair: 'run `spwn machines list` to read the name of each machine of this Mac',

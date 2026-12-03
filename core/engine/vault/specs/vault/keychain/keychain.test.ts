@@ -6,6 +6,7 @@ import {
     authFailed,
     interactionNotAllowed,
     Keys,
+    noAccessForItem,
     noKeychain,
 } from '../__setup__/keychain-door.adapter.ts';
 
@@ -197,6 +198,38 @@ describe('keychain', () => {
 
         // Then - every act fails as a locked keychain
         expect(said).toStrictEqual(said.map(() => `keychain.locked: ${file}`));
+    });
+
+    test('an item another build kept fails as untrusted on every act, never as locked', async () => {
+        // Given - a door that answers each act as it does of an unlocked keychain whose item trusts another build
+        const door = new Keys();
+        door.refuses = {
+            delete: noAccessForItem,
+            forget: noAccessForItem,
+            keep: noAccessForItem,
+            read: noAccessForItem,
+        };
+        const keys = keychainFile(door, file);
+
+        // When - the item is kept, opened and dropped, and the items forgotten
+        const said = [
+            await failure(async () => {
+                await keys.keep(context, 'vault.a', hold('a', encoder.encode('v')));
+            }),
+            await failure(async () => await keys.open(context, 'vault.a')),
+            await failure(async () => {
+                await keys.drop(context, 'vault.a');
+            }),
+            await failure(async () => await keys.forget(context)),
+        ];
+
+        // Then - each act fails as untrusted, naming the item and the file
+        expect(said).toStrictEqual([
+            `keychain.untrusted: vault.a in ${file}`,
+            `keychain.untrusted: vault.a in ${file}`,
+            `keychain.untrusted: vault.a in ${file}`,
+            `keychain.untrusted: sh.spwn.next in ${file}`,
+        ]);
     });
 
     test('testTheSheetAcceptsOnlyTheOwnerItRecognised', async () => {

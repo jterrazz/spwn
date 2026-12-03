@@ -4,7 +4,7 @@ import { kept } from '../../../../../kernel/secret/screen.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
-import { keychainLocked } from '../../../contract/modes.ts';
+import { keychainLocked, keychainUntrusted } from '../../../contract/modes.ts';
 import type { Keychain } from '../../application/gateway/gateway.ts';
 import { unchained } from './screened.ts';
 
@@ -13,10 +13,12 @@ export const service = programService;
 
 // value: the statuses of the Security framework the keychain reads by name: no item answers, no keychain is at the
 // path, and a keychain that would have to ask a person, locked, which the door answers with the framework's user
-// interaction off (errSecAuthFailed), or with it on (errSecInteractionNotAllowed).
+// interaction off (errSecAuthFailed), or with it on (errSecInteractionNotAllowed); and an item of an unlocked keychain
+// whose access does not name this program, which the door answers as errSecNoAccessForItem.
 const notFound = -25_300;
 const noKeychain = -25_294;
 const locked: ReadonlySet<number> = new Set([-25_293, -25_308]);
+const untrusted = -25_243;
 
 // value: the letters of an item's name.
 const itemName = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u;
@@ -38,6 +40,9 @@ export class File implements Keychain {
     #refused(act: string, item: string, told: { readonly status: number }): Error {
         if (locked.has(told.status)) {
             return keychainLocked.of(this.#path);
+        }
+        if (told.status === untrusted) {
+            return keychainUntrusted.of(`${item} in ${this.#path}`);
         }
         if (told.status === noKeychain) {
             return new Error(`no keychain is at ${this.#path} (status ${String(told.status)})`);

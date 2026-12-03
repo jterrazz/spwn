@@ -14,6 +14,7 @@ export const notFound = -25_300;
 export const noKeychain = -25_294;
 export const authFailed = -25_293;
 export const interactionNotAllowed = -25_308;
+export const noAccessForItem = -25_243;
 
 // value: the door's keychain acts as a fake: the items of spwn's service in one keychain, by their account, each act
 // said, and the status `refuses` names for an act answered instead of acting.

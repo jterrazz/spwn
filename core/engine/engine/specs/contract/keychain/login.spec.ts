@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
@@ -134,6 +135,13 @@ async function timed(act: () => Promise<unknown>): Promise<readonly [string, boo
     return [said, performance.now() - start < atOnce];
 }
 
+// value: what a program of the chain wrote, and whether it ended at once.
+function ranTimed(chain: Chain, argv: readonly string[]): readonly [string, boolean] {
+    const start = performance.now();
+    const done = chain.run(argv);
+    return [done.stdout, performance.now() - start < atOnce];
+}
+
 async function readBack(keys: Keychain, item: string): Promise<string> {
     const value = await keys.open(background(), item);
     return Buffer.from(value.reveal() ?? new Uint8Array()).toString('base64');
@@ -249,4 +257,64 @@ describe('login', () => {
             unlocked: 0,
         });
     }, 60_000);
+
+    test('an item one build kept is refused to another build as keychain.untrusted, never as locked, at once', async () => {
+        // Given - an unlocked keychain file of the chain, and two builds of one program that keeps and opens an item
+        const result = await integration.call(async ({ vm }) => {
+            const path = keychainOf(vm);
+            try {
+                const home = realpathSync(vm.folder('home'));
+                const builds = realpathSync(vm.folder('builds'));
+                const keeper = fileURLToPath(new URL('__fixtures__/keeper.ts', import.meta.url));
+                const built = [
+                    ['a', '--compile'],
+                    ['b', '--compile', '--minify'],
+                ].map(([name = '', ...flags]) => {
+                    const outfile = join(builds, name);
+                    const made = vm.run([
+                        process.execPath,
+                        'build',
+                        ...flags,
+                        `--outfile=${outfile}`,
+                        keeper,
+                    ]);
+                    return made.exitCode === 0 ? outfile : made.stderr;
+                });
+                const [a = '', b = ''] = built;
+                const ran = (program: string, act: string): readonly [string, boolean] =>
+                    ranTimed(vm, [program, act, home, path]);
+
+                // When - build a keeps the item and opens it, then build b opens it and keeps it, then a opens it again
+                return {
+                    built: built.map((one) => one.startsWith(`${builds}/`)),
+                    held: lookalikesHold(vm, path),
+                    path,
+                    told: [
+                        ran(a, 'keep'),
+                        ran(a, 'open'),
+                        ran(b, 'open'),
+                        ran(b, 'keep'),
+                        ran(a, 'open'),
+                    ],
+                };
+            } finally {
+                vm.run([security, 'delete-keychain', path]);
+            }
+        });
+
+        // Then - the other build is refused the value as untrusted at once, yet may change it; the builder reads it
+        const untrusted = `keychain.untrusted: vault.a in ${result.value.path}`;
+        expect(result.value).toStrictEqual({
+            built: [true, true],
+            held: whole(),
+            path: result.value.path,
+            told: [
+                ['kept', true],
+                ['kept', true],
+                [untrusted, true],
+                ['kept', true],
+                ['kept', true],
+            ],
+        });
+    }, 120_000);
 });
