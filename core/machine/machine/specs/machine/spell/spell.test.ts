@@ -84,7 +84,7 @@ describe('spell', () => {
         const config = readFileSync(join(at, 'ssh/config'), 'utf8');
         const included = readFileSync(join(at, 'ssh/included'), 'utf8');
 
-        // Then - Spwn's file pins both; his Include reads other alone; both pinned; his file leads the Include
+        // Then - Spwn's file pins both and ends closed; his Include reads other alone, ending bare; his file leads it
         expect([
             host.ssh?.path === undefined ? '' : `${host.ssh.path}/ssh/config`,
             [
@@ -92,14 +92,19 @@ describe('spell', () => {
                 'Host other\n',
                 'UserKnownHostsFile "/state/ssh/known_hosts"',
                 'StrictHostKeyChecking yes',
+                'Host *\n  ProxyCommand /usr/bin/false\n',
             ].map((line) => config.includes(line)),
-            [included.includes('Host build\n'), included.includes('Host other\n')],
+            [
+                included.includes('Host build\n'),
+                included.includes('Host other\n'),
+                included.endsWith('\nHost *\n'),
+            ],
             readFileSync(join(at, 'ssh/known_hosts'), 'utf8'),
             readFileSync(join(his, '.ssh/config'), 'utf8'),
         ]).toStrictEqual([
             '/state/ssh/config',
-            [true, true, true, true],
-            [false, true],
+            [true, true, true, true, true],
+            [false, true, true],
             `build ${pinned}\nother ${pinned}\n`,
             `Include "/state/ssh/included"\n${hisBuild}`,
         ]);
