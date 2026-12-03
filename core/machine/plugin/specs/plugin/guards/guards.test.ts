@@ -168,7 +168,7 @@ describe('guards', () => {
     test('the key whose admin step had its guard killed answers a failure the Machinefile reads as unsupervised, and takes nothing back after it', async () => {
         // Given - tool applied by the key, then a port that kills the guard of the install of other
         const benched = bench();
-        const { dev, root } = benched;
+        const { dev, root, shelf } = benched;
         root.library.set(
             'other',
             "kind: plugin\nsummary: 'Other.'\napp:\n    needs: [sudo]\n    methods:\n        - family: debian\n          apt: [other]\n",
@@ -181,12 +181,14 @@ describe('guards', () => {
 
         // When - the key is carried for other, with tool gone
         const failed = await carriedByKey(benched, '["other"]', ['tool']);
+        const record = await recordOf(shelf, context, 'other');
 
-        // Then - the failure is unsupervised along its chain, and the removal of tool never ran
-        expect([failed?.message, unsupervised(failed), root.ran]).toStrictEqual([
+        // Then - unsupervised along its chain, the removal of tool never ran, and other's record stays as begun
+        expect([failed?.message, unsupervised(failed), root.ran, record?.added]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
             true,
             ['apt-get install -y -qq other'],
+            ['other'],
         ]);
     });
 
