@@ -44,8 +44,8 @@ function rootRefused(place: Place): string {
     return `${place.state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${place.root} is a link`;
 }
 
-function openRefused(state: string, mode: string): string {
-    return `${state}: refused: the engine works in a folder of its user's alone, at mode 0700, and ${state} is open to others, mode ${mode}`;
+function doorRefused(state: string, what: string): string {
+    return `${state}: refused: the door is loaded from a folder of this user's alone, and ${state} is ${what}`;
 }
 
 // value: another program's folder of state, laid beside the engine's under the root of state of the place.
@@ -68,13 +68,20 @@ function rootLinked(place: Place, intoTheirs: boolean): void {
     symlinkSync(intoTheirs ? other : elsewhere, place.root);
 }
 
+// value: the cases whose folder of state is the engine's own, so the start loads its door before the lock refuses it,
+// and leaves the folder its door is loaded from (`divergences.md`, "The files left").
+const doorLeft: ReadonlySet<string> = new Set([
+    'its lock, a link to another program lock',
+    'its lock, a hard link to another program lock',
+]);
+
 // value: each folder of another's at a place of the engine, laid, with the subject its refusal names.
 const anothers: readonly (readonly [string, (place: Place) => string])[] = [
     [
         'the folder of its state, a link to another program state',
         (place) => {
             symlinkSync(besideOf(place), place.state);
-            return `${place.state}: refused: the door is loaded from a folder of this user's alone, and ${place.state} is a link`;
+            return doorRefused(place.state, 'a link');
         },
     ],
     [
@@ -82,7 +89,7 @@ const anothers: readonly (readonly [string, (place: Place) => string])[] = [
         (place) => {
             besideOf(place);
             writeFileSync(place.state, 'mine\n', { mode: 0o600 });
-            return `${place.state}: refused: the door is loaded from a folder of this user's alone, and ${place.state} is no folder`;
+            return doorRefused(place.state, 'no folder');
         },
     ],
     [
@@ -122,7 +129,7 @@ const anothers: readonly (readonly [string, (place: Place) => string])[] = [
         (place) => {
             besideOf(place);
             folder(place, 0o755);
-            return openRefused(place.state, '0755');
+            return doorRefused(place.state, 'open to others, mode 0755');
         },
     ],
     [
@@ -130,7 +137,7 @@ const anothers: readonly (readonly [string, (place: Place) => string])[] = [
         (place) => {
             besideOf(place);
             folder(place, 0o710);
-            return openRefused(place.state, '0710');
+            return doorRefused(place.state, 'open to others, mode 0710');
         },
     ],
     [
@@ -267,8 +274,8 @@ describe('stories', () => {
     );
 
     test.each(anothers)(
-        'testAFolderOfAnothers: %s refuses the engine before any effect, every path of the home as it was',
-        (_case, lay) => {
+        'testAFolderOfAnothers: %s refuses the engine before any effect, every path of the home as it was but, behind a lock of another, the folder its door is loaded from',
+        (name, lay) => {
             // Given - a home where a folder of the engine's is another's
             const place = placed();
             const subject = lay(place);
@@ -277,11 +284,11 @@ describe('stories', () => {
             // When - the engine is started there
             const run = refusedIn(place.home);
 
-            // Then - refused as foreign, the folder named, the home unchanged but the folder its door is loaded from
+            // Then - refused as foreign, the folder named, and the home unchanged but, for a lock, its door's folder
             const door = relative(place.home, join(place.state, 'door'));
             expect([
                 run,
-                moved(before, inventory(place.home), (name) => name === door),
+                moved(before, inventory(place.home), (path) => doorLeft.has(name) && path === door),
             ]).toStrictEqual([{ exit: 2, stderr: foreign(subject), stdout: '' }, []]);
         },
     );
@@ -298,14 +305,16 @@ describe('stories', () => {
 
         // When - the engine opens
         const answering = await soon(async () => await answers(place.socket));
+        const pid = pidOf(place);
         await engine.stdin.end();
 
-        // Then - it answered at its place under the home, and wrote nothing where the variables lead
+        // Then - it answered at its place under the home, held by its own pid, and wrote nothing where the variables lead
         expect([
             answering,
+            pid,
             await endedWithin(engine),
             moved(before, inventory(other), () => false),
-        ]).toStrictEqual([true, 0, []]);
+        ]).toStrictEqual([true, engine.pid, 0, []]);
     });
 
     test('testAnUncleanHomeIsRefused: a home that is not written clean gives the engine no place, before any effect', () => {
