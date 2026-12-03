@@ -1,8 +1,6 @@
-import { guest, guestMarker } from '@spwn/test/bin';
-import { settled } from '@spwn/test/double';
-import { kernelCases } from '@spwn/test/kernel';
 import { join } from 'node:path';
 
+import { integration, kernelCases, onMarkedGuest } from '../kernel.specification.ts';
 import { runEmulatedCase } from './__setup__/emulated.ts';
 import { runKernelCase } from './__setup__/real.ts';
 import { hostSystem } from './__setup__/run.ts';
@@ -16,19 +14,23 @@ const alone = join(import.meta.dir, '__fixtures__/alone.ts');
 // throwaway guest alone, and on the emulated kernel of the system the guest runs beside it, but for a case that starts
 // a shell or a script: it runs on the real kernel alone until TIER-R (PLAN-TS amendment 63).
 describe('processes.guest', () => {
-    afterEach(settled);
-
     test.each(
         kernelCases(processVerbs).map(
             (laid) => [laid.path.split('/cases/')[1] ?? laid.path, laid] as const,
         ),
     )('%s', async (_name, laid) => {
         // Given - the case's tree laid in a folder of its own on a marked guest, the door loaded by each kernel
-        expect(guest(guestMarker)).toBe(true);
+        expect(onMarkedGuest()).toBe(true);
         const real = await runKernelCase(laid, alone);
-        const emulated = laid.realOnly === undefined ? await runEmulatedCase(laid, hostSystem) : [];
+        const emulated =
+            laid.realOnly === undefined
+                ? await integration.call(
+                      async (machines) =>
+                          await runEmulatedCase(machines[hostSystem], laid, hostSystem),
+                  )
+                : { value: [] };
 
         // Then - every call answered as the case says, on the real kernel and on the emulated one
-        expect({ emulated, real }).toStrictEqual({ emulated: [], real: [] });
+        expect({ emulated: emulated.value, real }).toStrictEqual({ emulated: [], real: [] });
     });
 });

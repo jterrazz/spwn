@@ -1,29 +1,28 @@
-import { composeMachine, macos, ubuntu } from '@spwn/test/double';
+import type { Machine } from '@spwn/test/double';
 
-import { packageData } from '../../../../case/own.ts';
 import { messageOf, RefusedError } from '../../../../double/src/refused.ts';
 
 export const owner = { gid: 20, uid: 501, umask: 0o022 };
 
 // value: each system with the folder a run stands in, under its sticky temporary folder, and its O_TRUNC, a flag no
-// kernel case names.
+// kernel case names; its name is the one of its service in the kernel specification.
 export const systems = [
-    { name: 'linux', root: '/tmp/spwn-r', sticky: '/tmp', system: ubuntu, truncate: 0o1000 },
-    {
-        name: 'darwin',
-        root: '/private/tmp/spwn-r',
-        sticky: '/private/tmp',
-        system: macos,
-        truncate: 0x4_00,
-    },
+    { name: 'linux', root: '/tmp/spwn-r', sticky: '/tmp', truncate: 0o1000 },
+    { name: 'darwin', root: '/private/tmp/spwn-r', sticky: '/private/tmp', truncate: 0x4_00 },
 ] as const;
 
 export type System = (typeof systems)[number];
 
-// value: a machine of a system laid for one account, a file and a pipe in its folder, a process of that account with
+// value: the machines the kernel specification hands a chain, one per system.
+export interface Machines {
+    readonly darwin: Machine;
+    readonly linux: Machine;
+}
+
+// value: the machine of a system laid for one account, a file and a pipe in its folder, a process of that account with
 // the emulated door loaded, and its folder and the sticky temporary folder held.
-export async function grounded(at: System) {
-    const machine = composeMachine(at.system, { data: packageData() });
+export async function grounded(at: System, machines: Machines) {
+    const machine = machines[at.name];
     machine.lay(at.root, { file: { file: 'held' }, pipe: { fifo: true } }, owner);
     machine.lay(`${at.root}-door`, {}, owner);
     const kernel = machine.process(owner);
