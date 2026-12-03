@@ -20,7 +20,9 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
 }
 
 // invariant: the system a reader with no engine opens: the folders from the home to the folder of the state judged as
-// the engine's start judges them, and none made: one not there opens nothing, and loads no door.
+// the engine's start judges them, and none made: one not there opens nothing, and loads no door. Where they all stand,
+// the door is loaded as `opened` loads it, so the folder `door` of the state is made when it is not there, and left
+// empty.
 export async function standing(
     kernel: Kernel,
     state: string,

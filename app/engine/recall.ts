@@ -24,8 +24,11 @@ async function nothing(context: Context, read: Read): Promise<Recalled> {
     return [calls, closed];
 }
 
-// invariant: with no engine, a reader holds the engine's folder as the engine does, and makes nothing in the home: a
-// folder or a lock that is not there reads as nothing, and the reader is handed none. It takes the engine's lock shared
+// invariant: with no engine, a reader holds the engine's folder as the engine does: a folder or a lock that is not
+// there reads as nothing, nothing is made, and the reader is handed none. Where the folder stands, the system is opened
+// as every start opens it, before the lock is asked, beside a live engine too: in the folder `door` of the state, made
+// at 0700 when it is not there, a door left over a minute is taken away, and one door is written, loaded and unlinked,
+// so the folder `door` is all the recall adds, left empty. It takes the engine's lock shared
 // before it reads, so no engine opens the memory meanwhile, and a lock an engine holds refuses it as it refuses a second
 // engine, before anything is read. The reader is handed the folder by its descriptor; the process is never moved into
 // it and its mask is never changed (plan amendment 24), so what the reader makes it makes through the folder held, at
