@@ -1,5 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { thrown } from '../../../../device/specs/device/__setup__/mac.ts';
+import { keptIn } from '../../../composition.ts';
 import { newMac, pairing, started } from './__setup__/mac.ts';
 
 const context = background();
@@ -134,6 +135,39 @@ describe('key', () => {
 
         // Then - it is refused, and no key was made
         expect([refused, mac.enclave.made]).toStrictEqual(['device.no-key', 0]);
+    });
+
+    test("a file of the key at 0600 that is another account's is no key, and nothing is written over it", async () => {
+        // Given - the file of the wrapping, closed at 0600, whose owner is another account than the engine's
+        const writes: Uint8Array[] = [];
+        const kept = keptIn(
+            async () =>
+                await Promise.resolve({
+                    read: async () =>
+                        await Promise.resolve({
+                            bytes: Uint8Array.of(1, 2, 3),
+                            seen: { sum: 'held', there: true },
+                        }),
+                    write: async (_context: unknown, _name: string, put: { readonly data: Uint8Array }) => {
+                        writes.push(put.data);
+                        await Promise.resolve();
+                    },
+                }),
+            async () =>
+                await Promise.resolve({
+                    owner: 501,
+                    stat: { dev: 1n, ino: 2n, kind: 'file', mode: 0o100_600, nlink: 1, size: 3, uid: 502 },
+                }),
+        );
+
+        // When - the wrapping is read, and written
+        const refused = [
+            await thrown(async () => await kept.read(context)),
+            await thrown(async () => await kept.write(context, Uint8Array.of(4))),
+        ];
+
+        // Then - both are refused as no key, and nothing was written
+        expect([refused, writes]).toStrictEqual([['device.no-key', 'device.no-key'], []]);
     });
 
     test('a system with no enclave holds no device key, keeps nothing, and pairs no device', async () => {
