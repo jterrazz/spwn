@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { brick, coreExports, localAdapter, manifest, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
+import { brick, coreExports, localAdapter, manifest, member, primitivesExports, workspace, zone } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const patchFile = 'specs/port/ssh-settle/ssh2@1.17.0.patch';
@@ -93,6 +93,45 @@ export const fixturesI04: readonly Fixture[] = [
             'store/store.ts': "export { effect } from './plugins/timezone/effect.ts';\n",
         },
         says: [`store/package.json: exports ./plugins/timezone/effect.ts: ${exportsAlone}`],
+    },
+    {
+        rule: 'I-04',
+        breaks: 'a zone of effects that exports a root file other than the list that names them',
+        patch: {
+            'pnpm-workspace.yaml': `${workspace}    - 'store'\n`,
+            'store/package.json': member('@spwn/store', { exports: { '.': './store.ts', './more': './more.ts' } }),
+            'store/store.ts': 'export const effects = 1;\n',
+            'store/more.ts': 'export const more = 1;\n',
+        },
+        says: [`store/package.json: exports ./more.ts: ${exportsAlone}`],
+    },
+    {
+        rule: 'I-04',
+        breaks: 'a zone of bricks that declares effects and exports its store.ts',
+        patch: {
+            'primitives/zone.yaml': zone('primitives', 'imports: [core/kernel]\n', 'standalone: true\n', "effects: {purpose: 'It is an effect.'}\n"),
+            'primitives/package.json': member('@spwn/primitives', {
+                exports: { './board': './board/composition.ts', './board/contract': './board/contract/post.ts', './store': './store.ts' },
+            }),
+            'primitives/store.ts': 'export const effects = 1;\n',
+        },
+        says: [`primitives/package.json: exports ./store.ts: ${exportsAlone}`],
+    },
+    {
+        rule: 'I-04',
+        breaks: 'a product file of the store that imports the proofs of another member',
+        patch: {
+            'pnpm-workspace.yaml': `${workspace}    - 'store'\n`,
+            'core/package.json': member('@spwn/core', {
+                exports: { ...coreExports, './plugin/effecttest': './plugin/specs/effecttest/proof/__setup__/effecttest.ts' },
+            }),
+            'core/plugin/specs/effecttest/proof/__setup__/effecttest.ts': 'export const proves = 1;\n',
+            'store/package.json': member('@spwn/store', { exports: { '.': './store.ts' } }),
+            'store/store.ts': "import '@spwn/core/plugin/effecttest';\n",
+        },
+        says: [
+            'store/store.ts: imports core/plugin/specs/effecttest/proof/__setup__/effecttest.ts, under the specs of core: a file of a product never reaches the proofs of another member',
+        ],
     },
     {
         rule: 'I-04',

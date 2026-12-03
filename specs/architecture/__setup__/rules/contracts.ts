@@ -8,6 +8,7 @@ import {
     coreFile,
     isScript,
     kernel,
+    proof,
     underSpecs,
     walk,
     zoneOf,
@@ -65,11 +66,23 @@ function crossed(tree: Tree, file: string, edge: Edge): string | undefined {
     if (edge.target.kind === 'unexported') {
         return `${file}: imports ${edge.specifier}, which ${edge.target.member} does not export`;
     }
-    if (edge.target.kind !== 'local' || !edge.specifier.startsWith('.')) {
+    if (edge.target.kind !== 'local') {
         return undefined;
     }
     const to = memberOf(tree, edge.target.path);
     const from = memberOf(tree, file);
+    if (
+        to !== undefined &&
+        to !== from &&
+        underSpecs(edge.target.path) &&
+        !proof(tree, file) &&
+        !underSpecs(file)
+    ) {
+        return `${file}: imports ${edge.target.path}, under the specs of ${to.folder}: a file of a product never reaches the proofs of another member`;
+    }
+    if (!edge.specifier.startsWith('.')) {
+        return undefined;
+    }
     return to === undefined || to === from
         ? undefined
         : `${file}: imports ${edge.target.path} by its path, out of ${from?.folder ?? 'every member'}: another member is reached by its package`;
@@ -104,7 +117,9 @@ function handed(tree: Tree, path: string): boolean {
         return (
             zone?.api === true ||
             folder === api ||
-            (zone?.effects === true && path === `${folder}/store.ts`)
+            (zone?.effects === true &&
+                path === `${folder}/store.ts` &&
+                ![...tree.bricks.values()].some((held) => held.zone === folder))
         );
     }
     const door = path.slice(brick.length + 1);
