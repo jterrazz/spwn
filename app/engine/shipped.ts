@@ -49,7 +49,7 @@ export const inside = `Contents/Resources/bin/${program}`;
 // name there (Go `held.Installed`). A program run from anywhere else is installed nowhere.
 export function installedAt(
     resolved: string,
-): { readonly app: string; readonly at: string } | undefined {
+): undefined | { readonly app: string; readonly at: string } {
     const tail = `/${inside}`;
     if (!resolved.endsWith(tail)) {
         return undefined;

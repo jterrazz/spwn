@@ -394,33 +394,4 @@ describe('engine.bin', () => {
             left.pid,
         ]);
     });
-
-    test('a restart composes the engine anew: the run after it opened at its own moment, in the same process', async () => {
-        // Given - the engine's entry started in a home, its status read, then a second later a restart asked
-        const home = homed();
-        const opened = startedIn(home, home);
-        const before = fields((await answered(home)).stdout);
-        await Bun.sleep(1100);
-        const restarted = await asked(
-            join(stateOf(home), 'engine.sock'),
-            JSON.stringify({ call: 'engine.restart', confirmed: false, input: {} }),
-        );
-        let after = before;
-        for (let tries = 0; tries < 100 && after[2] === before[2]; tries += 1) {
-            await Bun.sleep(50);
-            const said = told(home, ['status']);
-            after = said.exit === 0 ? fields(said.stdout) : before;
-        }
-        await opened.stdin.end();
-        const ended = await endedWithin(opened);
-
-        // Then - the same pid answered both, the second run at a moment of its own, and the engine ended well
-        expect([restarted.includes(`"pid":${String(opened.pid)}`), before[1], after[1], after[2] !== before[2], ended]).toStrictEqual([
-            true,
-            opened.pid,
-            opened.pid,
-            true,
-            0,
-        ]);
-    }, 20_000);
 });

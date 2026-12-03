@@ -171,7 +171,9 @@ describe('log', () => {
 
         // When - the log is read
         const read = await new Log({ every: 10, folder: g.folder, wait: async () => await Promise.resolve() })
-            .read(background(), false, (lines) => seen.push(...lines))
+            .read(background(), false, (lines) => {
+                seen.push(...lines);
+            })
             .then(
                 () => 'read',
                 (error: unknown) => (error instanceof Error ? error.message : String(error)),

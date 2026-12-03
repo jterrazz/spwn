@@ -17,10 +17,10 @@ import { dirname, join } from 'node:path';
 import { Life } from '../life.ts';
 import { anew, composing, inside, installedAt } from '../shipped.ts';
 
-const made: string[] = [];
+const folders: string[] = [];
 
 afterEach(() => {
-    for (const folder of made.splice(0)) {
+    for (const folder of folders.splice(0)) {
         rmSync(folder, { force: true, recursive: true });
     }
 });
@@ -35,7 +35,7 @@ const app = 'Spwn Next.app';
 // it, and a home where the installer linked the command to that program.
 function installed(): { readonly apps: string; readonly home: string; readonly program: string } {
     const root = realpathSync(mkdtempSync('/tmp/u'));
-    made.push(root);
+    folders.push(root);
     const apps = join(root, 'Applications');
     const home = join(root, 'home');
     const program = join(apps, app, inside);
@@ -87,8 +87,11 @@ describe('shipped', () => {
         ['/usr/local/bin/spwn-next', undefined],
         ['.app/Contents/Resources/bin/spwn-next', undefined],
     ] as const)('the program run from %s is installed at %o', (resolved, at) => {
+        // Given - the path of the program this process runs, every link followed
+        const found = installedAt(resolved);
+
         // Then - an app is found only when the program is the one inside an app
-        expect(installedAt(resolved)).toStrictEqual(at);
+        expect(found).toStrictEqual(at);
     });
 
     test('an uninstall of the engine as it ships takes away the app the program runs from, and the link of its command', async () => {

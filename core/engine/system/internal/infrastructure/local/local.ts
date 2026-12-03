@@ -54,8 +54,8 @@ async function composed(kernel: Kernel, state: string): Promise<Opened> {
                 if (!Number.isSafeInteger(pid) || pid <= 0) {
                     return false;
                 }
-                const told = await kernel.kill(pid, 0);
-                return !('errno' in told) || kernel.named(told.errno) === 'EPERM';
+                const sent = await kernel.kill(pid, 0);
+                return !('errno' in sent) || kernel.named(sent.errno) === 'EPERM';
             },
             dial: async (path) => {
                 const dialled = await kernel.dial(path);
