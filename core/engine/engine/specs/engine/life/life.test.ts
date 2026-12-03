@@ -18,8 +18,8 @@ const released = new Mode({
     when: 'something else keeps this machine running',
 });
 
-// value: the engine held open, which records each end it was asked.
-function ending(): { readonly ends: boolean[]; readonly process: Process } {
+// value: the engine held open, which records each end it was asked, and keeps each unless an end was asked before.
+function ending(before = false): { readonly ends: boolean[]; readonly process: Process } {
     const ends: boolean[] = [];
     return {
         ends,
@@ -27,10 +27,26 @@ function ending(): { readonly ends: boolean[]; readonly process: Process } {
             answers: () => true,
             end: (again) => {
                 ends.push(again);
+                return !before;
             },
             held: () => true,
         },
     };
+}
+
+// value: the failure a command was refused with, or none.
+async function failureOf(
+    world: Omit<World, 'started'>,
+    spaces: Spaces,
+    ...args: readonly string[]
+): Promise<FailureError | undefined> {
+    const core = over({ started, ...world }, spaces, example());
+    try {
+        await new Program({ calls: core.calls, name: 'spwn' }).answer(background(), args, () => {});
+        return undefined;
+    } catch (error) {
+        return error instanceof FailureError ? error : undefined;
+    }
 }
 
 // value: the machines, as a fleet that cannot list them gives them, counting each time it was asked.
@@ -151,6 +167,11 @@ describe('life', () => {
         const saids = [
             new Error(`tart: the registry refused ${token}`),
             new FailureError(unexpected, `the registry refused ${token}`),
+            new FailureError(
+                unexpected,
+                `the registry refused ${token}`,
+                new FailureError(unexpected, token, new Error(`tart: ${token}`)),
+            ),
         ];
 
         // When - the doctor is asked of the engine held open over each
@@ -173,6 +194,7 @@ describe('life', () => {
 
         // Then - each says the hypervisor's finding, screened
         expect(answers).toStrictEqual([
+            ['', true, false, true],
             ['', true, false, true],
             ['', true, false, true],
         ]);
@@ -200,11 +222,44 @@ describe('life', () => {
             '--yes',
         );
 
-        // Then - the first stopped dev and web and ended; the second refused on dev
-        expect([stopped, held.ends, kept[2]]).toStrictEqual([
+        const failure = await failureOf(
+            { process: ending().process },
+            stopping('dev'),
+            'engine',
+            'quit',
+            '--stop-machines',
+            '--yes',
+        );
+
+        // Then - the first stopped dev and web and ended; the second refused on dev, said as any refused stop with its repair
+        expect([stopped, held.ends, kept[2], failure?.mode.when, failure?.mode.repair]).toStrictEqual([
             [0, '{"stopped":["dev","web"]}', ''],
             [false],
             'engine.machine-kept: dev',
+            'this machine refused to stop, so it was not stopped and Spwn stays open',
+            'stop it by what refused it, or quit without --stop-machines',
+        ]);
+    });
+
+    test('a quit or a restart whose end the engine does not keep, an end asked before it, is refused engine.busy and answers nothing', async () => {
+        // Given - the engine held open, an end already asked of it
+        const quitting = ending(true);
+        const restarting = ending(true);
+
+        // When - it is asked to quit, then to restart
+        const quit = await told({ process: quitting.process }, {}, 'engine', 'quit', '--yes');
+        const restart = await told({ process: restarting.process }, {}, 'engine', 'restart');
+
+        // Then - each refused engine.busy with no answer, its end asked once
+        expect([quit[0] !== 0, quit[1], quit[2].startsWith('engine.busy'), restart[0] !== 0, restart[1], restart[2].startsWith('engine.busy'), quitting.ends, restarting.ends]).toStrictEqual([
+            true,
+            '',
+            true,
+            true,
+            '',
+            true,
+            [false],
+            [true],
         ]);
     });
 

@@ -1,15 +1,16 @@
 import { compose } from '@spwn/core/engine/engine';
 import { realKernel } from '@spwn/core/engine/system';
-import type { Hold } from '@spwn/core/engine/system/contract';
+import type { Hold, Stat } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { chmodSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Process } from '../engine.ts';
+import { One } from '../guarded.ts';
 import { heldOnce, Life, lived } from '../life.ts';
 import type { Senses } from '../life.ts';
-import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
+import { asked, cleared, grounded, kept, real, short } from './__setup__/ground.ts';
 import { act } from './__setup__/specimens.ts';
 
 afterEach(() => {
@@ -171,13 +172,154 @@ describe('life', () => {
         one.end();
         await one.running;
 
-        // Then - the act behind the restart was refused in the restart's words, and never ran
+        // Then - the act behind the restart was refused in the restart's words, which say no wait, and never ran
         expect([
             answers[1]?.includes('"pid":7'),
             answers[2]?.includes('engine.busy'),
             answers[2]?.includes('engine.restart holds the engine'),
+            answers[2]?.includes('waited'),
             late,
-        ]).toStrictEqual([true, true, true, 0]);
+        ]).toStrictEqual([true, true, true, false, 0]);
+    });
+
+    test('a call asked behind a quit is refused engine.busy in the words of the quit, and never runs after the quit answered', async () => {
+        // Given - an engine whose first act waits on a gate, then a quit and a second act asked behind it
+        const gate = Promise.withResolvers<undefined>();
+        let late = 0;
+        const one = engine([
+            act('first', async () => {
+                await gate.promise;
+            }),
+            act('late', async () => {
+                late += 1;
+                await Promise.resolve();
+            }),
+        ]);
+        const first = ask(one.socket, 'specimen.first', true);
+        await Bun.sleep(50);
+        const quitting = ask(one.socket, 'engine.quit', true);
+        await Bun.sleep(50);
+        const after = ask(one.socket, 'specimen.late', true);
+        await Bun.sleep(50);
+
+        // When - the first act ends
+        gate.resolve(undefined);
+        const answers = await Promise.all([first, quitting, after]);
+        await one.running;
+
+        // Then - the quit answered, the act behind it was refused in the quit's words and never ran, and the run quit once
+        expect([
+            answers[1]?.includes('"stopped":[]'),
+            answers[2]?.includes('engine.busy'),
+            answers[2]?.includes('engine.quit holds the engine'),
+            late,
+            one.runs(),
+            one.lines().endsWith('\tengine\tquit\n'),
+        ]).toStrictEqual([true, true, true, 0, 1, true]);
+    });
+
+    test('a restart asked behind a quit is refused engine.busy, never answered with a pid, and the engine quits', async () => {
+        // Given - an engine whose first act waits on a gate, then a quit and a restart asked behind it
+        const gate = Promise.withResolvers<undefined>();
+        const one = engine([
+            act('first', async () => {
+                await gate.promise;
+            }),
+        ]);
+        const first = ask(one.socket, 'specimen.first', true);
+        await Bun.sleep(50);
+        const quitting = ask(one.socket, 'engine.quit', true);
+        await Bun.sleep(50);
+        const restarting = ask(one.socket, 'engine.restart');
+        await Bun.sleep(50);
+
+        // When - the first act ends
+        gate.resolve(undefined);
+        const answers = await Promise.all([first, quitting, restarting]);
+        await one.running;
+
+        // Then - the restart was refused with no pid, and the one run quit
+        expect([
+            answers[2]?.includes('engine.busy'),
+            answers[2]?.includes('"pid"'),
+            one.runs(),
+            one.lines().endsWith('\tengine\tquit\n'),
+        ]).toStrictEqual([true, false, 1, true]);
+    });
+
+    test('the first end asked of an engine held is the one kept: a later one is told it was not, and the turn is closed in the words of the first', async () => {
+        // Given - an engine held, its turn handed
+        const ground = await grounded();
+        const life = new Life({
+            foreign: async () => await Promise.resolve(''),
+            senses: senses(''),
+            state: ground.p.state,
+        });
+        const turn = new One();
+        life.hold({ ask: () => {}, folder: ground.folder, one: turn, wait: ground.local.wait });
+
+        // When - a quit is asked, then a restart, then a call asks for the turn
+        const ends = [life.end(false), life.end(true)];
+        const refused = await turn
+            .alone(async () => await Promise.resolve('ran'))
+            .catch((error: unknown) => (error instanceof Error ? error.message : ''));
+
+        // Then - the quit kept, the restart not, the end a quit, and the call refused in the quit's words
+        expect([ends, life.again(), refused.startsWith('engine.busy: engine.quit holds the engine')]).toStrictEqual([
+            [true, false],
+            false,
+            true,
+        ]);
+    });
+
+    test('the stream the process is held by is taken once for every run, and ends every hold when it ends', async () => {
+        // Given - a stream counted each time it is taken
+        const stream = Promise.withResolvers<undefined>();
+        let taken = 0;
+        const held = heldOnce(() => {
+            taken += 1;
+            return {
+                ended: stream.promise,
+                release: async () => {
+                    await Promise.resolve();
+                },
+            };
+        });
+
+        // When - two runs each take a hold, the first lets its own go, then the stream ends
+        const first = held();
+        await first.release();
+        const second = held();
+        stream.resolve(undefined);
+        await second.ended;
+
+        // Then - the stream was taken once
+        expect(taken).toBe(1);
+    });
+
+    test('a socket is left when one stands at the place and no engine answers on it, and not when one answers', async () => {
+        // Given - a socket at the place, dialled by an engine that answers, then by none
+        const stood: Stat = { dev: 1n, ino: 1n, kind: 'socket', mode: 0o600, nlink: 1, size: 0, uid: 0 };
+        const socketThere = async (): Promise<{ readonly value: Stat }> =>
+            await Promise.resolve({ value: stood });
+        const lifeOf = (answers: boolean): Life =>
+            new Life({
+                foreign: async () => await Promise.resolve(''),
+                senses: {
+                    dial: async () =>
+                        await Promise.resolve(answers ? { value: { end: () => {} } } : { errno: 111 }),
+                    executable: '',
+                    lstat: socketThere,
+                    stat: socketThere,
+                },
+                state: '/state',
+            });
+
+        // When - each is asked for the socket left
+        const left = await Promise.all([lifeOf(true).stale(), lifeOf(false).stale()]);
+
+        // Then - none while an engine answers, the socket's path while none does
+        expect(left).toStrictEqual(['', '/state/engine.sock']);
     });
 
     test('the program first on the PATH is the first file someone may run, a folder that is no absolute path skipped, and own when it is this one', async () => {
@@ -226,9 +368,9 @@ describe('life', () => {
             state: home,
         });
         const there = await life.stale();
-        life.end(true);
+        const ended = life.end(true);
 
-        // Then - a file is no socket left, and an end asked of no engine held is no end
-        expect([there, life.asked(), life.held()]).toStrictEqual(['', false, false]);
+        // Then - a file is no socket left, and an end asked of no engine held is no end, and is told it was not kept
+        expect([there, ended, life.asked(), life.held()]).toStrictEqual(['', false, false, false]);
     });
 });
