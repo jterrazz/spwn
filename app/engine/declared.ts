@@ -8,39 +8,46 @@ import { extensions } from './extensions.ts';
 import { program } from './program.ts';
 import { store } from './stored.ts';
 
+// value: a door of the grounds a declaration composes over, asked by its name: one that refuses, or a proof's recorder.
+export type Door = (name: string) => Promise<never>;
+
 // invariant: a declaration opens nothing: every door of its grounds refuses, and no call it declares is ever asked.
 async function refused(): Promise<never> {
     return await Promise.reject(new Error('a declaration of the program opens nothing'));
 }
 
-const closed: Files = {
-    discard: refused,
-    erase: refused,
-    exchange: refused,
-    identity: refused,
-    list: refused,
-    make: refused,
-    move: refused,
-    private: refused,
-    read: refused,
-    remove: refused,
-    tighten: refused,
-    under: refused,
-    unlink: refused,
-    unpack: refused,
-    write: refused,
-};
+// value: the doors of a project's files, each the declaration's door asked by its name.
+function closedBy(door: Door): Files {
+    const of = (name: string) => async () => await door(name);
+    return {
+        discard: of('discard'),
+        erase: of('erase'),
+        exchange: of('exchange'),
+        identity: of('identity'),
+        list: of('list'),
+        make: of('make'),
+        move: of('move'),
+        private: of('private'),
+        read: of('read'),
+        remove: of('remove'),
+        tighten: of('tighten'),
+        under: of('under'),
+        unlink: of('unlink'),
+        unpack: of('unpack'),
+        write: of('write'),
+    };
+}
 
 // invariant: the calls the shipped engine declares in a project, the program's composition as `composing` makes it
 // (the core, the journal and the Library beside it, the extensions the program lists), composed over grounds whose
-// doors refuse and never opened: the one list the differential and the gate of a layer read as the calls the port
-// declares.
-export function declared(kernel: Grounds['kernel']): readonly Handler[] {
+// doors refuse and never opened: the one list the differential, the replay, the ledger and the gate of a layer read as
+// the calls the port declares.
+export function declared(kernel: Grounds['kernel'], door: Door = refused): readonly Handler[] {
     const system = createSystem(kernel);
     const composed = program({
         clock: () => new Date(0),
         data: '',
-        files: refused,
+        files: async () => await door('files'),
         home: '',
         path: '',
         programs: system.programs,
@@ -50,12 +57,12 @@ export function declared(kernel: Grounds['kernel']): readonly Handler[] {
     const grounds: Grounds = {
         beside: composed.beside,
         data: '',
-        folder: refused,
+        folder: async () => await door('folder'),
         guests: [],
         home: { path: '' },
-        hosting: { on: 'linux', wait: refused },
+        hosting: { on: 'linux', wait: async () => await door('wait') },
         kernel,
-        project: { files: closed, path: '' },
+        project: { files: closedBy(door), path: '' },
         self: '',
         state: '',
         stores: composed.stores,

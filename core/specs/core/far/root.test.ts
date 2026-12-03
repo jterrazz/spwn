@@ -136,7 +136,7 @@ describe('root', () => {
             [],
             0,
             '',
-            ['dev: apt-get install -y -qq tool'],
+            ['dev: apt-get install -y -qq tool=1.0'],
         ]);
     });
 
@@ -260,13 +260,13 @@ describe('root', () => {
         );
 
         // Then - the far apply refused by root's port with nothing run as root; the owner's ran the step, on no host root
-        expect(plan).toContain('"run":"apt-get install -y -qq tool","root":true');
+        expect(plan).toContain('"run":"apt-get install -y -qq tool=1.0","root":true');
         expect(applied).toContain(refused.replace('%s', 'dev'));
         expect([between, exit, told, rooted, on.spied.kernel.includes('spawn')]).toStrictEqual([
             [],
             0,
             '',
-            ['dev: apt-get install -y -qq tool'],
+            ['dev: apt-get install -y -qq tool=1.0'],
             false,
         ]);
     });
@@ -291,7 +291,7 @@ describe('root', () => {
             0,
             '',
         ]);
-        expect(rooted).toContain('build-kit: apt-get install -y -qq tool');
+        expect(rooted).toContain('build-kit: apt-get install -y -qq tool=1.0');
     });
 
     test("a far start and a far delete run as root only the fleet's fixed guest step lists, through the raw port the core hands the fleet alone: this Mac's key at the boot, the poweroff at the stop, nothing at the delete", async () => {
@@ -338,11 +338,11 @@ describe('root', () => {
         const ended = on.asked[at]?.slice(-5).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
-            'apt-get install -y -qq tool',
+            'apt-get install -y -qq tool=1.0',
             [
                 1,
                 '',
-                'machinefile.root-unsupervised: dev: plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool, past 30 minutes',
+                'machinefile.root-unsupervised: dev: plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool=1.0, past 30 minutes',
             ],
             [],
             [],
@@ -361,11 +361,11 @@ describe('root', () => {
         const ended = on.asked[at]?.slice(-5).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
-            'apt-get install -y -qq tool',
+            'apt-get install -y -qq tool=1.0',
             [
                 1,
                 '',
-                'plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool, past 30 minutes',
+                'plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool=1.0, past 30 minutes',
             ],
             [],
             [],

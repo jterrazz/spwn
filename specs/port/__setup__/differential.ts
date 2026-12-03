@@ -269,13 +269,30 @@ export function settledWorld(world: {
     return { ran: world.close().ran.map(placed), state: placed(state) };
 }
 
+function readOf(run: string, reads: readonly string[]): boolean {
+    const said = run.slice((run.split(' ', 1)[0] ?? '').lastIndexOf('/') + 1);
+    return reads.some((read) => said === read || said.startsWith(`${read} `));
+}
+
 // invariant: two engines settle alike when they ran the same programs in the same order and left the kit in the same
-// state.
-export function settledAlike(oracle: Settled, port: Settled): readonly string[] {
+// state; a read `reads` names, `<program> <verb>`, changes nothing and is compared by presence (amendment 108 (a)).
+export function settledAlike(
+    oracle: Settled,
+    port: Settled,
+    reads: readonly string[] = [],
+): readonly string[] {
+    const [theirs, ours] = [oracle.ran, port.ran].map((ran) => ({
+        asked: [...new Set(ran.filter((run) => readOf(run, reads)))].toSorted().join('; '),
+        changed: ran.filter((run) => !readOf(run, reads)).join('; '),
+    }));
+    const [them, us] = [theirs ?? { asked: '', changed: '' }, ours ?? { asked: '', changed: '' }];
     return [
-        ...(oracle.ran.join('\n') === port.ran.join('\n')
+        ...(them.changed === us.changed
             ? []
-            : [`the oracle ran [${oracle.ran.join('; ')}], the port ran [${port.ran.join('; ')}]`]),
+            : [`the oracle ran [${them.changed}], the port ran [${us.changed}]`]),
+        ...(them.asked === us.asked
+            ? []
+            : [`the oracle asked its hypervisor [${them.asked}], the port asked [${us.asked}]`]),
         ...(oracle.state === port.state
             ? []
             : [`the oracle left the kit in ${oracle.state}, the port in ${port.state}`]),
