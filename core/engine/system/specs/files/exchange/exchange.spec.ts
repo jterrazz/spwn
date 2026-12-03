@@ -1,14 +1,13 @@
 import { code, context, fresh } from '../__setup__/disk.ts';
-import { kernels, open } from '../__setup__/kernels.ts';
+import { held, kernels, open } from '../__setup__/kernels.ts';
 import { integration, marked } from '../files.specification.ts';
 
-const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const target = '/Applications/Spwn.app/spwn';
 
 describe('exchange', () => {
-    test.each(kernels(marked))(
-        `${title}: a folder is discarded whole, and what is beside it is kept (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a folder is discarded whole, and what is beside it is kept (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - two agents side by side
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -48,9 +47,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a file is never discarded, and both it and nothing are no folder (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file is never discarded, and both it and nothing are no folder (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file where an agent would be
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -73,9 +72,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a folder named to leave its folder by its letters is neither listed nor discarded (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a folder named to leave its folder by its letters is neither listed nor discarded (%s)`,
+        async (_title, kernelName) => {
             // Given - a folder kept, and names that leave their folder
             const names = [
                 '',
@@ -113,9 +112,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: two folders of one folder trade places, and trade back (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: two folders of one folder trade places, and trade back (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - the app and its next version beside it
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -137,9 +136,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a name that is not there trades with nothing, and nothing moves (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a name that is not there trades with nothing, and nothing moves (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - the app alone
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -157,9 +156,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: two names of two folders do not trade (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: two names of two folders do not trade (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - one name in each of two folders
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -178,9 +177,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a name that leaves its folder by its letters trades with nothing (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a name that leaves its folder by its letters trades with nothing (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - the app alone
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -198,9 +197,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a folder discarded leaves nothing under its name, and its neighbours stay (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a folder discarded leaves nothing under its name, and its neighbours stay (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a state folder beside another
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -218,9 +217,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a file is never discarded, nor a name that is not there (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file is never discarded, nor a name that is not there (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file in a state folder
                 const [files, disk] = await fresh(await open(kernelName, machines));
@@ -243,9 +242,9 @@ describe('exchange', () => {
         },
     );
 
-    test.each(kernels(marked))(
-        `${title}: a file or a folder at the name of a link is kept, and a name that is not there is said absent (%s)`,
-        async (kernelName) => {
+    test.each(held(marked))(
+        `%s: a file or a folder at the name of a link is kept, and a name that is not there is said absent (%s)`,
+        async (_title, kernelName) => {
             const result = await integration.call(async (machines) => {
                 // Given - a file and a folder where a link would be
                 const [files, disk] = await fresh(await open(kernelName, machines));
