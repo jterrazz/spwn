@@ -1,15 +1,27 @@
 import { bytes, code, context, fresh, text, textOf } from '../__setup__/disk.ts';
 import { kernels, settled } from '../__setup__/kernels.ts';
 
-const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const none = { sum: '', there: false };
+
+// invariant: the files contract is held by the door on every kernel this host holds it to, and by the port's fake, which
+// is the emulated kernel, on the emulated kernels alone: the same cases, each answering as the real folder does.
+const holders = [
+    ['testTheDoorHoldsFilesAsTheContractSays', false],
+    ['testTheFakeHoldsFilesAsAFolderDoes', true],
+] as const;
 
 describe('contract', () => {
     afterEach(settled);
 
-    test.each(kernels())(
-        `${title}: a file is read with what was seen of it (%s)`,
-        async (_name, open) => {
+    const worlds = holders.flatMap(([title, emulatedOnly]) =>
+        kernels()
+            .filter(([name]) => !emulatedOnly || name !== 'real')
+            .map(([name, open]) => [title, name, open] as const),
+    );
+
+    test.each(worlds)(
+        `%s: a file is read with what was seen of it (%s)`,
+        async (_title, _name, open) => {
             // Given - a file laid
             const [files, disk] = await fresh(await open());
             await disk.lay('.config/git/config', '[user]\n', 0o644);
@@ -26,9 +38,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a name that leaves its folder by its letters is refused, before anything is opened (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a name that leaves its folder by its letters is refused, before anything is opened (%s)`,
+        async (_title, _name, open) => {
             // Given - a file kept
             const [files, disk] = await fresh(await open());
             await disk.lay('kept', 'kept', 0o644);
@@ -67,9 +79,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a file that is not there is said so (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a file that is not there is said so (%s)`,
+        async (_title, _name, open) => {
             // Given - a root with nothing in it
             const [files] = await fresh(await open());
 
@@ -81,9 +93,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a file past its bound is refused, and one at its bound is read (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a file past its bound is refused, and one at its bound is read (%s)`,
+        async (_title, _name, open) => {
             // Given - a file of four bytes
             const [files, disk] = await fresh(await open());
             await disk.lay('four', 'four', 0o644);
@@ -97,9 +109,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a file named as a folder is not read through (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a file named as a folder is not read through (%s)`,
+        async (_title, _name, open) => {
             // Given - a plain file
             const [files, disk] = await fresh(await open());
             await disk.lay('plain', 'plain', 0o644);
@@ -112,7 +124,7 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(`${title}: a folder is no file to read (%s)`, async (_name, open) => {
+    test.each(worlds)(`%s: a folder is no file to read (%s)`, async (_title, _name, open) => {
         // Given - a folder
         const [files, disk] = await fresh(await open());
         await disk.folder('kept');
@@ -124,9 +136,9 @@ describe('contract', () => {
         expect(told).toBe('system.not-a-file');
     });
 
-    test.each(kernels())(
-        `${title}: a write replaces a file seen whole, and keeps its mode, a strict one never widened (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a write replaces a file seen whole, and keeps its mode, a strict one never widened (%s)`,
+        async (_title, _name, open) => {
             // Given - a strict file read
             const [files, disk] = await fresh(await open());
             await disk.lay('.ssh/config', 'Host old\n', 0o600);
@@ -149,9 +161,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a new file seen absent is made at its mode (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a new file seen absent is made at its mode (%s)`,
+        async (_title, _name, open) => {
             // Given - a folder with no file in it
             const [files, disk] = await fresh(await open());
             await disk.folder('.config');
@@ -169,9 +181,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a new file asked setuid, setgid and sticky is made at its nine bits alone (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a new file asked setuid, setgid and sticky is made at its nine bits alone (%s)`,
+        async (_title, _name, open) => {
             // Given - a folder
             const [files, disk] = await fresh(await open());
             await disk.folder('bin');
@@ -189,9 +201,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a write over a file changed since its read is refused, and the change kept (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a write over a file changed since its read is refused, and the change kept (%s)`,
+        async (_title, _name, open) => {
             // Given - a file read, then changed by another
             const [files, disk] = await fresh(await open());
             await disk.lay('authorized_keys', 'one\n', 0o600);
@@ -215,9 +227,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a file seen absent lands only where no name is (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a file seen absent lands only where no name is (%s)`,
+        async (_title, _name, open) => {
             // Given - a file that arrived after it was seen absent
             const [files, disk] = await fresh(await open());
             await disk.lay('arrived', 'theirs', 0o644);
@@ -239,9 +251,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a file seen that has gone is not made again (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a file seen that has gone is not made again (%s)`,
+        async (_title, _name, open) => {
             // Given - a file read, then removed
             const [files, disk] = await fresh(await open());
             await disk.lay('gone', 'was', 0o644);
@@ -262,9 +274,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a write makes no folder, and leaves none (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a write makes no folder, and leaves none (%s)`,
+        async (_title, _name, open) => {
             // Given - a root with nothing in it
             const [files, disk] = await fresh(await open());
 
@@ -282,9 +294,9 @@ describe('contract', () => {
         },
     );
 
-    test.each(kernels())(
-        `${title}: a removal takes a file seen, refuses a file changed, and never takes a folder (%s)`,
-        async (_name, open) => {
+    test.each(worlds)(
+        `%s: a removal takes a file seen, refuses a file changed, and never takes a folder (%s)`,
+        async (_title, _name, open) => {
             // Given - a file read, then changed
             const [files, disk] = await fresh(await open());
             await disk.lay('held/file', 'one', 0o644);
