@@ -1,4 +1,21 @@
+// value: how the short home stands for the runner's: a link to it, or a copy of it written back whole when the run
+// ends, for an engine that refuses a home reached through a link.
+export type Homing = 'copied' | 'linked';
+
+const LINKED = `ln -s "$HOME" "$short/h"
+trap 'rm -rf "$short"' EXIT
+`;
+
+// invariant: a copied home is the runner's, its modes, links and times kept, copied in before the run and written back
+// over the runner's whole once it ends, however it ends, what the run removed removed there too; the copy is removed
+// after, as the link is.
+const COPIED = `mkdir "$short/h"
+cp -a "$HOME/." "$short/h/" || refused "the home was not copied"
+trap 'find "$runner" -mindepth 1 -delete; cp -a "$short/h/." "$runner/"; rm -rf "$short"' EXIT
+`;
+
 // invariant: the opening of every run: the run reaches the home the runner hands through a short link under `/tmp`,
+// or a short copy of it,
 // made for the run and removed after it, since a socket under the run's folder would pass the 104 bytes a socket path
 // may hold on macOS; what the run writes in its home still lands in the runner's, and what the command prints names
 // the runner's home, never the link, so a story reads its own home exactly, each whole line passed on as it is
@@ -11,8 +28,9 @@
 // `spwn-next-uninstalled`. A ground's `bin/` is first on the PATH of the command and of the
 // engine alike, as the defaults of the stories say; one that holds `called/` puts its programs first on the PATH of
 // the command alone, never on the engine's, and one that holds `desktop/open` holds the program `open` asks to start
-// Spwn Next.
-function homed(program: string, node: string): string {
+// Spwn Next. The runner's home is closed to writes by others, as an owner's home is, whatever the umask of the bench
+// that made it: an engine refuses a folder of its state under a home others may write in.
+function homed(program: string, node: string, home: Homing): string {
     return `#!/bin/sh
 program='${program}'
 called="$PATH"
@@ -39,6 +57,7 @@ refused() {
     exit 125
 }
 [ -e "$HOME" ] || mkdir -p "$HOME"
+chmod go-w "$HOME"
 name='[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]'
 made="$(mktemp -d /tmp/s.XXXXXX)" || refused "mktemp failed"
 case "$made" in
@@ -51,10 +70,8 @@ case "$short" in
     /tmp/s.$name | /private/tmp/s.$name) ;;
     *) refused "'$made' resolves to '$short'" ;;
 esac
-ln -s "$HOME" "$short/h"
-HOME="$short/h"
+${home === 'linked' ? LINKED : COPIED}HOME="$short/h"
 export HOME
-trap 'rm -rf "$short"' EXIT
 if [ ! -e spwn-next-uninstalled ]; then
     mkdir "$short/b"
     ln -s "$program" "$short/b/spwn-next"
@@ -113,16 +130,17 @@ fi
 `;
 }
 
-// invariant: in a ground that holds `spwn-next-open` the stand-in opens the engine in the run's own home, holds its
-// stdin, runs the command once the engine answers, then closes that stdin and waits for the engine to end. In any
+// invariant: in a ground that holds `spwn-next-open` the stand-in opens the engine in the run's own home, by the words
+// that start it (the program's hidden `internal engine` for the oracle, the engine's own program for the port), holds
+// its stdin, runs the command once the engine answers, then closes that stdin and waits for the engine to end. In any
 // other ground the command runs with Spwn Next closed.
-const OPENED = `if [ ! -e spwn-next-open ]; then
+const opened = (engine: string): string => `if [ ! -e spwn-next-open ]; then
     told "$@"
     exit $?
 fi
 held="$(mktemp -d "$HOME/.held.XXXXXX")"
 mkfifo "$held/stdin"
-"$program" internal engine < "$held/stdin" > /dev/null 2>&1 &
+${engine} < "$held/stdin" > /dev/null 2>&1 &
 engine=$!
 exec 3> "$held/stdin"
 tries=0
@@ -139,7 +157,19 @@ rm -rf "$held"
 exit "$said"
 `;
 
-// value: the stand-in of Spwn Next a story runs through, for the program, the node and the lost engine it is handed.
-export function standIn(program: string, node: string, engine: string): string {
-    return homed(program, node) + LOGGED + HOMED + lost(node, engine) + OPENED;
+// value: how the oracle's engine is opened: its one program, asked its hidden entry, over a home linked short.
+export const internalEngine: Opening = { home: 'linked', opens: '"$program" internal engine' };
+
+// value: the words that open the engine, and how the short home stands for the runner's.
+export type Opening = { readonly home: Homing; readonly opens: string };
+
+// value: the stand-in of Spwn Next a story runs through.
+export function standIn(program: string, node: string, engine: string, opening: Opening): string {
+    return (
+        homed(program, node, opening.home) +
+        LOGGED +
+        HOMED +
+        lost(node, engine) +
+        opened(opening.opens)
+    );
 }

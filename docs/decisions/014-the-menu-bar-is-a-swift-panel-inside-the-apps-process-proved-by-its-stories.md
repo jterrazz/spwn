@@ -7,7 +7,7 @@ An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context
 
-Spwn is one program: like Docker Desktop, its menu bar lives inside the app, and no background process runs beside it (the owner's ruling of 2026-11-25). The desktop app is a Tauri process whose window is a web page. The menu bar of macOS wants a status item and a panel of glass under it, which the web page cannot draw. The released Spwn draws it as an NSPanel holding an NSGlassEffectView, hosted once by the app, and proves it by its stories.
+Spwn is one program: like Docker Desktop, its menu bar lives inside the app, and no background process runs beside it (the owner's ruling of 2026-11-25). The desktop app is a Tauri process whose window is a web page. The menu bar of macOS wants a status item and a panel of glass under it, which the web page cannot draw. The program installed today draws it as an NSPanel holding an NSGlassEffectView, hosted once by the app, and proves it by its stories.
 
 The panel must show what needs the owner without judging it: the engine already ranks, tones and decides which need may be fixed from where.
 

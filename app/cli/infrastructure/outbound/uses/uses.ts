@@ -5,6 +5,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { isAbsolute, join, relative } from 'node:path';
 
+import { terminalName } from '../../../application/gateway/uses.ts';
 import type { Uses } from '../../../application/gateway/uses.ts';
 
 // value: the files below one folder, through the door.
@@ -77,7 +78,7 @@ export class Folder implements Uses {
     // invariant: a machine is renamed when the file of renames, which the engine writes beside the choices, keeps a new
     // name for it; a file absent or that is not one map of names keeps none.
     async renamed(context: Context, machine: string): Promise<string | undefined> {
-        const [files, name] = await this.opened(renames);
+        const [files, name] = await this.placed(renames);
         const bytes = await this.bytes(context, files, name, mostRenames);
         const held = bytes === undefined ? undefined : parsed(bytes);
         const now: unknown =
@@ -197,8 +198,17 @@ export class Folder implements Uses {
     }
 
     // value: the door on the home and the name of the terminal's file below it; a folder of state that is not below a
-    // home written clean has nowhere to keep a choice.
+    // home written clean has nowhere to keep a choice, and a terminal named outside the names the command line keeps
+    // has no file there, whoever asks.
     private async opened(terminal: string): Promise<readonly [files: Files, name: string]> {
+        if (!terminalName.test(terminal)) {
+            throw unkept.of(terminal);
+        }
+        return await this.placed(terminal);
+    }
+
+    // value: the door on the home and the name of a file of the folder of choices below it.
+    private async placed(file: string): Promise<readonly [files: Files, name: string]> {
         const below = relative(this.home, this.state);
         if (
             this.home === '' ||
@@ -216,6 +226,6 @@ export class Folder implements Uses {
         } catch (error) {
             throw unkept.because(this.home, error);
         }
-        return [files, join(below, useFolder, terminal)];
+        return [files, join(below, useFolder, file)];
     }
 }

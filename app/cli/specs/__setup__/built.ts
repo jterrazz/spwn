@@ -13,4 +13,5 @@ export const ORACLE = resolve(ROOT, '__legacy__/go/app/cli');
 export const TYPESCRIPT = resolve(ROOT, '.artifacts/port/stories-build');
 export const BINARY = resolve(MEMBER, '.artifacts/go/spwn');
 export const OPENED = resolve(MEMBER, '.artifacts/go/spwn-opened');
+export const ENGINE = resolve(MEMBER, '.artifacts/go/spwn-engine');
 export const LOST = resolve(MEMBER, '.artifacts/go/spwn-lost.mjs');

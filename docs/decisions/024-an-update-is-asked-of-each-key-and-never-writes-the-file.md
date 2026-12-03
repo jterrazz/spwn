@@ -7,7 +7,7 @@ An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context
 
-`spwn machinefile update` moves every plugin a file lists as far as its version range allows, and prints what moved (`rework/cli-target/COMMANDS.md`, `machinefile.update`). The same page says of the whole section: "It is his file: no command writes it" (`COMMANDS.md:674`). The released Spwn kept what an upgrade chose in a lock written beside the file; that cannot stand.
+`spwn machinefile update` moves every plugin a file lists as far as its version range allows, and prints what moved (`rework/cli-target/COMMANDS.md`, `machinefile.update`). The same page says of the whole section: "It is his file: no command writes it" (`COMMANDS.md:674`). The program installed today kept what an upgrade chose in a lock written beside the file; that cannot stand.
 
 The core knows no key by name: each key of a Machinefile is given by a part of the program. What "as far as the range allows" means is that part's word, not the core's. And the map held two bricks for one loop: `core/machine/machinefile`, which plans, applies, compares and follows a file, and `core/machine/provisioning`, an outline that declared `machinefile.update` alone while its README said it never plans or applies.
 
@@ -20,6 +20,6 @@ The core knows no key by name: each key of a Machinefile is given by a part of t
 
 ## Consequences
 
-- No file of the owner is ever rewritten, so his comments, order and spacing hold whatever an update does; a story proves it on the released Spwn's tree.
+- No file of the owner is ever rewritten, so his comments, order and spacing hold whatever an update does; a story proves it on the old program's tree.
 - Until a key gives `Key.Update`, an update moves nothing on a real machine: the plugins key must read a version range first.
 - What moved is not kept anywhere yet: a later apply reads the file as it is, and a range the file widens is moved again by the next update.

@@ -77,9 +77,47 @@ function typed(node: ts.Node): boolean {
     return false;
 }
 
+// value: a part of a template whose expression is no text, said as a mark no word of root holds, so the parts either
+// side of it are never read as one word.
+const unread = '\n';
+
+function templated(node: ts.TemplateExpression): string {
+    return [
+        node.head.text,
+        ...node.templateSpans.map(
+            (span) => `${joined(span.expression) ?? unread}${span.literal.text}`,
+        ),
+    ].join('');
+}
+
+// value: a list of texts joined by a text, `['su', 'do'].join('')`, read whole.
+function listJoined(node: ts.CallExpression): string | undefined {
+    const callee = node.expression;
+    if (
+        !ts.isPropertyAccessExpression(callee) ||
+        callee.name.text !== 'join' ||
+        !ts.isArrayLiteralExpression(callee.expression) ||
+        node.arguments.length > 1
+    ) {
+        return undefined;
+    }
+    const [between] = node.arguments;
+    const glue = between === undefined ? ',' : joined(between);
+    const parts = callee.expression.elements.map((element) => joined(element));
+    return glue === undefined || parts.some((part) => part === undefined)
+        ? undefined
+        : parts.join(glue);
+}
+
 function joined(node: ts.Expression): string | undefined {
     if (ts.isParenthesizedExpression(node)) {
         return joined(node.expression);
+    }
+    if (ts.isTemplateExpression(node)) {
+        return templated(node);
+    }
+    if (ts.isCallExpression(node)) {
+        return listJoined(node);
     }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
         const left = joined(node.left);
@@ -89,10 +127,15 @@ function joined(node: ts.Expression): string | undefined {
     return literal(node);
 }
 
-// value: each text of a file with the node it is said at: a literal, a part of a template, and a sum of literals whole.
+// value: each text of a file with the node it is said at: a literal, a part of a template, and whole a sum of literals,
+// a template and a list of literals joined.
 function texts(source: ts.SourceFile): readonly (readonly [ts.Node, string])[] {
     return nodesOf(source).flatMap((node): readonly (readonly [ts.Node, string])[] => {
-        if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+        if (
+            (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) ||
+            ts.isTemplateExpression(node) ||
+            ts.isCallExpression(node)
+        ) {
             const whole = joined(node);
             return whole === undefined ? [] : [[node, whole]];
         }
