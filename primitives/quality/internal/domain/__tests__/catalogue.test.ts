@@ -21,6 +21,15 @@ function refusal(rules: readonly Rule<string>[]): string {
     }
 }
 
+function refuse(held: readonly Family[], rules: readonly Rule<string>[]): string {
+    try {
+        sound(held, rules);
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
 function stray(): void {
     read('a line before any crossing\n');
 }
@@ -49,14 +58,6 @@ describe('catalogue', () => {
 
     test('a family has a capital letter of its own and a name, and a rule says its name and what it protects', () => {
         // Given - families that share a letter, hold no capital or no name, and rules that say nothing of themselves
-        const refuse = (held: readonly Family[], rules: readonly Rule<string>[]): string => {
-            try {
-                sound(held, rules);
-                return '';
-            } catch (error) {
-                return error instanceof Error ? error.message : String(error);
-            }
-        };
         const says = 'I-01: a rule says its name, what it protects, and has its check';
 
         // When - each is held sound
