@@ -29,7 +29,6 @@ core/machine/machinefile/skill/SKILL.md SWITCH-NAME
 core/machine/overview/skill/SKILL.md SWITCH-NAME
 core/machine/plugin/README.md WIKI-NOCOMPAT
 core/machine/plugin/skill/SKILL.md SWITCH-NAME
-core/machine/setting/README.md WIKI-NOCOMPAT
 core/machine/setting/skill/SKILL.md SWITCH-NAME
 docs/decisions/009-the-engine-ends-and-restarts-in-its-own-process-and-two-calls-answer-closed.md WIKI-NOCOMPAT
 docs/decisions/013-the-engine-is-the-one-updater-of-spwn-and-a-swap-answers-or-rolls-back.md WIKI-NOCOMPAT

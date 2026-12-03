@@ -14,12 +14,12 @@ Taking a setting back asks a yes, `--yes`, as the approved command says (`spwn s
 
 ## Read it in five minutes
 
-1. `contract/settings.go`, `errors.go`: three calls and the ways they fail. None names a machine: the core reads it first.
-2. `internal/domain/setting.go`: the rule: a setting that lists its values takes no other. `block.go`: a marked block, the only part of a file Spwn writes; `merge.go`: a JSON fragment merged into the owner's file and taken back; `diff.go`: a diff of two texts, drawn both ways.
-3. `internal/application/settings.go`: `find` is the whole dispatch: the effect of a plugin, found by its name, else the document of one. `run` applies the steps through the handle, in order; `blocks.go` writes and takes back the blocks of an effect through the door of the machine's home, all or none.
-4. `internal/application/gateway/contract.go`: the shelf and the values; the adapter `files/` and the fake of `__legacy__/go/core/machine/setting/specs/fake/` pass the one suite of `__legacy__/go/core/machine/setting/specs/gatewaytest/`.
-5. `composition.go`: the brick gives its calls, and the key `settings` of a Machinefile, as an `extension.Extension`, the form every part of the program takes. `internal/application/key.go`: the key, a map of setting names to values, set and taken back through `Set` and `Unset` alone, one step per setting naming the files it writes; a setting whose kept value is the one the file says plans nothing, and only a setting whose value is kept for the machine is taken back.
-6. `__legacy__/go/core/machine/setting/specs/settings_test.go`: every declared outcome, a setting with an effect and one without, and the conformance suite of the API.
+1. `contract/settings.ts`, `errors.ts`: three calls and the ways they fail. None names a machine: the core reads it first.
+2. `internal/domain/setting.ts`: the rule: a setting that lists its values takes no other. `block.ts`: a marked block, the only part of a file Spwn writes; `merge.ts`: a JSON fragment merged into the owner's file and taken back, read by `json.ts`, which keeps the owner's keys in their order; `diff.ts`: a diff of two texts, drawn both ways.
+3. `internal/application/settings.ts`: `find` is the whole dispatch: the effect of a plugin, found by its name, else the document of one. `run` applies the steps through the handle, in order; `blocks.ts` writes and takes back the blocks of an effect through the door of the machine's home, all or none.
+4. `internal/application/gateway/contract.ts`: the shelf and the values; the adapter `files/` and the store in memory of `specs/setting/__setup__/shelf.adapter.ts` pass the one suite of `specs/setting/gateways/`.
+5. `composition.ts`: the brick gives its calls, and the key `settings` of a Machinefile, as an `Extension`, the form every part of the program takes. `internal/application/key.ts`: the key, a map of setting names to values, set and taken back through `set` and `unset` alone, one step per setting naming the files it writes; a setting whose kept value is the one the file says plans nothing, and only a setting whose value is kept for the machine is taken back.
+6. `specs/setting/settings/settings.test.ts`: every declared outcome, a setting with an effect and one without, and the conformance suite of the API.
 
 ## A setting is held by a plugin of the store
 
@@ -39,8 +39,8 @@ Adding either leaves this brick untouched.
 
 ## Never
 
-- A file of this Mac, by steps or by blocks, before Spwn Next replaces the released Spwn here: those files, its configuration of git and its keys among them, are the released Spwn's (`settings.not-here-yet`).
-- A setting set or taken back on a machine the released Spwn still holds, This Mac or one it runs: `set` and `unset` say they act (`Acts`), so the core refuses them there before this brick is called (`extension.released`).
+- A file of This Mac, by steps or by blocks: its configuration of git and its keys among them stay as they are (`settings.not-here-yet`).
+- Code from the store: a setting declared in `store/plugins/<plugin>.yaml` is a name and the values it takes, read as data and kept as a value; only an effect given to the brick by the program runs a step or writes a block.
 
 - The name of a setting, or what one does: a plugin of the store, and its effect.
 - Whether the machine exists or runs: the core opens it before this brick is called, and hands it the machine.

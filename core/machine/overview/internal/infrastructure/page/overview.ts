@@ -1,0 +1,148 @@
+import type { Block, Document } from '../../../../../extension/page.ts';
+import {
+    ask,
+    asks,
+    asksNothing,
+    bad,
+    badge,
+    brief,
+    briefs,
+    document,
+    machinePlace,
+    named,
+    notice,
+    ok,
+    table,
+    text,
+    warn,
+} from '../../../../../extension/page.ts';
+import { everywhere } from '../../../../../extension/scoped.ts';
+import { strict } from '../../../../../extension/strict.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { kept } from '../../../../../kernel/secret/screen.ts';
+import { overviewDocument } from '../../../contract/overview.ts';
+import type { Need } from '../../../contract/overview.ts';
+
+// value: the one act of the page: the call `needs fix` runs, by the id of a need.
+export const fix = 'needs.fix';
+
+// value: the words of the scope that holds every machine, as the page says it.
+const everyLabel = 'All machines';
+
+const someText = wire.sometimes(wire.text());
+
+const missed = wire.document('OverviewMissed', { code: someText, why: wire.text() });
+
+const rowDocument = wire.document('OverviewRow', {
+    target: wire.text(),
+    answer: wire.sometimes(overviewDocument),
+    missed: wire.sometimes(missed),
+});
+
+const scopedDocument = wire.document('OverviewScoped', {
+    scope: wire.text(),
+    rows: wire.list(rowDocument),
+});
+
+function counted(needs: number): string {
+    if (needs === 0) {
+        return 'nothing needs you';
+    }
+    return needs === 1 ? '1 thing needs you' : `${String(needs)} things need you`;
+}
+
+// value: the head of the page of every machine: the needs of the machines read, and how many could not be read, so a
+// scope with a machine unread never says that nothing needs the owner.
+function countedOf(needs: number, unread: number): string {
+    if (unread === 0) {
+        return counted(needs);
+    }
+    const unseen = unread === 1 ? '1 machine not read' : `${String(unread)} machines not read`;
+    return needs === 0 ? unseen : `${counted(needs)} · ${unseen}`;
+}
+
+// value: each need a notice in its tone, its title the need's words after `before`.
+function noticed(needs: readonly Need[], before: string): readonly Block[] {
+    return needs.map((need) =>
+        notice({
+            ...(need.fixes
+                ? {
+                      action: ask({
+                          asks: asks({ kind: asksNothing }),
+                          call: fix,
+                          label: 'Fix',
+                          target: need.id,
+                          weight: 'plain',
+                      }),
+                  }
+                : {}),
+            detail: kept(need.repair),
+            title: before + kept(need.says),
+            tone: need.tone === 'bad' ? bad : warn,
+        }),
+    );
+}
+
+// invariant: the presenter is pure: it folds what `overview.read` answered into the document of the Overview page,
+// in the shape the desktop draws it, and says nothing the answer did not give. Each need is a notice in its tone, its
+// words as the needs brick read them, screened since a tool may have written them, in their rank; a need `needs fix` runs a call for carries the one button that
+// asks it, by its id, and any other carries none, so nothing drawn here runs what was not read on this Mac. Then the
+// line each page says of the machine; the head counts what needs the owner.
+export function overview(answer: string): Document {
+    const read = strict(answer, overviewDocument);
+    return document({
+        blocks: [
+            ...noticed(read.needs, ''),
+            briefs({
+                briefs: read.lines.map((line) =>
+                    brief({ says: kept(line.says), title: line.title }),
+                ),
+                none: `No page says anything of ${read.machine} yet.`,
+            }),
+        ],
+        says: `${read.machine} · ${counted(read.needs.length)}`,
+    });
+}
+
+// invariant: the Overview of every machine folds each row of the scope, in its order: each need of a machine read is
+// a notice under its machine's name, in its tone and rank, with the one button `needs fix` of a need this Mac fixes;
+// then the table "Machines", one row per machine: its count of needs, or, for a machine that could not be read, why,
+// marked "Not read" and never counted as needing nothing, its why screened. The head counts the needs of the machines
+// read, then how many could not be read.
+export function every(scoped: string): Document {
+    const read = strict(scoped, scopedDocument);
+    const notices: Block[] = [];
+    const rows = read.rows.map((row) => {
+        const machine = named({ label: row.target, mark: 'blue', opens: machinePlace(row.target) });
+        if (row.answer === undefined) {
+            return [
+                machine,
+                text({ quiet: true, text: kept(row.missed?.why ?? 'not read') }),
+                badge({ text: 'Not read', tone: warn }),
+            ];
+        }
+        const { needs } = row.answer;
+        notices.push(...noticed(needs, `${row.target} · `));
+        return [
+            machine,
+            text({ text: counted(needs.length) }),
+            needs.length > 0
+                ? badge({ text: 'Needs you', tone: warn })
+                : badge({ text: 'Fine', tone: ok }),
+        ];
+    });
+    const needs = read.rows.reduce((sum, row) => sum + (row.answer?.needs.length ?? 0), 0);
+    const unread = read.rows.filter((row) => row.answer === undefined).length;
+    return document({
+        blocks: [
+            ...notices,
+            table({
+                columns: ['Machine', 'Needs', 'State'],
+                none: 'No machine is listed.',
+                rows,
+                title: 'Machines',
+            }),
+        ],
+        says: `${read.scope === everywhere ? everyLabel : read.scope} · ${countedOf(needs, unread)}`,
+    });
+}

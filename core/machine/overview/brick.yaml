@@ -4,6 +4,9 @@ status: living
 language: go
 needs:
     - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/page
+    - core/kernel/schema
     - core/kernel/secret
     - core/engine/findings
 publishes:
