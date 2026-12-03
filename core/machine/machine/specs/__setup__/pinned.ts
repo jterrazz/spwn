@@ -47,7 +47,7 @@ function made(place: string, name: string, kind: readonly string[]): string {
     return readFileSync(join(place, `${name}.pub`), 'utf8').trim().split(/\s+/u).slice(0, 2).join(' ');
 }
 
-const wanted = [
+const wanted: ReadonlySet<string> = new Set([
     'checkhostip',
     'forwardagent',
     'globalknownhostsfile',
@@ -60,7 +60,7 @@ const wanted = [
     'updatehostkeys',
     'user',
     'userknownhostsfile',
-];
+]);
 
 // value: the options the real ssh reads for the login's machine, run as the login's own words with `-G` after the
 // program, so it prints what it would dial under and dials nothing.
@@ -69,7 +69,7 @@ function options(words: readonly string[], home: string): Readonly<Record<string
     const read: Record<string, string> = {};
     for (const line of said.split('\n')) {
         const [key = '', ...value] = line.split(' ');
-        if (wanted.includes(key)) {
+        if (wanted.has(key)) {
             read[key] = value.join(' ');
         }
     }
@@ -98,7 +98,8 @@ async function keyedBy(place: string, line: string): Promise<Pinned['keyed']> {
         background(),
         'linux',
     );
-    const written = (word: string): string => word.replaceAll('/home/admin', home);
+    const theirs = (steps[0]?.command.args?.at(-1) ?? '').replace(/\/\.ssh$/u, '');
+    const written = (word: string): string => word.replaceAll(theirs, home);
     const shell = steps.find((step) => step.command.program === '/bin/sh')?.command.args ?? [];
     for (const step of steps.filter((one) => one.command.program !== '/bin/chown')) {
         ran([step.command.program, ...(step.command.args ?? []).map(written)], place);
@@ -107,7 +108,7 @@ async function keyedBy(place: string, line: string): Promise<Pinned['keyed']> {
     const keyLine = readFileSync(file, 'utf8');
     const mode = (statSync(file).mode % 0o1000).toString(8);
     const hostile = `x'; touch ${place}/one; '$(touch ${place}/two)\`touch ${place}/three\``;
-    ran(['/bin/sh', ...[shell[0] ?? '', written(shell[1] ?? ''), shell[2] ?? '', hostile]], place);
+    ran(['/bin/sh', shell[0] ?? '', written(shell[1] ?? ''), shell[2] ?? '', hostile], place);
     return {
         hostile: readFileSync(file, 'utf8') === `${hostile}\n`,
         line: keyLine === `${line}\n`,
