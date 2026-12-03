@@ -1,12 +1,26 @@
 import { example } from '@spwn/extensions/example';
-import { settled } from '@spwn/test/double';
 
 import type { Extension } from '../../../extension/extension.ts';
 import { document, tiles } from '../../../extension/page.ts';
 import type { Document } from '../../../extension/page.ts';
-import { fleet } from '../__setup__/machines.ts';
-import { devAndLab, told } from './__setup__/steps.ts';
+import { writes } from '../../../extension/vocabulary.ts';
+import { Effect } from '../../../plugin/plugin.ts';
+import { fleet, released } from '../__setup__/machines.ts';
+import { devAndLab, told, welcoming } from './__setup__/steps.ts';
 import type { Step } from './__setup__/steps.ts';
+
+// value: an effect of the proofs, as a plugin of the store gives one, under a name the core has never heard of.
+const mode = new Effect({
+    name: 'example-mode',
+    set: (value) => {
+        if (value !== 'on') {
+            throw new Error('it is `on`');
+        }
+        return [writes('say the word of welcome', ['motd'])];
+    },
+    summary: 'Whether the machine says its word of welcome.',
+    undo: [writes('say it one last time', ['motd'])],
+});
 
 const encoder = new TextEncoder();
 
@@ -17,24 +31,30 @@ const history = JSON.stringify({
 });
 const kept = { document: encoder.encode(history), key: 'dev', store: 'example.greetings' };
 
-// value: an entry of the tree for a machine that needs its owner once.
-function entryOf(name: string): string {
-    return `{"label":"${name}","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/${name}"}`;
-}
+// value: the entries of the tree for dev, welcomed, and for lab, which needs its owner once.
+const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
+const lab =
+    '{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/lab"}';
 
-function placeOf(name: string): string {
-    return `{"back":{"label":"Machines","page":"machine/overview"},"entry":${entryOf(name)},"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/${name}/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}]}]}`;
+function placeOf(name: string, entry: string): string {
+    return `{"back":{"label":"Machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/${name}/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}]}]}`;
 }
 
 const devRow =
-    '[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":""}]';
+    '[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"welcome"}]';
 
-// value: what the tree and the pages of the specimen read, over dev running and lab stopped.
+// value: what the tree and the pages of the specimen read, over dev running and welcomed and lab stopped.
 const paged: readonly Step[] = [
     [
         ['navigation', 'read'],
         0,
-        `{"agent":[],"inbox":{"needs":[${entryOf('dev')},${entryOf('lab')}],"waits":[]},"machine":[{"entries":[${entryOf('dev')},${entryOf('lab')}],"title":"Machines"},{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}],"os":[],"places":[${placeOf('dev')},${placeOf('lab')}],"waiting":{"inbox":2,"settings":0}}`,
+        `{"agent":[],"inbox":{"needs":[${lab}],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"},{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}],"os":[],"places":[${placeOf('dev', dev)},${placeOf('lab', lab)}],"waiting":{"inbox":1,"settings":0}}`,
+        '',
+    ],
+    [
+        ['needs', 'list'],
+        0,
+        '{"needs":[{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}',
         '',
     ],
     [
@@ -64,7 +84,7 @@ const paged: readonly Step[] = [
     [
         ['pages', 'read', 'machine/dev/example'],
         0,
-        '{"document":{"blocks":[{"kind":"notice","detail":"","title":"Welcome","tone":"plain"}],"says":"The word of welcome of a machine."},"kept":false,"state":"read"}',
+        '{"document":{"blocks":[{"kind":"notice","detail":"welcome","title":"Welcome","tone":"plain"}],"says":"The word of welcome of a machine."},"kept":false,"state":"read"}',
         '',
     ],
     [
@@ -106,13 +126,26 @@ const concepts: readonly Step[] = [
     [
         ['example', 'read', '--on', 'dev'],
         0,
-        '{"machine":"dev","greeting":"hello","answer":"","word":"welcome"}',
+        '{"machine":"dev","greeting":"hello","answer":"welcome","word":"welcome"}',
         '',
     ],
     [
         ['overview', 'read', '--on', 'dev'],
         0,
-        '{"machine":"dev","needs":[{"id":"2a3ebb5a","check":"welcomed","tone":"warn","says":"dev has no word of welcome","repair":"give it a `motd`","fixes":false,"unread":false}],"lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}',
+        '{"machine":"dev","needs":[],"lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}',
+        '',
+    ],
+    [['settings', 'show', '--on', 'dev', 'example-mode'], 2, '', 'settings.not-set: example-mode'],
+    [
+        ['settings', 'set', '--on', 'dev', 'example-mode', 'on'],
+        0,
+        '{"machine":"dev","name":"example-mode","value":"on","effect":"say the word of welcome"}',
+        '',
+    ],
+    [
+        ['settings', 'show', '--on', 'dev', 'example-mode'],
+        0,
+        '{"machine":"dev","name":"example-mode","value":"on"}',
         '',
     ],
     [['example', 'read', '--on', 'ghost'], 2, '', 'extension.no-machine: ghost'],
@@ -136,11 +169,16 @@ function astray(): Extension {
 }
 
 describe('pages', () => {
-    afterEach(settled);
+    afterEach(released);
 
-    test("testEveryConceptOfTheSpecimenReachesItsOwner: the specimen's tab, call, check, history and switch each reach the brick that owns it", async () => {
-        // Given - the core over the machines with the specimen, two greetings kept on dev
-        const on = await fleet(devAndLab, { extensions: [example()], planted: [kept] });
+    test("testEveryConceptOfTheSpecimenReachesItsOwner: the specimen's tab, call, check, history and switch each reach the brick that owns it, and the effect of a plugin reaches the brick of settings", async () => {
+        // Given - the core over the machines with the specimen and the effect, two greetings kept on dev
+        const on = await fleet(devAndLab, {
+            extensions: [example()],
+            guests: welcoming,
+            planted: [kept],
+            world: { effects: [mode] },
+        });
 
         // When - each step is told
         const said = await told(on, concepts);
@@ -150,8 +188,8 @@ describe('pages', () => {
     });
 
     test('testAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt: a page of blocks is read through the call its part declared, the tree names it once per machine, and a machine that does not answer is unread', async () => {
-        // Given - the core over the machines with the specimen
-        const on = await fleet(devAndLab, { extensions: [example()] });
+        // Given - the core over the machines with the specimen, dev saying its word of welcome
+        const on = await fleet(devAndLab, { extensions: [example()], guests: welcoming });
 
         // When - the tree and each page is read
         const said = await told(on, paged);

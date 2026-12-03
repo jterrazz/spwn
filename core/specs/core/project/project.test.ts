@@ -1,5 +1,4 @@
 import { example } from '@spwn/extensions/example';
-import { settled } from '@spwn/test/double';
 import {
     linkSync,
     mkdirSync,
@@ -9,13 +8,13 @@ import {
     renameSync,
     rmSync,
     symlinkSync,
-    unlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
+import { Worker } from 'node:worker_threads';
 
-import { fleet } from '../__setup__/machines.ts';
+import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 
 // value: what a folder outside the project holds, a Machinefile the project must never read: its plan would say it.
@@ -24,6 +23,26 @@ const stolen = 'example: stolen\n';
 // value: what the plan of the project's own Machinefile starts with.
 const ours =
     '{"machine":"dev","file":"Machinefile","steps":[{"key":"example","does":"say ours","run":"motd"}],"digest":"';
+
+// value: what a thread of its own runs beside the plans: the folder `conf` of the project swapped for a link out and
+// back until the proof says stop or a swap fails, each swap counted in the second word the two threads share.
+const swapping = `
+const { renameSync, symlinkSync, unlinkSync } = require('node:fs');
+const { join } = require('node:path');
+const { workerData } = require('node:worker_threads');
+const conf = join(workerData.project, 'conf');
+const kept = join(workerData.project, 'kept');
+const words = new Int32Array(workerData.shared);
+try {
+    while (Atomics.load(words, 0) === 0) {
+        renameSync(conf, kept);
+        symlinkSync(join(workerData.outside, 'conf'), conf);
+        unlinkSync(conf);
+        renameSync(kept, conf);
+        Atomics.add(words, 1, 1);
+    }
+} catch {}
+`;
 
 const outsides: string[] = [];
 
@@ -58,7 +77,7 @@ function untouched(outside: string): readonly string[] {
 }
 
 describe('project', () => {
-    afterEach(settled);
+    afterEach(released);
 
     test.each([
         [
@@ -108,37 +127,50 @@ describe('project', () => {
     );
 
     test('testAProjectStaysInsideItsFolder: a folder swapped for a link out and back while its file is read never lets one through', async () => {
-        // Given - a project whose folder conf holds a Machinefile of its own
+        // Given - a project whose folder conf holds a Machinefile, and a thread that swaps conf for a link out and back
         const [on, outside] = await beside();
-        const conf = join(on.project, 'conf');
-        const kept = join(on.project, 'kept');
-        lay(join(conf, 'Machinefile'), 'example: ours\n');
+        lay(join(on.project, 'conf', 'Machinefile'), 'example: ours\n');
+        const shared = new SharedArrayBuffer(8);
+        const worker = new Worker(swapping, {
+            eval: true,
+            workerData: { outside, project: on.project, shared },
+        });
+        const ended = new Promise<void>((resolve) => {
+            worker.once('exit', () => {
+                resolve();
+            });
+        });
+        await new Promise<void>((resolve) => {
+            worker.once('online', () => {
+                resolve();
+            });
+        });
 
-        // When - the folder is swapped for a link out and back between and during 500 plans
+        // When - 500 plans read the file while the folder is swapped
         let through = 0;
-        let turns = 0;
         for (let at = 0; at < 500; at += 1) {
-            const asked = on.run('machinefile', 'plan', '--on', 'dev', 'conf/Machinefile');
-            renameSync(conf, kept);
-            symlinkSync(join(outside, 'conf'), conf);
-            if (at % 2 === 0) {
-                unlinkSync(conf);
-                renameSync(kept, conf);
-            }
-            const [, answered, refused] = await asked;
-            if (at % 2 === 1) {
-                unlinkSync(conf);
-                renameSync(kept, conf);
-            }
-            turns += 1;
+            const [, answered, refused] = await on.run(
+                'machinefile',
+                'plan',
+                '--on',
+                'dev',
+                'conf/Machinefile',
+            );
             if (`${answered}${refused}`.includes('stolen')) {
                 through += 1;
             }
         }
+        const words = new Int32Array(shared);
+        Atomics.store(words, 0, 1);
+        await ended;
 
-        // Then - no plan read the file outside, and the outside is as it was
+        // Then - no plan read the file outside, the folder was swapped, and the outside is as it was
         const after = untouched(outside);
-        expect([through, turns, after]).toStrictEqual([0, 500, [stolen, stolen]]);
+        expect([through, Atomics.load(words, 1) > 0, after]).toStrictEqual([
+            0,
+            true,
+            [stolen, stolen],
+        ]);
     });
 
     test('testAProjectStaysInsideItsFolder: the folder of the project swapped for a link after the program started is still the folder it opened', async () => {
