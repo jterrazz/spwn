@@ -3,20 +3,30 @@ import { bind } from '@spwn/core/kernel/call/call';
 import { badUsage } from '@spwn/core/kernel/command/modes';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
+import { accounts } from '@spwn/extensions/accounts';
+import { activity } from '@spwn/extensions/activity';
+import { automations } from '@spwn/extensions/automations';
+import { awake } from '@spwn/extensions/awake';
+import { ports } from '@spwn/extensions/ports';
+import { servers } from '@spwn/extensions/servers';
+import { storage } from '@spwn/extensions/storage';
 import { describe, expect, test } from 'vitest';
 
 import { Run } from '../../../application/command/run.ts';
 import { closed } from '../../../application/gateway/engine.ts';
 import type { Answer, Engine } from '../../../application/gateway/engine.ts';
 import { Alone } from '../../../infrastructure/outbound/engine/alone.ts';
-import { commands } from '../../../infrastructure/outbound/terminal/commands.ts';
+import { bare, commands } from '../../../infrastructure/outbound/terminal/commands.ts';
 import { listed } from '../../../infrastructure/outbound/terminal/listed.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
 import { drawn, refusing, sayings } from '../__setup__/run.ts';
 
 function declared(): readonly [Readonly<Record<string, string>>, readonly string[]] {
     const { commands: list } = listed();
-    return commands(list, {});
+    return commands(
+        list,
+        bare([accounts(), activity(), automations(), awake(), ports(), servers(), storage()]),
+    );
 }
 
 function named(name: string): Handler {
@@ -68,6 +78,50 @@ describe('closed', () => {
             true,
             false,
         ]);
+    });
+
+    // invariant: each of the twenty-two commands declared `bare`, and the seven extensions of the Machine domain that
+    // declare one, give their noun the call of their verb, every noun that `COMMANDS.md` writes with a verb in
+    // brackets; the Agent space's bridge, dropped with its extension, gives none.
+    test('testEveryBareNounIsTheCallOfItsCommand', () => {
+        // Given - the list of commands, and the extensions the program composes
+        const [excepted] = declared();
+        const nouns: Readonly<Record<string, string>> = {
+            accounts: 'accounts.list',
+            activity: 'activity.show',
+            agents: 'agents.list',
+            automations: 'automations.list',
+            awake: 'awake.show',
+            configuration: 'configuration.show',
+            devices: 'devices.list',
+            extensions: 'extensions.list',
+            images: 'images.list',
+            journal: 'journal.show',
+            library: 'library.list',
+            machinefile: 'machinefile.list',
+            machines: 'machines.list',
+            needs: 'needs.list',
+            permissions: 'permissions.list',
+            plugins: 'plugins.list',
+            ports: 'ports.list',
+            preferences: 'preferences.show',
+            projects: 'projects.list',
+            sandboxes: 'sandboxes.list',
+            servers: 'servers.list',
+            settings: 'settings.list',
+            skills: 'skills.list',
+            sources: 'sources.list',
+            storage: 'storage.show',
+            studio: 'studio.show',
+            teams: 'teams.list',
+            vault: 'vault.list',
+            workflows: 'workflows.list',
+        };
+
+        // Then - the 29 nouns reach the call of their verb, and the bridge reaches none
+        expect(Object.keys(nouns)).toHaveLength(29);
+        expect(Object.fromEntries(Object.keys(nouns).map((noun) => [noun, excepted[noun]]))).toStrictEqual(nouns);
+        expect(excepted.bridge).toBeUndefined();
     });
 
     // invariant: with the engine not there, only a command that names a call the program recalls reaches the memory:
