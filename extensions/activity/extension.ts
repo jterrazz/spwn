@@ -10,8 +10,8 @@ import {
 } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
 
-import * as contract from './contract/activity.ts';
-import { Work } from './internal/application/work.ts';
+import { configuration, read as declaration, kept, samples, spans } from './contract/activity.ts';
+import { brief, overloaded, read, Work } from './internal/application/work.ts';
 import { kernel } from './internal/infrastructure/kernel/meter.ts';
 import { every, page } from './page/activity.ts';
 
@@ -25,38 +25,38 @@ export function activity(): Extension {
                 command: {
                     bare: true,
                     far: true,
-                    inputs: [
-                        {
-                            among: contract.spans,
-                            as: asOption,
-                            default: contract.spans[0] ?? '',
-                            name: 'span',
-                        },
-                    ],
+                    inputs: [{ among: spans, as: asOption, default: spans[0] ?? '', name: 'span' }],
                     on: onMachine,
                     refuses: ['activity.unreadable', 'activity.unknown-span'],
                 },
-                declaration: contract.read,
-                run: async (context, machine, input) => await work.read(context, machine, input),
+                declaration,
+                run: read,
             }),
         ],
-        checks: [{ name: 'overloaded', read: work.overloaded }],
-        configuration: contract.configuration,
+        checks: [{ name: 'overloaded', read: overloaded }],
+        configuration,
         grants: [runOnMachine],
         histories: [
             {
                 description: "The samples of a machine's activity, the newest last.",
-                keeps: contract.kept,
-                name: contract.samples,
+                keeps: kept,
+                name: samples,
             },
         ],
-        jobs: [{ name: 'sample', run: work.sample }],
+        jobs: [
+            {
+                name: 'sample',
+                run: async (context, machine, at) => {
+                    await work.sample(context, machine, at);
+                },
+            },
+        ],
         name: 'activity',
         pages: [
             {
-                answers: contract.read.name,
+                answers: declaration.name,
                 blocks: page,
-                brief: work.brief,
+                brief,
                 every,
                 icon: pulseIcon,
                 id: 'activity',

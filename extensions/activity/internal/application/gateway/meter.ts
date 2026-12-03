@@ -1,6 +1,6 @@
 import type { Context, Machine } from '@spwn/core/extension';
 
-import type { Reading } from '../../domain/work.ts';
+import type { Reading } from '../../domain/reading.ts';
 
 // value: what measures a machine at work, whatever its system.
 export type Meter = {
