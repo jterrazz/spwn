@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-import { globalReached } from './globals.ts';
+import { formOf, globalReached } from './globals.ts';
 import { literal, membersAt } from './member.ts';
 import type { Member } from './member.ts';
 import { coreFile, isScript, walk, zoneScripts } from './place.ts';
@@ -16,13 +16,15 @@ export type Edge = {
 
 // value: what one file says of the world: its edges, the imports of a value the graph cannot read, the functions it
 // calls by an imported name, the globals of the runtime it reaches, the members of a namespace it holds as values,
-// the members of an imported value it reaches, and the modules it exports again.
+// the members of an imported value it reaches, each `import.meta` with the form it is reached by, and the modules it
+// exports again.
 export type Facts = {
     readonly calls: readonly { readonly module: string; readonly name: string }[];
     readonly edges: readonly Edge[];
     readonly globals: readonly string[];
     readonly held: readonly { readonly module: string; readonly name: string }[];
     readonly members: readonly Member[];
+    readonly metas: readonly string[];
     readonly reexports: readonly Target[];
     readonly unread: readonly string[];
 };
@@ -34,6 +36,7 @@ type Reading = {
     readonly globals: string[];
     readonly held: { readonly module: string; readonly name: string }[];
     readonly members: Member[];
+    readonly metas: string[];
     readonly reexported: string[];
     readonly said: Said[];
     readonly source: ts.SourceFile;
@@ -121,7 +124,7 @@ function declared(reading: Reading, node: ts.Node): boolean {
 }
 
 // value: the loaders a call is read as by the name it is reached through: `require`, Bun's `import.meta.require` and the
-// runtime's `process.getBuiltinModule`, each of which loads a module no import names.
+// runtime's `process.getBuiltinModule`, each of which loads a module no import names; `globalThis.process` is `process`.
 function hidden(callee: ts.Expression): boolean {
     if (!ts.isPropertyAccessExpression(callee)) {
         return false;
@@ -130,7 +133,19 @@ function hidden(callee: ts.Expression): boolean {
     const meta = ts.isMetaProperty(on) && on.keywordToken === ts.SyntaxKind.ImportKeyword;
     return (
         (meta && callee.name.text === 'require') ||
-        (ts.isIdentifier(on) && on.text === 'process' && callee.name.text === 'getBuiltinModule')
+        (isProcess(on) && callee.name.text === 'getBuiltinModule')
+    );
+}
+
+function isProcess(node: ts.Expression): boolean {
+    if (ts.isIdentifier(node)) {
+        return node.text === 'process';
+    }
+    return (
+        ts.isPropertyAccessExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === 'globalThis' &&
+        node.name.text === 'process'
     );
 }
 
@@ -200,6 +215,9 @@ function visited(reading: Reading, node: ts.Node): void {
     if (ts.isIdentifier(node)) {
         reached(reading, node);
     }
+    if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) {
+        reading.metas.push(`import.meta${formOf(node)}`);
+    }
     ts.forEachChild(node, (child) => {
         visited(reading, child);
     });
@@ -230,6 +248,7 @@ export function factsOf(tree: Tree, file: string): Facts {
         globals: [],
         held: [],
         members: [],
+        metas: [],
         reexported: [],
         said: [],
         source,
@@ -250,6 +269,7 @@ export function factsOf(tree: Tree, file: string): Facts {
         globals: reading.globals,
         held: reading.held,
         members: reading.members,
+        metas: reading.metas,
         reexports: [...reading.reexported, ...again].map((specifier) =>
             resolved(tree, file, specifier),
         ),

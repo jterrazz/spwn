@@ -34,6 +34,16 @@ const objects = new Set(['Bun', 'Math', 'module', 'process']);
 // value: the globals the doors judge by name, which may be reached by nothing but a dotted name.
 const guarded = new Set(['Bun', 'global', 'globalThis', 'module', 'process', 'self']);
 
+// value: the forms of `import.meta` that name the module itself and read nothing of the world.
+export const metaNames: ReadonlySet<string> = new Set([
+    'dir',
+    'dirname',
+    'file',
+    'filename',
+    'path',
+    'url',
+]);
+
 export function inType(node: ts.Node): boolean {
     for (let up: ts.Node | undefined = node.parent; up !== undefined; up = up.parent) {
         if (ts.isTypeNode(up)) {

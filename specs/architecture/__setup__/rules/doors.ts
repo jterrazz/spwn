@@ -1,6 +1,7 @@
+import { metaNames } from '../globals.ts';
 import { factsOf } from '../graph.ts';
 import type { Edge, Facts } from '../graph.ts';
-import { coreFile, isScript, proof, within, zoneOf, zoneScripts } from '../place.ts';
+import { brickOf, coreFile, isScript, proof, within, zoneOf, zoneScripts } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
@@ -92,13 +93,17 @@ function opens(place: Place, reach: string): boolean {
     if (reach === database) {
         return within(place.file, memoryDoor);
     }
-    if (reach === keyed) {
+    if (reach === keyed || reach === extensionAlone) {
         return false;
     }
     return within(place.file, reach === loaded ? doorAdapter : systemDoor);
 }
 
 type Crossing = { readonly name: string; readonly reach: string };
+
+function extensionCode(tree: Tree, file: string): boolean {
+    return tree.bricks.get(brickOf(tree, file))?.extension === true;
+}
 
 function native(path: string): boolean {
     return path.endsWith('.door') || path.endsWith('.node');
@@ -147,6 +152,21 @@ function reachOf(global: string): string | undefined {
     return global.startsWith('module.') ? loaded : reachedBy[global];
 }
 
+// value: what is said of an extension that reaches the runtime around the API.
+const extensionAlone =
+    'an extension reaches the runtime through the API alone: no member of Bun, no process.env, and of import.meta the names of its own module';
+
+// value: the globals and forms of `import.meta` an extension's code may not say, whatever they reach: an allow-list,
+// so a member of Bun or of `import.meta` the doors do not list yet is refused all the same.
+function aroundTheApi(facts: Facts): readonly Crossing[] {
+    const globals = facts.globals.filter(
+        (global) =>
+            reachOf(global) !== keyed && (/^Bun\b/u.test(global) || global === 'process.env'),
+    );
+    const metas = facts.metas.filter((meta) => !metaNames.has(meta.slice('import.meta.'.length)));
+    return [...globals, ...metas].map((name) => ({ name, reach: extensionAlone }));
+}
+
 function said(facts: Facts): readonly Crossing[] {
     const called = facts.calls
         .filter((call) => fileModules.has(call.module))
@@ -165,7 +185,8 @@ function said(facts: Facts): readonly Crossing[] {
 
 // invariant: product code reaches a real system through one door each, and the native door through its one adapter;
 // a proof is no product code. No adapter is outside its door: the oracle's two lists of those still outside start
-// empty in the port, so a later need is a list of its own with its fixture.
+// empty in the port, so a later need is a list of its own with its fixture. An extension's code says no member of Bun,
+// no `process.env` and no `import.meta` but a name of its own module, whatever the doors list.
 export const doors: Rule = {
     check(tree) {
         return zoneScripts(tree)
@@ -180,7 +201,13 @@ export const doors: Rule = {
                     })
                     .filter((crossing) => !opens(place, crossing.reach))
                     .map((crossing) => `${file}: imports ${crossing.name}: ${crossing.reach}`);
-                const spoken = said(facts)
+                const around = extensionCode(tree, file) ? aroundTheApi(facts) : [];
+                const spoken = [
+                    ...said(facts).filter(
+                        (crossing) => !around.some((one) => one.name === crossing.name),
+                    ),
+                    ...around,
+                ]
                     .filter((crossing) => !opens(place, crossing.reach))
                     .map((crossing) => `${file}: says ${crossing.name}: ${crossing.reach}`);
                 const holds = facts.held
