@@ -127,9 +127,9 @@ describe('bites', () => {
             const files = { ...sound(), [localAdapter]: `import * as reached from '${module}';\n` };
 
             // Then - the rule of an extension's imports says nothing of it
-            expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-09', says: [] })).toStrictEqual(
-                [],
-            );
+            expect(
+                said(rules, files, { breaks: '', patch: {}, rule: 'I-09', says: [] }),
+            ).toStrictEqual([]);
         },
     );
 

@@ -120,13 +120,16 @@ describe('makers', () => {
         // Given - the specimen with a command whose input says `nmae`, and another whose question says `titel`
         const specimen = example();
         const input = misspelt({ as: 'argument' as const, name: 'word' }, 'nmae');
-        const question = misspelt({ detail: 'Say it.', loses: 'Nothing.', title: 'Say it?' }, 'titel');
+        const question = misspelt(
+            { detail: 'Say it.', loses: 'Nothing.', title: 'Say it?' },
+            'titel',
+        );
         const base = { call: 'example.owed', on: 'machine' as const, owed: true, refuses: [] };
 
         // Then - each is refused in a sentence that names what it is and the fields it takes
-        expect(() => defineExtension({ ...specimen, commands: [{ ...base, inputs: [input] }] })).toThrow(
-            'defineExtension: `nmae` is no field of an input; it takes name, as, of,',
-        );
+        expect(() =>
+            defineExtension({ ...specimen, commands: [{ ...base, inputs: [input] }] }),
+        ).toThrow('defineExtension: `nmae` is no field of an input; it takes name, as, of,');
         expect(() => defineExtension({ ...specimen, commands: [{ ...base, question }] })).toThrow(
             'defineExtension: `titel` is no field of a question; it takes title, detail, loses',
         );
@@ -142,7 +145,10 @@ describe('makers', () => {
     test('(e) defineExtension refuses a field a check, a history or an outline does not name', () => {
         // Given - the specimen with a check saying `nmae`, a history saying `keep`, and an outline saying `call`
         const specimen = example();
-        const check = misspelt({ name: 'stale', read: async () => await Promise.resolve([]) }, 'nmae');
+        const check = misspelt(
+            { name: 'stale', read: async () => await Promise.resolve([]) },
+            'nmae',
+        );
         const history = misspelt({ description: 'Words said.', keeps: 3, name: 'said' }, 'keep');
         const outline = misspelt({ calls: ['example.say'] }, 'call');
 
