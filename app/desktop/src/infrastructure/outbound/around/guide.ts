@@ -137,7 +137,8 @@ function leading(at: number, next: string): readonly Action[] {
 // invariant: Ready never says Spwn runs on a Mac whose chip is not Apple silicon: it says no machine runs there, in the
 // invariant: tone of that check. With the permissions not read, it says so, and claims none missing nor granted.
 function ready(walk: Walk, mac: State, given: Guided): Walk {
-    const [id, label, , , , , needed] = walk;
+    const [id, label] = walk;
+    const needed = walk[6];
     if (mac[0] === 'bad') {
         return [
             id,
@@ -166,7 +167,8 @@ function ready(walk: Walk, mac: State, given: Guided): Walk {
 // invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
 // invariant: behind; a step of a permission not read says so, and is left in no tone; Ready follows both.
 function walked(walk: Walk, given: Guided): Walk {
-    const [id, label, says, detail, , , needed] = walk;
+    const [id, label, says, detail] = walk;
+    const needed = walk[6];
     const mac = checked(given.mac);
     if (id === 'this-mac') {
         return [id, label, says, detail, mac[0], mac, needed];

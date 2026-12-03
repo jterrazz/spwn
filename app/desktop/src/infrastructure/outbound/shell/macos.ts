@@ -48,18 +48,25 @@ export async function asked(): Promise<{ readonly dev: boolean; readonly words: 
 }
 
 /**
- * What the process of the desktop reads of this Mac: its chip, and the bytes free on the disk of its home. Outside
- * that process nothing answers, and an answer that cannot be read is none: the Guide then says it was not read.
+ * This Mac as `window_mac` answers it, `{ arm64, free }`: its chip, and the bytes free on the disk of its home; an
+ * answer of any other shape is none.
+ */
+export function macOf(said: unknown): Mac | undefined {
+    const read: object = typeof said === 'object' && said !== null ? said : {};
+    const arm64: unknown = Reflect.get(read, 'arm64');
+    const free: unknown = Reflect.get(read, 'free');
+    return typeof arm64 === 'boolean' && typeof free === 'number' && free >= 0
+        ? { chip: arm64 ? 'apple' : 'other', free }
+        : undefined;
+}
+
+/**
+ * What the process of the desktop reads of this Mac. Outside that process nothing answers, and an answer that cannot
+ * be read is none: the Guide then says it was not read.
  */
 export async function measured(): Promise<Mac | undefined> {
     try {
-        const said: unknown = await invoke('window_mac');
-        const read: object = typeof said === 'object' && said !== null ? said : {};
-        const arm64: unknown = Reflect.get(read, 'arm64');
-        const free: unknown = Reflect.get(read, 'free');
-        return typeof arm64 === 'boolean' && typeof free === 'number' && free >= 0
-            ? { chip: arm64 ? 'apple' : 'other', free }
-            : undefined;
+        return macOf(await invoke('window_mac'));
     } catch {
         return undefined;
     }

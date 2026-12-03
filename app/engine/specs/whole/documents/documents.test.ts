@@ -44,37 +44,32 @@ function judged(raw: unknown): string {
     }
 }
 
-// value: what the check says of every document the demo writes, page by page and asked by asked, in the order of their
-// value: names; a page written as none, `null`, says nothing.
-function verdicts(pages: Readonly<Record<string, Readonly<Record<string, unknown>> | null>>): readonly (readonly [
-    page: string,
-    asked: string,
-    said: string,
-])[] {
-    return Object.keys(pages)
-        .toSorted()
-        .flatMap((page) => {
-            const asked = pages[page] ?? {};
-            return Object.keys(asked)
-                .toSorted()
-                .map((one) => [page, one, judged(asked[one])] as const);
-        });
+function entries(value: unknown): readonly (readonly [name: string, held: unknown])[] {
+    return typeof value === 'object' && value !== null
+        ? Object.entries(value).toSorted(([a], [b]) => a.localeCompare(b))
+        : [];
 }
 
-describe('the documents of the demo', () => {
+// value: what the check says of every document the demo writes, page by page and asked by asked, in the order of their
+// value: names; a page written as none, `null`, says nothing.
+function verdicts(pages: unknown): readonly (readonly [page: string, asked: string, said: string])[] {
+    return entries(pages).flatMap(([page, asked]) =>
+        entries(asked).map(([one, raw]) => [page, one, judged(raw)] as const),
+    );
+}
+
+describe('documents', () => {
     // invariant: every document the desktop's demo answers, on every page a press reaches and under each option of
     // invariant: its pickers, is one the kernel would send: read into its types and judged by its check, so a page the
     // invariant: demo draws and no part of the program could write is red here. A page drawn as the reference draws it
     // invariant: is refused as listed above, and by nothing else.
     test('testEveryDocumentTheDemoAnswersIsSound: every page the demo writes is sound, but the ones drawn as the reference, each refused as listed', () => {
         // Given - the documents the stories of the demo wrote
-        const pages = JSON.parse(readFileSync(written, 'utf8')) as Readonly<
-            Record<string, Readonly<Record<string, unknown>> | null>
-        >;
+        const pages: unknown = JSON.parse(readFileSync(written, 'utf8'));
         const said = verdicts(pages);
 
         // Then - the demo answers pages, each listed page is refused as listed, and every other one is sound
-        expect(said.length > 0).toBe(true);
+        expect(said.length).toBeGreaterThan(0);
         expect(
             said.filter(([page, , verdict]) => verdict !== (drawnAsTheReference[page]?.refused ?? '')),
         ).toStrictEqual([]);
