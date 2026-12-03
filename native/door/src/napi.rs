@@ -4,6 +4,7 @@ use alloc::vec::Vec;
 use core::ffi::{c_char, c_int, c_void, CStr};
 use core::ptr;
 
+use crate::keychain;
 use crate::verbs::{self, Account, Answer, Stat};
 
 type Env = *mut c_void;
@@ -16,6 +17,13 @@ type Verb = unsafe extern "C" fn(Env, Info) -> Value;
 extern "C" {
     fn napi_create_array_with_length(env: Env, length: usize, result: *mut Value) -> c_int;
     fn napi_create_bigint_uint64(env: Env, value: u64, result: *mut Value) -> c_int;
+    fn napi_create_buffer_copy(
+        env: Env,
+        length: usize,
+        data: *const c_void,
+        copied: *mut *mut c_void,
+        result: *mut Value,
+    ) -> c_int;
     fn napi_create_double(env: Env, value: f64, result: *mut Value) -> c_int;
     fn napi_create_function(
         env: Env,
@@ -35,6 +43,15 @@ extern "C" {
         this: *mut Value,
         data: *mut *mut c_void,
     ) -> c_int;
+    fn napi_get_typedarray_info(
+        env: Env,
+        value: Value,
+        kind: *mut c_int,
+        length: *mut usize,
+        data: *mut *mut c_void,
+        buffer: *mut Value,
+        offset: *mut usize,
+    ) -> c_int;
     fn napi_get_value_double(env: Env, value: Value, result: *mut f64) -> c_int;
     fn napi_get_value_string_utf16(
         env: Env,
@@ -47,8 +64,9 @@ extern "C" {
     fn napi_set_named_property(env: Env, object: Value, name: *const c_char, value: Value) -> c_int;
 }
 
-// value: the most arguments a verb takes.
+// value: the most arguments a verb takes, and the kind napi_uint8_array.
 const MOST: usize = 4;
+const UINT8: c_int = 1;
 
 // value: one call of a verb: where it answers, and what it was given, a missing argument being no value.
 struct Call {
@@ -109,6 +127,49 @@ impl Call {
         }
         held.truncate(written);
         String::from_utf16(&held).map_err(|_| libc::EILSEQ)
+    }
+
+    // invariant: a word of a keychain act is a text, and its value bytes held in a Uint8Array, read where they are;
+    // what is neither is refused as errSecParam.
+    unsafe fn word(&self, at: usize) -> Answer<String> {
+        self.text(at).map_err(|_| keychain::PARAM)
+    }
+
+    unsafe fn bytes(&self, at: usize) -> Answer<&[u8]> {
+        let (mut kind, mut length, mut data) = (-1, 0, ptr::null_mut());
+        if self.given[at].is_null()
+            || napi_get_typedarray_info(
+                self.env,
+                self.given[at],
+                &mut kind,
+                &mut length,
+                &mut data,
+                ptr::null_mut(),
+                ptr::null_mut(),
+            ) != 0
+            || kind != UINT8
+        {
+            return Err(keychain::PARAM);
+        }
+        if length == 0 {
+            return Ok(&[]);
+        }
+        Ok(core::slice::from_raw_parts(data.cast::<u8>(), length))
+    }
+
+    // invariant: a value read from a keychain is copied into a Buffer of the program, then its bytes held here are
+    // overwritten before they are let go.
+    unsafe fn buffer(&self, answer: Answer<Vec<u8>>) -> Value {
+        let mut held = match answer {
+            Ok(held) => held,
+            Err(why) => return self.number(Err(why)),
+        };
+        let mut made = ptr::null_mut();
+        let told = napi_create_buffer_copy(self.env, held.len(), held.as_ptr().cast(), ptr::null_mut(), &mut made);
+        for byte in &mut held {
+            ptr::write_volatile(byte, 0);
+        }
+        if told == 0 { made } else { ptr::null_mut() }
     }
 
     // invariant: a verb answers its value, or the number of its refusal below zero; an answer that cannot be made is
@@ -287,8 +348,28 @@ unsafe extern "C" fn getpwuid(env: Env, info: Info) -> Value {
     call.account(verbs::getpwuid())
 }
 
+unsafe extern "C" fn keychain_find(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))())
+}
+
+unsafe extern "C" fn keychain_keep(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| keychain::keep(&call.word(0)?, &call.word(1)?, call.bytes(2)?))())
+}
+
+unsafe extern "C" fn keychain_delete(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| keychain::delete(&call.word(0)?, &call.word(1)?))())
+}
+
+unsafe extern "C" fn keychain_forget(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.word(0).and_then(|path| keychain::forget(&path)).map(f64::from))
+}
+
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 17] = [
+const VERBS: [(&CStr, Verb); 21] = [
     (c"peercred", peercred),
     (c"openat", openat),
     (c"fstatat", fstatat),
@@ -306,6 +387,10 @@ const VERBS: [(&CStr, Verb); 17] = [
     (c"symlinkat", symlinkat),
     (c"linkat", linkat),
     (c"getpwuid", getpwuid),
+    (c"keychainFind", keychain_find),
+    (c"keychainKeep", keychain_keep),
+    (c"keychainDelete", keychain_delete),
+    (c"keychainForget", keychain_forget),
 ];
 
 // value: every number the program names a flag, a kind of file or a refusal by, as this system numbers it.

@@ -9,7 +9,7 @@ const carried =
     'the wire to the child of a plan carries no path of the guard: the child resolves the guard from its own program';
 
 const budget =
-    'the crate of the door holds the addon and the one root guard in 1520 lines of Rust outside its tests';
+    'the crate of the door holds the addon, its keychain and the one root guard in 1940 lines of Rust outside its tests';
 
 // value: a file of Rust of the given number of lines.
 export function rust(lines: number): string {
@@ -53,13 +53,13 @@ export const fixturesI36: readonly Fixture[] = [
     {
         rule: 'I-36',
         breaks: 'a crate of the door padded past its budget',
-        patch: { 'native/door/src/verbs.rs': rust(1000), 'native/door/src/supervise/padding.rs': rust(521) },
-        says: [`native/door: 1521 lines: ${budget}`],
+        patch: { 'native/door/src/verbs.rs': rust(1000), 'native/door/src/supervise/padding.rs': rust(941) },
+        says: [`native/door: 1941 lines: ${budget}`],
     },
     {
         rule: 'I-36',
         breaks: 'a build script that takes the crate past its budget',
-        patch: { 'native/door/src/verbs.rs': rust(1520), 'native/door/build.rs': rust(1) },
-        says: [`native/door: 1521 lines: ${budget}`],
+        patch: { 'native/door/src/verbs.rs': rust(1940), 'native/door/build.rs': rust(1) },
+        says: [`native/door: 1941 lines: ${budget}`],
     },
 ];

@@ -285,14 +285,14 @@ describe('bites', () => {
     });
 
     test('a crate of the door at its budget is refused by no rule, its tests, its proofs and its build left out', () => {
-        // Given - the sound tree with 1520 lines of the door's Rust, and as many again in its tests, its proofs and its build
+        // Given - the sound tree with 1940 lines of the door's Rust, and as many again in its tests, its proofs and its build
         const files = {
             ...sound(),
-            'native/door/src/verbs.rs': rust(1519),
+            'native/door/src/verbs.rs': rust(1939),
             'native/door/build.rs': rust(1),
-            'native/door/src/verbs_test.rs': rust(1520),
-            'native/door/tests/supervise.rs': rust(1520),
-            'native/door/target/debug/build/out.rs': rust(1520),
+            'native/door/src/verbs_test.rs': rust(1940),
+            'native/door/tests/supervise.rs': rust(1940),
+            'native/door/target/debug/build/out.rs': rust(1940),
         };
 
         // Then - the rule of the door's budget says nothing of it

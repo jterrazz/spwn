@@ -1,0 +1,13 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ arm64-macos ]
+install-name:    '/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation'
+current-version: 1
+exports:
+  - targets:     [ arm64-macos ]
+    symbols:     [ _CFArrayCreate, _CFArrayGetCount, _CFArrayGetTypeID, _CFArrayGetValueAtIndex, _CFDataCreate,
+                   _CFDataGetBytePtr, _CFDataGetLength, _CFDataGetTypeID, _CFDictionaryCreate, _CFGetTypeID,
+                   _CFRelease, _CFStringCreateWithBytes,
+                   _kCFBooleanTrue, _kCFTypeArrayCallBacks, _kCFTypeDictionaryKeyCallBacks,
+                   _kCFTypeDictionaryValueCallBacks ]
+...
