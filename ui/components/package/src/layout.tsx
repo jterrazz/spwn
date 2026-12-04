@@ -153,19 +153,24 @@ export function Sheet({
     );
 }
 
-/** A field one line of text is typed in, said to a reader of the screen by `label`. */
+/**
+ * A field one line of text is typed in, said to a reader of the screen by `label`, and drawn under its `caption`
+ * when it has one.
+ */
 export function Field({
+    caption,
     label,
     hint,
     text,
     type,
 }: {
+    readonly caption?: string;
     readonly hint: string;
     readonly label: string;
     readonly text: string;
     readonly type: (text: string) => void;
 }): ReactElement {
-    return (
+    const input = (
         <input
             aria-label={label}
             className="ui-field"
@@ -176,5 +181,13 @@ export function Field({
             type="text"
             value={text}
         />
+    );
+    return caption === undefined ? (
+        input
+    ) : (
+        <label className="ui-caption">
+            <span>{caption}</span>
+            {input}
+        </label>
     );
 }

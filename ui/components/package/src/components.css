@@ -1280,6 +1280,14 @@
     background: var(--s1);
 }
 
+.ui-caption {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--t2);
+    font-size: 12px;
+}
+
 .ui-sheet .ui-acts {
     margin-top: 12px;
 }
