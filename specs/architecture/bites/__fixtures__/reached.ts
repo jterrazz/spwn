@@ -49,6 +49,12 @@ export const fixturesK01Reached: readonly Fixture[] = [
     },
     {
         rule: 'K-01',
+        breaks: 'a brick that holds the require of its module reached by its written key',
+        patch: { [composition]: "const load = module['require'];\nexport const tart = load('process').env.TART;\n" },
+        says: [reads(composition, 1, "module['require']")],
+    },
+    {
+        rule: 'K-01',
         breaks: 'a brick that takes the process out of the global object by its name',
         patch: { [composition]: 'const { process: own } = globalThis;\nexport const tart = own.env.TART;\n' },
         says: [reads(composition, 1, '{ process: own } = globalThis')],
