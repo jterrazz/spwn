@@ -91,7 +91,9 @@ describe('this Mac', () => {
             { exit: 0, output: 'from the fleet' },
             ['find dev', 'find ghost', 'run dev uname -s'],
         ]);
-        expect(ownersFolders).toBe('/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin');
+        expect(ownersFolders).toBe(
+            '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin',
+        );
     });
 
     test('a command of no words on This Mac is refused before anything runs, as machine.bad-command', async () => {
