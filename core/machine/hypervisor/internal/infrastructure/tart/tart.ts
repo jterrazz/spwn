@@ -270,7 +270,7 @@ export class Tart implements Technology {
         if (ran.exit !== 0 && ran.errors.startsWith(`VM ${quoted(name)} is not running`)) {
             throw halted.of(name);
         }
-        return { exit: ran.exit, output: ran.output };
+        return { errors: ran.errors, exit: ran.exit, output: ran.output };
     }
 
     // invariant: the default interface is the one the Mac's table of routes says; a Mac with no default route has

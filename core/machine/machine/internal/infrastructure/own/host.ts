@@ -220,10 +220,16 @@ export class Host {
         await this.book.delete(context, name);
     }
 
+    // invariant: a command that ended 0 answers what it printed on its output; a command that failed answers what it
+    // printed on both streams, its output first, as the released Spwn's login answered every command
+    // (`replaced/host.go:377`), so a part reads a failure by its words wherever the program said them.
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
         const opened = await this.open(context);
         const ran = await opened.exec(context, name, command);
-        return { exit: ran.exit, output: ran.output };
+        return {
+            exit: ran.exit,
+            output: ran.exit === 0 ? ran.output : ran.output + (ran.errors ?? ''),
+        };
     }
 
     // invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.
