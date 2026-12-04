@@ -23,6 +23,7 @@ async function laid(
     mac: boolean,
     marked: boolean,
 ): Promise<{
+    readonly here: readonly string[];
     readonly listed: (context: Context) => Promise<readonly string[]>;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly place: (context: Context, machine: string) => Promise<Document>;
@@ -101,6 +102,20 @@ describe('listed', () => {
 
         // Then - the refusal that names the marker; the others meet no machine, as before
         expect([said, others]).toStrictEqual(['machine.unmarked', []]);
+    });
+
+    test('on a Mac, This Mac is always there for the tree, marked or not, and its place still offers no gesture (R4)', async () => {
+        // Given - a home with no marker on a Mac, a marked one, and one off a Mac
+        const unmarked = await laid(true, false);
+        const marked = await laid(true, true);
+        const off = await laid(false, false);
+
+        // When - the machines always there are read, and the place of This Mac in the home with no marker
+        const here = await unmarked.place(context, thisMac);
+
+        // Then - This Mac on a Mac, marked or not, none off a Mac; its place is This Mac's own
+        expect([unmarked.here, marked.here, off.here]).toStrictEqual([['This Mac'], ['This Mac'], []]);
+        expect([here.actions, here.says]).toStrictEqual([[], 'This Mac · the Mac Spwn runs on']);
     });
 
     test('off a Mac, the fleet is handed as it is: no This Mac, no refusal added', async () => {

@@ -292,4 +292,31 @@ describe('life', () => {
             existsSync(join(place.home, '.ssh')),
         ]).toStrictEqual([false, [], false]);
     }, 60_000);
+
+    // invariant: on a Mac the tree names This Mac first whether the home holds the marker or not, and the refusal of
+    // the marker is a group beside it; off a Mac the tree is that refusal alone (plan amendment 144, GUI-A (2)).
+    test('the tree of a home with no marker names This Mac first on a Mac, the refusal of the marker beside it, and that refusal alone elsewhere', async () => {
+        // Given - an engine configured for its own `tart` in a home with no marker
+        const place = placed();
+        const engine = opened(place.home, { SPWN_MACHINES_HYPERVISOR: 'tart' });
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - the tree is read
+        const tree = await call(place, '{"call":"navigation.read","input":{}}');
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - This Mac then the refusal on a Mac; the refusal alone elsewhere
+        const why = '"unread":{"why":"the engine runs machines of its own, on its own tart, only in an account';
+        const said =
+            process.platform === 'darwin'
+                ? `"machine":[{"entries":[{"label":"This Mac","mark":"machine"`
+                : `"machine":[{"entries":[],"title":"Machines",${why}`;
+        expect([opening, tree.includes(said), tree.includes(why), ended]).toStrictEqual([
+            true,
+            true,
+            true,
+            0,
+        ]);
+    }, 60_000);
 });

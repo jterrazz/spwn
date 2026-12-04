@@ -94,6 +94,37 @@ describe('read', () => {
         ]);
     });
 
+    test('the machines always there are named first though the others could not be listed, the refusal said in a group beside them (R4)', async () => {
+        // Given - machines that could not be listed, beside one machine that is always there
+        const handlers = compose({ ...given(unlisted), here: ['mac'] });
+        const mac = '{"label":"mac","mark":"machine","nested":false,"page":"machine/mac"}';
+
+        // When - the tree and the pages are read, then a page of the machine there and one of a machine not listed
+        const [tree, treeError] = await asked(handlers, 'navigation.read', '');
+        const [listed, listError] = await asked(handlers, 'pages.list', '');
+        const [[disk, diskError], [dev]] = await reads(handlers, [
+            page('machine/mac/disk'),
+            page('machine/dev/disk'),
+        ]);
+
+        // Then - the machine there is an entry and a place, the refusal a group beside it; its pages are listed and read
+        expect([tree, treeError]).toStrictEqual([
+            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${mac}],"title":"Machines"},{"entries":[],"unread":{"why":"the machine is asleep"}}],"os":[],` +
+                `"places":[{"back":${back},"entry":${mac},"groups":[` +
+                '{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/mac/overview"},{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/mac/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/mac/disk"}]}]}],"waiting":{"inbox":0,"settings":0}}',
+            undefined,
+        ]);
+        expect([listed, listError]).toStrictEqual([
+            '{"pages":[{"page":"machine/mac/disk","title":"Disk"}]}',
+            undefined,
+        ]);
+        expect([disk.includes('The disk of mac.'), diskError, dev]).toStrictEqual([
+            true,
+            undefined,
+            '{"marked":"navigation.fleet-unread","why":"the machines could not be listed, so no page of a machine could be named","state":"unread"}',
+        ]);
+    });
+
     test('testAPageIsReadByTheNameItsEntryOpens', async () => {
         // Given - the pages the parts gave, and two machines, one of which refuses
         const handlers = compose(given(two));
