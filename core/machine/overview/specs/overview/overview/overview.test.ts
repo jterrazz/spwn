@@ -234,8 +234,7 @@ describe('overview', () => {
         // When - the page of every machine is drawn
         const document = every('{"scope":"all","rows":[]}');
 
-        // Then - its head makes a machine and pairs a Mac, each by the name typed in its sheet, and the page declares
-        // both calls beside the one of a need
+        // Then - its head makes a machine and pairs a Mac by a name typed, and the page declares both
         expect([marshal(document.actions), sound(document), page?.acts]).toStrictEqual([
             '[{"kind":"call","asks":{"kind":"name","input":"name"},"call":"machines.create","label":"New machine","weight":"primary"},' +
                 '{"kind":"call","asks":{"kind":"name","input":"name"},"call":"devices.pair","label":"Add a Mac","weight":"plain"}]',

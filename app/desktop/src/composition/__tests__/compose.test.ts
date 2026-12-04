@@ -66,7 +66,9 @@ describe('compose', () => {
         const desktop = followed(saying({ state: 'stopped' }));
 
         // Then - it says stopped, and that reopening Spwn Next starts it again, naming no other app
-        expect(desktop.said().at(-1)).toBe('Engine stopped. Quit and reopen Spwn Next to start it.');
+        expect(desktop.said().at(-1)).toBe(
+            'Engine stopped. Quit and reopen Spwn Next to start it.',
+        );
     });
 
     test('says no engine answers, and where, when none is there', () => {
