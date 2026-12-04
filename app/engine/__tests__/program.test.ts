@@ -294,4 +294,22 @@ describe('program', () => {
             true,
         ]);
     });
+
+    // invariant: an image of the Library is read by its name as a Machinefile is, from the one file of its folder
+    // `images/`, and the program names every image the Library holds, so the images' brick lists and builds them (plan
+    // amendment 112).
+    test('the readers of the Library hand an image by its name, and name every image it holds', async () => {
+        // Given - a project whose Library holds an image of the owner's
+        const { grounds } = await laidOut();
+        const text = "kind: image\nsummary: 'Ubuntu.'\nfrom: ghcr.io/cirruslabs/ubuntu@sha256:2222\n";
+        lay(join(grounds.project, 'images/ubuntu.yaml'), text);
+        const beside = program(grounds).beside({ shelf: inProcess() });
+
+        // When - it is read by its name, and the images are named
+        const [raw, found] = await beside.library(context, 'ubuntu');
+        const names = await beside.images(context);
+
+        // Then - the image is read, and it is the one image named
+        expect([found, decoder.decode(raw), names]).toStrictEqual([true, text, ['ubuntu']]);
+    });
 });

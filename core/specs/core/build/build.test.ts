@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { background } from '../../../kernel/confirmation/context.ts';
 import { lay } from '../__setup__/laid.ts';
-import { debian, library } from '../__setup__/library.ts';
+import { debian, imaged, library } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import type { Guests } from '../__setup__/tart.ts';
@@ -99,5 +99,60 @@ describe('build', () => {
         expect(recorded).toContain('tool');
         expect(current).toBe('{"built":[],"current":["base","kit"]}');
         expect([none, refused.startsWith('image.no-recipe')]).toStrictEqual([2, true]);
+    });
+
+    // invariant: an image of the Library is listed by `images list`, absent until it is built, under the whole last word
+    // of its Library name; `images update <it>` builds it from its pinned base, sealed, baking what it cooks from its own
+    // source's plugins; it is then here, and a second update finds it current (plan amendment 112).
+    test('an image of the Library is listed absent until built, images update builds it under its whole last word, and it is then here and current', async () => {
+        // Given - the composed core, whose Library holds the image `@studio/ubuntu-24.04`, cooking `tool`
+        const rooted: string[] = [];
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: imaged,
+            guests: baking(rooted),
+        });
+        const asked = async (call: string, input: string): Promise<string> =>
+            JSON.stringify(
+                await on.calls.find((handler) => handler.meta().name === call)?.invoke(background(), input),
+            );
+
+        // When - the images are listed, the image is updated by its name, then listed and updated again
+        const before = await asked('images.list', '{}');
+        const updated = await asked('images.update', '{"image":"ubuntu-24.04"}');
+        const after = await asked('images.list', '{}');
+        const again = await asked('images.update', '{"image":"ubuntu-24.04"}');
+
+        // Then - absent before, built from its base on its build guest with its plugin as root, here after, then current
+        expect(before).toContain(
+            `{"name":"ubuntu-24.04","source":"${base}","system":"","state":"absent"}`,
+        );
+        expect(updated).toBe('{"current":[],"fetched":["ubuntu-24.04"]}');
+        expect(
+            rooted.some(
+                (line) => line.startsWith('build-ubuntu-24.04: ') && line.includes('apt-get'),
+            ),
+        ).toBe(true);
+        expect(after).toContain('"name":"ubuntu-24.04"');
+        expect(after).toContain('"state":"here"');
+        expect(after).not.toContain('"state":"absent"');
+        expect(again).toBe('{"current":["ubuntu-24.04"],"fetched":[]}');
+    });
+
+    // invariant: a build by the Library name of an image names the image after the whole last word of that name, the
+    // dot of its version kept, never cut as an extension (plan amendment 112: `ubuntu-24.04`, not `ubuntu-24`).
+    test('an image of the Library built by its Library name is named after its whole last word', async () => {
+        // Given - the composed core, whose Library holds the image `@studio/ubuntu-24.04`
+        const rooted: string[] = [];
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: imaged,
+            guests: baking(rooted),
+        });
+
+        // When - it is built by its Library name
+        const [built, said, told] = await on.run('images', 'build', '@studio/ubuntu-24.04');
+
+        // Then - the image built is ubuntu-24.04
+        expect([built, told, said.includes('ubuntu-24.04')]).toStrictEqual([0, '', true]);
+        expect(rooted.some((line) => line.startsWith('build-ubuntu-24.04: '))).toBe(true);
     });
 });
