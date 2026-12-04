@@ -178,18 +178,89 @@ export const fixturesT04: readonly Fixture[] = [
     },
 ];
 
+const window = 'app/desktop/src/__tests__';
+
+// value: the forms the T5-RULES-2G read found the rules of the proofs let pass: the window's proofs left out, a skip
+// chosen by a binding named for the guest that asks no marker, the home taken out of an environment by its name or
+// asked of the module of os by a written key, and a state prepared or written under a name the test does not own.
+export const fixturesProofsReached: readonly Fixture[] = [
+    {
+        rule: 'T-05',
+        breaks: "a test of the window that a condition skips",
+        patch: { [`${window}/window.test.ts`]: "test.skipIf(true)('drawn', () => {\n    expect(1).toBe(1);\n});\n" },
+        says: [skipped(`${window}/window.test.ts`, 1, 'test.skipIf')],
+    },
+    {
+        rule: 'T-05',
+        breaks: 'a suite skipped by a choice named for the guest that asks no marker',
+        patch: {
+            [`${kit}/guest.ts`]:
+                "import { existsSync } from 'node:fs';\nexport const onGuest = existsSync('/var/tmp/spwn-proof-guest') ? describe : describe.skip;\n",
+        },
+        says: [skipped(`${kit}/guest.ts`, 2, 'describe.skip')],
+    },
+    {
+        rule: 'T-01',
+        breaks: 'a proof that takes the home out of the environment by its name',
+        patch: { [`${domain}/taken.test.ts`]: 'const { HOME: mine } = process.env;\nexport const home = mine;\n' },
+        says: [home(`${domain}/taken.test.ts`, 1, '{ HOME: mine } = process.env')],
+    },
+    {
+        rule: 'T-01',
+        breaks: 'a proof that asks the module of os for the home by a written key',
+        patch: { [`${domain}/keyed-os.test.ts`]: "import * as os from 'node:os';\nexport const dir = os['homedir']();\n" },
+        says: [home(`${domain}/keyed-os.test.ts`, 2, "os['homedir']()")],
+    },
+    {
+        rule: 'T-06',
+        breaks: 'a hook before the tests imported under another name',
+        patch: {
+            [`${domain}/renamed.test.ts`]:
+                "import { beforeAll as prepared } from 'vitest';\nprepared(() => {\n    prepare();\n});\ntest('one', () => {\n    expect(1).toBe(1);\n});\n",
+        },
+        says: [ordered(`${domain}/renamed.test.ts`, 2, 'prepares a state with prepared before the tests')],
+    },
+    {
+        rule: 'T-06',
+        breaks: 'a test that writes a variable of its suite',
+        patch: {
+            [`${domain}/suite.test.ts`]:
+                "describe('suite', () => {\n    let count = 0;\n    test('first', () => {\n        count += 1;\n        expect(count).toBe(1);\n    });\n});\n",
+        },
+        says: [ordered(`${domain}/suite.test.ts`, 4, 'writes `count`, a variable of the module, in a test')],
+    },
+    {
+        rule: 'T-06',
+        breaks: 'a test that writes a field of an object it imports',
+        patch: {
+            [`${domain}/imported.test.ts`]:
+                "import { state } from './state.ts';\ntest('first', () => {\n    state.seen = 1;\n    expect(state.seen).toBe(1);\n});\n",
+        },
+        says: [ordered(`${domain}/imported.test.ts`, 3, 'writes `state`, a variable of the module, in a test')],
+    },
+    {
+        rule: 'T-04',
+        breaks: "a locator awaited outside the window's proofs in a browser",
+        patch: { [`${domain}/located.test.ts`]: "test('drawn', async () => {\n    await page.locator('.nav').waitFor();\n});\n" },
+        says: [
+            tolerant(`${domain}/located.test.ts`, 2, 'calls waitFor in a proof: a proof does not wait for a state to come; the state is handed, or the event is'),
+        ],
+    },
+];
+
 // value: what the rules of the proofs leave alone: a path written as the data of a fake system (the oracle's two
-// fixtures of T-01 that name one, PLAN-TS amendment 119 (c)), a suite a marked guest chooses to run, a table looped over
-// its cases, a stream held whole, a variable a test declares, a hook that cleans after each test, and the window's
-// own tests, which the oracle's rules never read.
+// fixtures of T-01 that name one, PLAN-TS amendment 119 (c)), a suite the guest marker chooses to run, a table looped
+// over its cases, a stream held whole, a variable a test declares, a hook that cleans after each test, and a browser's
+// wait for an element of the page it draws.
 export const proofsKept: Readonly<Record<string, string>> = {
     [`${domain}/keys.test.ts`]: "export const keys = '/Users/someone/.ssh';\n",
     [`${kit}/tilde.ts`]: "export const dir = '~/work';\n",
     [`${kit}/guest.ts`]:
-        "import { existsSync } from 'node:fs';\nexport const onGuest = existsSync('/var/tmp/spwn-proof-guest') ? describe : describe.skip;\n",
+        "import { guest, guestMarker } from '@spwn/test/bin';\nexport const onGuest = guest(guestMarker) ? describe : describe.skip;\n",
     [`${domain}/mac.test.ts`]:
         "import { onGuest } from '../../../specs/fake/guest.ts';\nconst onAMac = process.platform === 'darwin' ? onGuest : describe.skip;\nonAMac('mac', () => {\n    test('one', () => {\n        expect(1).toBe(1);\n    });\n});\n",
     [`${domain}/table.test.ts`]:
         "const cases = [1, 2];\ntest('each', () => {\n    for (const each of cases) {\n        expect(each).toBe(each);\n    }\n    let mine = 0;\n    mine += 1;\n    expect(mine).toBe(1);\n    expect(stdout).toBe('hello\\n');\n});\nafterEach(() => {\n    expect(1).toBe(1);\n});\n",
-    'app/desktop/src/__tests__/window.test.ts': "test.skipIf(true)('drawn', () => {\n    expect(1).toBe(1);\n});\n",
+    'app/desktop/specs/website/measure/__setup__/drawn.ts':
+        "export async function drawn(page: Page): Promise<void> {\n    await page.locator('.nav').first().waitFor();\n}\n",
 };
