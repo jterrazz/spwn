@@ -1,0 +1,67 @@
+import { realKernel } from '@spwn/core/engine/system';
+import { Program } from '@spwn/core/kernel/command/command';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { alone, unheld } from '../alone.ts';
+import { cleared, short } from './__setup__/ground.ts';
+
+afterEach(() => {
+    cleared();
+});
+
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+
+// value: the calls the command line answers alone over a home of the proof's own, and what they answered to words.
+async function answered(home: string, words: readonly string[]): Promise<readonly unknown[]> {
+    const calls = await alone({ cwd: home, executable: '/nowhere/spwn-next', home, kernel, mac: false });
+    const answers: unknown[] = [];
+    await new Program({ calls, excepted: {}, name: 'spwn-next' }).answer(background(), words, (one) => {
+        answers.push(one.document);
+    });
+    return answers;
+}
+
+describe('alone', () => {
+    test('the command line answers alone the doctor, the log and the uninstall, and nothing else', async () => {
+        // Given - a home of the proof's own
+        const home = short();
+
+        // When - the calls answered with no engine are composed
+        const calls = await alone({ cwd: home, executable: '/nowhere/spwn-next', home, kernel, mac: false });
+
+        // Then - they are the three the oracle's command line answers unheld
+        expect([unheld, calls.map((call) => call.meta().name)]).toStrictEqual([
+            ['engine.doctor', 'engine.logs', 'engine.uninstall'],
+            ['engine.doctor', 'engine.logs', 'engine.uninstall'],
+        ]);
+    });
+
+    test('a log read with no engine and no folder of state answers no line and makes nothing', async () => {
+        // Given - a home with no folder of the program's state
+        const home = short();
+
+        // When - the log is read
+        const answers = await answered(home, ['engine', 'logs']);
+
+        // Then - no line is answered, and nothing is made in the home
+        expect([answers, readdirSync(home)]).toStrictEqual([[{ lines: [] }], []]);
+    });
+
+    test('a log read with no engine reads the lines the engine wrote in its own folder', async () => {
+        // Given - a folder of state the engine made, holding its log
+        const home = short();
+        const logs = join(home, '.local', 'state', 'spwn-next', 'logs');
+        mkdirSync(logs, { mode: 0o700, recursive: true });
+        writeFileSync(join(logs, 'engine.log'), '2026-12-04T10:00:00Z\tengine\topened, pid 7\n', { mode: 0o600 });
+
+        // When - the log is read
+        const answers = await answered(home, ['engine', 'logs']);
+
+        // Then - its line is answered
+        expect(JSON.stringify(answers)).toContain('opened, pid 7');
+    });
+});
