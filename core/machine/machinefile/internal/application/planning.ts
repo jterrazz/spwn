@@ -5,7 +5,7 @@ import type { Step } from '../../../../kernel/step/step.ts';
 import type { Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
 import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
-import type { Declared, Sum } from '../domain/machinefile.ts';
+import type { Declared } from '../domain/machinefile.ts';
 
 // value: one step of a plan, with the key that asked for it, and whether it takes back what the key installed.
 export type Planned = { readonly key: string; readonly removes: boolean; readonly step: Step };
@@ -37,16 +37,6 @@ export function shown(steps: readonly Planned[]): readonly Shown[] {
         key: p.key,
         does: p.step.does(),
         run: p.step.run().join(' '),
-        ...(p.step.root() ? { root: true } : {}),
-        ...(p.removes ? { removes: true } : {}),
-    }));
-}
-
-export function summed(steps: readonly Planned[]): readonly Sum[] {
-    return steps.map((p) => ({
-        key: p.key,
-        does: p.step.does(),
-        run: p.step.run(),
         ...(p.step.root() ? { root: true } : {}),
         ...(p.removes ? { removes: true } : {}),
     }));

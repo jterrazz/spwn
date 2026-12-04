@@ -18,7 +18,6 @@ import {
     named,
     projectOf,
     tools,
-    updateDigest,
     words,
 } from '../__setup__/proofs.ts';
 
@@ -273,7 +272,7 @@ describe('files', () => {
                 '--on',
                 thisMac,
                 '--seen',
-                updateDigest(thisMac, 'Machinefile', {
+                digest(thisMac, 'Machinefile', {
                     key: 'greeting',
                     does: `move hello on ${thisMac}`,
                     run: 'say hello',

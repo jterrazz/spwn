@@ -71,7 +71,7 @@ export class Machinefiles {
             machine: machine.name(),
             file,
             steps: shown(every),
-            digest: digest(machine.name(), file, every, 'plan'),
+            digest: digest(machine.name(), file, every),
         };
     }
 

@@ -6,20 +6,15 @@ import { changed, present } from '../../contract/documents.ts';
 import type { Given, Row, Step as Shown, Value } from '../../contract/documents.ts';
 import { planChanged, unseen } from '../../contract/modes.ts';
 import { digested, told, under } from '../domain/machinefile.ts';
-import { flat, shown, summed } from './planning.ts';
+import { flat, shown } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
 
-// invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, whether it is a plan or an
-// update, the file and every step in its order with its command as a list of words, written as JSON, so two plans that
-// differ in any word or in where a word ends never share it, and an apply's digest is never an update's.
-export function digest(
-    machine: string,
-    file: string,
-    steps: readonly Planned[],
-    what: 'plan' | 'update',
-): string {
+// invariant: the digest names one plan as the oracle names it, byte for byte (plan amendment 124 (c)): the first 8
+// bytes of the SHA-256 of the machine, the file and every step in its order as a plan shows it, written as Go's
+// `json.Marshal` writes them (`domain.Digest`), so a plan and an update of the same steps share it.
+export function digest(machine: string, file: string, steps: readonly Planned[]): string {
     return createHash('sha256')
-        .update(digested(machine, file, what, summed(steps)))
+        .update(digested(machine, file, shown(steps)))
         .digest('hex')
         .slice(0, 16);
 }
@@ -43,7 +38,7 @@ export function seenOf(
 ): Read {
     const every = flat(read.keys);
     const said = shown(every);
-    const named = digest(machine.name(), read.file, every, what);
+    const named = digest(machine.name(), read.file, every);
     if (seen === null) {
         throw unseen.of(
             `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,
