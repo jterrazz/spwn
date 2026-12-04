@@ -238,13 +238,26 @@ export function gone(recorded: readonly string[], wanted: readonly string[]): re
     return sorted(new Set(recorded.filter((item) => !wanted.includes(item))));
 }
 
-// invariant: the digest names one plan: the machine, the file and every step in its order as a plan shows it, each by
-// its key, its words, its command, whether it runs as root and whether it takes back, written as the oracle's
-// `Digest` writes them (`__legacy__/go/core/machine/machinefile/internal/domain/machinefile.go:261`). These are the
-// bytes it is the sum of.
+// value: a step as the digest sums it: its command stays a list of words, so no two argvs share one line.
+export type Sum = {
+    readonly key: string;
+    readonly does: string;
+    readonly run: readonly string[];
+    readonly root?: boolean;
+    readonly removes?: boolean;
+};
 
-export function digested(machine: string, file: string, steps: readonly Step[]): string {
-    return marshal({ machine, file, steps });
+// invariant: the digest names one plan: the machine, whether it is a plan or an update, the file and every step in its
+// order, each by its key, its words, its command as a list of words and whether it runs as root. Two plans that differ
+// in any of them never share it, and the same plan read twice gives it twice. These are the bytes it is the sum of.
+
+export function digested(
+    machine: string,
+    file: string,
+    what: 'plan' | 'update',
+    steps: readonly Sum[],
+): string {
+    return marshal({ machine, file, what, steps });
 }
 
 // invariant: a plan is told in one line, each step in its order by its key, its words and its exact command, an admin
