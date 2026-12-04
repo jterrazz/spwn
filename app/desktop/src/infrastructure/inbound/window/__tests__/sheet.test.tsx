@@ -50,7 +50,7 @@ async function drawn(held: Desk): Promise<string> {
 }
 
 describe('sheet', () => {
-    test("Add a Mac asks the other Mac's name and its device key, each labelled, and the call carries both", async () => {
+    test("pairing a Mac asks the other Mac's name and its device key, each labelled, and the call carries both", async () => {
         // Given - a desk whose Overview declares Add a Mac, asking the name of its input `name`
         const calls: Call[] = [];
         const held = desk(quiet(calls), shell, work);

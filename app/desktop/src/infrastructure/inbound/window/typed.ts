@@ -1,3 +1,6 @@
+import type { Confirmed } from '../../../application/gateway/engine.ts';
+import type { Calling } from './desk.ts';
+
 /** One field a sheet asks to type: the input of the call it fills, its label, and the hint drawn while it is empty. */
 export type Typed = {
     readonly hint: string;
@@ -26,12 +29,44 @@ const ALSO: Readonly<Record<string, readonly Typed[]>> = {
     ],
 };
 
-/** The field of the name a call made on nothing named asks, under the input its button names. */
-export function nameOf(call: string, input: string): Typed {
-    return { input, ...(NAMES[call] ?? { hint: '', label: `The ${input}` }) };
+/**
+ * The fields a sheet asks, in their order: none for a yes; the name typed to confirm a call made on a thing named; or
+ * the name a call made on nothing named asks, under its input, then what its call asks beside it.
+ */
+export function fieldsOf(action: Calling): readonly Typed[] {
+    if (action.asks.kind !== 'name') {
+        return [];
+    }
+    if (action.target !== undefined) {
+        return [{ hint: action.target, input: '', label: 'The name, typed to confirm' }];
+    }
+    const { input } = action.asks;
+    return [
+        { input, ...(NAMES[action.call] ?? { hint: '', label: `The ${input}` }) },
+        ...(ALSO[action.call] ?? []),
+    ];
 }
 
-/** The fields a call's sheet asks beside the name, in their order; none for most calls. */
-export function alsoOf(call: string): readonly Typed[] {
-    return ALSO[call] ?? [];
+/** Whether every field a sheet asks holds something typed. */
+export function filled(fields: readonly Typed[], values: Readonly<Record<string, string>>): boolean {
+    return fields.every((each) => (values[each.input] ?? '') !== '');
+}
+
+/** What a sheet answers once pressed: a yes, or the name typed and, beside it, what its further fields hold. */
+export function confirmedOf(
+    fields: readonly Typed[],
+    values: Readonly<Record<string, string>>,
+): Confirmed {
+    const [first, ...rest] = fields;
+    if (first === undefined) {
+        return { kind: 'yes' };
+    }
+    const name = values[first.input] ?? '';
+    return rest.length === 0
+        ? { kind: 'name', name }
+        : {
+              also: Object.fromEntries(rest.map((each) => [each.input, values[each.input] ?? ''])),
+              kind: 'name',
+              name,
+          };
 }
