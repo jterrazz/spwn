@@ -68,18 +68,19 @@ describe('worded', () => {
         const other = await dev.served({ ...line, typed: 'git' });
         const asked = root.asked.length;
         const named = await dev.served({ ...line, typed: 'tool' });
+        const record = await recordOf(shelf, context, 'tool');
 
         // Then - never refused as named twice; refused until its name is typed, then removed
         expect([yes, other].map((said) => told(said).code)).toStrictEqual([
             'confirmation.name-needed',
             'confirmation.mismatch',
         ]);
-        expect([asked, named.includes('two-targets'), told(named).machine]).toStrictEqual([
+        expect([asked, named.includes('two-targets'), told(named).machine, record]).toStrictEqual([
             1,
             false,
             'dev',
+            undefined,
         ]);
-        expect(await recordOf(shelf, context, 'tool')).toBeUndefined();
     });
 
     test('the row of a plugin updates it by its name in the input, never as a second target', async () => {

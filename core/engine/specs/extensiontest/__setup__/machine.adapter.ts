@@ -2,7 +2,6 @@ import type { Extension } from '../../../../extension/extension.ts';
 import type { Entry, Machine as Handle, Home, Ran, Rooted } from '../../../../extension/machine.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import { Program } from '../../../../kernel/command/command.ts';
-import { serve } from '../../../../kernel/command/wire.ts';
 import { resolve } from '../../../../kernel/configuration/configuration.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
@@ -13,6 +12,7 @@ import type { RootPort } from '../../../system/contract/root.ts';
 import { doorOf, heldAt, laid } from './home.ts';
 import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';
+import { servedLine } from './served.ts';
 
 // value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
 export interface Answered {
@@ -37,9 +37,6 @@ export interface System {
 }
 
 type Booted = ReturnType<System['boot']>;
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 // value: a machine held in memory, for the specs of an extension: it answers the commands it was told, or those its
 // system's models answer once it is on one, and shelves the entries the extension ships. `ran` is every command asked
@@ -253,23 +250,7 @@ export class Machine implements Handle {
     // value: one line a face asks of the engine, its target, yes and name typed beside its input, served as the engine
     // serves a line, the target placed and the word judged by the wire; answered as the line the engine writes.
     async served(asked: Readonly<Record<string, unknown>>): Promise<string> {
-        let read = false;
-        let written = '';
-        await serve(
-            background(),
-            {
-                read: async () => {
-                    const first = read ? undefined : encoder.encode(`${JSON.stringify(asked)}\n`);
-                    read = true;
-                    return await Promise.resolve(first);
-                },
-                write: (bytes) => {
-                    written += decoder.decode(bytes);
-                },
-            },
-            this.#calls(),
-        );
-        return written.trim();
+        return await servedLine(this.#calls(), asked);
     }
 
     #calls(): readonly Handler[] {

@@ -246,9 +246,10 @@ describe('sheet', () => {
         await work.settled();
 
         // Then - one field, the name typed to confirm; the plugin is the call's target, the machine apart
-        expect([asked.match(/class="ui-field"/gu)?.length, asked.includes('typed to confirm')]).toStrictEqual(
-            [1, true],
-        );
+        expect([
+            asked.match(/class="ui-field"/gu)?.length,
+            asked.includes('typed to confirm'),
+        ]).toStrictEqual([1, true]);
         expect(calls.map((call) => [call.target, call.arguments, call.confirmed])).toStrictEqual([
             ['@spwn/git', { machine: 'dev' }, { kind: 'name', name: '@spwn/git' }],
         ]);

@@ -79,7 +79,7 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'plugins.remove': {
         detail: 'What its install added is removed from the machine.',
-        loses: 'What its install added. What you changed by hand in its files stays.',
+        loses: 'What its install added. What you changed by hand in its files stays. Type the plugin again to give the word.',
         title: 'Remove this plugin?',
     },
     'ports.share': {

@@ -121,10 +121,11 @@ export const remove: Confirms<typeof pluginsInput, Changed> = {
         consequence: `what ${input.plugin} installed is removed from the machine`,
     }),
     errors: acting,
-    example: 'plugins remove @spwn/zed --yes',
+    example: 'plugins remove @spwn/zed --confirm @spwn/zed',
     inputs: pluginsInput,
     mark: 'confirm',
     name: 'plugins.remove',
+    names: 'plugin',
     summary: 'Uninstall plugins from a machine. What you changed by hand in their files stays.',
 };
 
