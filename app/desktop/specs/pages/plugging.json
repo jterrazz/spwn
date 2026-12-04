@@ -20,17 +20,6 @@
         { "pages": "*/library", "call": "library.list" },
         { "pages": "*/library/*", "call": "sources.list" },
         { "pages": "*/library/*/*/*", "call": "library.show" },
-        { "pages": "agent/overview", "call": "agents.list" },
-        { "pages": "agent/sandboxes", "call": "sandboxes.list" },
-        { "pages": "os/overview", "call": "workflows.list" },
-        {
-            "pages": "os/specbook",
-            "gap": "Specs is an outline whose calls are not designed: it has no command until it declares one"
-        },
-        {
-            "pages": "os/design",
-            "gap": "Design is an outline whose calls are not designed: it has no command until it declares one"
-        },
         { "pages": "around/devices", "call": "devices.list" },
         { "pages": "around/settings", "call": "permissions.list" },
         { "pages": "around/guide", "call": "permissions.list" },

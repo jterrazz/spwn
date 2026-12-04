@@ -1,5 +1,7 @@
-import { isScript, walk, zonePaths } from '../place.ts';
+import { isScript, marker, walk, zonePaths } from '../place.ts';
 import type { Rule } from '../rule.ts';
+import { artefact } from '../tree.ts';
+import type { Tree } from '../tree.ts';
 
 // value: what an issued secret looks like, by the kind it is named by in a finding, in the order of those names; the
 // value itself is never printed.
@@ -44,23 +46,52 @@ function judgedFile(path: string): boolean {
     );
 }
 
-// invariant: no fixture and no line of code of the zones carries a secret: a key, a token or a password is committed
-// as a stand-in, so a secret pasted into a prompt or printed by a tool never lands in the tree.
+// value: every script under a folder, none left out because the migration map lists it: what it lists is still code
+// the toolchain reads.
+function scriptsUnder(tree: Tree, folder: string): readonly string[] {
+    return tree.files.list(folder).flatMap((entry) => {
+        const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
+        if (artefact(entry.name)) {
+            return [];
+        }
+        if (entry.folder) {
+            return scriptsUnder(tree, path);
+        }
+        return isScript(path) ? [path] : [];
+    });
+}
+
+// value: every script the toolchain reads, as the oracle's `codeFiles()` walks them: all of `specs`, of each zone's
+// first segment, and of the laws.
+function codeFiles(tree: Tree): readonly string[] {
+    const roots = new Set([marker, ...zonePaths(tree).map((zone) => zone.split('/')[0] ?? zone)]);
+    if (tree.laws !== '') {
+        roots.add(tree.laws);
+    }
+    return [...roots].toSorted().flatMap((root) => scriptsUnder(tree, root));
+}
+
+// invariant: no fixture of the zones, and no line of code the toolchain reads, carries a secret: a key, a token or a
+// password is committed as a stand-in, so a secret pasted into a prompt or printed by a tool never lands in the tree.
 export const unsecret: Rule = {
     check(tree) {
-        return zonePaths(tree).flatMap((zone) =>
-            walk(tree, zone, judgedFile).flatMap((file) => {
-                const text = tree.files.read(file) ?? '';
-                return secretShapes.flatMap(([kind, shape]) => {
-                    const at = shape.exec(text)?.index;
-                    return at === undefined
-                        ? []
-                        : [
-                              `${file}:${String(text.slice(0, at).split('\n').length)}: holds ${kind}: a fixture is committed for everyone to read, so it carries a stand-in, never the secret`,
-                          ];
-                });
-            }),
-        );
+        const files = [
+            ...new Set([
+                ...zonePaths(tree).flatMap((zone) => walk(tree, zone, judgedFile)),
+                ...codeFiles(tree),
+            ]),
+        ];
+        return files.flatMap((file) => {
+            const text = tree.files.read(file) ?? '';
+            return secretShapes.flatMap(([kind, shape]) => {
+                const at = shape.exec(text)?.index;
+                return at === undefined
+                    ? []
+                    : [
+                          `${file}:${String(text.slice(0, at).split('\n').length)}: holds ${kind}: a fixture is committed for everyone to read, so it carries a stand-in, never the secret`,
+                      ];
+            });
+        });
     },
     id: 'E-07',
     name: 'no fixture carries a secret',

@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Engine } from '../../../src/application/gateway/engine.ts';
 import { AROUND } from '../../../src/application/navigation/state.ts';
+import { placeholder } from '../../../src/infrastructure/inbound/window/drafted.ts';
 import { demoed } from '../__setup__/demoed.ts';
 import { STATES } from '../__setup__/states.ts';
 import { website } from '../website.specification.ts';
@@ -74,9 +75,10 @@ function documented(engine: Engine, page: string): null | Record<string, PageDoc
 }
 
 // value: every page of the demo a press reaches: from its navigation, the foot, the Guide and the states measured,
-// value: then every page a document opens, until none is new; a page the demo writes no document for is null.
+// value: then every page a document opens, until none is new; a page the demo writes no document for is null. A page
+// value: of a space left for later is the window's own, never asked of the demo, and is not among them.
 function crawled(): Record<string, null | Record<string, PageDocument>> {
-    const engine = demoed('drawn', () => undefined);
+    const engine = demoed('drawn', { allow: () => undefined });
     const queue = new Set<string>(Object.values(AROUND));
     engine.navigate((navigation) => {
         opened(navigation, queue);
@@ -89,6 +91,9 @@ function crawled(): Record<string, null | Record<string, PageDocument>> {
     }
     const pages: Record<string, null | Record<string, PageDocument>> = {};
     for (const page of queue) {
+        if (placeholder(page) !== undefined) {
+            continue;
+        }
         const given = documented(engine, page);
         pages[page] = given;
         opened(given, queue);
@@ -127,8 +132,8 @@ describe('demo', () => {
         // When - the pages with a document are counted
         const drawn = Object.values(pages).filter((given) => given !== null);
 
-        // Then - the demo draws 88 of the 123 pages it lets be pressed, and every measured state is among them
-        expect([drawn.length, Object.keys(pages).length]).toStrictEqual([88, 123]);
+        // Then - the demo draws 56 of the 81 pages it lets be pressed, and every measured state is among them
+        expect([drawn.length, Object.keys(pages).length]).toStrictEqual([56, 81]);
         expect(
             STATES.map(
                 (state) => new URLSearchParams(state.query.slice(1)).get('page') ?? '',
