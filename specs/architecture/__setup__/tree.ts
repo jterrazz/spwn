@@ -40,8 +40,14 @@ export type Brick = {
     readonly zone: string;
 };
 
+// value: a run of one document on the fake systems: nothing when what it asks is seen there, else what was not.
+export type Run = (document: string) => string;
+
 export type Tree = {
     readonly bricks: ReadonlyMap<string, Brick>;
+    // value: the run the cases of a document are judged by, when a fixture hands one; none for a fixture that says no
+    // run is handed; the document's own when absent.
+    readonly effects?: null | Run;
     readonly files: Files;
     readonly laws: string;
     readonly members: readonly Member[];

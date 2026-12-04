@@ -123,14 +123,41 @@ describe('composing', () => {
         ]).toStrictEqual([1, '', 'error: EOF\n', false]);
     });
 
-    test('internal root-plan followed by any other word is no child of a plan: the engine itself starts, and ends with its input', () => {
-        // Given - the entry run as `internal root-plan` and one word more in a home, its input ended at once
+    test('internal engine is the engine the app starts: it opens its folder of state, and ends with its input', () => {
+        // Given - the entry run as `internal engine`, as the desktop's process starts it, its input ended at once
         const home = homed();
-        const run = ranFrom(home, ['internal', 'root-plan', 'more']);
+        const run = ranFrom(home, ['internal', 'engine']);
 
-        // Then - no plan's child said its end of input: an engine opened its folder of state, and ended well with its stream
+        // Then - an engine opened its folder of state, and ended well with its stream
         expect([run.code, run.err, existsSync(stateOf(home))]).toStrictEqual([0, '', true]);
     });
+
+    test.each([
+        [['internal', 'root-plan', 'more']],
+        [['internal', 'engine', 'more']],
+        [['serve']],
+        [['internal']],
+    ])(
+        'the entry run as %j is refused, said on its stream of errors, and opens no engine',
+        (args) => {
+            // Given - the entry run with words it does not name, in a home, its input ended at once
+            const home = homed();
+            const run = ranFrom(home, args);
+
+            // Then - a usage refusal naming the words it runs by, nothing on its output, and no folder of state made
+            expect([
+                run.code,
+                run.out,
+                run.err,
+                existsSync(join(home, '.local', 'state')),
+            ]).toStrictEqual([
+                2,
+                '',
+                `error: ${args.join(' ')} is no way this engine runs: it runs as internal engine, or as internal root-plan\n`,
+                false,
+            ]);
+        },
+    );
 
     test("the engine's ssh agent answers when the folder it starts in cannot be read: its link is joined with no project", async () => {
         // Given - the engine started from a folder its user may enter but not list, so no configuration is read there

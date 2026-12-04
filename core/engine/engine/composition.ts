@@ -36,6 +36,7 @@ import type { Home, Installed } from './internal/application/installed.ts';
 import { listed } from './internal/application/listed.ts';
 import type { Listing } from './internal/application/listed.ts';
 import { composeNotices } from './internal/application/notices.ts';
+import { actsOf } from './internal/application/pages.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Parts } from './internal/application/parts.ts';
 import { peered } from './internal/application/peers.ts';
@@ -119,6 +120,9 @@ export type World = {
 // answers nothing before the link is joined. `open` is what
 // the parts set right on This Mac as the engine opens, before it takes a call.
 export type Core = {
+    // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
+    // each once and in the order of their names: the acts a face may let through to the engine.
+    readonly acts: readonly string[];
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
     // value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
@@ -164,8 +168,7 @@ export function over(
     const keychain = keychainOf(world);
     const peers = new Router();
     const forgetting = forgettingOf(keychain, () => secrets);
-    const deliver: Deliver = async (context, machine, name) =>
-        await secrets.deliver(context, machine, name);
+    const deliver: Deliver = async (...asked) => await secrets.deliver(...asked);
     const late: Late = {};
     const { held, remembered } = holding(world, spaces, extensions, {
         forgetting,
@@ -208,6 +211,7 @@ export function over(
             },
             pinned: held.pinned,
         }),
+        acts: actsOf(held.parts),
         calls: program,
         end: held.ends,
         ended: notices.ended,

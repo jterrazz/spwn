@@ -82,11 +82,23 @@ function answersMode(node: ts.Node): node is ts.SignatureDeclaration {
     );
 }
 
-// value: whether a failure's one argument is written where it is, an object or a text, rather than copied from a
-// value made elsewhere, which the oracle's literals never judged either.
+// value: the one file that makes a failure from a value made elsewhere: the kernel's carrier, which tells a failure
+// that crossed from another process word for word, as the oracle's wire copied the fields (wire.go:172).
+const carrier = 'core/kernel/command/carried.ts';
+
+// value: whether a failure's one argument is written where it is, an object or a text.
 function literalOrText(node: ts.Expression): boolean {
     const at = unwrapped(node);
     return ts.isObjectLiteralExpression(at) || written(at) !== undefined;
+}
+
+// value: the functions a node stands in, the nearest first.
+function functionsAround(node: ts.Node): readonly ts.Node[] {
+    const around: ts.Node[] = [];
+    for (let up: ts.Node = node.parent; !ts.isSourceFile(up); up = up.parent) {
+        around.push(...(ts.isFunctionLike(up) ? [up] : []));
+    }
+    return around;
 }
 
 // value: the name a file's import gives one of its names, or the name itself.
@@ -106,16 +118,13 @@ function importedAs(source: ts.SourceFile, local: string): string {
     return local;
 }
 
-// value: what is wrong with the fields of one failure, or nothing.
+// value: what is wrong with the fields of one failure whose code is written, or nothing.
 function failureFields(
     source: ts.SourceFile,
     at: string,
+    code: string,
     fields: ReadonlyMap<string, ts.Expression>,
 ): string | undefined {
-    const code = written(fields.get('code'));
-    if (code === undefined || !codeShape.test(code)) {
-        return `${at}: declares a failure whose code is not written in it: a code is one text, \`<noun>.<what-failed>\``;
-    }
     if (!typed(source, fields.get('type'))) {
         return `${at}: the failure ${code} does not say its type, one of the four of the kernel: the status its command exits with is computed from it`;
     }
@@ -136,13 +145,17 @@ function specimen(tree: Tree, file: string): boolean {
     );
 }
 
-// value: what one `new Mode` says wrong, or the code it declares; nothing for a copy of a value made elsewhere.
-type Judged = undefined | { readonly code: string } | { readonly wrong: string };
+const builds =
+    'a failure is one literal of a contract, with its code, its type, its sentence and its repair written in it, and no function builds one';
+
+// value: what one `new Mode` says wrong, the code it declares, or both: a failure whose code is written keeps it,
+// whatever else it says wrong, as the oracle registers a code before it reads the type, the sentence and the repair.
+type Judged = { readonly code?: string | undefined; readonly wrong?: string | undefined };
 
 function judgedMode(source: ts.SourceFile, at: string, node: ts.NewExpression): Judged {
     const [argument] = node.arguments ?? [];
     if (argument === undefined || !literalOrText(argument)) {
-        return undefined;
+        return { wrong: `${at}: declares a failure from a value made elsewhere: ${builds}` };
     }
     const fields = ts.isObjectLiteralExpression(argument) ? fieldsOf(argument) : undefined;
     if (fields === undefined) {
@@ -150,8 +163,34 @@ function judgedMode(source: ts.SourceFile, at: string, node: ts.NewExpression): 
             wrong: `${at}: declares a failure by position: its code, its type, its sentence and its repair are each written under their name`,
         };
     }
-    const said = failureFields(source, at, fields);
-    return said === undefined ? { code: written(fields.get('code')) ?? '' } : { wrong: said };
+    const code = written(fields.get('code'));
+    if (code === undefined || !codeShape.test(code)) {
+        return {
+            wrong: `${at}: declares a failure whose code is not written in it: a code is one text, \`<noun>.<what-failed>\``,
+        };
+    }
+    return { code, wrong: failureFields(source, at, code, fields) };
+}
+
+// value: what one `new Mode` of a file says wrong, before its code is held against the others; the carrier's copy of
+// a failure that crossed is the one made from a value elsewhere that is admitted.
+function judgedHere(
+    source: ts.SourceFile,
+    file: string,
+    at: string,
+    node: ts.NewExpression,
+): Judged {
+    const [argument] = node.arguments ?? [];
+    const around = functionsAround(node);
+    if (
+        around.some(answersMode) ||
+        (file === carrier && argument !== undefined && !literalOrText(argument))
+    ) {
+        return {};
+    }
+    return around.length > 0
+        ? { wrong: `${at}: builds a failure in a function: ${builds}` }
+        : judgedMode(source, at, node);
 }
 
 // value: what the failures of a file say wrong, each code it declares kept with the file that declares it first.
@@ -159,30 +198,28 @@ function failuresOf(tree: Tree, file: string, declaredIn: Map<string, string>): 
     const source = sourceOf(tree, file);
     return nodesOf(source).flatMap((node) => {
         const at = `${file}:${String(lineOf(node))}`;
-        if (answersMode(node)) {
-            return [
-                `${at}: answers a failure: a failure is one literal of a contract, with its code, its type, its sentence and its repair written in it, and no function builds one`,
-            ];
+        if (!isMode(node)) {
+            return answersMode(node) ? [`${at}: answers a failure: ${builds}`] : [];
         }
-        const judged = isMode(node) ? judgedMode(source, at, node) : undefined;
-        if (judged === undefined || 'wrong' in judged) {
-            return judged === undefined ? [] : [judged.wrong];
+        const judged = judgedHere(source, file, at, node);
+        const wrong = judged.wrong === undefined ? [] : [judged.wrong];
+        if (judged.code === undefined || specimen(tree, file)) {
+            return wrong;
         }
         const other = declaredIn.get(judged.code);
-        if (specimen(tree, file)) {
-            return [];
-        }
         if (other === undefined) {
             declaredIn.set(judged.code, file);
-            return [];
+            return wrong;
         }
         return [
+            ...wrong,
             `${at}: declares the failure ${judged.code}, which ${other} declares already: a sentence has one owner`,
         ];
     });
 }
 
-// value: whether a sentence is written where it is: a text, texts joined, or a template of written words.
+// value: whether a sentence is written where it is: a text, texts joined, or a template that holds written words,
+// never one that is only its gaps, as the oracle's `formed` refuses a format of no written word.
 function worded(node: ts.Expression): boolean {
     const at = unwrapped(node);
     if (ts.isBinaryExpression(at) && at.operatorToken.kind === ts.SyntaxKind.PlusToken) {
@@ -191,7 +228,10 @@ function worded(node: ts.Expression): boolean {
     return (
         ts.isStringLiteral(at) ||
         ts.isNoSubstitutionTemplateLiteral(at) ||
-        ts.isTemplateExpression(at)
+        (ts.isTemplateExpression(at) &&
+            [at.head.text, ...at.templateSpans.map((span) => span.literal.text)].some(
+                (part) => part !== '',
+            ))
     );
 }
 
@@ -239,8 +279,8 @@ function findingsOf(tree: Tree, file: string): readonly string[] {
 }
 
 // invariant: a failure and a finding are written where they are declared: a failure is one `new Mode` literal with
-// its code, its type, its sentence and its repair under their names, each a text, and no function builds one; the
-// sentence of a finding is written where the finding is.
+// its code, its type, its sentence and its repair under their names, each a text, outside any function, and only the
+// kernel's carrier makes one from a value made elsewhere; the sentence of a finding is written where the finding is.
 export const readable: Rule = {
     check(tree) {
         const declaredIn = new Map<string, string>();

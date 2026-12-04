@@ -1,6 +1,7 @@
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
+import { framed } from '../infrastructure/outbound/around/framed.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
@@ -69,7 +70,7 @@ export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => En
 
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
- * through the process.
+ * through the process, framed by the Guide and Settings, which the desktop draws itself from what the shell read.
  */
 export function chosen(
     launch: Launch,
@@ -79,7 +80,7 @@ export function chosen(
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell);
     }
-    return nextEngine(tauriTransport(work), windowTimer);
+    return framed(nextEngine(tauriTransport(work), windowTimer), shell.mac);
 }
 
 function read(text: string | undefined): Record<string, unknown> {

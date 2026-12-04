@@ -1,3 +1,5 @@
+import { settled } from '@spwn/test/double';
+
 import { localAdapter, osZone, product, sound, zone } from '../__fixtures__/sound.ts';
 import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
@@ -25,6 +27,7 @@ import {
     fixturesI14,
 } from './__fixtures__/declarations.ts';
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
+import { fixturesS09, fixturesS10, fixturesS11, fixturesS12 } from './__fixtures__/documents.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI32 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
@@ -41,6 +44,7 @@ import { fixturesD02, fixturesD04, fixturesD05 } from './__fixtures__/faced.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
+import { fixturesS08 } from './__fixtures__/manifests.ts';
 import { fixturesV02 } from './__fixtures__/nouns.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
@@ -56,6 +60,7 @@ import {
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
+import { fixturesE03 } from './__fixtures__/specified.ts';
 import {
     fixturesS01,
     fixturesS02,
@@ -111,7 +116,12 @@ const fixtures: readonly Fixture[] = [
     ...fixturesS07,
     ...fixturesS01,
     ...fixturesS02,
+    ...fixturesS08,
     ...fixturesS14,
+    ...fixturesS09,
+    ...fixturesS10,
+    ...fixturesS11,
+    ...fixturesS12,
     ...fixturesR01,
     ...fixturesR02,
     ...fixturesR03,
@@ -130,9 +140,12 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD04,
     ...fixturesD05,
     ...fixturesE06,
+    ...fixturesE03,
 ];
 
 describe('bites', () => {
+    afterEach(settled);
+
     test('the sound tree is refused by no rule', () => {
         // Given - the smallest tree that keeps every rule
         const files = sound();
