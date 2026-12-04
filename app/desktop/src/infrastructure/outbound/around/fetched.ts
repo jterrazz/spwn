@@ -34,7 +34,7 @@ function staged(staging: Staging, stage: Staged | undefined): void {
 // value: what the frame holds beside the engine: the images last listed, the stage of New machine, and a fetch made so
 // that the open page Images follows it.
 type Framing = {
-    readonly fetch: (call: Call) => Promise<Acted>;
+    readonly followed: (call: Call) => Promise<Acted>;
     readonly last: Last;
     readonly staging: Staging;
 };
@@ -45,7 +45,7 @@ type Framing = {
 // invariant: passes: the fetch, then the making, which the caller ends (plan amendment 146).
 async function fetchedFirst(
     call: Call,
-    { fetch, last, staging }: Framing,
+    { followed, last, staging }: Framing,
 ): Promise<Acted | undefined> {
     const image = call.call === CREATE ? call.arguments[IMAGE] : undefined;
     const held = last.held?.find((one) => one.name === image);
@@ -54,7 +54,11 @@ async function fetchedFirst(
     }
     const machine = call.arguments.name ?? '';
     staged(staging, { image, machine, step: 'fetch' });
-    const outcome = await fetch({ arguments: { image }, call: FETCH, confirmed: { kind: 'none' } });
+    const outcome = await followed({
+        arguments: { image },
+        call: FETCH,
+        confirmed: { kind: 'none' },
+    });
     if (outcome.state !== 'done') {
         return outcome;
     }
@@ -111,15 +115,15 @@ export function fetching(
     }: { readonly last: Last; readonly later: Later; readonly open: ReadonlySet<() => void> },
 ): Pick<Engine, 'act'> & Required<Stages> {
     const staging: Staging = { heard: new Set(), now: undefined };
-    const fetch = following(engine, open, later);
+    const followed = following(engine, open, later);
     return {
         act: async (call) => {
-            const refused = await fetchedFirst(call, { fetch, last, staging });
+            const refused = await fetchedFirst(call, { followed, last, staging });
             if (refused !== undefined) {
                 staged(staging, undefined);
                 return refused;
             }
-            const outcome = await (call.call === FETCH ? fetch(call) : engine.act(call));
+            const outcome = await (call.call === FETCH ? followed(call) : engine.act(call));
             if (call.call === DELETE) {
                 told(open);
             }
