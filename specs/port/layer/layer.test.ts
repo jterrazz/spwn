@@ -224,6 +224,25 @@ describe('layer', () => {
         ]);
     });
 
+    test('a Go file under a folder named testdata, which go test never builds, holds no Go test and no call', () => {
+        // Given - the zone `core/one` with a test file and a declaration laid under its testdata, for a harness to copy
+        const root = repository();
+        lay(root, {
+            '__legacy__/go/core/one/testdata/laid_test.go': 'func TestLaid(t *testing.T) {}\n',
+            '__legacy__/go/core/one/testdata/laid.go': 'var laid = call.Declaration{\n\tName: "one.laid",\n}\n',
+        });
+        const found = facts(root, 'core/one', new Set(['one.read']), [alpha]);
+        if (typeof found === 'string') {
+            throw new TypeError(found);
+        }
+
+        // Then - neither is the zone's: its Go tests and calls are those of the package alone
+        expect([found.goTests.map((one) => one.name), found.calls]).toStrictEqual([
+            ['TestAlpha', 'TestBeta', 'TestDelta'],
+            ['one.read'],
+        ]);
+    });
+
     test('a call the port does not declare but a line of untranslated.txt owes is not missing', () => {
         // Given - the zone `core/three`, whose one call is owed
         const found = zone('core/three');
