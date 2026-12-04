@@ -64,6 +64,7 @@ describe('composed', () => {
         // Then - the status, the judge, the notices, the preferences, the switches, the memory, the devices, the vault, the needs, the permissions
         expect(names.toSorted()).toStrictEqual([
             'devices.forget',
+            'devices.key',
             'devices.list',
             'devices.pair',
             'devices.show',

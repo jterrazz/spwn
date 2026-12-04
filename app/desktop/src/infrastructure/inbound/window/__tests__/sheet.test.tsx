@@ -71,6 +71,9 @@ describe('sheet', () => {
         expect(asked).toContain("<span>The other Mac's name</span>");
         expect(asked).toContain('<span>Its device key</span>');
         expect(asked).toContain('placeholder="Small letters, digits and dashes, a letter first"');
+        expect(asked).toContain(
+            'placeholder="The line spwn devices key prints on that Mac, ecdsa-sha2-nistp256 then its base64"',
+        );
         expect(calls.map((call) => call.arguments)).toStrictEqual([
             { key: 'ssh-ed25519 AAAA', name: 'mini' },
         ]);

@@ -160,7 +160,8 @@ describe('nextEngine', () => {
         on.move(1);
         on.asked[2]?.tell(line({ answer: { document: DOCUMENT, kept: false, state: 'read' } }));
 
-        // Then - it is asked again after 1 s, under the same input, and the page is kept meanwhile, read when last heard
+        // Then - it is asked again after 1 s, under the same input, the page kept meanwhile, and each read, live or kept,
+        // is dated the instant the window heard it
         expect(before).toBe(2);
         expect(on.asked[2]?.input).toStrictEqual({
             page: 'machine/load',
@@ -169,9 +170,9 @@ describe('nextEngine', () => {
         });
         expect(reads).toStrictEqual([
             { state: 'loading' },
-            { document: DOCUMENT, kept: false, state: 'read' },
+            { at: '2026-12-04T09:00:00.000Z', document: DOCUMENT, kept: false, state: 'read' },
             { at: '2026-12-04T09:00:00.000Z', document: DOCUMENT, kept: true, state: 'read' },
-            { document: DOCUMENT, kept: false, state: 'read' },
+            { at: '2026-12-04T09:00:03.000Z', document: DOCUMENT, kept: false, state: 'read' },
         ]);
     });
 

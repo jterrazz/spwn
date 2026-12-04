@@ -8,6 +8,10 @@ import { Written } from '../__setup__/run.ts';
 
 // value: one document of each presenter, by the call that answers it, as the engine sends it.
 const documents: Readonly<Record<string, unknown>> = {
+    'devices.key': {
+        fingerprint: 'SHA256:2bm3sY5bNj1Xzr8jFv6gNnz3vYhLx0Zc0p6nYq1c0aE',
+        key: 'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA==',
+    },
     'engine.notices': {
         body: 'machines.create is done, after 4 min',
         kind: 'act-ended',
@@ -158,5 +162,26 @@ describe('forms', () => {
         // Then - every presenter has its document here, and no form leaves out what another says
         expect(unproved).toStrictEqual([]);
         expect(every.flatMap(([call, document]) => leftOut(call, document))).toStrictEqual([]);
+    });
+
+    test("this Mac's device key is said alone on the first line, to be copied whole to the other Mac", () => {
+        // Given - the answer of devices key
+        const document = documents['devices.key'];
+
+        // When - it is said to a pipe and to a person
+        const view = present('devices.key', document);
+        const said = view === undefined ? [] : [write(pipe, view), unescaped(write(person, view))];
+
+        // Then - each form's first line is the public line, whole, and the fingerprint follows
+        expect(said.map((one) => one.split('\n').slice(0, 2))).toStrictEqual([
+            [
+                'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA==',
+                'SHA256:2bm3sY5bNj1Xzr8jFv6gNnz3vYhLx0Zc0p6nYq1c0aE',
+            ],
+            [
+                'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA==',
+                'SHA256:2bm3sY5bNj1Xzr8jFv6gNnz3vYhLx0Zc0p6nYq1c0aE',
+            ],
+        ]);
     });
 });

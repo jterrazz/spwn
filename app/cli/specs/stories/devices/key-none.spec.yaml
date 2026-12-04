@@ -1,0 +1,10 @@
+description: a Mac whose build reaches no Secure Enclave has no device key to print, and says so in the refusal no-key
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: devices key
+      exit: 1
+      stderr: |
+          no device key seals the book here, since this build reaches no Secure Enclave: this Mac
+            repair: pair the device from a build of Spwn that holds this Mac's device key
