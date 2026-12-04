@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{bundled, handed, quit, start, unplaced, watch, watched, Ended, OPEN_FOLDER, Engine, Held, AGAIN, GRACE, LASTED, UNDER_RESOURCES};
+use super::{bundled, handed, kept_from, quit, start, unplaced, watch, watched, Ended, OPEN_FOLDER, Engine, Held, AGAIN, GRACE, KEPT_LENGTH, KEPT_LINES, LASTED, UNDER_RESOURCES};
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -573,4 +573,74 @@ fn a_program_laid_between_the_check_and_the_start_is_ended_never_held() {
     engine.end();
     watcher.join().unwrap();
     assert!(ended_on_its_own);
+}
+
+fn refused_within(engine: &Engine, limit: Duration) -> Option<String> {
+    let until = Instant::now() + limit;
+    while Instant::now() < until {
+        if let Some(said) = engine.refused() {
+            return Some(said);
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    None
+}
+
+// invariant: an engine that refuses its start is said in its own words: the last lines it wrote on its stream of
+// errors, once it has ended on its own (plan amendment 140 (a), QA-REAL part 3's R3).
+#[test]
+fn an_engine_that_refuses_its_start_is_said_in_its_own_words() {
+    // Given - an engine that refuses as the old install refuses, in two lines, then ends with status 2
+    let (program, pid) = stand_in(
+        "refuses",
+        "echo 'the old Spwn, station, still stands in this home: /h/.local/bin/station' >&2\necho '  repair: remove the old Spwn first, then open Spwn again' >&2\nexit 2",
+    );
+    let engine = Engine::default();
+
+    // When - the app starts it and it ends on its own
+    engine.hold(start(&program).unwrap());
+    started_pid(&pid);
+
+    // Then - the window is handed its two lines, as it wrote them
+    assert_eq!(
+        refused_within(&engine, Duration::from_secs(5)).as_deref(),
+        Some("the old Spwn, station, still stands in this home: /h/.local/bin/station\n  repair: remove the old Spwn first, then open Spwn again")
+    );
+    engine.end();
+}
+
+// invariant: an engine that runs is never said refused, whatever it wrote; nor one the app ended.
+#[test]
+fn an_engine_that_runs_or_that_the_app_ended_is_never_said_refused() {
+    // Given - an engine that writes a line of errors and keeps running
+    let (program, pid) = stand_in("runs", "echo 'a warning' >&2\ncat > /dev/null");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+    started_pid(&pid);
+
+    // When - it runs, then the app ends it
+    let running = refused_within(&engine, Duration::from_millis(500));
+    engine.end();
+
+    // Then - nothing is said refused, before or after
+    assert_eq!((running, engine.refused()), (None, None));
+}
+
+// invariant: only the last lines are kept, each cut at a character's edge, so an engine that writes much holds no
+// memory of the app.
+#[test]
+fn only_the_last_lines_of_the_engines_errors_are_kept_each_cut() {
+    // Given - six lines, the last far longer than a line kept, its cut inside a character of two bytes
+    let long = format!("{}é{}", "a".repeat(KEPT_LENGTH - 1), "b".repeat(KEPT_LENGTH));
+    let text = format!("1\n2\n3\n4\n5\n{long}\n");
+    let kept = std::sync::Mutex::new(Vec::new());
+
+    // When - the stream is read to its end
+    kept_from(text.as_bytes(), &kept);
+
+    // Then - the last four lines, the long one cut before the character it would split
+    let kept = kept.into_inner().unwrap();
+    assert_eq!(kept.len(), KEPT_LINES);
+    assert_eq!(&kept[..3], &["3", "4", "5"]);
+    assert_eq!(kept[3], "a".repeat(KEPT_LENGTH - 1));
 }

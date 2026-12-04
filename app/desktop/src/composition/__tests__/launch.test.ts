@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
+import type { Engine, EngineLine } from '../../application/gateway/engine.ts';
 import type { Mac, Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
 import { demoEngine } from '../../infrastructure/outbound/demo/demo.ts';
-import { chosen, firstOpened, launched, starting } from '../launch.ts';
+import { chosen, firstOpened, launched, refusalSaid, refusedIn, starting } from '../launch.ts';
 import type { Demo } from '../launch.ts';
 
 describe('launch', () => {
@@ -169,5 +170,91 @@ describe('launch', () => {
             on: { badge: { text: '21 GB free, 50 GB needed', tone: 'warn' } },
         });
         expect(asked).toStrictEqual(['hypervisor.show']);
+    });
+
+    test('a refused start of the engine is said in the window in its own words, with its repair (R3)', async () => {
+        // Given - an engine nobody answers, and a shell whose engine refused its start as an old install refuses
+        const work = working((error) => {
+            throw error;
+        });
+        const lines: EngineLine[] = [];
+        const absent: Engine = {
+            act: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
+            follow: (heard) => {
+                heard({ at: '/h/.local/state/spwn-next/engine.sock', state: 'absent' });
+                return () => undefined;
+            },
+            list: () => () => undefined,
+            navigate: () => () => undefined,
+            read: () => () => undefined,
+        };
+        const refused = async (): Promise<string> =>
+            await Promise.resolve(
+                'the old Spwn, station, still stands in this home: /h/.local/bin/station\n  repair: remove the old Spwn first, then open Spwn again\n',
+            );
+
+        // When - the line of the engine is followed, and the shell has read the refusal
+        refusedIn(absent, { refused }, work).follow((line) => {
+            lines.push(line);
+        });
+        await work.settled();
+
+        // Then - nobody answers, then the same line with the engine's sentence and its repair
+        expect(lines).toStrictEqual([
+            { at: '/h/.local/state/spwn-next/engine.sock', state: 'absent' },
+            {
+                at: '/h/.local/state/spwn-next/engine.sock',
+                state: 'absent',
+                unplaced:
+                    "Spwn Next's engine refused to open: the old Spwn, station, still stands in this home: /h/.local/bin/station. To repair it: remove the old Spwn first, then open Spwn again.",
+            },
+        ]);
+    });
+
+    test.each([
+        ['nothing said', '', undefined],
+        ['a refusal with no repair', 'the home is not absolute\n', "Spwn Next's engine refused to open: the home is not absolute."],
+    ] as const)('a refusal of the start is said from what the engine wrote: %s (R3)', (_case, said, sentence) => {
+        expect(refusalSaid(said)).toBe(sentence);
+    });
+
+    test('a line that says nobody answers and already says why keeps that reason, and the shell is not asked (R3)', async () => {
+        // Given - a line that carries why the app started no engine, and a shell that counts its reads
+        const work = working((error) => {
+            throw error;
+        });
+        let asked = 0;
+        const lines: EngineLine[] = [];
+        const placed: Engine = {
+            act: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
+            follow: (heard) => {
+                heard({ at: '/x', state: 'absent', unplaced: 'move it to /Applications' });
+                return () => undefined;
+            },
+            list: () => () => undefined,
+            navigate: () => () => undefined,
+            read: () => () => undefined,
+        };
+
+        // When - it is followed
+        refusedIn(
+            placed,
+            {
+                refused: async () => {
+                    asked += 1;
+                    return await Promise.resolve('other');
+                },
+            },
+            work,
+        ).follow((line) => {
+            lines.push(line);
+        });
+        await work.settled();
+
+        // Then - its own reason alone, and no read of the refusal
+        expect([lines, asked]).toStrictEqual([
+            [{ at: '/x', state: 'absent', unplaced: 'move it to /Applications' }],
+            0,
+        ]);
     });
 });

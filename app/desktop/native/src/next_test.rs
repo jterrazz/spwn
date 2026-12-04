@@ -6,7 +6,7 @@ use std::thread;
 
 use serde_json::json;
 
-use super::{ask, refusal, Heard, Word, ACTS, ASKED, LIFE};
+use super::{ask, refusal, Heard, Word, ACTS, ASKED, LIFE, OWN};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -96,7 +96,8 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 // Overview among them (plan amendment 125). A call added to any of the three lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
-    let mut through: Vec<&str> = ASKED.iter().chain(LIFE.iter()).chain(ACTS.iter()).copied().collect();
+    let mut through: Vec<&str> =
+        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(ACTS.iter()).copied().collect();
     through.sort_unstable();
     assert_eq!(
         through,
@@ -110,6 +111,9 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "engine.judge",
             "engine.status",
             "hypervisor.show",
+            "images.delete",
+            "images.list",
+            "images.update",
             "machinefile.apply",
             "machines.create",
             "machines.delete",
@@ -120,11 +124,29 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "pages.list",
             "pages.read",
             "ports.share",
+            "setup.init",
             "storage.erase",
             "storage.free",
             "storage.move",
         ]
     );
+}
+
+// invariant: the images are listed as a read, with no word; an image fetched, one deleted and this Mac named are acts,
+// each carrying the word the owner gave, for the engine to judge (plan amendment 140 (a)).
+#[test]
+fn the_images_are_read_and_fetched_deleted_and_this_mac_named_as_acts() {
+    let none = Word::default();
+    let deleted = Word { confirmed: false, target: Some(String::from("ubuntu-24.04")), typed: Some(String::from("ubuntu-24.04")) };
+    assert_eq!(refusal("images.list", &json!({}), &none), None);
+    assert_eq!(
+        refusal("images.list", &json!({}), &deleted),
+        Some(String::from("images.list is a read, and a read carries no word"))
+    );
+    assert_eq!(refusal("images.update", &json!({ "image": "ubuntu-24.04" }), &none), None);
+    assert_eq!(refusal("images.delete", &json!({}), &deleted), None);
+    assert_eq!(refusal("setup.init", &json!({ "name": "mac-mini" }), &none), None);
+    assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
 }
 
 // invariant: a machine is made, and a Mac paired, as acts: each carries the name typed in its sheet as its word, for
