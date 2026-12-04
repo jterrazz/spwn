@@ -1,4 +1,4 @@
-description: an erase or a move of a machine the released Spwn runs is refused, its name typed or not
+description: an erase or a move on a machine asks its name typed again, then is refused, as the files of a home are reached on This Mac alone
 
 fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/npm-home/]
 
@@ -6,23 +6,23 @@ runs:
     - command: storage erase --on dev npm
       exit: 2
       stderr: |
-          the machine is still run by the released Spwn, so nothing acts on it before the swap: storage.erase
-            repair: do it from the released Spwn; --plan still says what it would do
+          the call destroys what is named above, and its name was not typed again to confirm it: what npm keeps in the home, which nothing rebuilds: .npm
+            repair: read what is lost, then run it again with --confirm and that name
     - command: storage erase --on dev npm --confirm npm
       exit: 2
       stderr: |
-          the machine is still run by the released Spwn, so nothing acts on it before the swap: storage.erase
-            repair: do it from the released Spwn; --plan still says what it would do
+          the files of a home are erased and moved on This Mac alone: dev: the files of a home are reached on This Mac alone, and this machine's by its commands: dev
+            repair: run it for This Mac
     - command: storage move --on dev npm
       exit: 2
       stderr: |
-          the machine is still run by the released Spwn, so nothing acts on it before the swap: storage.move
-            repair: do it from the released Spwn; --plan still says what it would do
+          the call destroys what is named above, and its name was not typed again to confirm it: the folder npm left in the home, each file copied, checked and only then removed: .npm, to where npm says it keeps it now
+            repair: read what is lost, then run it again with --confirm and that name
     - command: storage move --on dev npm --confirm npm
       exit: 2
       stderr: |
-          the machine is still run by the released Spwn, so nothing acts on it before the swap: storage.move
-            repair: do it from the released Spwn; --plan still says what it would do
+          the files of a home are erased and moved on This Mac alone: dev: the files of a home are reached on This Mac alone, and this machine's by its commands: dev
+            repair: run it for This Mac
       files:
           .home/.npm/_cacache/index:
               equals: |

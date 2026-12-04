@@ -1,4 +1,4 @@
-description: a Machinefile applied on a machine the released Spwn still runs is refused before anything runs
+description: an apply that names no file, on a machine of the engine's own that follows none, is refused before anything runs
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
@@ -6,5 +6,5 @@ runs:
     - command: machinefile apply --on dev --yes
       exit: 2
       stderr: |
-          the machine is still run by the released Spwn, so nothing acts on it before the swap: machinefile.apply
-            repair: do it from the released Spwn; --plan still says what it would do
+          no file was named, and the machine follows none: dev
+            repair: make it follow one with `spwn machinefile follow <file>`, or name the file

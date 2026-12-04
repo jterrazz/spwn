@@ -6,5 +6,4 @@ runs:
     - command: doctor
       exit: 0
       stdout: |
-          {"data":{"findings":[{"check":"hypervisor","says":"the program that runs the machines does not answer: what runs the machines on this host did not answer as expected: {{any}}: exit 1: the released Spwn does not answer","repair":"check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again"}]},"citation":null,"machine":null}
-      stderr: ''
+          {"data":{"findings":[{"check":"hypervisor","says":"the program that runs the machines does not answer: what runs the machines on this host did not answer as expected: tart list: tart does not answer","repair":"check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again"}]},"citation":null,"machine":null}

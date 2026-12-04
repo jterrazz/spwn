@@ -1,10 +1,9 @@
-description: a nightly hour set on a machine the released Spwn still runs is refused, and nothing is kept
+description: a machine of the engine's own follows a file with a nightly hour, and says it
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
 
 runs:
     - command: machinefile follow --on dev first.yaml --nightly 03:00
-      exit: 2
-      stderr: |
-          the machine is still run by the released Spwn, so no nightly update is set on it before the swap: dev
-            repair: follow the file without --nightly, or set the hour from the released Spwn
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","file":"first.yaml","was":"","nightly":"03:00"},"citation":null,"machine":"dev"}
