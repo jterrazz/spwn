@@ -86,6 +86,20 @@ function given(overrides: Partial<Homed> = {}): Homed {
                 summary: 'What fills a machine.',
             },
             { name: 'quiet', space: 'machine', summary: 'An extension with no page.' },
+            {
+                name: 'core',
+                pages: [
+                    {
+                        answers: 'core.show',
+                        icon: 'grid',
+                        id: 'core',
+                        order: 1,
+                        pattern: 'table',
+                        title: 'Core',
+                    },
+                ],
+                summary: 'A brick of the core with a page, of no space an owner turns.',
+            },
         ],
         needs: async () => await Promise.resolve([expired]),
         place: async () => await Promise.resolve(place),
