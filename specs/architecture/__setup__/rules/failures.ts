@@ -90,8 +90,14 @@ function nounsOf(tree: Tree, brick: string): readonly string[] {
 // the port, each with the folder of the unit that says them (PLAN-TS amendment 119 (b)), as `{ <noun>: '<folder>' }`.
 export const ownersFile = 'core/kernel/failure/owners.ts';
 
-function ownersOf(tree: Tree): ReadonlyMap<string, string> {
-    const owners = new Map<string, string>();
+// invariant: the owner list holds the nouns of the wire's codes amendment 119 (b) names, and no other: a noun it would
+// add owns another unit's codes, a baseline that only rises.
+const wireNouns: readonly string[] = ['engine.', 'keychain.'];
+
+type Owner = { readonly folder: string; readonly line: number; readonly noun: string };
+
+function ownersOf(tree: Tree): readonly Owner[] {
+    const owners: Owner[] = [];
     for (const node of nodesOf(sourceOf(tree, ownersFile))) {
         if (
             ts.isVariableDeclaration(node) &&
@@ -108,10 +114,11 @@ function ownersOf(tree: Tree): ReadonlyMap<string, string> {
                     ts.isPropertyAssignment(property) &&
                     (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
                 ) {
-                    owners.set(
-                        `${property.name.text}.`,
-                        textOfNode(unwrapped(property.initializer)),
-                    );
+                    owners.push({
+                        folder: textOfNode(unwrapped(property.initializer)),
+                        line: lineOf(property),
+                        noun: `${property.name.text}.`,
+                    });
                 }
             }
         }
@@ -119,11 +126,25 @@ function ownersOf(tree: Tree): ReadonlyMap<string, string> {
     return owners;
 }
 
-// value: the nouns the kernel's owner list gives the folders a file is in.
-function listedFor(owners: ReadonlyMap<string, string>, file: string): readonly string[] {
-    return [...owners]
-        .filter(([, folder]) => folder !== '' && file.startsWith(`${folder}/`))
-        .map(([noun]) => noun);
+function widened(owners: readonly Owner[]): readonly string[] {
+    return owners
+        .filter((owner) => !wireNouns.includes(owner.noun))
+        .map(
+            (owner) =>
+                `${ownersFile}:${String(owner.line)}: the owner list gives the noun \`${owner.noun}\` to ${owner.folder}: it holds the wire's \`engine.\` and \`keychain.\` alone`,
+        );
+}
+
+// value: the nouns the kernel's owner list gives the folders a file is in, of the wire's alone.
+function listedFor(owners: readonly Owner[], file: string): readonly string[] {
+    return owners
+        .filter(
+            (owner) =>
+                wireNouns.includes(owner.noun) &&
+                owner.folder !== '' &&
+                file.startsWith(`${owner.folder}/`),
+        )
+        .map((owner) => owner.noun);
 }
 
 function ownedMode(mode: DeclaredMode, nouns: readonly string[]): string | undefined {
@@ -139,11 +160,12 @@ function ownedMode(mode: DeclaredMode, nouns: readonly string[]): string | undef
 }
 
 // invariant: a code opens with the name of the unit that declares it, with the noun of a call it publishes, or with
-// a noun the kernel's owner list gives the folder it is declared in, and its sentence and its repair are written.
+// a noun of the wire's the kernel's owner list gives the folder it is declared in, and its sentence and its repair are
+// written; the owner list names no other noun.
 export const owned: Rule = {
     check(tree) {
         const owners = ownersOf(tree);
-        return productFiles(tree).flatMap((file) => {
+        const modes = productFiles(tree).flatMap((file) => {
             const brick = brickOf(tree, file);
             if ((tree.bricks.get(brick)?.name ?? '') === '') {
                 return [];
@@ -154,6 +176,7 @@ export const owned: Rule = {
                 return wrong === undefined ? [] : [wrong];
             });
         });
+        return [...widened(owners), ...modes];
     },
     id: 'E-01',
     name: "a failure is its unit's own and says its repair",
@@ -162,7 +185,8 @@ export const owned: Rule = {
 };
 
 // value: a code an item of a call's `refuses` names, which the extension API declares a call's refusals by: a place
-// the code is declared, as the oracle's API took the modes themselves (PLAN-TS amendment 119 (b)).
+// the code is declared, as the oracle's API took the modes themselves (PLAN-TS amendment 119 (b)). The `refuses` is a
+// field of the call's command alone, never of another object.
 function holder(node: ts.Node): ts.Node {
     let at = node.parent;
     while (
@@ -175,16 +199,51 @@ function holder(node: ts.Node): ts.Node {
     return at;
 }
 
-function refused(node: ts.Node): boolean {
+function named(field: ts.Node, key: string): field is ts.PropertyAssignment {
+    return (
+        ts.isPropertyAssignment(field) &&
+        (ts.isIdentifier(field.name) || ts.isStringLiteral(field.name)) &&
+        field.name.text === key
+    );
+}
+
+// value: the names a file hands a call as its command, `command: <name>` or `command` alone, which name the commands
+// the file declares beside its calls.
+function commandsNamed(source: ts.SourceFile): ReadonlySet<string> {
+    const names = new Set<string>();
+    for (const node of nodesOf(source)) {
+        if (named(node, 'command')) {
+            const value = unwrapped(node.initializer);
+            if (ts.isIdentifier(value)) {
+                names.add(value.text);
+            }
+        } else if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'command') {
+            names.add('command');
+        }
+    }
+    return names;
+}
+
+// value: an object that is a call's command: the value of a call's `command`, or a command the file names and hands
+// a call so.
+function isCommand(fields: ts.Node, commands: ReadonlySet<string>): boolean {
+    const at = holder(fields);
+    if (named(at, 'command')) {
+        return true;
+    }
+    return ts.isVariableDeclaration(at) && ts.isIdentifier(at.name) && commands.has(at.name.text);
+}
+
+function refused(node: ts.Node, commands: ReadonlySet<string>): boolean {
     const list = holder(node);
     if (!ts.isArrayLiteralExpression(list)) {
         return false;
     }
     const field = holder(list);
     return (
-        ts.isPropertyAssignment(field) &&
-        (ts.isIdentifier(field.name) || ts.isStringLiteral(field.name)) &&
-        field.name.text === 'refuses'
+        named(field, 'refuses') &&
+        ts.isObjectLiteralExpression(field.parent) &&
+        isCommand(field.parent, commands)
     );
 }
 
@@ -215,12 +274,14 @@ export const coded: Rule = {
             }
         }
         for (const file of files) {
-            for (const node of nodesOf(sourceOf(tree, file))) {
+            const source = sourceOf(tree, file);
+            const commands = commandsNamed(source);
+            for (const node of nodesOf(source)) {
                 const text = textOfNode(node);
                 if (
                     text !== '' &&
                     !declarations.has(node) &&
-                    !refused(node) &&
+                    !refused(node, commands) &&
                     declared.has(text)
                 ) {
                     said.push(
