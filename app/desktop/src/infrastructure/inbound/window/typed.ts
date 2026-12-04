@@ -48,7 +48,10 @@ export function fieldsOf(action: Calling): readonly Typed[] {
 }
 
 /** Whether every field a sheet asks holds something typed. */
-export function filled(fields: readonly Typed[], values: Readonly<Record<string, string>>): boolean {
+export function filled(
+    fields: readonly Typed[],
+    values: Readonly<Record<string, string>>,
+): boolean {
     return fields.every((each) => (values[each.input] ?? '') !== '');
 }
 
