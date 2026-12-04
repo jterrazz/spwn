@@ -119,6 +119,50 @@ const HOMED = `if [ -d home ]; then
 fi
 `;
 
+// invariant: in a ground that holds `own-tart` the engine's own machines are laid, once, before the first run of the
+// story (plan amendment 121 (d)): the engine's own `tart` of the stories at its place in the folder of data, with the
+// sum recorded beside it, every folder at 0700; and each guest the file names, a line `<name> running` or
+// `<name> stopped`, a folder of the guests that `tart` keeps, or, for a line `unanswered`, a `tart` that answers no
+// run. The owner's marker and the configuration that asks for the engine's own machines are the ground's own files.
+function ownTart(tart: string, sum: string): string {
+    return `if [ -e own-tart ] && [ ! -e "$HOME/.local/share/spwn-next/tart/tart.sum" ]; then
+    data="$HOME/.local/share/spwn-next"
+    mkdir -p "$data/tart/tart.app/Contents/MacOS" "$data/vms/vms"
+    chmod 700 "$HOME/.local" "$HOME/.local/share" "$data" "$data/tart" "$data/tart/tart.app" "$data/tart/tart.app/Contents" "$data/tart/tart.app/Contents/MacOS" "$data/vms" "$data/vms/vms"
+    cp '${tart}' "$data/tart/tart.app/Contents/MacOS/tart"
+    chmod 700 "$data/tart/tart.app/Contents/MacOS/tart"
+    cp '${sum}' "$data/tart/tart.sum"
+    chmod 600 "$data/tart/tart.sum"
+    while read -r guest state; do
+        case "$guest" in
+            '') ;;
+            unanswered) : > "$data/vms/unanswered" ;;
+            *)
+                mkdir -m 700 "$data/vms/vms/$guest"
+                [ "$state" = running ] && : > "$data/vms/vms/$guest/running"
+                ;;
+        esac
+    done < own-tart
+fi
+`;
+}
+
+// invariant: once the engine of a ground that holds `own-tart` answers, each guest the file names is written in its
+// memory as a machine the engine made, a record of the store `machine.machines` as the engine writes one, so the
+// engine knows it as its own; a record already there is left as it is.
+const RECORDED = `const [memory, ...guests] = process.argv.slice(1); const { DatabaseSync } = require("node:sqlite"); const kept = new DatabaseSync(memory); kept.exec("PRAGMA busy_timeout = 5000"); const put = kept.prepare("INSERT OR IGNORE INTO row (store, key, document) VALUES (?, ?, ?)"); for (const name of guests) { put.run("machine.machines", name, Buffer.from(JSON.stringify({ kind: "machine-record", name, image: "ubuntu", system: "linux", made: "2026-12-01T00:00:00Z" }))); } kept.close();`;
+
+function recorded(node: string): string {
+    return `if [ -e own-tart ]; then
+    memory="$(find "$HOME/.local/state" -name memory.db -type f 2> /dev/null | head -n 1)"
+    guests="$(while read -r guest state; do [ -n "$guest" ] && [ "$guest" != unanswered ] && echo "$guest"; done < own-tart)"
+    if [ -n "$memory" ] && [ -n "$guests" ]; then
+        '${node}' -e '${RECORDED}' "$memory" $guests 2> /dev/null
+    fi
+fi
+`;
+}
+
 // invariant: in a ground that holds `spwn-next-lost` the socket at the engine's place is held by an engine that stops
 // answering once a call is asked.
 function lost(node: string, engine: string): string {
@@ -148,7 +192,7 @@ fi
 // that start it (the program's hidden `internal engine` for the oracle, the engine's own program for the port), holds
 // its stdin, runs the command once the engine answers, then closes that stdin and waits for the engine to end. In any
 // other ground the command runs with Spwn Next closed.
-const opened = (engine: string): string => `if [ ! -e spwn-next-open ]; then
+const opened = (engine: string, node: string): string => `if [ ! -e spwn-next-open ]; then
     told "$@"
     exit $?
 fi
@@ -163,7 +207,7 @@ until "$program" status > /dev/null 2>&1; do
     [ "$tries" -gt 200 ] && break
     sleep 0.05
 done
-told "$@"
+${recorded(node)}told "$@"
 said=$?
 exec 3>&-
 wait "$engine"
@@ -181,8 +225,19 @@ export const internalEngine: Opening = { home: 'linked', opens: '"$program" inte
 export type Opening = { readonly engine?: string; readonly home: Homing; readonly opens: string };
 
 // value: the stand-in of Spwn Next a story runs through.
-export function standIn(program: string, node: string, engine: string, opening: Opening): string {
+export function standIn(
+    program: string,
+    node: string,
+    engine: string,
+    opening: Opening,
+    tart: { readonly program: string; readonly sum: string } = { program: '', sum: '' },
+): string {
     return (
-        homed(program, node, opening) + LOGGED + HOMED + lost(node, engine) + opened(opening.opens)
+        homed(program, node, opening) +
+        LOGGED +
+        HOMED +
+        ownTart(tart.program, tart.sum) +
+        lost(node, engine) +
+        opened(opening.opens, node)
     );
 }
