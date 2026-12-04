@@ -91,7 +91,7 @@ export const lookingAtAMac = [
     '{"call":"storage.show","input":{"machine":"This Mac"}}',
     '{"call":"accounts.list","input":{"machine":"This Mac"}}',
     '{"call":"activity.show","input":{"machine":"This Mac"}}',
-    '{"call":"automations.list","input":{"machine":"This Mac","all":true}}',
+    '{"call":"automations.list","input":{"machine":"This Mac","all":"true"}}',
     '{"call":"awake.show","input":{"machine":"This Mac"}}',
     '{"call":"ports.list","input":{"machine":"This Mac"}}',
     '{"call":"servers.list","input":{"machine":"This Mac"}}',
