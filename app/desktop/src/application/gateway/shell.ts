@@ -20,11 +20,11 @@ export type Granting = 'denied' | 'granted' | 'not-asked' | 'unavailable' | 'unr
 export type Granted = Readonly<Record<Permission, Granting>>;
 
 /**
- * Local Network, of which macOS gives no read, as the last try of the app found it: the connection to the hypervisor's
- * gateway went through, `allowed`; macOS dropped it, `dropped`; this Mac has no network of machines to try, `no-network`;
- * no try yet, `untried`; or an answer nothing can be read from, `unread`.
+ * Local Network, of which macOS gives no read, as the last try of the app found it: the connection to a running
+ * machine went through, `allowed`; macOS dropped it, `dropped`; no machine runs to try, `no-machine`; no try yet,
+ * `untried`; or an answer nothing can be read from, `unread`.
  */
-export type Reached = 'allowed' | 'dropped' | 'no-network' | 'unread' | 'untried';
+export type Reached = 'allowed' | 'dropped' | 'no-machine' | 'unread' | 'untried';
 
 /** The permissions the Guide and Settings say: each read of macOS, and Local Network as the last try found it. */
 export type Permissions = Granted & { readonly 'local-network': Reached };

@@ -50,9 +50,8 @@ export const PANE = 'pane';
 // value: what the window says where macOS dropped the try of Local Network (plan amendment 137).
 export const NOT_ALLOWED = 'Not allowed: open System Settings → Privacy & Security → Local Network';
 
-// value: what the window says where this Mac has no network of machines to try.
-export const NO_NETWORK =
-    'No machine runs on this Mac yet, so there is no network of its machines to try. Ask again once one runs.';
+// value: what the window says where no machine runs to try, so no connection was made (plan amendment 141).
+export const NO_MACHINE = 'Not tried yet: it is asked the first time a machine starts.';
 
 // value: the steps whose state is a permission macOS gives a read of, by that permission.
 const ASKED: ReadonlyMap<string, Permission> = new Map([
@@ -83,18 +82,18 @@ const UNTRIED: State = ['plain', 'Not tried'];
 const TRIED: Readonly<
     Record<Reached, readonly [state: State, left: Tone | undefined, after: string]>
 > = {
-    allowed: [['ok', 'Allowed'], 'ok', 'Spwn reached the network of its machines: macOS lets it.'],
+    allowed: [['ok', 'Allowed'], 'ok', 'Spwn reached a machine that runs on this Mac: macOS lets it.'],
     dropped: [
         ['bad', 'Not allowed'],
         'warn',
         `${NOT_ALLOWED}. If macOS just asked you, Try again once you answered.`,
     ],
-    'no-network': [UNTRIED, undefined, NO_NETWORK],
+    'no-machine': [['plain', 'Not tried yet'], undefined, NO_MACHINE],
     unread: [UNREAD, undefined, 'The try answered nothing Spwn can read: Ask tries again.'],
     untried: [
         UNTRIED,
         undefined,
-        'macOS gives no read of it: Ask tries one connection to the network of its machines, and macOS asks you the first time.',
+        'macOS gives no read of it: Ask tries one connection to a machine that runs on this Mac, and macOS asks you the first time.',
     ],
 };
 
@@ -121,7 +120,7 @@ export function reaching(id: string, given: Guided): Reached | undefined {
 }
 
 // invariant: Local Network is said as the last try found it and never otherwise: allowed is drawn done, dropped says
-// invariant: where it is granted, and no try, no network of machines or an answer unread claim nothing.
+// invariant: where it is granted, and no try, no machine running or an answer unread claim nothing.
 function tried(walk: Walk, found: Reached): Walk {
     const [id, label, says, detail] = walk;
     const [state, left, after] = TRIED[found];
@@ -213,7 +212,7 @@ export function summed(walk: Walk, permissions: Permissions): Walk {
             'Spwn runs. Local Network is not known yet: its step tries it.',
             detail,
             undefined,
-            found === 'unread' ? UNREAD : UNTRIED,
+            triedAs(found),
             needed,
         ];
     }

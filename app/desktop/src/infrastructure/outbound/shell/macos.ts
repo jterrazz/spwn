@@ -130,7 +130,7 @@ async function permitted(): Promise<Granted | undefined> {
 }
 
 /** The words the process says a try of Local Network in (`native/src/reach.rs`), but the one for an answer unread. */
-export const REACHED = ['allowed', 'dropped', 'no-network'] as const;
+export const REACHED = ['allowed', 'dropped', 'no-machine'] as const;
 
 /** A try of Local Network as `window_local_network` answers it: a word the window knows, any other not read. */
 export function reachedOf(said: unknown): Reached {

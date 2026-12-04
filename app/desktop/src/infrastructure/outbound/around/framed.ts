@@ -8,7 +8,7 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import type { Mac, Permissions, Reached } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { NETWORK, NO_NETWORK, NOT_ALLOWED, PANE } from './granted.ts';
+import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
 import { guided } from './guide.ts';
 import { settings } from './settings.ts';
 
@@ -33,11 +33,11 @@ const ASKING = 'macOS asks you now whether Spwn Next may post notifications';
 // value: what a press of Local Network's Ask became, by what the try found.
 const TRIED: Readonly<Record<Exclude<Reached, 'untried'>, Outcome>> = {
     allowed: {
-        says: 'Local Network is allowed: Spwn reached the network of its machines.',
+        says: 'Local Network is allowed: Spwn reached a machine that runs on this Mac.',
         state: 'done',
     },
     dropped: { state: 'refused', why: `${NOT_ALLOWED}.` },
-    'no-network': { state: 'refused', why: `Not tried. ${NO_NETWORK}` },
+    'no-machine': { state: 'refused', why: NO_MACHINE },
     unread: { state: 'refused', why: 'Not read: the try answered nothing Spwn can read.' },
 };
 
