@@ -278,6 +278,27 @@ describe('ledger', () => {
         ]);
     });
 
+    test('an answer written between two backticks that holds two backticks in a row is refused, as Markdown would end its span there', () => {
+        // Given - a row of the two engines whose oracle cell holds two backticks in a row inside its span
+        const rows = divergences(
+            [
+                `## ${engines}`,
+                '',
+                '| Line | The oracle | Now | Asked by | Red |',
+                '| --- | --- | --- | --- | --- |',
+                '| `{"call":"engine.status","input":{}}` | `` {"answer":"a``b"} `` | `{"answer":{}}` | z | `core/kernel/schema/__tests__/composer.test.ts` › z |',
+            ].join('\n'),
+        );
+
+        // Then - the row is refused, never read as an answer
+        expect([rows.refused, rows.rows]).toStrictEqual([
+            [
+                `divergences.md:5: a row of ${engines} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`,
+            ],
+            [],
+        ]);
+    });
+
     test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
         // Given - the reader's attack: the status let through by cells that are no answer and a test that is the ledger itself; then a test named by its words alone, in a file that declares no test of that name
         const rows = divergences(
