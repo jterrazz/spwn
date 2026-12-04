@@ -206,6 +206,30 @@ describe('build', () => {
         ).toStrictEqual([]);
     });
 
+    // invariant: `images update` of an image of the Library reads the file of that image alone, so a file of the Library
+    // that makes no recipe never refuses the update of another image (STATE "Owed by T5-STORIES-2").
+    test('images update of a Library image reads its own file alone: another file of the Library that makes no recipe refuses nothing', async () => {
+        // Given - the composed core, whose Library holds an image cooking no list of names, before a sound image
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: shelving(
+                new Map([
+                    [
+                        '@studio/broken',
+                        `kind: image\nsummary: 'Broken.'\nfrom: ${base}\ncooked: tool\n`,
+                    ],
+                    ['@studio/sound', `kind: image\nsummary: 'Sound.'\nfrom: ${base}\ncooked: []\n`],
+                ]),
+            ),
+            guests: baking([]),
+        });
+
+        // When - the sound image is updated by its name
+        const said = await on.run('images', 'update', 'sound');
+
+        // Then - it is built, and nothing is refused
+        expect(said).toStrictEqual([0, '{"current":[],"fetched":["sound"]}', '']);
+    });
+
     // invariant: a machine is made from an image of the Library by the image's own name, its dot kept: the image is
     // judged by the grammar of an image's name, never by a machine's (plan amendment 118, SMOKE-REAL's S4).
     test('a machine is made from the Library image ubuntu-24.04 once images update built it', async () => {
