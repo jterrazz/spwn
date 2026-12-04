@@ -294,8 +294,9 @@ describe('life', () => {
     }, 60_000);
 
     // invariant: on a Mac the tree names This Mac first whether the home holds the marker or not, and the refusal of
-    // the marker is a group beside it; off a Mac the tree is that refusal alone (plan amendment 144, GUI-A (2)).
-    test('the tree of a home with no marker names This Mac first on a Mac, the refusal of the marker beside it, and that refusal alone elsewhere', async () => {
+    // the marker is a group beside it; off a Mac the tree lists no machine, as every reader of the names meets none
+    // there (plan amendment 144, GUI-A (2)).
+    test('the tree of a home with no marker names This Mac first on a Mac, the refusal of the marker beside it, and no machine elsewhere', async () => {
         // Given - an engine configured for its own `tart` in a home with no marker
         const place = placed();
         const engine = opened(place.home, { SPWN_MACHINES_HYPERVISOR: 'tart' });
@@ -306,17 +307,17 @@ describe('life', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - This Mac then the refusal on a Mac; the refusal alone elsewhere
+        // Then - This Mac then the refusal on a Mac; an empty group of machines elsewhere
+        const mac = process.platform === 'darwin';
         const why =
             '"unread":{"why":"the engine runs machines of its own, on its own tart, only in an account';
-        const said =
-            process.platform === 'darwin'
-                ? `"machine":[{"entries":[{"label":"This Mac","mark":"machine"`
-                : `"machine":[{"entries":[],"title":"Machines",${why}`;
+        const said = mac
+            ? `"machine":[{"entries":[{"label":"This Mac","mark":"machine"`
+            : '"machine":[{"entries":[],"title":"Machines"}';
         expect([opening, tree.includes(said), tree.includes(why), ended]).toStrictEqual([
             true,
             true,
-            true,
+            mac,
             0,
         ]);
     }, 60_000);
