@@ -124,6 +124,48 @@ describe('composed', () => {
         ]);
     });
 
+    // invariant: the bare nouns the program's extensions declare are words of the shipped command line: typed alone,
+    // each reaches its call, so Spwn closed says it is not open, exit 3, and never that no call has that name.
+    test('the bare nouns of the extensions reach their calls', async () => {
+        // Given - a home with no engine
+        const home = homeOf();
+
+        // When - each bare noun of the extensions is typed alone
+        const ended: (readonly [number, boolean])[] = [];
+        for (const noun of ['automations', 'ports']) {
+            const { err, exit } = await told(home, [noun]);
+            ended.push([exit, err.includes('not open')]);
+        }
+
+        // Then - each found Spwn closed
+        expect(ended).toStrictEqual([
+            [3, true],
+            [3, true],
+        ]);
+    });
+
+    // invariant: with no engine, the doctor answered by the command line says nothing false of the PATH: the command
+    // line reads no PATH (K-01, plan amendment 106), so the doctor judges none, and says that Spwn is not open.
+    test('the doctor of Spwn closed judges no PATH it was not sent', async () => {
+        // Given - a home with no engine
+        const home = homeOf();
+
+        // When - the doctor is asked as data
+        const done = Bun.spawn([process.execPath, entry, 'doctor', '--json'], {
+            env: { HOME: home },
+            stderr: 'ignore',
+            stdin: 'ignore',
+            stdout: 'pipe',
+        });
+        const [exit, answered] = await Promise.all([done.exited, new Response(done.stdout).text()]);
+
+        // Then - the one finding is that Spwn is not open
+        expect([exit, [...answered.matchAll(/"check":"(?<check>[^"]*)"/gu)].map((found) => found.groups?.check)]).toStrictEqual([
+            0,
+            ['open'],
+        ]);
+    });
+
     // invariant: the command line dials the engine's socket only when it is a socket of its user, not a link, in a
     // folder closed to others: a link to a listening socket, or a socket in a folder others may enter, is never dialled.
     test('a socket that is a link, or in a folder open to others, is never dialled', async () => {
