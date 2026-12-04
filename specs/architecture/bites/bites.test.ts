@@ -84,6 +84,7 @@ import {
     fixturesS14,
     fixturesV04,
 } from './__fixtures__/store.ts';
+import { fixturesF01 } from './__fixtures__/unproved.ts';
 import { fixturesI33, wordsKept } from './__fixtures__/words.ts';
 
 const fixtures: readonly Fixture[] = [
@@ -169,6 +170,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesProofsReached,
     ...fixturesProofsProbed,
     ...fixturesProofsRead,
+    ...fixturesF01,
 ];
 
 describe('bites', () => {
