@@ -13,11 +13,12 @@ import {
     pidOf,
     placed,
     soon,
+    started,
     told,
     unmade,
 } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
-import { inventory, moved } from '../__setup__/kept.ts';
+import { inventory, moved, ownPath } from '../__setup__/kept.ts';
 
 afterAll(async () => {
     await unmade();
@@ -88,19 +89,39 @@ function guests(runs: string): string {
     ].join('\n');
 }
 
-// value: whether a path of a home lies in the tree another program keeps there.
-function theOther(name: string): boolean {
-    return ['.local/share/other', '.config/other'].some(
-        (root) => name === root || name.startsWith(`${root}/`),
-    );
+// value: the paths a machine's life may make outside the engine's four folders: the owner's folder of ssh and the
+// file the engine writes the machine's login in, and the root of state the engine's own folder lies in.
+const sshAndState = new Set(['.ssh', '.ssh/config', '.local/state']);
+
+// value: whether a path a machine's life made is one it may make: under the engine's four folders, or one of those.
+function madeByTheLife(name: string): boolean {
+    return ownPath(name) || sshAndState.has(name);
 }
 
+// value: the prefix of a run that places the device's key in the guest's admin account, as root.
+const placing = 'exec dev sudo -n -- /bin/';
+
 // value: whether a run of `tart` is a step of the machine's life: not a list, and not the placing of the device's key
-// in the guest's admin account, which a start on a host that holds a device key adds (a Mac), and one without skips.
+// in the guest's admin account.
 function lived(run: string): boolean {
-    return (
-        run !== '' && run !== 'list --format json' && !run.startsWith('exec dev sudo -n -- /bin/')
-    );
+    return run !== '' && run !== 'list --format json' && !run.startsWith(placing);
+}
+
+// value: the runs that place this Mac's device key in a Linux guest's admin account, its line read as one word, which
+// a start on a host that holds a device key adds (a Mac), and one without makes none of.
+const keyPlaced =
+    process.platform === 'darwin'
+        ? [
+              `${placing}mkdir -p /home/admin/.ssh`,
+              `${placing}sh -c umask 077 && printf '%s\\n' "$1" > /home/admin/.ssh/authorized_keys sh ecdsa-sha2-nistp256 <key>`,
+              `${placing}chown -R admin:admin /home/admin/.ssh`,
+              `${placing}chmod 700 /home/admin/.ssh`,
+          ]
+        : [];
+
+// value: a run that places the device key, its key written `<key>`.
+function keyless(run: string): string {
+    return run.replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>');
 }
 
 // value: what the command line says when Spwn is not open.
@@ -268,7 +289,8 @@ describe('life', () => {
 
     // invariant: a machine's whole life, made, started, listed, stopped and deleted, runs on the engine's own `tart` in
     // the engine's own folder of machines, and leaves the tree another program keeps in the home byte for byte as it
-    // was, nothing new written outside the engine's four folders.
+    // was, nothing new written outside the engine's four folders but the owner's ssh folder, its file of logins and the
+    // root of state; the device key is placed in the guest by exactly its four runs on a Mac, and by none elsewhere.
     test("testAMachinesWholeLifeLeavesTheReleasedTreeAsItWas: made, started, listed, stopped and deleted on the engine's own tart, and another program's tree is left as it was", async () => {
         // Given - a marked home holding another program's tree, the engine's own `tart` and an image of this Mac
         const place = placed();
@@ -323,13 +345,14 @@ describe('life', () => {
             ],
             0,
         ]);
+        const ran = readFileSync(runs, 'utf8').split('\n');
         expect([
-            moved(before, inventory(place.home), (name) => !theOther(name)),
-            readFileSync(runs, 'utf8')
-                .split('\n')
-                .filter((run) => lived(run)),
+            moved(before, inventory(place.home), madeByTheLife),
+            ran.filter((run) => run.startsWith(placing)).map((run) => keyless(run)),
+            ran.filter((run) => lived(run)),
         ]).toStrictEqual([
             [],
+            keyPlaced,
             [
                 'clone base dev',
                 'set dev --random-mac',
@@ -338,6 +361,42 @@ describe('life', () => {
                 'exec dev sudo -n -- systemctl --no-block poweroff',
                 'delete dev',
             ],
+        ]);
+    }, 60_000);
+
+    // invariant: doctor names each leftover of Spwn's own with its repair, and touches none: a socket left at the
+    // engine's place that answers nobody is said, after the command the PATH of the proof does not hold and before the
+    // checks that wait for Spwn open, and the home keeps every path as it was.
+    test('testDoctorNamesALeftoverSocket: with Spwn closed, doctor says the command off the PATH, the socket that answers nobody and Spwn not open, and changes nothing', async () => {
+        // Given - the engine's folder of state, closed to others, holding a socket whose listener was killed
+        const place = placed();
+        mkdirSync(place.state, { mode: 0o700, recursive: true });
+        const listener = started(place.home, [
+            process.execPath,
+            '-e',
+            `Bun.listen({ socket: { data: () => undefined }, unix: ${JSON.stringify(place.socket)} }); setInterval(() => undefined, 1000);`,
+        ]);
+        const bound = await soon(() => existsSync(place.socket));
+        listener.kill('SIGKILL');
+        await listener.exited;
+        const before = inventory(place.home);
+
+        // When - doctor is asked with Spwn closed
+        const said = told(place.home, ['doctor']);
+
+        // Then - the three findings in their order, each with its repair, and nothing of the home moved
+        expect([bound, said, moved(before, inventory(place.home), () => false)]).toStrictEqual([
+            true,
+            {
+                exit: 0,
+                stderr: '',
+                stdout: `{"data":{"findings":[${[
+                    '{"check":"install","says":"no program named spwn-next is on PATH, so a terminal cannot run Spwn","repair":"put the folder of Spwn\'s command on PATH, then run doctor again"}',
+                    `{"check":"socket","says":"a socket is left at the place of the engine, and no engine answers on it: ${place.socket}","repair":"open Spwn: its engine removes a socket that answers nobody before it binds its own"}`,
+                    '{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}',
+                ].join(',')}]},"citation":null,"machine":null}\n`,
+            },
+            [],
         ]);
     }, 60_000);
 
