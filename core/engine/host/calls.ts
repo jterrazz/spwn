@@ -2,7 +2,7 @@ import type { Call, Command } from '../../extension/command.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { thisMac } from '../../extension/machine.ts';
 import type { Machine } from '../../extension/machine.ts';
-import { badInput } from '../../kernel/call/call.ts';
+import { badInput, undeclared } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import { fold, keys, marshalMap } from '../../kernel/call/json.ts';
 import { held as heldOf } from '../../kernel/call/meta.ts';
@@ -181,6 +181,19 @@ async function namedHere(
     return named(context, typed);
 }
 
+// invariant: a machine the call could not reach, or that is not there, is said as every call on a machine declares it,
+// whatever its extension declares: a call whose own declaration does not list the core's failure that reached it says
+// that failure itself, never an undeclared one (plan amendment 118, SMOKE-REAL's S7: a plugin installed on a stopped
+// machine). Any other failure the extension did not declare stays undeclared.
+function reached(error: unknown): unknown {
+    const failure = failureOf(error);
+    const cause = failure?.mode.code === undeclared.code ? failureOf(failure.unwrap()) : undefined;
+    return cause !== undefined &&
+        (cause.mode.code === unreachable.code || cause.mode.code === noMachine.code)
+        ? cause
+        : error;
+}
+
 // invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the
 // extension never reads the machine itself, and never reaches more than its grants.
 function onMachine(
@@ -213,7 +226,7 @@ function onMachine(
                 ) {
                     throw nameNeeded.of(failure.subject);
                 }
-                throw error;
+                throw reached(error);
             }
         },
         meta: () => metaOf(e, bound),

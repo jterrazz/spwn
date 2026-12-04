@@ -37,9 +37,8 @@ function notReady(error: unknown): boolean {
     return error instanceof Error && 'code' in error && error.code === 'EAGAIN';
 }
 
-// value: one read of a descriptor: how many bytes it read, none at its end; a read refused because the descriptor does
-// not wait is asked again a moment later.
-async function readOnce(fd: number, into: Uint8Array): Promise<number> {
+// value: one read of a descriptor as the system answers it: how many bytes it read, none at its end.
+async function asked(fd: number, into: Uint8Array): Promise<number> {
     const { promise, reject, resolve } = Promise.withResolvers<number>();
     read(fd, into, 0, into.length, null, (error, count) => {
         if (error === null) {
@@ -48,15 +47,23 @@ async function readOnce(fd: number, into: Uint8Array): Promise<number> {
         }
         reject(error);
     });
-    try {
-        return await promise;
-    } catch (error) {
-        if (!notReady(error)) {
-            throw error;
+    return await promise;
+}
+
+// invariant: a read refused because the descriptor does not wait is asked again a moment later, in a loop that holds
+// nothing of the reads before it, so a hold on such a descriptor costs the same however long it lasts (SMOKE-FIX's
+// re-check finding 4).
+async function readOnce(fd: number, into: Uint8Array): Promise<number> {
+    for (;;) {
+        try {
+            return await asked(fd, into);
+        } catch (error) {
+            if (!notReady(error)) {
+                throw error;
+            }
         }
+        await Bun.sleep(50);
     }
-    await Bun.sleep(50);
-    return await readOnce(fd, into);
 }
 
 async function drained(fd: number): Promise<void> {
