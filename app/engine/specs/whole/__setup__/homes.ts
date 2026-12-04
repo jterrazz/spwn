@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { apart, homeless, shortRoot, variables } from './apart.ts';
+import { outlived } from './outlived.ts';
 
 // value: the engine's entry, and the command line's, each run by the Bun that runs the proof.
 const entry = fileURLToPath(new URL('../../../engine.bin.ts', import.meta.url));
@@ -24,23 +25,10 @@ async function endedIn(run: Bun.Subprocess, milliseconds: number): Promise<'hung
     return await Promise.race([run.exited, hungAfter(milliseconds)]);
 }
 
-// value: the pids and command lines of the processes of this computer whose command line names a folder of those given.
-function livingIn(folders: readonly string[]): { readonly line: string; readonly pid: number }[] {
-    const listed = Bun.spawnSync(['/bin/ps', '-axo', 'pid=,command=']).stdout.toString();
-    const found: { line: string; pid: number }[] = [];
-    for (const line of listed.split('\n')) {
-        const [pid = ''] = line.trim().split(' ');
-        if (folders.some((folder) => line.includes(`${folder}/`)) && Number(pid) !== process.pid) {
-            found.push({ line: line.trim(), pid: Number(pid) });
-        }
-    }
-    return found;
-}
-
 // invariant: a run never outlives its proof: one still running when the proof's file ends, an engine held open and
 // never closed among them, is sent SIGTERM then and killed two seconds later, so the end of the proof never waits on
-// it; what a run started, a `tart` of the engine's own place in a home of the proof, is gone within two seconds of it,
-// or killed then and the proof fails; then the homes the proof made are removed.
+// it; what a run started in those homes, a `tart` of the engine's own among them, is gone within two seconds of it, or
+// killed then and the proof fails (`outlived`); then the homes the proof made are removed.
 export async function unmade(): Promise<void> {
     for (const run of running) {
         if (run.exitCode === null && run.signalCode === null) {
@@ -52,17 +40,13 @@ export async function unmade(): Promise<void> {
         }
     }
     running.clear();
-    await soon(() => livingIn(made).length === 0, 40);
-    const left = livingIn(made);
-    for (const stray of left) {
-        process.kill(stray.pid, 'SIGKILL');
-    }
+    const left = await outlived(made);
     for (const home of made) {
         rmSync(home, { force: true, recursive: true });
     }
     made.length = 0;
     if (left.length > 0) {
-        throw new Error(`a run outlived its proof: ${left.map((stray) => stray.line).join('; ')}`);
+        throw new Error(`a run outlived its proof: ${left.join('; ')}`);
     }
 }
 
@@ -265,9 +249,9 @@ export async function served(home: string): Promise<boolean> {
     return await soon(() => told(home, ['status']).exit === 0);
 }
 
-// value: whether the condition holds within ten seconds, or within the tries given, asked again every 50 milliseconds.
-export async function soon(holds: () => boolean | Promise<boolean>, tries = 200): Promise<boolean> {
-    for (let tried = 0; tried < tries; tried += 1) {
+// value: whether the condition holds within ten seconds, asked again every 50 milliseconds.
+export async function soon(holds: () => boolean | Promise<boolean>): Promise<boolean> {
+    for (let tries = 0; tries < 200; tries += 1) {
         if (await holds()) {
             return true;
         }
