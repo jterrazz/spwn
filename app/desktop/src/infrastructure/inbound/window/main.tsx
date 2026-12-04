@@ -28,7 +28,7 @@ import { rooted, SHORT } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
 import { Finding, Waiting } from './over.tsx';
-import { Read, saying } from './page.tsx';
+import { Read, saying, unlisted } from './page.tsx';
 
 function Step({
     none,
@@ -175,25 +175,15 @@ function Opened({
     readonly hands: Hands;
     readonly shown: Shown;
 }): ReactElement {
-    if (entry === undefined && shown.state === 'lost') {
-        return (
-            <div className="empty">
-                <span className="tile">
-                    <Icon name="grid" />
-                </span>
-                <b>No engine to read it</b>
-                <span>This page is read once Spwn Next&apos;s engine answers.</span>
-            </div>
-        );
-    }
     if (entry === undefined) {
+        const [title, detail] = unlisted(shown);
         return (
             <div className="empty">
                 <span className="tile">
                     <Icon name="grid" />
                 </span>
-                <b>Nothing opens this page any more</b>
-                <span>What it showed is not listed by the engine now.</span>
+                <b>{title}</b>
+                <span>{detail}</span>
             </div>
         );
     }

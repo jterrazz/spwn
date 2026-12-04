@@ -16,6 +16,8 @@ import { called, given } from './formed.ts';
 import type { Act } from './moves.ts';
 import { reader, under, UNREAD } from './reader.ts';
 import type { Reader } from './reader.ts';
+import { retypedOf } from './retyped.ts';
+import type { Retyped } from './retyped.ts';
 
 /**
  * What the window says of the last declared button pressed: nothing yet; or what its call became, `done` or
@@ -28,16 +30,6 @@ export type Told = {
 
 /** A declared button that makes a call. */
 export type Calling = Extract<Action, { readonly kind: 'call' }>;
-
-/**
- * A sheet asked again after the engine refused what it was answered: the `values` typed in it, by input, the
- * refusal's sentence, and the `field` it names, when one.
- */
-export type Retyped = {
-    readonly field?: string;
-    readonly values: Readonly<Record<string, string>>;
-    readonly why: string;
-};
 
 /**
  * What the desktop draws: the line of the engine, its navigation, where the desktop is, the open page as read and
@@ -94,16 +86,6 @@ type Holding = {
 
 type Made = { readonly action: Calling; readonly confirmed: Confirmed };
 
-// value: what a sheet that typed was answered, by the input of each field, when it typed: the name under the input
-// value: its call asks, and what its further fields held beside it.
-function typedIn(made: Made): Readonly<Record<string, string>> | undefined {
-    const { action, confirmed } = made;
-    if (confirmed.kind !== 'name' || action.target !== undefined || action.asks.kind !== 'name') {
-        return undefined;
-    }
-    return { ...confirmed.also, [action.asks.input]: confirmed.name };
-}
-
 // invariant: a call is pending from the moment it is made to the engine's answer, and what it became is held once
 // invariant: it answers. It carries what the owner confirmed. A call that made something to look at opens its page,
 // invariant: which says what was made in place of the window. A call whose sheet typed what it is made with, refused
@@ -131,24 +113,9 @@ async function calling(
         ...(made.action.target === undefined ? {} : { target: made.action.target }),
     });
     const pending = now().pending.filter((each) => each !== name);
-    const values = typedIn(made);
-    if (
-        outcome.state === 'refused' &&
-        values !== undefined &&
-        now().asking === undefined &&
-        now().state.page === page
-    ) {
-        hold({
-            ...now(),
-            asking: made.action,
-            pending,
-            retyped: {
-                values,
-                why: outcome.why,
-                ...('field' in outcome ? { field: outcome.field } : {}),
-            },
-            told: SILENT,
-        });
+    const retyped = retypedOf(made.action, made.confirmed, outcome);
+    if (retyped !== undefined && now().asking === undefined && now().state.page === page) {
+        hold({ ...now(), asking: made.action, pending, retyped, told: SILENT });
         return;
     }
     hold({ ...now(), pending, told: settled(outcome) });

@@ -151,9 +151,13 @@ describe('sheet', () => {
         expect(held.held().asking?.call).toBe('devices.pair');
         expect(again).toContain('value="ssh-ed25519 AAAA"');
         expect(
-            again.split("Spwn Next could not read this Mac's login keychain, so nothing was paired"),
+            again.split(
+                "Spwn Next could not read this Mac's login keychain, so nothing was paired",
+            ),
         ).toHaveLength(2);
-        expect(again).toMatch(/value="ssh-ed25519 AAAA"><\/label><span class="ui-refused" role="alert">/u);
+        expect(again).toMatch(
+            /value="ssh-ed25519 AAAA"><\/label><span class="ui-refused" role="alert">/u,
+        );
     });
 
     test('a sheet open veils the whole window: the bar takes no press until it is answered or left', async () => {

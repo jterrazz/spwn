@@ -78,7 +78,7 @@ describe('refused', () => {
         expect(told.some((each) => 'why' in each && /--|`/u.test(each.why))).toBe(false);
     });
 
-    test("Add a Mac's refusals are said to a person: a sentence of its own, never the name after a colon, no word of the code", async () => {
+    test('the refusals of Add a Mac are said to a person: a sentence of its own, never the name after a colon, no word of the code', async () => {
         // Given - the pairings the engine refuses for what the window can say better: the key, the keychain, the book
         const on = held();
         const engine = nextEngine(on.transport, still);
@@ -87,10 +87,7 @@ describe('refused', () => {
                 'device.bad-key',
                 'what --key holds is not a public key line Spwn pairs by, `ecdsa-sha2-nistp256` or `ssh-ed25519` then its base64',
             ],
-            [
-                'device.own-key',
-                "the key is this Mac's own device key, which no book holds",
-            ],
+            ['device.own-key', "the key is this Mac's own device key, which no book holds"],
             [
                 'device.unchecked',
                 'the login keychain could not be read, so the book is not checked and nothing is written to it',
@@ -119,7 +116,7 @@ describe('refused', () => {
         }
 
         // Then - each is the window's own sentence, the field it names beside it, never the name nor "book"
-        expect(await Promise.all(pairs)).toStrictEqual([
+        await expect(Promise.all(pairs)).resolves.toStrictEqual([
             {
                 field: 'key',
                 state: 'refused',

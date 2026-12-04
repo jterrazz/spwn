@@ -93,6 +93,13 @@ export function saying(root: string, shown: Shown): string {
     }
 }
 
+/** What a page the tree does not list says: not read while no engine answers (N7), or that it went away. */
+export function unlisted(shown: Shown): readonly [title: string, detail: string] {
+    return shown.state === 'lost'
+        ? ['No engine to read it', "This page is read once Spwn Next's engine answers."]
+        : ['Nothing opens this page any more', 'What it showed is not listed by the engine now.'];
+}
+
 // value: the one button the window offers of its own: the way to what explains an empty page. It opens a page, and
 // value: calls nothing.
 const EXPLAINED: Action = {

@@ -14,7 +14,10 @@ const WORDED: ReadonlyMap<string, string> = new Map([
         'device.bad-key',
         'This is not a device key. Paste the line spwn-next devices key prints on that Mac',
     ],
-    ['device.no-key', 'This build of Spwn Next holds no device key for this Mac, so it pairs nothing'],
+    [
+        'device.no-key',
+        'This build of Spwn Next holds no device key for this Mac, so it pairs nothing',
+    ],
     [
         'device.own-key',
         "This is this Mac's own device key. Paste the one spwn-next devices key prints on the other Mac",
@@ -23,7 +26,10 @@ const WORDED: ReadonlyMap<string, string> = new Map([
         'device.rolled-back',
         'What this Mac trusts was put back to an older copy, so nothing of it is trusted and nothing was paired',
     ],
-    ['device.unchecked', "Spwn Next could not read this Mac's login keychain, so nothing was paired"],
+    [
+        'device.unchecked',
+        "Spwn Next could not read this Mac's login keychain, so nothing was paired",
+    ],
 ]);
 
 // value: the field of a sheet a refusal is about, by the input it fills (plan amendment 135, N6).

@@ -4,9 +4,49 @@ import type { ReactElement } from 'react';
 
 import { Button, Field, Sheet } from '../../../../../../ui/components/package/src/index.ts';
 import type { Confirmed } from '../../../application/gateway/engine.ts';
-import type { Calling, Retyped } from './desk.ts';
+import type { Calling } from './desk.ts';
 import { called } from './formed.ts';
+import type { Retyped } from './retyped.ts';
 import { confirmedOf, fieldsOf, filled } from './typed.ts';
+import type { Typed } from './typed.ts';
+
+// invariant: a sheet asked again after a refusal says the refusal under the field it names, or after its fields
+// invariant: when it names none of them; nothing else is drawn red (plan amendment 135, N6).
+function Fields({
+    fields,
+    retyped,
+    type,
+    values,
+}: {
+    readonly fields: readonly Typed[];
+    readonly retyped: Retyped | undefined;
+    readonly type: (values: Readonly<Record<string, string>>) => void;
+    readonly values: Readonly<Record<string, string>>;
+}): ReactElement {
+    const named = fields.some((each) => each.input === retyped?.field);
+    return (
+        <>
+            {fields.map((each) => (
+                <Field
+                    caption={each.label}
+                    hint={each.hint}
+                    key={each.input}
+                    label={each.label}
+                    {...(retyped?.field === each.input ? { refused: retyped.why } : {})}
+                    text={values[each.input] ?? ''}
+                    type={(text) => {
+                        type({ ...values, [each.input]: text });
+                    }}
+                />
+            ))}
+            {retyped === undefined || named ? undefined : (
+                <span className="ui-refused" role="alert">
+                    {retyped.why}
+                </span>
+            )}
+        </>
+    );
+}
 
 // invariant: the sheet collects what the call asks and nothing else: a yes, or the name typed, and what its call asks
 // invariant: beside it, each field under its label, all filled before it is made. It does not judge
@@ -14,10 +54,8 @@ import { confirmedOf, fieldsOf, filled } from './typed.ts';
 // invariant: sheet answers nothing, and the call is not made. Its words are the question the declaration of the
 // invariant: call writes; a call that asks with none declared is asked by its button's label alone. A call made on a
 // invariant: thing named says that thing first, the target the call carries and the one thing it is made on, so a
-// invariant: yes is never given to a sheet that does not say what it acts on.
-// invariant: a sheet asked again after a refusal starts from what was typed in it, and says the refusal under the
-// invariant: field it names, or after its fields when it names none of them; nothing else is drawn red (plan
-// invariant: amendment 135, N6).
+// invariant: yes is never given to a sheet that does not say what it acts on. Asked again after a refusal, it starts
+// invariant: from what was typed in it.
 function Asked({
     action,
     answer,
@@ -34,13 +72,6 @@ function Asked({
         return undefined;
     }
     const fields = fieldsOf(action);
-    const named = fields.some((each) => each.input === retyped?.field);
-    const below =
-        retyped === undefined || named ? undefined : (
-            <span className="ui-refused" role="alert">
-                {retyped.why}
-            </span>
-        );
     const asked = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
     const detail = action.target === undefined ? asked : `On ${action.target}. ${asked}`.trim();
     const leave = (): void => {
@@ -69,24 +100,7 @@ function Asked({
             {...(fields.length > 0
                 ? {
                       field: (
-                          <>
-                              {fields.map((each) => (
-                                  <Field
-                                      caption={each.label}
-                                      hint={each.hint}
-                                      key={each.input}
-                                      label={each.label}
-                                      {...(retyped !== undefined && retyped.field === each.input
-                                          ? { refused: retyped.why }
-                                          : {})}
-                                      text={values[each.input] ?? ''}
-                                      type={(text) => {
-                                          type({ ...values, [each.input]: text });
-                                      }}
-                                  />
-                              ))}
-                              {below}
-                          </>
+                          <Fields fields={fields} retyped={retyped} type={type} values={values} />
                       ),
                   }
                 : {})}

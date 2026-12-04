@@ -9,6 +9,7 @@ import type {
     Space,
 } from '../../../application/gateway/engine.ts';
 import { refusedOf } from './refused.ts';
+import { unreadTree, why } from './unread.ts';
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
@@ -57,24 +58,6 @@ function judged(status: EngineLine, verdict: undefined | Verdict): EngineLine {
     }
     return verdict.state === 'compatible' ? status : verdict;
 }
-
-function why(told: Told, what: string): string {
-    switch (told.kind) {
-        case 'answer': {
-            return `the engine answered ${what} this desktop cannot read`;
-        }
-        case 'failure': {
-            return told.failure.when;
-        }
-        default: {
-            return told.said;
-        }
-    }
-}
-
-// value: why a tree is not read while nobody answers at the engine's socket: no engine, never the words the system
-// value: said of the socket it did not find (plan amendment 135, N7).
-const NO_ENGINE = 'no engine answers';
 
 // value: the states a read of a page is in, as the engine writes them.
 const STATES = new Set(['absent', 'loading', 'read', 'unanswered', 'unread']);
@@ -256,10 +239,7 @@ export function nextEngine(transport: Transport, timer: Timer): Engine {
                                 entries: [],
                                 title: 'Machines',
                                 unread: {
-                                    why:
-                                        told.kind === 'absent'
-                                            ? NO_ENGINE
-                                            : why(told, 'a tree'),
+                                    why: unreadTree(told),
                                 },
                             },
                         ],
