@@ -225,6 +225,23 @@ describe('overview', () => {
         );
     });
 
+    test('the Overview of every machine offers New machine and Add a Mac, each asking its name, and its page declares both', () => {
+        // Given - the scope of a fresh install, which lists no machine, and the page of the brick
+        const [page] = compose(undefined, []).pages ?? [];
+
+        // When - the page of every machine is drawn
+        const document = every('{"scope":"all","rows":[]}');
+
+        // Then - its head makes a machine and pairs a Mac, each by the name typed in its sheet, and the page declares
+        // both calls beside the one of a need
+        expect([marshal(document.actions), sound(document), page?.acts]).toStrictEqual([
+            '[{"kind":"call","asks":{"kind":"name","input":"name"},"call":"machines.create","label":"New machine","weight":"primary"},' +
+                '{"kind":"call","asks":{"kind":"name","input":"name"},"call":"devices.pair","label":"Add a Mac","weight":"plain"}]',
+            '',
+            ['needs.fix', 'machines.create', 'devices.pair'],
+        ]);
+    });
+
     test('testTheBrickConformsToTheAPI: every concept of the API says nothing against the brick', async () => {
         // Given - the brick over nothing
         const part = compose(undefined, []);
