@@ -4,8 +4,7 @@ import type { Rule } from '../rule.ts';
 import { productFiles } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
-// value: whether a module a file reaches is a proof's: a file under a `specs` folder, a test file or a file of a
-// folder of tests.
+// value: whether a module is a proof's: under a `specs` folder, a test, or in a folder of tests.
 function written(tree: Tree, path: string): boolean {
     return underSpecs(path) || proof(tree, path);
 }

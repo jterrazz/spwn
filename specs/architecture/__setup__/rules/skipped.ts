@@ -76,13 +76,17 @@ function keyRead(
 // value: whether a node is a skip of a tester, by its name, its written key or a constant key, or taken out of the
 // tester by its name: `describe.skip`, `test['skipIf']`, `describe[k]`, `const { skip } = describe`.
 function aSkip(node: ts.Node, imported: Imported): boolean {
-    const source = node.getSourceFile();
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
         return (
-            skips.has(keyRead(node, source) ?? '') &&
+            skips.has(keyRead(node, node.getSourceFile()) ?? '') &&
             aTester(rootOf(node.expression), imported)
         );
     }
+    return takenOut(node, imported);
+}
+
+// value: whether a binding takes a skip out of a tester by its name: `const { skip } = describe`.
+function takenOut(node: ts.Node, imported: Imported): boolean {
     if (!ts.isBindingElement(node) || !ts.isObjectBindingPattern(node.parent)) {
         return false;
     }

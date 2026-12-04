@@ -85,9 +85,12 @@ function aBrowserPage(declaration: ts.Node, source: ts.SourceFile, imported: Imp
     if (declaration.type !== undefined) {
         return aPageType(declaration.type, imported);
     }
-    const awaited = declaration.initializer === undefined ? undefined : unwrapped(declaration.initializer);
+    const awaited =
+        declaration.initializer === undefined ? undefined : unwrapped(declaration.initializer);
     const called =
-        awaited !== undefined && ts.isAwaitExpression(awaited) ? unwrapped(awaited.expression) : undefined;
+        awaited !== undefined && ts.isAwaitExpression(awaited)
+            ? unwrapped(awaited.expression)
+            : undefined;
     const maker =
         called !== undefined && ts.isCallExpression(called) && ts.isIdentifier(called.expression)
             ? called.expression.text
