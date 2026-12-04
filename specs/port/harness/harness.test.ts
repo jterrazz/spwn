@@ -167,6 +167,24 @@ describe('harness', () => {
         ]);
     });
 
+    test('a call the port adds passes only by a row of the calls it adds, never compared, and the row is stale once the oracle composes it', () => {
+        // Given - `hypervisor.show` declared by the port alone, with its row; with none; and a row for a call the oracle composes
+        const oracle = ['engine.status'];
+        const port = ['engine.status', 'hypervisor.show'];
+        const added = listed(oracle, port, new Set(), new Set(), new Set(['hypervisor.show']));
+        const unrowed = listed(oracle, port, new Set(), new Set(), new Set());
+        const stale = listed(oracle, oracle, new Set(), new Set(), new Set(['engine.status']));
+
+        // Then - the added call is not compared and differs by nothing; with no row it differs; a row of a composed call is stale
+        expect([added, unrowed.differences, stale.differences]).toStrictEqual([
+            { compared: ['engine.status'], differences: [] },
+            ['the port declares hypervisor.show, which the oracle does not compose'],
+            [
+                'divergences.md adds engine.status, which the oracle composes: the row is stale',
+            ],
+        ]);
+    });
+
     test('a file one engine left and the other did not fails, unless the port owes it', async () => {
         // Given - the oracle leaving its memory, the port a lock of its own
         const oracle = scripted({}, ['memory.db file 600']);

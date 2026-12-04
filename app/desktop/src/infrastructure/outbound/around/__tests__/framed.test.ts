@@ -2,7 +2,7 @@ import type { Asked, PageRead } from '@spwn/core/extension/display';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import type { Engine } from '../../../../application/gateway/engine.ts';
+import type { Engine, Hypervisor } from '../../../../application/gateway/engine.ts';
 import type { Mac } from '../../../../application/gateway/shell.ts';
 import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
@@ -89,6 +89,86 @@ function letThrough(): string[] {
     ).flat();
 }
 
+// value: every call a page offers to a press, with what it carries: its target, its arguments and what it asks.
+function pressedCalls(answer: PageRead): {
+    readonly arguments?: unknown;
+    readonly asks?: { readonly kind?: unknown };
+    readonly call: string;
+    readonly target?: unknown;
+}[] {
+    const found: {
+        arguments?: unknown;
+        asks?: { readonly kind?: unknown };
+        call: string;
+        target?: unknown;
+    }[] = [];
+    const walk = (value: unknown): void => {
+        if (typeof value !== 'object' || value === null) {
+            return;
+        }
+        const call: unknown = Reflect.get(value, 'call');
+        if (
+            Reflect.get(value, 'kind') === 'call' &&
+            typeof call === 'string' &&
+            Reflect.get(value, 'waits') === undefined
+        ) {
+            const asks: unknown = Reflect.get(value, 'asks');
+            found.push({
+                arguments: Reflect.get(value, 'arguments'),
+                asks: typeof asks === 'object' && asks !== null ? { kind: Reflect.get(asks, 'kind') } : {},
+                call,
+                target: Reflect.get(value, 'target'),
+            });
+        }
+        for (const one of Object.values(value)) {
+            walk(one);
+        }
+    };
+    walk(answer);
+    return found;
+}
+
+// value: a hypervisor the engine shows, and how many times it was asked.
+function showing(shown: Hypervisor): {
+    readonly asked: () => number;
+    readonly read: () => Promise<Hypervisor | undefined>;
+} {
+    let count = 0;
+    return {
+        asked: () => count,
+        read: async () => {
+            count += 1;
+            return await Promise.resolve(shown);
+        },
+    };
+}
+
+// value: an engine that shows no hypervisor: nothing answered.
+async function unknown(): Promise<Hypervisor | undefined> {
+    return await Promise.resolve(undefined);
+}
+
+async function tick(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+// value: the last drawing of a page once every answer pending was heard.
+async function readSettled(engine: Engine, page: string, asked: Asked = {}): Promise<PageRead> {
+    let heard: PageRead = { state: 'loading' };
+    engine.read(page, asked, (answer) => {
+        heard = answer;
+    });
+    await tick();
+    return heard;
+}
+
+function detail(answer: PageRead): unknown {
+    const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
+    return walk?.kind === 'steps' ? walk.on.detail : undefined;
+}
+
 // value: the pages a Guide's walk opens, read from its first step.
 function walkedPages(engine: Engine): string[] {
     return Array.from(
@@ -104,8 +184,8 @@ describe('framed', () => {
         const mac: Mac = { chip: 'apple', free: 182 * GB };
 
         // When - the step This Mac is read on each
-        const drawn = read(framed(roomy.engine, mac), 'around/guide/this-mac');
-        const unread = read(framed(asking().engine, undefined), 'around/guide/this-mac');
+        const drawn = read(framed(roomy.engine, mac, unknown), 'around/guide/this-mac');
+        const unread = read(framed(asking().engine, undefined, unknown), 'around/guide/this-mac');
 
         // Then - each says what was read, as read and never kept, and the engine was asked no page of the Guide
         expect([badge(drawn), badge(unread)]).toStrictEqual([
@@ -118,7 +198,7 @@ describe('framed', () => {
 
     test('the engine path says the permissions of the Guide are not read, where the demo says the reference', () => {
         // Given - the step Local Network on the engine path and in the demo
-        const engine = read(framed(asking().engine, undefined), 'around/guide/local-network');
+        const engine = read(framed(asking().engine, undefined, unknown), 'around/guide/local-network');
         const demo = read(
             demoEngine('drawn', [], {}, { allow: () => undefined }),
             'around/guide/local-network',
@@ -134,7 +214,7 @@ describe('framed', () => {
     test('the Ready step never says Spwn runs on a Mac that is not Apple silicon, on either path', () => {
         // Given - an Intel Mac, read by the shell of the engine path and handed to the demo
         const intel: Mac = { chip: 'other', free: 500 * GB };
-        const engine = read(framed(asking().engine, intel), 'around/guide/ready');
+        const engine = read(framed(asking().engine, intel, unknown), 'around/guide/ready');
         const demo = read(
             demoEngine('drawn', [], {}, { allow: () => undefined, mac: intel }),
             'around/guide/ready',
@@ -154,8 +234,8 @@ describe('framed', () => {
     test('the engine path draws Settings with the hypervisor in use, unread, and what it rests on', () => {
         // Given - Settings on the engine path, as first asked and under its tab Hypervisor
         const engine = asking();
-        const first = read(framed(engine.engine, undefined), 'around/settings');
-        const hypervisor = read(framed(engine.engine, undefined), 'around/settings', {
+        const first = read(framed(engine.engine, undefined, unknown), 'around/settings');
+        const hypervisor = read(framed(engine.engine, undefined, unknown), 'around/settings', {
             tabs: 'hypervisor',
         });
 
@@ -192,7 +272,7 @@ describe('framed', () => {
             undefined,
         ];
         const pages = macs.flatMap((mac) => {
-            const engine = framed(asking().engine, mac);
+            const engine = framed(asking().engine, mac, unknown);
             return [
                 ...walkedPages(engine).map((page) => read(engine, page)),
                 read(engine, 'around/settings'),
@@ -211,7 +291,7 @@ describe('framed', () => {
 
     test('the engine path’s Permissions says Not read, and no state of a permission', () => {
         // Given - the engine path, framed over an Apple silicon Mac with room
-        const engine = framed(asking().engine, apple);
+        const engine = framed(asking().engine, apple, unknown);
 
         // When - Settings is read under its first tab
         const text = JSON.stringify(read(engine, 'around/settings'));
@@ -225,7 +305,7 @@ describe('framed', () => {
 
     test('the engine path’s Ready on Apple silicon says the permissions are not read, and none missing', () => {
         // Given - the engine path, framed over an Apple silicon Mac with room
-        const engine = framed(asking().engine, apple);
+        const engine = framed(asking().engine, apple, unknown);
 
         // When - the step Ready is read
         const ready = read(engine, 'around/guide/ready');
@@ -235,13 +315,122 @@ describe('framed', () => {
         expect(JSON.stringify(ready)).not.toMatch(/missing/iu);
     });
 
+    test('the engine path’s Settings draws the hypervisor the engine read: its version and its trust, asked once', async () => {
+        // Given - an engine that shows Tart 2.42.0, trusted
+        const shown = showing({ name: 'Tart', trust: 'trusted', version: '2.42.0' });
+        const engine = framed(asking().engine, apple, shown.read);
+
+        // When - Settings is read under its tab Hypervisor, and the engine has answered
+        const drawn = await readSettled(engine, 'around/settings', { tabs: 'hypervisor' });
+
+        // Then - the version and the trust the engine read, KVM still unchosen, and the hypervisor asked once
+        const text = JSON.stringify(drawn);
+        expect(
+            ['Tart', '2.42.0', 'In use · trusted', 'KVM', 'After the beta'].filter(
+                (one) => !text.includes(one),
+            ),
+        ).toStrictEqual([]);
+        expect([text.includes('Not read'), shown.asked()]).toStrictEqual([false, 1]);
+    });
+
+    test.each([
+        ['untrusted', { text: 'In use · untrusted', tone: 'bad' }],
+        ['not-placed', { text: 'In use · placed at the first machine', tone: 'plain' }],
+        ['not-read', { text: 'In use · trust not read', tone: 'plain' }],
+    ] as const)('the engine path’s Settings says a hypervisor %s as the engine read it, with no version', async (trust, state) => {
+        // Given - an engine that shows Tart with that trust and no version
+        const engine = framed(asking().engine, apple, showing({ name: 'Tart', trust }).read);
+
+        // When - Settings is read under its tab Hypervisor
+        const drawn = await readSettled(engine, 'around/settings', { tabs: 'hypervisor' });
+
+        // Then - the state the engine read, and its version not read
+        const text = JSON.stringify(drawn);
+        expect([text.includes(JSON.stringify(state)), text.includes('"Not read"')]).toStrictEqual([
+            true,
+            true,
+        ]);
+    });
+
+    test('the engine path’s This Mac step says the hypervisor the engine read, and not read while nothing answered', async () => {
+        // Given - the engine path over an engine that shows Tart 2.42.0 trusted, and over one that answers nothing
+        const trusted = framed(
+            asking().engine,
+            apple,
+            showing({ name: 'Tart', trust: 'trusted', version: '2.42.0' }).read,
+        );
+        const silent = framed(asking().engine, apple, unknown);
+
+        // When - the step This Mac is read on each
+        const drawn = await readSettled(trusted, 'around/guide/this-mac');
+        const unread = await readSettled(silent, 'around/guide/this-mac');
+
+        // Then - the step says Tart, its version and trust; with nothing read, it says so; the Mac's check is unchanged
+        expect([detail(drawn), detail(unread)]).toStrictEqual([
+            expect.stringContaining('Machines run on Tart 2.42.0, trusted.'),
+            expect.stringContaining('Tart: not read.'),
+        ]);
+        expect(badge(drawn)).toStrictEqual({ text: 'Apple silicon · 182 GB free', tone: 'ok' });
+    });
+
+    test('a page read again after the hypervisor answered is drawn from it, and a page closed is drawn no more', async () => {
+        // Given - the engine path over an engine whose show never answers until released
+        let release: (shown: Hypervisor | undefined) => void = () => undefined;
+        const engine = framed(asking().engine, apple, async () => {
+            return await new Promise<Hypervisor | undefined>((resolve) => {
+                release = resolve;
+            });
+        });
+        const heard: PageRead[] = [];
+
+        // When - Settings is read, closed, then the engine answers
+        const close = engine.read('around/settings', { tabs: 'hypervisor' }, (one) => heard.push(one));
+        close();
+        release({ name: 'Tart', trust: 'trusted', version: '2.42.0' });
+        await tick();
+
+        // Then - only the first drawing, its version not read
+        expect(heard).toHaveLength(1);
+        expect(JSON.stringify(heard[0])).not.toContain('2.42.0');
+    });
+
+    test('every read the process lets through on a page the window draws carries no word and asks for nothing', () => {
+        // Given - the reads next.rs lets through, which carry no word
+        const native = readFileSync(
+            new URL('../../../../../native/src/next.rs', import.meta.url),
+            'utf8',
+        );
+        const reads = quotedIn(/pub const ASKED[^=]*=\s*\[(?<names>[^\]]*)\]/u.exec(native)?.groups?.names ?? '');
+
+        // When - every step of the Guide and both tabs of Settings are read on the engine path
+        const engine = framed(asking().engine, apple, unknown);
+        const pages = [
+            ...walkedPages(engine).map((page) => read(engine, page)),
+            read(engine, 'around/settings'),
+            read(engine, 'around/settings', { tabs: 'hypervisor' }),
+        ];
+
+        // Then - hypervisor.show is a read, and a pressable call that is a read names no target, no field and no word
+        expect(reads).toContain('hypervisor.show');
+        const worded = pages
+            .flatMap((page) => pressedCalls(page))
+            .filter((one) => reads.includes(one.call))
+            .filter(
+                (one) =>
+                    one.target !== undefined ||
+                    one.arguments !== undefined ||
+                    one.asks?.kind !== 'none',
+            );
+        expect(worded).toStrictEqual([]);
+    });
+
     test('a page outside the Guide and Settings is the engine’s own', () => {
         // Given - the engine path framed over an engine that answers every page absent
         const engine = asking();
 
         // When - a page of Machine and Devices are read
         const pages = ['machine/overview', 'around/devices'].map((page) =>
-            read(framed(engine.engine, undefined), page),
+            read(framed(engine.engine, undefined, unknown), page),
         );
 
         // Then - each is the engine's answer
