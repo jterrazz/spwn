@@ -1,0 +1,118 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { absent, fetching, here } from '../../../contract/images.ts';
+import type { Store } from '../../../internal/application/gateway/store.ts';
+import { Images } from '../../../internal/application/images.ts';
+import { fetched as known } from '../../../internal/domain/image.ts';
+import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
+import { bookOn, clock, code, pinned } from '../__setup__/images.ts';
+
+const context = background();
+
+// value: what a test holds of a fetch: the store it runs in, the promise that it began, and its release.
+type Gated = { readonly began: Promise<void>; readonly go: () => void; readonly store: Store };
+
+// value: a store whose fetches wait until they are let go, each one ended then as the store it wraps ends it.
+function held(own: Own): Gated {
+    let go: () => void = () => undefined;
+    let begin: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+        go = resolve;
+    });
+    const began = new Promise<void>((resolve) => {
+        begin = resolve;
+    });
+    return {
+        began,
+        go: () => {
+            go();
+        },
+        store: {
+            build: async (asked, recipe) => {
+                await own.build(asked, recipe);
+            },
+            built: async (asked) => await own.built(asked),
+            delete: async (asked, name) => {
+                await own.delete(asked, name);
+            },
+            fetch: async (asked, image) => {
+                begin();
+                await gate;
+                await own.fetch(asked, image);
+            },
+            held: async (asked, name) => await own.held(asked, name),
+            recorded: async (asked, name) => await own.recorded(asked, name),
+        },
+    };
+}
+
+// value: the images of this build over a fake hypervisor whose registry holds the pinned macOS image, each fetch held
+// until it is let go, or failing when the registry holds nothing.
+function fetchingImages(holds: boolean): Omit<Gated, 'store'> & { readonly images: Images } {
+    const technology = new Technology();
+    if (holds) {
+        technology.registry(pinned, 'macos');
+    }
+    const opened = fake(technology);
+    const own = new Own({
+        book: bookOn(inProcess()),
+        builds: {},
+        clock,
+        open: async () => await Promise.resolve(opened),
+    });
+    const { began, go, store } = held(own);
+    return { began, go, images: new Images({ known, store }) };
+}
+
+async function stateOf(images: Images): Promise<readonly string[]> {
+    const listed = await images.list(context, {});
+    const shown = await images.show(context, { image: 'macos' });
+    return [...listed.images.map((one) => one.state), shown.state];
+}
+
+describe('fetching', () => {
+    // invariant: an image this engine is fetching is said `fetching` by images list and show for as long as its fetch
+    // runs, and nothing else: absent before, here once it is held (plan amendment 146, GUI-A3 (1)).
+    test('an image is listed as fetching while this engine fetches it, and here once its fetch ended', async () => {
+        // Given - the images of this build, none held, each fetch held until let go
+        const { began, go, images } = fetchingImages(true);
+
+        // When - macos is read, its fetch begun, read again, let go, and read once it ended
+        const before = await stateOf(images);
+        const updated = images.update(context, { image: 'macos' });
+        await began;
+        const during = await stateOf(images);
+        go();
+        await updated;
+        const after = await stateOf(images);
+
+        // Then - absent, fetching while its fetch runs, here after
+        expect([before, during, after]).toStrictEqual([
+            [absent, absent],
+            [fetching, fetching],
+            [here, here],
+        ]);
+    });
+
+    test('an image whose fetch failed is absent again, never left fetching', async () => {
+        // Given - an image no registry holds, its fetch held until let go
+        const { began, go, images } = fetchingImages(false);
+
+        // When - its fetch is begun, read, let go, and read once it failed
+        const updated = code(images.update(context, { image: 'macos' }));
+        await began;
+        const during = await stateOf(images);
+        go();
+        const failed = await updated;
+        const after = await stateOf(images);
+
+        // Then - fetching while it ran, a failure, and absent after
+        expect([during, failed === '', after]).toStrictEqual([
+            [fetching, fetching],
+            false,
+            [absent, absent],
+        ]);
+    });
+});
