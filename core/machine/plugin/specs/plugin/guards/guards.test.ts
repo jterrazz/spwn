@@ -287,12 +287,13 @@ describe('guards', () => {
         await dev.command(...installing('tool'));
         await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
 
-        // Then - root was asked of dev alone, and no file of a home was reached
+        // Then - root was asked of dev alone, for the refresh of apt's lists and for the plan, and no file of a home was
+        // reached
         expect([
             root.machines,
             dev.ran.includes('apt-get remove -y -qq plain'),
             dev.ran.filter((line) => line.startsWith('read: ') || line.startsWith('remove: ')),
-        ]).toStrictEqual([['dev'], true, []]);
+        ]).toStrictEqual([['dev', 'dev'], true, []]);
     });
 
     test('on This Mac a plugin whose step writes the home runs only once the owner typed its name: neither bare nor --yes runs it', async () => {

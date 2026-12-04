@@ -59,18 +59,26 @@ export function once(files: (root: string) => Promise<Files>, root: string): Ope
 
 // value: a folder as the Library reaches it, through the door: a file read whole below it, never through a link, and a
 // file made only where nothing stands, so a path that holds anything is refused and left as it was. Handed how the
-// folder is made, a folder not there is made when a file is first made in it, and only then.
+// folder is made, a folder not there is made when a file is first made in it, and only then; until then it reads as
+// a folder with nothing in it.
 export function held(files: Opened, made?: (context: Context) => Promise<void>): Folder {
-    const making = async (context: Context): Promise<Files> => {
+    const reached = async (): Promise<Files | undefined> => {
         try {
             return await files();
         } catch (error) {
             if (error !== errNoFolder || made === undefined) {
                 throw error;
             }
-            await made(context);
-            return await files();
+            return undefined;
         }
+    };
+    const making = async (context: Context): Promise<Files> => {
+        const opened = await reached();
+        if (opened !== undefined || made === undefined) {
+            return opened ?? (await files());
+        }
+        await made(context);
+        return await files();
     };
     return {
         create: async (context, name, data) => {
@@ -93,7 +101,13 @@ export function held(files: Opened, made?: (context: Context) => Promise<void>):
             }
         },
         list: async (context, folder) => {
-            const opened = await files();
+            const opened = await reached();
+            if (opened === undefined) {
+                if (folder === '.' || folder === '') {
+                    return [];
+                }
+                throw errNoFolder;
+            }
             try {
                 return await opened.list(context, folder);
             } catch (error) {
@@ -101,7 +115,10 @@ export function held(files: Opened, made?: (context: Context) => Promise<void>):
             }
         },
         read: async (context, name, most) => {
-            const opened = await files();
+            const opened = await reached();
+            if (opened === undefined) {
+                throw errNoFile;
+            }
             try {
                 const read = await opened.read(context, name, most);
                 return read.bytes;

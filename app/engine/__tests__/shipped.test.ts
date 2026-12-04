@@ -154,7 +154,7 @@ describe('shipped', () => {
             'plugin',
             'tools',
         ]);
-        const [again, after] = await answeredIn('/', home, ['library', 'list', '--json']);
+        const [again, after] = await answeredIn('/', home, ['library', 'list']);
 
         // Then - the list reads nothing and makes nothing; the plugin lands in the data folder's Library, never in `/`,
         // and the next list holds it
