@@ -80,7 +80,12 @@ opened() {
   mark $1 $ENGINE
   sleep 3
 }
-tell() { ( cd / && $ENV "$CLI" "$@" ) > /dev/null 2>&1; print -r -- "$(date +%s) $? $*" >> $R/calls.txt }
+tell() {
+  ( cd / && $ENV "$CLI" "$@" ) > $R/told.txt 2>&1
+  local code=$?
+  print -r -- "$(date +%s) $code $*" >> $R/calls.txt
+  [ $code = 0 ] || print -r -- "$code $* : $(head -c 200 $R/told.txt | tr '\n' ' ')" >> $R/refusals.txt
+}
 
 opened engine
 lsof -nP -a -p $ENGINE -iTCP > $R/tcp-start.txt 2>&1
@@ -152,6 +157,8 @@ mark done
   print "commit $(< $R/commit.txt)"
   print "binary $(< $R/binary.sha)"
   python3 -I $HERE/count.py $R $H $RUNS
+  print "== what each call that did not exit 0 said"
+  [ -f $R/refusals.txt ] && sort $R/refusals.txt | uniq -c
   print "== the stand-ins' runs, by their words"
   sort $R/stand-in-runs.txt | uniq -c
   print "== TCP of the engine, start and end"
