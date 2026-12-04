@@ -84,4 +84,22 @@ describe('failure', () => {
         // Then - its subject is the screened one
         expect(error.subject).toBe('https://withheld@host/x');
     });
+
+    test('a refusal echoes a name of a megabyte cut to 256 characters and an ellipsis, on a whole character, and a name of 256 whole', () => {
+        // Given - a machine of a name of a megabyte, one of 300 characters of two code units each, and one of 256
+        const huge = 'm'.repeat(1024 * 1024);
+        const astral = '𝔪'.repeat(300);
+        const fits = 'n'.repeat(256);
+
+        // When - each is refused
+        const refusals = [huge, astral, fits].map((name) => full.of(name));
+
+        // Then - each sentence echoes 256 characters, then an ellipsis; the failure keeps its name whole
+        expect(refusals.map((one) => one.error())).toStrictEqual([
+            `disk.full: ${'m'.repeat(256)}…`,
+            `disk.full: ${'𝔪'.repeat(256)}…`,
+            `disk.full: ${fits}`,
+        ]);
+        expect(refusals[0]?.subject.length).toBe(huge.length);
+    });
 });

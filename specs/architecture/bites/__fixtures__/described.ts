@@ -110,7 +110,8 @@ function product(parts: string): string {
 }
 
 // value: the oracle's fixtures of D-01 (`d01_described_test.go`), under their names, and the port's own of a part
-// drafted outside the drafts (PLAN-TS amendment 66, refined by BETA-CUT).
+// drafted outside the drafts (PLAN-TS amendment 66, refined by BETA-CUT) and of a part's state and space, which the
+// oracle checked with no fixture.
 export const fixturesD01: readonly Fixture[] = [
     {
         rule: 'D-01',
@@ -233,6 +234,18 @@ export const fixturesD01: readonly Fixture[] = [
         breaks: 'a drafted part that lives outside the drafts',
         patch: { 'product.yaml': product('    - {name: Agents, space: agent, state: drafted, home: [core/agent]}\n') },
         says: ['product.yaml: the part Agents is drafted and lives in core/agent: a drafted part lives under `__drafts__/`'],
+    },
+    {
+        rule: 'D-01',
+        breaks: 'a part that says a state no part has',
+        patch: { 'product.yaml': product('    - {name: Machines, space: machine, state: shipped, home: [core/machine]}\n') },
+        says: ['product.yaml: the part Machines has state "shipped" in space "machine"'],
+    },
+    {
+        rule: 'D-01',
+        breaks: 'a part that says a space the product has not',
+        patch: { 'product.yaml': product('    - {name: Machines, space: cloud, state: running, home: [core/machine]}\n') },
+        says: ['product.yaml: the part Machines has state "running" in space "cloud"'],
     },
 ];
 

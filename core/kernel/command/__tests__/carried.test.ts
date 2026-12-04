@@ -6,6 +6,7 @@ import type { FailureError } from '../../failure/failure.ts';
 import { Mode } from '../../failure/mode.ts';
 import { wire as documents } from '../../schema/schema.ts';
 import { hold, marker } from '../../secret/value.ts';
+import { carry, failureOf } from '../carried.ts';
 import type { Dialled } from '../lines.ts';
 import { remote } from '../wire.ts';
 import { pipe, servedOn } from './__setup__/connection.ts';
@@ -226,5 +227,20 @@ describe('carried', () => {
 
         // Then - it is Spwn broken, naming the call alone, and the secret handed is nowhere
         expect(told).toStrictEqual([1, '', 'command.call-broke: specimen.slip']);
+    });
+
+    test('a refusal of a name of a megabyte crosses a process echoing 256 characters of it and an ellipsis', () => {
+        // Given - a refusal of a name of a megabyte
+        const name = 'm'.repeat(1024 * 1024);
+
+        // When - it crosses to another process and is told there
+        const carried = carry(inner.of(name));
+        const told = failureOf(carried).error();
+
+        // Then - the subject that crosses and the sentence told on the other side echo 256 characters, then an ellipsis
+        expect([carried.subject, told]).toStrictEqual([
+            `${'m'.repeat(256)}…`,
+            `specimen.inner: ${'m'.repeat(256)}…`,
+        ]);
     });
 });
