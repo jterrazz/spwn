@@ -124,44 +124,55 @@ describe('shipped', () => {
         folders.push(home);
         const library = join(home, '.local', 'share', 'spwn-next', 'library');
 
-        // When - his Library is listed, then a plugin of his made, then listed again
-        const [listed] = await answeredIn('/', home, ['library', 'list']);
+        // When - the engine's entry is started in `/`, his Library listed, a plugin of his made, then listed again
+        const opened = startedIn(home, '/');
+        await statusAnswered(home);
+        const listed = toldIn(home, ['library', 'list']);
         const before = existsSync(library);
-        const [wrote, answered, refused] = await answeredIn('/', home, newTools);
-        const [again, after] = await answeredIn('/', home, ['library', 'list']);
+        const wrote = toldIn(home, newTools);
+        const again = toldIn(home, ['library', 'list']);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
 
         // Then - the first list made nothing; the plugin lands in the data folder's Library, never `/`; the next lists it
         expect([
-            listed,
+            listed.exit,
+            listed.stderr,
             before,
-            wrote,
-            refused,
-            answered.includes(join(library, 'plugins', 'tools.yaml')),
+            wrote.exit,
+            wrote.stderr,
+            wrote.stdout.includes(join(library, 'plugins', 'tools.yaml')),
             existsSync(join(library, 'plugins', 'tools.yaml')),
             existsSync('/plugins/tools.yaml'),
-            again,
-            after.includes('"tools"'),
-        ]).toStrictEqual([0, false, 0, '', true, true, false, 0, true]);
-    });
+            again.exit,
+            again.stdout.includes('tools'),
+            ended,
+        ]).toStrictEqual([0, '', false, 0, '', true, true, false, 0, true, 0]);
+    }, 20_000);
 
     test("an engine started inside a project keeps the owner's own Library in the project, as the oracle does", async () => {
-        // Given - a fresh home and a project folder of his, the engine started in the project
+        // Given - a fresh home and a project folder of his, the engine's entry started in the project
         const home = realpathSync(mkdtempSync('/tmp/y'));
         folders.push(home);
         const project = join(home, 'project');
         mkdirSync(project, { mode: 0o700 });
+        const opened = startedIn(home, project);
+        await statusAnswered(home);
 
         // When - a plugin of his is made
-        const [wrote, answered] = await answeredIn(project, home, newTools);
+        const wrote = toldIn(home, newTools);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
 
         // Then - it lands in the project, and the data folder holds no Library
         expect([
-            wrote,
-            answered.includes(join(project, 'plugins', 'tools.yaml')),
+            wrote.exit,
+            wrote.stdout.includes(join(project, 'plugins', 'tools.yaml')),
             existsSync(join(project, 'plugins', 'tools.yaml')),
             existsSync(join(home, '.local', 'share', 'spwn-next', 'library')),
-        ]).toStrictEqual([0, true, true, false]);
-    });
+            ended,
+        ]).toStrictEqual([0, true, true, false, 0]);
+    }, 20_000);
 
     test.each([
         [
