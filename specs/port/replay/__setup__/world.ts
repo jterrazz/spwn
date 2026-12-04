@@ -39,6 +39,8 @@ esac
 
 // value: the project the engine of the recording runs in, by the path of each of its files, as the oracle's recording
 // lays it (`recordedFiles`): the project `site`, two agents of one team, the team, a sandbox and a workflow on a clock.
+// Only the Agent and OS pages BETA-CUT cut read it, so no line the replay compares to the byte needs it: the engine
+// answers them the same from any folder.
 const recordedFiles: Readonly<Record<string, string>> = {
     'agents/neo.yaml':
         'kind: agent\nsummary: Keeps the pages of the site.\nteam: core\nharness: claude-code\n',
