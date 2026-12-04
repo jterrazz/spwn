@@ -1,13 +1,19 @@
 import { forgetRoot, home, oldInstall } from '@spwn/core/engine/engine';
+import { carry } from '@spwn/core/engine/link';
 import { realKernel, rootPlan } from '@spwn/core/engine/system';
+import { socket } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
+import { join } from 'node:path';
 
+import { dialled, trusted } from './dialled.ts';
+import type { Look } from './dialled.ts';
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
 import { shipped } from './guests.ts';
 import { heldOnce, Life, lived } from './life.ts';
 import { handed, told } from './opening.ts';
+import { pipe } from './piped.ts';
 import { anew, composing, placesOf } from './shipped.ts';
 import type { Shipping } from './shipped.ts';
 
@@ -98,6 +104,46 @@ if (first === 'internal' && second === 'root-plan' && rest.length === 0) {
     kernel.self.exit(0);
 }
 
+// value: a file of the home looked at with no link followed, none when nothing is at its path.
+const looked: Look = async (path) => {
+    const read = await kernel.boot.lstat(path);
+    return 'value' in read ? read.value : undefined;
+};
+
+// value: whether an engine of this user answers on the socket at that path: trusted first, then dialled and let go.
+async function answering(path: string): Promise<boolean> {
+    if (place.state === '' || !(await trusted(path, looked, kernel.self.uid))) {
+        return false;
+    }
+    const dial = await kernel.dial(path);
+    if ('value' in dial) {
+        dial.value.end();
+        return true;
+    }
+    return false;
+}
+
+// invariant: started as `internal pipe <machine>`, this program is the ProxyCommand Spwn's own ssh configuration names
+// (Go `main.go:137`): it asks the engine of this user where the machine runs, through its socket, dialled only once it
+// is judged trusted with no link followed, then carries the session between its standard streams and the machine's
+// port 22; it composes no engine and opens nothing of the home but that socket.
+const [machine, ...more] = rest;
+if (first === 'internal' && second === 'pipe' && machine !== undefined && more.length === 0) {
+    const socketPath = join(place.state, socket);
+    kernel.self.exit(
+        await pipe(background(), machine, {
+            answers: async () => await answering(socketPath),
+            carry: async (context, address) => {
+                await carry(context, address, process.stdin, process.stdout);
+            },
+            dial: async () => await dialled(socketPath),
+            err: (text) => {
+                process.stderr.write(text);
+            },
+        }),
+    );
+}
+
 // invariant: the engine is served as `internal engine`, the words the app's process starts it by
 // invariant: (`app/desktop/native/src/engine_child.rs`), or with no word, as its proofs run the build of the sources;
 // invariant: any other words are refused as a usage, before a home is read or anything opened.
@@ -106,7 +152,7 @@ if (
     !(first === 'internal' && second === 'engine' && rest.length === 0)
 ) {
     process.stderr.write(
-        `error: ${process.argv.slice(2).join(' ')} is no way this engine runs: it runs as internal engine, or as internal root-plan\n`,
+        `error: ${process.argv.slice(2).join(' ')} is no way this engine runs: it runs as internal engine, internal root-plan, or internal pipe <machine>\n`,
     );
     kernel.self.exit(2);
 }
