@@ -144,7 +144,7 @@ describe('granted', () => {
             { text: 'Not tried', tone: 'plain' },
             { text: 'All granted', tone: 'ok' },
             { text: '1 missing', tone: 'warn' },
-            { text: 'Not tried', tone: 'plain' },
+            { text: 'Not tried yet', tone: 'plain' },
             { text: 'Not read', tone: 'plain' },
         ]);
         expect(says(drawn[2] ?? { state: 'loading' })).toBe(
@@ -212,7 +212,7 @@ describe('granted', () => {
                 { kind: 'badge', text: 'Not allowed', tone: 'bad' },
                 expect.stringContaining('"Open System Settings"'),
             ],
-            [{ kind: 'badge', text: 'Not tried', tone: 'plain' }, expect.stringContaining('"Ask"')],
+            [{ kind: 'badge', text: 'Not tried yet', tone: 'plain' }, expect.stringContaining('"Ask"')],
             [{ kind: 'badge', text: 'Not read', tone: 'plain' }, expect.stringContaining('"Ask"')],
         ]);
     });

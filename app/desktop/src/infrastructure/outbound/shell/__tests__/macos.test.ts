@@ -39,7 +39,7 @@ describe('macos', () => {
         // Then - the window reads each as it is, and "unread" for any other answer
         expect(declared).toStrictEqual([...REACHED, 'unread']);
         expect([...declared, 'granted', 7, undefined].map((said) => reachedOf(said))).toStrictEqual(
-            ['allowed', 'dropped', 'no-network', 'unread', 'unread', 'unread', 'unread'],
+            ['allowed', 'dropped', 'no-machine', 'unread', 'unread', 'unread', 'unread'],
         );
     });
 

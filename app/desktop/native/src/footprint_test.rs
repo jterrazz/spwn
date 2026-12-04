@@ -168,11 +168,17 @@ fn local_network_is_tried_and_its_pane_opened_from_one_place_each() {
         .map(|(name, _)| *name)
         .collect();
 
-    // Then - one connect, with a timeout, in the try the window's Ask invokes; the pane is opened by its one command
+    // Then - one connect, with a timeout, in the try the window's Ask invokes, which the window hands nothing: the
+    // address tried is a running machine's, read from the lease list of this Mac and the engine's own guests under
+    // the process's HOME, never from the wire; the pane is opened by its one command
     assert_eq!(connecting, ["reach.rs"]);
     assert_eq!(said_times("TcpStream::connect", reach), 1);
     assert!(body(reach, "pub fn tried(", "").contains("TcpStream::connect_timeout("));
-    assert!(body(reach, "pub async fn window_local_network()", "").contains("reach()"));
+    assert!(body(reach, "pub async fn window_local_network() -> &'static str {", "").contains("reach()"));
+    assert!(body(reach, "pub fn reach()", "").contains("guests(std::env::var_os(\"HOME\"))"));
+    assert!(body(reach, "pub fn reach()", "").contains("fs::read_to_string(LEASES)"));
+    assert_eq!(said_times("fn reached(", reach), 1);
+    assert_eq!(said_times("reached(", reach), 2);
     assert_eq!(opening, ["reach.rs"]);
     assert!(body(reach, "pub fn window_local_network_open()", "").contains("spwn_local_network_open()"));
     assert!(main.contains("reach::window_local_network,"));

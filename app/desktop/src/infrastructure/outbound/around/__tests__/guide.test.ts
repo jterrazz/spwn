@@ -88,7 +88,7 @@ describe('guide', () => {
         expect(badge(answer)).toStrictEqual({ text: 'Allowed', tone: 'ok' });
         expect(actions(answer)[0]).toMatchObject({ kind: 'open', label: 'Next' });
         expect(outcome).toStrictEqual({
-            says: 'Local Network is allowed: Spwn reached the network of its machines.',
+            says: 'Local Network is allowed: Spwn reached a machine that runs on this Mac.',
             state: 'done',
         });
     });
@@ -129,20 +129,31 @@ describe('guide', () => {
         });
     });
 
-    test.each([
-        ['no-network', { text: 'Not tried', tone: 'plain' }, 'No machine runs on this Mac yet'],
-        ['unread', { text: 'Not read', tone: 'plain' }, 'The try answered nothing Spwn can read'],
-    ] as const)(
-        'a try that answered %s claims nothing, says why, and keeps its Ask open',
-        async (tried, state, why) => {
-            // Given - a try the process answers so
-            const { answer, outcome } = await triedOnce(tried);
+    test('with no machine running the step says it is not tried yet, asked the first time a machine starts', async () => {
+        // Given - a try the process answers with no machine running, so with no connection made
+        const { answer, outcome } = await triedOnce('no-machine');
 
-            // Then - neither allowed nor not, why, the Ask open again, the press refused
-            expect(badge(answer)).toStrictEqual(state);
-            expect(detail(answer)).toContain(why);
-            expect(askedOf(answer)).toBe('open');
-            expect(outcome).toMatchObject({ state: 'refused' });
-        },
-    );
+        // Then - not tried yet, when it will be asked, never allowed; the Ask open again, the press refused so
+        expect(badge(answer)).toStrictEqual({ text: 'Not tried yet', tone: 'plain' });
+        expect(detail(answer)).toContain(
+            'Not tried yet: it is asked the first time a machine starts.',
+        );
+        expect(JSON.stringify(answer)).not.toMatch(/Granted|Allowed/u);
+        expect(askedOf(answer)).toBe('open');
+        expect(outcome).toStrictEqual({
+            state: 'refused',
+            why: 'Not tried yet: it is asked the first time a machine starts.',
+        });
+    });
+
+    test('a try that answered unread claims nothing, says why, and keeps its Ask open', async () => {
+        // Given - a try the process answers in no word it knows
+        const { answer, outcome } = await triedOnce('unread');
+
+        // Then - neither allowed nor not, why, the Ask open again, the press refused
+        expect(badge(answer)).toStrictEqual({ text: 'Not read', tone: 'plain' });
+        expect(detail(answer)).toContain('The try answered nothing Spwn can read');
+        expect(askedOf(answer)).toBe('open');
+        expect(outcome).toMatchObject({ state: 'refused' });
+    });
 });
