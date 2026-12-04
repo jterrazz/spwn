@@ -5,6 +5,7 @@ import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { onBase } from '../__setup__/branch.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
 import { mayRise, unformed } from './__setup__/debts.ts';
+import { raisedFile, raisesOf } from './__setup__/raised.ts';
 import { divergenceRows, tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -25,10 +26,12 @@ describe('ceilings', () => {
         const base = onBase(ceilingsFile);
         const now = countsOf(readFileSync(join(root, ceilingsFile), 'utf8')).counts;
         const counted = new Set(measure(filesOnDisk(root)).map((one) => one.name));
-        const wrong = base === undefined ? [] : loosened(countsOf(base).counts, now, counted);
+        const raises = raisesOf(readFileSync(join(root, raisedFile), 'utf8'));
+        const wrong =
+            base === undefined ? [] : loosened(countsOf(base).counts, now, counted, raises.raised);
 
-        // Then - no ceiling rose but by lines carrying their form, no floor fell, none turned or left while it counts, and the debt did not grow
-        expect(wrong).toStrictEqual([]);
+        // Then - no ceiling rose but by lines carrying their form or an API by its ruled line, no floor fell, none turned or left while it counts, and the debt did not grow
+        expect([wrong, raises.refused]).toStrictEqual([[], []]);
         expect(unformed(filesOnDisk(root))).toStrictEqual([]);
     });
 

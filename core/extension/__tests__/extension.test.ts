@@ -96,6 +96,10 @@ const beyond = new Set([
     'strict',
     'defineExtension',
 ]);
+// value: the fields a type of the port gives beyond its Go struct, each raising the API's number by one:
+// `Extension.runsOn`, the kinds of machine an extension applies to (divergences.md, "The two APIs", plan amendment 149 (a)).
+const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([['Extension', ['runsOn']]]);
+const raisedApi = 32;
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));
@@ -148,9 +152,9 @@ describe('extension', () => {
         // Given - the number api.txt is written with
         const number = go.find((one) => one.name === 'API');
 
-        // Then - the port says the same, 31, and the files loaded are the zone's
+        // Then - the port says the one after it, raised by the field beyond the Go's; the files loaded are the zone's
         expect([number?.kind === 'value' ? number.literal : undefined, api]).toStrictEqual([
-            31, 31,
+            31, 32,
         ]);
         expect(files).toStrictEqual([
             'bind.ts',
@@ -184,7 +188,11 @@ describe('extension', () => {
         ).toStrictEqual(wanted.map((one) => [one.name, true]));
         expect(
             wanted.flatMap((one) => (one.literal === undefined ? [] : [given[portName(one.name)]])),
-        ).toStrictEqual(wanted.flatMap((one) => (one.literal === undefined ? [] : [one.literal])));
+        ).toStrictEqual(
+            wanted.flatMap((one) =>
+                one.literal === undefined ? [] : [one.name === 'API' ? raisedApi : one.literal],
+            ),
+        );
 
         // Then - the port exports no other value, the classes of api.txt and the values given beyond the Go's aside
         const listed = new Set(wanted.map((one) => portName(one.name)));
@@ -207,7 +215,9 @@ describe('extension', () => {
 
         // Then - each struct and interface has its fields and methods in the port, by their names in camelCase
         const fieldsOf = (name: string): readonly string[] =>
-            [...(port.find((one) => one.name === name)?.members ?? [])].toSorted();
+            [...(port.find((one) => one.name === name)?.members ?? [])]
+                .filter((member) => !(fieldsBeyond.get(name) ?? []).includes(member))
+                .toSorted();
         expect(opened.map((one) => [one.name, fieldsOf(one.name)])).toStrictEqual(
             opened.map((one) => [one.name, one.members.map(camel).toSorted()]),
         );

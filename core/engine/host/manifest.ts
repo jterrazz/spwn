@@ -211,6 +211,7 @@ export function manifest(e: Extension): string {
         `extension: ${e.name}\nsummary: ${single(e.summary)}\napi: ${String(api)}\nstatus: ${status(e)}\n`,
         e.space === undefined ? '' : `space: ${e.space}\n`,
         e.opt === true ? 'opt: true\n' : '',
+        list('runsOn', e.runsOn ?? []),
     ].join('');
     return head + (e.outline === undefined ? living(e) : outlined(e));
 }

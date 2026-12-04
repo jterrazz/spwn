@@ -24,4 +24,11 @@ describe('page', () => {
         // Then - each is the desktop's Awake page, byte for byte
         expect(drawn).toStrictEqual([keptPage, asleepPage]);
     });
+
+    test('the extension of Awake runs on This Mac alone, so no machine of the fleet lists it', () => {
+        // Given - the extension of Awake
+
+        // Then - it declares the one kind of machine it applies to
+        expect(awake().runsOn).toStrictEqual(['this-mac']);
+    });
 });

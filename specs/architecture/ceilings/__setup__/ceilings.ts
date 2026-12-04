@@ -16,6 +16,7 @@ import {
     storiesDropped,
 } from './debts.ts';
 import { lines, portFloors } from './port.ts';
+import { apis, ruled } from './raised.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
 export type Direction = 'ceiling' | 'floor';
@@ -112,19 +113,20 @@ export function held(kept: readonly Count[], measured: readonly Measured[]): rea
     ];
 }
 
-// value: the two APIs, each a number that is a ceiling of its own and no debt: the extension API's and the plugin API's.
-const apis = [
-    { name: 'api', path: 'core/extension/api.txt' },
-    { name: 'plugin-api', path: 'core/plugin/api.txt' },
-];
 // value: the ceilings that stand outside the debt sum, each a count of its own: the two API numbers; the port's debts
 // value: that may rise by lines carrying their form; and the list of the files that name the old program, which never
 // value: rises.
 const apart = new Set([...apis.map((one) => one.name), ...mayRise, oldProgramList]);
 
-// invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form; a floor
-// never falls, a count keeps its direction, and a count leaves the file only with what it counted.
-function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>): readonly string[] {
+// invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form, or an
+// API number raised by its ruled line; a floor never falls, a count keeps its direction, and a count leaves the file
+// only with what it counted.
+function moved(
+    was: Count,
+    now: readonly Count[],
+    counted: ReadonlySet<string>,
+    raised: ReadonlySet<string>,
+): readonly string[] {
     const is = now.find((one) => one.name === was.name);
     if (is === undefined) {
         return counted.has(was.name)
@@ -134,7 +136,12 @@ function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>):
     if (is.direction !== was.direction) {
         return [`${was.name} turned from a ${was.direction} into a ${is.direction}`];
     }
-    if (was.direction === 'ceiling' && is.count > was.count && !mayRise.has(was.name)) {
+    if (
+        was.direction === 'ceiling' &&
+        is.count > was.count &&
+        !mayRise.has(was.name) &&
+        !ruled(was.name, was.count, is.count, raised)
+    ) {
         return [`the ceiling of ${was.name} rose from ${said(was.count)} to ${said(is.count)}`];
     }
     return was.direction === 'floor' && is.count < was.count
@@ -165,8 +172,9 @@ export function loosened(
     base: readonly Count[],
     now: readonly Count[],
     counted: ReadonlySet<string>,
+    raised: ReadonlySet<string> = new Set(),
 ): readonly string[] {
-    return [...base.flatMap((was) => moved(was, now, counted)), ...grown(base, now)];
+    return [...base.flatMap((was) => moved(was, now, counted, raised)), ...grown(base, now)];
 }
 
 // value: the names of the lists that hold a debt, wherever in the tree they are; the folders no count looks in

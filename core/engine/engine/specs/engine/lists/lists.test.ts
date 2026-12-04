@@ -3,16 +3,16 @@ import { example } from '@spwn/extensions/example';
 import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
 import { listing, plugIcon } from '../../../../../extension/page.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { ask, asks } from '../../../../../kernel/page/button.ts';
 import { document } from '../../../../../kernel/page/document.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { thisMac } from '../../../../../extension/machine.ts';
 import { over } from '../../../composition.ts';
+import type { Spaces } from '../../../composition.ts';
 import { shownOf } from '../../../internal/application/lists.ts';
 import { Switches } from '../../../internal/application/switches.ts';
-import type { Spaces } from '../../../composition.ts';
 
 const started = { started: { pid: 0, since: '', socket: '' } };
 
@@ -99,6 +99,35 @@ async function listRead(pattern: string, written: ReturnType<typeof document>): 
     );
 }
 
+// value: what a part is handed that the page under test must never ask for.
+const unused = (): never => {
+    throw new Error('unused');
+};
+
+const sunPage = {
+    answers: 'tally.show',
+    icon: 'sun',
+    id: 'tally',
+    order: 1,
+    pattern: 'dashboard',
+    title: 'Tally',
+} as const;
+
+// value: an extension that declares it runs on This Mac alone, and one that declares no kind.
+const bound: Extension = {
+    name: 'bound',
+    pages: [sunPage],
+    runsOn: ['this-mac'],
+    space: machineSpace,
+    summary: 'Runs on the Mac.',
+};
+const free: Extension = {
+    name: 'free',
+    pages: [sunPage],
+    space: machineSpace,
+    summary: 'Runs anywhere.',
+};
+
 describe('lists', () => {
     test('a list whose document is not sound, or not of its pattern, is refused before it reaches a face', async () => {
         // Given - a list whose document says no sentence, and one laid out in a pattern that is none
@@ -166,41 +195,17 @@ describe('lists', () => {
 
     test('a page of an extension that runs on one kind of machine is listed on a machine of that kind alone', async () => {
         // Given - one extension that declares it runs on This Mac, one that declares nothing, no switch turning either
-        const unused = (): never => {
-            throw new Error('unused');
-        };
-        const switches = new Switches({
+        const unturned = new Switches({
             book: unused,
             declared: unused,
             locate: unused,
             names: [],
             opted: [],
         });
-        const page = {
-            answers: 'tally.show',
-            icon: 'sun',
-            id: 'tally',
-            order: 1,
-            pattern: 'dashboard',
-            title: 'Tally',
-        } as const;
-        const bound: Extension = {
-            name: 'bound',
-            pages: [page],
-            runsOn: ['this-mac'],
-            space: machineSpace,
-            summary: 'Runs on the Mac.',
-        };
-        const free: Extension = {
-            name: 'free',
-            pages: [page],
-            space: machineSpace,
-            summary: 'Runs anywhere.',
-        };
 
         // When - the page of each is asked whether it is listed on This Mac and on a machine of the fleet
-        const [tied] = shownOf(bound, unused, switches);
-        const [loose] = shownOf(free, unused, switches);
+        const [tied] = shownOf(bound, unused, unturned);
+        const [loose] = shownOf(free, unused, unturned);
 
         // Then - the bound one is listed on This Mac alone, the free one carries no condition at all
         expect([
@@ -208,5 +213,25 @@ describe('lists', () => {
             await tied?.on?.(background(), 'dev'),
         ]).toStrictEqual([true, false]);
         expect(loose?.on).toBeUndefined();
+    });
+
+    test('the kind decides before a switch does: a switched extension is listed on a machine of its kind alone', async () => {
+        // Given - the extension that runs on This Mac, which a switch turns, the switch unreadable
+        const switched = new Switches({
+            book: unused,
+            declared: unused,
+            locate: unused,
+            names: ['bound'],
+            opted: [],
+        });
+
+        // When - its page is asked whether it is listed on This Mac and on a machine of the fleet
+        const [turned] = shownOf(bound, unused, switched);
+
+        // Then - listed on This Mac, never on a machine of the fleet
+        expect([
+            await turned?.on?.(background(), thisMac),
+            await turned?.on?.(background(), 'dev'),
+        ]).toStrictEqual([true, false]);
     });
 });

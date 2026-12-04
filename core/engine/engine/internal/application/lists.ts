@@ -7,6 +7,7 @@ import type { Document } from '../../../../kernel/page/document.ts';
 import { every, offers, reads } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
+import { appliesTo } from './kinds.ts';
 import type { Switches } from './switches.ts';
 
 // value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
@@ -60,16 +61,22 @@ function whole(list: List, peers: Router): Shown['whole'] {
     };
 }
 
-// invariant: a page is listed on a machine where its part is on; a part of a space, which no switch turns, is on
-// everywhere; a switch that cannot be read lists the page, since the tree never fails on what could not be read.
+// invariant: a page is listed on a machine where its part applies to the machine's kind and is on; a part of a space,
+// which no switch turns, is on everywhere its kind allows; a switch that cannot be read lists the page, since the tree
+// never fails on what could not be read.
 function switched(
     switches: Switches,
     part: Extension,
 ): { readonly on?: (context: Context, machine: string) => Promise<boolean> } {
     if (!switches.holds(part.name)) {
-        return {};
+        return part.runsOn === undefined
+            ? {}
+            : { on: async (_context, machine) => await Promise.resolve(appliesTo(part, machine)) };
     }
     const turned = async (context: Context, machine: string): Promise<boolean> => {
+        if (!appliesTo(part, machine)) {
+            return false;
+        }
         try {
             return await switches.turnedOn(context, machine, part.name);
         } catch {

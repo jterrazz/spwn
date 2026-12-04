@@ -54,6 +54,12 @@ function why(document: Document | undefined): string {
     return block?.kind === 'table' ? block.none : '';
 }
 
+// value: the labels of the cards of the document, in their order, none when it has no cards.
+function cardsOf(document?: Document): string[] {
+    const block = document?.blocks.find((one) => one.kind === 'cards');
+    return block?.kind === 'cards' ? block.cards.map((one) => one.label) : [];
+}
+
 function given(overrides: Partial<Homed> = {}): Homed {
     return {
         extensions: [
@@ -243,11 +249,7 @@ describe('placed', () => {
         ]);
 
         // Then - Awake is a card on This Mac and none on dev
-        const labels = (document?: Document): string[] => {
-            const block = document?.blocks.find((one) => one.kind === 'cards');
-            return block?.kind === 'cards' ? block.cards.map((one) => one.label) : [];
-        };
-        expect([labels(mac), labels(dev)]).toStrictEqual([
+        expect([cardsOf(mac), cardsOf(dev)]).toStrictEqual([
             ['Accounts', 'Awake', 'Storage'],
             ['Accounts', 'Storage'],
         ]);

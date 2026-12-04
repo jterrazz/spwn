@@ -1,8 +1,10 @@
 extension: awake
 summary: 'Keep a machine from sleeping while work runs on it, and say when it is kept.'
-api: 31
+api: 32
 status: living
 space: machine
+runsOn:
+    - this-mac
 grants:
     - run-on-machine
     - run-as-root

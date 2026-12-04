@@ -27,6 +27,7 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { off, on } from '../../contract/switches.ts';
+import { appliesTo } from './kinds.ts';
 import type { Fleet } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
@@ -172,9 +173,14 @@ export type Homed = {
     readonly turnedOn: (context: Context, machine: string, name: string) => Promise<boolean>;
 };
 
-// invariant: a switch is drawn only for an extension of the Machine space with a page, the ones a navigation lists.
-function turnable(extension: Extension): boolean {
-    return extension.space === machineSpace && (extension.pages ?? []).length > 0;
+// invariant: a switch is drawn only for an extension of the Machine space with a page that applies to the machine's
+// kind, the ones a navigation lists there.
+function turnable(extension: Extension, machine: string): boolean {
+    return (
+        extension.space === machineSpace &&
+        (extension.pages ?? []).length > 0 &&
+        appliesTo(extension, machine)
+    );
 }
 
 async function needsOf(given: Homed, context: Context, machine: string): Promise<Around['needs']> {
@@ -200,7 +206,7 @@ export function homeOf(
         const document = await place(context, machine);
         const needs = await needsOf(given, context, machine);
         const extensions: Turnable[] = [];
-        for (const extension of given.extensions.filter((one) => turnable(one))) {
+        for (const extension of given.extensions.filter((one) => turnable(one, machine))) {
             const [shown] = extension.pages ?? [];
             extensions.push({
                 icon: shown?.icon ?? 'grid',
