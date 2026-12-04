@@ -129,12 +129,13 @@ describe('life', () => {
             '--yes',
         );
 
-        // Then - refused in what the fleet said, and the engine was not asked to end
+        // Then - refused engine.machines-unread in what the fleet said, and the engine was not asked to end
         expect([
             exit !== 0,
+            refused.startsWith('engine.machines-unread: machines: '),
             refused.includes('the machines could not be listed'),
             held.ends,
-        ]).toStrictEqual([true, true, []]);
+        ]).toStrictEqual([true, true, true, []]);
     });
 
     test('testAPlainQuitListsNoMachine', async () => {
@@ -329,6 +330,29 @@ describe('life', () => {
             ['three', 'quit'],
             'engine.bad-lines: many',
             'engine.bad-since: 2w',
+        ]);
+    });
+
+    test('a log that cannot be read refuses engine.logs-unread', async () => {
+        // Given - a log whose reader fails
+        const world = {
+            log: {
+                file: () => '/state/logs/engine.log',
+                read: async () => {
+                    await Promise.resolve();
+                    throw new Error('the log could not be opened');
+                },
+            },
+        };
+
+        // When - it is read
+        const [exit, answered, refused] = await told(world, {}, 'engine', 'logs');
+
+        // Then - refused in the engine's words, nothing answered
+        expect([exit !== 0, answered, refused.startsWith('engine.logs-unread')]).toStrictEqual([
+            true,
+            '',
+            true,
         ]);
     });
 
