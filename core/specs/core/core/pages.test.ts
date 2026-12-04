@@ -32,10 +32,10 @@ const history = JSON.stringify({
 });
 const kept = { document: encoder.encode(history), key: 'dev', store: 'example.greetings' };
 
-// value: the entries of the tree for dev, welcomed, and for lab, which needs its owner once.
+// value: the entries of the tree for dev, welcomed, and for lab, stopped, which needs nothing of its owner while it is
+// value: (plan amendment 140 (c)).
 const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
-const lab =
-    '{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/lab"}';
+const lab = '{"label":"lab","mark":"machine","nested":false,"page":"machine/lab"}';
 
 function placeOf(name: string, entry: string): string {
     return `{"back":{"label":"Machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/${name}/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}]}]}`;
@@ -49,13 +49,13 @@ const paged: readonly Step[] = [
     [
         ['navigation', 'read'],
         0,
-        `{"agent":[],"inbox":{"needs":[${lab}],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"},{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}],"os":[],"places":[${placeOf('dev', dev)},${placeOf('lab', lab)}],"waiting":{"inbox":1,"settings":0}}`,
+        `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"},{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}],"os":[],"places":[${placeOf('dev', dev)},${placeOf('lab', lab)}],"waiting":{"inbox":0,"settings":0}}`,
         '',
     ],
     [
         ['needs', 'list'],
         0,
-        '{"needs":[{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}',
+        '{"needs":[],"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":0}]}',
         '',
     ],
     [
@@ -79,7 +79,7 @@ const paged: readonly Step[] = [
     [
         ['pages', 'read', 'machine/lab/overview'],
         0,
-        '{"document":{"blocks":[{"kind":"notice","detail":"list what needs you again, and report the check if it stays unread","title":"this check could not be read: the machine could not be reached, so nothing was asked of it","tone":"warn"},{"kind":"briefs","briefs":[{"says":"never greeted","title":"Example"}],"none":"No page says anything of lab yet."}],"says":"lab · 1 thing needs you"},"kept":false,"state":"read"}',
+        '{"document":{"blocks":[{"kind":"briefs","briefs":[{"says":"never greeted","title":"Example"}],"none":"No page says anything of lab yet."}],"says":"lab · nothing needs you"},"kept":false,"state":"read"}',
         '',
     ],
     [

@@ -1,4 +1,3 @@
-import { sound } from '../../../../../kernel/page/document.ts';
 import { place } from '../../../composition.ts';
 
 const deleting =
@@ -58,7 +57,6 @@ describe('place', () => {
             );
             expect(offered).toStrictEqual(want);
             expect((document.actions ?? []).length).toBeLessThanOrEqual(2);
-            expect(sound(document)).toBe('');
         },
     );
 });

@@ -10,7 +10,6 @@ import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { Blocks } from './body.tsx';
-import { Command } from './command.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
 import { Foot, Switch, Tree } from './frame.tsx';
@@ -18,7 +17,7 @@ import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
-import { Confirming } from './sheet.tsx';
+import { Command, Confirming } from './sheet.tsx';
 import { Told } from './told.tsx';
 
 // value: the width of the collapsed bar, in pixels.

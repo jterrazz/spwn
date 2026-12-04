@@ -2,8 +2,8 @@ import { component } from '@jterrazz/test';
 import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import { Command, endOf } from '../command.tsx';
 import { commanded } from '../commanded.ts';
+import { Command, endOf } from '../sheet.tsx';
 
 describe('command', () => {
     test.each([
