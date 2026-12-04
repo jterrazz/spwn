@@ -790,3 +790,42 @@ fn the_last_refusal_is_said_while_the_engine_started_again_runs() {
     assert_eq!(first.as_deref(), Some("the old Spwn still stands in this home"));
     assert_eq!(again, first);
 }
+
+fn ended_within(engine: &Engine, limit: Duration) -> bool {
+    let until = Instant::now() + limit;
+    while Instant::now() < until {
+        if engine.ended_alone().is_some() {
+            return true;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    false
+}
+
+// invariant: each start clears the refusal kept before it: only the engine it replaces may lend its own words, so an
+// old refusal is never said for a later end (plan amendment 146, the REFUSE read's LOW 3).
+#[test]
+fn a_refusal_is_never_said_for_an_end_two_starts_later() {
+    // Given - an engine that refused its start, then two started again that each end on their own, saying nothing
+    let (refusing, refused_pid) = stand_in("refused-then", "echo 'the old Spwn still stands in this home' >&2\nexit 2");
+    let (silent, silent_pid) = stand_in("silent-once", "exit 0");
+    let (later, later_pid) = stand_in("silent-later", "exit 0");
+    let engine = Engine::default();
+    engine.hold(start(&refusing).unwrap());
+    started_pid(&refused_pid);
+    let first = refused_within(&engine, Duration::from_secs(5));
+
+    // When - the app starts the second, which ends, then the third, which ends too
+    engine.hold(start(&silent).unwrap());
+    started_pid(&silent_pid);
+    let second = ended_within(&engine, Duration::from_secs(5));
+    engine.hold(start(&later).unwrap());
+    started_pid(&later_pid);
+    let third = ended_within(&engine, Duration::from_secs(5));
+    let said = engine.refused();
+    engine.end();
+
+    // Then - the refusal was said, both ended, and the third end is said refused by nobody's words
+    assert_eq!(first.as_deref(), Some("the old Spwn still stands in this home"));
+    assert_eq!((second, third, said), (true, true, None));
+}
