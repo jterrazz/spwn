@@ -1,14 +1,15 @@
 import { api } from '@spwn/core/extension/display';
-import type {
-    Asked,
-    ListedPage,
-    Navigation,
-    Outcome,
-    PageRead,
-} from '@spwn/core/extension/display';
+import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/core/extension/display';
 
-import type { Call, Engine, EngineLine, Space } from '../../../application/gateway/engine.ts';
+import type {
+    Acted,
+    Call,
+    Engine,
+    EngineLine,
+    Space,
+} from '../../../application/gateway/engine.ts';
 import { refusedOf } from './refused.ts';
+import { unreadTree, why } from './unread.ts';
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
@@ -56,20 +57,6 @@ function judged(status: EngineLine, verdict: undefined | Verdict): EngineLine {
         return { state: 'judging' };
     }
     return verdict.state === 'compatible' ? status : verdict;
-}
-
-function why(told: Told, what: string): string {
-    switch (told.kind) {
-        case 'answer': {
-            return `the engine answered ${what} this desktop cannot read`;
-        }
-        case 'failure': {
-            return told.failure.when;
-        }
-        default: {
-            return told.said;
-        }
-    }
 }
 
 // value: the states a read of a page is in, as the engine writes them.
@@ -202,14 +189,17 @@ function wordOf(call: Call): Word {
 
 // value: what a call became, as the engine told it: done, said by the call and what it was made on; refused, in the
 // value: window's sentence and what it is about; or not made, when no engine answered it.
-function outcomeOf(call: Call, told: Told): Outcome {
+function outcomeOf(call: Call, told: Told): Acted {
     const on = call.target === undefined ? '' : ` on ${call.target}`;
     switch (told.kind) {
         case 'answer': {
             return { says: `${call.call}${on}: done`, state: 'done' };
         }
         case 'failure': {
-            return { state: 'refused', why: refusedOf(told.failure) };
+            const { field, why: said } = refusedOf(told.failure);
+            return field !== undefined && Object.hasOwn(call.arguments, field)
+                ? { field, state: 'refused', why: said }
+                : { state: 'refused', why: said };
         }
         default: {
             return { state: 'refused', why: `${call.call}${on} was not made: ${told.said}` };
@@ -251,7 +241,9 @@ export function nextEngine(transport: Transport, timer: Timer): Engine {
                             {
                                 entries: [],
                                 title: 'Machines',
-                                unread: { why: why(told, 'a tree') },
+                                unread: {
+                                    why: unreadTree(told),
+                                },
                             },
                         ],
                         os: [],

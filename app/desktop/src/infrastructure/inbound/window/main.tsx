@@ -18,7 +18,7 @@ import {
     placed,
 } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
-import { showing } from '../../../application/page/state.ts';
+import { showing, unanswering } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Acts, Scope, Tabbed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
@@ -27,7 +27,7 @@ import { rooted, SHORT } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
 import { Finding, Waiting } from './over.tsx';
-import { Read, saying } from './page.tsx';
+import { Read, saying, unlisted } from './page.tsx';
 
 function Step({
     none,
@@ -56,13 +56,17 @@ function Step({
 
 // invariant: the page open is said under its space, then under the Mac or the machine it is a page of, when it is
 // invariant: one and not its first: that name leads back to its first page.
+// invariant: a page the tree does not list is said not found while the engine answers, and not read while no engine
+// invariant: does: nothing was listed, so nothing is said gone (plan amendment 135, N7).
 function Crumb({
     act,
+    line,
     navigation,
     picked,
     state,
 }: {
     readonly act: Act;
+    readonly line: EngineLine | undefined;
     readonly navigation: Navigation<Space>;
     readonly picked: PageRead | undefined;
     readonly state: Navigated;
@@ -86,24 +90,26 @@ function Crumb({
             {home === undefined ? undefined : <Icon name="forward" />}
             <b>
                 {headedAs(entered(navigation, state.page), state.page, picked)?.label ??
-                    'Not found'}
+                    (line !== undefined && unanswering(line) ? 'Not read' : 'Not found')}
             </b>
         </div>
     );
 }
 
 /**
- * The top bar: back and forward, where the open page is, Find, open at first when something is `sought`, and the
- * inbox.
+ * The top bar: back and forward, where the open page is, under the `line` of the engine, Find, open at first when
+ * something is `sought`, and the inbox.
  */
 export function Top({
     act,
+    line,
     navigation,
     picked,
     sought,
     state,
 }: {
     readonly act: Act;
+    readonly line?: EngineLine | undefined;
     readonly navigation: Navigation<Space>;
     readonly picked?: PageRead | undefined;
     readonly sought?: string | undefined;
@@ -127,7 +133,7 @@ export function Top({
                 }}
                 way="forward"
             />
-            <Crumb act={act} navigation={navigation} picked={picked} state={state} />
+            <Crumb act={act} line={line} navigation={navigation} picked={picked} state={state} />
             <Finding act={act} navigation={navigation} seeking={sought} />
             <Waiting act={act} navigation={navigation} />
         </div>
@@ -169,13 +175,14 @@ function Opened({
     readonly shown: Shown;
 }): ReactElement {
     if (entry === undefined) {
+        const [title, detail] = unlisted(shown);
         return (
             <div className="empty">
                 <span className="tile">
                     <Icon name="grid" />
                 </span>
-                <b>Nothing opens this page any more</b>
-                <span>What it showed is not listed by the engine now.</span>
+                <b>{title}</b>
+                <span>{detail}</span>
             </div>
         );
     }
@@ -196,7 +203,8 @@ function Opened({
 // invariant: the body of a page is where a page mounts. It is drawn again only when its entry or the state it is
 // invariant: shown in changes, and it is one element per open page, so what is mounted there is replaced when the
 // invariant: page changes and outlives every line the engine says. A page the engine gives a document for is drawn
-// invariant: from it; any other says it is not built yet under its own name; one nothing opens any more says that.
+// invariant: from it; any other says it is not built yet under its own name; one nothing opens any more says that,
+// invariant: and one the tree does not list while no engine answers says no engine reads it (N7).
 const Body = memo(Opened);
 
 // invariant: a page of a Mac or a machine is headed by that Mac or machine, with its state, whichever of its pages

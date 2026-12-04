@@ -150,7 +150,8 @@ export function Desktop({
             shell.drawn();
         }
     }, [line, shell]);
-    const top = { act: held.act, navigation, picked: read, sought: shell.sought, state };
+    const top = { act: held.act, line, navigation, picked: read, sought: shell.sought, state };
+    const sheet = { answer: held.answer, asking, question, retyped: all.retyped };
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
             <aside className="nav" {...veiled}>
@@ -169,7 +170,7 @@ export function Desktop({
                 <Top {...top} />
                 <Page hands={hands} line={line} navigation={navigation} read={read} state={state} />
             </section>
-            <Confirming answer={held.answer} asking={asking} question={question} />
+            <Confirming {...sheet} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
             <Told told={told} />
         </div>
