@@ -186,7 +186,11 @@ describe('framed', () => {
         const through = letThrough();
 
         // When - every step of the Guide and both tabs of Settings are read on the engine path, on two Macs and on none
-        const macs: readonly (Mac | undefined)[] = [apple, { chip: 'other', free: 500 * GB }, undefined];
+        const macs: readonly (Mac | undefined)[] = [
+            apple,
+            { chip: 'other', free: 500 * GB },
+            undefined,
+        ];
         const pages = macs.flatMap((mac) => {
             const engine = framed(asking().engine, mac);
             return [
@@ -214,9 +218,9 @@ describe('framed', () => {
 
         // Then - it says the permissions are not read, and claims none granted, missing or not asked
         expect(text).toContain('Not read');
-        expect(['Granted', 'Missing', 'missing', 'Not asked'].filter((one) => text.includes(one))).toStrictEqual(
-            [],
-        );
+        expect(
+            ['Granted', 'Missing', 'missing', 'Not asked'].filter((one) => text.includes(one)),
+        ).toStrictEqual([]);
     });
 
     test('the engine path’s Ready on Apple silicon says the permissions are not read, and none missing', () => {

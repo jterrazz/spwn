@@ -36,6 +36,7 @@ import type { Home, Installed } from './internal/application/installed.ts';
 import { listed } from './internal/application/listed.ts';
 import type { Listing } from './internal/application/listed.ts';
 import { composeNotices } from './internal/application/notices.ts';
+import { actsOf } from './internal/application/pages.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Parts } from './internal/application/parts.ts';
 import { peered } from './internal/application/peers.ts';
@@ -167,8 +168,7 @@ export function over(
     const keychain = keychainOf(world);
     const peers = new Router();
     const forgetting = forgettingOf(keychain, () => secrets);
-    const deliver: Deliver = async (context, machine, name) =>
-        await secrets.deliver(context, machine, name);
+    const deliver: Deliver = async (...asked) => await secrets.deliver(...asked);
     const late: Late = {};
     const { held, remembered } = holding(world, spaces, extensions, {
         forgetting,
@@ -211,11 +211,7 @@ export function over(
             },
             pinned: held.pinned,
         }),
-        acts: [
-            ...new Set(
-                held.parts.flatMap((part) => (part.pages ?? []).flatMap((shown) => shown.acts ?? [])),
-            ),
-        ].toSorted(),
+        acts: actsOf(held.parts),
         calls: program,
         end: held.ends,
         ended: notices.ended,

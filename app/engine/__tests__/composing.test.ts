@@ -137,19 +137,27 @@ describe('composing', () => {
         [['internal', 'engine', 'more']],
         [['serve']],
         [['internal']],
-    ])('the entry run as %j is refused, said on its stream of errors, and opens no engine', (args) => {
-        // Given - the entry run with words it does not name, in a home, its input ended at once
-        const home = homed();
-        const run = ranFrom(home, args);
+    ])(
+        'the entry run as %j is refused, said on its stream of errors, and opens no engine',
+        (args) => {
+            // Given - the entry run with words it does not name, in a home, its input ended at once
+            const home = homed();
+            const run = ranFrom(home, args);
 
-        // Then - a usage refusal naming the words it runs by, nothing on its output, and no folder of state made
-        expect([run.code, run.out, run.err, existsSync(join(home, '.local', 'state'))]).toStrictEqual([
-            2,
-            '',
-            `error: ${args.join(' ')} is no way this engine runs: it runs as internal engine, or as internal root-plan\n`,
-            false,
-        ]);
-    });
+            // Then - a usage refusal naming the words it runs by, nothing on its output, and no folder of state made
+            expect([
+                run.code,
+                run.out,
+                run.err,
+                existsSync(join(home, '.local', 'state')),
+            ]).toStrictEqual([
+                2,
+                '',
+                `error: ${args.join(' ')} is no way this engine runs: it runs as internal engine, or as internal root-plan\n`,
+                false,
+            ]);
+        },
+    );
 
     test("the engine's ssh agent answers when the folder it starts in cannot be read: its link is joined with no project", async () => {
         // Given - the engine started from a folder its user may enter but not list, so no configuration is read there

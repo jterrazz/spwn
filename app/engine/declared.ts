@@ -38,20 +38,20 @@ function closedBy(door: Door): Files {
     };
 }
 
-// invariant: the calls the shipped engine declares in a project, the program's composition as `composing` makes it
-// (the core, the journal and the Library beside it, the extensions the program lists), composed over grounds whose
-// doors refuse and never opened: the one list the differential, the replay, the ledger and the gate of a layer read as
-// the calls the port declares.
+// value: the calls the port declares, which the differential, the replay, the ledger and a layer's gate read.
 export function declared(kernel: Grounds['kernel'], door: Door = refused): readonly Handler[] {
     return declaring(kernel, door).calls;
 }
 
-// value: the acts the pages of the program declare, its core parts' and its extensions', as the same declaration
-// composes them: what `make generate` writes for the desktop's process to let through.
+// value: the acts of the program's pages, which `make generate` writes for the desktop's process to let through.
 export function declaredActs(kernel: Grounds['kernel'], door: Door = refused): readonly string[] {
     return declaring(kernel, door).acts;
 }
 
+// invariant: the program as the shipped engine declares it in a project, the composition `composing` makes (the core,
+// the journal and the Library beside it, the extensions the program lists), composed over grounds whose doors refuse
+// and never opened: its calls are the one list the port declares, and its acts the ones its pages declare, the core
+// parts' and the extensions'.
 function declaring(kernel: Grounds['kernel'], door: Door): ReturnType<typeof compose> {
     const system = createSystem(kernel);
     const composed = program({

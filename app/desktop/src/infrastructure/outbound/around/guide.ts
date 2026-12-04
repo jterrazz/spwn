@@ -129,7 +129,9 @@ function leading(at: number, next: string, given: Guided): readonly Action[] {
             call('Ask', 'permissions.ask', {
                 target: label,
                 weight: 'primary',
-                ...(closed ? { waits: 'Asking waits until this window reads the permissions' } : {}),
+                ...(closed
+                    ? { waits: 'Asking waits until this window reads the permissions' }
+                    : {}),
             }),
             skip,
         ];

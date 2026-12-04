@@ -106,7 +106,9 @@ describe('declared', () => {
 
         // Then - an act of a part of the core and of the extensions are there, none twice, in the order of their names
         expect(
-            ['machinefile.apply', 'needs.fix', 'storage.erase'].filter((one) => !acts.includes(one)),
+            ['machinefile.apply', 'needs.fix', 'storage.erase'].filter(
+                (one) => !acts.includes(one),
+            ),
         ).toStrictEqual([]);
         expect([...new Set(acts)].toSorted()).toStrictEqual([...acts]);
     });
