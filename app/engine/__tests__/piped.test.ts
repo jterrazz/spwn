@@ -194,6 +194,33 @@ describe('piped', () => {
         ]);
     });
 
+    test.each([
+        ['no address', { config: '/state/ssh/config', machine: 'dev' }],
+        ['an empty address', { address: '', config: '/state/ssh/config', machine: 'dev' }],
+        ['a blank address', { address: ' ', config: '/state/ssh/config', machine: 'dev' }],
+        ['127.0.0.1', { address: '127.0.0.1', config: '/state/ssh/config', machine: 'dev' }],
+        ['127.8.0.3', { address: '127.8.0.3', config: '/state/ssh/config', machine: 'dev' }],
+        ['::1', { address: '::1', config: '/state/ssh/config', machine: 'dev' }],
+        ['[::1]', { address: '[::1]', config: '/state/ssh/config', machine: 'dev' }],
+        ['localhost', { address: 'localhost', config: '/state/ssh/config', machine: 'dev' }],
+        ['LocalHost', { address: 'LocalHost', config: '/state/ssh/config', machine: 'dev' }],
+    ])(
+        'an engine that answers %s is refused as unreached, and nothing is carried',
+        async (_name, answer) => {
+            // Given - an engine whose answer is no address of a guest
+            const saw = blank();
+            const told = toldLine({ answer, kind: 'answer' });
+
+            // When - the pipe of dev is run
+            const exit = await pipe(background(), 'dev', answering(told, saw));
+
+            // Then - unreached, said with its repair, exit 1, nothing carried to this Mac
+            expect([exit, saw.carried]).toStrictEqual([1, []]);
+            expect(saw.refused.startsWith(`${unreached.when}: dev at `)).toBe(true);
+            expect(saw.refused.endsWith(`\n  repair: ${unreached.repair}\n`)).toBe(true);
+        },
+    );
+
     test('the entry run as internal pipe with no engine of this user answering says Spwn is not open, and makes no folder', async () => {
         // Given - a home where no engine answers
         const home = homed();
