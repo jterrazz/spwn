@@ -18,7 +18,7 @@ import {
     tree,
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
-import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
+import { frozen, frozenCalls, frozenHeld, frozenSettled, recorded } from '../__setup__/frozen.ts';
 import {
     askings,
     endingLast,
@@ -31,7 +31,7 @@ import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
 import { ownHypervisor, owned } from '../__setup__/owned.ts';
 import { recordings } from '../__setup__/recordings.ts';
-import { answerOn, opening, socketIn, stillHeld } from '../__setup__/socket.ts';
+import { answerOn, heldAlike, heldBy, opening, socketIn } from '../__setup__/socket.ts';
 import { keptOwed, owedOut, unclocked } from '../__setup__/stores.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
 import { acceptedFile, refusedCalls, refusedFile, writtenInputs } from '../__setup__/written.ts';
@@ -268,7 +268,7 @@ describe('differential', () => {
     afterEach(settled);
 
     test('the port answers every call it declares, and every refusal, as the oracle does, and leaves the same files', async () => {
-        // Given - the oracle and the port each in a world of macOS whose engine runs machines of its own, the port asked every call the oracle composes
+        // Given - the oracle and the port each in a world of macOS whose engine runs machines of its own (amendment 71: the oracle runs in its tart mode for the differential; amendment 104: a Linux host is after the beta, so no world of Ubuntu is a host either engine serves), the port asked every call the oracle composes
         const oracle = mode === 'frozen' ? '' : goOracle();
         const fixtureSum = heldTo(kept, mode === 'frozen' ? { fixture: fileSum(fixture) } : {});
         const composed = oracleCalls();
@@ -318,12 +318,11 @@ describe('differential', () => {
             ]),
         ];
         const heldLines = lines.filter((one) => one.kind === 'held').map((one) => one.line);
-        const open = [
-            ...(await stillHeld('the port', join(ours.home, socketIn), heldLines)),
-            ...(mode === 'frozen'
-                ? []
-                : await stillHeld('the oracle', join(theirs.home, socketIn), heldLines)),
-        ];
+        const oracleHeld =
+            mode === 'frozen'
+                ? frozenHeld(fixture)
+                : await heldBy(join(theirs.home, socketIn), heldLines);
+        const open = heldAlike(oracleHeld, await heldBy(join(ours.home, socketIn), heldLines));
         const refusing = new Set(
             lines
                 .filter((one) => one.kind === 'refused' || one.kind === 'refusal')
@@ -380,7 +379,7 @@ describe('differential', () => {
             ].length === 0;
         if (recording !== undefined && green) {
             writeFileSync(compared, written);
-            recording.keep(theirsSettled);
+            recording.keep(theirsSettled, oracleHeld);
             keepSums(sumFile, { fixture: fileSum(fixture), source: kept.source });
         }
 

@@ -37,8 +37,7 @@ export const settledReads = 'The settled world';
 export function readsOf(rows: readonly Divergence[]): readonly string[] {
     return rows
         .filter((one) => one.section === settledReads)
-        .flatMap((one) => [...one.subject.matchAll(/`(?<read>[^`]+)`/gu)])
-        .map((one) => one.groups?.read ?? '');
+        .flatMap((one) => spans(one.subject));
 }
 
 // value: one line of `untranslated.txt`: the Go test with no twin, and why; for a line owed, the lot of the plan that
@@ -113,6 +112,26 @@ function ofFiles(row: Row, where: string): Divergence | string {
         : { ...blank, ...row, left };
 }
 
+// value: the reads of the hypervisor that change nothing of its world, the only spans a row of the settled world may
+// name (amendment 108 (a)); a program alone or a verb that acts would let every run of it pass by presence.
+export const hypervisorReads: ReadonlySet<string> = new Set(['tart list', 'tart ip', 'tart get']);
+
+function spans(cell: string): readonly string[] {
+    return [...cell.matchAll(/`(?<read>[^`]+)`/gu)].map((one) => one.groups?.read ?? '');
+}
+
+function ofSettled(row: Row, where: string): Divergence | string {
+    const given = spans(row.subject);
+    const other = given.filter((one) => !hypervisorReads.has(one));
+    const said = `${where}: a row of ${settledReads} names in backticks only reads of the hypervisor that change nothing, ${[...hypervisorReads].map((one) => `\`${one}\``).join(', ')}`;
+    if (given.length === 0) {
+        return `${said}, and names none`;
+    }
+    return other.length > 0
+        ? `${said}, never ${other.map((one) => `\`${one}\``).join(', ')}`
+        : { ...blank, ...row };
+}
+
 function divergence(section: string, text: string, line: number): Divergence | string {
     const said = split(text);
     const where = `divergences.md:${String(line)}`;
@@ -131,6 +150,9 @@ function divergence(section: string, text: string, line: number): Divergence | s
     const row = { by, line, section, subject: said[0] ?? '', tests: found };
     if (section === engines || section === recordedRows) {
         return ofEngines(row, said, where);
+    }
+    if (section === settledReads) {
+        return ofSettled(row, where);
     }
     return section === filesLeft ? ofFiles(row, where) : { ...blank, ...row };
 }

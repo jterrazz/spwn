@@ -66,24 +66,47 @@ export async function heldOn(
     }
 }
 
-// invariant: a watch's accepted line is never compared by its answer, which never ends: it is asked of an engine, held
-// `watchBound` milliseconds, and must still be open with nothing read. The expectation is silence, so a slow engine
-// cannot turn it red; an engine that answers or closes within the bound is red, whatever it said.
-export async function stillHeld(
-    engine: string,
+// value: what an engine told on a watch's accepted line within `watchBound` milliseconds, and whether it closed it.
+export type Held = { readonly closed: boolean; readonly read: string };
+
+// value: each watch's accepted line asked of an engine, held `watchBound` milliseconds, with what it told by then.
+export async function heldBy(
     path: string,
     lines: readonly string[],
-): Promise<readonly string[]> {
-    const differences: string[] = [];
+): Promise<ReadonlyMap<string, Held>> {
+    const told = new Map<string, Held>();
     for (const line of lines) {
-        const told = await heldOn(path, line, watchBound);
-        if (told.closed || told.read !== '') {
-            differences.push(
-                `${engine} answered the watch ${line} within ${String(watchBound)} ms, where a watch holds open with nothing told: ${told.closed ? 'closed' : 'open'}, ${JSON.stringify(told.read)}`,
-            );
-        }
+        told.set(line, await heldOn(path, line, watchBound));
     }
-    return differences;
+    return told;
+}
+
+// invariant: a watch's accepted line is never compared by its whole answer, which never ends: each engine must still
+// hold it open at the bound, and the port must have told what the oracle told by then, its first tell (a watch of the
+// machines tells the list it watches at once); an engine that closes it within the bound is red, whatever it said.
+export function heldAlike(
+    oracle: ReadonlyMap<string, Held>,
+    port: ReadonlyMap<string, Held>,
+): readonly string[] {
+    const within = `within ${String(watchBound)} ms`;
+    return [...port].flatMap(([line, ours]) => {
+        const theirs = oracle.get(line) ?? { closed: true, read: '' };
+        if (theirs.closed || ours.closed) {
+            return [
+                ...(theirs.closed
+                    ? [`the oracle closed the watch ${line} ${within}, where a watch holds open`]
+                    : []),
+                ...(ours.closed
+                    ? [`the port closed the watch ${line} ${within}, where a watch holds open`]
+                    : []),
+            ];
+        }
+        return ours.read === theirs.read
+            ? []
+            : [
+                  `the port told the watch ${line} ${JSON.stringify(ours.read)} ${within}, where the oracle told ${JSON.stringify(theirs.read)}`,
+              ];
+    });
 }
 
 // value: the line every engine answers once it is open, which a proof waits on before it asks anything.
