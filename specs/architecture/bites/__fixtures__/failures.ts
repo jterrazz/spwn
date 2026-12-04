@@ -108,6 +108,36 @@ export const fixturesOwners: readonly Fixture[] = [
         says: [`${contract}/locked.ts:2: the code \`keychain.locked\` does not open with \`machine.\`: ${notOwn}`],
     },
     {
+        rule: 'E-01',
+        breaks: "a kernel's owner list that gives a noun the wire never carried",
+        patch: {
+            [ownersFile]: `export const owners: Readonly<Record<string, string>> = {\n    keychain: '${contract}',\n    settings: '${contract}',\n};\n`,
+        },
+        says: [
+            `${ownersFile}:3: the owner list gives the noun \`settings.\` to ${contract}: it holds the wire's \`engine.\` and \`keychain.\` alone`,
+        ],
+    },
+    {
+        rule: 'E-02',
+        breaks: "a code in a refuses that is no call's command",
+        patch: {
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const hidden = { refuses: ['machine.one'] };\n`,
+        },
+        says: [
+            `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
+        ],
+    },
+    {
+        rule: 'E-02',
+        breaks: "a code in a refuses nested under a call's command",
+        patch: {
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { command: { other: { refuses: ['machine.one'] } } };\n`,
+        },
+        says: [
+            `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
+        ],
+    },
+    {
         rule: 'E-02',
         breaks: "a code spelled in a list that is no call's refuses",
         patch: {
@@ -129,10 +159,10 @@ export const fixturesOwners: readonly Fixture[] = [
     },
 ];
 
-// value: a code of a noun the kernel's owner list gives the folder that declares it, and the codes a call's
-// `refuses` names, which E-01 and E-02 keep.
+// value: a code of a noun the kernel's owner list gives the folder that declares it, and the codes the `refuses` of a
+// call's command names, written in the call or in a command named beside it, which E-01 and E-02 keep.
 export const ownersKept = {
     [ownersFile]: owners(contract),
     [`${contract}/locked.ts`]: `${imported}${locked}`,
-    [`${contract}/refusing.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { refuses: ['machine.one'] as const, other: { refuses: ['machine.one'] } };\n`,
+    [`${contract}/refusing.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}const removal = { on: 'machine', refuses: ['machine.one'] } as const;\nexport const calls = [{ command: { refuses: ['machine.one'] as const } }, { command: removal }];\n`,
 };
