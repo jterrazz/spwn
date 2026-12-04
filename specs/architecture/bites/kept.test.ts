@@ -6,6 +6,7 @@ import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
 import { ownersKept } from './__fixtures__/failures.ts';
+import { heldKept } from './__fixtures__/held.ts';
 import { iconedKept } from './__fixtures__/iconed.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
 import { blockedKept } from './__fixtures__/pages.ts';
@@ -67,6 +68,14 @@ describe('kept', () => {
         // Then - neither the rule of the entries nor the rule of the retired keys says anything of it
         expect(said(rules, files, { ...none, rule: 'S-01' })).toStrictEqual([]);
         expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
+    });
+
+    test('a record of the memory, declared by a store of the product with its description or with the function that makes it, is held by no gate', () => {
+        // Given - the sound tree with a record described in a contract and declared by a store, and one made by a function a store calls
+        const files = { ...sound(), ...heldKept };
+
+        // Then - the rule of the held documents says nothing of them
+        expect(said(rules, files, { ...none, rule: 'S-13' })).toStrictEqual([]);
     });
 
     test('a proof of the root child may name the guard', () => {

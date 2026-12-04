@@ -69,29 +69,58 @@ afterEach(() => {
 });
 
 describe('composed', () => {
-    // invariant: the shipped command line composes the reach of `machines ssh`, `exec` and `unlock`, so their words
-    // never fall through to the engine; with no seat composed each is refused as needing a person, exit 2, before the
-    // engine is asked, and never exits 0 having run nothing.
-    test('the reach is composed, and refused with no person before the engine is asked', async () => {
+    // invariant: the shipped command line composes the reach of `machines ssh`, `exec` and `unlock` over the seat of
+    // this terminal, as the Go's `main.go` does: `ssh` and `unlock`, typed by a person, are refused with no person here,
+    // exit 2, before the engine is asked; `exec` runs a command and needs none, so a script asks the engine, and Spwn
+    // closed is exit 3. None exits 0 having run nothing.
+    test('the reach is composed: ssh and unlock need a person, exec asks the engine with none', async () => {
         // Given - a home with no engine
         const home = homeOf();
 
         // When - each reach is typed with no terminal
-        const ended: (readonly [number, boolean])[] = [];
+        const ended: (readonly [number, boolean, boolean])[] = [];
         for (const args of [
             ['machines', 'ssh', 'build'],
             ['machines', 'exec', 'build', '--', 'true'],
             ['machines', 'unlock', 'mini'],
         ]) {
             const { err, exit } = await told(home, args);
-            ended.push([exit, err.includes('needs a person')]);
+            ended.push([exit, err.includes('needs a person'), err.includes('not open')]);
         }
 
-        // Then - each says it needs a person, none says that Spwn is not open
+        // Then - ssh and unlock say they need a person; exec found Spwn closed
         expect(ended).toStrictEqual([
-            [2, true],
-            [2, true],
-            [2, true],
+            [2, true, false],
+            [3, false, true],
+            [2, true, false],
+        ]);
+    });
+
+    // invariant: the shipped command line declares every call of the program, the core's, the Library's, the journal's
+    // and the extensions' beside the engine's own, as the Go's composed the whole program (plan amendment 107 (a)): a
+    // call of the core is asked of the engine, never refused locally as a call of no name.
+    test('every call of the program is declared, so a call of the core asks the engine', async () => {
+        // Given - a home with no engine
+        const home = homeOf();
+
+        // When - calls of the core, the Library and the journal are typed
+        const ended: (readonly [number, boolean])[] = [];
+        for (const args of [
+            ['machines', 'list'],
+            ['images', 'list'],
+            ['library', 'list'],
+            ['journal', 'show'],
+        ]) {
+            const { err, exit } = await told(home, args);
+            ended.push([exit, err.includes('not open')]);
+        }
+
+        // Then - each found Spwn closed, none refused as a call of no name
+        expect(ended).toStrictEqual([
+            [3, true],
+            [3, true],
+            [3, true],
+            [3, true],
         ]);
     });
 

@@ -1,15 +1,16 @@
 import { reaches } from '@spwn/core';
-import { calls, home } from '@spwn/core/engine/engine';
+import { atTheTerminal, home } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
 import { editOf } from '@spwn/core/engine/engine/contract/preferences';
 import { useOf } from '@spwn/core/engine/engine/contract/use';
-import { realKernel } from '@spwn/core/engine/system';
+import { realKernel, terminal } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import { program as named, socket, state, version } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { declared as composed } from '@spwn/engine/declared';
 import { join } from 'node:path';
 
 import { Run } from './application/command/run.ts';
@@ -20,6 +21,7 @@ import { commands, typed } from './infrastructure/outbound/terminal/commands.ts'
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
+import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
 import { Drawn, pipe } from './infrastructure/outbound/terminal/terminal.ts';
 import { present } from './presentation/presenter/presenters.ts';
 
@@ -54,6 +56,30 @@ const err = {
     },
 };
 
+type Standard = ReturnType<typeof kernel.self.standard>;
+
+// value: one line typed at this terminal, read from the process's standard input, taken from the kernel at the first
+// question, up to its end of line, or all of it when the input ends first.
+function lined(take: () => Standard): () => Promise<string> {
+    let standard: Standard | undefined;
+    return async () => {
+        standard ??= take();
+        const decoder = new TextDecoder();
+        let read = '';
+        for (;;) {
+            const bytes = await standard.read();
+            if (bytes === undefined) {
+                return read;
+            }
+            read += decoder.decode(bytes, { stream: true });
+            const end = read.indexOf('\n');
+            if (end !== -1) {
+                return read.slice(0, end);
+            }
+        }
+    };
+}
+
 // value: what answers a call declared here but asked of no one: Spwn is not open.
 const refusing = async (): Promise<never> => await Promise.reject(closed);
 
@@ -67,28 +93,30 @@ const bindings: readonly Handler[] = [
     bind(editOf, refusing),
 ];
 
-// invariant: the composition root of the shipped command line. Every call the engine declares is asked of the engine
-// through its socket, placed by the home alone, dialled only once the real kernel, reading with no link followed, finds
-// it a socket of the user this process runs as in a folder of his closed to others; none is answered here; the command
-// line's own lists are the files of the face. The reach of `machines ssh|exec|unlock` is composed with the system's
-// own ssh and no seat, so each is refused as needing a person and never asked of the engine. Who reads a stream, the
-// folder of a terminal's choice, the seat and the desktop app are adapters still to come: until then both streams are
-// read as a pipe, `use` keeps no choice, and `open` says that it could not start the app. The doctor judges the PATH of
-// the engine, since no variable but the home reaches the program.
+// invariant: the composition root of the shipped command line. Every call the program declares, the core's, the
+// Library's, the journal's and the extensions' beside the engine's own, read from the program's declarations-only
+// composition and never from a second list (plan amendment 107 (a)), is asked of the engine through its socket, placed
+// by the home alone, dialled only once the real kernel, reading with no link followed, finds it a socket of the user
+// this process runs as in a folder of his closed to others; none is answered here; the command line's own lists are
+// the files of the face. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
+// this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
+// `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
+// language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream, the folder of a terminal's choice and the desktop app are
+// adapters still to come: until then both streams are read as a pipe, `use` keeps no choice, and `open` says that it
+// could not start the app. The doctor judges the PATH of the engine.
 const kernel = realKernel((code) => process.exit(code));
 const lists = listed();
 const said = messages(lists.messages, named);
-const declared = calls({ pid: 0, since: '', socket: '' });
+const declared = composed(kernel);
 const reached = reaches();
 const [excepted, closedCommands] = commands(lists.commands, {});
-const engineProgram = new Program({
-    calls: [...declared, ...reached.map((meta) => ({ invoke: refusing, meta: () => meta }))],
-    excepted,
-    name: named,
-});
+const engineProgram = new Program({ calls: declared, excepted, name: named });
 const program = new Program({ calls: [...declared, ...bindings], excepted, name: named });
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 const data = new Json(out);
+const atTerminal = handed(home(), atTheTerminal());
+const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
+const sitting = seated(streams);
 const run = new Run({
     closed: closedCommands,
     data,
@@ -115,6 +143,13 @@ const run = new Run({
     on: (words) => program.on(words),
     opening: said.opening,
     reaches: reached,
+    seat: new Terminal({
+        door: terminal(kernel),
+        env: atTerminal,
+        err,
+        here: sitting,
+        line: lined(() => kernel.self.standard()),
+    }),
     shells: new Completion({
         commands: typed(lists.commands, program, []),
         program: named,

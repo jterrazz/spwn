@@ -46,7 +46,8 @@ export type Given = Pick<Parameters<NonNullable<Grounded['beside']>>[0], 'shelf'
 
 // value: what the program adds beside the core, once given its shelf, each of the core's `Besides` handed: the calls
 // of the journal and of the Library, and the readers the bricks of the Machine space are handed: a plugin's file and
-// the names of every plugin, a Machinefile of the Library, and a file the store keeps for a plugin.
+// the names of every plugin, a Machinefile or an image of the Library and the names of its images, and a file the store
+// keeps for a plugin.
 export type Beside = { readonly [Each in keyof Besides]-?: NonNullable<Besides[Each]> };
 
 // value: the program as its composition root holds it: what it adds beside the core, the store of the journal the
@@ -107,7 +108,8 @@ export function program(grounds: Grounds): Program {
             return {
                 calls: [...journal.calls, ...library.calls],
                 file: storeFile(store),
-                library: fileOf(library.files, 'machinefiles/'),
+                images: async (context) => await library.names(context, 'image'),
+                library: fileOf(library.files, 'machinefiles/', 'images/'),
                 plugin: fileOf(library.files, 'plugins/'),
                 plugins: async (context) => await library.names(context, 'plugin'),
             };

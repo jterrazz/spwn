@@ -16,6 +16,7 @@ import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
+import { listened } from './internal/infrastructure/own/boot.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
@@ -186,8 +187,9 @@ export type OwnFleet = Fleet & {
 export { store } from './internal/infrastructure/own/record.ts';
 
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
-// put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; with ssh, `machines ssh`
-// and `machines exec` reach a machine through Spwn's own ssh files. A rename carries every store handed and is then
+// put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
+// the guest's sshd within its boot; with ssh, `machines ssh` and `machines exec` reach a machine through Spwn's own ssh
+// files. A rename carries every store handed and is then
 // told to what follows it.
 export function own(given: Owned): OwnFleet {
     const { key, reach, ssh: files } = given;
@@ -214,6 +216,11 @@ export function own(given: Owned): OwnFleet {
         },
     };
     const fleet = over(host, given.pages ?? [], {
+        booted: {
+            dial: async (context, name, print) =>
+                await listened(context, host, async () => await host.dial(context, name, print)),
+            pinned,
+        },
         guests: {
             dial: async (context, name, print) => await host.dial(context, name, print),
             pinned,

@@ -1,6 +1,7 @@
 # invariant: the data the oracle embeds or reads, which the TypeScript owns at the root: `make oracle-shared` copies
 # each path below from its home at the root to the same path here before every target that builds or tests the oracle,
-# so the Go reads exactly the root's bytes and git keeps one copy. A path under `/specs/systems/` has its home in
+# so the Go reads exactly the root's bytes and git keeps one copy, but for a file the port changed after the oracle was
+# frozen, which git keeps here at its frozen bytes (`oracle-shared`). A path under `/specs/systems/` has its home in
 # `packages/test/systems/`, at the same path below it; every other path is its own home. This file is that list, one
 # path from the root a line, and what keeps each copy out of git.
 /app/cli/commands.yaml
