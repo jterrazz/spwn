@@ -229,18 +229,18 @@ describe('carried', () => {
         expect(told).toStrictEqual([1, '', 'command.call-broke: specimen.slip']);
     });
 
-    test('a refusal of a name of a megabyte crosses a process echoing 256 characters of it and an ellipsis', () => {
+    test('a refusal of a name of a megabyte crosses to another program echoing 4096 characters of it and an ellipsis', () => {
         // Given - a refusal of a name of a megabyte
         const name = 'm'.repeat(1024 * 1024);
 
-        // When - it crosses to another process and is told there
+        // When - it crosses to another program and is told there
         const carried = carry(inner.of(name));
         const told = failureOf(carried).error();
 
-        // Then - the subject that crosses and the sentence told on the other side echo 256 characters, then an ellipsis
+        // Then - the subject that crosses and the sentence told on the other side echo 4096 characters, then an ellipsis
         expect([carried.subject, told]).toStrictEqual([
-            `${'m'.repeat(256)}…`,
-            `specimen.inner: ${'m'.repeat(256)}…`,
+            `${'m'.repeat(4096)}…`,
+            `specimen.inner: ${'m'.repeat(4096)}…`,
         ]);
     });
 });

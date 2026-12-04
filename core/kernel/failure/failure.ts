@@ -27,11 +27,13 @@ function words(cause: unknown): string {
     return cause instanceof Error ? cause.message : String(cause);
 }
 
-// value: the most characters of a value a failure echoes, its subject, in its sentence and across a process.
-export const echo = 256;
+// value: the most characters of its subject a failure echoes, in its sentence and in what crosses to another program:
+// past the longest sentence a brick writes around the names it echoes, a plugin's refusal of a file's place running
+// to some 500, far short of a name of a megabyte.
+export const echo = 4096;
 
-// invariant: a value a failure echoes is told cut to `echo` characters, on a whole character, with an ellipsis after,
-// so a name of a megabyte never makes a refusal of a megabyte.
+// invariant: the subject a failure echoes is told cut to `echo` characters, on a whole character, with an ellipsis
+// after, so a name of a megabyte never makes a refusal of a megabyte.
 export function echoed(value: string): string {
     let cut = 0;
     let count = 0;
