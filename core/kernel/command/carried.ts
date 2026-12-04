@@ -1,4 +1,5 @@
 import {
+    echoed,
     failed,
     FailureError,
     held,
@@ -32,7 +33,7 @@ export function carry(failure: FailureError): Carried {
         type: failure.mode.type,
         when: failure.mode.when,
         repair: failure.mode.repair,
-        subject: failure.subject === '' ? undefined : failure.subject,
+        subject: failure.subject === '' ? undefined : echoed(failure.subject),
         said: said === '' ? undefined : said,
         holds: holds === undefined ? undefined : carry(holds),
     };

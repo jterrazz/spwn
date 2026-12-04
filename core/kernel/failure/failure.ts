@@ -27,6 +27,24 @@ function words(cause: unknown): string {
     return cause instanceof Error ? cause.message : String(cause);
 }
 
+// value: the most characters of a value a failure echoes, its subject, in its sentence and across a process.
+export const echo = 256;
+
+// invariant: a value a failure echoes is told cut to `echo` characters, on a whole character, with an ellipsis after,
+// so a name of a megabyte never makes a refusal of a megabyte.
+export function echoed(value: string): string {
+    let cut = 0;
+    let count = 0;
+    for (const point of value) {
+        if (count === echo) {
+            return `${value.slice(0, cut)}…`;
+        }
+        cut += point.length;
+        count += 1;
+    }
+    return value;
+}
+
 // invariant: every word of a failure crosses a contract screened: its subject, held screened, and the words of its
 // cause, which a tool or another program wrote, read through `kept`. The cause is kept as it was, so a caller still
 // matches what it holds, but behind `unwrap` alone: never on JavaScript's own `cause`, which every inspector, and so
@@ -39,7 +57,7 @@ export class FailureError extends Error {
 
     constructor(mode: Mode, subject: string, cause?: unknown) {
         const said = cause === undefined ? '' : `: ${kept(words(cause))}`;
-        super(`${mode.code}${subject === '' ? '' : `: ${kept(subject)}`}${said}`);
+        super(`${mode.code}${subject === '' ? '' : `: ${kept(echoed(subject))}`}${said}`);
         this.name = 'FailureError';
         this.mode = mode;
         this.subject = kept(subject);
