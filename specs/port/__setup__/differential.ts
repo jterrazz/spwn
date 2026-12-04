@@ -180,7 +180,8 @@ function staleOf(
 
 // invariant: the calls compared are those the oracle composes and the port declares; a call the port declares that
 // the oracle does not compose differs unless a row of "The calls the port adds" names it, a row that is stale once the
-// oracle composes its call, or once the port declares it no more; a call the oracle composes that the port does not declare passes only by a line
+// oracle composes its call, or once the `program` declares it no more (the port's list unless the program's bricks are
+// handed apart); a call the oracle composes that the port does not declare passes only by a line
 // `call::<name>` the port owes or drops by a decision, held apart, never both; such a line for a call the port
 // declares, or the oracle does not compose, is stale.
 export function listed(
@@ -189,9 +190,11 @@ export function listed(
     owed: ReadonlySet<string>,
     dropped: ReadonlySet<string> = new Set(),
     added: ReadonlySet<string> = new Set(),
+    program: readonly string[] = port,
 ): { readonly compared: readonly string[]; readonly differences: readonly string[] } {
     const composed = new Set(oracle);
     const declared = new Set(port);
+    const published = new Set(program);
     return {
         compared: oracle.filter((call) => declared.has(call)),
         differences: [
@@ -202,7 +205,7 @@ export function listed(
                         `divergences.md adds ${call}, which the oracle composes: the row is stale`,
                 ),
             ...[...added]
-                .filter((call) => !declared.has(call))
+                .filter((call) => !published.has(call))
                 .map(
                     (call) =>
                         `divergences.md adds ${call}, which the port does not declare: the row is stale`,

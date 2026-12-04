@@ -21,6 +21,7 @@ import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/froze
 import { askings, endingLast, judgedAskings, watched, writtenAskings } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
+import { published } from '../__setup__/published.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn, stillHeld } from '../__setup__/socket.ts';
 import { keptOwed, owedOut, unclocked } from '../__setup__/stores.ts';
@@ -277,6 +278,7 @@ describe('differential', () => {
             new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
             droppedCalls,
             new Set(addedOf(divergences(readFileSync(join(port, 'divergences.md'), 'utf8')).rows)),
+            [...declared, ...published(root)],
         );
         const known = lists.compared;
         const live: Side =
