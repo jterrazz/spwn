@@ -197,6 +197,33 @@ describe('layer', () => {
         ]);
     });
 
+    // invariant: `TestMain(m *testing.M)` is the harness `go test` runs a package's tests under, never a test of its
+    // own, so it is owed no twin; a function of that name over a `*testing.T` is a test like any other.
+    test('the harness of a Go package, its TestMain over a *testing.M, is no Go test owed a twin', () => {
+        // Given - the zone `core/one`, its file of tests holding a harness beside its tests, and `core/two` a test named TestMain
+        const root = repository();
+        lay(root, {
+            '__legacy__/go/core/one/main_test.go': 'func TestMain(m *testing.M) {\n\tm.Run()\n}\n',
+            '__legacy__/go/core/two/main_test.go': 'func TestMain(t *testing.T) {}\n',
+        });
+        const harnessed = facts(root, 'core/one', new Set(['one.read']), [alpha]);
+        const named = facts(root, 'core/two', new Set(['one.read']), []);
+        if (typeof harnessed === 'string' || typeof named === 'string') {
+            throw new TypeError('core/one and core/two are folders of the repository');
+        }
+
+        // Then - the harness is no Go test, and the test of that name is one
+        expect(harnessed.goTests.map((one) => one.name)).toStrictEqual([
+            'TestAlpha',
+            'TestBeta',
+            'TestDelta',
+        ]);
+        expect(named.goTests.map((one) => one.name).toSorted()).toStrictEqual([
+            'TestGamma',
+            'TestMain',
+        ]);
+    });
+
     test('a call the port does not declare but a line of untranslated.txt owes is not missing', () => {
         // Given - the zone `core/three`, whose one call is owed
         const found = zone('core/three');

@@ -2,6 +2,7 @@ import { compose } from '@spwn/core';
 import type { Grounds } from '@spwn/core';
 import { createSystem } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
+import type { Extension } from '@spwn/core/extension';
 import type { Handler } from '@spwn/core/kernel/call/call';
 
 import { extensions } from './extensions.ts';
@@ -12,7 +13,7 @@ import { store } from './stored.ts';
 export type Door = (name: string) => Promise<never>;
 
 // invariant: a declaration opens nothing: every door of its grounds refuses, and no call it declares is ever asked.
-async function refused(): Promise<never> {
+export async function refused(): Promise<never> {
     return await Promise.reject(new Error('a declaration of the program opens nothing'));
 }
 
@@ -41,8 +42,12 @@ function closedBy(door: Door): Files {
 // invariant: the calls the shipped engine declares in a project, the program's composition as `composing` makes it
 // (the core, the journal and the Library beside it, the extensions the program lists), composed over grounds whose
 // doors refuse and never opened: the one list the differential, the replay, the ledger and the gate of a layer read as
-// the calls the port declares.
-export function declared(kernel: Grounds['kernel'], door: Door = refused): readonly Handler[] {
+// the calls the port declares. A proof of the wire hands the extensions it composes in their place.
+export function declared(
+    kernel: Grounds['kernel'],
+    door: Door = refused,
+    listed: readonly Extension[] = extensions,
+): readonly Handler[] {
     const system = createSystem(kernel);
     const composed = program({
         clock: () => new Date(0),
@@ -68,5 +73,5 @@ export function declared(kernel: Grounds['kernel'], door: Door = refused): reado
         stores: composed.stores,
         system,
     };
-    return compose({ started: { pid: 0, since: '', socket: '' } }, grounds, ...extensions).calls;
+    return compose({ started: { pid: 0, since: '', socket: '' } }, grounds, ...listed).calls;
 }

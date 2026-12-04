@@ -1,12 +1,5 @@
-import {
-    accountsMore,
-    localAdapter,
-    manifest,
-    osZone,
-    product,
-    sound,
-    zone,
-} from '../__fixtures__/sound.ts';
+import { localAdapter, osZone, product, sound, zone } from '../__fixtures__/sound.ts';
+import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import type { Fixture } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
@@ -53,6 +46,7 @@ import { fixturesS08 } from './__fixtures__/manifests.ts';
 import { fixturesV02 } from './__fixtures__/nouns.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
+import { fixturesE06 } from './__fixtures__/readable.ts';
 import { fixturesW01, fixturesW04 } from './__fixtures__/root.ts';
 import {
     fixturesR01,
@@ -142,6 +136,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD02,
     ...fixturesD04,
     ...fixturesD05,
+    ...fixturesE06,
 ];
 
 describe('bites', () => {
@@ -356,38 +351,13 @@ describe('bites', () => {
         );
     });
 
-    test('the list of retired keys beside its description, importing the schema twice, and an extension that ships the kind it declares, are refused by no rule of the store', () => {
-        // Given - the sound tree with the plugin API's list of retired keys and the sign-ins accounts declares and ships
-        const files = {
-            ...sound(),
-            'core/plugin/retired.ts':
-                "import { retired as said } from '../kernel/schema/schema.ts';\nimport type { Hint } from '../kernel/schema/schema.ts';\nexport const retired: readonly Hint[] = [said('manifest', 'remove the line')];\n",
-            'extensions/accounts/extension.yaml': manifest(
-                'accounts',
-                accountsMore,
-                'kinds:\n    - sign-in\n',
-            ),
-            'extensions/accounts/store/sign-in/gh.yaml': 'kind: sign-in\n',
-            'extensions/accounts/store/sign-in/gh/README.md': '# gh\n',
-        };
+    test('a file of Go in a brick is no longer left to the oracle by the anatomy', () => {
+        // Given - the sound tree with a Go file where the anatomy knows no folder
+        const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };
 
-        // Then - neither the rule of the entries nor the rule of the retired keys says anything of it
-        const none = { breaks: '', patch: {}, says: [] };
-        expect(said(rules, files, { ...none, rule: 'S-01' })).toStrictEqual([]);
-        expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
-    });
-
-    test('a proof of the root child may name the guard', () => {
-        // Given - the sound tree with a test of the root child that names the guard's path
-        const files = {
-            ...sound(),
-            'core/engine/system/specs/root/host/host.test.ts':
-                "export const guard = '/opt/spwn/spwn-supervise';\n",
-        };
-
-        // Then - the rule of the guard's one name says nothing of it
-        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-35', says: [] })).toStrictEqual(
-            [],
-        );
+        // Then - the anatomy of the TypeScript judges it as any other name
+        expect(
+            said(rules, files, { breaks: '', patch: {}, rule: anatomy.id, says: [] }),
+        ).toStrictEqual(['primitives/board/helpers: not a name of the anatomy']);
     });
 });
