@@ -8,7 +8,6 @@ export const { cleanup, cli } = await specification.cli(OPENED, {
         GNUPGHOME: null,
         HOME: '$WORKDIR/.home',
         PATH: `$WORKDIR/bin:${process.env.PATH ?? ''}`,
-        SPWN_CLI_DESKTOP: '$WORKDIR/desktop/open',
         SPWN_HOME: null,
         SSH_AGENT_PID: null,
         SSH_AUTH_SOCK: null,

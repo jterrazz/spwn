@@ -7,7 +7,8 @@
     "exports": {
         "./alone": "./alone.ts",
         "./declared": "./declared.ts",
-        "./extensions": "./extensions.ts"
+        "./extensions": "./extensions.ts",
+        "./faces": "./faces.ts"
     },
     "scripts": {
         "generate": "bun __tests__/__setup__/generate.ts"

@@ -4,7 +4,7 @@ import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
 import { editOf } from '@spwn/core/engine/engine/contract/preferences';
 import { useOf } from '@spwn/core/engine/engine/contract/use';
-import { realKernel, terminal } from '@spwn/core/engine/system';
+import { createSystem, realKernel, terminal } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
+import { configuredIn, Opener } from './infrastructure/outbound/desktop/desktop.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
 import { bare, commands, typed } from './infrastructure/outbound/terminal/commands.ts';
@@ -105,9 +106,10 @@ const bindings: readonly Handler[] = [
 // nouns the ones the program's extensions declare. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
 // this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
 // `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
-// language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream, the folder of a terminal's choice and the desktop app are
-// adapters still to come: until then both streams are read as a pipe, `use` keeps no choice, and `open` says that it
-// could not start the app. The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
+// language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream and the folder of a terminal's choice are
+// adapters still to come: until then both streams are read as a pipe and `use` keeps no choice. `open` runs the program
+// the command line's section of the configuration names, read from the file of the folder it runs in, handed that
+// environment alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
 // (a)), routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
 const lists = listed();
@@ -158,6 +160,12 @@ const atTerminal = handed(home(), atTheTerminal());
 const searched = terminalPath();
 const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
 const sitting = seated(streams);
+const here = process.cwd();
+const opener = new Opener({
+    env: atTerminal,
+    program: configuredIn(kernel, here, kernel.self.uid),
+    runner: createSystem(kernel).programs,
+});
 const run = new Run({
     alone: {
         ask: async (context, words, each) => {
@@ -171,11 +179,7 @@ const run = new Run({
     closed: closedCommands,
     data,
     drawn: new Drawn({ answers: pipe, data, err, out, present, refusals: pipe, said }),
-    desktop: {
-        open: async () => {
-            await Promise.reject(new Error('this build of the command line starts no app yet'));
-        },
-    },
+    desktop: opener,
     engine: new Socket({
         bound,
         look: async (path) => {

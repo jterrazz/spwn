@@ -31,7 +31,8 @@ function asserts(body: ts.Node): boolean {
     return visit(body);
 }
 
-// value: the stream a call reads a part of: `stdout.includes(…)`, or `expect(stdout).toContain(…)`.
+// value: the stream a call reads a part of, by its name or as a member: `stdout.includes(…)`,
+// `expect(stdout).toContain(…)`, `expect(run.stderr).toContain(…)`.
 function streamRead(node: ts.CallExpression): string | undefined {
     const callee = unwrapped(node.expression);
     if (!ts.isPropertyAccessExpression(callee) || !parts.has(callee.name.text)) {
@@ -45,27 +46,28 @@ function streamRead(node: ts.CallExpression): string | undefined {
     ) {
         of = unwrapped(of.arguments[0] ?? of);
     }
-    return ts.isIdentifier(of) && streams.has(of.text) ? of.text : undefined;
+    const name = ts.isPropertyAccessExpression(of) ? of.name : of;
+    return ts.isIdentifier(name) && streams.has(name.text) ? name.text : undefined;
 }
 
 // value: the window's proofs in a browser, which draw a page the browser lays out on its own schedule.
 const drawnInABrowser = 'app/desktop/specs/website';
 
-// value: whether a wait is a browser's wait for an element of the page it draws: a `waitFor` of a locator,
-// `page.locator(…).first().waitFor()`, in the window's proofs in a browser; the page is drawn by the browser's own
-// schedule, which no proof can hand (PLAN-TS amendment 119 (c), the window judged by the T5-RULES-2G read's finding 1).
+// value: whether a wait is a browser's wait for an element of the page it draws: a `waitFor` of a locator of the
+// page, `page.locator(…).first().waitFor()`, a chain that starts at `page`, in the window's proofs in a browser; the
+// page is drawn by the browser's own schedule, which no proof can hand (PLAN-TS amendment 119 (c), the window judged
+// by the T5-RULES-2G read's finding 1).
 function awaitsAnElement(file: string, node: ts.CallExpression): boolean {
     if (!within(file, drawnInABrowser)) {
         return false;
     }
+    let located = false;
     let held = unwrapped(node.expression);
     while (ts.isPropertyAccessExpression(held) || ts.isCallExpression(held)) {
-        if (ts.isCallExpression(held) && calleeName(held) === 'locator') {
-            return true;
-        }
+        located ||= ts.isCallExpression(held) && calleeName(held) === 'locator';
         held = unwrapped(held.expression);
     }
-    return false;
+    return located && ts.isIdentifier(held) && held.text === 'page';
 }
 
 function said(file: string, node: ts.Node): string | undefined {

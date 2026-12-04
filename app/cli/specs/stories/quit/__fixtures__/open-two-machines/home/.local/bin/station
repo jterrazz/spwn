@@ -1,8 +1,0 @@
-#!/bin/sh
-case "$*" in
-"machines --this-mac --json") echo '{"macs":[{"name":"this","this_mac":true,"vms":[{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}]}' ;;
-*)
-	echo "the released Spwn of a Mac with two machines, dev running and lab stopped: unexpected invocation: $*" >&2
-	exit 64
-	;;
-esac

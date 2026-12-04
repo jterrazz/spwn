@@ -1,5 +1,6 @@
 // value: how the short home stands for the runner's: a link to it, or a copy of it written back whole when the run
-// ends, for an engine that refuses a home reached through a link.
+// ends, for an engine that refuses a home reached through a link. A ground that holds `own-tart` is always copied:
+// the engine runs its own `tart` only by a path no link stands on.
 export type Homing = 'copied' | 'linked';
 
 const LINKED = `ln -s "$HOME" "$short/h"
@@ -33,8 +34,7 @@ fi
 // terminal runs it, installed: a link `spwn-next` to the program is last on its PATH, unless the ground holds
 // `spwn-next-uninstalled`. A ground's `bin/` is first on the PATH of the command and of the
 // engine alike, as the defaults of the stories say; one that holds `called/` puts its programs first on the PATH of
-// the command alone, never on the engine's, and one that holds `desktop/open` holds the program `open` asks to start
-// Spwn Next. The runner's home is closed to writes by others, as an owner's home is, whatever the umask of the bench
+// the command alone, never on the engine's. The runner's home is closed to writes by others, as an owner's home is, whatever the umask of the bench
 // that made it, and the run makes what it makes under the mask of a Mac's account, 022, so a folder a ground lays in
 // the home is closed to others too: an engine, and a reader with none, refuse a folder of its state under a home
 // others may write in.
@@ -69,6 +69,10 @@ refused() {
     echo "the stand-in made no short home of its own: $1" >&2
     exit 125
 }
+unlaid() {
+    echo "the stand-in could not lay its ground: $1" >&2
+    exit 125
+}
 umask 022
 [ -e "$HOME" ] || mkdir -p "$HOME"
 chmod go-w "$HOME"
@@ -84,7 +88,7 @@ case "$short" in
     /tmp/s.$name | /private/tmp/s.$name) ;;
     *) refused "'$made' resolves to '$short'" ;;
 esac
-${opening.home === 'linked' ? LINKED : COPIED}HOME="$short/h"
+${opening.home === 'linked' ? `if [ -e own-tart ]; then\n${COPIED}else\n${LINKED}fi\n` : COPIED}HOME="$short/h"
 export HOME
 if [ ! -e spwn-next-uninstalled ]; then
     mkdir "$short/b"
@@ -119,6 +123,64 @@ const HOMED = `if [ -d home ]; then
 fi
 `;
 
+// invariant: the configuration.yaml of a ground that holds none is written once, before the first run of the story,
+// from the ground's own files: `configured.yaml`, each `{{ground}}` in it the ground's path from the root, for either
+// program, then `oracle.yaml` for the oracle alone, which runs the old program's machines unless its configuration
+// asks for its own (plan amendment 121 (d)); the port declares no such key and refuses it.
+function configuring(node: string, asksOwn: boolean): string {
+    const oracle = asksOwn ? '    [ -e oracle.yaml ] && cat oracle.yaml\n' : '';
+    return `if [ ! -e configuration.yaml ] && { [ -e configured.yaml ] || ${asksOwn ? '[ -e oracle.yaml ]' : 'false'}; }; then
+    {
+    [ -e configured.yaml ] && '${node}' -e 'process.stdout.write(require("node:fs").readFileSync("configured.yaml", "utf8").replaceAll("{{ground}}", process.argv[1]))' "$(pwd -P)"
+${oracle}    } > configuration.yaml
+fi
+`;
+}
+
+// invariant: in a ground that holds `own-tart` the engine's own machines are laid, once, before the first run of the
+// story (plan amendment 121 (d)): the engine's own `tart` of the stories at its place in the folder of data, with the
+// sum recorded beside it, every folder at 0700; and each guest the file names, a line `<name> running` or
+// `<name> stopped`, a folder of the guests that `tart` keeps, or, for a line `unanswered`, a `tart` that answers no
+// run. The owner's marker is the ground's own file.
+function ownTart(tart: string, sum: string): string {
+    return `if [ -e own-tart ] && [ ! -e "$HOME/.local/share/spwn-next/tart/tart.sum" ]; then
+    data="$HOME/.local/share/spwn-next"
+    mkdir -p "$data/tart/tart.app/Contents/MacOS" "$data/vms/vms"
+    chmod 700 "$HOME/.local" "$HOME/.local/share" "$data" "$data/tart" "$data/tart/tart.app" "$data/tart/tart.app/Contents" "$data/tart/tart.app/Contents/MacOS" "$data/vms" "$data/vms/vms"
+    cp '${tart}' "$data/tart/tart.app/Contents/MacOS/tart"
+    chmod 700 "$data/tart/tart.app/Contents/MacOS/tart"
+    cp '${sum}' "$data/tart/tart.sum"
+    chmod 600 "$data/tart/tart.sum"
+    while read -r guest state; do
+        case "$guest" in
+            '') ;;
+            unanswered) : > "$data/vms/unanswered" ;;
+            *)
+                mkdir -m 700 "$data/vms/vms/$guest"
+                [ "$state" = running ] && : > "$data/vms/vms/$guest/running"
+                ;;
+        esac
+    done < own-tart
+fi
+`;
+}
+
+// invariant: once the engine of a ground that holds `own-records` answers, each line of the file, a record of the
+// store `machine.machines` written as the engine writes one, is put in the memory of the engine at its one place, under
+// the name the record holds, so the engine knows the machine as its own; a record already there is left as it is. A
+// memory not there, a line that is no record, an insert refused, or a count of the records found under those names that
+// is not the count of lines, refuses the run, loudly, before the command is asked anything.
+const RECORDED = `const [memory, file] = process.argv.slice(1); const fs = require("node:fs"); const lines = fs.readFileSync(file, "utf8").split("\\n").filter((line) => line.trim() !== ""); const records = lines.map((line) => JSON.parse(line)); if (records.some((one) => one.kind !== "machine-record" || typeof one.name !== "string")) { throw new Error(file + " holds a line that is no machine record"); } const { DatabaseSync } = require("node:sqlite"); const kept = new DatabaseSync(memory); kept.exec("PRAGMA busy_timeout = 5000"); const put = kept.prepare("INSERT OR IGNORE INTO row (store, key, document) VALUES (?, ?, ?)"); for (const [at, one] of records.entries()) { put.run("machine.machines", one.name, Buffer.from(lines[at].trim())); } const found = kept.prepare("SELECT COUNT(*) AS n FROM row WHERE store = ? AND key IN (" + records.map(() => "?").join(", ") + ")").get("machine.machines", ...records.map((one) => one.name)).n; kept.close(); if (Number(found) !== records.length) { throw new Error("the memory holds " + String(found) + " of the " + String(records.length) + " records of " + file); }`;
+
+function recorded(node: string): string {
+    return `if [ -e own-records ]; then
+    memory="$HOME/.local/state/spwn-next/memory.db"
+    [ -f "$memory" ] || unlaid "the ground lays records, and no memory stands at $memory"
+    '${node}' -e '${RECORDED}' "$memory" own-records || unlaid "the records of own-records were not laid"
+fi
+`;
+}
+
 // invariant: in a ground that holds `spwn-next-lost` the socket at the engine's place is held by an engine that stops
 // answering once a call is asked.
 function lost(node: string, engine: string): string {
@@ -148,7 +210,7 @@ fi
 // that start it (the program's hidden `internal engine` for the oracle, the engine's own program for the port), holds
 // its stdin, runs the command once the engine answers, then closes that stdin and waits for the engine to end. In any
 // other ground the command runs with Spwn Next closed.
-const opened = (engine: string): string => `if [ ! -e spwn-next-open ]; then
+const opened = (engine: string, node: string): string => `if [ ! -e spwn-next-open ]; then
     told "$@"
     exit $?
 fi
@@ -163,7 +225,7 @@ until "$program" status > /dev/null 2>&1; do
     [ "$tries" -gt 200 ] && break
     sleep 0.05
 done
-told "$@"
+${recorded(node)}told "$@"
 said=$?
 exec 3>&-
 wait "$engine"
@@ -172,17 +234,43 @@ exit "$said"
 `;
 
 // value: how the oracle's engine is opened: its one program, asked its hidden entry, over a home linked short.
-export const internalEngine: Opening = { home: 'linked', opens: '"$program" internal engine' };
+export const internalEngine: Opening = {
+    asksOwn: true,
+    home: 'linked',
+    opens: '"$program" internal engine',
+};
 
 // invariant: a story that runs `internal engine` runs the engine's own entry: the oracle's one program, or the port's
 // engine, which the command line of the port is not (plan amendment 121 (b)); the words it is asked stay the same.
-// value: the program `internal engine` runs, the words that open the engine, and how the short home stands for the
-// runner's.
-export type Opening = { readonly engine?: string; readonly home: Homing; readonly opens: string };
+// value: the program `internal engine` runs, the words that open the engine, how the short home stands for the
+// runner's, and whether the engine runs its own machines only when its configuration asks for them, as the oracle does.
+export type Opening = {
+    readonly asksOwn?: boolean;
+    readonly engine?: string;
+    readonly home: Homing;
+    readonly opens: string;
+};
+
+// value: what the stand-in is made of: the program, the node that reads its streams, the engine that stops answering,
+// how the engine is opened, and the engine's own `tart` of the stories with its sum, none for a proof of the stand-in.
+export type Standing = {
+    readonly engine: string;
+    readonly node: string;
+    readonly opening: Opening;
+    readonly program: string;
+    readonly tart?: { readonly program: string; readonly sum: string };
+};
 
 // value: the stand-in of Spwn Next a story runs through.
-export function standIn(program: string, node: string, engine: string, opening: Opening): string {
+export function standIn(given: Standing): string {
+    const { engine, node, opening, program, tart = { program: '', sum: '' } } = given;
     return (
-        homed(program, node, opening) + LOGGED + HOMED + lost(node, engine) + opened(opening.opens)
+        homed(program, node, opening) +
+        LOGGED +
+        HOMED +
+        configuring(node, opening.asksOwn === true) +
+        ownTart(tart.program, tart.sum) +
+        lost(node, engine) +
+        opened(opening.opens, node)
     );
 }

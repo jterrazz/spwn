@@ -279,8 +279,6 @@ const extensions = {
     'extensions/accounts/__tests__/accounts.test.ts':
         "import { test } from 'bun:test';\nimport '@spwn/core/engine/specs/extensiontest';\nimport { State } from '@spwn/test/double';\nimport '../extension.ts';\nimport '../specs/fake/fake.ts';\n",
     'extensions/accounts/display/contract.ts': 'export interface SignIns {}\n',
-    'extensions/accounts/display/signins.ts':
-        "import { api } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\n",
     'extensions/storage/extension.yaml': manifest('storage', 'grants:\n    - host-files\n'),
     'extensions/storage/extension.ts':
         "import type { Api } from '@spwn/core/extension';\nexport function storage(): void {}\n",
@@ -305,10 +303,71 @@ const app = {
     'app/cli/infrastructure/outbound/engine/engine.ts': "import { connect } from 'node:net';\n",
 };
 
+// value: a README that opens with its title and its purpose, `It is <title>.`, and says what it owns and never does.
+export function readme(title: string, purpose = `It is ${title}.`): string {
+    return `# ${title}\n\n${purpose}\n`;
+}
+
+function bordered(title: string): string {
+    return `${readme(title)}\n## Owns\n\n- What it is.\n\n## Never\n\n- What it is not.\n`;
+}
+
+function outlined(title: string): string {
+    return `${readme(title)}\n## Contract\n\n- Owns: what it will be.\n- Imports: nothing.\n- Imported by: nothing.\n`;
+}
+
+// value: the README of every unit of the tree, each as its declaration says it (D-01).
+const readmes = {
+    'core/README.md': '# core\n\nThe zones of the core.\n',
+    ...Object.fromEntries(
+        [
+            'core/kernel',
+            'core/extension',
+            'core/plugin',
+            'core/engine',
+            'core/machine',
+            'core/agent',
+            'core/os',
+            'primitives',
+            'extensions',
+            'ui',
+            'store',
+        ].map((zone) => [`${zone}/README.md`, bordered(zone)]),
+    ),
+    'app/README.md': `${readme('app')}\n## Owns\n\n- What it is.\n\n## Never\n\n- What it is not.\n`,
+    'core/kernel/call/README.md': readme('call'),
+    'core/kernel/command/README.md': readme('command'),
+    ...Object.fromEntries(
+        [
+            ['core/engine/link', 'link'],
+            ['core/engine/engine', 'engine'],
+            ['core/engine/system', 'system'],
+            ['core/machine/machine', 'machine'],
+            ['core/machine/setting', 'setting'],
+            ['core/agent/agent', 'agent'],
+            ['primitives/journal', 'journal'],
+            ['primitives/board', 'board'],
+            ['primitives/spec', 'spec'],
+            ['ui/theme', 'theme'],
+            ['extensions/example', 'example'],
+            ['extensions/accounts', 'accounts'],
+            ['extensions/storage', 'storage'],
+            ['app/cli', 'cli'],
+            ['app/desktop', 'desktop'],
+            ['app/engine', 'engine'],
+        ].map(([folder, title]) => [`${folder}/README.md`, bordered(title ?? '')]),
+    ),
+    'core/machine/image/README.md': outlined('image'),
+    'core/os/project/README.md': outlined('project'),
+    'primitives/flow/README.md': outlined('flow'),
+    'docs/guides/unit.yaml': "unit: guides\npurpose: 'It is guides.'\nstatus: living\n",
+    'docs/guides/README.md': readme('guides'),
+};
+
 // value: the smallest tree that keeps every rule this engine holds: each fixture is this one with a single thing wrong.
 export function sound(): Record<string, string> {
     return {
-        'product.yaml': product,
+        'product.yaml': `${product}parts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n`,
         'package.json': member('spwn'),
         'pnpm-workspace.yaml': workspace,
         '__legacy__/MIGRATION.md':
@@ -328,10 +387,11 @@ export function sound(): Record<string, string> {
             'store',
             "imports: [core/plugin]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, purpose: 'It is plugins.', owner: core/machine/setting, status: living}\n",
         ),
-        'store/plugins/README.md': '# plugins\n',
+        'store/plugins/README.md': readme('plugins'),
         'store/plugins/timezone.yaml':
             "kind: plugin\nsummary: 'The clock.'\nsettings:\n    - name: timezone\n      summary: 'The zone of the clock.'\n      effect: true\n",
         'store/plugins/timezone/effect.ts': "export const effect = (): string => 'timezone';\n",
         ...app,
+        ...readmes,
     };
 }

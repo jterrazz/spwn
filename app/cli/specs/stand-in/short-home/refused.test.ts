@@ -31,9 +31,18 @@ function ran(mktemp: (cwd: string) => string) {
     writeFileSync(join(home, 'kept'), '');
     mkdirSync(join(home, '.local'));
     writeFileSync(join(bin, 'mktemp'), `#!/bin/sh\n${mktemp(cwd)}\n`, { mode: 0o755 });
-    writeFileSync(script, standIn('/bin/true', process.execPath, '/nonexistent', internalEngine), {
-        mode: 0o755,
-    });
+    writeFileSync(
+        script,
+        standIn({
+            engine: '/nonexistent',
+            node: process.execPath,
+            opening: internalEngine,
+            program: '/bin/true',
+        }),
+        {
+            mode: 0o755,
+        },
+    );
     const run = spawnSync('/bin/sh', [script, 'status'], {
         cwd,
         encoding: 'utf8',
@@ -44,19 +53,24 @@ function ran(mktemp: (cwd: string) => string) {
 
 describe('refused', () => {
     test.each([
-        ['mktemp fails', () => 'exit 1'],
-        ['mktemp answers the run’s own folder', (cwd: string) => `echo '${cwd}'`],
+        ['mktemp fails', () => 'exit 1', () => 'mktemp failed'],
+        [
+            'mktemp answers the run’s own folder',
+            (cwd: string) => `echo '${cwd}'`,
+            (cwd: string) => `mktemp answered '${cwd}'`,
+        ],
         [
             'mktemp answers a folder outside /tmp/s.',
             (cwd: string) => `mkdir -p '${cwd}/sub' && echo '${cwd}/sub'`,
+            (cwd: string) => `mktemp answered '${cwd}/sub'`,
         ],
-    ])('refuses a short home it did not make, and removes nothing, when %s', (_, mktemp) => {
+    ])('refuses a short home it did not make, and removes nothing, when %s', (_, mktemp, why) => {
         // Given - a run whose mktemp makes no short home of the stand-in's own
         const { cwd, home, run } = ran(mktemp);
 
         // Then - the run is refused, and its folder and its home are left whole
         expect(run.status).toBe(125);
-        expect(run.stderr).toContain('the stand-in made no short home of its own');
+        expect(run.stderr).toBe(`the stand-in made no short home of its own: ${why(cwd)}\n`);
         expect(existsSync(join(cwd, 'kept'))).toBe(true);
         expect(existsSync(join(home, 'kept'))).toBe(true);
     });
