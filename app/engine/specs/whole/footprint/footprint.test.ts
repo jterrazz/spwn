@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -16,6 +17,8 @@ import {
 } from '../__setup__/homes.ts';
 import { identityOf, inventory, listening, moved } from '../__setup__/kept.ts';
 import { looking, overviewOfEvery, seeded, unfound } from './__setup__/footprint.ts';
+
+afterEach(settled);
 
 afterAll(async () => {
     await unmade();
