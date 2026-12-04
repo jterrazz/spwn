@@ -121,7 +121,7 @@ describe('launch', () => {
     });
 
     test('a release draws the step This Mac from what the shell read, through the engine it starts', () => {
-        // Given - a shell that read an Apple silicon Mac with too little room, and a release, which is handed no demo
+        // Given - a shell that read a Mac short of room, and a release reaching its process by a silent double
         const shell: Shell = {
             allow: () => undefined,
             drawn: () => undefined,
@@ -130,8 +130,13 @@ describe('launch', () => {
             mac: { chip: 'apple', free: 21_000_000_000 },
             system: 'macos',
         };
+        const asked: string[] = [];
         const engine = chosen(launched('release', []), undefined, {
             shell,
+            transport: (call) => {
+                asked.push(call);
+                return () => undefined;
+            },
             work: working(() => undefined),
         });
 
@@ -141,9 +146,10 @@ describe('launch', () => {
             heard = answer.state === 'read' ? answer.document.blocks[0] : answer;
         });
 
-        // Then - the step says the room is short, as the shell read it
+        // Then - the step says the room is short, as the shell read it, and the engine was asked its hypervisor
         expect(heard).toMatchObject({
             on: { badge: { text: '21 GB free, 50 GB needed', tone: 'warn' } },
         });
+        expect(asked).toStrictEqual(['hypervisor.show']);
     });
 });

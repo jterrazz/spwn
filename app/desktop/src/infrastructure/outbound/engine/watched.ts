@@ -102,10 +102,7 @@ function parsed(line: string): Told | undefined {
     }
 }
 
-/**
- * A call asked once, as a call that acts is: what it became is its first answer, its failure, or the engine absent or
- * lost; a call ended before it answered is lost. It is never asked again.
- */
+/** A call asked once, as a call that acts is, by `heardOnce`; what it became is what that tells. */
 export async function once(
     transport: Transport,
     call: string,
@@ -113,38 +110,59 @@ export async function once(
     word: Word,
 ): Promise<Told> {
     return await new Promise((resolve) => {
-        let ended = false;
-        let hang: () => void = nothing;
-        const end = (told: Told): void => {
-            if (!ended) {
-                ended = true;
-                resolve(told);
-                queueMicrotask(hang);
-            }
-        };
-        hang = transport(
-            call,
-            input,
-            (heard) => {
-                if (heard.kind === 'absent' || heard.kind === 'lost') {
-                    end(heard);
-                    return;
-                }
-                if (heard.kind === 'ended') {
-                    end({ kind: 'lost', said: 'the engine ended the call before it answered' });
-                    return;
-                }
-                const line = parsed(heard.line);
-                if (line !== undefined) {
-                    end(line);
-                }
-            },
-            word,
-        );
-        if (ended) {
-            hang();
-        }
+        heardOnce(transport, { call, input, word }, resolve);
     });
+}
+
+/**
+ * A call asked once and never again, its outcome told to `told` once: its first answer, its failure, or the engine
+ * absent or lost; a call ended before it answered is lost. What it returns hangs the call up and tells nothing more.
+ */
+export function heardOnce(
+    transport: Transport,
+    asked: {
+        readonly call: string;
+        readonly input: Readonly<Record<string, unknown>>;
+        readonly word: Word;
+    },
+    told: (told: Told) => void,
+): () => void {
+    const { call, input, word } = asked;
+    let ended = false;
+    let hang: () => void = nothing;
+    const end = (said: Told): void => {
+        if (!ended) {
+            ended = true;
+            told(said);
+            queueMicrotask(hang);
+        }
+    };
+    hang = transport(
+        call,
+        input,
+        (heard) => {
+            if (heard.kind === 'absent' || heard.kind === 'lost') {
+                end(heard);
+                return;
+            }
+            if (heard.kind === 'ended') {
+                end({ kind: 'lost', said: 'the engine ended the call before it answered' });
+                return;
+            }
+            const line = parsed(heard.line);
+            if (line !== undefined) {
+                end(line);
+            }
+        },
+        word,
+    );
+    if (ended) {
+        hang();
+    }
+    return () => {
+        ended = true;
+        hang();
+    };
 }
 
 /**
