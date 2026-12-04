@@ -4,6 +4,7 @@ import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { guest, guestMarker } from '@spwn/test/bin';
+import { settled } from '@spwn/test/double';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -37,6 +38,8 @@ import {
 afterAll(async () => {
     await unmade();
 });
+
+afterEach(settled);
 
 // value: a proof of the engine built as a Mac on the real kernel of a Mac: run on the marked macOS guest alone
 // ("Machines, revised"), skipped elsewhere.
