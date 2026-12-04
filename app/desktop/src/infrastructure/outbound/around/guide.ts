@@ -118,15 +118,30 @@ function stepped(id: string): string {
 
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
 // invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
-// invariant: Machine once the walk ends, or Permissions.
-function leading(at: number, next: string): readonly Action[] {
+// invariant: Machine once the walk ends, or Permissions. With the permissions not read, as on the engine path whose
+// invariant: process lets neither call through, both are drawn closed, each saying what it waits for.
+function leading(at: number, next: string, given: Guided): readonly Action[] {
     const [id, label] = WALK[at] ?? ['', ''];
     const skip = opening('Skip', next);
+    const closed = given.permissions === 'unread';
     if (id === 'notifications' || id === 'local-network') {
-        return [call('Ask', 'permissions.ask', { target: label, weight: 'primary' }), skip];
+        return [
+            call('Ask', 'permissions.ask', {
+                target: label,
+                weight: 'primary',
+                ...(closed ? { waits: 'Asking waits until this window reads the permissions' } : {}),
+            }),
+            skip,
+        ];
     }
     if (id === 'name') {
-        return [call('Save the name', 'setup.init', { weight: 'primary' }), skip];
+        return [
+            call('Save the name', 'setup.init', {
+                weight: 'primary',
+                ...(closed ? { waits: 'Naming this Mac waits until this window can ask it' } : {}),
+            }),
+            skip,
+        ];
     }
     if (id === 'ready') {
         return [
@@ -206,7 +221,7 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
                 foot: 'Nothing here is forced: skip any step and Spwn still runs.',
                 kind: 'steps',
                 on: {
-                    actions: leading(at, stepped(WALK[at + 1]?.[0] ?? id)),
+                    actions: leading(at, stepped(WALK[at + 1]?.[0] ?? id), given),
                     detail,
                     label,
                     needed: needed === '' ? counted : `${counted} · ${needed}`,
