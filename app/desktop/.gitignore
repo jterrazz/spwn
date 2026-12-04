@@ -2,4 +2,3 @@ dist/
 native/gen/
 native/target/
 native/macos/menubar/.build/
-specs/website/measure/reference/*.html

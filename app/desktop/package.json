@@ -15,8 +15,7 @@
         "tauri": "tauri",
         "test": "vitest --run --project unit --project component",
         "test:stories": "vitest --run --project website",
-        "measure": "vitest --run --project website specs/website/measure/measure.spec.ts",
-        "measure:record": "vitest --run --project website specs/website/measure/record.spec.ts"
+        "measure": "vitest --run --project website specs/website/measure/"
     },
     "dependencies": {
         "@spwn/core": "workspace:*",

@@ -30,13 +30,14 @@ import { paged } from './rules/paged.ts';
 import { blocked } from './rules/pages.ts';
 import { kernelAlone } from './rules/policy.ts';
 import { awaited } from './rules/promises.ts';
-import { homeT01, skippedT05 } from './rules/proofs.ts';
+import { homeT01 } from './rules/proofs.ts';
 import { readable } from './rules/readable.ts';
 import { declaresOnly, foldersFromTheBox, namedOnce } from './rules/realtests.ts';
 import { retiredApart } from './rules/retired.ts';
 import { agentless, unprivileged } from './rules/root.ts';
 import { boxRead, harnessAlone, harnessApart, markedOnce } from './rules/sandbox.ts';
 import { kernelOnly, unscheduled } from './rules/schedule.ts';
+import { skippedT05 } from './rules/skipped.ts';
 import { spaces } from './rules/spaces.ts';
 import { declaredInSpecifications } from './rules/specifications.ts';
 import { specified } from './rules/specified.ts';
@@ -147,9 +148,9 @@ export const rules: readonly Rule[] = [
     iconed,
     paged,
     described,
+    blocked,
     homeT01,
     toleranceT04,
     skippedT05,
     orderedT06,
-    blocked,
 ];
