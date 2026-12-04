@@ -61,7 +61,9 @@ describe('planned', () => {
         });
 
         // When - the engine answers the first with its steps, and refuses the second
-        on.asked[0]?.tell(line({ answer: { machine: 'dev', steps: STEPS } }));
+        on.asked[0]?.tell(
+            line({ answer: { digest: '0123456789abcdef', machine: 'dev', steps: STEPS } }),
+        );
         on.asked[1]?.tell(
             line({
                 failure: {
@@ -78,6 +80,7 @@ describe('planned', () => {
             { call: 'plugins.plan', input: { machine: 'dev', plugin: 'nowhere' }, word: {} },
         ]);
         await expect(shown).resolves.toStrictEqual({
+            digest: '0123456789abcdef',
             state: 'planned',
             steps: [
                 { does: 'refresh the lists of apt', root: true, writes: ['/var/lib/apt/lists'] },
@@ -96,7 +99,7 @@ describe('planned', () => {
     });
 
     test('a plan the engine answers in a shape this desktop cannot read, or never answers, is refused', async () => {
-        // Given - two plans
+        // Given - three plans
         const on = holding();
         const engine = nextEngine(on.transport, STILL);
         const odd = engine.plan({
@@ -107,17 +110,29 @@ describe('planned', () => {
             arguments: { machine: 'dev', plugin: 'b' },
             call: 'plugins.plan',
         });
+        const unnamed = engine.plan({
+            arguments: { machine: 'dev', plugin: 'c' },
+            call: 'plugins.plan',
+        });
 
-        // When - the first is answered with steps that say nothing, and no engine answers the second
-        on.asked[0]?.tell(line({ answer: { machine: 'dev', steps: [{ root: true }] } }));
+        // When - the first is answered with steps that say nothing, no engine answers the second, and the third
+        // When - says its steps with no digest that names them
+        on.asked[0]?.tell(
+            line({ answer: { digest: '0123456789abcdef', machine: 'dev', steps: [{ root: true }] } }),
+        );
         on.asked[1]?.tell({ at: '/sock', kind: 'absent', said: 'no such file' });
+        on.asked[2]?.tell(line({ answer: { machine: 'dev', steps: STEPS } }));
 
-        // Then - neither is a plan to show, so no word can follow it
+        // Then - none is a plan to show, so no word can follow it: a plan the install cannot hand back is no plan
         await expect(odd).resolves.toStrictEqual({
             state: 'refused',
             why: 'the engine answered a plan this desktop cannot read',
         });
         await expect(gone).resolves.toStrictEqual({ state: 'refused', why: 'no engine answers' });
+        await expect(unnamed).resolves.toStrictEqual({
+            state: 'refused',
+            why: 'the engine answered a plan this desktop cannot read',
+        });
     });
 
     test('a plan with no step is a plan: the machine holds it already', async () => {
@@ -129,9 +144,13 @@ describe('planned', () => {
         });
 
         // When - the engine answers no step
-        on.asked[0]?.tell(line({ answer: { machine: 'dev', steps: [] } }));
+        on.asked[0]?.tell(line({ answer: { digest: 'fedcba9876543210', machine: 'dev', steps: [] } }));
 
         // Then - it is shown as a plan of nothing to run
-        await expect(planned).resolves.toStrictEqual({ state: 'planned', steps: [] });
+        await expect(planned).resolves.toStrictEqual({
+            digest: 'fedcba9876543210',
+            state: 'planned',
+            steps: [],
+        });
     });
 });

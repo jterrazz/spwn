@@ -28,6 +28,7 @@ const INSTALL = {
 
 // value: the plan of git's install on dev, as the engine reads it: the refresh of apt's lists, then git, as root.
 const PLANNED: Planned = {
+    digest: '0123456789abcdef',
     state: 'planned',
     steps: [
         {
@@ -96,7 +97,8 @@ describe('plan', () => {
         await work.settled();
 
         // Then - first the plugin alone, then its plan, every step said, and the name asked again; the plugin goes
-        // Then - under its input, the name typed again is the word the engine holds against it
+        // Then - under its input, the digest of the plan shown under `seen`, and the name typed again is the word the
+        // Then - engine holds against it
         expect([
             named.match(/class="ui-field"/gu)?.length,
             named.includes('Show the plan'),
@@ -121,7 +123,11 @@ describe('plan', () => {
                 call.confirmed.kind === 'name' && call.confirmed.name,
             ]),
         ).toStrictEqual([
-            ['plugins.install', { machine: 'dev', plugin: '@spwn/git' }, '@spwn/gti'],
+            [
+                'plugins.install',
+                { machine: 'dev', plugin: '@spwn/git', seen: '0123456789abcdef' },
+                '@spwn/gti',
+            ],
         ]);
     });
 
@@ -158,7 +164,9 @@ describe('plan', () => {
                 call.arguments,
                 call.confirmed.kind === 'name' && call.confirmed.name,
             ]),
-        ).toStrictEqual([[{ machine: 'dev', plugin: '@spwn/git' }, '@spwn/zed']]);
+        ).toStrictEqual([
+            [{ machine: 'dev', plugin: '@spwn/git', seen: '0123456789abcdef' }, '@spwn/zed'],
+        ]);
     });
 
     test('a plan the engine refuses is said in the sheet, and the name is never asked again', async () => {

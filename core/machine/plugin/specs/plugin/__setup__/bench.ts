@@ -74,11 +74,12 @@ export function simulates(dev: Machine, name: string): void {
     dev.answer(`Remv ${name} [1.0]\n`, 0, 'apt-get', '-s', 'remove', name);
 }
 
-// value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
-export function archived(dev: Machine, ...names: readonly string[]): void {
+// value: what apt-cache answers of a name the archive holds as exactly one package, at a version, on a machine of the
+// proofs; a refresh of the lists that moved it is this said again at another version.
+export function archivedAt(dev: Machine, version: string, ...names: readonly string[]): void {
     for (const name of names) {
         dev.answer(
-            `Package: ${name}\nVersion: 1.0\n`,
+            `Package: ${name}\nVersion: ${version}\n`,
             0,
             'apt-cache',
             'show',
@@ -86,6 +87,11 @@ export function archived(dev: Machine, ...names: readonly string[]): void {
             name,
         );
     }
+}
+
+// value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
+export function archived(dev: Machine, ...names: readonly string[]): void {
+    archivedAt(dev, '1.0', ...names);
 }
 
 // value: what Homebrew answers of a cask asked by a name: the token and the full token it holds it under.
