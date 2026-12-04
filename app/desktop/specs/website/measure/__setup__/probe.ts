@@ -166,13 +166,18 @@ function worded(text: string): string {
 }
 
 // invariant: a row that differs is a regression unless a difference that was decided covers it: one that holds in
-// invariant: this state and names the part of the row. The words of the reference are replaced by the ones decided
-// invariant: before the two texts are compared, so any other word that changes still turns the state red.
+// invariant: this state and names the part of the row, every one of its kind or the one numbered. The words of the
+// invariant: reference are replaced by the ones decided before the two texts are compared, so any other word that
+// invariant: changes still turns the state red.
 /** The rows of a state that differ from its reference and that no decided difference covers, each as one line. */
 export function differing(state: State, reference: Measured, drawn: Measured): string[] {
     const held = ACCEPTED.filter((accepted) => accepted.states?.includes(state.number) ?? true);
     const covered = (row: string): boolean =>
-        held.some((accepted) => accepted.parts.some((part) => /^\D+/u.exec(row)?.[0] === part));
+        held.some((accepted) =>
+            accepted.parts.some(
+                (part) => /^\D+/u.exec(row)?.[0] === part || row.split('.')[0] === part,
+            ),
+        );
     const rows = [...new Set([...Object.keys(reference.flat), ...Object.keys(drawn.flat)])]
         .filter((row) => reference.flat[row] !== drawn.flat[row] && !covered(row))
         .map(
