@@ -1,8 +1,27 @@
 import { describe, expect, test } from 'vitest';
 
-import { launchOf, macOf, macosShell } from '../macos.ts';
+import { launchOf, macOf, macosShell, permissionsOf } from '../macos.ts';
 
 describe('macos', () => {
+    test('the permissions are read as window_permissions names them, and any other word is not read', () => {
+        // Given - what the process read of macOS, with a word it does not know and Local Network it cannot read
+        const said = {
+            login: 'denied',
+            notifications: 'granted',
+            'touch-id': 'maybe',
+        };
+
+        // Then - each known word is kept, and the rest says not read; an answer of no shape is none
+        expect(permissionsOf(said)).toStrictEqual({
+            'local-network': 'unread',
+            login: 'denied',
+            notifications: 'granted',
+            'touch-id': 'unread',
+        });
+        expect(permissionsOf(undefined)).toBeUndefined();
+        expect(permissionsOf('granted')).toBeUndefined();
+    });
+
     test('a launch is read as window_asked names it, why its bundle starts no engine among it', () => {
         // Given - a build of development started with words, a release whose bundle lies under an open folder, and none
         const answers = [

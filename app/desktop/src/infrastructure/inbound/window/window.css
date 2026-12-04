@@ -779,6 +779,7 @@ svg {
     position: fixed;
     right: 24px;
     bottom: 16px;
+    z-index: 9;
     max-width: 480px;
     padding: 8px 12px;
     border-radius: var(--radius);

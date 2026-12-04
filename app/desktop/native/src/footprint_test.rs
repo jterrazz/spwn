@@ -67,10 +67,14 @@ fn the_process_writes_no_file() {
     assert_eq!(writing, []);
 }
 
-const PANEL: [(&str, &str); 7] = [
+const PANEL: [(&str, &str); 8] = [
     (
         "Notices.swift",
         include_str!("../macos/menubar/sources/panel/Notices.swift"),
+    ),
+    (
+        "Permissions.swift",
+        include_str!("../macos/menubar/sources/panel/Permissions.swift"),
     ),
     (
         "Bridge.swift",
@@ -185,6 +189,25 @@ fn the_permission_of_notifications_is_asked_from_one_place_only() {
     assert!(body(notices_rs, "pub fn notices_allow()", "").contains("mac::allow();"));
     assert_eq!(commanded, ["main.rs", "notices.rs"]);
     assert!(include_str!("main.rs").contains("notices::notices_allow,"));
+}
+
+#[test]
+fn the_permissions_are_read_and_never_asked() {
+    // Given - the panel's read of the permissions, and the command the window calls it by
+    let read = include_str!("../macos/menubar/sources/panel/Permissions.swift");
+    let window = include_str!("window.rs");
+
+    // When - it is read for what would have macOS ask the owner
+    let asking: Vec<&str> = ["requestAuthorization", ".register(", "evaluatePolicy("]
+        .into_iter()
+        .filter(|word| read.contains(word))
+        .collect();
+
+    // Then - it asks nothing: it reads the settings, the login item's state and whether Touch ID can confirm
+    assert_eq!(asking, Vec::<&str>::new());
+    assert!(read.contains("getNotificationSettings"));
+    assert!(body(window, "pub async fn window_permissions()", "").contains("permissions()"));
+    assert!(include_str!("main.rs").contains("window::window_permissions"));
 }
 
 #[test]

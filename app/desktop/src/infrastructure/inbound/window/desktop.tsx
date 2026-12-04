@@ -18,6 +18,7 @@ import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
 import { Confirming } from './sheet.tsx';
+import { Told } from './told.tsx';
 
 // value: the width of the collapsed bar, in pixels.
 const RAIL = 56;
@@ -166,17 +167,11 @@ export function Desktop({
             </aside>
             <section className="main" {...veiled}>
                 <Top {...top} />
-                <Page
-                    hands={hands}
-                    line={line}
-                    navigation={navigation}
-                    read={read}
-                    state={state}
-                    told={told}
-                />
+                <Page hands={hands} line={line} navigation={navigation} read={read} state={state} />
             </section>
             <Confirming answer={held.answer} asking={asking} question={question} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
+            <Told told={told} />
         </div>
     );
 }

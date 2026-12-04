@@ -1,6 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
 
-import type { Mac, Shell } from '../../../application/gateway/shell.ts';
+import type {
+    Granting,
+    Mac,
+    Permission,
+    Permissions,
+    Shell,
+} from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 
 // value: the one key the desktop writes in what its own webview keeps, before the HOME it is kept under.
@@ -89,6 +95,40 @@ export async function measured(): Promise<Mac | undefined> {
     }
 }
 
+// value: the permissions the process reads, by the name it answers each under, and the words it says a state in.
+const PERMISSIONS = ['local-network', 'login', 'notifications', 'touch-id'] as const;
+const GRANTINGS = ['denied', 'granted', 'not-asked'] as const;
+
+/**
+ * The permissions as `window_permissions` answers them, an object of a state by name: each word the window knows is
+ * kept, any other, and a permission it does not name, is not read. An answer that is no object is none.
+ */
+export function permissionsOf(said: unknown): Permissions | undefined {
+    if (typeof said !== 'object' || said === null) {
+        return undefined;
+    }
+    const read = (name: Permission): Granting => {
+        const word: unknown = Reflect.get(said, name);
+        return GRANTINGS.find((known) => known === word) ?? 'unread';
+    };
+    return {
+        'local-network': read(PERMISSIONS[0]),
+        login: read(PERMISSIONS[1]),
+        notifications: read(PERMISSIONS[2]),
+        'touch-id': read(PERMISSIONS[3]),
+    };
+}
+
+// invariant: macOS is read again at each call, so a grant given since, in System Settings or by its prompt, is seen;
+// invariant: outside the process of the desktop nothing answers, and nothing is read.
+async function permitted(): Promise<Permissions | undefined> {
+    try {
+        return permissionsOf(await invoke('window_permissions'));
+    } catch {
+        return undefined;
+    }
+}
+
 // invariant: a launch that says no HOME keeps under the key alone.
 function keptUnder(home: string | undefined): string {
     return home === undefined ? KEPT : `${KEPT} ${home}`;
@@ -140,6 +180,7 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
             keep(store, key, text);
         },
         kept: () => kept(store, key),
+        permissions: permitted,
         system: 'macos',
     };
 }

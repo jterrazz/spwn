@@ -127,6 +127,40 @@ pub fn arm64() -> bool {
     std::env::consts::ARCH == "aarch64"
 }
 
+#[cfg(target_os = "macos")]
+extern "C" {
+    fn spwn_permissions_read() -> *mut std::ffi::c_char;
+    fn spwn_permissions_free(text: *mut std::ffi::c_char);
+}
+
+// invariant: the permissions as the panel's `Permissions.swift` reads them of macOS, one object of a state by name;
+// invariant: an answer that is no JSON is none, and off macOS there is nothing to read.
+#[cfg(target_os = "macos")]
+fn permissions() -> Option<serde_json::Value> {
+    let text = unsafe { spwn_permissions_read() };
+    if text.is_null() {
+        return None;
+    }
+    let read = unsafe { std::ffi::CStr::from_ptr(text) }
+        .to_str()
+        .ok()
+        .and_then(|said| serde_json::from_str(said).ok());
+    unsafe { spwn_permissions_free(text) };
+    read
+}
+
+#[cfg(not(target_os = "macos"))]
+fn permissions() -> Option<serde_json::Value> {
+    None
+}
+
+// invariant: the permissions are read each time the page asks, off the main thread, since the read of the
+// invariant: notifications waits on macOS; the read asks the owner nothing.
+#[tauri::command]
+pub async fn window_permissions() -> Option<serde_json::Value> {
+    permissions()
+}
+
 // invariant: the Mac is read once the page asks, at its launch: its chip, and the room on the volume of its HOME; a
 // invariant: HOME that is missing or cannot be read gives no answer, and the page says it was not read.
 #[tauri::command]
