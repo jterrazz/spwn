@@ -2,11 +2,11 @@
 
 use std::ffi::{OsStr, OsString};
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -61,12 +61,32 @@ pub fn bundled(resources: Option<PathBuf>) -> Option<PathBuf> {
         .map(|_| program)
 }
 
-// value: the engine started as a child of the app: its process, and the write end of its stdin, which the app holds
-// value: for as long as it runs.
+// value: which file a program is: its device and inode, its length and its time of change, read with no link followed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placed {
+    device: u64,
+    inode: u64,
+    length: u64,
+    changed: (i64, i64),
+}
+
+pub fn placed(program: &Path) -> Option<Placed> {
+    let seen = std::fs::symlink_metadata(program).ok()?;
+    Some(Placed {
+        device: seen.dev(),
+        inode: seen.ino(),
+        length: seen.len(),
+        changed: (seen.mtime(), seen.mtime_nsec()),
+    })
+}
+
+// value: the engine started as a child of the app: its process, the write end of its stdin, which the app holds for
+// value: as long as it runs, and the file it was started from.
 pub struct Held {
     child: Child,
     stdin: Option<ChildStdin>,
     since: Instant,
+    from: Option<Placed>,
 }
 
 // value: how the engine ended when the app ended it: on its own after SIGTERM, or killed once `GRACE` had passed.
@@ -107,6 +127,7 @@ where
 // invariant: pipe closes and the engine ends with it. Its output goes nowhere: the engine writes its own log. It runs
 // invariant: in `FOLDER`, with the environment `handed` draws from the app's and nothing else.
 pub fn start(program: &Path) -> io::Result<Held> {
+    let from = placed(program);
     let mut child = Command::new(program)
         .args(WORDS)
         .env_clear()
@@ -121,6 +142,7 @@ pub fn start(program: &Path) -> io::Result<Held> {
         child,
         stdin,
         since: Instant::now(),
+        from,
     })
 }
 
@@ -153,6 +175,7 @@ impl Held {
 pub struct Engine {
     held: Mutex<Option<Held>>,
     closing: AtomicBool,
+    own: OnceLock<Option<Placed>>,
 }
 
 // value: how long the app waits before it starts its engine again after each end it did not ask, in a row: past the
@@ -168,6 +191,7 @@ pub const AGAIN: [Duration; 5] = [
 impl Engine {
     // invariant: once the app is closing, no engine is held again, so none outlives its exit.
     pub fn hold(&self, held: Held) {
+        let _ = self.own.set(held.from);
         if let Ok(mut slot) = self.held.lock() {
             if self.closing.load(Ordering::SeqCst) {
                 drop(slot);
@@ -200,8 +224,10 @@ pub const LASTED: Duration = Duration::from_secs(60);
 
 // invariant: the engine that ends on its own is started again after each wait of `again` in turn, its ends counted in
 // a row: one after a run of `lasted` or more starts the waits over. Before each start the program is placed again from
-// the bundle's resources, as at the app's start: a bundle that places none, or a start that fails, ends the watch. The
-// app's own end stops the watch, and past the last wait the engine is started no more.
+// the bundle's resources, as at the app's start, and must be the very file the app first started, its device, inode,
+// length and time of change; a started program found to be another file is ended at once (plan amendment 132). A
+// bundle that places none, another file, or a start that fails, ends the watch. The app's own end stops the watch, and
+// past the last wait the engine is started no more.
 pub fn watch(resources: &Path, engine: &Engine, again: &[Duration], lasted: Duration) {
     let mut waits = again.iter();
     loop {
@@ -225,9 +251,17 @@ pub fn watch(resources: &Path, engine: &Engine, again: &[Duration], lasted: Dura
         let Some(program) = bundled(Some(resources.to_path_buf())) else {
             return;
         };
+        let own = engine.own.get().copied().flatten();
+        if own.is_none() || placed(&program) != own {
+            return;
+        }
         let Ok(held) = start(&program) else {
             return;
         };
+        if held.from != own {
+            held.end(GRACE);
+            return;
+        }
         engine.hold(held);
     }
 }

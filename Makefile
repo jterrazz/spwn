@@ -243,11 +243,11 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 # SPWN_SIGNING_IDENTITY, a Mac whose HOME holds the build VM's signing keychain, where the owner deposits the Developer
 # ID, signs by its Developer ID Application identity (`specs/shipped/__setup__/keychain.ts`).
 #
-# invariant: a Mac whose HOME holds that keychain never signs ad hoc: an identity it gives that the keychain search
-# list does not hold stops the build, so no part of a bundle is left ad hoc beside the Developer ID (plan amendment
-# 128 (b)).
+# invariant: a Mac whose HOME holds that keychain never signs ad hoc: whatever SPWN_SIGNING_IDENTITY says, an identity
+# that resolves to none the keychain search list holds stops the build, so no part of a bundle is left ad hoc beside the
+# Developer ID, nor by a stale name left in the environment (plan amendments 128 (b) and 132).
 define identity
-identity="$$SPWN_SIGNING_IDENTITY"; kept=; if [ "$$(uname -s)" = Darwin ] && [ -z "$$identity" ]; then identity=$$(bun specs/shipped/__setup__/keychain.ts "$$HOME") || exit 1; kept=$$identity; fi; if [ "$$(uname -s)" != Darwin ] || [ -z "$$identity" ] || ! /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$identity\"" -e ") $$identity "; then if [ -n "$$kept" ]; then echo "refused: the signing keychain gives the identity $$kept, which the keychain search list does not hold, so nothing is signed rather than signed ad hoc" >&2; exit 1; fi; identity=; fi
+identity="$$SPWN_SIGNING_IDENTITY"; held=; if [ "$$(uname -s)" = Darwin ] && [ -s "$$HOME/Library/Keychains/spwn-signing.keychain-db" ]; then held="$$HOME/Library/Keychains/spwn-signing.keychain-db"; fi; if [ "$$(uname -s)" = Darwin ] && [ -z "$$identity" ]; then identity=$$(bun specs/shipped/__setup__/keychain.ts "$$HOME") || exit 1; fi; if [ "$$(uname -s)" != Darwin ] || [ -z "$$identity" ] || ! /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$identity\"" -e ") $$identity "; then if [ -n "$$held" ]; then echo "refused: $$held is held, and the identity resolves to none the keychain search list holds, whatever SPWN_SIGNING_IDENTITY says, so nothing is signed rather than signed ad hoc" >&2; exit 1; fi; identity=; fi
 endef
 
 define signed
