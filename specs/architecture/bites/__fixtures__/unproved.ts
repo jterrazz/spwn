@@ -1,0 +1,55 @@
+import type { Fixture } from '../../__setup__/bites.ts';
+
+const said = (file: string, imported: string): string =>
+    `${file}: imports ${imported}: product code never imports test code; what is under a \`specs\` folder or is a test is imported by a proof alone`;
+
+// value: the oracle's fixtures of F-01 (`f01_unproved_test.go`), under their names, and a test file and a type
+// imported by product code.
+export const fixturesF01: readonly Fixture[] = [
+    {
+        rule: 'F-01',
+        breaks: 'an adapter that imports the suite of its contract outside its test',
+        patch: {
+            'primitives/board/specs/contract/suite.ts': 'export const suite = 1;\n',
+            'primitives/board/internal/infrastructure/files/suited.ts':
+                "import { suite } from '../../../specs/contract/suite.ts';\nexport const used = suite;\n",
+        },
+        says: [
+            said('primitives/board/internal/infrastructure/files/suited.ts', 'primitives/board/specs/contract/suite.ts'),
+        ],
+    },
+    {
+        rule: 'F-01',
+        breaks: 'a composition root that links a stand-in of a neighbour',
+        patch: {
+            'core/kernel/call/specs/stand-in/call.ts': 'export const standIn = 1;\n',
+            'primitives/board/internal/infrastructure/files/linked.ts':
+                "import { standIn } from '../../../../../core/kernel/call/specs/stand-in/call.ts';\nexport const used = standIn;\n",
+        },
+        says: [
+            said('primitives/board/internal/infrastructure/files/linked.ts', 'core/kernel/call/specs/stand-in/call.ts'),
+        ],
+    },
+    {
+        rule: 'F-01',
+        breaks: 'product code importing a test file',
+        patch: {
+            'primitives/board/internal/domain/__tests__/shared.test.ts': 'export const shared = 1;\n',
+            'primitives/board/internal/domain/tested.ts':
+                "import { shared } from './__tests__/shared.test.ts';\nexport const used = shared;\n",
+        },
+        says: [
+            said('primitives/board/internal/domain/tested.ts', 'primitives/board/internal/domain/__tests__/shared.test.ts'),
+        ],
+    },
+    {
+        rule: 'F-01',
+        breaks: 'product code importing a type of a test kit',
+        patch: {
+            'primitives/board/specs/fake/shape.ts': 'export type Shape = { readonly side: number };\n',
+            'primitives/board/internal/domain/shaped.ts':
+                "import type { Shape } from '../../specs/fake/shape.ts';\nexport const side = (shape: Shape): number => shape.side;\n",
+        },
+        says: [said('primitives/board/internal/domain/shaped.ts', 'primitives/board/specs/fake/shape.ts')],
+    },
+];
