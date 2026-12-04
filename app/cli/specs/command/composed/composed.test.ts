@@ -160,10 +160,12 @@ describe('composed', () => {
         const [exit, answered] = await Promise.all([done.exited, new Response(done.stdout).text()]);
 
         // Then - the one finding is that Spwn is not open
-        expect([exit, [...answered.matchAll(/"check":"(?<check>[^"]*)"/gu)].map((found) => found.groups?.check)]).toStrictEqual([
-            0,
-            ['open'],
-        ]);
+        expect([
+            exit,
+            [...answered.matchAll(/"check":"(?<check>[^"]*)"/gu)].map(
+                (found) => found.groups?.check,
+            ),
+        ]).toStrictEqual([0, ['open']]);
     });
 
     // invariant: the command line dials the engine's socket only when it is a socket of its user, not a link, in a

@@ -107,7 +107,7 @@ const bindings: readonly Handler[] = [
 // `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
 // language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream, the folder of a terminal's choice and the desktop app are
 // adapters still to come: until then both streams are read as a pipe, `use` keeps no choice, and `open` says that it
-// could not start the app. The doctor judges the PATH of the engine.
+// could not start the app. The command line reads no PATH (K-01), so it sends the doctor none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
 const lists = listed();
 const said = messages(lists.messages, named);
