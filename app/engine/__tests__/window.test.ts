@@ -74,6 +74,17 @@ describe('window', () => {
         );
     });
 
+    test.each([
+        ['a backslash', String.raw`C:\disk`],
+        ['a line’s end', 'One.\nTwo.'],
+    ])('a question whose words hold %s is refused, never written as another text', (_kind, words) => {
+        // Given - a question whose detail holds an escape
+        const given = { 'one.a': { detail: words, loses: 'Nothing.', title: 'Go?' } };
+
+        // Then - generating it is refused
+        expect(() => emitQuestions(given)).toThrow('holds an escape');
+    });
+
     test('the program’s contributions are its extensions in its order, each with what an engine answers of it', () => {
         // When - the program's contributions are read
         const contributions = programContributions();

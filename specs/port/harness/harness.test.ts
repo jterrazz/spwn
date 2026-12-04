@@ -183,6 +183,25 @@ describe('harness', () => {
         ]);
     });
 
+    test('a row of the calls the port adds is stale once the port declares its call no more, a typo included', () => {
+        // Given - a row for `hypervisor.show`, and a row misspelt, over a port that declares neither
+        const oracle = ['engine.status'];
+        const gone = listed(oracle, oracle, new Set(), new Set(), new Set(['hypervisor.show']));
+        const typo = listed(
+            oracle,
+            [...oracle, 'hypervisor.show'],
+            new Set(),
+            new Set(),
+            new Set(['hypervisor.show', 'hypervisor.shwo']),
+        );
+
+        // Then - each row the port does not declare is stale
+        expect([gone.differences, typo.differences]).toStrictEqual([
+            ['divergences.md adds hypervisor.show, which the port does not declare: the row is stale'],
+            ['divergences.md adds hypervisor.shwo, which the port does not declare: the row is stale'],
+        ]);
+    });
+
     test('a file one engine left and the other did not fails, unless the port owes it', async () => {
         // Given - the oracle leaving its memory, the port a lock of its own
         const oracle = scripted({}, ['memory.db file 600']);
