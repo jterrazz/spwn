@@ -2,6 +2,7 @@ app/cli/specs/stories/bare/needs.spec.yaml
 app/cli/specs/stories/bare/permissions.spec.yaml
 app/cli/specs/stories/completion/no-shell.spec.yaml
 app/cli/specs/stories/devices/forget-unknown.spec.yaml
+app/cli/specs/stories/devices/key-none.spec.yaml
 app/cli/specs/stories/devices/none-paired.spec.yaml
 app/cli/specs/stories/devices/pair-refused.spec.yaml
 app/cli/specs/stories/doctor/closed.spec.yaml
