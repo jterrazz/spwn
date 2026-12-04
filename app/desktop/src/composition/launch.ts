@@ -4,7 +4,7 @@ import type { Work } from '../application/gateway/work.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
-import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
+import { hypervisorOf, nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 
 /**
@@ -80,7 +80,8 @@ export function chosen(
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell);
     }
-    return framed(nextEngine(tauriTransport(work), windowTimer), shell.mac);
+    const transport = tauriTransport(work);
+    return framed(nextEngine(transport, windowTimer), shell.mac, hypervisorOf(transport));
 }
 
 function read(text: string | undefined): Record<string, unknown> {

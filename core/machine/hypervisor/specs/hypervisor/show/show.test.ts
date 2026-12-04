@@ -77,7 +77,7 @@ describe('show', () => {
 
     test.each([
         ['no Info.plist', undefined],
-        ['a version that is no version', '2.42.0</string><string>/Users/someone'],
+        ['a version that is no version', '2.42.0 /Users/someone'],
         ['an empty version', ''],
     ] as const)('a trusted copy whose version is not read says none: %s', async (_case, version) => {
         // Given - the engine's own copy, trusted, its Info.plist absent or saying what the case says

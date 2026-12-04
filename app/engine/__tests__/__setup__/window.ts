@@ -1,0 +1,172 @@
+import type { Grounds } from '@spwn/core';
+import type { Extension } from '@spwn/core/extension';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { declared } from '../../declared.ts';
+import { extensions } from '../../extensions.ts';
+
+// value: the two modules the window imports in place of a read of the program, which `make generate` writes.
+export const questionsFile = fileURLToPath(
+    new URL('../../../desktop/src/composition/questions.generated.ts', import.meta.url),
+);
+export const contributionsFile = fileURLToPath(
+    new URL('../../../desktop/src/composition/contributions.generated.ts', import.meta.url),
+);
+
+// value: the folder of the core, whose bricks declare the questions of their calls in their `brick.yaml`.
+const core = fileURLToPath(new URL('../../../../core', import.meta.url));
+
+// value: what a call that asks says before it runs, as a declaration writes it.
+export type Asking = { readonly detail: string; readonly loses: string; readonly title: string };
+
+// value: what an extension contributes to the window, as the window's gateway reads it.
+export type Contributed = {
+    readonly checks: readonly string[];
+    readonly histories: readonly string[];
+    readonly listed?: { readonly icon: string; readonly order: number };
+    readonly name: string;
+    readonly outline: boolean;
+    readonly space: string;
+    readonly title: string;
+};
+
+function isAsking(value: unknown): value is Asking {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        ['detail', 'loses', 'title'].every((key) => typeof Reflect.get(value, key) === 'string')
+    );
+}
+
+// value: every `brick.yaml` below a folder, by its path.
+function brickFiles(folder: string): readonly string[] {
+    return readdirSync(folder, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name === 'brick.yaml')
+        .map((entry) => join(entry.parentPath, entry.name))
+        .filter((path) => !path.includes('node_modules'))
+        .toSorted();
+}
+
+// value: the questions a brick of the core declares under `publishes.questions`, by the name of the call.
+function brickQuestions(path: string): readonly (readonly [string, Asking])[] {
+    const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
+    const publishes: unknown = typeof parsed === 'object' && parsed !== null ? Reflect.get(parsed, 'publishes') : undefined;
+    const questions: unknown =
+        typeof publishes === 'object' && publishes !== null ? Reflect.get(publishes, 'questions') : undefined;
+    if (typeof questions !== 'object' || questions === null) {
+        return [];
+    }
+    return Object.entries(questions).filter((pair): pair is [string, Asking] => isAsking(pair[1]));
+}
+
+// value: the questions an extension's commands say, by the name of the call, its written calls' and its owed ones'.
+function extensionQuestions(extension: Extension): readonly (readonly [string, Asking])[] {
+    const commands = [
+        ...(extension.calls ?? []).map((call) => call.command),
+        ...(extension.commands ?? []),
+    ];
+    return commands.flatMap((command) =>
+        command?.question === undefined
+            ? []
+            : [[command.call, { ...command.question }] as const],
+    );
+}
+
+// invariant: the questions the window says are the program's: the ones its extensions' commands say and the ones its
+// core bricks declare, of the calls the program declares alone, in the order of their names; a face writes none.
+export function programQuestions(kernel: Grounds['kernel']): Readonly<Record<string, Asking>> {
+    const calls = new Set(declared(kernel).map((handler) => handler.meta().name));
+    const pairs = [
+        ...brickFiles(core).flatMap((path) => brickQuestions(path)),
+        ...extensions.flatMap((extension) => extensionQuestions(extension)),
+    ].filter(([call]) => calls.has(call));
+    return Object.fromEntries(pairs.toSorted(([one], [other]) => (one < other ? -1 : 1)));
+}
+
+// invariant: what an extension contributes is read from the program's list, in its order: the names of the checks and
+// the histories it declares, which an engine answers; its name; whether it is an outline; the icon and the order of its
+// first page, when it lists one; the space it adds to; and the title of its entry, the first page an outline declares,
+// or its name with its first letter raised, as the oracle wrote them (`skeleton_test.go:510`).
+export function programContributions(): readonly Contributed[] {
+    return extensions.flatMap((extension): Contributed[] => {
+        if (extension.space === undefined) {
+            return [];
+        }
+        const outlined = extension.outline;
+        const pages = outlined === undefined ? (extension.pages ?? []) : (outlined.pages ?? []);
+        const first = pages[0];
+        return [
+            {
+                checks:
+                    outlined === undefined
+                        ? (extension.checks ?? []).map((check) => check.name)
+                        : [...(outlined.checks ?? [])],
+                histories: (extension.histories ?? []).map((history) => history.name),
+                ...(first === undefined ? {} : { listed: { icon: first.icon, order: first.order } }),
+                name: extension.name,
+                outline: outlined !== undefined,
+                space: extension.space,
+                title:
+                    outlined?.pages?.[0]?.title ??
+                    `${extension.name.slice(0, 1).toUpperCase()}${extension.name.slice(1)}`,
+            },
+        ];
+    });
+}
+
+// value: a text as the formatter writes it: in single quotes, or in double quotes when it holds one.
+function quoted(text: string): string {
+    return text.includes("'") ? `"${text.replaceAll('"', String.raw`\"`)}"` : `'${text}'`;
+}
+
+export function emitQuestions(questions: Readonly<Record<string, Asking>>): string {
+    const names = Object.keys(questions).toSorted();
+    return [
+        "import type { Question } from '@spwn/core/extension/display';",
+        '',
+        '/** The question each call that asks says before it runs, by the name of the call; written by `make generate` from the declarations. */',
+        'export const questions: Readonly<Record<string, Question>> = {',
+        ...names.flatMap((name) => {
+            const asked = questions[name];
+            return asked === undefined
+                ? []
+                : [
+                      `    '${name}': {`,
+                      `        detail: ${quoted(asked.detail)},`,
+                      `        loses: ${quoted(asked.loses)},`,
+                      `        title: ${quoted(asked.title)},`,
+                      '    },',
+                  ];
+        }),
+        '};',
+        '',
+    ].join('\n');
+}
+
+export function emitContributions(contributions: readonly Contributed[]): string {
+    const names = (list: readonly string[]): string =>
+        `[${list.map((one) => `'${one}'`).join(', ')}]`;
+    return [
+        "import type { Contribution } from '../application/gateway/engine.ts';",
+        '',
+        '/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make generate` from the list of the program. */',
+        'export const contributions: readonly Contribution[] = [',
+        ...contributions.flatMap((one) => [
+            '    {',
+            `        checks: ${names(one.checks)},`,
+            `        histories: ${names(one.histories)},`,
+            ...(one.listed === undefined
+                ? []
+                : [`        listed: { icon: '${one.listed.icon}', order: ${String(one.listed.order)} },`]),
+            `        name: '${one.name}',`,
+            `        outline: ${String(one.outline)},`,
+            `        space: '${one.space}',`,
+            `        title: '${one.title}',`,
+            '    },',
+        ]),
+        '];',
+        '',
+    ].join('\n');
+}

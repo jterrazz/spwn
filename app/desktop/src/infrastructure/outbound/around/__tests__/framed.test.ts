@@ -2,7 +2,11 @@ import type { Asked, PageRead } from '@spwn/core/extension/display';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import type { Engine, Hypervisor } from '../../../../application/gateway/engine.ts';
+import type {
+    Engine,
+    Hypervisor,
+    HypervisorRead,
+} from '../../../../application/gateway/engine.ts';
 import type { Mac } from '../../../../application/gateway/shell.ts';
 import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
@@ -131,21 +135,27 @@ function pressedCalls(answer: PageRead): {
 // value: a hypervisor the engine shows, and how many times it was asked.
 function showing(shown: Hypervisor): {
     readonly asked: () => number;
-    readonly read: () => Promise<Hypervisor | undefined>;
+    readonly read: HypervisorRead;
 } {
     let count = 0;
     return {
         asked: () => count,
-        read: async () => {
+        read: (heard) => {
             count += 1;
-            return await Promise.resolve(shown);
+            queueMicrotask(() => {
+                heard(shown);
+            });
+            return () => undefined;
         },
     };
 }
 
-// value: an engine that shows no hypervisor: nothing answered.
-async function unknown(): Promise<Hypervisor | undefined> {
-    return await Promise.resolve(undefined);
+// value: an engine that shows no hypervisor: nothing could be read.
+function unknown(heard: (shown: Hypervisor | undefined) => void): () => void {
+    queueMicrotask(() => {
+        heard(undefined);
+    });
+    return () => undefined;
 }
 
 async function tick(): Promise<void> {
@@ -346,7 +356,7 @@ describe('framed', () => {
 
         // Then - the state the engine read, and its version not read
         const text = JSON.stringify(drawn);
-        expect([text.includes(JSON.stringify(state)), text.includes('"Not read"')]).toStrictEqual([
+        expect([text.includes(`"kind":"badge",${JSON.stringify(state).slice(1)}`), text.includes('"Not read"')]).toStrictEqual([
             true,
             true,
         ]);
@@ -373,25 +383,24 @@ describe('framed', () => {
         expect(badge(drawn)).toStrictEqual({ text: 'Apple silicon · 182 GB free', tone: 'ok' });
     });
 
-    test('a page read again after the hypervisor answered is drawn from it, and a page closed is drawn no more', async () => {
-        // Given - the engine path over an engine whose show never answers until released
-        let release: (shown: Hypervisor | undefined) => void = () => undefined;
-        const engine = framed(asking().engine, apple, async () => {
-            return await new Promise<Hypervisor | undefined>((resolve) => {
-                release = resolve;
-            });
+    test('a page of the desktop’s own is drawn at once, its hypervisor not read, and closing it hangs up the asking', () => {
+        // Given - the engine path over an engine whose show has not answered
+        let hung = false;
+        const engine = framed(asking().engine, apple, () => () => {
+            hung = true;
         });
         const heard: PageRead[] = [];
 
-        // When - Settings is read, closed, then the engine answers
-        const close = engine.read('around/settings', { tabs: 'hypervisor' }, (one) => heard.push(one));
+        // When - Settings is read under its tab Hypervisor, then closed
+        const close = engine.read('around/settings', { tabs: 'hypervisor' }, (one) => {
+            heard.push(one);
+        });
         close();
-        release({ name: 'Tart', trust: 'trusted', version: '2.42.0' });
-        await tick();
 
-        // Then - only the first drawing, its version not read
-        expect(heard).toHaveLength(1);
-        expect(JSON.stringify(heard[0])).not.toContain('2.42.0');
+        // Then - one drawing, its version not read, and the asking hung up
+        expect([heard.length, JSON.stringify(heard[0]).includes('"Not read"'), hung]).toStrictEqual(
+            [1, true, true],
+        );
     });
 
     test('every read the process lets through on a page the window draws carries no word and asks for nothing', () => {

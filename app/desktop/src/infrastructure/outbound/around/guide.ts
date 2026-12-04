@@ -1,5 +1,6 @@
 import type { Action, PageDocument, Stage, Tone } from '@spwn/core/extension/display';
 
+import type { Hypervisor } from '../../../application/gateway/engine.ts';
 import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
@@ -108,9 +109,34 @@ const ASKED = new Set(['login', 'notifications', 'local-network']);
  * the reference's, as the demo draws them, or were not read, as on the engine path, where nothing reads them yet.
  */
 export type Guided = {
+    readonly hypervisor?: Hypervisor | 'unread';
     readonly mac: Mac | undefined;
     readonly permissions: 'reference' | 'unread';
 };
+
+// value: what the step This Mac says of the hypervisor's copy, by the trust the engine read in it.
+const HELD: Readonly<Record<Hypervisor['trust'], string>> = {
+    'not-placed': 'placed at the first machine',
+    'not-read': 'its copy not read',
+    trusted: 'trusted',
+    untrusted: 'untrusted: Spwn will not run its copy',
+};
+
+// invariant: the step This Mac says the hypervisor as the engine read it, and "not read" while nothing answered; the
+// invariant: reference's walk, which reads no engine, says nothing of it.
+function hypervised(detail: string, hypervisor: Guided['hypervisor']): string {
+    if (hypervisor === undefined) {
+        return detail;
+    }
+    if (hypervisor === 'unread') {
+        return `${detail} Tart: not read.`;
+    }
+    const named =
+        hypervisor.version === undefined
+            ? hypervisor.name
+            : `${hypervisor.name} ${hypervisor.version}`;
+    return `${detail} Machines run on ${named}, ${HELD[hypervisor.trust]}.`;
+}
 
 function stepped(id: string): string {
     return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;
@@ -191,7 +217,7 @@ function walked(walk: Walk, given: Guided): Walk {
     const needed = walk[6];
     const mac = checked(given.mac);
     if (id === 'this-mac') {
-        return [id, label, says, detail, mac[0], mac, needed];
+        return [id, label, says, hypervised(detail, given.hypervisor), mac[0], mac, needed];
     }
     if (id === 'ready') {
         return ready(walk, mac, given);

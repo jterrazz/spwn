@@ -5,7 +5,7 @@ import { settled, ubuntu } from '@spwn/test/double';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { divergences, engines, readsOf, untranslated } from '../../__setup__/ledger.ts';
+import { addedOf, divergences, engines, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import {
     compare,
@@ -276,6 +276,7 @@ describe('differential', () => {
             declared,
             new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
             droppedCalls,
+            new Set(addedOf(divergences(readFileSync(join(port, 'divergences.md'), 'utf8')).rows)),
         );
         const known = lists.compared;
         const live: Side =

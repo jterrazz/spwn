@@ -1,6 +1,6 @@
-import type { PageDocument, PageRead } from '@spwn/core/extension/display';
+import type { Asked, PageDocument, PageRead } from '@spwn/core/extension/display';
 
-import type { Engine } from '../../../application/gateway/engine.ts';
+import type { Engine, Hypervisor, HypervisorRead } from '../../../application/gateway/engine.ts';
 import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { guided } from './guide.ts';
@@ -10,26 +10,40 @@ function drawn(document: PageDocument): PageRead {
     return { document, kept: false, state: 'read' };
 }
 
+// value: the page of the desktop's own a name opens, drawn from the hypervisor read, "not read" while none answered.
+function own(
+    page: string,
+    asked: Asked,
+    mac: Mac | undefined,
+    shown: Hypervisor | undefined,
+): PageDocument | undefined {
+    return (
+        guided(page, { hypervisor: shown ?? 'unread', mac, permissions: 'unread' }) ??
+        (page === AROUND.settings ? settings(asked, 'unread', shown) : undefined)
+    );
+}
+
 /**
  * The engine of this tree, framed by the pages of the desktop's own: the Guide, its step This Mac checked from the
- * `mac` the shell read, and Settings, its Hypervisor named as the hypervisor brick names it. Neither asks the engine
- * anything, and every permission on them says it was not read; every other page, every call and every line are the
- * engine's.
+ * `mac` the shell read, and Settings, each drawn at once and again once `hypervisor` answered the hypervisor the engine
+ * read of its own copy, its one read of the engine; every permission on them says it was not read; every other page,
+ * every call and every line are the engine's. A page closed is drawn no more.
  */
-export function framed(engine: Engine, mac: Mac | undefined): Engine {
+export function framed(engine: Engine, mac: Mac | undefined, hypervisor: HypervisorRead): Engine {
     return {
         ...engine,
         read: (page, asked, heard) => {
-            const walked = guided(page, { mac, permissions: 'unread' });
-            if (walked !== undefined) {
-                heard(drawn(walked));
-                return () => undefined;
+            const first = own(page, asked, mac, undefined);
+            if (first === undefined) {
+                return engine.read(page, asked, heard);
             }
-            if (page === AROUND.settings) {
-                heard(drawn(settings(asked, 'unread')));
-                return () => undefined;
-            }
-            return engine.read(page, asked, heard);
+            heard(drawn(first));
+            return hypervisor((shown) => {
+                const again = own(page, asked, mac, shown);
+                if (shown !== undefined && again !== undefined) {
+                    heard(drawn(again));
+                }
+            });
         },
     };
 }

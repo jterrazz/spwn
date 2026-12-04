@@ -113,12 +113,30 @@ export async function once(
     word: Word,
 ): Promise<Told> {
     return await new Promise((resolve) => {
+        heardOnce(transport, { call, input, word }, resolve);
+    });
+}
+
+/**
+ * A call asked once, as `once` asks it, its outcome told to `told` once; what it returns hangs the call up and tells
+ * nothing more.
+ */
+export function heardOnce(
+    transport: Transport,
+    asked: {
+        readonly call: string;
+        readonly input: Readonly<Record<string, unknown>>;
+        readonly word: Word;
+    },
+    told: (told: Told) => void,
+): () => void {
+    const { call, input, word } = asked;
         let ended = false;
         let hang: () => void = nothing;
-        const end = (told: Told): void => {
+        const end = (said: Told): void => {
             if (!ended) {
                 ended = true;
-                resolve(told);
+                told(said);
                 queueMicrotask(hang);
             }
         };
@@ -144,7 +162,10 @@ export async function once(
         if (ended) {
             hang();
         }
-    });
+        return () => {
+            ended = true;
+            hang();
+        };
 }
 
 /**

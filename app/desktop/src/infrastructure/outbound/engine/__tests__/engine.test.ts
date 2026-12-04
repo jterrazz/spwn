@@ -382,20 +382,23 @@ describe('nextEngine', () => {
 });
 
 describe('hypervisorOf', () => {
-    test('the hypervisor is asked once by hypervisor.show, with no input and no word, and drawn as the engine read it', async () => {
+    test('the hypervisor is asked once by hypervisor.show, with no input and no word, and drawn as the engine read it', () => {
         // Given - an engine that answers Tart, 2.42.0, trusted
         const on = bench();
-        const asking = hypervisorOf(on.transport)();
+        const shown: unknown[] = [];
+        hypervisorOf(on.transport)((one) => {
+            shown.push(one);
+        });
+
+        // When - it answers, then answers again
         on.asked[0]?.tell(line({ answer: { name: 'Tart', trust: 'trusted', version: '2.42.0' } }));
+        on.asked[0]?.tell(line({ answer: { name: 'Tart', trust: 'untrusted' } }));
 
-        // When - its answer is read
-        const shown = await asking;
-
-        // Then - asked once, a read with nothing carried, answered as said
+        // Then - asked once, a read with nothing carried, its first answer told alone
         expect(on.asked.map(({ call, input, word }) => ({ call, input, word }))).toStrictEqual([
             { call: 'hypervisor.show', input: {}, word: {} },
         ]);
-        expect(shown).toStrictEqual({ name: 'Tart', trust: 'trusted', version: '2.42.0' });
+        expect(shown).toStrictEqual([{ name: 'Tart', trust: 'trusted', version: '2.42.0' }]);
     });
 
     test.each([
@@ -404,13 +407,18 @@ describe('hypervisorOf', () => {
         ['a trust no engine says', line({ answer: { name: 'Tart', trust: 'yes' } })],
         ['a version that is no version', line({ answer: { name: 'Tart', trust: 'trusted', version: '<b>2</b>' } })],
         ['no name', line({ answer: { trust: 'trusted' } })],
-    ] as const)('a hypervisor the desktop cannot read is none, never a guess: %s', async (_case, heard) => {
+    ] as const)('a hypervisor the desktop cannot read is none, never a guess: %s', (_case, heard) => {
         // Given - an engine that answers as the case says
         const on = bench();
-        const asking = hypervisorOf(on.transport)();
+        const shown: unknown[] = [];
+        hypervisorOf(on.transport)((one) => {
+            shown.push(one);
+        });
+
+        // When - it answers
         on.asked[0]?.tell(heard);
 
         // Then - no hypervisor is drawn from it
-        expect(await asking).toBeUndefined();
+        expect(shown).toStrictEqual([undefined]);
     });
 });
