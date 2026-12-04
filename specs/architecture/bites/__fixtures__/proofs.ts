@@ -200,6 +200,15 @@ export const fixturesProofsReached: readonly Fixture[] = [
         says: [skipped(`${kit}/guest.ts`, 2, 'describe.skip')],
     },
     {
+        rule: 'T-05',
+        breaks: 'a suite skipped beside an onGuest of its own file',
+        patch: {
+            [`${domain}/own.test.ts`]:
+                "const onGuest = describe;\nconst onLinux = process.platform === 'linux' ? onGuest : describe.skip;\nonLinux('own', () => {\n    test('one', () => {\n        expect(1).toBe(1);\n    });\n});\n",
+        },
+        says: [skipped(`${domain}/own.test.ts`, 2, 'describe.skip')],
+    },
+    {
         rule: 'T-01',
         breaks: 'a proof that takes the home out of the environment by its name',
         patch: { [`${domain}/taken.test.ts`]: 'const { HOME: mine } = process.env;\nexport const home = mine;\n' },
