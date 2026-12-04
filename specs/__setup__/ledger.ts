@@ -169,17 +169,26 @@ function divergence(section: string, text: string, line: number): Divergence | s
     if (by === '') {
         return `${where}: the row says nothing of what asked for it`;
     }
-    const row = { by, line, section, subject: said[0] ?? '', tests: found };
-    if (section === engines || section === recordedRows) {
+    return ofSection({ by, line, section, subject: said[0] ?? '', tests: found }, said, where);
+}
+
+function ofAdded(row: Row, where: string): Divergence | string {
+    return /^`[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*`$/u.test(row.subject)
+        ? { ...blank, ...row }
+        : `${where}: a row of ${addedCalls} writes the call it adds in backticks, alone in its cell`;
+}
+
+function ofSection(row: Row, said: readonly string[], where: string): Divergence | string {
+    if (row.section === engines || row.section === recordedRows) {
         return ofEngines(row, said, where);
     }
-    if (section === settledReads) {
+    if (row.section === settledReads) {
         return ofSettled(row, where);
     }
-    if (section === addedCalls && !/^`[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*`$/u.test(row.subject)) {
-        return `${where}: a row of ${addedCalls} writes the call it adds in backticks, alone in its cell`;
+    if (row.section === addedCalls) {
+        return ofAdded(row, where);
     }
-    return section === filesLeft ? ofFiles(row, said[2] ?? '', where) : { ...blank, ...row };
+    return row.section === filesLeft ? ofFiles(row, said[2] ?? '', where) : { ...blank, ...row };
 }
 
 // invariant: a row is a line of a table under a `##` heading, past its head and its rule; every other line is prose.
