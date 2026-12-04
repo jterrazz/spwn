@@ -256,6 +256,23 @@ export function askedUnanswered(
     });
 }
 
+// value: the kinds of a line the oracle answered, on which a call's behaviour is compared, not only a refusal of it.
+const answeredKinds: ReadonlySet<Kind> = new Set(['accepted', 'recorded', 'written']);
+
+// invariant: a call the port declares stays owed while the differential compares it on refusals alone, since none of
+// its behaviour is compared; once an answer of the oracle is compared for it, the line that owes it is stale.
+export function owedAnswered(
+    owed: ReadonlySet<string>,
+    asked: ReadonlyMap<string, readonly Asking[]>,
+): readonly string[] {
+    return [...owed]
+        .filter((call) => (asked.get(call) ?? []).some((one) => answeredKinds.has(one.kind)))
+        .map(
+            (call) =>
+                `untranslated.txt owes ${call}, which the differential compares on an answer of the oracle: the line is stale`,
+        );
+}
+
 const kinds: Readonly<Record<string, Kind>> = {
     accepted: 'accepted',
     held: 'held',

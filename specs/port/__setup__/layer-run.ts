@@ -12,7 +12,11 @@ import { cellReport, plainReport, ranZone } from './zone-run.ts';
 // value: the commit the branch was cut from, which the two counts that only move one way are read at.
 const base = 'origin/rework/skeleton';
 const declared = new Set(
-    declaredBy(realKernel((code) => process.exit(code))).map((handler) => handler.meta().name),
+    declaredBy(
+        realKernel((code) => {
+            throw new Error('the process was asked to end', { cause: code });
+        }),
+    ).map((handler) => handler.meta().name),
 );
 const untranslatedFile = 'specs/port/untranslated.txt';
 const passingFile = 'specs/port/stories-passing.txt';

@@ -19,7 +19,14 @@ import {
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
 import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
-import { askings, endingLast, judgedAskings, watched, writtenAskings } from '../__setup__/lines.ts';
+import {
+    askings,
+    endingLast,
+    judgedAskings,
+    owedAnswered,
+    watched,
+    writtenAskings,
+} from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
 import { ownHypervisor, owned } from '../__setup__/owned.ts';
@@ -339,6 +346,10 @@ describe('differential', () => {
         ];
         const unused = stale(lets.left, oracleSide.left(), portSide.left());
         const judged = judgedOf(perCall.asked, found.told);
+        const owedCalls = new Set(
+            callLines.filter((one) => one.dropped === '').map((one) => one.name),
+        );
+        const paid = owedAnswered(owedCalls, judged.asked);
         const written = composed
             .map((call) =>
                 known.includes(call)
@@ -365,6 +376,7 @@ describe('differential', () => {
                 ...unused,
                 ...worlds,
                 ...open,
+                ...paid,
             ].length === 0;
         if (recording !== undefined && green) {
             writeFileSync(compared, written);
@@ -382,7 +394,8 @@ describe('differential', () => {
             unused,
             worlds,
             open,
-        ]).toStrictEqual([[], [], [], [], [], [], [], []]);
+            paid,
+        ]).toStrictEqual([[], [], [], [], [], [], [], [], []]);
         expect(written).toBe(readFileSync(compared, 'utf8'));
         expect(composed.length).toBeGreaterThan(0);
     }, 300_000);
