@@ -5,6 +5,7 @@ mod link;
 mod menubar;
 mod next;
 mod notices;
+mod reach;
 mod window;
 
 use std::sync::Arc;
@@ -86,6 +87,8 @@ fn main() {
             next::next_ask,
             next::next_hang,
             notices::notices_allow,
+            reach::window_local_network,
+            reach::window_local_network_open,
             window::window_ready,
             window::window_asked,
             window::window_mac,

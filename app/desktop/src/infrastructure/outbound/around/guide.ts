@@ -4,7 +4,16 @@ import type { Hypervisor } from '../../../application/gateway/engine.ts';
 import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
-import { asking, granted, granting, summed, UNREAD, WAITS } from './granted.ts';
+import {
+    asking,
+    granted,
+    granting,
+    reaching,
+    summed,
+    tryingAll,
+    UNREAD,
+    WAITS,
+} from './granted.ts';
 import type { Guided, State, Walk } from './granted.ts';
 
 // value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
@@ -126,12 +135,17 @@ function stepped(id: string): string {
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
 // invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
 // invariant: Machine once the walk ends, or Permissions. With the permissions not read, an Ask is drawn closed, saying
-// invariant: what it waits for; a permission read granted or denied offers Next in place of its Ask (`granted.ts`).
-// invariant: The name is saved on either path, the process letting `setup.init` through, and on the engine path its
-// invariant: field starts empty, since the engine refuses "This Mac" as a name (plan amendment 140 (a), R9).
+// invariant: what it waits for; a permission read granted or denied offers Next in place of its Ask, and Local Network
+// invariant: the buttons of what its last try found (`granted.ts`). The name is saved on either path, the process
+// invariant: letting `setup.init` through, and on the engine path its field starts empty, since the engine refuses
+// invariant: "This Mac" as a name (plan amendment 140 (a), R9).
 function leading(at: number, next: string, given: Guided): readonly Action[] {
     const [id, label] = WALK[at] ?? ['', ''];
     const skip = opening('Skip', next);
+    const found = reaching(id, given);
+    if (found !== undefined) {
+        return [...tryingAll(found, next), skip];
+    }
     if (id === 'notifications' || id === 'local-network') {
         const ask = asking(id, label, given);
         return ask === undefined ? [opening('Next', next, 'primary'), skip] : [ask, skip];
@@ -195,7 +209,10 @@ function walked(walk: Walk, given: Guided): Walk {
     if (id === 'ready') {
         return ready(walk, mac, given);
     }
-    if (granting(id, given) === 'unread') {
+    if (
+        granting(id, given) === 'unread' ||
+        (given.permissions === 'unread' && CLOSED[id] !== undefined)
+    ) {
         return [id, label, says, CLOSED[id] ?? detail, undefined, UNREAD, needed];
     }
     const read = granted(walk, given);

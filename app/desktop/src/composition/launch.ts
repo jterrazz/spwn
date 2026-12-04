@@ -1,5 +1,5 @@
 import type { Chooses, Engine } from '../application/gateway/engine.ts';
-import type { Shell } from '../application/gateway/shell.ts';
+import type { Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
@@ -170,25 +170,40 @@ export function refusedIn<Followed extends Engine>(
     };
 }
 
-// invariant: the permissions are read by the shell, begun in the work the desktop holds; a page closed before the read
-// invariant: answered hears nothing of it, and a shell that reads none leaves every permission not read.
+// invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window
+// invariant: comes back to the front, so an answer given to macOS's prompt or in System Settings is seen; Local Network
+// invariant: is said as the last try found it, untried before any, and is never read otherwise. A page closed hears
+// invariant: nothing more, and a shell that reads none leaves every permission not read.
 function permittedBy(shell: Shell, work: Work): Permitted | undefined {
-    const { permissions } = shell;
-    if (permissions === undefined) {
+    const { network, permissions } = shell;
+    if (permissions === undefined || network === undefined) {
         return undefined;
     }
+    let reached: Reached = 'untried';
     return {
         allow: shell.allow,
+        open: network.open,
+        reach: async () => {
+            reached = await network.reach();
+            return reached;
+        },
         read: (heard) => {
             let open = true;
-            work.begin(async () => {
-                const said = await permissions();
-                if (open) {
-                    heard(said);
-                }
-            });
+            const once = (): void => {
+                work.begin(async () => {
+                    const said = await permissions();
+                    if (open) {
+                        heard(
+                            said === undefined ? undefined : { ...said, 'local-network': reached },
+                        );
+                    }
+                });
+            };
+            once();
+            const stop = shell.focused?.(once);
             return () => {
                 open = false;
+                stop?.();
             };
         },
     };
