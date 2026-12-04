@@ -1,4 +1,4 @@
-description: when macOS cannot start Spwn Next, open fails with what refused it and the words it asked
+description: when macOS cannot start Spwn Next, open fails with what refused it, in front or in the background
 
 fixture: ./__fixtures__/desktop-refuses/
 
@@ -7,14 +7,14 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
-          Spwn could not be opened: Unable to find application named 'Spwn Next', asked: -a Spwn Next
+          Spwn could not be opened: Unable to find application Spwn Next, asked in front
     - command: open --background
       exit: 1
       stdout: ''
       stderr: |
-          Spwn could not be opened: Unable to find application named 'Spwn Next', asked: -g -j -a Spwn Next
+          Spwn could not be opened: Unable to find application Spwn Next, asked in the background
     - command: open --json
       exit: 1
       stdout: |
-          {"error":{"code":"not-opened","type":"failed","subject":"","when":"Spwn could not be opened","repair":"","cause":"Unable to find application named 'Spwn Next', asked: -a Spwn Next"}}
+          {"error":{"code":"not-opened","type":"failed","subject":"","when":"Spwn could not be opened","repair":"","cause":"Unable to find application Spwn Next, asked in front"}}
       stderr: ''

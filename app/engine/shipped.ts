@@ -13,6 +13,7 @@ import { configured, joined } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
 import type { Keep } from './ended.ts';
 import { extensions } from './extensions.ts';
+import { faces } from './faces.ts';
 import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
 import { housing } from './housing.ts';
@@ -121,6 +122,7 @@ export function anew(given: Shipping) {
         },
         system,
         world: {
+            faces,
             home: homed,
             programs: system.programs,
             started: { pid: kernel.self.pid, since, socket: join(place.state, socket) },
