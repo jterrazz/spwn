@@ -52,6 +52,7 @@ import { fixturesI27 } from './__fixtures__/oracle.ts';
 import { fixturesP03 } from './__fixtures__/pages.ts';
 import {
     fixturesProofsProbed,
+    fixturesProofsRead,
     fixturesProofsReached,
     fixturesT01,
     fixturesT04,
@@ -167,6 +168,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesT06,
     ...fixturesProofsReached,
     ...fixturesProofsProbed,
+    ...fixturesProofsRead,
 ];
 
 describe('bites', () => {
