@@ -13,9 +13,9 @@ import {
     back,
     entered,
     forward,
+    headedAs,
     opened,
     placed,
-    spaceOf,
 } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { showing } from '../../../application/page/state.ts';
@@ -53,22 +53,6 @@ function Step({
             <Icon name={way} />
         </button>
     );
-}
-
-// invariant: a page of the foot cut in tabs is named by the tab picked, in its head and in the top bar, so Settings'
-// invariant: Hypervisor is never said Permissions (QA-REAL's finding 5); a page of a space keeps its entry's name.
-/** The entry a page is headed by, named by the tab its read picked when it is a page of the foot. */
-export function headedAs(
-    entry: NavigationEntry | undefined,
-    page: string,
-    read: PageRead | undefined,
-): NavigationEntry | undefined {
-    const tabs = read !== undefined && 'document' in read ? read.document?.tabs : undefined;
-    const tab = tabs?.options.find((option) => option.id === tabs.picked);
-    if (entry === undefined || spaceOf(page) !== undefined || tab === undefined) {
-        return entry;
-    }
-    return { ...entry, label: tab.label };
 }
 
 // invariant: the page open is said under its space, then under the Mac or the machine it is a page of, when it is

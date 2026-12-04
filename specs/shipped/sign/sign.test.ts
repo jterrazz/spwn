@@ -254,7 +254,13 @@ onAMac('sign on a Mac', () => {
         writeFileSync(secret, 'throwaway\n', { mode: 0o600 });
         const program = join(scratch, 'emptied');
         writeFileSync(program, 'a runtime struck of its switches');
-        const made = Bun.spawnSync(['/usr/bin/security', 'create-keychain', '-p', 'throwaway', chain]);
+        const made = Bun.spawnSync([
+            '/usr/bin/security',
+            'create-keychain',
+            '-p',
+            'throwaway',
+            chain,
+        ]);
         // When - make sign is asked to sign a program there, with no identity named
         const run = signedIn(home, program, () =>
             Bun.spawnSync(['/usr/bin/security', 'delete-keychain', chain]),

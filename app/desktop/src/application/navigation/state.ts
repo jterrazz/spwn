@@ -1,4 +1,9 @@
-import type { Navigation, NavigationEntry, NavigationPlace } from '@spwn/core/extension/display';
+import type {
+    Navigation,
+    NavigationEntry,
+    NavigationPlace,
+    PageRead,
+} from '@spwn/core/extension/display';
 
 import type { Space } from '../gateway/engine.ts';
 
@@ -170,6 +175,22 @@ export const FOOT: readonly NavigationEntry[] = [
 
 // value: the page that explains, which a page with nothing yet opens and no entry of the bar does.
 const GUIDE: NavigationEntry = { label: 'Guide', mark: 'book', nested: false, page: AROUND.guide };
+
+// invariant: a page of the foot cut in tabs is named by the tab picked, in its head and in the top bar, so Settings'
+// invariant: Hypervisor is never said Permissions (QA-REAL's finding 5); a page of a space keeps its entry's name.
+/** The entry a page is headed by, named by the tab its read picked when it is a page of the foot. */
+export function headedAs(
+    entry: NavigationEntry | undefined,
+    page: string,
+    read: PageRead | undefined,
+): NavigationEntry | undefined {
+    const tabs = read !== undefined && 'document' in read ? read.document?.tabs : undefined;
+    const tab = tabs?.options.find((option) => option.id === tabs.picked);
+    if (entry === undefined || spaceOf(page) !== undefined || tab === undefined) {
+        return entry;
+    }
+    return { ...entry, label: tab.label };
+}
 
 /** The place a page is in, when it is the first page of one or a page under it. */
 export function placed(navigation: Navigation<Space>, page: string): NavigationPlace | undefined {

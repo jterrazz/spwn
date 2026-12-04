@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { FOOT } from '../../../../application/navigation/state.ts';
 import { rooted } from '../frame.tsx';
-import { headedAs } from '../main.tsx';
+import { headedAs } from '../../../../application/navigation/state.ts';
 import { asideOf } from '../over.tsx';
 
 // value: Settings read under the tab picked, as the window reads it from the face of Settings.
@@ -26,7 +26,7 @@ function settingsUnder(picked: 'hypervisor' | 'permissions'): PageRead {
 }
 
 describe('over', () => {
-    test('Find says each page of the foot under what the top bar says it is under', () => {
+    test('find says each page of the foot under what the top bar says it is under', () => {
         // Given - the pages of the foot, as Find lists them, with no space
 
         // When - Find says what each is under
@@ -40,7 +40,7 @@ describe('over', () => {
         expect(FOOT.map((entry) => rooted(entry.page))).toStrictEqual(['This Mac', 'Settings']);
     });
 
-    test('Find says a page of a space under its space', () => {
+    test('find says a page of a space under its space', () => {
         // Given - a page of the Agent space
         const entry = { label: 'Agents', mark: 'agent', nested: false, page: 'agent/agents' };
 
@@ -51,7 +51,12 @@ describe('over', () => {
     test("a page of the foot cut in tabs is headed by the tab picked: Settings' Hypervisor is never said Permissions", () => {
         // Given - Settings as the foot names it, and a page of a space, each read under a tab
         const settings = FOOT[1];
-        const machine = { label: 'This Mac', mark: 'mac', nested: false, page: 'machine/mac:studio' };
+        const machine = {
+            label: 'This Mac',
+            mark: 'mac',
+            nested: false,
+            page: 'machine/mac:studio',
+        };
 
         // When - each is headed
         const headed = [

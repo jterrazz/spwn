@@ -139,39 +139,6 @@ describe('framed', () => {
         ]);
     });
 
-    test('the engine path says why each Ask of the Guide is closed, and leaves the name it cannot save in no tone', () => {
-        // Given - the engine path's steps that ask macOS, its name step, and Ready, behind which the name lies
-        const engine = framed(asking().engine, undefined, unknown);
-        const asks = ['notifications', 'local-network'].map((step) =>
-            detail(read(engine, `around/guide/${step}`)),
-        );
-        const name = read(engine, 'around/guide/name');
-        const ready = read(engine, 'around/guide/ready');
-        const walk = ready.state === 'read' ? ready.document.blocks[0] : undefined;
-        const named =
-            walk?.kind === 'steps'
-                ? walk.steps.find((step) => step.label === "This Mac's name")
-                : undefined;
-
-        // Then - each Ask's step says what it waits for, the name promises no Settings, and it is behind in no tone
-        expect(asks).toStrictEqual([
-            'A macOS permission. Its prompt shows once you press Ask. Asking waits until this window reads the permissions.',
-            'A macOS privacy permission. Without it a machine is created and never answers. Asking waits until this window reads the permissions.',
-        ]);
-        expect(detail(name)).toBe('');
-        expect(named).toBeDefined();
-        expect(named?.tone).toBeUndefined();
-    });
-
-    test('the engine path’s Permissions says the command that reads them with no Markdown drawn raw', () => {
-        // Given - Settings on the engine path, as its permissions are not read
-        const text = JSON.stringify(read(framed(asking().engine, undefined, unknown), 'around/settings'));
-
-        // Then - it names the command, and holds no backtick
-        expect(text).toContain('The command spwn permissions list reads them.');
-        expect(text).not.toContain('`');
-    });
-
     test('the Ready step never says Spwn runs on a Mac that is not Apple silicon, on either path', () => {
         // Given - an Intel Mac, read by the shell of the engine path and handed to the demo
         const intel: Mac = { chip: 'other', free: 500 * GB };

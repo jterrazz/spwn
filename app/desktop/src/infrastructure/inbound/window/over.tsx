@@ -120,9 +120,7 @@ export function Inbox({
 
 const SPACED: Readonly<Record<Space, string>> = { agent: 'Agent', machine: 'Machine', os: 'OS' };
 
-// invariant: Find says each page under what the top bar says it is under: its space, or, for a page of the foot, this
-// invariant: Mac for Devices and Settings for the rest, so a page has one place (QA-REAL's finding 11).
-/** What Find says beside a page it lists. */
+/** What Find says beside a page: its space, or the root the top bar gives a page of the foot. */
 export function asideOf({ entry, space }: Sought): string {
     return space === undefined ? rooted(entry.page) : SPACED[space];
 }

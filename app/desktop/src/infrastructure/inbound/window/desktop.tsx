@@ -149,6 +149,7 @@ export function Desktop({
             shell.drawn();
         }
     }, [line, shell]);
+    const top = { act: held.act, navigation, picked: read, sought: shell.sought, state };
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
             <aside className="nav" {...veiled}>
@@ -164,13 +165,7 @@ export function Desktop({
                 <Edge act={held.act} drag={drag} state={state} />
             </aside>
             <section className="main" {...veiled}>
-                <Top
-                    act={held.act}
-                    navigation={navigation}
-                    picked={read}
-                    sought={shell.sought}
-                    state={state}
-                />
+                <Top {...top} />
                 <Page
                     hands={hands}
                     line={line}
