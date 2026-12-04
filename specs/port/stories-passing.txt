@@ -27,6 +27,9 @@ app/cli/specs/stories/machinefile/plan-of-no-phase.spec.yaml
 app/cli/specs/stories/machinefile/plan-outside-its-project.spec.yaml
 app/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
 app/cli/specs/stories/machines/unlock-needs-terminal.spec.yaml
+app/cli/specs/stories/open/not-started.spec.yaml
+app/cli/specs/stories/open/read-as-every-command.spec.yaml
+app/cli/specs/stories/open/starts-the-app.spec.yaml
 app/cli/specs/stories/preferences/edit-needs-a-terminal.spec.yaml
 app/cli/specs/stories/quit/asks-then-ends.spec.yaml
 app/cli/specs/stories/quit/closes-unread.spec.yaml

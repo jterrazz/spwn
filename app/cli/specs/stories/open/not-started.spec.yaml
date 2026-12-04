@@ -7,14 +7,14 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
-          Spwn could not be opened: Unable to find application named 'Spwn Next', asked: -a Spwn Next
+          Spwn could not be opened: Unable to find application with the identifier com.jterrazz.spwn.next, asked: -b com.jterrazz.spwn.next
     - command: open --background
       exit: 1
       stdout: ''
       stderr: |
-          Spwn could not be opened: Unable to find application named 'Spwn Next', asked: -g -j -a Spwn Next
+          Spwn could not be opened: Unable to find application with the identifier com.jterrazz.spwn.next, asked: -g -j -b com.jterrazz.spwn.next
     - command: open --json
       exit: 1
       stdout: |
-          {"error":{"code":"not-opened","type":"failed","subject":"","when":"Spwn could not be opened","repair":"","cause":"Unable to find application named 'Spwn Next', asked: -a Spwn Next"}}
+          {"error":{"code":"not-opened","type":"failed","subject":"","when":"Spwn could not be opened","repair":"","cause":"Unable to find application with the identifier com.jterrazz.spwn.next, asked: -b com.jterrazz.spwn.next"}}
       stderr: ''

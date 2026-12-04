@@ -2,17 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, renameSync } from 'node:fs';
 
-import {
-    BINARY,
-    ENGINE,
-    LOST,
-    OPENED,
-    ORACLE,
-    ROOT,
-    TART,
-    TART_SUM,
-    TYPESCRIPT,
-} from './built.js';
+import { BINARY, ENGINE, LOST, OPENED, ORACLE, ROOT, TART, TART_SUM, TYPESCRIPT } from './built.js';
 import { placed } from './placed.js';
 import { internalEngine, standIn } from './stand-in.js';
 import type { Opening } from './stand-in.js';
@@ -111,7 +101,13 @@ export default function setup(): void {
     placed(LOST, LOST_ENGINE);
     placed(
         OPENED,
-        standIn(BINARY, process.execPath, LOST, opening, { program: TART, sum: TART_SUM }),
+        standIn({
+            engine: LOST,
+            node: process.execPath,
+            opening,
+            program: BINARY,
+            tart: { program: TART, sum: TART_SUM },
+        }),
         0o755,
     );
 }
