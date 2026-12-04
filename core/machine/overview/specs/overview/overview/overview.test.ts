@@ -214,7 +214,9 @@ describe('overview', () => {
 
         // Then - each need under its machine, one row per machine, the one unread said so and counted in no need
         expect(document).toBe(
-            '{"blocks":[' +
+            '{"actions":[{"kind":"call","asks":{"kind":"name","input":"name"},"call":"machines.create","label":"New machine","weight":"primary"},' +
+                '{"kind":"call","asks":{"kind":"name","input":"name"},"call":"devices.pair","label":"Add a Mac","weight":"plain"}],' +
+                '"blocks":[' +
                 '{"kind":"notice","action":{"kind":"call","asks":{"kind":"none"},"call":"needs.fix","label":"Fix","target":"aaaa0001","weight":"plain"},"detail":"give it in System Settings","title":"dev · Local Network is refused to Spwn","tone":"bad"},' +
                 '{"kind":"table","columns":["Machine","Needs","State"],"none":"No machine is listed.","rows":[' +
                 '[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],' +
