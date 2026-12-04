@@ -98,16 +98,16 @@ describe('engine', () => {
                 await visitor.fill(within(sheet, field('The plugin')), 'npm');
                 await visitor.click(move);
                 await visitor.see(
-                    content('the files of a home are erased and moved on This Mac alone', {
+                    content('The files of a home are erased and moved on This Mac alone', {
                         exact: false,
                     }),
                 );
             },
         );
 
-        // Then - the window says the engine's refusal, as the engine wrote it, and nothing was judged by the window
+        // Then - the sheet it answered says the engine's refusal, as a sentence, and nothing was judged by the window
         expect(result.content.text).toContain(
-            'the files of a home are erased and moved on This Mac alone',
+            'The files of a home are erased and moved on This Mac alone',
         );
         expect(result.content.text).toContain('dev · 9.3 GB used of 10 GB');
         expect(result.errors.text).toBe('');

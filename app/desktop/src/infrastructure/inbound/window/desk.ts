@@ -1,6 +1,12 @@
-import type { Action, Asked, Navigation, Outcome, PageRead } from '@spwn/core/extension/display';
+import type { Action, Asked, Navigation, PageRead } from '@spwn/core/extension/display';
 
-import type { Confirmed, Engine, EngineLine, Space } from '../../../application/gateway/engine.ts';
+import type {
+    Acted,
+    Confirmed,
+    Engine,
+    EngineLine,
+    Space,
+} from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Begin, Work } from '../../../application/gateway/work.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
@@ -10,6 +16,8 @@ import { called, given } from './formed.ts';
 import type { Act } from './moves.ts';
 import { reader, under, UNREAD } from './reader.ts';
 import type { Reader } from './reader.ts';
+import { retypedOf } from './retyped.ts';
+import type { Retyped } from './retyped.ts';
 
 /**
  * What the window says of the last declared button pressed: nothing yet; or what its call became, `done` or
@@ -26,7 +34,8 @@ export type Calling = Extract<Action, { readonly kind: 'call' }>;
 /**
  * What the desktop draws: the line of the engine, its navigation, where the desktop is, the open page as read and
  * what was `asked` of it, the page `beneath` it as read while the open one is drawn over another, the call that is
- * `asking` to be confirmed, the calls still `pending`, and what the last one became.
+ * `asking` to be confirmed, what its sheet was answered and `retyped` when it is asked again, the calls still
+ * `pending`, and what the last one became.
  */
 export type Held = {
     readonly asked: Asked;
@@ -36,6 +45,7 @@ export type Held = {
     readonly navigation: Navigation<Space>;
     readonly pending: readonly string[];
     readonly read: PageRead;
+    readonly retyped: Retyped | undefined;
     readonly state: Navigated;
     readonly told: Told;
 };
@@ -62,7 +72,7 @@ export const WAITING: EngineLine = { state: 'connecting' };
 // value: what is said of a declared button before any is pressed.
 const SILENT: Told = { says: '', state: 'none' };
 
-function settled(outcome: Outcome): Told {
+function settled(outcome: Acted): Told {
     return outcome.state === 'done'
         ? { says: outcome.says, state: 'done' }
         : { says: outcome.why, state: 'refused' };
@@ -78,7 +88,9 @@ type Made = { readonly action: Calling; readonly confirmed: Confirmed };
 
 // invariant: a call is pending from the moment it is made to the engine's answer, and what it became is held once
 // invariant: it answers. It carries what the owner confirmed. A call that made something to look at opens its page,
-// invariant: which says what was made in place of the window.
+// invariant: which says what was made in place of the window. A call whose sheet typed what it is made with, refused
+// invariant: while the desktop stayed on its page and no other sheet asks, is asked again in its sheet, what was
+// invariant: typed kept and the refusal drawn there, so nothing is typed twice (plan amendment 135, N6).
 async function calling(
     engine: Engine,
     act: Act,
@@ -86,18 +98,27 @@ async function calling(
     { hold, now }: Holding,
 ): Promise<void> {
     const name = called(made.action);
-    hold({ ...now(), asking: undefined, pending: [...now().pending, name], told: SILENT });
+    const { page } = now().state;
+    hold({
+        ...now(),
+        asking: undefined,
+        pending: [...now().pending, name],
+        retyped: undefined,
+        told: SILENT,
+    });
     const outcome = await engine.act({
         arguments: given(made.action, made.confirmed),
         call: made.action.call,
         confirmed: made.confirmed,
         ...(made.action.target === undefined ? {} : { target: made.action.target }),
     });
-    hold({
-        ...now(),
-        pending: now().pending.filter((pending) => pending !== name),
-        told: settled(outcome),
-    });
+    const pending = now().pending.filter((each) => each !== name);
+    const retyped = retypedOf(made.action, made.confirmed, outcome);
+    if (retyped !== undefined && now().asking === undefined && now().state.page === page) {
+        hold({ ...now(), asking: made.action, pending, retyped, told: SILENT });
+        return;
+    }
+    hold({ ...now(), pending, told: settled(outcome) });
     const to = outcome.state === 'done' ? outcome.opens : undefined;
     if (to !== undefined) {
         act((state) => opened(state, to));
@@ -118,7 +139,7 @@ function making(engine: Engine, act: Act, holding: Holding): Desk['make'] {
             });
             return;
         }
-        holding.hold({ ...holding.now(), asking: action, told: SILENT });
+        holding.hold({ ...holding.now(), asking: action, retyped: undefined, told: SILENT });
     };
 }
 
@@ -131,7 +152,7 @@ function answering(engine: Engine, act: Act, holding: Holding): Desk['answer'] {
             return;
         }
         if (confirmed === undefined) {
-            holding.hold({ ...holding.now(), asking: undefined });
+            holding.hold({ ...holding.now(), asking: undefined, retyped: undefined });
             return;
         }
         holding.begin(async () => {
@@ -153,6 +174,7 @@ function moved(held: Held, next: Navigated, reading: Reader, below: Reader): Hel
         asking: undefined,
         beneath: under(next, below),
         read,
+        retyped: undefined,
         state: next,
         told: SILENT,
     };
@@ -187,6 +209,7 @@ function started(shell: Shell): Held {
         navigation: drafted({ agent: [], machine: [], os: [] }),
         pending: [],
         read: UNREAD,
+        retyped: undefined,
         state: restored(shell.kept()),
         told: SILENT,
     };

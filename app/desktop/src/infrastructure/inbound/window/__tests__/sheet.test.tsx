@@ -73,12 +73,91 @@ describe('sheet', () => {
         expect(
             [
                 'placeholder="Small letters, digits and dashes, a letter first"',
-                'placeholder="The line spwn devices key prints on that Mac, ecdsa-sha2-nistp256 then its base64"',
+                'placeholder="The line spwn-next devices key prints on that Mac, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64"',
             ].filter((hint) => !asked.includes(hint)),
         ).toStrictEqual([]);
         expect(calls.map((call) => call.arguments)).toStrictEqual([
             { key: 'ssh-ed25519 AAAA', name: 'mini' },
         ]);
+    });
+
+    test('a refused Add a Mac keeps its sheet open, both fields as typed, the refusal drawn under the field it names', async () => {
+        // Given - an engine that refuses the key of every pairing
+        const calls: Call[] = [];
+        const engine: Engine = {
+            ...quiet(calls),
+            act: async (call) => {
+                calls.push(call);
+                return await Promise.resolve({
+                    field: 'key',
+                    state: 'refused' as const,
+                    why: 'what the key holds is not a public key line Spwn pairs by, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64: qa-mac',
+                });
+            },
+        };
+        const held = desk(engine, shell, work);
+        const pair = {
+            asks: { input: 'name', kind: 'name' as const },
+            call: 'devices.pair',
+            kind: 'call' as const,
+            label: 'Add a Mac',
+            weight: 'plain' as const,
+        };
+
+        // When - Add a Mac is answered with a name and a key that is no key, and the engine refuses it
+        held.make(pair);
+        held.answer({ also: { key: 'not-a-key' }, kind: 'name', name: 'qa-mac' });
+        await work.settled();
+        const again = await drawn(held);
+
+        // Then - still asking, both as typed, no toast; under the key a sentence, never ending on the name
+        expect([calls.length, held.held().asking?.call, held.held().told.state]).toStrictEqual([
+            1,
+            'devices.pair',
+            'none',
+        ]);
+        expect(again).toContain('value="qa-mac"');
+        expect(again).toContain('value="not-a-key"');
+        expect(again).toMatch(
+            /<span>Its device key<\/span><input [^>]*aria-invalid="true"[^>]*value="not-a-key"><span class="ui-refused" role="alert">What the key holds is not a public key line Spwn pairs by, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64<\/span>/u,
+        );
+    });
+
+    test('a refusal that names no field keeps the sheet open too, and is drawn under its fields', async () => {
+        // Given - an engine that cannot read this Mac's login keychain
+        const engine: Engine = {
+            ...quiet([]),
+            act: async () =>
+                await Promise.resolve({
+                    state: 'refused' as const,
+                    why: 'the login keychain could not be read, so the list of trusted devices is not checked and nothing is written to it: qa-mac',
+                }),
+        };
+        const held = desk(engine, shell, work);
+
+        // When - Add a Mac is answered, and refused
+        held.make({
+            asks: { input: 'name', kind: 'name' },
+            call: 'devices.pair',
+            kind: 'call',
+            label: 'Add a Mac',
+            weight: 'plain',
+        });
+        held.answer({ also: { key: 'ssh-ed25519 AAAA' }, kind: 'name', name: 'qa-mac' });
+        await work.settled();
+        const again = await drawn(held);
+
+        // Then - the sheet still asks, its fields kept, the refusal once, after the last field
+        expect(held.held().asking?.call).toBe('devices.pair');
+        expect(again).toContain('value="ssh-ed25519 AAAA"');
+        expect(
+            again.split(
+                'The login keychain could not be read, so the list of trusted devices is not checked and nothing is written to it<',
+            ),
+        ).toHaveLength(2);
+        expect(again).toMatch(
+            /value="ssh-ed25519 AAAA"><\/label><span class="ui-refused" role="alert">/u,
+        );
     });
 
     test('a sheet open veils the whole window: the bar takes no press until it is answered or left', async () => {

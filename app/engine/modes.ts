@@ -24,7 +24,7 @@ export const unplaced = new Mode({
 
 export const closed = new Mode({
     code: 'engine.closed',
-    repair: 'open Spwn Next, then reach the machine again',
+    repair: 'open Spwn Next, then ask again',
     type: failed,
     when: 'Spwn is not open: no engine of yours answers on its socket',
 });

@@ -11,6 +11,7 @@ import type { Look } from './dialled.ts';
 import { Process } from './engine.ts';
 import { forgetting } from './forgetting.ts';
 import { shipped } from './guests.ts';
+import { keyOf } from './keyed.ts';
 import { heldOnce, Life, lived } from './life.ts';
 import { handed, told } from './opening.ts';
 import { pipe } from './piped.ts';
@@ -144,6 +145,25 @@ if (first === 'internal' && second === 'pipe' && machine !== undefined && more.l
     );
 }
 
+// invariant: started as `devices key`, this program prints this Mac's device key as the engine of this user answers it
+// invariant: through its socket, dialled only once it is judged trusted with no link followed (plan amendment 135,
+// invariant: N8); it composes no engine and opens nothing of the home but that socket.
+if (first === 'devices' && second === 'key' && rest.length === 0) {
+    const socketPath = join(place.state, socket);
+    kernel.self.exit(
+        await keyOf(background(), {
+            answers: async () => await answering(socketPath),
+            dial: async () => await dialled(socketPath),
+            err: (text) => {
+                process.stderr.write(text);
+            },
+            out: (text) => {
+                process.stdout.write(text);
+            },
+        }),
+    );
+}
+
 // invariant: the engine is served as `internal engine`, the words the app's process starts it by
 // invariant: (`app/desktop/native/src/engine_child.rs`), or with no word, as its proofs run the build of the sources;
 // invariant: any other words are refused as a usage, before a home is read or anything opened.
@@ -152,7 +172,7 @@ if (
     !(first === 'internal' && second === 'engine' && rest.length === 0)
 ) {
     process.stderr.write(
-        `error: ${process.argv.slice(2).join(' ')} is no way this engine runs: it runs as internal engine, internal root-plan, or internal pipe <machine>\n`,
+        `error: ${process.argv.slice(2).join(' ')} is no way this engine runs: it runs as internal engine, internal root-plan, internal pipe <machine>, or devices key\n`,
     );
     kernel.self.exit(2);
 }

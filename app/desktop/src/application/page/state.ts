@@ -5,7 +5,8 @@ import type { EngineLine } from '../gateway/engine.ts';
 /**
  * The state a page is shown in, of a closed list: `unbuilt`, no document is given for it; `loading`, nothing was
  * read yet; `unread`, the engine refused it; `unanswered`, the engine said nothing for `after` seconds, the head of
- * what it gave last kept; `empty`, it was read and holds nothing, its head kept; `drawn`, its document; `kept`, the
+ * what it gave last kept; `empty`, it was read and holds nothing, its head kept, and whether it is `kept` from a read
+ * the engine is not answering since; `drawn`, its document; `kept`, the
  * document read last, with the instant it was read, shown while the engine does not answer; `lost`, the engine
  * cannot be read and nothing was read.
  */
@@ -18,7 +19,7 @@ export type Shown =
       }
     | { readonly at: string | undefined; readonly document: PageDocument; readonly state: 'drawn' }
     | { readonly at: string | undefined; readonly document: PageDocument; readonly state: 'kept' }
-    | { readonly document: PageDocument; readonly state: 'empty' }
+    | { readonly document: PageDocument; readonly kept: boolean; readonly state: 'empty' }
     | {
           readonly marked: string | undefined;
           readonly state: 'unread';
@@ -50,6 +51,11 @@ function answers(line: EngineLine): 'no' | 'not yet' | 'yes' {
             return 'yes';
         }
     }
+}
+
+/** Whether the line is of an engine the desktop reads nothing from: nobody answers, or it answers what is unread. */
+export function unanswering(line: EngineLine): boolean {
+    return answers(line) === 'no';
 }
 
 // invariant: a document holds nothing when no block of it has anything to draw: no block at all, or tables with no
@@ -85,7 +91,7 @@ export function showing(line: EngineLine, read: PageRead): Shown {
     }
     if (read.state === 'read') {
         if (!holds(read.document)) {
-            return { document: read.document, state: 'empty' };
+            return { document: read.document, kept: read.kept, state: 'empty' };
         }
         return read.kept
             ? { at: read.at, document: read.document, state: 'kept' }

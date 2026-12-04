@@ -155,23 +155,26 @@ export function Sheet({
 
 /**
  * A field one line of text is typed in, said to a reader of the screen by `label`, and drawn under its `caption`
- * when it has one.
+ * when it has one; what was `refused` of it, when something was, is said under it and to a reader of the screen.
  */
 export function Field({
     caption,
     label,
     hint,
+    refused,
     text,
     type,
 }: {
     readonly caption?: string;
     readonly hint: string;
     readonly label: string;
+    readonly refused?: string;
     readonly text: string;
     readonly type: (text: string) => void;
 }): ReactElement {
     const input = (
         <input
+            {...(refused === undefined ? {} : { 'aria-invalid': true })}
             aria-label={label}
             className="ui-field"
             onChange={(event) => {
@@ -182,12 +185,27 @@ export function Field({
             value={text}
         />
     );
-    return caption === undefined ? (
-        input
-    ) : (
+    const said =
+        refused === undefined ? undefined : (
+            <span className="ui-refused" role="alert">
+                {refused}
+            </span>
+        );
+    if (caption === undefined) {
+        return said === undefined ? (
+            input
+        ) : (
+            <>
+                {input}
+                {said}
+            </>
+        );
+    }
+    return (
         <label className="ui-caption">
             <span>{caption}</span>
             {input}
+            {said}
         </label>
     );
 }
