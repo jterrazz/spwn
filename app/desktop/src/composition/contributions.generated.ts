@@ -1,6 +1,6 @@
 import type { Contribution } from '../application/gateway/engine.ts';
 
-/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */
+/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make generate` from the list of the program. */
 export const contributions: readonly Contribution[] = [
     {
         checks: ['expired'],
@@ -40,24 +40,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        histories: [],
-        listed: { icon: 'link', order: 1 },
-        name: 'bridge',
-        outline: true,
-        space: 'agent',
-        title: 'Bridge',
-    },
-    {
-        checks: [],
-        histories: [],
-        listed: { icon: 'shapes', order: 2 },
-        name: 'design',
-        outline: true,
-        space: 'os',
-        title: 'Design',
-    },
-    {
-        checks: [],
         histories: ['ports'],
         listed: { icon: 'arrows', order: 3 },
         name: 'ports',
@@ -72,15 +54,6 @@ export const contributions: readonly Contribution[] = [
         outline: false,
         space: 'machine',
         title: 'Servers',
-    },
-    {
-        checks: [],
-        histories: [],
-        listed: { icon: 'checklist', order: 1 },
-        name: 'specbook',
-        outline: true,
-        space: 'os',
-        title: 'Specs',
     },
     {
         checks: ['nearly-full'],

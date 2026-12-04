@@ -109,7 +109,7 @@ const ASKED = new Set(['login', 'notifications', 'local-network']);
  * the reference's, as the demo draws them, or were not read, as on the engine path, where nothing reads them yet.
  */
 export type Guided = {
-    readonly hypervisor?: Hypervisor | 'unread';
+    readonly hypervisor?: 'unread' | Hypervisor;
     readonly mac: Mac | undefined;
     readonly permissions: 'reference' | 'unread';
 };

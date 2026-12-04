@@ -40,21 +40,30 @@ function isAsking(value: unknown): value is Asking {
     );
 }
 
-// value: every `brick.yaml` below a folder, by its path.
+// value: every `brick.yaml` below a folder, by its path: no link is followed and no `node_modules` entered.
 function brickFiles(folder: string): readonly string[] {
-    return readdirSync(folder, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && entry.name === 'brick.yaml')
-        .map((entry) => join(entry.parentPath, entry.name))
-        .filter((path) => !path.includes('node_modules'))
+    return readdirSync(folder, { withFileTypes: true })
+        .flatMap((entry): readonly string[] => {
+            const path = join(folder, entry.name);
+            if (entry.isDirectory() && entry.name !== 'node_modules') {
+                return brickFiles(path);
+            }
+            return entry.isFile() && entry.name === 'brick.yaml' ? [path] : [];
+        })
         .toSorted();
 }
 
 // value: the questions a brick of the core declares under `publishes.questions`, by the name of the call.
 function brickQuestions(path: string): readonly (readonly [string, Asking])[] {
     const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
-    const publishes: unknown = typeof parsed === 'object' && parsed !== null ? Reflect.get(parsed, 'publishes') : undefined;
+    const publishes: unknown =
+        typeof parsed === 'object' && parsed !== null
+            ? Reflect.get(parsed, 'publishes')
+            : undefined;
     const questions: unknown =
-        typeof publishes === 'object' && publishes !== null ? Reflect.get(publishes, 'questions') : undefined;
+        typeof publishes === 'object' && publishes !== null
+            ? Reflect.get(publishes, 'questions')
+            : undefined;
     if (typeof questions !== 'object' || questions === null) {
         return [];
     }
@@ -68,9 +77,7 @@ function extensionQuestions(extension: Extension): readonly (readonly [string, A
         ...(extension.commands ?? []),
     ];
     return commands.flatMap((command) =>
-        command?.question === undefined
-            ? []
-            : [[command.call, { ...command.question }] as const],
+        command?.question === undefined ? [] : [[command.call, { ...command.question }] as const],
     );
 }
 
@@ -104,7 +111,9 @@ export function programContributions(): readonly Contributed[] {
                         ? (extension.checks ?? []).map((check) => check.name)
                         : [...(outlined.checks ?? [])],
                 histories: (extension.histories ?? []).map((history) => history.name),
-                ...(first === undefined ? {} : { listed: { icon: first.icon, order: first.order } }),
+                ...(first === undefined
+                    ? {}
+                    : { listed: { icon: first.icon, order: first.order } }),
                 name: extension.name,
                 outline: outlined !== undefined,
                 space: extension.space,
@@ -159,7 +168,9 @@ export function emitContributions(contributions: readonly Contributed[]): string
             `        histories: ${names(one.histories)},`,
             ...(one.listed === undefined
                 ? []
-                : [`        listed: { icon: '${one.listed.icon}', order: ${String(one.listed.order)} },`]),
+                : [
+                      `        listed: { icon: '${one.listed.icon}', order: ${String(one.listed.order)} },`,
+                  ]),
             `        name: '${one.name}',`,
             `        outline: ${String(one.outline)},`,
             `        space: '${one.space}',`,

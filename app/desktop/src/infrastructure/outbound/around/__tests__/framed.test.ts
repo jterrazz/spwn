@@ -2,11 +2,7 @@ import type { Asked, PageRead } from '@spwn/core/extension/display';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import type {
-    Engine,
-    Hypervisor,
-    HypervisorRead,
-} from '../../../../application/gateway/engine.ts';
+import type { Engine, Hypervisor, HypervisorRead } from '../../../../application/gateway/engine.ts';
 import type { Mac } from '../../../../application/gateway/shell.ts';
 import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
@@ -119,7 +115,10 @@ function pressedCalls(answer: PageRead): {
             const asks: unknown = Reflect.get(value, 'asks');
             found.push({
                 arguments: Reflect.get(value, 'arguments'),
-                asks: typeof asks === 'object' && asks !== null ? { kind: Reflect.get(asks, 'kind') } : {},
+                asks:
+                    typeof asks === 'object' && asks !== null
+                        ? { kind: Reflect.get(asks, 'kind') }
+                        : {},
                 call,
                 target: Reflect.get(value, 'target'),
             });
@@ -208,7 +207,10 @@ describe('framed', () => {
 
     test('the engine path says the permissions of the Guide are not read, where the demo says the reference', () => {
         // Given - the step Local Network on the engine path and in the demo
-        const engine = read(framed(asking().engine, undefined, unknown), 'around/guide/local-network');
+        const engine = read(
+            framed(asking().engine, undefined, unknown),
+            'around/guide/local-network',
+        );
         const demo = read(
             demoEngine('drawn', [], {}, { allow: () => undefined }),
             'around/guide/local-network',
@@ -347,20 +349,23 @@ describe('framed', () => {
         ['untrusted', { text: 'In use · untrusted', tone: 'bad' }],
         ['not-placed', { text: 'In use · placed at the first machine', tone: 'plain' }],
         ['not-read', { text: 'In use · trust not read', tone: 'plain' }],
-    ] as const)('the engine path’s Settings says a hypervisor %s as the engine read it, with no version', async (trust, state) => {
-        // Given - an engine that shows Tart with that trust and no version
-        const engine = framed(asking().engine, apple, showing({ name: 'Tart', trust }).read);
+    ] as const)(
+        'the engine path’s Settings says a hypervisor %s as the engine read it, with no version',
+        async (trust, state) => {
+            // Given - an engine that shows Tart with that trust and no version
+            const engine = framed(asking().engine, apple, showing({ name: 'Tart', trust }).read);
 
-        // When - Settings is read under its tab Hypervisor
-        const drawn = await readSettled(engine, 'around/settings', { tabs: 'hypervisor' });
+            // When - Settings is read under its tab Hypervisor
+            const drawn = await readSettled(engine, 'around/settings', { tabs: 'hypervisor' });
 
-        // Then - the state the engine read, and its version not read
-        const text = JSON.stringify(drawn);
-        expect([text.includes(`"kind":"badge",${JSON.stringify(state).slice(1)}`), text.includes('"Not read"')]).toStrictEqual([
-            true,
-            true,
-        ]);
-    });
+            // Then - the state the engine read, and its version not read
+            const text = JSON.stringify(drawn);
+            expect([
+                text.includes(`"kind":"badge",${JSON.stringify(state).slice(1)}`),
+                text.includes('"Not read"'),
+            ]).toStrictEqual([true, true]);
+        },
+    );
 
     test('the engine path’s This Mac step says the hypervisor the engine read, and not read while nothing answered', async () => {
         // Given - the engine path over an engine that shows Tart 2.42.0 trusted, and over one that answers nothing
@@ -409,7 +414,9 @@ describe('framed', () => {
             new URL('../../../../../native/src/next.rs', import.meta.url),
             'utf8',
         );
-        const reads = quotedIn(/pub const ASKED[^=]*=\s*\[(?<names>[^\]]*)\]/u.exec(native)?.groups?.names ?? '');
+        const reads = quotedIn(
+            /pub const ASKED[^=]*=\s*\[(?<names>[^\]]*)\]/u.exec(native)?.groups?.names ?? '',
+        );
 
         // When - every step of the Guide and both tabs of Settings are read on the engine path
         const engine = framed(asking().engine, apple, unknown);

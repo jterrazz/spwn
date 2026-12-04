@@ -52,46 +52,52 @@ describe('show', () => {
         ['a program whose bytes are not the ones summed at install', 'untrusted'],
         ['nothing at the place of its own copy', 'not-placed'],
         ['a copy another account owns', 'untrusted'],
-    ] as const)('a copy the engine would not run is shown with its trust and no version: %s', async (state, trust) => {
-        // Given - the engine's own copy, then that copy changed as the case says
-        const on = await placed();
-        const installs =
-            state === 'nothing at the place of its own copy'
-                ? new HeldInstalls({})
-                : new HeldInstalls({
-                      [binary]:
-                          state === 'a copy another account owns'
-                              ? { ...ownTart(), owner: 'other' }
-                              : ownTart(),
-                  });
-        if (state === 'a program whose bytes are not the ones summed at install') {
-            on.lay(program, new Uint8Array([0xcf, 0xfa, 0xed, 0xfe, 0x00]), 0o755);
-        }
+    ] as const)(
+        'a copy the engine would not run is shown with its trust and no version: %s',
+        async (state, trust) => {
+            // Given - the engine's own copy, then that copy changed as the case says
+            const on = await placed();
+            const installs =
+                state === 'nothing at the place of its own copy'
+                    ? new HeldInstalls({})
+                    : new HeldInstalls({
+                          [binary]:
+                              state === 'a copy another account owns'
+                                  ? { ...ownTart(), owner: 'other' }
+                                  : ownTart(),
+                      });
+            if (state === 'a program whose bytes are not the ones summed at install') {
+                on.lay(program, new Uint8Array([0xcf, 0xfa, 0xed, 0xfe, 0x00]), 0o755);
+            }
 
-        // When - the hypervisor is shown
-        const shown = await shownOn(readingOf(on, installs));
+            // When - the hypervisor is shown
+            const shown = await shownOn(readingOf(on, installs));
 
-        // Then - its trust, and no version: nothing read of a copy the engine would not run is said
-        expect(shown).toStrictEqual({ name: 'Tart', trust });
-    });
+            // Then - its trust, and no version: nothing read of a copy the engine would not run is said
+            expect(shown).toStrictEqual({ name: 'Tart', trust });
+        },
+    );
 
     test.each([
         ['no Info.plist', undefined],
         ['a version that is no version', '2.42.0 /Users/someone'],
         ['an empty version', ''],
-    ] as const)('a trusted copy whose version is not read says none: %s', async (_case, version) => {
-        // Given - the engine's own copy, trusted, its Info.plist absent or saying what the case says
-        const on = sealed(await disk());
-        if (version !== undefined) {
-            on.lay(plist, info(version), 0o644);
-        }
+    ] as const)(
+        'a trusted copy whose version is not read says none: %s',
+        async (_case, version) => {
+            // Given - the engine's own copy, trusted, its Info.plist absent or saying what the case says
+            const on = sealed(await disk());
+            if (version !== undefined) {
+                on.lay(plist, info(version), 0o644);
+            }
 
-        // When - the hypervisor is shown
-        const shown = await shownOn(readingOf(on, new HeldInstalls({ [binary]: ownTart() })));
+            // When - the hypervisor is shown
+            const shown = await shownOn(readingOf(on, new HeldInstalls({ [binary]: ownTart() })));
 
-        // Then - trusted, and no version
-        expect(shown).toStrictEqual({ name: 'Tart', trust: 'trusted' });
-    });
+            // Then - trusted, and no version
+            expect(shown).toStrictEqual({ name: 'Tart', trust: 'trusted' });
+        },
+    );
 
     test('a hypervisor whose folder of data cannot be opened is shown not read', async () => {
         // Given - a reading that fails as the folder of data is opened
@@ -107,8 +113,12 @@ describe('show', () => {
 
     test('hypervisor.show is a read of This Mac alone that takes no input', () => {
         // Then - marked a read, no input, not asked from a paired Mac
-        expect([show.name, show.mark, Object.keys(show.inputs), show.far, show.errors]).toStrictEqual(
-            ['hypervisor.show', 'reads', [], undefined, []],
-        );
+        expect([
+            show.name,
+            show.mark,
+            Object.keys(show.inputs),
+            show.far,
+            show.errors,
+        ]).toStrictEqual(['hypervisor.show', 'reads', [], undefined, []]);
     });
 });

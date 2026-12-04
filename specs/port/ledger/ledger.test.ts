@@ -204,7 +204,9 @@ describe('ledger', () => {
         const table = (first: string): string =>
             `| a | b | c | d | e |\n| - | - | - | - | - |\n| ${first} | x | y | amendment 117 | \`specs/port/ledger/ledger.test.ts\` › z |\n`;
         const adds = divergences(`## The calls the port adds\n\n${table('`hypervisor.show`')}`);
-        const loose = divergences(`## The calls the port adds\n\n${table('`hypervisor.show` and more')}`);
+        const loose = divergences(
+            `## The calls the port adds\n\n${table('`hypervisor.show` and more')}`,
+        );
         const other = divergences(`## The runner\n\n${table('`hypervisor.show`')}`);
 
         // Then - the call added, a row that names no call alone refused, and none from another section

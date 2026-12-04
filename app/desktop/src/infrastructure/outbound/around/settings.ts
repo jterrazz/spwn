@@ -146,34 +146,34 @@ const RESTS: readonly (readonly [part: string, does: string])[] = [
 
 function hypervisorPage(shown: Hypervisor | undefined): PageDocument {
     return {
-    blocks: [
-        {
-            columns: ['Hypervisor', 'Runs', 'Version', 'State'],
-            kind: 'table',
-            none: 'No hypervisor was read.',
-            rows: hypervisors(shown).map(([name, runs, version, state]): Cell[] => [
-                plain(name),
-                quiet(runs),
-                quiet(version),
-                state,
-            ]),
-            title: '',
-        },
-        {
-            columns: ['Part', 'What it does'],
-            kind: 'table',
-            none: `${technology} rests on nothing that was read.`,
-            rows: RESTS.map(([part, does]): Cell[] => [plain(part), quiet(does)]),
-            title: `What ${technology} rests on`,
-        },
-        {
-            kind: 'words',
-            text: 'Spwn runs its machines with one hypervisor. The others are listed as they come, and cannot be chosen yet.',
-            title: '',
-        },
-    ],
-    says: `What runs the machines of this Mac · ${technology}`,
-    tabs: tabbed('hypervisor'),
+        blocks: [
+            {
+                columns: ['Hypervisor', 'Runs', 'Version', 'State'],
+                kind: 'table',
+                none: 'No hypervisor was read.',
+                rows: hypervisors(shown).map(([name, runs, version, state]): Cell[] => [
+                    plain(name),
+                    quiet(runs),
+                    quiet(version),
+                    state,
+                ]),
+                title: '',
+            },
+            {
+                columns: ['Part', 'What it does'],
+                kind: 'table',
+                none: `${technology} rests on nothing that was read.`,
+                rows: RESTS.map(([part, does]): Cell[] => [plain(part), quiet(does)]),
+                title: `What ${technology} rests on`,
+            },
+            {
+                kind: 'words',
+                text: 'Spwn runs its machines with one hypervisor. The others are listed as they come, and cannot be chosen yet.',
+                title: '',
+            },
+        ],
+        says: `What runs the machines of this Mac · ${technology}`,
+        tabs: tabbed('hypervisor'),
     };
 }
 

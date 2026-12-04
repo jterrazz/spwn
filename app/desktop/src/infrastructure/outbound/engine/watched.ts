@@ -131,41 +131,41 @@ export function heardOnce(
     told: (told: Told) => void,
 ): () => void {
     const { call, input, word } = asked;
-        let ended = false;
-        let hang: () => void = nothing;
-        const end = (said: Told): void => {
-            if (!ended) {
-                ended = true;
-                told(said);
-                queueMicrotask(hang);
-            }
-        };
-        hang = transport(
-            call,
-            input,
-            (heard) => {
-                if (heard.kind === 'absent' || heard.kind === 'lost') {
-                    end(heard);
-                    return;
-                }
-                if (heard.kind === 'ended') {
-                    end({ kind: 'lost', said: 'the engine ended the call before it answered' });
-                    return;
-                }
-                const line = parsed(heard.line);
-                if (line !== undefined) {
-                    end(line);
-                }
-            },
-            word,
-        );
-        if (ended) {
-            hang();
-        }
-        return () => {
+    let ended = false;
+    let hang: () => void = nothing;
+    const end = (said: Told): void => {
+        if (!ended) {
             ended = true;
-            hang();
-        };
+            told(said);
+            queueMicrotask(hang);
+        }
+    };
+    hang = transport(
+        call,
+        input,
+        (heard) => {
+            if (heard.kind === 'absent' || heard.kind === 'lost') {
+                end(heard);
+                return;
+            }
+            if (heard.kind === 'ended') {
+                end({ kind: 'lost', said: 'the engine ended the call before it answered' });
+                return;
+            }
+            const line = parsed(heard.line);
+            if (line !== undefined) {
+                end(line);
+            }
+        },
+        word,
+    );
+    if (ended) {
+        hang();
+    }
+    return () => {
+        ended = true;
+        hang();
+    };
 }
 
 /**

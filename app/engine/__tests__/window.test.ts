@@ -60,7 +60,7 @@ describe('window', () => {
                 'export const questions: Readonly<Record<string, Question>> = {',
                 "    'one.a': {",
                 '        detail: "The machine\'s disk.",',
-                "        loses: 'All \"of\" it.',",
+                '        loses: \'All "of" it.\',',
                 "        title: 'Erase?',",
                 '    },',
                 "    'two.a': {",

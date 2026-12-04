@@ -179,9 +179,7 @@ describe('harness', () => {
         expect([added, unrowed.differences, stale.differences]).toStrictEqual([
             { compared: ['engine.status'], differences: [] },
             ['the port declares hypervisor.show, which the oracle does not compose'],
-            [
-                'divergences.md adds engine.status, which the oracle composes: the row is stale',
-            ],
+            ['divergences.md adds engine.status, which the oracle composes: the row is stale'],
         ]);
     });
 
