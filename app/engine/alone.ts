@@ -1,0 +1,98 @@
+import { compose as composeEngine } from '@spwn/core/engine/engine';
+import type { Line, Log as Logged } from '@spwn/core/engine/engine';
+import { doctorOf, logsOf } from '@spwn/core/engine/engine/contract/life';
+import { uninstallOf } from '@spwn/core/engine/engine/contract/uninstall';
+import type { realKernel } from '@spwn/core/engine/system';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { join } from 'node:path';
+
+import { Life } from './life.ts';
+import { Log, logFile, logFolder } from './log.ts';
+import { foreign } from './modes.ts';
+import { anew, installOf, placesOf } from './shipped.ts';
+
+// value: the calls the command line answers by itself with no engine, as the oracle's `Unheld` names them
+// (Go `core/engine/engine/composition.go:948`): the doctor, the log and the uninstall.
+export const unheld: readonly string[] = [doctorOf.name, logsOf.name, uninstallOf.name];
+
+// value: what a process of the command line is given to answer the calls it answers alone.
+export type Given = {
+    readonly cwd: string;
+    readonly executable: string;
+    readonly home: string;
+    readonly kernel: ReturnType<typeof realKernel>;
+    readonly mac: boolean;
+};
+
+// invariant: with no engine, the log is read from the folder of the program's state as a reader with no engine opens
+// it, held by its descriptor and never made: a folder not there holds no line, and one that is not the program's own
+// refuses the read, naming what stands there (Go `app/engine/engine.go:1003`).
+function closedLog(given: Given, made: ReturnType<typeof anew>, state: string): Logged {
+    return {
+        file: () => (state === '' ? '' : join(state, logFolder, logFile)),
+        read: async (context: Context, follow: boolean, each: (lines: readonly Line[]) => void) => {
+            if (state === '') {
+                each([]);
+                return;
+            }
+            const opened = await made.system.standing(state, given.home);
+            if (opened === undefined) {
+                each([]);
+                return;
+            }
+            if ('refused' in opened) {
+                throw foreign.of(`${state}: ${opened.refused}`);
+            }
+            const folder = await opened.local.held(state);
+            if (typeof folder === 'string') {
+                throw foreign.of(`${state}: ${folder}`);
+            }
+            try {
+                await new Log({ folder, wait: opened.local.wait }).read(context, follow, each);
+            } finally {
+                await folder.close();
+            }
+        },
+    };
+}
+
+// invariant: the calls the command line answers alone are the engine's own, composed in the process of the command
+// line over the real system of this computer, as the oracle's command line composed the whole program (Go
+// `app/cli/main.go:63`): the process is no engine held open, so it answers no socket, holds no end and reads the log
+// from the folder of the state, which nothing here makes; where the program is installed is read as the engine reads
+// it, through the door of a state that stands. Only the unheld calls are handed back; a program that cannot be
+// composed, or an install that cannot be read, refuses them all.
+export async function alone(given: Given): Promise<readonly Handler[]> {
+    const made = anew(given);
+    const { state } = placesOf(given.home);
+    const life = new Life({
+        foreign: async () => {
+            const standing = await made.system.standing(state, given.home);
+            return standing !== undefined && 'refused' in standing ? standing.refused : '';
+        },
+        senses: {
+            dial: given.kernel.dial,
+            executable: given.kernel.self.executable,
+            lstat: given.kernel.boot.lstat,
+            stat: given.kernel.boot.stat,
+        },
+        state,
+    });
+    const standing = await made.system.standing(state, given.home);
+    const install =
+        standing === undefined || 'refused' in standing
+            ? undefined
+            : await installOf(given.kernel, standing.local, given.executable);
+    if (install instanceof FailureError) {
+        throw install;
+    }
+    const core = composeEngine({
+        ...made.world,
+        ...(install === undefined ? {} : { install }),
+        log: closedLog(given, made, state),
+        process: life,
+    });
+    return core.calls.filter((call) => unheld.includes(call.meta().name));
+}
