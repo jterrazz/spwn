@@ -41,7 +41,7 @@ import {
     fixturesE07,
 } from './__fixtures__/extended.ts';
 import { fixturesD02, fixturesD04, fixturesD05 } from './__fixtures__/faced.ts';
-import { fixturesE01, fixturesE02, ownNoun } from './__fixtures__/failures.ts';
+import { fixturesE01, fixturesE02, fixturesOwners, ownNoun } from './__fixtures__/failures.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
@@ -146,6 +146,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesP03,
     ...fixturesE01,
     ...fixturesE02,
+    ...fixturesOwners,
 ];
 
 describe('bites', () => {

@@ -5,6 +5,7 @@ import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
+import { ownersKept } from './__fixtures__/failures.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
 import { blockedKept } from './__fixtures__/pages.ts';
 import { readableKept } from './__fixtures__/readable.ts';
@@ -124,5 +125,14 @@ describe('kept', () => {
 
         // Then - the rule of the blocks of a page says nothing of them
         expect(said(rules, files, { ...none, rule: 'P-03' })).toStrictEqual([]);
+    });
+
+    test("a code of a noun the kernel's owner list gives its folder, and the codes a call's refuses names", () => {
+        // Given - the sound tree with a keychain code in the folder the owner list names, and two calls that refuse it
+        const files = { ...sound(), ...ownersKept };
+
+        // Then - neither the rule of a failure's owner nor the rule of one code says anything of them
+        expect(said(rules, files, { ...none, rule: 'E-01' })).toStrictEqual([]);
+        expect(said(rules, files, { ...none, rule: 'E-02' })).toStrictEqual([]);
     });
 });

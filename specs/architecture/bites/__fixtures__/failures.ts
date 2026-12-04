@@ -86,3 +86,53 @@ export const ownNoun = {
         "brick: machine\npurpose: 'It is machine.'\nstatus: living\nlanguage: typescript\nneeds: [core/kernel/call]\npublishes:\n    calls: [machines.list]\n",
     [`${contract}/listed.ts`]: `${imported}${mode('listed', "code: 'machines.gone', when: 'it is gone', repair: 'list them'")}`,
 };
+
+const ownersFile = 'core/kernel/failure/owners.ts';
+
+function owners(folder: string): string {
+    return `export const owners: Readonly<Record<string, string>> = {\n    keychain: '${folder}',\n};\n`;
+}
+
+const locked = mode('locked', "code: 'keychain.locked', when: 'it is locked', repair: 'unlock it'");
+
+// value: the port's own fixtures of E-01 and E-02 (PLAN-TS amendment 119 (b)): the kernel's owner list gives a noun
+// to one folder alone, and a code is said outside its declaration in a list that is no call's `refuses`.
+export const fixturesOwners: readonly Fixture[] = [
+    {
+        rule: 'E-01',
+        breaks: "a code of a noun the kernel's owner list gives another folder",
+        patch: {
+            [ownersFile]: owners('core/engine/vault'),
+            [`${contract}/locked.ts`]: `${imported}${locked}`,
+        },
+        says: [`${contract}/locked.ts:2: the code \`keychain.locked\` does not open with \`machine.\`: ${notOwn}`],
+    },
+    {
+        rule: 'E-02',
+        breaks: "a code spelled in a list that is no call's refuses",
+        patch: {
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { refused: ['machine.one'] };\n`,
+        },
+        says: [
+            `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
+        ],
+    },
+    {
+        rule: 'E-02',
+        breaks: "a code spelled beside a call's refuses",
+        patch: {
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { refuses: 'machine.one' };\n`,
+        },
+        says: [
+            `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
+        ],
+    },
+];
+
+// value: a code of a noun the kernel's owner list gives the folder that declares it, and the codes a call's
+// `refuses` names, which E-01 and E-02 keep.
+export const ownersKept = {
+    [ownersFile]: owners(contract),
+    [`${contract}/locked.ts`]: `${imported}${locked}`,
+    [`${contract}/refusing.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { refuses: ['machine.one'] as const, other: { refuses: ['machine.one'] } };\n`,
+};
