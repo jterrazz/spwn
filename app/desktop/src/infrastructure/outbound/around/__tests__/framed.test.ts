@@ -1,4 +1,5 @@
 import type { Asked, PageRead } from '@spwn/core/extension/display';
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import type { Engine } from '../../../../application/gateway/engine.ts';
@@ -43,6 +44,29 @@ function badge(answer: PageRead): unknown {
 function says(answer: PageRead): unknown {
     const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
     return walk?.kind === 'steps' ? walk.on.says : undefined;
+}
+
+const apple: Mac = { chip: 'apple', free: 182 * GB };
+
+// value: the names of the calls a page offers to a press: every call it declares that waits for nothing.
+function pressable(answer: PageRead): string[] {
+    const found: string[] = [];
+    const walk = (value: unknown): void => {
+        if (Array.isArray(value)) {
+            value.forEach(walk);
+            return;
+        }
+        if (typeof value !== 'object' || value === null) {
+            return;
+        }
+        const held = value as Record<string, unknown>;
+        if (held.kind === 'call' && typeof held.call === 'string' && held.waits === undefined) {
+            found.push(held.call);
+        }
+        Object.values(held).forEach(walk);
+    };
+    walk(answer);
+    return found;
 }
 
 describe('framed', () => {
@@ -127,6 +151,61 @@ describe('framed', () => {
             false,
         ]);
         expect(engine.asked).toStrictEqual([]);
+    });
+
+    test('a release draws no pressable call its own process refuses, on any page it draws itself', () => {
+        // Given - the calls the process lets through, as next.rs and acts.generated.rs list them
+        const native = ['next.rs', 'acts.generated.rs']
+            .map((file) =>
+                readFileSync(new URL(`../../../../../native/src/${file}`, import.meta.url), 'utf8'),
+            )
+            .join('\n');
+        const through = [...native.matchAll(/pub const (?:ASKED|LIFE|ACTS)[^=]*=\s*\[([^\]]*)\]/gu)]
+            .flatMap(([, names]) => [...(names ?? '').matchAll(/"([^"]+)"/gu)])
+            .map(([, name]) => name ?? '');
+
+        // When - every step of the Guide and both tabs of Settings are read on the engine path, on two Macs and on none
+        const macs: readonly (Mac | undefined)[] = [apple, { chip: 'other', free: 500 * GB }, undefined];
+        const pages = macs.flatMap((mac) => {
+            const engine = framed(asking().engine, mac);
+            const steps = Array.from(
+                JSON.stringify(read(engine, 'around/guide')).matchAll(/"opens":"([^"]+)"/gu),
+                ([, page]) => page ?? '',
+            );
+            return [
+                ...steps.map((page) => read(engine, page)),
+                read(engine, 'around/settings'),
+                read(engine, 'around/settings', { tabs: 'hypervisor' }),
+            ];
+        });
+
+        // Then - six steps each were drawn, and every call a press reaches is one the process lets through
+        expect(pages.filter((page) => page.state === 'read')).toHaveLength(24);
+        expect(through.length).toBeGreaterThan(8);
+        const refused = pages
+            .flatMap((page) => pressable(page))
+            .filter((name) => !through.includes(name));
+        expect(refused).toStrictEqual([]);
+    });
+
+    test('the engine path’s Permissions says Not read, and no state of a permission', () => {
+        // When - Settings is read on the engine path, under its first tab
+        const text = JSON.stringify(read(framed(asking().engine, apple), 'around/settings'));
+
+        // Then - it says the permissions are not read, and claims none granted, missing or not asked
+        expect(text).toContain('Not read');
+        expect(['Granted', 'Missing', 'missing', 'Not asked'].filter((one) => text.includes(one))).toStrictEqual(
+            [],
+        );
+    });
+
+    test('the engine path’s Ready on Apple silicon says the permissions are not read, and none missing', () => {
+        // When - the step Ready is read on the engine path, on an Apple silicon Mac with room
+        const ready = read(framed(asking().engine, apple), 'around/guide/ready');
+
+        // Then - its badge says Not read, and nothing on it says a permission is missing
+        expect(badge(ready)).toStrictEqual({ text: 'Not read', tone: 'plain' });
+        expect(JSON.stringify(ready)).not.toMatch(/missing/iu);
     });
 
     test('a page outside the Guide and Settings is the engine’s own', () => {
