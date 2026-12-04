@@ -1,4 +1,4 @@
-import { asking, isGiven, isNamed } from '../confirmation/confirmation.ts';
+import { asking as askingOf, isGiven, isNamed } from '../confirmation/confirmation.ts';
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { held as heldFailure } from '../failure/failure.ts';
@@ -83,7 +83,7 @@ function asked(bound: Bound, context: Context, raw: string, document: Document):
         return;
     }
     const action = confirm(document);
-    const said = asking(action);
+    const said = askingOf(action);
     if (word && !isNamed(context)) {
         throw said.wordNeeded.of(`${meta.word}: ${action.consequence}`);
     }

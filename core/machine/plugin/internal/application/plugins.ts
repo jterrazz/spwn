@@ -167,7 +167,7 @@ export class Plugins {
                 (only.length === 0 || only.includes(record.plugin)) &&
                 (input.manager === '' || manager(record.way) === input.manager)
             ) {
-                acts.push(...(await updated(context, this.#handed, machine, record, refresh)));
+                acts.push(...(await updated(context, this.#handed, machine, { record, refresh })));
             }
         }
         await still(context, machine, acts);
@@ -235,12 +235,8 @@ export class Plugins {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
         const by = way(to);
-        const held = await exactly(
-            context,
-            machine,
-            { plugin: input.plugin, refresh: refresher(this.#handed, machine), way: by },
-            names(to),
-        );
+        const of = { plugin: input.plugin, refresh: refresher(this.#handed, machine), way: by };
+        const held = await exactly(context, machine, of, names(to));
         const acts = acted(input.plugin, installing(input.plugin, app, to, { body: '', held }), {
             fetched: false,
             held,

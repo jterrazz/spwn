@@ -61,8 +61,7 @@ const hows = new Set<string>(['argument', 'argument-optional', 'flag', 'on', 'sw
 function heldRefusal(name: string, declared: Declared): string {
     const held: string = declared.held ?? 'text';
     const listed = held === 'list' && (declared.how === 'flag' || declared.how === 'words');
-    const optional =
-        held === 'optional' && (declared.how === 'flag' || declared.how === 'words');
+    const optional = held === 'optional' && (declared.how === 'flag' || declared.how === 'words');
     if (held === 'text' || listed || optional) {
         return '';
     }

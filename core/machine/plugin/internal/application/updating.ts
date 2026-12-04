@@ -18,9 +18,9 @@ export async function updated(
     context: Context,
     handed: Handed,
     machine: Machine,
-    record: Install,
-    refresh: Refresh,
+    given: { readonly record: Install; readonly refresh: Refresh },
 ): Promise<readonly Act[]> {
+    const { record, refresh } = given;
     const chosen = await read(context, handed, machine, {
         requiring: false,
         wanted: [record.plugin],

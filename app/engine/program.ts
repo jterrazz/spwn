@@ -39,7 +39,7 @@ export type Grounds = {
     readonly programs: Runner;
     readonly project: string;
     readonly store?: Carried | undefined;
-    readonly yours?: Yours | undefined;
+    readonly yours?: undefined | Yours;
 };
 
 // value: the folder the owner's own files of the Library are kept in when it is not his project's, and how it is made

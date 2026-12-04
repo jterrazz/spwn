@@ -192,7 +192,14 @@ describe('pinned', () => {
     test('an apt plugin refreshes the lists of apt as root once, before apt is first asked, and pins the version the archive holds then, never the one the image listed', async () => {
         // Given - dev, whose lists name tool at 0.9, a version the archive dropped, until they are refreshed
         const { dev, root } = bench();
-        dev.answer('Package: tool\nVersion: 0.9\n', 0, 'apt-cache', 'show', '--no-all-versions', 'tool');
+        dev.answer(
+            'Package: tool\nVersion: 0.9\n',
+            0,
+            'apt-cache',
+            'show',
+            '--no-all-versions',
+            'tool',
+        );
         root.refreshing = () => {
             archived(dev, 'tool');
         };
@@ -226,11 +233,7 @@ describe('pinned', () => {
             await recordOf(shelf, context, 'tool'),
             root.asked,
         ]).toStrictEqual([
-            [
-                1,
-                '',
-                'plugins.step-failed: tool: refresh the lists of apt (exit 100)',
-            ],
+            [1, '', 'plugins.step-failed: tool: refresh the lists of apt (exit 100)'],
             false,
             undefined,
             [],

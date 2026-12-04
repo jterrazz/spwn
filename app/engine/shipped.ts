@@ -199,7 +199,7 @@ export const library = 'library';
 export function yoursOf(
     local: Pick<Local, 'files'>,
     at: { readonly data: string; readonly home: string; readonly project: string },
-): Yours | undefined {
+): undefined | Yours {
     if (at.project !== sep || at.data === '' || at.home === '') {
         return undefined;
     }

@@ -287,8 +287,7 @@ describe('guards', () => {
         await dev.command(...installing('tool'));
         await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
 
-        // Then - root was asked of dev alone, for the refresh of apt's lists and for the plan, and no file of a home was
-        // reached
+        // Then - root was asked of dev alone, for apt's refresh then the plan, and no file of a home was reached
         expect([
             root.machines,
             dev.ran.includes('apt-get remove -y -qq plain'),

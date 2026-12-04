@@ -59,6 +59,6 @@ describe('fleet', () => {
         expect(acts.map((call) => present(call, document))).toStrictEqual(
             acts.map(() => present('machines.start', document)),
         );
-        expect(present('machines.start', document)).not.toBeUndefined();
+        expect(present('machines.start', document)).toBeDefined();
     });
 });

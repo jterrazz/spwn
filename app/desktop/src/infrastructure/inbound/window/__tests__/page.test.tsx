@@ -42,7 +42,6 @@ async function page(navigation: Navigation<Space>, read: PageRead): Promise<stri
             navigation,
             read,
             state: START,
-            told: { says: '', state: 'none' },
         }),
     );
 }
