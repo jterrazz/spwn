@@ -62,9 +62,14 @@ export function megabytes(bytes: number): number {
 }
 
 // invariant: a folder is sized from what `du -skP` printed and how it ended: the kilobytes its first line opens
-// with, counted in whole megabytes. A folder it says is not there, with no size beside, is absent; every other
-// answer is unread, never a size, and so is one that sized the folder and lost a path under it.
+// with, counted in whole megabytes. A folder it says is not there, with no size beside, is absent, and so is a du that
+// ended 1 and printed nothing, as a machine whose commands answer their output alone, never what they say on stderr,
+// hands a path not there (plan amendment 138 (Q6)); every other answer is unread, never a size, and so is one that
+// sized the folder and lost a path under it.
 export function size(exit: number, printed: string): Sized {
+    if (exit === 1 && printed.trim() === '') {
+        return absent;
+    }
     if (exit !== 0) {
         return printed.includes('No such file or directory') && !sized.test(printed)
             ? absent

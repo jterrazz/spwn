@@ -57,12 +57,41 @@ export function once(files: (root: string) => Promise<Files>, root: string): Ope
     };
 }
 
+// value: how a folder made at need is made: none for a folder that must already stand.
+type Made = ((context: Context) => Promise<void>) | undefined;
+
+// value: the files below a folder, or none for a folder made at need that is not made yet.
+async function reachedOf(files: Opened, made: Made): Promise<Files | undefined> {
+    try {
+        return await files();
+    } catch (error) {
+        if (error !== errNoFolder || made === undefined) {
+            throw error;
+        }
+        return undefined;
+    }
+}
+
+// value: the files below a folder, the folder made first when it is made at need and not made yet.
+async function madeOf(context: Context, files: Opened, made: Made): Promise<Files> {
+    const opened = await reachedOf(files, made);
+    if (opened !== undefined || made === undefined) {
+        return opened ?? (await files());
+    }
+    await made(context);
+    return await files();
+}
+
 // value: a folder as the Library reaches it, through the door: a file read whole below it, never through a link, and a
-// file made only where nothing stands, so a path that holds anything is refused and left as it was.
-export function held(files: Opened): Folder {
+// file made only where nothing stands, so a path that holds anything is refused and left as it was. Handed how the
+// folder is made, a folder not there is made when a file is first made in it, and only then; until then it reads as
+// a folder with nothing in it.
+export function held(files: Opened, made?: Made): Folder {
+    const reached = async (): Promise<Files | undefined> => await reachedOf(files, made);
+    const making = async (context: Context): Promise<Files> => await madeOf(context, files, made);
     return {
         create: async (context, name, data) => {
-            const opened = await files();
+            const opened = await making(context);
             const folder = dirname(name);
             if (folder !== '.') {
                 await opened.make(context, folder);
@@ -81,7 +110,13 @@ export function held(files: Opened): Folder {
             }
         },
         list: async (context, folder) => {
-            const opened = await files();
+            const opened = await reached();
+            if (opened === undefined) {
+                if (folder === '.' || folder === '') {
+                    return [];
+                }
+                throw errNoFolder;
+            }
             try {
                 return await opened.list(context, folder);
             } catch (error) {
@@ -89,7 +124,10 @@ export function held(files: Opened): Folder {
             }
         },
         read: async (context, name, most) => {
-            const opened = await files();
+            const opened = await reached();
+            if (opened === undefined) {
+                throw errNoFile;
+            }
             try {
                 const read = await opened.read(context, name, most);
                 return read.bytes;

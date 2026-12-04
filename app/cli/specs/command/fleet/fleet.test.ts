@@ -41,4 +41,24 @@ describe('fleet', () => {
             },
         ]);
     });
+
+    // invariant: every act that answers one machine is drawn in the one form `machines start` is, so one stream never
+    // carries a machine as text for one act and as JSON for the next (plan amendment 138 (Q9)).
+    test('every act that answers one machine is drawn as the start is', () => {
+        // Given - the machine each act answers
+        const document = { disk: 20, name: 'qa2', state: 'stopped' };
+        const acts = [
+            'machines.create',
+            'machines.edit',
+            'machines.restart',
+            'machines.start',
+            'machines.stop',
+        ];
+
+        // Then - each draws the same view
+        expect(acts.map((call) => present(call, document))).toStrictEqual(
+            acts.map(() => present('machines.start', document)),
+        );
+        expect(present('machines.start', document)).toBeDefined();
+    });
 });

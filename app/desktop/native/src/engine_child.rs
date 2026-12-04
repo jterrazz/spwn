@@ -252,6 +252,7 @@ impl Held {
 pub struct Engine {
     held: Mutex<Option<Held>>,
     closing: AtomicBool,
+    quitting: AtomicBool,
     own: OnceLock<Option<Placed>>,
     last: Mutex<Option<String>>,
 }
@@ -294,11 +295,21 @@ impl Engine {
         }
     }
 
-    // value: how long the engine held ran, once it has ended on its own, which the app did not ask; none while it runs.
+    // value: how long the engine held ran, once it has ended without the app ending it; none while it runs.
     pub fn ended_alone(&self) -> Option<Duration> {
         let mut slot = self.held.lock().ok()?;
         let held = slot.as_mut()?;
-        matches!(held.child.try_wait(), Ok(Some(_))).then(|| held.since.elapsed())
+        match held.child.try_wait() {
+            Ok(Some(_)) => Some(held.since.elapsed()),
+            _ => None,
+        }
+    }
+
+    // invariant: the app records each quit it asks before it asks it, so the end that follows is the one end the
+    // invariant: watch never answers with a start (plan amendment 139 (Q3)).
+    pub fn quit(&self, path: &Path) -> Result<(), String> {
+        self.quitting.store(true, Ordering::SeqCst);
+        quit(path)
     }
 
     // invariant: what the engine said last on its stream of errors, once it has ended on its own: the refusal of its
@@ -329,7 +340,9 @@ impl Engine {
 // value: how long an engine runs before its end no longer counts in a row: the waits start over after it.
 pub const LASTED: Duration = Duration::from_secs(60);
 
-// invariant: the engine that ends on its own is started again after each wait of `again` in turn, its ends counted in
+// invariant: an engine that ended after the app asked it to quit is never started again: the watch ends. Every other
+// end, by a signal or any status, 0 included, is one the app never asked (plan amendment 139 (Q3)), and the engine is
+// started again after each wait of `again` in turn, its ends counted in
 // a row: one after a run of `lasted` or more starts the waits over. Before each start the program is placed again from
 // the bundle's resources, as at the app's start, and must be the very file the app first started, its device, inode,
 // length and time of modification; a started program found to be another file is ended at once (plan amendment 132).
@@ -357,6 +370,9 @@ pub fn watched(
         let Some(ran) = engine.ended_alone() else {
             continue;
         };
+        if engine.quitting.load(Ordering::SeqCst) {
+            return;
+        }
         if ran >= lasted {
             waits = again.iter();
         }

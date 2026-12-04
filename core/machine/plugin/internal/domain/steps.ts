@@ -150,6 +150,18 @@ export function installs(
     return rooted(steps, root(app, method));
 }
 
+// invariant: the step that refreshes apt's lists, first of a plan whose steps ask apt for a name, as root when they
+// run as root. It says that each version the plan shows was read from the lists as they stood: the plan is shown, and
+// may be read by a call that never carries it, before anything refreshes them (amendment 139 (Q2)).
+export function refreshes(asRoot: boolean): Step {
+    const step = writing(
+        'refresh the lists of apt: each version shown below was read from them as they stood, and one that moved since refuses the rest',
+        ['apt-get', 'update', '-qq'],
+        '/var/lib/apt/lists',
+    );
+    return asRoot ? step.asRoot() : step;
+}
+
 // invariant: the steps of an update, one per name the record holds, through the manager it was installed by, each
 // naming the package at the version its manager holds it at, and apt asked to upgrade to that very version.
 export function updates(

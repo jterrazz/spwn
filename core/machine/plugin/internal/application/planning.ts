@@ -27,12 +27,13 @@ import { bodyOf } from './source.ts';
 
 // value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
 // address, which is data the guard does not read as words, and, for a step that asks a manager for a name, that name
-// and the version the plan named it at.
+// and the version the plan named it at; the step that refreshes a manager's lists says so.
 export type Act = {
     readonly plugin: string;
     readonly step: Step;
     readonly fetched: boolean;
     readonly exact?: Exact;
+    readonly refreshes?: true;
 };
 
 // value: the steps of a plan, the records it begins or settles, and every plugin read, the ones required included.
