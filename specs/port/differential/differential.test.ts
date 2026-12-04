@@ -6,9 +6,9 @@ import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
-import { divergences, readsOf, untranslated } from '../../__setup__/ledger.ts';
+import { addedOf, divergences, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
-import { compare, listed } from '../__setup__/differential.ts';
+import { compare } from '../__setup__/differential.ts';
 import type { Side } from '../__setup__/differential.ts';
 import { frozen, frozenHeld, frozenSettled, recorded } from '../__setup__/frozen.ts';
 import {
@@ -20,7 +20,9 @@ import {
     writtenAskings,
 } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
+import { listed } from '../__setup__/listed.ts';
 import { callBy } from '../__setup__/owing.ts';
+import { published } from '../__setup__/published.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { settledAlike, settledWorld } from '../__setup__/settled.ts';
 import { heldAlike, heldBy, opening, socketIn } from '../__setup__/socket.ts';
@@ -142,12 +144,15 @@ describe('differential', () => {
         const droppedCalls = new Set(
             callLines.filter((one) => one.dropped !== '').map((one) => one.name),
         );
-        const lists = listed(
-            composed,
-            declared,
-            new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
-            droppedCalls,
+        const owedCalls = new Set(
+            callLines.filter((one) => one.dropped === '').map((one) => one.name),
         );
+        const { rows } = divergences(readFileSync(join(port, 'divergences.md'), 'utf8'));
+        const lists = listed(composed, declared, owedCalls, {
+            added: new Set(addedOf(rows)),
+            dropped: droppedCalls,
+            program: [...declared, ...published(root)],
+        });
         const known = lists.compared;
         const live: Side =
             mode === 'frozen'
@@ -201,9 +206,6 @@ describe('differential', () => {
         ];
         const unused = stale(lets.left, oracleSide.left(), portSide.left());
         const judged = judgedOf(perCall.asked, found.told);
-        const owedCalls = new Set(
-            callLines.filter((one) => one.dropped === '').map((one) => one.name),
-        );
         const paid = owedAnswered(owedCalls, judged.asked);
         const written = composed
             .map((call) =>

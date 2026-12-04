@@ -1,8 +1,11 @@
 import {
     chmodSync,
+    closeSync,
+    constants as files,
     lstatSync,
     mkdirSync,
     mkdtempSync,
+    openSync,
     readdirSync,
     realpathSync,
     rmSync,
@@ -13,6 +16,7 @@ import { join } from 'node:path';
 
 import type { Door, Kernel } from '../../../../contract/kernel.ts';
 import { realKernel } from '../kernel.ts';
+import { loadedDoor } from './__setup__/door.ts';
 import { endedWith, ending } from './__setup__/ending.ts';
 import { onGuest, settled } from './__setup__/guest.ts';
 
@@ -336,8 +340,16 @@ onGuest('kernel', () => {
             listened.value.stop();
         }
         const blind = join(root, 'blind');
-        mkdirSync(blind, { mode: 0o300 });
-        process.chdir(blind);
+        mkdirSync(blind, { mode: 0o700 });
+        const held = openSync(blind, files.O_RDONLY + files.O_DIRECTORY);
+        chmodSync(blind, 0o300);
+        const { door: native } = loadedDoor((name) => {
+            const made = join(root, name);
+            mkdirSync(made, { mode: 0o700 });
+            return made;
+        });
+        native.fchdir(held);
+        closeSync(held);
 
         // When - the process exits
         let code: number | undefined;

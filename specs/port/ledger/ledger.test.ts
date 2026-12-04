@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import {
+    addedOf,
     divergences,
     engines,
     filesLeft,
@@ -59,6 +60,11 @@ function read(name: string): string {
 
 function settledRow(first: string): string {
     return `| ${first} | x | y | amendment 108 | \`core/kernel/schema/__tests__/composer.test.ts\` › z |\n`;
+}
+
+// value: a table of divergences.md of one row, whose first cell is the one handed.
+function table(first: string): string {
+    return `| a | b | c | d | e |\n| - | - | - | - | - |\n| ${first} | x | y | amendment 117 | \`specs/port/ledger/ledger.test.ts\` › z |\n`;
 }
 
 describe('ledger', () => {
@@ -294,6 +300,24 @@ describe('ledger', () => {
         expect([rows.refused, rows.rows]).toStrictEqual([
             [
                 `divergences.md:5: a row of ${engines} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`,
+            ],
+            [],
+        ]);
+    });
+
+    test('a row of the calls the port adds names its call alone in backticks, and a row of another section adds none', () => {
+        // Given - a row that adds `hypervisor.show`, one whose first cell is no call alone, and the first under another section
+        const adds = divergences(`## The calls the port adds\n\n${table('`hypervisor.show`')}`);
+        const loose = divergences(
+            `## The calls the port adds\n\n${table('`hypervisor.show` and more')}`,
+        );
+        const other = divergences(`## The runner\n\n${table('`hypervisor.show`')}`);
+
+        // Then - the call added, a row that names no call alone refused, and none from another section
+        expect([addedOf(adds.rows), loose.refused, addedOf(other.rows)]).toStrictEqual([
+            ['hypervisor.show'],
+            [
+                'divergences.md:5: a row of The calls the port adds writes the call it adds in backticks, alone in its cell',
             ],
             [],
         ]);

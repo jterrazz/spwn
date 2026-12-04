@@ -20,6 +20,7 @@ A guest that is not locked down never runs on the network. Every start onto the 
 - The closed contract a virtual machine is started and stopped through, and its one adapter per technology that runs machines.
 - The proof of lockdown a start onto the network takes.
 - The folder the engine's own guests are kept in.
+- Its one call, `hypervisor.show` (`contract/show.ts`, read by `tart/shown.ts`): a read of This Mac alone, with no input, that answers `Tart`, how the engine holds its own copy (`trusted`, `untrusted`, `not-placed`, `not-read`) and, for a copy it would run, the version its `Info.plist` says; it places, sweeps and runs nothing, and never answers a path. The Go oracle has no such call (PLAN-TS amendment 117 (a); `specs/port/divergences.md`, "The calls the port adds").
 - Every error code that starts with `hypervisor.`.
 
 ## Never

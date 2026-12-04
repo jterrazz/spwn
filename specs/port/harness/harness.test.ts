@@ -1,6 +1,7 @@
-import { compare, listed } from '../__setup__/differential.ts';
+import { compare } from '../__setup__/differential.ts';
 import { owedAnswered } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
+import { listed } from '../__setup__/listed.ts';
 import { declaredCalls, readersKernel } from '../__setup__/readers.ts';
 import { none, refusal, scripted, status, unknown } from './__setup__/scripted.ts';
 
@@ -140,14 +141,10 @@ describe('harness', () => {
     test('a call dropped by a decision is held apart from one owed: not compared, named as dropped, and stale once declared', () => {
         // Given - `engine.quit` dropped by a decision, then declared while its line still drops it, then dropped and owed at once
         const oracle = ['engine.quit', 'engine.status'];
-        const apart = listed(oracle, ['engine.status'], new Set(), new Set(['engine.quit']));
-        const stale = listed(oracle, oracle, new Set(), new Set(['engine.quit']));
-        const twice = listed(
-            oracle,
-            ['engine.status'],
-            new Set(['engine.quit']),
-            new Set(['engine.quit']),
-        );
+        const dropped = new Set(['engine.quit']);
+        const apart = listed(oracle, ['engine.status'], new Set(), { dropped });
+        const stale = listed(oracle, oracle, new Set(), { dropped });
+        const twice = listed(oracle, ['engine.status'], new Set(['engine.quit']), { dropped });
 
         // Then - the dropped call is neither compared nor missing, its line is stale once declared, and one call is not both owed and dropped
         expect([apart, stale.differences, twice.differences]).toStrictEqual([

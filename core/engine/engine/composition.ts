@@ -81,6 +81,7 @@ export { told } from './internal/application/notices.ts';
 export { oldInstall, oldPlaces, oldStands } from './internal/application/old-install.ts';
 export { forgetRoot, hereAlone, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { atTheTerminal, home } from './internal/infrastructure/process/environment.ts';
+export { terminalPath } from './internal/infrastructure/process/environment.ts';
 export { fileConfiguration } from './internal/infrastructure/process/configuration.ts';
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the

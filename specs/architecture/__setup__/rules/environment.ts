@@ -6,14 +6,15 @@ import type { Tree } from '../tree.ts';
 import { keyOf, loadsAny, makersOf, reachedInto, valueUse } from './loaders.ts';
 
 // value: the one file that reads the environment, the engine's process adapter, and the variables it reads: the home,
-// and the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112).
+// the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112),
+// and the terminal's PATH, which the doctor alone is handed to judge (plan amendment 121 (a)).
 const environmentAdapter = 'core/engine/engine/internal/infrastructure/process/environment.ts';
-const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'TERM']);
+const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'PATH', 'TERM']);
 
 // value: the globals the environment hangs from, the global object they hang from, and the two names of the module of
 // the process.
 const holders = ['Bun', 'process'];
-const globalObject = 'globalThis';
+const globalObjects = new Set(['global', 'globalThis', 'self']);
 const processModules = new Set(['node:process', 'process']);
 
 function fromProcess(statement: ts.Statement): statement is ts.ImportDeclaration {
@@ -119,26 +120,39 @@ function holder(node: ts.Expression, names: ReadonlySet<string>): boolean {
     }
     if (ts.isPropertyAccessExpression(at) || ts.isElementAccessExpression(at)) {
         const of = unwrapped(at.expression);
-        return holders.includes(keyOf(at) ?? '') && ts.isIdentifier(of) && of.text === globalObject;
+        return (
+            holders.includes(keyOf(at) ?? '') &&
+            ts.isIdentifier(of) &&
+            globalObjects.has(of.text) &&
+            !shadowed(of)
+        );
     }
+    return isImportMeta(at);
+}
+
+function isImportMeta(node: ts.Node): boolean {
     return (
-        ts.isMetaProperty(at) &&
-        at.keywordToken === ts.SyntaxKind.ImportKeyword &&
-        at.name.text === 'meta'
+        ts.isMetaProperty(node) &&
+        node.keywordToken === ts.SyntaxKind.ImportKeyword &&
+        node.name.text === 'meta'
     );
 }
 
-// value: the process, Bun or the global object, said as a value that is handed on or reached by a key no one can
-// name: `const own = process`, `Reflect.get(process, 'env')`, `process[key]`, `globalThis[key]`.
+// value: the process, Bun, `import.meta` or the global object under any of its names, said as a value that is
+// handed on or reached by a key no one can name: `const own = process`, `Reflect.get(process, 'env')`,
+// `process[key]`, `globalThis[key]`, `const meta = import.meta`.
 function escapes(node: ts.Node, names: ReadonlySet<string>): boolean {
     if (!ts.isExpression(node) || reachedInto(node)) {
         return false;
+    }
+    if (isImportMeta(node)) {
+        return true;
     }
     if (ts.isIdentifier(node)) {
         return (
             valueUse(node) &&
             !shadowed(node) &&
-            (node.text === globalObject || names.has(node.text))
+            (globalObjects.has(node.text) || names.has(node.text))
         );
     }
     return (
@@ -177,6 +191,29 @@ function takesEnvOut(node: ts.Node, names: ReadonlySet<string>): boolean {
     );
 }
 
+// value: the process or Bun taken out of the global object by its name, under any name: `{ process: own } = globalThis`.
+function takesProcessOut(node: ts.Node): boolean {
+    if (
+        !ts.isVariableDeclaration(node) ||
+        node.initializer === undefined ||
+        !ts.isObjectBindingPattern(node.name)
+    ) {
+        return false;
+    }
+    const from = unwrapped(node.initializer);
+    return (
+        ts.isIdentifier(from) &&
+        globalObjects.has(from.text) &&
+        !shadowed(from) &&
+        node.name.elements.some((element) => {
+            const key = element.propertyName ?? element.name;
+            return (
+                (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) && holders.includes(key.text)
+            );
+        })
+    );
+}
+
 function reading(node: ts.Node, held: Held): boolean {
     const { makers, names } = held;
     return (
@@ -185,7 +222,8 @@ function reading(node: ts.Node, held: Held): boolean {
         loadsProcess(node, makers) ||
         envKeyed(node, names) ||
         escapes(node, names) ||
-        takesEnvOut(node, names)
+        takesEnvOut(node, names) ||
+        takesProcessOut(node)
     );
 }
 
@@ -219,7 +257,7 @@ function readings(tree: Tree, file: string): readonly string[] {
             return [];
         }
         return [
-            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`,
+            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home, the terminal's kind, the language and the terminal's PATH alone; a unit declares its section of the configuration and is handed its values`,
         ];
     });
 }

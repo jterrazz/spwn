@@ -129,7 +129,7 @@ function listBinds(list: ts.ForInitializer | undefined, text: string): boolean {
     );
 }
 
-function declares(scope: ts.Node, text: string): boolean {
+export function declares(scope: ts.Node, text: string): boolean {
     if (ts.isFunctionLike(scope)) {
         return scope.parameters.some((parameter) => binds(parameter.name, text));
     }

@@ -9,6 +9,7 @@ import { heldKept } from './__fixtures__/held.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
 import { record, recordedAnswer } from './__fixtures__/oldprogram.ts';
 import { blockedKept } from './__fixtures__/pages.ts';
+import { proofsKept } from './__fixtures__/proofs.ts';
 import { readableKept } from './__fixtures__/readable.ts';
 import { rootKept } from './__fixtures__/root.ts';
 import { specifiedApart, specifiedKept } from './__fixtures__/specified.ts';
@@ -23,6 +24,17 @@ describe('kept', () => {
         (rule) => {
             // Given - the sound tree with each place the rules of the configuration let name the environment or a root
             const files = { ...sound(), ...configuredKept };
+
+            // Then - the rule says nothing of it
+            expect(said(rules, files, { ...none, rule })).toStrictEqual([]);
+        },
+    );
+
+    test.each(['T-01', 'T-04', 'T-05', 'T-06'])(
+        "%s leaves alone a fake system's path, a suite a marked guest chooses, a table, a stream held whole, a test's own variable, a hook after each test and a browser's wait for an element it draws",
+        (rule) => {
+            // Given - the sound tree with each form the rules of the proofs let a proof write
+            const files = { ...sound(), ...proofsKept };
 
             // Then - the rule says nothing of it
             expect(said(rules, files, { ...none, rule })).toStrictEqual([]);
