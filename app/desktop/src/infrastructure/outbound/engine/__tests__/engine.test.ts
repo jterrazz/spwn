@@ -332,13 +332,16 @@ describe('nextEngine', () => {
             { call: 'machines.start', input: {}, word: { target: 'lab' } },
         ]);
         await expect(Promise.all([applied, deleted, stopped, started])).resolves.toStrictEqual([
-            { says: 'machinefile.apply on dev: done', state: 'done' },
+            { says: 'dev follows its Machinefile.', state: 'done' },
             {
                 state: 'refused',
                 why: 'the name typed after the confirm is not the one the command acts on, so nothing ran: dev',
             },
             { state: 'refused', why: 'this machine cannot be acted on: dev' },
-            { state: 'refused', why: 'machines.start on lab was not made: no such file' },
+            {
+                state: 'refused',
+                why: 'Nothing was done on lab: the engine did not answer (no such file).',
+            },
         ]);
         expect(on.asked.every((each) => each.hung)).toBe(true);
     });
@@ -359,7 +362,32 @@ describe('nextEngine', () => {
         expect(on.asked.map(({ call, word }) => ({ call, word }))).toStrictEqual([
             { call: 'shelf.move', word: { typed: 'npm' } },
         ]);
-        await expect(moved).resolves.toStrictEqual({ says: 'shelf.move: done', state: 'done' });
+        await expect(moved).resolves.toStrictEqual({ says: 'Done on npm.', state: 'done' });
+    });
+
+    test('what a call of a machine became is said in the window words, never by the name of the call', async () => {
+        // Given - a start, a stop, a delete and a machine made, each answered by the engine
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer);
+        const made = [
+            engine.act({ arguments: {}, call: 'machines.start', confirmed: { kind: 'none' }, target: 'qa3-linux' }),
+            engine.act({ arguments: {}, call: 'machines.stop', confirmed: { kind: 'yes' }, target: 'qa3-linux' }),
+            engine.act({ arguments: {}, call: 'machines.delete', confirmed: { kind: 'name', name: 'qa3-linux' }, target: 'qa3-linux' }),
+            engine.act({ arguments: { name: 'dev' }, call: 'machines.create', confirmed: { kind: 'name', name: 'dev' } }),
+        ];
+
+        // When - the engine answers each
+        for (const asked of on.asked) {
+            asked.tell(line({ answer: { name: 'qa3-linux', state: 'running' } }));
+        }
+
+        // Then - each is said as the owner reads it, with no word of code
+        await expect(Promise.all(made)).resolves.toStrictEqual([
+            { says: 'qa3-linux is running.', state: 'done' },
+            { says: 'qa3-linux is stopped.', state: 'done' },
+            { says: 'qa3-linux is deleted.', state: 'done' },
+            { says: 'dev is made, and stopped.', state: 'done' },
+        ]);
     });
 
     test('a watch stopped hangs up its call and asks nothing more', () => {

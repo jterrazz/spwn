@@ -1,3 +1,4 @@
+import { sound } from '../../../../../kernel/page/document.ts';
 import { place } from '../../../composition.ts';
 
 const deleting =
@@ -26,5 +27,34 @@ describe('place', () => {
             want,
             `lab · ${state}`,
         ]);
+    });
+
+    test.each([
+        ['running', ['machines.ssh:Open terminal:lab', 'machines.exec:Run a command:lab']],
+        ['stopped', []],
+        ['starting', []],
+    ])('a machine that runs is reached from its place by a terminal and one command: %s', (state, want) => {
+        // Given - a machine read in that state
+        const detail = { name: 'lab', pages: [], state };
+
+        // When - its place is folded from what was read
+        const document = place(detail);
+
+        // Then - a machine that runs offers a terminal and one command on it, each asking nothing, in its body, and
+        // its head keeps two next steps at most; any other offers neither
+        const offered = document.blocks.flatMap((block) =>
+            block.kind === 'table'
+                ? block.rows.flatMap((row) =>
+                      row.flatMap((cell) =>
+                          cell.kind === 'action' && cell.action?.kind === 'call'
+                              ? [`${cell.action.call}:${cell.action.label}:${cell.action.target ?? ''}`]
+                              : [],
+                      ),
+                  )
+                : [],
+        );
+        expect(offered).toStrictEqual(want);
+        expect((document.actions ?? []).length).toBeLessThanOrEqual(2);
+        expect(sound(document)).toBe('');
     });
 });

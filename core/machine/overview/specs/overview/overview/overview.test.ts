@@ -227,6 +227,33 @@ describe('overview', () => {
         );
     });
 
+    test('a machine stopped is said stopped and needs nothing: its read marks it, and its row says Stopped', async () => {
+        // Given - the brick over no need, dev stopped, and a scope whose lab is stopped beside a dev that runs
+        const stopped = newMachine(
+            'dev',
+            compose(
+                async () => await Promise.resolve([]),
+                [],
+                async (_context, machine) => await Promise.resolve(machine === 'dev'),
+            ),
+        );
+        const scoped =
+            '{"scope":"all","rows":[' +
+            '{"target":"dev","answer":{"machine":"dev","needs":[],"lines":[]}},' +
+            '{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[],"stopped":true}}]}';
+
+        // When - dev is read, and the page of every machine is drawn
+        const read = await stopped.command('overview', 'read', '--on', 'dev');
+        const document = every(scoped);
+
+        // Then - the read says dev is stopped, and lab's row is Stopped, not read while it is, and counted in no need
+        expect(read).toStrictEqual([0, '{"machine":"dev","needs":[],"lines":[],"stopped":true}\n', '']);
+        expect(marshal(document.blocks)).toContain(
+            '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
+        );
+        expect(document.says).toBe('All machines · nothing needs you');
+    });
+
     test('the Overview of every machine offers New machine and Add a Mac, each asking its name, and its page declares both', () => {
         // Given - the scope of a fresh install, which lists no machine, and the page of the brick
         const [page] = compose(undefined, []).pages ?? [];

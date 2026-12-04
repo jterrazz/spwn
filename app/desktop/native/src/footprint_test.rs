@@ -1,19 +1,21 @@
-const SOURCES: [(&str, &str); 7] = [
+const SOURCES: [(&str, &str); 8] = [
     ("main.rs", include_str!("main.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
     ("next.rs", include_str!("next.rs")),
     ("notices.rs", include_str!("notices.rs")),
     ("link.rs", include_str!("link.rs")),
+    ("reach.rs", include_str!("reach.rs")),
     ("window.rs", include_str!("window.rs")),
 ];
 
 const STARTS: [&str; 3] = ["process::Command", "Command::new", "posix_spawn"];
 
-const WRITES: [&str; 9] = [
+const WRITES: [&str; 10] = [
     "fs::write",
     "File::create",
     "OpenOptions",
+    "DirBuilder",
     "create_dir",
     "remove_file",
     "remove_dir",
@@ -31,10 +33,11 @@ fn saying<'a>(words: &'a [&'a str], source: &'a str) -> Vec<&'a str> {
 }
 
 #[test]
-fn the_process_starts_one_program_its_bundled_engine() {
+fn the_process_starts_its_bundled_engine_and_what_the_owner_asks_of_a_machine() {
     // Given - every source of the process, its tests left out
     let child = include_str!("engine_child.rs");
     let main = include_str!("main.rs");
+    let reach = include_str!("reach.rs");
 
     // When - each is read for what starts a program
     let starting: Vec<(&str, Vec<&str>)> = SOURCES
@@ -43,18 +46,26 @@ fn the_process_starts_one_program_its_bundled_engine() {
         .filter(|(_, said)| !said.is_empty())
         .collect();
 
-    // Then - one module starts one program, once: the engine, by the path of the bundle, which the entry places from
-    // the folder of the bundle's resources and starts once; no installer, no helper, nothing found on the PATH
-    assert_eq!(starting, [("engine_child.rs", vec!["Command::new"])]);
+    // Then - the engine, by the path of the bundle, which the entry places from the folder of the bundle's resources
+    // and starts once; and, only when the owner asks it of a machine from the window, macOS's own `open` at its
+    // absolute path on the one opener, and the bundle's program for one command (plan amendment 140 (c)); no
+    // installer, no helper, nothing found on the PATH
+    assert_eq!(starting, [("engine_child.rs", vec!["Command::new"]), ("reach.rs", vec!["Command::new"])]);
     assert_eq!(said_times("Command::new", child), 1);
     assert!(body(child, "pub fn start(program: &Path)", "").contains("Command::new(program)"));
     assert_eq!(said_times("engine_child::start(", main), 1);
     assert!(main.contains("engine_child::bundled(app.path().resource_dir().ok())"));
+    assert_eq!(said_times("Command::new", reach), 2);
+    assert!(reach.contains("pub const OPEN: &str = \"/usr/bin/open\";"));
+    assert!(body(reach, "pub fn reach_terminal(", "").contains("Command::new(OPEN)"));
+    assert!(body(reach, "pub fn run(program: &Path", "").contains("Command::new(program)"));
+    assert!(body(reach, "fn program_of(", "").contains("bundled(app.path().resource_dir().ok())"));
 }
 
 #[test]
-fn the_process_writes_no_file() {
+fn the_process_writes_the_opener_of_a_terminal_and_no_other_file() {
     // Given - every source of the process
+    let reach = include_str!("reach.rs");
 
     // When - each is read for what writes, moves or removes a file
     let writing: Vec<(&str, Vec<&str>)> = SOURCES
@@ -63,8 +74,14 @@ fn the_process_writes_no_file() {
         .filter(|(_, said)| !said.is_empty())
         .collect();
 
-    // Then - none does
-    assert_eq!(writing, []);
+    // Then - one module writes, in two places: the folder of the openers, and a file in it, the opener or what it
+    // reads; nothing removes, moves or copies a file
+    assert_eq!(writing, [("reach.rs", vec!["OpenOptions", "DirBuilder"])]);
+    assert_eq!(said_times("OpenOptions::new()", reach), 1);
+    assert_eq!(said_times("DirBuilder::new()", reach), 1);
+    assert!(body(reach, "fn written(", "").contains("OpenOptions::new()"));
+    assert!(body(reach, "fn openers(", "").contains("DirBuilder::new()"));
+    assert_eq!(said_times("written(", reach), 3);
 }
 
 const PANEL: [(&str, &str); 8] = [
