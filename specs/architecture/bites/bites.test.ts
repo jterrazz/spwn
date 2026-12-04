@@ -61,6 +61,7 @@ import {
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
+import { fixturesE03 } from './__fixtures__/specified.ts';
 import {
     fixturesS01,
     fixturesS02,
@@ -141,6 +142,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD04,
     ...fixturesD05,
     ...fixturesE06,
+    ...fixturesE03,
 ];
 
 describe('bites', () => {

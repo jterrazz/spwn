@@ -9,6 +9,7 @@ import { heldKept } from './__fixtures__/held.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
 import { readableKept } from './__fixtures__/readable.ts';
 import { rootKept } from './__fixtures__/root.ts';
+import { specifiedApart, specifiedKept } from './__fixtures__/specified.ts';
 
 const none = { breaks: '', patch: {}, says: [] };
 
@@ -107,5 +108,21 @@ describe('kept', () => {
 
         // Then - the rule of the written sentences says nothing of them
         expect(said(rules, files, { ...none, rule: 'E-06' })).toStrictEqual([]);
+    });
+
+    test('a failure an extension declares by the API, and one a proof compares in parentheses', () => {
+        // Given - the sound tree with an extension's call that lists its own failure, and the kernel's compared
+        const files = { ...sound(), ...specifiedApart };
+
+        // Then - the rule of the declared outcomes says nothing of them
+        expect(said(rules, files, { ...none, rule: 'E-03' })).toStrictEqual([]);
+    });
+
+    test('a failure a proof asserts by its code, and one a proof names by its .code', () => {
+        // Given - the sound tree with a call that lists two failures, each ended in by a proof
+        const files = { ...sound(), ...specifiedKept };
+
+        // Then - the rule of the declared outcomes says nothing of them
+        expect(said(rules, files, { ...none, rule: 'E-03' })).toStrictEqual([]);
     });
 });
