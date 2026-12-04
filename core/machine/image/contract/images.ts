@@ -5,10 +5,12 @@ import type { Built, Deleted, Image, Images, Updated } from './documents.ts';
 import { buildInput, imageInput, noInput, updateInput } from './inputs.ts';
 import { buildFailed, hostFailed, noImage, noRecipe, running, unpinned } from './modes.ts';
 
-// value: the states of an image on this Mac: held at the digest this build pins, not held, or held at another.
+// value: the states of an image on this Mac: held at the digest this build pins, not held, held at another, or being
+// fetched by this engine now (plan amendment 146).
 export const here = 'here';
 export const absent = 'absent';
 export const older = 'older';
+export const fetching = 'fetching';
 
 export const list: Reads<typeof noInput, Images> = {
     answers: images,

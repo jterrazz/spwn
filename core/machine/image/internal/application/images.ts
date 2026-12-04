@@ -7,6 +7,7 @@ import type { Mode } from '../../../../kernel/failure/mode.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
 import type { BuildInput, ImageInput, NoInput, UpdateInput } from '../../contract/inputs.ts';
+import { fetching } from '../../contract/images.ts';
 import {
     buildFailed,
     hostFailed,
@@ -76,6 +77,7 @@ export class Images {
     readonly store: Store;
     readonly recipes: Recipes | undefined;
     readonly library: Library | undefined;
+    readonly #fetching = new Set<string>();
 
     constructor(given: {
         readonly known: readonly Known[];
@@ -143,19 +145,34 @@ export class Images {
         return [...all, ...shelved.map((one) => one.image)];
     }
 
+    // invariant: an image this engine is fetching or building for an update is said `fetching` until that ends, whatever
+    // its store holds meanwhile; no other image is ever said so (plan amendment 146).
+    async #shown(context: Context, image: Known): Promise<Image> {
+        const [held, there] = await saying(image.name, this.store.held(context, image.name));
+        const read = shown(image, held, there);
+        return this.#fetching.has(image.name)
+            ? { name: read.name, system: read.system, source: read.source, state: fetching }
+            : read;
+    }
+
+    async #fetched<T>(name: string, asked: Promise<T>): Promise<T> {
+        try {
+            return await asked;
+        } finally {
+            this.#fetching.delete(name);
+        }
+    }
+
     async list(context: Context, _input: NoInput): Promise<Listed> {
         const listed: Image[] = [];
         for (const image of await this.#listed(context)) {
-            const [held, there] = await saying(image.name, this.store.held(context, image.name));
-            listed.push(shown(image, held, there));
+            listed.push(await this.#shown(context, image));
         }
         return { images: listed };
     }
 
     async show(context: Context, input: ImageInput): Promise<Image> {
-        const image = find(await this.#listed(context), input.image);
-        const [held, there] = await saying(image.name, this.store.held(context, image.name));
-        return shown(image, held, there);
+        return await this.#shown(context, find(await this.#listed(context), input.image));
     }
 
     // invariant: the image named is known before anything is fetched; one held at the digest this build pins is current
@@ -178,7 +195,8 @@ export class Images {
                 current.push(image.name);
                 continue;
             }
-            await saying(image.name, this.store.fetch(context, image));
+            this.#fetching.add(image.name);
+            await this.#fetched(image.name, saying(image.name, this.store.fetch(context, image)));
             fetched.push(image.name);
         }
         return { current, fetched };
@@ -240,7 +258,8 @@ export class Images {
         if (there && held.recipe === recipe.digest) {
             return { current: [name], fetched: [] };
         }
-        await saying(name, this.store.build(context, recipe));
+        this.#fetching.add(name);
+        await this.#fetched(name, saying(name, this.store.build(context, recipe)));
         return { current: [], fetched: [name] };
     }
 

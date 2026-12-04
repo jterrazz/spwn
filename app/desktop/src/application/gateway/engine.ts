@@ -93,12 +93,27 @@ export type Chooses = { readonly choices?: Choices };
 
 /**
  * One image the engine knows, as `images.list` answers it: its `name`, the `system` its machines run, and its `state`
- * on this Mac, `here` at the digest this build pins, `older` at another, or `absent`.
+ * on this Mac, `here` at the digest this build pins, `older` at another, `absent`, or `fetching` while the engine
+ * fetches it.
  */
 export type Image = {
     readonly name: string;
-    readonly state: 'absent' | 'here' | 'older';
+    readonly state: 'absent' | 'fetching' | 'here' | 'older';
     readonly system: string;
+};
+
+/**
+ * The stage of New machine made of an image this Mac does not hold: its `image` fetched first, then its `machine` made
+ * of it; `step` says which of the two runs now.
+ */
+export type Staged = { readonly image: string; readonly machine: string; readonly step: 'fetch' | 'make' };
+
+/**
+ * An engine that says the stage of a call made in stages: `heard` is told the one now at once, then each time it
+ * changes, none once the call ended; what it returns hangs the following up.
+ */
+export type Stages = {
+    readonly stages?: (heard: (stage: Staged | undefined) => void) => () => void;
 };
 
 /** The images asked of the engine once: `heard` is told them, or none when they could not be read. */

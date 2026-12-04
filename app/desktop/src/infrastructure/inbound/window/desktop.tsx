@@ -18,6 +18,7 @@ import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
 import { Command, Confirming } from './sheet.tsx';
+import { Staging } from './staged.tsx';
 import { Told } from './told.tsx';
 
 // value: the width of the collapsed bar, in pixels.
@@ -181,6 +182,7 @@ export function Desktop({
             </section>
             <Confirming {...sheet} />
             <Command command={all.command} run={held.run} />
+            <Staging stages={held.stages} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
             <Told dismiss={held.dismiss} told={told} />
         </div>

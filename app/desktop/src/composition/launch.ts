@@ -1,4 +1,4 @@
-import type { Chooses, Engine } from '../application/gateway/engine.ts';
+import type { Chooses, Engine, Stages } from '../application/gateway/engine.ts';
 import type { Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
@@ -97,7 +97,7 @@ export function chosen(
         readonly unplaced?: string;
         readonly work: Work;
     },
-): Chooses & Engine {
+): Chooses & Engine & Stages {
     const { shell } = reached;
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell);
