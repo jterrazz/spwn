@@ -36,8 +36,10 @@ fn on_run(app: &AppHandle, event: RunEvent) {
 // invariant: the one program the app starts is its own engine, the program of its bundle, started at setup, and
 // started again by the watch when it ends on its own, within `AGAIN`, from the program its resources place again.
 fn child(app: &AppHandle) {
-    let resources = app.path().resource_dir().ok();
-    if let (Some(program), Some(resources)) = (engine_child::bundled(resources.clone()), resources) {
+    if let Some(program) = engine_child::bundled(app.path().resource_dir().ok()) {
+        let Ok(resources) = app.path().resource_dir() else {
+            return;
+        };
         let engine = Arc::clone(&app.state::<Arc<engine_child::Engine>>());
         if let Ok(held) = engine_child::start(&program) {
             engine.hold(held);

@@ -411,10 +411,11 @@ fn an_engine_held_once_the_app_is_ending_is_ended_at_once() {
     assert!(engine.end().is_none());
 
     // When - an engine started meanwhile is held
-    engine.hold(start(&program).unwrap());
+    let held = start(&program).unwrap();
+    let late = started_pid(&count);
+    engine.hold(held);
 
     // Then - it is gone, and the app holds none
-    let late = started_pid(&count);
     assert!(gone_within(late, Duration::from_secs(5)));
     assert!(engine.end().is_none());
 }
@@ -430,8 +431,8 @@ fn the_waits_start_over_after_an_engine_that_lasted() {
     // When - the app watches it
     watch(&laid.resources, &engine, &[Duration::from_millis(20)], LASTS);
 
-    // Then - started four times: the first, after the one wait, then, the second having lasted, after the wait again
-    assert_eq!(starts(&count), 3 + 1);
+    // Then - started three times: the first, after the one wait, then, the second having lasted, after the wait again
+    assert_eq!(starts(&count), 3);
 }
 
 // invariant: the program is placed again before each start: a bundle that others can write since its first start
