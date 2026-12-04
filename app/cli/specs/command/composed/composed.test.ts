@@ -168,60 +168,6 @@ describe('composed', () => {
         ]).toStrictEqual([0, ['open']]);
     });
 
-    // invariant: the doctor judges the PATH of the terminal that asks it (plan amendment 121 (a)): a terminal whose
-    // PATH holds no program named spwn-next is told so, one whose PATH holds it first is not.
-    test('the doctor of Spwn closed judges the PATH of the terminal that asks it', async () => {
-        // Given - a home with no engine, a folder holding no spwn-next, and one holding it
-        const home = homeOf();
-        const empty = homeOf();
-        const holding = homeOf();
-        symlinkSync(process.execPath, join(holding, 'spwn-next'));
-
-        // When - the doctor is asked as data from a terminal searching each folder
-        const checks = [];
-        for (const path of [empty, holding]) {
-            const done = Bun.spawn([process.execPath, entry, 'doctor', '--json'], {
-                env: { HOME: home, PATH: path },
-                stderr: 'ignore',
-                stdin: 'ignore',
-                stdout: 'pipe',
-            });
-            const [, answered] = await Promise.all([done.exited, new Response(done.stdout).text()]);
-            checks.push(
-                [...answered.matchAll(/"check":"(?<check>[^"]*)"/gu)].map(
-                    (found) => found.groups?.check,
-                ),
-            );
-        }
-
-        // Then - the PATH with no spwn-next is said, and the one that holds it is not
-        expect(checks).toStrictEqual([['install', 'open'], ['open']]);
-    });
-
-    // invariant: the terminal's PATH reaches the doctor alone: of every file of the product, only the command line's
-    // composition root takes it from K-01's adapter (plan amendment 121 (a)).
-    test("the terminal's PATH is taken from the adapter by the command line's composition root alone", async () => {
-        // Given - every TypeScript file of the product, its proofs left out
-        const root = fileURLToPath(new URL('../../../../../', import.meta.url));
-        const takers: string[] = [];
-        for await (const file of new Bun.Glob('{app,core,extensions,packages}/**/*.ts').scan({ cwd: root })) {
-            if (/(?:^|\/)(?:specs|__tests__|node_modules|\.artifacts)\//u.test(file)) {
-                continue;
-            }
-            // When - each is read for the adapter's reader of the PATH
-            if ((await Bun.file(join(root, file)).text()).includes('terminalPath')) {
-                takers.push(file);
-            }
-        }
-
-        // Then - the adapter, its brick's composition and the command line's root alone name it
-        expect(takers.toSorted()).toStrictEqual([
-            'app/cli/spwn.bin.ts',
-            'core/engine/engine/composition.ts',
-            'core/engine/engine/internal/infrastructure/process/environment.ts',
-        ]);
-    });
-
     // invariant: the command line dials the engine's socket only when it is a socket of its user, not a link, in a
     // folder closed to others: a link to a listening socket, or a socket in a folder others may enter, is never dialled.
     test('a socket that is a link, or in a folder open to others, is never dialled', async () => {

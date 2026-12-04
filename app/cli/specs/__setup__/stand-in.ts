@@ -183,10 +183,6 @@ export type Opening = { readonly engine?: string; readonly home: Homing; readonl
 // value: the stand-in of Spwn Next a story runs through.
 export function standIn(program: string, node: string, engine: string, opening: Opening): string {
     return (
-        homed(program, node, opening) +
-        LOGGED +
-        HOMED +
-        lost(node, engine) +
-        opened(opening.opens)
+        homed(program, node, opening) + LOGGED + HOMED + lost(node, engine) + opened(opening.opens)
     );
 }
