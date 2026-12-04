@@ -139,13 +139,21 @@ pub fn launched() -> Vec<String> {
     worded(DEV, std::env::args())
 }
 
-// invariant: a launch that asks for `--width`, with or without `--height`, opens its window at that size; one that
-// invariant: asks for neither opens it at the size the configuration gives.
+// value: the smallest window the page is drawn for, the configuration's `minWidth` and `minHeight`.
+pub const FLOOR: (f64, f64) = (1080.0, 700.0);
+
+// invariant: a size a launch asks is never under the floor: each side under it is raised to it (QA-REAL's finding 12).
+pub fn floored(width: f64, height: f64) -> (f64, f64) {
+    (width.max(FLOOR.0), height.max(FLOOR.1))
+}
+
+// invariant: a launch that asks for `--width`, with or without `--height`, opens its window at that size, floored;
+// invariant: one that asks for neither opens it at the size the configuration gives.
 pub fn sized(app: &AppHandle) {
     let words = launched();
     if let (Some(window), Some(width)) = (app.get_webview_window(MAIN), measure(&words, "--width"))
     {
-        let height = measure(&words, "--height").unwrap_or(TALL);
+        let (width, height) = floored(width, measure(&words, "--height").unwrap_or(TALL));
         let _ = window.set_size(tauri::LogicalSize::new(width, height));
     }
 }
