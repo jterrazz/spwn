@@ -1,15 +1,19 @@
 import ts from 'typescript';
 
 import type { Rule } from '../rule.ts';
-import { lineOf, loadedIn, nodesOf, productFiles, sourceOf, unwrapped } from '../syntax.ts';
+import { lineOf, nodesOf, productFiles, shadowed, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
+import { keyOf, loadsAny, makersOf, reachedInto, valueUse } from './loaders.ts';
 
-// value: the one file that reads the environment, the engine's process adapter, and the one variable it reads.
+// value: the one file that reads the environment, the engine's process adapter, and the variables it reads: the home,
+// and the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112).
 const environmentAdapter = 'core/engine/engine/internal/infrastructure/process/environment.ts';
-const home = 'HOME';
+const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'TERM']);
 
-// value: the globals the environment hangs from, and the two names of the module of the process.
+// value: the globals the environment hangs from, the global object they hang from, and the two names of the module of
+// the process.
 const holders = ['Bun', 'process'];
+const globalObject = 'globalThis';
 const processModules = new Set(['node:process', 'process']);
 
 function fromProcess(statement: ts.Statement): statement is ts.ImportDeclaration {
@@ -21,8 +25,8 @@ function fromProcess(statement: ts.Statement): statement is ts.ImportDeclaration
 }
 
 // value: a load in place of the module of the process, refused whole: what it binds is never followed.
-function loadsProcess(node: ts.Node): boolean {
-    return ts.isCallExpression(node) && processModules.has(loadedIn(node) ?? '');
+function loadsProcess(node: ts.Node, makers: ReadonlySet<string>): boolean {
+    return loadsAny(node, makers, processModules);
 }
 
 // value: the name an import equal to a require holds the module of the process by.
@@ -73,8 +77,11 @@ function holdersOf(source: ts.SourceFile): ReadonlySet<string> {
     return names;
 }
 
-function takesEnv(elements: ts.NodeArray<ts.ExportSpecifier | ts.ImportSpecifier>): boolean {
-    return elements.some((element) => (element.propertyName ?? element.name).text === 'env');
+function takes(
+    elements: ts.NodeArray<ts.ExportSpecifier | ts.ImportSpecifier>,
+    keys: readonly string[],
+): boolean {
+    return elements.some((element) => keys.includes((element.propertyName ?? element.name).text));
 }
 
 // value: an import of the module of the process that takes `env` out of it by its name, under any name.
@@ -83,11 +90,11 @@ function importsEnv(node: ts.Node): boolean {
         return false;
     }
     const bound = node.importClause?.namedBindings;
-    return bound !== undefined && ts.isNamedImports(bound) && takesEnv(bound.elements);
+    return bound !== undefined && ts.isNamedImports(bound) && takes(bound.elements, ['env']);
 }
 
 // value: an export from the module of the process that hands its environment on: the module whole, under a name or
-// not, or `env` by its name.
+// not, by its default, or `env` by its name.
 function exportsEnv(node: ts.Node): boolean {
     if (
         !ts.isExportDeclaration(node) ||
@@ -98,25 +105,45 @@ function exportsEnv(node: ts.Node): boolean {
         return false;
     }
     const clause = node.exportClause;
-    return clause === undefined || !ts.isNamedExports(clause) || takesEnv(clause.elements);
+    return (
+        clause === undefined ||
+        !ts.isNamedExports(clause) ||
+        takes(clause.elements, ['default', 'env'])
+    );
 }
 
 function holder(node: ts.Expression, names: ReadonlySet<string>): boolean {
     const at = unwrapped(node);
     if (ts.isIdentifier(at)) {
-        return names.has(at.text);
+        return names.has(at.text) && !shadowed(at);
     }
-    if (ts.isPropertyAccessExpression(at)) {
-        return (
-            holders.includes(at.name.text) &&
-            ts.isIdentifier(at.expression) &&
-            at.expression.text === 'globalThis'
-        );
+    if (ts.isPropertyAccessExpression(at) || ts.isElementAccessExpression(at)) {
+        const of = unwrapped(at.expression);
+        return holders.includes(keyOf(at) ?? '') && ts.isIdentifier(of) && of.text === globalObject;
     }
     return (
         ts.isMetaProperty(at) &&
         at.keywordToken === ts.SyntaxKind.ImportKeyword &&
         at.name.text === 'meta'
+    );
+}
+
+// value: the process, Bun or the global object, said as a value that is handed on or reached by a key no one can
+// name: `const own = process`, `Reflect.get(process, 'env')`, `process[key]`, `globalThis[key]`.
+function escapes(node: ts.Node, names: ReadonlySet<string>): boolean {
+    if (!ts.isExpression(node) || reachedInto(node)) {
+        return false;
+    }
+    if (ts.isIdentifier(node)) {
+        return (
+            valueUse(node) &&
+            !shadowed(node) &&
+            (node.text === globalObject || names.has(node.text))
+        );
+    }
+    return (
+        (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+        holder(node, names)
     );
 }
 
@@ -138,26 +165,34 @@ function envKeyed(node: ts.Node, names: ReadonlySet<string>): boolean {
     );
 }
 
-function reading(node: ts.Node, names: ReadonlySet<string>): ts.Node | undefined {
-    if (importsEnv(node) || exportsEnv(node) || loadsProcess(node) || envKeyed(node, names)) {
-        return node;
-    }
-    if (
+type Held = { readonly makers: ReadonlySet<string>; readonly names: ReadonlySet<string> };
+
+function takesEnvOut(node: ts.Node, names: ReadonlySet<string>): boolean {
+    return (
         ts.isVariableDeclaration(node) &&
         node.initializer !== undefined &&
         ts.isObjectBindingPattern(node.name) &&
         holder(node.initializer, names) &&
         node.name.elements.some((element) => namedEnv(element.propertyName ?? element.name))
-    ) {
-        return node;
-    }
-    return undefined;
+    );
 }
 
-// value: the words a reading is said by: the variable read after it, when it is read by its name; a load in place is
-// said by its call.
-function said(node: ts.Node): ts.Node {
-    if (loadsProcess(node)) {
+function reading(node: ts.Node, held: Held): boolean {
+    const { makers, names } = held;
+    return (
+        importsEnv(node) ||
+        exportsEnv(node) ||
+        loadsProcess(node, makers) ||
+        envKeyed(node, names) ||
+        escapes(node, names) ||
+        takesEnvOut(node, names)
+    );
+}
+
+// value: the words a reading is said by: the variable read after it, when it is read by its name, or the key no one
+// can name it is reached by; a load in place is said by its call, a loader held by its name.
+function said(node: ts.Node, held: Held): ts.Node {
+    if (loadsProcess(node, held.makers)) {
         return node;
     }
     const { parent } = node;
@@ -167,31 +202,36 @@ function said(node: ts.Node): ts.Node {
         : node;
 }
 
-function homeRead(node: ts.Node): boolean {
-    const whole = said(node);
-    return whole !== node && ts.isPropertyAccessExpression(whole) && whole.name.text === home;
+function homeRead(node: ts.Node, held: Held): boolean {
+    const whole = said(node, held);
+    return (
+        envKeyed(node, held.names) &&
+        ts.isPropertyAccessExpression(whole) &&
+        readable.has(whole.name.text)
+    );
 }
 
 function readings(tree: Tree, file: string): readonly string[] {
     const source = sourceOf(tree, file);
-    const names = holdersOf(source);
+    const held = { makers: makersOf(source), names: holdersOf(source) };
     return nodesOf(source).flatMap((node) => {
-        const read = reading(node, names);
-        if (read === undefined || (file === environmentAdapter && homeRead(read))) {
+        if (!reading(node, held) || (file === environmentAdapter && homeRead(node, held))) {
             return [];
         }
         return [
-            `${file}: line ${String(lineOf(read))} reads the environment, ${said(read).getText()}: only ${environmentAdapter} reads it, and the home alone; a unit declares its section of the configuration and is handed its values`,
+            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`,
         ];
     });
 }
 
-// invariant: how the program runs is read once, in one place: the engine's process adapter reads the home and no
-// other variable, and no file of the product reads the environment by any of its names, the process's, Bun's or the
+// invariant: how the program runs is read once, in one place: the engine's process adapter reads the home, and the
+// terminal kind and language a program run at the terminal is handed, and no other variable, and no file of the product reads the environment by any of its names, the process's, Bun's or the
 // bundle's, the module of the process imported whole, by its namespace, by its default, by an import equal to a
-// require or for `env` alone, under any name, nor hands it on by an export; no file, the adapter included, loads that
-// module in place by a call of `require` or `import`, whatever it then does with it; a proof hands a program the
-// variables it runs with, so it is not judged.
+// require or for `env` alone, under any name, nor hands it on by an export of it whole, of its default or of `env`;
+// no file, the adapter included, loads that module in place, or a module it does not name by its words, by `import()`,
+// by `require` under any of its names or by a require made by `createRequire`, whatever it then does with it, nor holds
+// a loader rather than calls it; no file hands the process, Bun or the global object on as a value, or reaches into
+// one by a key no one can name; a proof hands a program the variables it runs with, so it is not judged.
 export const environment: Rule = {
     check: (tree) => productFiles(tree).flatMap((file) => readings(tree, file)),
     id: 'K-01',

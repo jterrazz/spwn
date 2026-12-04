@@ -1,5 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -127,4 +127,47 @@ describe('sign', () => {
             granted.map((found) => `${found.groups?.key ?? ''}=${found.groups?.value ?? ''}`),
         ).toStrictEqual(['com.apple.security.cs.allow-jit=true']);
     });
+});
+
+// value: the suites only a Mac runs, its own codesign reading what make sign signed.
+const onAMac = process.platform === 'darwin' ? describe : describe.skip;
+
+// invariant: on a Mac, the door and the engine are signed by one identity, so the engine's library validation loads the
+// door it embeds: both carry the Team ID of the build's Developer ID, or both none, ad hoc (PLAN-TS amendment 118,
+// SMOKE-REAL's second run, S1). The door is the one this Mac linked, the engine the one make darwin built here.
+onAMac('sign on a Mac', () => {
+    test('a door and an engine signed by make sign carry the one same Team ID, or none both', () => {
+        // Given - copies of the door linked here and of the engine built here
+        const door = join(scratch, 'door.dylib');
+        const engine = join(scratch, 'engine');
+        copyFileSync(
+            join(tree, '.artifacts/door/target/aarch64-apple-darwin/release/libdoor.dylib'),
+            door,
+        );
+        copyFileSync(join(tree, '.artifacts/bun/darwin-arm64/engine'), engine);
+
+        // When - make sign signs both, as make darwin does, in the HOME of the run
+        const run = Bun.spawnSync(
+            [
+                'make',
+                '--no-print-directory',
+                '-s',
+                '-C',
+                tree,
+                'sign',
+                `DOOR=${door}`,
+                `PROGRAM=${engine}`,
+            ],
+            { env: { HOME: homedir(), PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
+        );
+        const teams = [door, engine].map((file) => {
+            const shown = Bun.spawnSync(['/usr/bin/codesign', '-dv', file]).stderr.toString();
+            return /^TeamIdentifier=(?<team>.*)$/mu.exec(shown)?.groups?.team ?? '';
+        });
+
+        // Then - both are signed, by one Team ID
+        expect(run.exitCode).toBe(0);
+        expect(teams[0]).not.toBe('');
+        expect(teams[0]).toBe(teams[1]);
+    }, 120_000);
 });

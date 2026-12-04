@@ -5,6 +5,10 @@ import type { App, Method, Script } from '../../../../plugin/manifest.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { way } from './method.ts';
 
+// invariant: a cask step runs with Homebrew's own refresh off, so it installs from the metadata Homebrew last answered,
+// the version the plan showed, and never one a refresh before the install moved it to (plan amendment 109).
+const unrefreshed = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1'];
+
 // value: the manager a way is known by to the owner, as `--manager` and `--to` name it.
 export function manager(given: string): string {
     return given === 'cask' ? 'brew' : given;
@@ -111,7 +115,7 @@ export function installs(
             steps.push(
                 writing(
                     `install the cask ${exact(cask, held)} for ${name}`,
-                    ['brew', 'install', '--cask', cask],
+                    [...unrefreshed, 'brew', 'install', '--cask', cask],
                     ...written('cask'),
                 ),
             );
@@ -177,7 +181,7 @@ export function updates(
             steps.push(
                 writing(
                     `update the cask ${exact(pkg, held)} for ${name}`,
-                    ['brew', 'upgrade', '--cask', pkg],
+                    [...unrefreshed, 'brew', 'upgrade', '--cask', pkg],
                     ...written('cask'),
                 ),
             );

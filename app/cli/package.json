@@ -9,7 +9,8 @@
         "test": "vitest --run --project cli"
     },
     "dependencies": {
-        "@spwn/core": "workspace:*"
+        "@spwn/core": "workspace:*",
+        "@spwn/engine": "workspace:*"
     },
     "devDependencies": {
         "@spwn/extensions": "workspace:*",

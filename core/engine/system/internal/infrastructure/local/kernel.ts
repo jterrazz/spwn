@@ -9,7 +9,7 @@ import { fixed } from './digest.ts' with { type: 'macro' };
 import { carried, loaded } from './door.ts';
 import type { Door as Native } from './door.ts';
 import { described, filed } from './filed.ts';
-import { holding } from './holding.ts';
+import { descriptor } from './holding.ts';
 import { promised } from './promised.ts';
 import { dialled, listening } from './sockets.ts';
 import { killed, spawned, terminal } from './spawned.ts';
@@ -112,7 +112,7 @@ function processed(
             return ending(code);
         },
         gid: process.getgid?.() ?? -1,
-        held: () => holding(Bun.stdin.stream()),
+        held: () => descriptor(0),
         pid: process.pid,
         releaseAtExit: (handle) => {
             releasing.push(handle);

@@ -140,7 +140,7 @@ export function confine(argv: readonly string[]): readonly string[] {
     return ['/usr/bin/sandbox-exec', '-p', 'profile', ...argv];
 }
 
-const zed =
+export const zed =
     "kind: plugin\nsummary: 'An editor.'\napp:\n    methods:\n        - os: macos\n          cask: zed\n";
 
 // value: a Mac of the proofs, with the confinement given or none. Its script `install-it` calls osascript itself,
@@ -165,7 +165,7 @@ export function aMac(
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('', 0, 'brew', 'list', '--cask')
         .answer(cask('zed'), 0, 'brew', 'info', '--cask', '--json=v2', 'zed')
-        .answer('', 0, 'brew', 'install', '--cask', 'zed')
+        .answer('', 0, 'env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'brew', 'install', '--cask', 'zed')
         .answer('', 0, 'sh', '-c', 'install-it')
         .answer(
             'sh: /usr/bin/osascript: Operation not permitted\n',
