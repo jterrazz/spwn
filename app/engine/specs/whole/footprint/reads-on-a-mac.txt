@@ -1,0 +1,19 @@
+gh [api] [user] [--jq] [.login]	a GET of the signed-in account
+npm [whoami] [--logs-max=0]	asks the registry who is signed in, and writes no log
+df [-Pk] [/]	prints the size and use of a volume
+df [-Pk] [/System/Volumes/Data]	prints the size and use of a volume
+pmset [-g] [batt]	prints the power source and the battery
+date [-u] [+%Y-%m-%dT%H:%M:%SZ]	prints the clock
+printenv [HOME]	prints a variable
+launchctl [list]	lists the jobs of the user's domain
+uname [-s]	prints the kernel's name
+lsof [-nP] [-iTCP] [-sTCP:LISTEN] [-Fn]	lists the TCP listeners
+sysctl [-n] [hw.ncpu]	reads a kernel value
+sysctl [-n] [vm.loadavg]	reads a kernel value
+sysctl [-n] [hw.memsize] [hw.pagesize] [vm.page_free_count] [vm.page_speculative_count] [vm.page_pageable_external_count] [vm.page_purgeable_count]	reads kernel values
+ioreg [-r] [-c] [IOBlockStorageDriver] [-k] [Statistics]	prints the disks' counters
+netstat [-ib]	prints the interfaces' counters
+ssh [-o] [BatchMode=yes] [-o] [StrictHostKeyChecking=yes] [-o] [ControlMaster=no] [-o] [ConnectTimeout=5] [dev] [--] ['df' '-Pk' '/']	a login that asks nothing and pins nothing, to print a volume's use
+ssh [-o] [BatchMode=yes] [-o] [StrictHostKeyChecking=yes] [-o] [ControlMaster=no] [-o] [ConnectTimeout=5] [dev] [--] ['gh' 'api' 'user' '--jq' '.login']	a login that asks nothing and pins nothing, for a GET of the signed-in account
+ssh [-o] [BatchMode=yes] [-o] [StrictHostKeyChecking=yes] [-o] [ControlMaster=no] [-o] [ConnectTimeout=5] [dev] [--] ['uname' '-s']	a login that asks nothing and pins nothing, to print the kernel's name
+du [-skPx] [<folder>]	prints the size of one folder
