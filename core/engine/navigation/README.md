@@ -36,7 +36,7 @@ A face draws a tree and opens a page; it never knows which part of the program g
 
 - The name of a part: it is handed pages, and reads each through what the engine bound.
 - A document of its own: a presenter writes it, in the part that gave the page.
-- A failure of the tree on what could not be read: machines that could not be listed are a group that says why, and a check that could not be read is counted as a need.
+- A failure of the tree on what could not be read: machines that could not be listed are a group that says why, after the machines the engine hands as there whatever the others answer (This Mac, on a Mac), which keep their entries, places and pages; and a check that could not be read is counted as a need.
 - A route, a colour or an icon file: an entry says the name of a page and the name of a mark.
 
 ## What is a seed here

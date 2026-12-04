@@ -36,6 +36,9 @@ export type Fleet = Partial<Reached> & {
     // value: the names the tree lists the machines by, which may name one no other reader of the names meets, or
     // refuse where the names are none; the names when it gives none.
     readonly listed?: (context: Context) => Promise<readonly string[]>;
+    // value: the machines the tree names whatever the names answer, beside a refusal of the others; none when it
+    // gives none.
+    readonly here?: readonly string[];
     // value: whether a host key is pinned for a machine of this Mac, which the agent of the owner's ssh asks before it
     // keeps a binding; none says no host key is.
     readonly pinned?: Pinned;

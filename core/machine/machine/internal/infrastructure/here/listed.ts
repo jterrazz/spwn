@@ -40,21 +40,26 @@ export type Owned = {
     readonly place: (context: Context, machine: string) => Promise<Document>;
 };
 
-// value: the names a face lists the machines by.
-export type Listed = { readonly listed: (context: Context) => Promise<readonly string[]> };
+// value: the names a face lists the machines by, and the machines a face names whatever the fleet answers: This Mac
+// on a Mac, none elsewhere.
+export type Listed = {
+    readonly here: readonly string[];
+    readonly listed: (context: Context) => Promise<readonly string[]>;
+};
 
 // invariant: on a Mac, This Mac is the first machine of `machines.list` and of the names a face lists, of the kind
 // invariant: `this-mac`, and its place offers no gesture of a machine's life (plan amendments 140 (a) and 143 (c), R4).
 // invariant: There the names a face lists refuse, as `machines.list` does, in a home whose machines are not its own,
-// invariant: so the window says why and never draws an empty fleet (R7); every other reader of the names is left as it
-// invariant: was. Off a Mac, the fleet is handed as it is.
+// invariant: so the window says why and never draws an empty fleet (R7), while This Mac is `here`, named by a face
+// invariant: marked or not, beside that refusal (amendment 144, GUI-A (2)); every other reader of the names is left as
+// invariant: it was. Off a Mac, the fleet is handed as it is and nothing is here.
 export function listedHere<Held extends Omit<Owned, 'marked'>>(
     here: { readonly mac?: boolean },
     marked: Owned['marked'],
     owned: Held,
 ): Held & Listed {
     if (here.mac !== true) {
-        return { ...owned, listed: owned.names };
+        return { ...owned, here: [], listed: owned.names };
     }
     const asked = new Router();
     asked.list(...owned.calls);
@@ -65,6 +70,7 @@ export function listedHere<Held extends Omit<Owned, 'marked'>>(
     return {
         ...owned,
         calls: owned.calls.map((one) => (one.meta().name === list.name ? first : one)),
+        here: [thisMac],
         listed: async (context) => {
             await marked(context);
             return [thisMac, ...(await owned.names(context))];

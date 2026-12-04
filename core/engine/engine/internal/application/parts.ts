@@ -56,6 +56,8 @@ export type Parts = {
     readonly machines: (context: Context) => Promise<readonly string[]>;
     // value: the machines as the tree lists them (`Fleet.listed`).
     readonly listed: (context: Context) => Promise<readonly string[]>;
+    // value: the machines the tree names whatever the others answer (`Fleet.here`).
+    readonly here: readonly string[];
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'locate' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
