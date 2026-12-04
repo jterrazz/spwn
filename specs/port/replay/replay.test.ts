@@ -1,18 +1,19 @@
-import { calls } from '@spwn/core/engine/engine';
-import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync, rmSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
 import { called, document, field, shapes, unshared } from '../__setup__/differential.ts';
 import type { Told } from '../__setup__/differential.ts';
 import { callBy } from '../__setup__/owing.ts';
+import { declaredCalls } from '../__setup__/readers.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
+import { recordedWorld } from './__setup__/world.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
-const entry = join(root, 'app/engine/engine.bin.ts');
+const entry = join(import.meta.dir, '__setup__/engine.ts');
 const homes: string[] = [];
 
 // value: the home of the proof as the recording writes it in an answer, its angle brackets escaped as Go's encoder
@@ -41,8 +42,9 @@ function placed(line: string, told: string, home: string): string {
 // invariant: a recorded line of a call the port declares is asked of the port's engine and passes when its answer,
 // placed, is the recording's to the byte, or when a row of "The recordings" writes that very line with the recording's
 // answer and the port's as told; a row whose line now matches, or is no line the engine was asked, is stale. A recorded
-// line of a call the port does not declare passes only when a line of `untranslated.txt` owes its call or drops it by a
-// decision, and is counted as owed or as dropped, apart.
+// line of a call the port does not declare, or declares and still owes (compared on refusals alone, as the differential
+// keeps it), passes only when a line of `untranslated.txt` owes its call or drops it by a decision, and is counted as
+// owed or as dropped, apart.
 function replayed(given: {
     readonly answers: ReadonlyMap<string, string>;
     readonly declared: ReadonlySet<string>;
@@ -57,8 +59,10 @@ function replayed(given: {
     readonly replayed: number;
 } {
     const dropped = given.dropped ?? new Set<string>();
-    const asked = given.lines.filter((one) => given.declared.has(one.call));
-    const unasked = given.lines.filter((one) => !given.declared.has(one.call));
+    const answered = (one: Recorded): boolean =>
+        given.declared.has(one.call) && !given.owed.has(one.call);
+    const asked = given.lines.filter((one) => answered(one));
+    const unasked = given.lines.filter((one) => !answered(one));
     const differences = [
         ...unasked
             .filter((one) => !given.owed.has(one.call) && !dropped.has(one.call))
@@ -114,19 +118,38 @@ const stop: Recorded = {
     told: '{"failure":{"code":"confirmation.needed"}}',
 };
 
-// value: what the port's engine of this tree, run from its entry by the Bun of the proof in a home of its own, answers
-// to each line, each asked on a connection of its own once its socket answers; the engine ends with its stdin.
+// value: what the oracle's recording makes before the desktop asks (`recorded_test.go`): `dev` and `lab` made from the
+// image `base`, `dev` started, then three beats of the clock on `dev`, each sampling it once.
+const madeFirst = [
+    '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
+    '{"call":"machines.create","input":{"name":"lab","image":"base"}}',
+    '{"call":"machines.start","input":{"name":"dev"}}',
+    '{"call":"engine.beat","input":{"machine":"dev"}}',
+    '{"call":"engine.beat","input":{"machine":"dev"}}',
+    '{"call":"engine.beat","input":{"machine":"dev"}}',
+];
+
+// value: the last line an engine wrote back on a connection, as the recording keeps it.
+function lastLine(told: string): string {
+    return told.trim().split('\n').at(-1) ?? '';
+}
+
+// invariant: the port's engine is asked in the recording's world: the shipped program composed with the recording's
+// clock (`__setup__/engine.ts`), run by the Bun of the proof in that world's home and its project's folder, the
+// machines made and `dev` sampled as the recording made them, each refusal of that making failing the proof; then each
+// line is asked on a connection of its own, in the recording's order, and its last line kept. The engine ends with its
+// stdin.
 async function engineAnswers(lines: readonly string[]): Promise<ReadonlyMap<string, string>> {
-    const home = realpathSync(mkdtempSync('/tmp/r'));
-    homes.push(home);
-    chmodSync(home, 0o700);
+    const world = recordedWorld();
+    homes.push(dirname(world.home));
     const engine = Bun.spawn([process.execPath, entry], {
-        env: { HOME: home },
+        cwd: world.project,
+        env: { HOME: world.home },
         stderr: 'pipe',
         stdin: 'pipe',
         stdout: 'ignore',
     });
-    const socket = join(home, socketIn);
+    const socket = join(world.home, socketIn);
     let open = false;
     for (let tries = 0; tries < 200 && !open && engine.exitCode === null; tries += 1) {
         open = (await answerOn(socket, opening)) !== '';
@@ -136,9 +159,17 @@ async function engineAnswers(lines: readonly string[]): Promise<ReadonlyMap<stri
         engine.kill();
         throw new Error(`the engine never answered: ${await new Response(engine.stderr).text()}`);
     }
+    for (const line of madeFirst) {
+        const told = lastLine(await answerOn(socket, line));
+        if (!told.startsWith('{"answer":')) {
+            engine.kill();
+            throw new Error(`the recording's world was not made: ${line} told ${told}`);
+        }
+    }
     const answers = new Map<string, string>();
     for (const line of lines) {
-        answers.set(line, placed(line, await answerOn(socket, line), home));
+        const told = lastLine(await answerOn(socket, line));
+        answers.set(line, placed(line, told, world.home));
     }
     await engine.stdin.end();
     await engine.exited;
@@ -176,6 +207,30 @@ describe('replay', () => {
             {
                 differences: [
                     `${opening}: the recording holds ${status.told}, the port's engine told ${other}`,
+                ],
+                dropped: 0,
+                owed: 0,
+                replayed: 1,
+            },
+        ]);
+    });
+
+    test('a recorded line of a call the port declares and still owes is counted owed and never asked, as the differential keeps it owed', () => {
+        // Given - a line of machines.stop, which the port declares, its call owed; then the same, owed by no line
+        const given = {
+            answers: new Map([[stop.asked, '{"failure":{"code":"machine.no-machine"}}']]),
+            declared: new Set(['engine.status', 'machines.stop']),
+            lines: [stop],
+            owed: new Set(['machines.stop']),
+            rows: new Map<string, Told>(),
+        };
+
+        // Then - owed, it is counted owed and its answer is never judged; owed by no line, it differs
+        expect([replayed(given), replayed({ ...given, owed: new Set() })]).toStrictEqual([
+            { differences: [], dropped: 0, owed: 1, replayed: 0 },
+            {
+                differences: [
+                    `${stop.asked}: the recording holds {"failure":{"code":"confirmation.needed"}}, the port's engine told {"failure":{"code":"machine.no-machine"}}`,
                 ],
                 dropped: 0,
                 owed: 0,
@@ -265,21 +320,24 @@ describe('replay', () => {
     test('the recordings of the oracle are replayed against the port engine itself, byte for byte or by a row of the recordings', async () => {
         // Given - the recording the oracle's test writes, every line of a call the port declares asked of the engine of this tree
         const kept = recordings(root);
-        const declared = new Set(
-            calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta().name),
-        );
+        const declared = declaredCalls();
         const callLines = untranslated(ledgerText('untranslated.txt')).lines.filter(
             (one) => one.path === callBy,
         );
+        const owedCalls = new Set(
+            callLines.filter((one) => one.dropped === '').map((one) => one.name),
+        );
         const answers = await engineAnswers(
-            kept.lines.filter((one) => declared.has(one.call)).map((one) => one.asked),
+            kept.lines
+                .filter((one) => declared.has(one.call) && !owedCalls.has(one.call))
+                .map((one) => one.asked),
         );
         const found = replayed({
             answers,
             declared,
             dropped: new Set(callLines.filter((one) => one.dropped !== '').map((one) => one.name)),
             lines: kept.lines,
-            owed: new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
+            owed: owedCalls,
             rows: rowsOf(ledgerText('divergences.md')),
         });
 

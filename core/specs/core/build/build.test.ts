@@ -130,7 +130,7 @@ describe('build', () => {
 
         // Then - absent before, built from its base on its build guest with its plugin as root, here after, then current
         expect(before).toContain(
-            `{"name":"ubuntu-24.04","source":"${base}","system":"","state":"absent"}`,
+            `{"name":"ubuntu-24.04","system":"","source":"${base}","state":"absent"}`,
         );
         expect(updated).toBe('{"current":[],"fetched":["ubuntu-24.04"]}');
         expect(
@@ -139,7 +139,7 @@ describe('build', () => {
             ),
         ).toBe(true);
         expect(after).toContain(
-            `{"name":"ubuntu-24.04","source":"${base}","system":"linux","fetched":"2026-11-30T00:00:00Z","state":"here"}`,
+            `{"name":"ubuntu-24.04","system":"linux","source":"${base}","state":"here","fetched":"2026-11-30T00:00:00Z"}`,
         );
         expect(again).toBe('{"current":["ubuntu-24.04"],"fetched":[]}');
     });
@@ -204,6 +204,33 @@ describe('build', () => {
                 (code) => !(declared ?? []).includes(code),
             ),
         ).toStrictEqual([]);
+    });
+
+    // invariant: `images update` of an image of the Library reads the file of that image alone, so a file of the Library
+    // that makes no recipe never refuses the update of another image (STATE "Owed by T5-STORIES-2").
+    test('images update of a Library image reads its own file alone: another file of the Library that makes no recipe refuses nothing', async () => {
+        // Given - the composed core, whose Library holds an image cooking no list of names, before a sound image
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: shelving(
+                new Map([
+                    [
+                        '@studio/broken',
+                        `kind: image\nsummary: 'Broken.'\nfrom: ${base}\ncooked: tool\n`,
+                    ],
+                    [
+                        '@studio/sound',
+                        `kind: image\nsummary: 'Sound.'\nfrom: ${base}\ncooked: []\n`,
+                    ],
+                ]),
+            ),
+            guests: baking([]),
+        });
+
+        // When - the sound image is updated by its name
+        const said = await on.run('images', 'update', 'sound');
+
+        // Then - it is built, and nothing is refused
+        expect(said).toStrictEqual([0, '{"current":[],"fetched":["sound"]}', '']);
     });
 
     // invariant: a machine is made from an image of the Library by the image's own name, its dot kept: the image is

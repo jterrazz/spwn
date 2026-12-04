@@ -1,3 +1,5 @@
 engine.quit {} confirmed planned
+library.list {}
+library.new {"kind":"machinefile","name":"dev"}
 memory.dump {}
 memory.reset {} typed=reset

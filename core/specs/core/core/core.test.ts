@@ -10,7 +10,7 @@ import { document, listing, plugIcon, sunIcon } from '../../../extension/page.ts
 import type { Document, Page } from '../../../extension/page.ts';
 import { from } from '../../../kernel/failure/mode.ts';
 import { fleet, released } from '../__setup__/machines.ts';
-import { devAndLab, told, welcoming } from './__setup__/steps.ts';
+import { devAndLab, told, welcoming } from '../__setup__/steps.ts';
 
 function sections(
     file: Readonly<Record<string, Readonly<Record<string, string>>>>,
@@ -315,14 +315,16 @@ describe('core', () => {
         // When - a machine is shown and its overview read and briefed
         const said = await told(on, [
             [['machines', 'show', 'dev'], 0, '', ''],
+            [['extensions', 'list'], 0, '', ''],
             [['overview', 'read', '--on', 'dev'], 0, '', ''],
             [['overview', 'brief', '--on', 'dev'], 0, '', ''],
         ]);
 
-        // Then - the core's two pages, and an overview with nothing in it
+        // Then - the core's two pages, no extension listed, and an overview with nothing in it
         expect([said, on.unanswered]).toStrictEqual([
             [
                 [['machines', 'show', 'dev'], 0, shown, ''],
+                [['extensions', 'list'], 0, '{"api":31,"extensions":[]}', ''],
                 [
                     ['overview', 'read', '--on', 'dev'],
                     0,

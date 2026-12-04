@@ -7,8 +7,8 @@ import type { Document } from '../../../extension/page.ts';
 import { writes } from '../../../extension/vocabulary.ts';
 import { Effect } from '../../../plugin/plugin.ts';
 import { fleet, released } from '../__setup__/machines.ts';
-import { devAndLab, told, welcoming } from './__setup__/steps.ts';
-import type { Step } from './__setup__/steps.ts';
+import { devAndLab, told, welcoming } from '../__setup__/steps.ts';
+import type { Step } from '../__setup__/steps.ts';
 
 // value: an effect of the proofs, as a plugin of the store gives one, under a name the core has never heard of.
 const mode = new Effect({
@@ -107,6 +107,18 @@ const concepts: readonly Step[] = [
         ['machines', 'show', 'dev'],
         0,
         '{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}',
+        '',
+    ],
+    [
+        ['extensions', 'list'],
+        0,
+        '{"api":31,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}',
+        '',
+    ],
+    [
+        ['extensions', 'show', 'example'],
+        0,
+        '{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}',
         '',
     ],
     [['overview', 'brief', '--on', 'dev'], 0, brief, ''],

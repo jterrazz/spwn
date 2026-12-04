@@ -42,7 +42,9 @@ function addedStale(
 // invariant: the calls compared are those the oracle composes and the port declares; a call the port declares that
 // the oracle does not compose differs unless a row of "The calls the port adds" names it; a call the oracle composes
 // that the port does not declare passes only by a line `call::<name>` the port owes or drops by a decision, held
-// apart, never both; such a line for a call the port declares, or the oracle does not compose, is stale.
+// apart, never both; a line for a call the oracle does not compose is stale, and so is a dropped line for a call the
+// port declares; an owed line for a call the port declares holds while it is compared on refusals alone (`lines.ts`,
+// `owedAnswered`).
 export function listed(
     oracle: readonly string[],
     port: readonly string[],
@@ -68,7 +70,7 @@ export function listed(
             ...[...owed]
                 .filter((call) => dropped.has(call))
                 .map((call) => `untranslated.txt both owes and drops ${call}`),
-            ...staleOf('owes', owed, composed, declared),
+            ...staleOf('owes', owed, composed, new Set()),
             ...staleOf('drops', dropped, composed, declared),
         ],
     };

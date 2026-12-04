@@ -144,8 +144,48 @@ describe('composed', () => {
         ]);
     });
 
-    // invariant: with no engine, the doctor answered by the command line says nothing false of the PATH: the command
-    // line reads no PATH (K-01, plan amendment 106), so the doctor judges none, and says that Spwn is not open.
+    // invariant: the terminal's PATH is sent to the engine with the doctor alone (plan amendment 121 (a)): a call other
+    // than the doctor, asked from a terminal that sets a PATH, carries no word of that PATH.
+    test('the PATH of the terminal is sent with the doctor alone, never with another call', async () => {
+        // Given - a home whose socket keeps what each connection sends, then ends it, and a terminal's PATH of its own
+        const home = homeOf();
+        const sent: string[] = [];
+        const listener = Bun.listen({
+            socket: {
+                data: (socket, data) => {
+                    sent.push(data.toString());
+                    socket.end();
+                },
+            },
+            unix: join(stateOf(home), 'engine.sock'),
+        });
+        const path = '/tmp/a-path-of-the-terminal';
+
+        // When - the doctor, the status and the list of the machines are asked from that terminal
+        const asked: string[] = [];
+        for (const args of [['doctor'], ['status'], ['machines', 'list']]) {
+            sent.splice(0);
+            const done = Bun.spawn([process.execPath, entry, ...args], {
+                env: { HOME: home, PATH: path },
+                stderr: 'ignore',
+                stdin: 'ignore',
+                stdout: 'ignore',
+            });
+            await done.exited;
+            asked.push(sent.join(''));
+        }
+        listener.stop(true);
+
+        // Then - the doctor carried the PATH, and neither other call carried it
+        expect(asked.map((one) => [one !== '', one.includes(path)])).toStrictEqual([
+            [true, true],
+            [true, false],
+            [true, false],
+        ]);
+    });
+
+    // invariant: with no engine, the doctor answered by the command line says nothing false of the PATH: a terminal that
+    // sets no PATH sends none (plan amendment 121 (a)), so the doctor judges none, and says that Spwn is not open.
     test('the doctor of Spwn closed judges no PATH it was not sent', async () => {
         // Given - a home with no engine
         const home = homeOf();
