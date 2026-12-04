@@ -1,25 +1,78 @@
-import type { Asked, PageDocument, PageRead } from '@spwn/core/extension/display';
+import type { Asked, Outcome, PageDocument, PageRead } from '@spwn/core/extension/display';
 
-import type { Engine, Hypervisor, HypervisorRead } from '../../../application/gateway/engine.ts';
-import type { Mac, Permissions } from '../../../application/gateway/shell.ts';
+import type {
+    Call,
+    Engine,
+    Hypervisor,
+    HypervisorRead,
+} from '../../../application/gateway/engine.ts';
+import type { Mac, Permissions, Reached } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
+import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
 import { guided } from './guide.ts';
 import { settings } from './settings.ts';
 
 /**
  * What the shell lets the pages of the desktop's own do with the permissions of macOS: `read` them, each time a page
- * that says them is opened, none when nothing could be read; and `allow`, which has macOS ask the owner whether the
- * app may post notifications.
+ * that says them is opened, none when nothing could be read; `allow`, which has macOS ask the owner whether the app
+ * may post notifications; `reach`, which tries Local Network once and answers what it found; and `open`, which opens
+ * System Settings on the pane of Local Network.
  */
 export type Permitted = {
     readonly allow: () => void;
+    readonly open: () => void;
+    readonly reach: () => Promise<Reached>;
     readonly read: (heard: (read: Permissions | undefined) => void) => () => void;
 };
 
-// value: the call and the permission of the Allow the owner presses for the notifications, and what the window says
-// value: once it has macOS ask.
-const ALLOWED = { call: 'permissions.ask', target: 'Notifications' } as const;
+// value: the call of the permissions' buttons, the Allow the owner presses for the notifications, and what the window
+// value: says once it has macOS ask.
+const ASKED = 'permissions.ask';
 const ASKING = 'macOS asks you now whether Spwn Next may post notifications';
+
+// value: what a press of Local Network's Ask became, by what the try found.
+const TRIED: Readonly<Record<Exclude<Reached, 'untried'>, Outcome>> = {
+    allowed: {
+        says: 'Local Network is allowed: Spwn reached a machine that runs on this Mac.',
+        state: 'done',
+    },
+    dropped: { state: 'refused', why: `${NOT_ALLOWED}.` },
+    'no-machine': { state: 'refused', why: NO_MACHINE },
+    unread: { state: 'refused', why: 'Not read: the try answered nothing Spwn can read.' },
+};
+
+// value: what a press of the button to the pane of Local Network says.
+const PANED: Outcome = {
+    says: 'System Settings opens on Privacy & Security → Local Network',
+    state: 'done',
+};
+
+// invariant: on the engine path the window answers the permissions' buttons itself, through the shell: Allow for the
+// invariant: notifications, Local Network's Ask, which tries it once, and its button to System Settings; any other call
+// invariant: is the engine's. Once a try answered, every open page that says the permissions reads them again.
+async function permitting(
+    call: Call,
+    permitted: Permitted,
+    again: () => void,
+): Promise<Outcome | undefined> {
+    if (call.call !== ASKED) {
+        return undefined;
+    }
+    if (call.target === 'Notifications') {
+        permitted.allow();
+        return { says: ASKING, state: 'done' };
+    }
+    if (call.target !== NETWORK) {
+        return undefined;
+    }
+    if (call.arguments[PANE] !== undefined) {
+        permitted.open();
+        return PANED;
+    }
+    const found = await permitted.reach();
+    again();
+    return found === 'untried' ? TRIED.unread : TRIED[found];
+}
 
 function drawn(document: PageDocument): PageRead {
     return { document, kept: false, state: 'read' };
@@ -63,7 +116,8 @@ function drawsPermissions(page: string, asked: Asked): boolean {
  * `mac` the shell read, and Settings, each drawn at once; the step This Mac and the tab Hypervisor are drawn again
  * once `hypervisor` answered the hypervisor the engine read of its own copy, its one read of the engine; the steps
  * that ask macOS and the tab Permissions are drawn again once the shell `permitted` read them, and say they were not
- * read until then, or where no shell reads them. Allow for the notifications is handed to the shell; every other
+ * read until then, or where no shell reads them. Allow for the notifications, Local Network's Ask and its button to
+ * System Settings are handed to the shell; every other
  * page, every call and every line are the engine's. A page closed is drawn no more.
  */
 export function framed(
@@ -72,18 +126,18 @@ export function framed(
     hypervisor: HypervisorRead,
     permitted?: Permitted,
 ): Engine {
+    const open = new Set<() => void>();
+    const rereadAll = (): void => {
+        for (const reread of open) {
+            reread();
+        }
+    };
     return {
         ...engine,
         act: async (call) => {
-            if (
-                permitted === undefined ||
-                call.call !== ALLOWED.call ||
-                call.target !== ALLOWED.target
-            ) {
-                return await engine.act(call);
-            }
-            permitted.allow();
-            return { says: ASKING, state: 'done' };
+            const outcome =
+                permitted === undefined ? undefined : await permitting(call, permitted, rereadAll);
+            return outcome ?? (await engine.act(call));
         },
         read: (page, asked, heard) => {
             let known: Known = { permissions: undefined, shown: undefined };
@@ -99,27 +153,48 @@ export function framed(
                     heard(drawn(document));
                 }
             };
-            const stops = [
-                drawsHypervisor(page, asked)
-                    ? hypervisor((shown) => {
-                          if (shown !== undefined) {
-                              again({ ...known, shown });
-                          }
-                      })
-                    : undefined,
-                permitted !== undefined && drawsPermissions(page, asked)
-                    ? permitted.read((permissions) => {
-                          if (permissions !== undefined) {
-                              again({ ...known, permissions });
-                          }
-                      })
-                    : undefined,
-            ];
+            const shownStop = drawsHypervisor(page, asked)
+                ? hypervisor((shown) => {
+                      if (shown !== undefined) {
+                          again({ ...known, shown });
+                      }
+                  })
+                : undefined;
+            const readStop =
+                permitted === undefined || !drawsPermissions(page, asked)
+                    ? undefined
+                    : reading(permitted, open, (permissions) => {
+                          again({ ...known, permissions });
+                      });
             return () => {
-                for (const stop of stops) {
-                    stop?.();
-                }
+                shownStop?.();
+                readStop?.();
             };
         },
+    };
+}
+
+// invariant: a page that says the permissions reads them at once, and again each time a try asks every open page to;
+// invariant: closed, it hears nothing more and is asked no more.
+function reading(
+    permitted: Permitted,
+    open: Set<() => void>,
+    heard: (permissions: Permissions) => void,
+): () => void {
+    const once = (): (() => void) =>
+        permitted.read((permissions) => {
+            if (permissions !== undefined) {
+                heard(permissions);
+            }
+        });
+    let stop = once();
+    const reread = (): void => {
+        stop();
+        stop = once();
+    };
+    open.add(reread);
+    return () => {
+        stop();
+        open.delete(reread);
     };
 }
