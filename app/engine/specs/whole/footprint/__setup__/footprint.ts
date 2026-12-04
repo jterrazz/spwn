@@ -19,7 +19,6 @@ export const programsOwn: readonly string[] = [
     '.npm',
 ];
 
-
 // value: whether a new path of the home is the engine's own, or one of `programsOwn`.
 export function ownOrProgramsOwn(name: string): boolean {
     return ownPath(name) || programsOwn.includes(name);
