@@ -8,7 +8,7 @@ import { marked } from '../marked.ts';
 import { held } from '../modes.ts';
 import { cleared, grounded, heldAt, real, short, swapped } from './__setup__/ground.ts';
 
-const came = import.meta.dir;
+const came = process.cwd();
 
 afterEach(() => {
     process.chdir(came);

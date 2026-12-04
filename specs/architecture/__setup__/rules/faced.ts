@@ -206,13 +206,14 @@ function misdrawn(at: Standing, file: string, specifier: string): string | undef
 // value: whether a face may import what an import lands on: its own files, a display, the runtime, ui or the API.
 function faceReaches(tree: Tree, face: string, { specifier, target }: Edge): boolean {
     const path = localPath(target);
-    const inside = path.slice(brickOf(tree, path).length + 1);
+    const brick = brickOf(tree, path);
+    const inside = brick === '' ? path : path.slice(brick.length + 1);
     return (
         of(shellApi, specifier) ||
         of(renderer, specifier) ||
         path.startsWith(`${face}/`) ||
         (path !== '' && inside.startsWith('display/')) ||
-        target.kind === 'builtin' ||
+        specifier.startsWith('node:') ||
         zoneOf(tree, path) === 'ui' ||
         path === displayApi
     );

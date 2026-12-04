@@ -8,6 +8,7 @@
         ".": "./core.ts",
         "./kernel/*": "./kernel/*.ts",
         "./engine/device": "./engine/device/composition.ts",
+        "./engine/documenttest": "./engine/specs/documenttest/__setup__/decode.ts",
         "./engine/engine": "./engine/engine/composition.ts",
         "./engine/engine/contract": "./engine/engine/contract/status.ts",
         "./engine/engine/contract/*": "./engine/engine/contract/*.ts",

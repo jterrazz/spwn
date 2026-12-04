@@ -1,0 +1,109 @@
+import type { Fixture } from '../../__setup__/bites.ts';
+
+const goneFile = 'core/machine/machine/contract/gone.ts';
+
+const imported =
+    "import { refused } from '../../../kernel/failure/failure.ts';\nimport { Mode } from '../../../kernel/failure/mode.ts';\n";
+
+const gone = `${imported}export const gone = new Mode({\n    code: 'machines.gone',\n    repair: 'list them',\n    type: refused,\n    when: 'the machine is gone',\n});\n`;
+
+const builds =
+    'a failure is one literal of a contract, with its code, its type, its sentence and its repair written in it, and no function builds one';
+
+// value: the oracle's fixtures of E-06 (`e06_readable_test.go`), under their names, a literal of Go one `new Mode` of
+// TypeScript.
+export const fixturesE06: readonly Fixture[] = [
+    {
+        rule: 'E-06',
+        breaks: 'a function that builds a failure',
+        patch: {
+            [goneFile]: `${imported}export function gone(name: string): Mode {\n    return new Mode({ code: 'machines.gone', repair: 'list them', type: refused, when: 'the machine is gone' });\n}\n`,
+        },
+        says: [`${goneFile}:3: answers a failure: ${builds}`],
+    },
+    {
+        rule: 'E-06',
+        breaks: 'a failure written by position',
+        patch: {
+            [goneFile]: `${imported}export const gone = new Mode('machines.gone', refused, 'the machine is gone', 'list them');\n`,
+        },
+        says: [
+            `${goneFile}:3: declares a failure by position: its code, its type, its sentence and its repair are each written under their name`,
+        ],
+    },
+    {
+        rule: 'E-06',
+        breaks: 'a failure whose sentence is computed',
+        patch: {
+            [goneFile]: gone.replace(
+                "'the machine is gone'",
+                "'the machine ' + name + ' is gone'",
+            ),
+        },
+        says: [
+            `${goneFile}:3: the failure machines.gone does not hold its sentence: \`when\` is one text, word for word what a person reads`,
+        ],
+    },
+    {
+        rule: 'E-06',
+        breaks: 'a failure that does not say its type',
+        patch: { [goneFile]: gone.replace('    type: refused,\n', '') },
+        says: [
+            `${goneFile}:3: the failure machines.gone does not say its type, one of the four of the kernel: the status its command exits with is computed from it`,
+        ],
+    },
+    {
+        rule: 'E-06',
+        breaks: 'a failure declared twice',
+        patch: {
+            [goneFile]: gone,
+            'core/agent/agent/contract/errors.ts': gone,
+        },
+        says: [
+            `${goneFile}:3: declares the failure machines.gone, which core/agent/agent/contract/errors.ts declares already: a sentence has one owner`,
+        ],
+    },
+    {
+        rule: 'E-06',
+        breaks: 'a finding whose sentence is formed elsewhere',
+        patch: {
+            'extensions/accounts/internal/application/expired.ts':
+                "function sentence(name: string): string {\n    return name;\n}\nexport const expired: Finding = { repair: 'sign in', says: sentence('gh') };\nexport const shorthand = (says: string): readonly Finding[] => [{ repair: 'sign in', says }];\n",
+        },
+        says: [
+            'extensions/accounts/internal/application/expired.ts:4: forms the sentence of a finding elsewhere: `says` is written where the finding is, as a text, texts joined or one template of written words, so that it is read where it is declared',
+            'extensions/accounts/internal/application/expired.ts:5: forms the sentence of a finding elsewhere: `says` is written where the finding is, as a text, texts joined or one template of written words, so that it is read where it is declared',
+        ],
+    },
+    {
+        rule: 'E-06',
+        breaks: 'a failure whose code is not written in it',
+        patch: { [goneFile]: gone.replace("code: 'machines.gone'", "code: `machines.${'gone'}`") },
+        says: [
+            `${goneFile}:3: declares a failure whose code is not written in it: a code is one text, \`<noun>.<what-failed>\``,
+        ],
+    },
+    {
+        rule: 'E-06',
+        breaks: 'a failure whose code names no noun',
+        patch: { [goneFile]: gone.replace("code: 'machines.gone'", "code: 'Gone'") },
+        says: [
+            `${goneFile}:3: declares a failure whose code is not written in it: a code is one text, \`<noun>.<what-failed>\``,
+        ],
+    },
+];
+
+// value: a failure as the kernel declares one, under a type imported by another name, the specimen's copy of it, a
+// failure copied from one that crossed, findings whose sentence is a text, a template of written words, texts joined
+// or relayed from a declaration, and an object that says what it is handed but is no finding, which E-06 leaves be.
+export const readableKept: Readonly<Record<string, string>> = {
+    [goneFile]: gone.replaceAll('refused', 'refusedType').replace(
+        '{ refusedType }',
+        '{ refused as refusedType }',
+    ),
+    'extensions/example/contract/gone.ts': gone.replaceAll('../../../kernel', '../../../core/kernel'),
+    'core/kernel/command/carried.ts':
+        "import { Mode } from '../failure/mode.ts';\nexport function failureOf(carried: Mode): object {\n    return new Mode(carried);\n}\n",
+    'extensions/accounts/internal/application/expired.ts':
+        "export function expired(label: string, declared: { readonly says: string }): readonly Finding[] {\n    return [\n        { repair: 'sign in', says: 'the sign-in has expired' },\n        { repair: 'sign in', says: `the sign-in to ${label} has expired` },\n        { repair: 'sign in', says: 'the sign-in to ' + 'gh' },\n        { repair: 'sign in', says: declared.says },\n    ];\n}\nexport function drafted(says: string, repair: string): Need {\n    return { repair, says };\n}\n",
+};

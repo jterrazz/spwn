@@ -47,12 +47,7 @@ class SaidError extends Error {
 }
 
 export function failureOf(carried: Carried): FailureError {
-    const mode = new Mode({
-        code: carried.code,
-        repair: carried.repair,
-        type: carried.type,
-        when: carried.when,
-    });
+    const mode = new Mode(carried);
     const holds = carried.holds === undefined ? undefined : failureOf(carried.holds);
     const said = carried.said ?? '';
     return new FailureError(

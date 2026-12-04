@@ -107,6 +107,34 @@ export const fixturesK01: readonly Fixture[] = [
     },
     {
         rule: 'K-01',
+        breaks: 'a brick that holds the module of the process by an import of it in place',
+        patch: {
+            [composition]: "const own = await import('node:process');\nexport const tart = own.env.TART;\n",
+        },
+        says: [reads(composition, 2, 'own.env.TART')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that takes the environment out of the module of the process it imports in place',
+        patch: { [composition]: "const { env } = await import('process');\nexport const tart = env.TART;\n" },
+        says: [reads(composition, 1, "{ env } = await import('process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that reads the environment of the module of the process it imports in place',
+        patch: { [composition]: "export const tart = (await import('node:process')).env.TART;\n" },
+        says: [reads(composition, 1, "(await import('node:process')).env.TART")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that holds the module of the process by its default under another name',
+        patch: {
+            [composition]: "import { default as own } from 'node:process';\nexport const tart = own.env.TART;\n",
+        },
+        says: [reads(composition, 2, 'own.env.TART')],
+    },
+    {
+        rule: 'K-01',
         breaks: 'the one adapter of the environment that reads a variable other than the home',
         patch: { [owner]: 'export function path(): string | undefined {\n    return process.env.PATH;\n}\n' },
         says: [reads(owner, 2, 'process.env.PATH')],
