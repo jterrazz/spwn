@@ -122,20 +122,77 @@ function ofOneFolder(line: string, read: readonly string[]): boolean {
 // PATH: the ones of the Mac's own pages, the keychain and the sheet, the permissions, the power and the names of the
 // Mac, its jobs, its tailnet, the hypervisor, and every shell or escalation a step could reach for.
 const onAMac = [
-    ...['security', 'osascript', 'tccutil', 'sqlite3', 'pmset', 'scutil', 'sysctl', 'caffeinate'],
-    ...['ioreg', 'defaults', 'launchctl', 'id', 'tailscale', 'tart', 'df', 'du', 'lsof', 'netstat'],
-    ...['stat', 'uname', 'open', 'codesign', 'git', 'npm', 'brew', 'curl', 'sh', 'bash', 'zsh'],
-    ...['sudo', 'doas', 'pkexec', 'su', 'kill', 'rm', 'mv', 'cp', 'mkdir', 'chmod', 'ln', 'gh', 'ps'],
-    ...['top', 'vm_stat', 'iostat', 'sw_vers', 'system_profiler', 'diskutil', 'networksetup'],
-    ...['softwareupdate', 'mdfind', 'fdesetup', 'spctl', 'date', 'printenv', 'cat', 'echo', 'true'],
-    ...['ls', 'find', 'nproc', 'getent', 'ss', 'ssh'],
+    'security',
+    'osascript',
+    'tccutil',
+    'sqlite3',
+    'pmset',
+    'scutil',
+    'sysctl',
+    'caffeinate',
+    'ioreg',
+    'defaults',
+    'launchctl',
+    'id',
+    'tailscale',
+    'tart',
+    'df',
+    'du',
+    'lsof',
+    'netstat',
+    'stat',
+    'uname',
+    'open',
+    'codesign',
+    'git',
+    'npm',
+    'brew',
+    'curl',
+    'sh',
+    'bash',
+    'zsh',
+    'sudo',
+    'doas',
+    'pkexec',
+    'su',
+    'kill',
+    'rm',
+    'mv',
+    'cp',
+    'mkdir',
+    'chmod',
+    'ln',
+    'gh',
+    'ps',
+    'top',
+    'vm_stat',
+    'iostat',
+    'sw_vers',
+    'system_profiler',
+    'diskutil',
+    'networksetup',
+    'softwareupdate',
+    'mdfind',
+    'fdesetup',
+    'spctl',
+    'date',
+    'printenv',
+    'cat',
+    'echo',
+    'true',
+    'ls',
+    'find',
+    'nproc',
+    'getent',
+    'ss',
+    'ssh',
 ];
 
 // value: the folders of the system a recorder finds the real program of a read in.
 const system = ['/usr/bin', '/bin', '/usr/sbin', '/sbin'];
 
 function quoted(text: string): string {
-    return `'${text.replaceAll("'", "'\\''")}'`;
+    return `'${text.replaceAll("'", String.raw`'\''`)}'`;
 }
 
 // invariant: the stand-in of a program writes its run down, then answers each read of it what the program of the
@@ -190,19 +247,18 @@ function outcome(said: string): string {
     if (line.startsWith('{"answer"')) {
         return 'answer';
     }
-    return /"code":"(?<code>[^"]+)"/u.exec(line)?.groups?.['code'] ?? line;
+    return /"code":"(?<code>[^"]+)"/u.exec(line)?.groups?.code ?? line;
 }
 
-const onAMacAlone = process.platform === 'darwin' ? test : test.skip;
+const macAlone = process.platform === 'darwin' ? describe : describe.skip;
 
 describe('footprint', () => {
     // invariant: built as a Mac, the engine of this tree, open beside what others keep in the home, writes in its own
     // four folders and nowhere else, and runs only reads. With a recorder for every program a Mac path runs by its
     // name as the whole PATH, it is opened, asked every looking call of a Mac, killed with no word, opened again and
     // closed by the end of its stdin; then every line it ran, of any program, is one of the reads.
-    onAMacAlone(
-        'testTheEngineBuiltAsAMacWritesNothingOutsideItsFolderAndRunsOnlyReads: looked at as a Mac with every program a recorder, the engine writes in its own folders alone and runs only the pinned reads',
-        async () => {
+    macAlone('on a Mac', () => {
+        test('testTheEngineBuiltAsAMacWritesNothingOutsideItsFolderAndRunsOnlyReads: looked at as a Mac with every program a recorder, the engine writes in its own folders alone and runs only the pinned reads', async () => {
             // Given - a seeded home, another program's socket answering, and a recorder for every program a Mac runs
             const place = placed(homed());
             seeded(place.home);
@@ -258,16 +314,17 @@ describe('footprint', () => {
                 ran.length > 1,
                 noRead,
             ]).toStrictEqual([true, [0, 0, 0], [], true, 0, 0, false, [], true, []]);
-        },
-        60_000,
-    );
+        }, 60_000);
+    });
 
     // invariant: the reads a Mac story allows grow only with their line: every read, and every read of a folder, is a
     // line of the pinned list with why it changes nothing, and every line is one of them; a run of `du` is of one
     // folder.
     test('testEveryReadOnAMacIsPinnedWithWhyItChangesNothing: each allowed read is a line of the pinned list with its why, each line is allowed, and du reads one folder', () => {
         // Given - the pinned list, and the reads the story allows
-        const lines = readFileSync(readsPinned, 'utf8').split('\n').filter((line) => line !== '');
+        const lines = readFileSync(readsPinned, 'utf8')
+            .split('\n')
+            .filter((line) => line !== '');
         const allowed = [
             ...readsOnAMac.map((read) => recorded(read)),
             ...readsOfAFolder.map((read) => `${recorded(read)} [<folder>]`),
