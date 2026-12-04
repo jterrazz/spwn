@@ -32,6 +32,8 @@ function installs(way: string): Run {
 
 const casesOwedBy = `${cases}: the case`;
 
+const swappedGreen = `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: its run stays green with each value at \`app.installs\` swapped for the next word of \`apt\`, \`cask\`, \`bun\`, \`script\`, \`path\`: claimed, not exercised`;
+
 // value: the oracle's fixtures of S-09 (`s09_supported_test.go`), under their names.
 export const fixturesS09: readonly Fixture[] = [
     {
@@ -94,7 +96,9 @@ export const fixturesS12: readonly Fixture[] = [
         rule: 'S-12',
         breaks: 'a case that claims a proof its document does not exercise',
         patch: { [cases]: noKind.replace('. no-kind', '. other-kind') },
-        says: [`${casesOwedBy} "no kind" proves \`. other-kind\`, which the document does not owe`],
+        says: [
+            `${casesOwedBy} "no kind" does not prove \`. other-kind\`: \`other-kind\` is proved by a document refused under that rule at \`\`, and this one is not`,
+        ],
     },
     {
         rule: 'S-12',
@@ -120,7 +124,7 @@ export const fixturesS12: readonly Fixture[] = [
         patch: { [cases]: installsCask },
         says: [
             `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: its run stays green without \`app.installs\`: claimed, not exercised`,
-            `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: its run stays green with each value at \`app.installs\` swapped for the next word of \`apt\`, \`bun\`, \`cask\`, \`path\`, \`script\`: claimed, not exercised`,
+            swappedGreen,
         ],
     },
     {
@@ -128,8 +132,6 @@ export const fixturesS12: readonly Fixture[] = [
         breaks: 'a run on a system that sees a word written, never which',
         effects: installs(''),
         patch: { [cases]: installsCask },
-        says: [
-            `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: its run stays green with each value at \`app.installs\` swapped for the next word of \`apt\`, \`bun\`, \`cask\`, \`path\`, \`script\`: claimed, not exercised`,
-        ],
+        says: [swappedGreen],
     },
 ];
