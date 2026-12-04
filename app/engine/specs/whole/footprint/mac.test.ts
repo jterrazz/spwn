@@ -3,6 +3,7 @@ import type { Runner } from '@spwn/core/engine/system/contract';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { guest, guestMarker } from '@spwn/test/bin';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -37,7 +38,10 @@ afterAll(async () => {
     await unmade();
 });
 
-const macAlone = process.platform === 'darwin' ? describe : describe.skip;
+// value: a proof of the engine built as a Mac on the real kernel of a Mac: run on the marked macOS guest alone
+// ("Machines, revised"), skipped elsewhere.
+const onGuest = guest(guestMarker) ? describe : describe.skip;
+const macAlone = process.platform === 'darwin' ? onGuest : describe.skip;
 
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
