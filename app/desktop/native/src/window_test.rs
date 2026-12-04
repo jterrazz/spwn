@@ -1,7 +1,9 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
-use super::{capped, floored, free_at, measure, size_asked, worded, Shown, FLOOR, HARD_CAP};
+use super::{
+    capped, floored, free_at, measure, size_asked, touch_id, worded, Shown, FLOOR, HARD_CAP,
+};
 
 #[test]
 fn the_size_a_launch_asks_is_floored_where_the_window_is_sized() {
@@ -41,6 +43,51 @@ fn the_room_of_a_volume_is_read_and_a_path_that_is_not_there_gives_none() {
 #[test]
 fn a_mac_on_apple_silicon_is_read_as_one() {
     assert_eq!(super::arm64(), std::env::consts::ARCH == "aarch64");
+}
+
+// value: whether this Mac is a virtual one, as its kernel says by `kern.hv_vmm_present`: a Mac with no Touch ID sensor.
+#[cfg(target_os = "macos")]
+fn virtual_mac() -> bool {
+    let mut value: libc::c_int = 0;
+    let mut size = std::mem::size_of::<libc::c_int>();
+    let read = unsafe {
+        libc::sysctlbyname(
+            c"kern.hv_vmm_present".as_ptr(),
+            std::ptr::from_mut(&mut value).cast(),
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    read == 0 && value == 1
+}
+
+#[test]
+fn touch_id_is_said_by_the_code_local_authentication_answers_and_no_sensor_is_never_denied() {
+    // Given - each code LocalAuthentication answers a read of Touch ID: it confirms, no finger, no sensor, locked out
+
+    // Then - granted, not asked, not on this Mac, denied; a code that is no number is not read
+    assert_eq!(touch_id("0"), "granted");
+    assert_eq!(touch_id("-7"), "not-asked");
+    assert_eq!(touch_id("-6"), "unavailable");
+    assert_eq!(touch_id("-8"), "denied");
+    assert_eq!(touch_id("granted"), "unread");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn the_permissions_of_this_mac_are_read_in_the_words_the_window_knows_and_local_network_is_none() {
+    // Given - the permissions as the panel reads them of this Mac
+    let read = super::permissions().expect("the panel answers the permissions");
+    let touch = read.get("touch-id").and_then(serde_json::Value::as_str);
+
+    // Then - Touch ID is a word the window knows, and a virtual Mac, which has no sensor, can neither confirm nor
+    // refuse; Local Network is no read of macOS
+    assert!(matches!(touch, Some("granted" | "denied" | "not-asked" | "unavailable")), "{touch:?}");
+    if virtual_mac() {
+        assert!(matches!(touch, Some("not-asked" | "unavailable")), "{touch:?}");
+    }
+    assert_eq!(read.get("local-network"), None);
 }
 
 #[test]

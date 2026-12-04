@@ -30,15 +30,15 @@ enum Permissions {
         }
     }
 
-    // invariant: Touch ID is granted where it can confirm, not asked where no finger is enrolled, and denied where it
-    // invariant: cannot be used here at all.
+    // invariant: Touch ID is said by the code LocalAuthentication answers, 0 where it can confirm; the process says it
+    // invariant: in a word (`window.rs`, `touch_id`).
     static func touchID() -> String {
         let context = LAContext()
         var error: NSError?
         if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-            return "granted"
+            return "0"
         }
-        return error?.code == LAError.Code.biometryNotEnrolled.rawValue ? "not-asked" : "denied"
+        return String(error?.code ?? LAError.Code.biometryNotAvailable.rawValue)
     }
 
     // invariant: each read asks macOS nothing it would show: the settings of the notifications, the state of the login

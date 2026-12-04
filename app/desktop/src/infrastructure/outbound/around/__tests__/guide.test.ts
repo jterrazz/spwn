@@ -1,7 +1,44 @@
+import type { Outcome, PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
+import type { Reached } from '../../../../application/gateway/shell.ts';
 import { framed } from '../framed.ts';
-import { asking, detail, read, unknown } from './framed.fixtures.ts';
+import {
+    actions,
+    apple,
+    askedOf,
+    asking,
+    badge,
+    detail,
+    NONE,
+    permitting,
+    pressing,
+    read,
+    readSettled,
+    TRY,
+    unknown,
+} from './framed.fixtures.ts';
+import type { Permitting } from './framed.fixtures.ts';
+
+const NETWORK = 'around/guide/local-network';
+
+// value: the step Local Network, open while its Ask is pressed and the try answers `tried`; the outcome of the press.
+async function triedOnce(tried: Reached): Promise<{
+    readonly answer: PageRead;
+    readonly outcome: Outcome;
+    readonly shell: Permitting;
+}> {
+    const shell = permitting(NONE, [tried]);
+    const engine = framed(asking().engine, apple, unknown, shell.permitted);
+    let answer: PageRead = { state: 'loading' };
+    engine.read(NETWORK, {}, (heard) => {
+        answer = heard;
+    });
+    await Promise.resolve();
+    const outcome = await engine.act(TRY);
+    await Promise.resolve();
+    return { answer, outcome, shell };
+}
 
 describe('guide', () => {
     test('the engine path says why each Ask of the Guide is closed, and leaves the name it cannot save in no tone', () => {
@@ -26,5 +63,97 @@ describe('guide', () => {
         expect(detail(name)).toBe('');
         expect(named).toBeDefined();
         expect(named?.tone).toBeUndefined();
+    });
+
+    test('the step Local Network before any try says it was not tried, never granted, its Ask open', async () => {
+        // Given - the permissions read, Local Network never tried
+        const answer = await readSettled(
+            framed(asking().engine, apple, unknown, permitting(NONE).permitted),
+            NETWORK,
+        );
+
+        // Then - not tried, the try explained, the Ask open
+        expect(badge(answer)).toStrictEqual({ text: 'Not tried', tone: 'plain' });
+        expect(detail(answer)).toContain('macOS gives no read of it');
+        expect(askedOf(answer)).toBe('open');
+        expect(JSON.stringify(answer)).not.toMatch(/Granted|Allowed/u);
+    });
+
+    test('ask on Local Network tries once through the shell, never the engine, and the step says what the try found', async () => {
+        // Given - a try the process answers allowed
+        const { answer, outcome, shell } = await triedOnce('allowed');
+
+        // Then - one try; the step is done, with Next and no Ask; the press says so
+        expect(shell.tried()).toBe(1);
+        expect(badge(answer)).toStrictEqual({ text: 'Allowed', tone: 'ok' });
+        expect(actions(answer)[0]).toMatchObject({ kind: 'open', label: 'Next' });
+        expect(outcome).toStrictEqual({
+            says: 'Local Network is allowed: Spwn reached a machine that runs on this Mac.',
+            state: 'done',
+        });
+    });
+
+    test('a try macOS dropped says Not allowed, with a button to the pane of System Settings and one to try again', async () => {
+        // Given - a try the process answers dropped
+        const { answer, outcome } = await triedOnce('dropped');
+
+        // Then - not allowed, the way to grant it, the pane's button first; the press is refused in the same words
+        expect(badge(answer)).toStrictEqual({ text: 'Not allowed', tone: 'bad' });
+        expect(detail(answer)).toContain(
+            'Not allowed: open System Settings → Privacy & Security → Local Network',
+        );
+        expect(actions(answer).map((action) => action.label)).toStrictEqual([
+            'Open System Settings',
+            'Try again',
+            'Skip',
+        ]);
+        expect(outcome).toStrictEqual({
+            state: 'refused',
+            why: 'Not allowed: open System Settings → Privacy & Security → Local Network.',
+        });
+    });
+
+    test('the button of a dropped Local Network opens its pane through the shell, and tries nothing again', async () => {
+        // Given - the step after a try macOS dropped
+        const { answer, shell } = await triedOnce('dropped');
+        const engine = framed(asking().engine, apple, unknown, shell.permitted);
+
+        // When - its first button is pressed
+        const opened = await engine.act(pressing(actions(answer)[0]));
+
+        // Then - the shell opened the pane once, and the one try stays the only one
+        expect([shell.opened(), shell.tried()]).toStrictEqual([1, 1]);
+        expect(opened).toStrictEqual({
+            says: 'System Settings opens on Privacy & Security → Local Network',
+            state: 'done',
+        });
+    });
+
+    test('with no machine running the step says it is not tried yet, asked the first time a machine starts', async () => {
+        // Given - a try the process answers with no machine running, so with no connection made
+        const { answer, outcome } = await triedOnce('no-machine');
+
+        // Then - not tried yet, when it will be asked, never allowed; the Ask open again, the press refused so
+        expect(badge(answer)).toStrictEqual({ text: 'Not tried yet', tone: 'plain' });
+        expect(detail(answer)).toContain(
+            'Not tried yet: it is asked the first time a machine starts.',
+        );
+        expect(JSON.stringify(answer)).not.toMatch(/Granted|Allowed/u);
+        expect(askedOf(answer)).toBe('open');
+        expect(outcome).toStrictEqual({
+            state: 'refused',
+            why: 'Not tried yet: it is asked the first time a machine starts.',
+        });
+    });
+
+    test('a try that answered unread claims nothing, says why, and keeps its Ask open', async () => {
+        // Given - a try the process answers in no word it knows
+        const { answer, outcome } = await triedOnce('unread');
+
+        // Then - neither allowed nor not, why, the Ask open again, the press refused
+        expect(badge(answer)).toStrictEqual({ text: 'Not read', tone: 'plain' });
+        expect(detail(answer)).toContain('The try answered nothing Spwn can read');
+        expect(askedOf(answer)).toBe('open');
+        expect(outcome).toMatchObject({ state: 'refused' });
     });
 });
