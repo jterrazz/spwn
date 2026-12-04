@@ -1,3 +1,4 @@
+import { keychain } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
@@ -125,6 +126,14 @@ describe('fresh', () => {
         // Then - it is refused, and every row is still there
         const rows = await shelf.all(context);
         expect([refused, rows.length]).toStrictEqual([keychainKept.code, 3]);
+    });
+
+    test('the repair of a kept keychain names the service the items are kept under', () => {
+        // Given - the failure of a keychain that keeps its items, and the service of the program's items
+        const { repair } = keychainKept;
+
+        // Then - the repair sends the person to the items of that service, word for word
+        expect(repair).toContain(` under ${keychain} in Keychain Access`);
     });
 
     test('a computer with no keychain starts fresh with the memory alone, and says no keychain', async () => {
