@@ -187,17 +187,20 @@ describe('mac', () => {
     }, 60_000);
 
     // invariant: the one named list of a program's own files excuses those paths and no other: `gh`'s device id and its
-    // folder are not a write, while any other file `gh` keeps beside them, npm's stamp, and a file of the owner's are
+    // folder, and npm's empty `.npm` folder, are not a write, while any other file `gh` keeps beside them, anything
+    // under `.npm` (npm's cache and its stamp), a path that only begins like `.npm`, and a file of the owner's are
     // each still one.
-    test('the named list of a program of the owner excuses gh device id alone, and any other write is still red', () => {
-        // Given - a home inventoried, then written by gh's first run and by three other writes
+    test('the named list of a program of the owner excuses gh device id and npm empty folder alone, and any other write is still red', () => {
+        // Given - a home inventoried, then written by gh's first run, by npm's first run, and by other writes
         const home = homed();
         seeded(home);
         const before = inventory(home);
         for (const [name, content] of [
             ['.local/state/gh/device-id', 'a1b2\n'],
             ['.local/state/gh/hosts.yml', 'github.com: {}\n'],
+            ['.npm/_cacache/x', 'x\n'],
             ['.npm/_update-notifier-last-checked', ''],
+            ['.npmrc', 'x=1\n'],
             ['.config/other/new.yaml', 'x: 1\n'],
         ] as const) {
             mkdirSync(join(home, name, '..'), { mode: 0o700, recursive: true });
@@ -207,13 +210,31 @@ describe('mac', () => {
         // When - what moved is judged with the named list
         const moves = moved(before, inventory(home), ownOrProgramsOwn);
 
-        // Then - every write but gh's device id and its folder is named
+        // Then - every write but gh's device id and its folder, and the `.npm` folder itself, is named
         expect(moves).toStrictEqual([
             '.config/other/new.yaml: written',
             '.local/state/gh/hosts.yml: written',
+            '.npm/_cacache/x: written',
+            '.npm/_cacache: written',
             '.npm/_update-notifier-last-checked: written',
-            '.npm: written',
+            '.npmrc: written',
         ]);
+    });
+
+    // invariant: npm's first run leaves an empty `~/.npm` folder, and the named list excuses that folder by its whole
+    // path.
+    test('the named list excuses the empty npm folder of its first run', () => {
+        // Given - a home inventoried, then an empty `.npm` folder made in it
+        const home = homed();
+        seeded(home);
+        const before = inventory(home);
+        mkdirSync(join(home, '.npm'), { mode: 0o700 });
+
+        // When - what moved is judged with the named list
+        const moves = moved(before, inventory(home), ownOrProgramsOwn);
+
+        // Then - nothing is named
+        expect(moves).toStrictEqual([]);
     });
 
     // invariant: the reads a Mac story allows grow only with their line: every read, and every read of a folder, is a
