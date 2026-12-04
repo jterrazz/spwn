@@ -9,17 +9,19 @@ import type { Run, Tree } from '../tree.ts';
 // value: the proof no document gives alone, that a property changes a system: a run on the fake systems proves it.
 const onASystem = 'effect';
 
+type Read = readonly [Node | null, Refusals];
+
 type Judged = {
-    judge(file: string, raw: string): readonly [Node | null, Refusals];
-    named(): string;
-    properties(): readonly Property[];
+    readonly judge: (file: string, raw: string) => Read;
+    readonly named: () => string;
+    readonly properties: () => readonly Property[];
 };
 
 // value: one document described once: its description, the folder that owns it, the name its files carry, and the
 // run of one of its documents on the fake systems, which answers nothing when what the document asks is seen there.
 type Described = {
     readonly document: Judged;
-    readonly effects: Run | null;
+    readonly effects: null | Run;
     readonly folder: string;
     readonly name: string;
 };
@@ -110,23 +112,24 @@ function casesIn(tree: Tree, d: Described): readonly Case[] {
         return [];
     }
     if (!Array.isArray(read)) {
-        throw new Error('the cases are not a list');
+        throw new TypeError('the cases are not a list');
     }
     return read.map((value: unknown, at) => caseOf(value, at + 1));
 }
 
-function runOf(tree: Tree, d: Described): Run | null {
+function runOf(tree: Tree, d: Described): null | Run {
     return tree.effects === undefined ? d.effects : tree.effects;
 }
 
-function faultsOf(
-    tree: Tree,
-    d: Described,
-    one: Case,
-    property: Property,
-    obligation: string,
-    read: readonly [Node | null, Refusals],
-): readonly string[] {
+// value: one claim of a case to judge: the property it names, the proof it claims of it, and the document as read.
+type Claimed = {
+    readonly obligation: string;
+    readonly property: Property;
+    readonly read: Read;
+};
+
+function faultsOf(tree: Tree, d: Described, one: Case, claimed: Claimed): readonly string[] {
+    const { obligation, property, read } = claimed;
     const run = runOf(tree, d);
     if (obligation === onASystem && run === null) {
         return [
@@ -142,7 +145,9 @@ function faultsOf(
 }
 
 function judgeCase(tree: Tree, d: Described, one: Case, ledger: Ledger): void {
-    const properties = new Map(d.document.properties().map((property) => [property.path, property]));
+    const properties = new Map(
+        d.document.properties().map((property) => [property.path, property]),
+    );
     const read = d.document.judge('entry.yaml', one.given);
     const said = read[1].sentences();
     if (said.length !== one.says.length || said.some((sentence, at) => sentence !== one.says[at])) {
@@ -154,7 +159,9 @@ function judgeCase(tree: Tree, d: Described, one: Case, ledger: Ledger): void {
         ledger.untrue.push(`${casesOf(d)}: the case ${quoted(one.does)} proves nothing`);
     }
     for (const claimed of one.proves) {
-        const [path = '', obligation = ''] = claimed.split(/ (.*)/su);
+        const space = claimed.indexOf(' ');
+        const path = space === -1 ? claimed : claimed.slice(0, space);
+        const obligation = space === -1 ? '' : claimed.slice(space + 1);
         const property = properties.get(path.replace(/^\./u, ''));
         if (!ledger.owed.includes(claimed) || property === undefined) {
             ledger.unowed.push(
@@ -162,7 +169,7 @@ function judgeCase(tree: Tree, d: Described, one: Case, ledger: Ledger): void {
             );
             continue;
         }
-        const faults = faultsOf(tree, d, one, property, obligation, read);
+        const faults = faultsOf(tree, d, one, { obligation, property, read });
         for (const fault of faults) {
             ledger.untrue.push(
                 `${casesOf(d)}: the case ${quoted(one.does)} does not prove \`${claimed}\`: ${fault}`,
@@ -215,7 +222,10 @@ function ledgerOf(tree: Tree, d: Described): Ledger {
         judgeCase(tree, d, one, ledger);
     }
     const raw = tree.files.read(pendingOf(d)) ?? '';
-    for (const line of raw.trim().split('\n').filter((each) => each !== '')) {
+    for (const line of raw
+        .trim()
+        .split('\n')
+        .filter((each) => each !== '')) {
         pendingLine(d, line, ledger);
     }
     for (const owed of ledger.owed) {

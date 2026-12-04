@@ -1,4 +1,5 @@
 import { sound } from '../__fixtures__/sound.ts';
+import { anatomy } from '../__setup__/anatomy.ts';
 import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
@@ -36,5 +37,15 @@ describe('kept', () => {
 
         // Then - the rule says nothing of it
         expect(said(rules, files, { ...none, rule: 'V-02' })).toStrictEqual([]);
+    });
+
+    test('a file of Go in a brick is no longer left to the oracle by the anatomy', () => {
+        // Given - the sound tree with a Go file where the anatomy knows no folder
+        const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };
+
+        // Then - the anatomy of the TypeScript judges it as any other name
+        expect(said(rules, files, { ...none, rule: anatomy.id })).toStrictEqual([
+            'primitives/board/helpers: not a name of the anatomy',
+        ]);
     });
 });

@@ -47,7 +47,7 @@ export type Tree = {
     readonly bricks: ReadonlyMap<string, Brick>;
     // value: the run the cases of a document are judged by, when a fixture hands one; none for a fixture that says no
     // run is handed; the document's own when absent.
-    readonly effects?: Run | null;
+    readonly effects?: null | Run;
     readonly files: Files;
     readonly laws: string;
     readonly members: readonly Member[];

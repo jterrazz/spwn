@@ -8,7 +8,7 @@ import type { Run, Tree } from './tree.ts';
 // fake systems it hands the tree, none to say no run is handed, when it judges a case by another than the document's own.
 export type Fixture = {
     readonly breaks: string;
-    readonly effects?: Run | null;
+    readonly effects?: null | Run;
     readonly patch: Readonly<Record<string, null | string>>;
     readonly rule: string;
     readonly says: readonly string[];

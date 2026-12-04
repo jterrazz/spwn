@@ -7,7 +7,6 @@ import {
     sound,
     zone,
 } from '../__fixtures__/sound.ts';
-import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import type { Fixture } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
@@ -33,8 +32,8 @@ import {
     fixturesI14,
 } from './__fixtures__/declarations.ts';
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
-import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesS09, fixturesS10, fixturesS11, fixturesS12 } from './__fixtures__/documents.ts';
+import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI32 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
 import {
@@ -388,15 +387,5 @@ describe('bites', () => {
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-35', says: [] })).toStrictEqual(
             [],
         );
-    });
-
-    test('a file of Go in a brick is no longer left to the oracle by the anatomy', () => {
-        // Given - the sound tree with a Go file where the anatomy knows no folder
-        const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };
-
-        // Then - the anatomy of the TypeScript judges it as any other name
-        expect(
-            said(rules, files, { breaks: '', patch: {}, rule: anatomy.id, says: [] }),
-        ).toStrictEqual(['primitives/board/helpers: not a name of the anatomy']);
     });
 });
