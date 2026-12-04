@@ -5,6 +5,12 @@ const tree = fileURLToPath(new URL('../../../..', import.meta.url));
 // value: the template Tauri merges into the bundle's own, and the bundle `build-next.sh` leaves, by their paths.
 export const template = `${tree}app/desktop/native/Info.plist`;
 export const bundled = `${tree}.artifacts/desktop/target/release/bundle/macos/Spwn Next.app/Contents/Info.plist`;
+export const program = `${tree}.artifacts/desktop/target/release/bundle/macos/Spwn Next.app/Contents/MacOS/spwn-next`;
+
+// value: a sentence of the window every build draws, the Guide's, and one the demo alone says, of each call it
+// value: acknowledges: the first proves the page is read in the program, the second that no demo is there.
+export const everySaid = 'Nothing here is forced: skip any step and Spwn still runs.';
+export const demoSaid = 'Acknowledged by the demo, and wired to nothing';
 
 // value: the sentence macOS shows in the Local Network prompt of Spwn Next (plan amendment 131).
 export const sentence = 'Spwn Next connects to the machines it runs on this Mac.';

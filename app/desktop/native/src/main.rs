@@ -88,7 +88,8 @@ fn main() {
             notices::notices_allow,
             window::window_ready,
             window::window_asked,
-            window::window_mac
+            window::window_mac,
+            window::window_permissions
         ])
         .on_window_event(on_window)
         .setup(|app| {

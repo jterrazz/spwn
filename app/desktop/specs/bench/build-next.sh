@@ -12,9 +12,12 @@ trap 'rm -rf native/gen' EXIT
 engine="$root/.artifacts/bun/darwin-arm64/engine"
 guard="$root/.artifacts/bun/darwin-arm64/spwn-supervise"
 
+# invariant: Spwn Next is the app installed on a Mac, so it is a release: the page `pnpm run build` writes, whose entry
+# hands the desktop no demo, and the process without its `dev` feature, which reads no word; it draws the engine it
+# carries and nothing else (the owner's first try, plan amendment 136 (a)). `build-dev.sh` builds the demo apart.
 pnpm install --frozen-lockfile
-pnpm run build:next
-pnpm run tauri build --features dev --config "{\"bundle\":{\"resources\":{\"$engine\":\"bin/spwn-next\",\"$guard\":\"bin/spwn-supervise\"}}}"
+pnpm run build
+pnpm run tauri build --config "{\"bundle\":{\"resources\":{\"$engine\":\"bin/spwn-next\",\"$guard\":\"bin/spwn-supervise\"}}}"
 
 app="$CARGO_TARGET_DIR/release/bundle/macos/Spwn Next.app"
 test -x "$app/Contents/Resources/bin/spwn-next"

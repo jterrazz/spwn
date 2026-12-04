@@ -1,19 +1,17 @@
-import type { Action, PageDocument, Stage, Tone } from '@spwn/core/extension/display';
+import type { Action, PageDocument, Stage } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
 import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
+import { asking, granted, granting, summed, UNREAD, WAITS } from './granted.ts';
+import type { Guided, State, Walk } from './granted.ts';
 
 // value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
 // value: Tart unpacks to about 50 GB.
 const ROOM = 50_000_000_000;
 
 const GB = 1_000_000_000;
-
-type State = readonly [tone: Tone, text: string];
-
-const UNREAD: State = ['plain', 'Not read'];
 
 // invariant: the step that checks this Mac says what the shell read: a chip that is not Apple silicon first, since no
 // invariant: machine runs there, then a disk with less than the room of a first machine, and "Not read" when nothing
@@ -31,16 +29,6 @@ function checked(mac: Mac | undefined): State {
     }
     return ['ok', `Apple silicon · ${free}`];
 }
-
-type Walk = readonly [
-    id: string,
-    label: string,
-    says: string,
-    detail: string,
-    left: Tone | undefined,
-    state: State,
-    needed: string,
-];
 
 // value: the steps of the Guide of the reference: each its name, what it says and the detail of it, the tone it is
 // value: left in once behind, its state as the reference draws it, and what is needed of it.
@@ -101,26 +89,10 @@ const WALK: readonly Walk[] = [
     ],
 ];
 
-// value: the steps whose state is a permission of macOS, which only a read of the permissions says.
-const ASKED = new Set(['login', 'notifications', 'local-network']);
-
-// value: what a step that asks macOS says while the window does not read the permissions, its Ask drawn closed.
-const WAITS = 'Asking waits until this window reads the permissions';
-
 // value: what each step that asks says of its prompt while its Ask is closed, in place of the reference's detail.
 const CLOSED: Readonly<Record<string, string>> = {
     'local-network': `A macOS privacy permission. Without it a machine is created and never answers. ${WAITS}.`,
     notifications: `A macOS permission. Its prompt shows once you press Ask. ${WAITS}.`,
-};
-
-/**
- * What the Guide is drawn from: the `mac` the shell read, none when it read nothing; and whether the permissions are
- * the reference's, as the demo draws them, or were not read, as on the engine path, where nothing reads them yet.
- */
-export type Guided = {
-    readonly hypervisor?: 'unread' | Hypervisor;
-    readonly mac: Mac | undefined;
-    readonly permissions: 'reference' | 'unread';
 };
 
 // value: what the step This Mac says of the hypervisor's copy, by the trust the engine read in it.
@@ -154,20 +126,15 @@ function stepped(id: string): string {
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
 // invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
 // invariant: Machine once the walk ends, or Permissions. With the permissions not read, as on the engine path whose
-// invariant: process lets neither call through, both are drawn closed, each saying what it waits for.
+// invariant: process lets neither call through, both are drawn closed, each saying what it waits for; a permission read
+// invariant: granted or denied offers Next in place of its Ask (`granted.ts`).
 function leading(at: number, next: string, given: Guided): readonly Action[] {
     const [id, label] = WALK[at] ?? ['', ''];
     const skip = opening('Skip', next);
-    const closed = given.permissions === 'unread';
+    const closed = given.permissions !== 'reference';
     if (id === 'notifications' || id === 'local-network') {
-        return [
-            call('Ask', 'permissions.ask', {
-                target: label,
-                weight: 'primary',
-                ...(closed ? { waits: WAITS } : {}),
-            }),
-            skip,
-        ];
+        const ask = asking(id, label, given);
+        return ask === undefined ? [opening('Next', next, 'primary'), skip] : [ask, skip];
     }
     if (id === 'name') {
         return [
@@ -214,7 +181,10 @@ function ready(walk: Walk, mac: State, given: Guided): Walk {
             needed,
         ];
     }
-    return walk;
+    if (given.permissions === 'reference') {
+        return walk;
+    }
+    return summed(walk, given.permissions);
 }
 
 // invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
@@ -231,10 +201,14 @@ function walked(walk: Walk, given: Guided): Walk {
     if (id === 'ready') {
         return ready(walk, mac, given);
     }
-    if (given.permissions === 'unread' && ASKED.has(id)) {
+    if (granting(id, given) === 'unread') {
         return [id, label, says, CLOSED[id] ?? detail, undefined, UNREAD, needed];
     }
-    if (given.permissions === 'unread' && id === 'name') {
+    const read = granted(walk, given);
+    if (read !== undefined) {
+        return read;
+    }
+    if (given.permissions !== 'reference' && id === 'name') {
         return [id, label, says, detail, undefined, walk[5], needed];
     }
     return walk;
