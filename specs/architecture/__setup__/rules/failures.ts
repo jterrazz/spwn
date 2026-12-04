@@ -1,3 +1,5 @@
+import { posix } from 'node:path';
+
 import ts from 'typescript';
 
 import { fieldOf, listOf, parsed } from '../fields.ts';
@@ -207,34 +209,97 @@ function named(field: ts.Node, key: string): field is ts.PropertyAssignment {
     );
 }
 
-// value: the names a file hands a call as its command, `command: <name>` or `command` alone, which name the commands
-// the file declares beside its calls.
-function commandsNamed(source: ts.SourceFile): ReadonlySet<string> {
+const apiFace = '@spwn/core/extension';
+
+const makersFiles: ReadonlySet<string> = new Set(['core/extension/bind.ts', 'core/extension/index.ts']);
+
+// value: the names a file gives the API's `defineCall`, imported by value from the API's face or, by its path, from
+// the API's file of the makers or its index.
+function makersOf(file: string, source: ts.SourceFile): ReadonlySet<string> {
+    const names = new Set<string>();
+    for (const statement of source.statements) {
+        if (
+            !ts.isImportDeclaration(statement) ||
+            !ts.isStringLiteral(statement.moduleSpecifier) ||
+            statement.importClause === undefined ||
+            statement.importClause.isTypeOnly
+        ) {
+            continue;
+        }
+        const from = statement.moduleSpecifier.text;
+        const reached =
+            from === apiFace ||
+            (from.startsWith('.') && makersFiles.has(posix.join(posix.dirname(file), from)));
+        const bindings = statement.importClause.namedBindings;
+        if (!reached || bindings === undefined || !ts.isNamedImports(bindings)) {
+            continue;
+        }
+        for (const element of bindings.elements) {
+            if (!element.isTypeOnly && (element.propertyName ?? element.name).text === 'defineCall') {
+                names.add(element.name.text);
+            }
+        }
+    }
+    return names;
+}
+
+// value: an object the API's `defineCall` is handed, as written or under `as`, `satisfies` or parentheses.
+function isCall(fields: ts.Node, makers: ReadonlySet<string>): boolean {
+    const at = holder(fields);
+    return (
+        ts.isCallExpression(at) &&
+        ts.isIdentifier(at.expression) &&
+        makers.has(at.expression.text) &&
+        at.arguments.length === 1 &&
+        at.arguments[0] !== undefined &&
+        unwrappedAll(at.arguments[0]) === fields
+    );
+}
+
+function unwrappedAll(node: ts.Expression): ts.Expression {
+    let at = node;
+    while (
+        ts.isAsExpression(at) ||
+        ts.isSatisfiesExpression(at) ||
+        ts.isParenthesizedExpression(at)
+    ) {
+        at = at.expression;
+    }
+    return at;
+}
+
+// value: the names a call the API makes is handed as its command, `command: <name>` or `command` alone, which name
+// the commands the file declares beside its calls.
+function commandsNamed(source: ts.SourceFile, makers: ReadonlySet<string>): ReadonlySet<string> {
     const names = new Set<string>();
     for (const node of nodesOf(source)) {
-        if (named(node, 'command')) {
+        if (named(node, 'command') && isCall(node.parent, makers)) {
             const value = unwrapped(node.initializer);
             if (ts.isIdentifier(value)) {
                 names.add(value.text);
             }
-        } else if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'command') {
+        } else if (
+            ts.isShorthandPropertyAssignment(node) &&
+            node.name.text === 'command' &&
+            isCall(node.parent, makers)
+        ) {
             names.add('command');
         }
     }
     return names;
 }
 
-// value: an object that is a call's command: the value of a call's `command`, or a command the file names and hands
-// a call so.
-function isCommand(fields: ts.Node, commands: ReadonlySet<string>): boolean {
+// value: an object that is a call's command: the value of the `command` of an object the API's `defineCall` is
+// handed, or a command the file names and hands such a call so.
+function isCommand(fields: ts.Node, makers: ReadonlySet<string>, commands: ReadonlySet<string>): boolean {
     const at = holder(fields);
     if (named(at, 'command')) {
-        return true;
+        return isCall(at.parent, makers);
     }
     return ts.isVariableDeclaration(at) && ts.isIdentifier(at.name) && commands.has(at.name.text);
 }
 
-function refused(node: ts.Node, commands: ReadonlySet<string>): boolean {
+function refused(node: ts.Node, makers: ReadonlySet<string>, commands: ReadonlySet<string>): boolean {
     const list = holder(node);
     if (!ts.isArrayLiteralExpression(list)) {
         return false;
@@ -243,7 +308,7 @@ function refused(node: ts.Node, commands: ReadonlySet<string>): boolean {
     return (
         named(field, 'refuses') &&
         ts.isObjectLiteralExpression(field.parent) &&
-        isCommand(field.parent, commands)
+        isCommand(field.parent, makers, commands)
     );
 }
 
@@ -275,13 +340,14 @@ export const coded: Rule = {
         }
         for (const file of files) {
             const source = sourceOf(tree, file);
-            const commands = commandsNamed(source);
+            const makers = makersOf(file, source);
+            const commands = commandsNamed(source, makers);
             for (const node of nodesOf(source)) {
                 const text = textOfNode(node);
                 if (
                     text !== '' &&
                     !declarations.has(node) &&
-                    !refused(node, commands) &&
+                    !refused(node, makers, commands) &&
                     declared.has(text)
                 ) {
                     said.push(
