@@ -45,7 +45,7 @@ import { reachOf, ready } from './internal/application/reach.ts';
 import type { Late } from './internal/application/reach.ts';
 import { reporting } from './internal/application/reporting.ts';
 import { followed } from './internal/application/sources.ts';
-import type { Reach, Spaces } from './internal/application/spaces.ts';
+import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { linked } from './internal/infrastructure/link/linked.ts';
@@ -149,6 +149,12 @@ export type Core = {
 // Library a program lists beside it.
 const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore, followed];
 
+// value: what the needs read on the machines the parts are held over: every check, the machines that are there, and
+// value: whether one is stopped.
+function readOn(held: Parts): Pick<Parts, 'checks' | 'machines' | 'stopped'> {
+    return { checks: held.checks, machines: held.machines, stopped: held.stopped };
+}
+
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with
 // the one clock; the needs, the permissions of this Mac, and the switches of the parts it holds. The families of its
@@ -172,12 +178,13 @@ export function over(
     const keychain = keychainOf(world);
     const peers = new Router();
     const forgetting = forgettingOf(keychain, () => secrets);
+    const deliver: Deliver = async (...asked) => await secrets.deliver(...asked);
     const late: Late = {};
     const { held, remembered } = holding(world, spaces, extensions, {
         forgetting,
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
-        reach: reachOf(world.home, clock, async (...asked) => await secrets.deliver(...asked), late),
+        reach: reachOf(world.home, clock, deliver, late),
     });
     let families: readonly string[] = [];
     const devices = composeDevice({
@@ -195,12 +202,10 @@ export function over(
     });
     let last: Link | undefined;
     const needs = composeFindings({
-        checks: held.checks,
-        machines: held.machines,
+        ...readOn(held),
         peers,
         reporters: () => reporting(last),
         shelf: () => remembered.shelf,
-        stopped: held.stopped,
     });
     const notices = composeNotices(peers);
     Object.assign(late, { devices, needs, notices });
