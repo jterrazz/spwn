@@ -41,7 +41,7 @@ function guest(address: string): boolean {
         host.endsWith('.localhost') ||
         host === '::1' ||
         host === '0:0:0:0:0:0:0:1' ||
-        /^127\./u.test(host)
+        host.startsWith('127.')
     );
 }
 
@@ -73,7 +73,9 @@ export async function pipe(context: Context, machine: string, piping: Piping): P
             },
         );
         if (!guest(address)) {
-            throw unreached.of(`${machine} at ${JSON.stringify(address)}: not the address of a guest`);
+            throw unreached.of(
+                `${machine} at ${JSON.stringify(address)}: not the address of a guest`,
+            );
         }
         try {
             await piping.carry(context, address);
