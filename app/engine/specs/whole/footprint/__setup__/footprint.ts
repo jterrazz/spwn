@@ -10,9 +10,10 @@ import { ownPath } from '../../__setup__/kept.ts';
 export const onGuest = guest(guestMarker) ? describe : describe.skip;
 
 // value: the files a program of the owner's writes of its own on its first run whoever runs it, the owner's own use
-// included, by their whole path in the home (plan amendment 126): `gh`'s device id and its folder. Only these, never a
-// folder's whole content: any other file of that program, or of another, is still a write.
-export const programsOwn: readonly string[] = ['.local/state/gh', '.local/state/gh/device-id'];
+// included, by their whole path in the home (plan amendments 126 and 129): `gh`'s device id and its folder, and npm's
+// empty `.npm` folder. Only these, never a folder's whole content: any other file of that program, or of another, is
+// still a write.
+export const programsOwn: readonly string[] = ['.local/state/gh', '.local/state/gh/device-id', '.npm'];
 
 // value: whether a new path of the home is the engine's own, or one of `programsOwn`.
 export function ownOrProgramsOwn(name: string): boolean {
