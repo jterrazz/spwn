@@ -5,31 +5,30 @@ import type { Acted, Call, Engine, Image, Staged } from '../../../../application
 import { imaged } from '../imaged.ts';
 import { asking, IMAGES, listingOf, read } from './framed.fixtures.ts';
 
-// value: an engine whose every call waits until it is let go, each one answered done, and the calls made.
+// value: an engine whose calls are each answered done once let go, with the promise that the first call reached it.
 function gated(): {
     readonly calls: string[];
     readonly engine: Engine;
-    readonly go: () => Promise<void>;
+    readonly go: () => void;
+    readonly reached: Promise<void>;
 } {
     const calls: string[] = [];
-    const waiting: ((acted: Acted) => void)[] = [];
+    const reached = Promise.withResolvers<undefined>();
+    const answered = Promise.withResolvers<Acted>();
     return {
         calls,
         engine: {
             ...asking().engine,
             act: async (call: Call) => {
                 calls.push(call.call);
-                return await new Promise<Acted>((resolve) => {
-                    waiting.push(resolve);
-                });
+                reached.resolve(undefined);
+                return await answered.promise;
             },
         },
-        go: async () => {
-            waiting.shift()?.({ says: 'done', state: 'done' });
-            await new Promise((resolve) => {
-                setTimeout(resolve, 0);
-            });
+        go: () => {
+            answered.resolve({ says: 'done', state: 'done' });
         },
+        reached: reached.promise,
     };
 }
 
@@ -65,13 +64,20 @@ function rowsOf(drawn: PageRead): string {
     return JSON.stringify(drawn.state === 'read' ? drawn.document.blocks[0] : undefined);
 }
 
-describe('fetching', () => {
+describe('fetched', () => {
     // invariant: New machine of an image this Mac does not hold says its stages as they pass: the fetch of the image,
     // then the making of the machine, then none once the call ended; never a measure it does not have (plan amendment
     // 146, GUI-A3 (1)).
     test('new machine of an absent image says its fetch, then its making, then nothing once made', async () => {
-        // Given - an engine whose calls wait, its images listed for New machine, its stages followed
-        const { calls, engine, go } = gated();
+        // Given - an engine that answers every call done, its images listed for New machine, its stages followed
+        const calls: string[] = [];
+        const engine: Engine = {
+            ...asking().engine,
+            act: async (call) => {
+                calls.push(call.call);
+                return await Promise.resolve({ says: 'done', state: 'done' as const });
+            },
+        };
         const framed = imaged(engine, listingOf(IMAGES).now, turning().later);
         framed.choices?.('machines.create', 'image', () => undefined);
         const stages: (Staged | undefined)[] = [];
@@ -79,11 +85,8 @@ describe('fetching', () => {
             stages.push(stage);
         });
 
-        // When - New machine is made of the absent image, its fetch let go, then its making
-        const made = framed.act(CREATE);
-        await go();
-        await go();
-        await made;
+        // When - New machine is made of the absent image
+        await framed.act(CREATE);
 
         // Then - the fetch, then the making, then nothing, as the calls were made
         expect([calls, stages]).toStrictEqual([
@@ -102,7 +105,7 @@ describe('fetching', () => {
     // more and no turn is left waiting.
     test('the open page Images is read again at each turn while a fetch runs, and once more when it ended', async () => {
         // Given - Images open over an engine whose calls wait, the window's timer turned by the proof
-        const { engine, go } = gated();
+        const { engine, go, reached } = gated();
         const listing = listingOf(IMAGES);
         const timer = turning();
         const framed = imaged(engine, listing.now, timer.later);
@@ -115,13 +118,11 @@ describe('fetching', () => {
             call: 'images.update',
             confirmed: { kind: 'none' },
         });
-        await new Promise((resolve) => {
-            setTimeout(resolve, 0);
-        });
+        await reached;
         timer.turn();
         timer.turn();
         const during = listing.asked();
-        await go();
+        go();
         await fetched;
         const after = listing.asked();
         timer.turn();

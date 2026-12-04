@@ -6,7 +6,6 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
-import { fetching } from '../../contract/images.ts';
 import type { BuildInput, ImageInput, NoInput, UpdateInput } from '../../contract/inputs.ts';
 import {
     buildFailed,
@@ -18,6 +17,7 @@ import {
 } from '../../contract/modes.ts';
 import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
+import { Fetching } from './fetching.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
 
 // value: what an image holds when nothing is held.
@@ -77,7 +77,7 @@ export class Images {
     readonly store: Store;
     readonly recipes: Recipes | undefined;
     readonly library: Library | undefined;
-    readonly #fetching = new Set<string>();
+    readonly #fetching = new Fetching();
 
     constructor(given: {
         readonly known: readonly Known[];
@@ -149,18 +149,7 @@ export class Images {
     // its store holds meanwhile; no other image is ever said so (plan amendment 146).
     async #shown(context: Context, image: Known): Promise<Image> {
         const [held, there] = await saying(image.name, this.store.held(context, image.name));
-        const read = shown(image, held, there);
-        return this.#fetching.has(image.name)
-            ? { name: read.name, system: read.system, source: read.source, state: fetching }
-            : read;
-    }
-
-    async #fetched<T>(name: string, asked: Promise<T>): Promise<T> {
-        try {
-            return await asked;
-        } finally {
-            this.#fetching.delete(name);
-        }
+        return this.#fetching.shown(shown(image, held, there));
     }
 
     async list(context: Context, _input: NoInput): Promise<Listed> {
@@ -195,8 +184,9 @@ export class Images {
                 current.push(image.name);
                 continue;
             }
-            this.#fetching.add(image.name);
-            await this.#fetched(image.name, saying(image.name, this.store.fetch(context, image)));
+            await this.#fetching.during(image.name, async () => {
+                await saying(image.name, this.store.fetch(context, image));
+            });
             fetched.push(image.name);
         }
         return { current, fetched };
@@ -258,8 +248,9 @@ export class Images {
         if (there && held.recipe === recipe.digest) {
             return { current: [name], fetched: [] };
         }
-        this.#fetching.add(name);
-        await this.#fetched(name, saying(name, this.store.build(context, recipe)));
+        await this.#fetching.during(name, async () => {
+            await saying(name, this.store.build(context, recipe));
+        });
         return { current: [], fetched: [name] };
     }
 

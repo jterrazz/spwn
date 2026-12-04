@@ -16,18 +16,12 @@ type Gated = { readonly began: Promise<void>; readonly go: () => void; readonly 
 
 // value: a store whose fetches wait until they are let go, each one ended then as the store it wraps ends it.
 function held(own: Own): Gated {
-    let go: () => void = () => undefined;
-    let begin: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-        go = resolve;
-    });
-    const began = new Promise<void>((resolve) => {
-        begin = resolve;
-    });
+    const gate = Promise.withResolvers<undefined>();
+    const begun = Promise.withResolvers<undefined>();
     return {
-        began,
+        began: begun.promise,
         go: () => {
-            go();
+            gate.resolve(undefined);
         },
         store: {
             build: async (asked, recipe) => {
@@ -38,8 +32,8 @@ function held(own: Own): Gated {
                 await own.delete(asked, name);
             },
             fetch: async (asked, image) => {
-                begin();
-                await gate;
+                begun.resolve(undefined);
+                await gate.promise;
                 await own.fetch(asked, image);
             },
             held: async (asked, name) => await own.held(asked, name),
