@@ -224,6 +224,12 @@ export const fixturesD01: readonly Fixture[] = [
     },
     {
         rule: 'D-01',
+        breaks: 'laws that hold no README',
+        patch: { 'laws/README.md': null },
+        says: ['product.yaml: the laws live in laws, which holds no README'],
+    },
+    {
+        rule: 'D-01',
         breaks: 'a drafted part that lives outside the drafts',
         patch: { 'product.yaml': product('    - {name: Agents, space: agent, state: drafted, home: [core/agent]}\n') },
         says: ['product.yaml: the part Agents is drafted and lives in core/agent: a drafted part lives under `__drafts__/`'],
