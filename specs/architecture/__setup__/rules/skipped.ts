@@ -10,7 +10,7 @@ import { at, importedNames, judgedProofs } from './proofs.ts';
 type Imported = ReturnType<typeof importedNames>;
 
 const testers = new Set(['describe', 'it', 'test']);
-const skips = new Set(['if', 'skip', 'skipIf', 'todo', 'todoIf']);
+const skips = new Set(['if', 'runIf', 'skip', 'skipIf', 'todo', 'todoIf']);
 const platforms = new Set(['darwin', 'linux']);
 
 const guestModule = '@spwn/test/bin';
@@ -34,12 +34,66 @@ function asksTheGuest(node: ts.Expression, imported: Imported): boolean {
     );
 }
 
-// value: whether a node is a skip of a tester, by its name or its written key: `describe.skip`, `test['skipIf']`.
-function aSkip(node: ts.Node): node is ts.ElementAccessExpression | ts.PropertyAccessExpression {
+// value: whether a name is a tester: its own name, or a name it is imported under (`import { describe as suite }`).
+function aTester(name: ts.Identifier | undefined, imported: Imported): boolean {
+    if (name === undefined) {
+        return false;
+    }
+    return testers.has(name.text) || testers.has(imported.get(name.text)?.name ?? '');
+}
+
+// value: the string a constant of the file is bound to, `const k = 'skip'`, read where a key is written by a name.
+function constantText(name: ts.Identifier, source: ts.SourceFile): string | undefined {
+    const bound = source.statements
+        .filter(ts.isVariableStatement)
+        .filter(
+            (statement) =>
+                statement.declarationList.getFirstToken(source)?.kind ===
+                ts.SyntaxKind.ConstKeyword,
+        )
+        .flatMap((statement) => statement.declarationList.declarations)
+        .find(
+            (declaration) =>
+                ts.isIdentifier(declaration.name) && declaration.name.text === name.text,
+        )?.initializer;
+    const text = bound === undefined ? undefined : unwrapped(bound);
+    return text !== undefined && ts.isStringLiteralLike(text) ? text.text : undefined;
+}
+
+// value: the key a node reads: written as a name or a string, or a constant of the file holding one (`describe[k]`).
+function keyRead(
+    node: ts.ElementAccessExpression | ts.PropertyAccessExpression,
+    source: ts.SourceFile,
+): string | undefined {
+    const written = keyOf(node);
+    if (written !== undefined || !ts.isElementAccessExpression(node)) {
+        return written;
+    }
+    const key = unwrapped(node.argumentExpression);
+    return ts.isIdentifier(key) ? constantText(key, source) : undefined;
+}
+
+// value: whether a node is a skip of a tester, by its name, its written key or a constant key, or taken out of the
+// tester by its name: `describe.skip`, `test['skipIf']`, `describe[k]`, `const { skip } = describe`.
+function aSkip(node: ts.Node, imported: Imported): boolean {
+    const source = node.getSourceFile();
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+        return (
+            skips.has(keyRead(node, source) ?? '') &&
+            aTester(rootOf(node.expression), imported)
+        );
+    }
+    if (!ts.isBindingElement(node) || !ts.isObjectBindingPattern(node.parent)) {
+        return false;
+    }
+    const declaration = node.parent.parent;
+    const key = node.propertyName ?? node.name;
+    const taken = ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? key.text : '';
     return (
-        (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
-        skips.has(keyOf(node) ?? '') &&
-        testers.has(rootOf(node.expression)?.text ?? '')
+        ts.isVariableDeclaration(declaration) &&
+        declaration.initializer !== undefined &&
+        skips.has(taken) &&
+        aTester(rootOf(unwrapped(declaration.initializer)), imported)
     );
 }
 
@@ -50,7 +104,11 @@ function markedChoice(node: ts.Expression, imported: Imported): boolean {
         return false;
     }
     const run = unwrapped(choice.whenTrue);
-    return ts.isIdentifier(run) && run.text === 'describe' && aSkip(unwrapped(choice.whenFalse));
+    return (
+        ts.isIdentifier(run) &&
+        run.text === 'describe' &&
+        aSkip(unwrapped(choice.whenFalse), imported)
+    );
 }
 
 // value: whether a file declares `onGuest` as the marked guest's choice and exports it.
@@ -160,7 +218,7 @@ function skipped(tree: Tree): readonly string[] {
         const source = sourceOf(tree, file);
         const imported = importedNames(source);
         return nodesOf(source).flatMap((node) =>
-            aSkip(node) && !guestChoice(tree, file, node, imported)
+            aSkip(node, imported) && !guestChoice(tree, file, node, imported)
                 ? [
                       at(
                           file,
@@ -173,8 +231,8 @@ function skipped(tree: Tree): readonly string[] {
     });
 }
 
-// invariant: no test is skipped: no `skip`, `skipIf`, `if`, `todo` or `todoIf` of a test or a suite, by its name or
-// its written key, but the one choice a suite of the real kernel makes, to run on a marked guest alone and be skipped
+// invariant: no test is skipped: no `skip`, `skipIf`, `if`, `runIf`, `todo` or `todoIf` of a test or a suite, by its
+// name, its written key or a constant key, taken out of it by its name, or of a tester imported under another name, but the one choice a suite of the real kernel makes, to run on a marked guest alone and be skipped
 // elsewhere, and a choice of the platform between a skip and that suite.
 export const skippedT05: Rule = {
     check: skipped,
