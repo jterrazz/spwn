@@ -1,4 +1,5 @@
 import { fold } from '../../../../kernel/call/json.ts';
+import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import type { Image } from '../../contract/documents.ts';
 import { absent, here, older } from '../../contract/images.ts';
 import { buildFailed, noImage, noRecipe } from '../../contract/modes.ts';
@@ -35,15 +36,6 @@ export type Held = {
     readonly source: string;
     readonly system: string;
 };
-
-// invariant: an image is named as a guest of the hypervisor may be: small letters, digits and dashes, a letter or a
-// digit first, at most 63; a name outside it is no image's, wherever it comes from, the memory's keys included, so it
-// never reaches the hypervisor.
-const imageName = /^[a-z0-9][a-z0-9-]{0,62}$/u;
-
-export function named(name: string): boolean {
-    return imageName.test(name);
-}
 
 // value: the key of a Machinefile an image is built from, and the two words of it a build reads: `vm.image.from`, the
 // base its disk starts from, and `vm.image.bake`, the plugins installed in it, by their Library names.
@@ -195,12 +187,13 @@ export class Recipe {
         this.digest = given.digest;
     }
 
+    // invariant: a build guest is named as a machine is, so a dot of its image's name is a dash there.
     guest(): string {
-        return `build-${this.name}`;
+        return `build-${this.name.replaceAll('.', '-')}`;
     }
 }
 
-const recipeName = /^[a-z0-9][a-z0-9-]{0,56}$/u;
+const recipeName = /^[a-z0-9][a-z0-9.-]{0,56}$/u;
 
 // value: the last element of a slash-separated path, as Go's `path.Base` reads it.
 function baseOf(file: string): string {
@@ -217,20 +210,29 @@ function extensionOf(file: string): string {
     return dot === -1 || dot < file.lastIndexOf('/') ? '' : file.slice(dot);
 }
 
-// invariant: an image built from a Machinefile is named after the file, without its extension; a file whose name is no
-// image's, or is the name of an image this build fetches, makes none. A file that says no `vm.image.from` makes none
-// either; the base it names is pinned by the hypervisor's own rule, never here.
+// value: the name of the image a file makes: a file of the project, named by its path below `machines/`, after its
+// file without its extension; a file of the Library, named `@<source>/<name>` or by its bare name, after that whole last
+// word, a version's dot kept (`@spwn/ubuntu-24.04` makes `ubuntu-24.04`, plan amendment 112).
+export function imageOf(file: string): string {
+    const base = baseOf(file);
+    if (file.startsWith('@') || !file.includes('/')) {
+        return base;
+    }
+    const extension = extensionOf(file);
+    return extension !== '' && base.endsWith(extension) ? base.slice(0, -extension.length) : base;
+}
+
+// invariant: an image built from a Machinefile is named as `imageOf` names it; a file whose name is no image's, or is
+// the name of an image this build fetches, makes none. A file that says no `vm.image.from` makes none either; the base
+// it names is pinned by the hypervisor's own rule, never here.
 export function recipeOf(file: string, vm: string | undefined, digest: string): Recipe {
     if (file.includes('\u0000')) {
         throw noRecipe.of(`${file.replaceAll('\u0000', '')}: its path holds a NUL`);
     }
-    const base = baseOf(file);
-    const extension = extensionOf(file);
-    const name =
-        extension !== '' && base.endsWith(extension) ? base.slice(0, -extension.length) : base;
+    const name = imageOf(file);
     if (!recipeName.test(name)) {
         throw noRecipe.of(
-            `${file}: ${name} is no image's name, small letters, digits and dashes, at most 57`,
+            `${file}: ${name} is no image's name, small letters, digits, dots and dashes, at most 57`,
         );
     }
     if (fetched.some((one) => one.name === name)) {
@@ -254,7 +256,7 @@ export function recipeOf(file: string, vm: string | undefined, digest: string): 
 // value: the image of that name among the ones this build knows; none, or a name outside an image's grammar, is
 // `noImage`.
 export function find(known: readonly Known[], name: string): Known {
-    const found = named(name) ? known.find((one) => one.name === name) : undefined;
+    const found = anImage(name) ? known.find((one) => one.name === name) : undefined;
     if (found === undefined) {
         throw noImage.of(name);
     }

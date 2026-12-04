@@ -39,30 +39,69 @@ function specifierOf(node: ts.Node): string | undefined {
 
 type Bound = { readonly called: readonly string[]; readonly through: readonly string[] };
 
-// value: the names a declaration binds the schema by, when it loads it in place: the module whole, or its `retired`
-// taken out by its name, under any name.
+// value: whether an expression is the schema loaded in place, `require(…)` or `import(…)`, awaited or not, or the
+// default of it.
+function schemaInPlace(tree: Tree, file: string, node: ts.Expression): boolean {
+    let at = node;
+    while (ts.isParenthesizedExpression(at) || ts.isAwaitExpression(at)) {
+        at = at.expression;
+    }
+    if (
+        (ts.isPropertyAccessExpression(at) && at.name.text === 'default') ||
+        (ts.isElementAccessExpression(at) && literal(at.argumentExpression) === 'default')
+    ) {
+        return schemaInPlace(tree, file, at.expression);
+    }
+    return ofSchema(tree, file, loadedIn(at) ?? '');
+}
+
+function keyNamed(element: ts.BindingElement): string | undefined {
+    const key = element.propertyName ?? element.name;
+    return ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? key.text : undefined;
+}
+
+// value: the name a node binds the schema loaded in place by, or sets to it after declaring it, and the names it takes
+// the schema's `retired` out by, or its default.
+function boundTo(name: ts.BindingName | ts.Expression): Bound {
+    if (ts.isIdentifier(name)) {
+        return { called: [], through: [name.text] };
+    }
+    if (!ts.isObjectBindingPattern(name)) {
+        return { called: [], through: [] };
+    }
+    const named = (key: string): readonly string[] =>
+        name.elements.flatMap((element) =>
+            ts.isIdentifier(element.name) && keyNamed(element) === key ? [element.name.text] : [],
+        );
+    return { called: named('retired'), through: named('default') };
+}
+
+// value: the names a declaration, an assignment or an import equal to a require binds the schema by, when it loads it
+// in place: the module whole or its default, or its `retired` taken out by its name, under any name.
 function boundInPlace(tree: Tree, file: string, node: ts.Node): Bound {
+    if (
+        ts.isImportEqualsDeclaration(node) &&
+        ts.isExternalModuleReference(node.moduleReference) &&
+        ofSchema(tree, file, literal(node.moduleReference.expression) ?? '')
+    ) {
+        return { called: [], through: [node.name.text] };
+    }
+    if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isIdentifier(node.left) &&
+        schemaInPlace(tree, file, node.right)
+    ) {
+        return boundTo(node.left);
+    }
     if (
         !ts.isVariableDeclaration(node) ||
         node.initializer === undefined ||
-        !ofSchema(tree, file, loadedIn(node.initializer) ?? '')
+        !schemaInPlace(tree, file, node.initializer)
     ) {
         return { called: [], through: [] };
     }
-    if (ts.isIdentifier(node.name)) {
-        return { called: [], through: [node.name.text] };
-    }
-    const called = ts.isObjectBindingPattern(node.name)
-        ? node.name.elements.flatMap((element) => {
-              const key = element.propertyName ?? element.name;
-              return ts.isIdentifier(element.name) &&
-                  (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) &&
-                  key.text === 'retired'
-                  ? [element.name.text]
-                  : [];
-          })
-        : [];
-    return { called, through: [] };
+    return boundTo(node.name);
 }
 
 function specifiersOf(source: ts.SourceFile): readonly string[] {
@@ -122,8 +161,8 @@ function namesRetired(tree: Tree, file: string, source: ts.SourceFile): boolean 
             (ts.isIdentifier(callee) && called.has(callee.text)) ||
             (ts.isPropertyAccessExpression(callee) &&
                 callee.name.text === 'retired' &&
-                ts.isIdentifier(callee.expression) &&
-                through.has(callee.expression.text))
+                ((ts.isIdentifier(callee.expression) && through.has(callee.expression.text)) ||
+                    schemaInPlace(tree, file, callee.expression)))
         );
     });
 }

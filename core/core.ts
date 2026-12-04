@@ -51,9 +51,10 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 export { type Guest, login, reaches } from './machine/machine/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
-// journal, and the readers of the plugins, the store's files and the Library's Machinefiles (PLAN-TS amendment 88).
+// journal; the readers of the plugins, the store's files, the Library's files and its images' names (amendment 112).
 export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
+    readonly images?: NonNullable<Parameters<typeof ownImages>[0]['recipes']>['images'];
     readonly library?: Parameters<typeof resolved>[1];
 };
 
@@ -85,8 +86,7 @@ export const questions: readonly Question[] = [
     { call: initOf.name, input: 'name', refused: unnamed },
 ];
 
-// value: the user every machine Spwn made is reached as, and the most a command run through its sshd is kept of, on
-// each stream.
+// value: the user every machine Spwn made is reached as, and the most kept of each stream of a command run by sshd.
 const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's folder of
@@ -163,7 +163,7 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
 // value: what the parts compose once for the fleet composed after them: an image's bake, and its recipes.
 type Builds = {
     bake?: (context: Context, machine: string, file: string) => Promise<void>;
-    recipes?: ReturnType<typeof resolved>;
+    recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
 // invariant: the program's besides are asked once, with what every part gave.
@@ -201,7 +201,7 @@ function spaced(grounds: Grounds): Spaces {
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
             const { file, library, plugin: reader, plugins: names } = besides(given);
-            builds.recipes = resolved(project, library);
+            builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects);
             const plugins = plugin({
                 confine: confined,

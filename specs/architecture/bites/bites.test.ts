@@ -42,12 +42,14 @@ import {
 } from './__fixtures__/extended.ts';
 import { fixturesD02, fixturesD04, fixturesD05 } from './__fixtures__/faced.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
+import { fixturesS13 } from './__fixtures__/held.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesS08 } from './__fixtures__/manifests.ts';
 import { fixturesV02 } from './__fixtures__/nouns.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
+import { fixturesP03 } from './__fixtures__/pages.ts';
 import { fixturesE06 } from './__fixtures__/readable.ts';
 import { fixturesW01, fixturesW04 } from './__fixtures__/root.ts';
 import {
@@ -122,6 +124,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesS10,
     ...fixturesS11,
     ...fixturesS12,
+    ...fixturesS13,
     ...fixturesR01,
     ...fixturesR02,
     ...fixturesR03,
@@ -141,6 +144,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD05,
     ...fixturesE06,
     ...fixturesE03,
+    ...fixturesP03,
 ];
 
 describe('bites', () => {

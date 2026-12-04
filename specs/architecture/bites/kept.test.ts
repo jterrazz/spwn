@@ -5,8 +5,10 @@ import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
+import { heldKept } from './__fixtures__/held.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
 import { record, recordedAnswer } from './__fixtures__/oldprogram.ts';
+import { blockedKept } from './__fixtures__/pages.ts';
 import { readableKept } from './__fixtures__/readable.ts';
 import { rootKept } from './__fixtures__/root.ts';
 import { specifiedApart, specifiedKept } from './__fixtures__/specified.ts';
@@ -66,6 +68,14 @@ describe('kept', () => {
         expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
     });
 
+    test('a record of the memory, declared by a store of the product with its description or with the function that makes it, is held by no gate', () => {
+        // Given - the sound tree with a record described in a contract and declared by a store, and one made by a function a store calls
+        const files = { ...sound(), ...heldKept };
+
+        // Then - the rule of the held documents says nothing of them
+        expect(said(rules, files, { ...none, rule: 'S-13' })).toStrictEqual([]);
+    });
+
     test('a proof of the root child may name the guard', () => {
         // Given - the sound tree with a test of the root child that names the guard's path
         const files = {
@@ -110,8 +120,8 @@ describe('kept', () => {
         expect(said(rules, files, { ...none, rule: 'E-03' })).toStrictEqual([]);
     });
 
-    test('a failure a proof asserts by its code, and one a proof names by its .code', () => {
-        // Given - the sound tree with a call that lists two failures, each ended in by a proof
+    test('a failure a proof asserts by its code, one a proof names by its .code, and one among the cases of a test.each', () => {
+        // Given - the sound tree with a call that lists three failures, each ended in by a proof
         const files = { ...sound(), ...specifiedKept };
 
         // Then - the rule of the declared outcomes says nothing of them
@@ -130,5 +140,13 @@ describe('kept', () => {
 
         // Then - the rule of the old program says nothing of them
         expect(said(rules, files, { ...none, rule: 'I-34' })).toStrictEqual([]);
+    });
+
+    test("the kernel and the API that say the same blocks, and the command line's own terminal blocks", () => {
+        // Given - the sound tree with a kernel and an API that list one another's blocks, and the terminal's view
+        const files = { ...sound(), ...blockedKept };
+
+        // Then - the rule of the blocks of a page says nothing of them
+        expect(said(rules, files, { ...none, rule: 'P-03' })).toStrictEqual([]);
     });
 });

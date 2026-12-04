@@ -222,6 +222,7 @@ guest-programs: bun door ## On a Linux bench: build the guest's own program, the
 darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, the guest programs packed in .artifacts/guest-programs embedded in the engine, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
 	$(STRIKE) bun-darwin-arm64 .artifacts/bun/darwin-arm64/runtime
+	$(call door-signed,.artifacts/door/darwin-arm64.door)
 	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,engine:app/engine/engine.bin.ts,$(GUESTS))
 	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,spwn:app/cli/spwn.bin.ts)
 	$(GUARD) .artifacts/door/darwin-arm64.supervise .artifacts/bun/darwin-arm64
@@ -233,21 +234,35 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 # designated requirement, that identifier and that certificate, so each later build of the identity opens what an
 # earlier one kept, and another program cannot read the item directly. The signature asks for the hardened runtime
 # with the engine's entitlements, `app/engine/engine.entitlements`: its JIT alone, never memory that runs unsigned, a
-# library of another signer, the door included until the owner rules (PLAN-TS section 9), nor the variables of dyld,
-# so a library a program of the same user names in DYLD_INSERT_LIBRARIES is not loaded into the engine (PLAN-TS
+# library of another signer, so the door it embeds is signed by the same identity first (`door-signed`), nor the
+# variables of dyld, so a library a program of the same user names in DYLD_INSERT_LIBRARIES is not loaded into the engine (PLAN-TS
 # amendment 94; what is left open is the README's "Known security limits"). A program that still names a switch of Bun
 # is refused before any signature, since the identity is what an item trusts. Otherwise, and on any other host, the
 # build stays ad hoc and says so in one line, and what it keeps answers every other build `keychain.untrusted`. With no
 # SPWN_SIGNING_IDENTITY, a Mac whose HOME holds the build VM's signing keychain, where the owner deposits the Developer
 # ID, signs by its Developer ID Application identity (`specs/shipped/__setup__/keychain.ts`).
-define signed
-@bun specs/shipped/__setup__/sealed.ts $(1)
-@identity="$$SPWN_SIGNING_IDENTITY"; if [ "$$(uname -s)" = Darwin ] && [ -z "$$identity" ]; then identity=$$(bun specs/shipped/__setup__/keychain.ts "$$HOME") || exit 1; fi; if [ "$$(uname -s)" = Darwin ] && [ -n "$$identity" ] && /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$identity\"" -e ") $$identity "; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.engine --options runtime --entitlements app/engine/engine.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
+define identity
+identity="$$SPWN_SIGNING_IDENTITY"; if [ "$$(uname -s)" = Darwin ] && [ -z "$$identity" ]; then identity=$$(bun specs/shipped/__setup__/keychain.ts "$$HOME") || exit 1; fi; if [ "$$(uname -s)" != Darwin ] || [ -z "$$identity" ] || ! /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$identity\"" -e ") $$identity "; then identity=; fi
 endef
 
-sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
-	@test -n "$(PROGRAM)" || { echo "refused: make sign is given PROGRAM=<the engine built>" >&2; exit 2; }
-	$(call signed,$(PROGRAM))
+define signed
+@bun specs/shipped/__setup__/sealed.ts $(1)
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.engine --options runtime --entitlements app/engine/engine.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
+endef
+
+# invariant: the door an engine embeds is signed by the engine's own identity before the engine is built from it, and
+# its sum written again, since the engine carries that sum: under the hardened runtime, library validation loads no
+# library of another Team ID than the program's, the door included, and the engine asks no entitlement that would let
+# one in (PLAN-TS amendment 118, SMOKE-REAL's second run, S1). With no identity the door stays as its linker signed it,
+# ad hoc, as the engine then is.
+define door-signed
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.door --options runtime $(1) && $(call door-sum,$(1)); fi
+endef
+
+sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, and DOOR=<door> before an engine embeds it, as make darwin signs its door: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
+	@test -n "$(PROGRAM)$(DOOR)" || { echo "refused: make sign is given PROGRAM=<the engine built>, or DOOR=<the door an engine embeds>" >&2; exit 2; }
+	$(if $(DOOR),$(call door-signed,$(DOOR)))
+	$(if $(PROGRAM),$(call signed,$(PROGRAM)))
 
 # invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
 # (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the door and
@@ -305,6 +320,7 @@ port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build
 	@case "$(or $(ORACLE),built)" in built|record|frozen) ;; *) echo "refused: ORACLE is built, record or frozen, not $(ORACLE)" >&2; exit 2;; esac
 	mkdir -p .artifacts/port
 	$(STRIKE) host .artifacts/port/runtime
+	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
 	bun build --compile $(SEALED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
 	$(call signed,.artifacts/port/engine)
@@ -404,7 +420,9 @@ sshd-story: oracle-shared ## A guest reached under its pinned host key, its prog
 # path that climbs out, is refused before git runs, since `git clean -X` with no path removes every ignored file of the
 # checkout. The effects the store keeps in TypeScript beside its manifests are the port's, so the copy leaves them out:
 # the oracle embeds the same bytes it embedded when it was frozen. The ground `git/identified` is the port's too: the
-# Go proofs name every ground a case lays, and none of its cases lays that one.
+# Go proofs name every ground a case lays, and none of its cases lays that one. A file of the data the port changed
+# after the freeze is kept in git under $(LEGACY_GO) at its frozen bytes, and set back after the copy, so the oracle
+# still embeds what it embedded when it was frozen (the store's Ubuntu 24.04 image, pinned by plan amendment 112).
 oracle-shared: ## The oracle: copy the data it reads from the root, each path of __legacy__/go/.gitignore, to the same path under it
 	$(if $(strip $(SHARED)),,$(error refused: no path to share was read from $(LEGACY_GO)/.gitignore, and git clean runs only on the paths it names))
 	$(if $(findstring ..,$(SHARED)),$(error refused: a path to share climbs out of $(LEGACY_GO): $(SHARED)))
@@ -412,6 +430,7 @@ oracle-shared: ## The oracle: copy the data it reads from the root, each path of
 	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
 	find $(LEGACY_GO)/store -name '*.ts' -delete
 	rm -rf $(LEGACY_GO)/specs/systems/programs/git/cases/__fixtures__/identified
+	git ls-files -z -- $(addprefix $(LEGACY_GO)/,$(SHARED)) | xargs -0r git checkout --
 
 oracle-fix: ## The oracle: gofmt
 	cd $(LEGACY_GO) && gofmt -w $(FOLDERS)

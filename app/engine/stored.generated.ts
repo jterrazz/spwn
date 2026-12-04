@@ -7,7 +7,7 @@ export const embedded: Readonly<Record<string, string>> = {
     'images/macos.yaml':
         'a2luZDogaW1hZ2UKc3VtbWFyeTogJ21hY09TIMK3IGFybTY0IMK3IHdpdGggWGNvZGUuJwpzeXN0ZW06CiAgICBvczogbWFjb3MKICAgIGFyY2g6IGFybTY0CmNvb2tlZDoKICAgIC0geGNvZGUK',
     'images/ubuntu-24.04.yaml':
-        'a2luZDogaW1hZ2UKc3VtbWFyeTogJ1VidW50dSAyNC4wNCDCtyBhcm02NCDCtyBiYXJlLicKc3lzdGVtOgogICAgb3M6IHVidW50dQogICAgdmVyc2lvbjogJzI0LjA0JwogICAgYXJjaDogYXJtNjQKZnJvbTogZ2hjci5pby9jaXJydXNsYWJzL3VidW50dToyNC4wNApjb29rZWQ6IFtdCg==',
+        'a2luZDogaW1hZ2UKc3VtbWFyeTogJ1VidW50dSAyNC4wNCDCtyBhcm02NCDCtyBiYXJlLicKc3lzdGVtOgogICAgb3M6IHVidW50dQogICAgdmVyc2lvbjogJzI0LjA0JwogICAgYXJjaDogYXJtNjQKZnJvbTogZ2hjci5pby9jaXJydXNsYWJzL3VidW50dUBzaGEyNTY6YWNiMzM1MTc1ZTJhZjk5ZDUwYTU3ZDU3ZDE4ZTEzNjlhOTBlZGZmM2U3ZTZiYWRiMDk3YjVlODRjZmUzYWNkOApjb29rZWQ6IFtdCg==',
     'packs/README.md':
         'IyBwYWNrcwoKQSBwbHVnaW4gcGFjazogYSBzZXQgb2YgcGx1Z2lucyBncm91cGVkIGJ5IHdoYXQgdGhleSBhcmUgZm9yLCB3aGljaCBzdGF5cyBsaW5rZWQgdG8gdGhlbS4KClRoZSBvbmUgcGFjayBoZXJlLCBgYWdlbnQtcmVhZHlgLCBpcyBpbGx1c3RyYXRpdmU6IGl0IHNob3dzIHRoZSBzaGFwZSBvZiBhIHBhY2sgYW5kIGhvdyBpdCBuYW1lcyBwbHVnaW5zLiBXaGljaCBwbHVnaW5zIGEgcmVhbCBwYWNrIGhvbGRzIGlzIG5vdCBkZWNpZGVkIGJ5IGl0Lgo=',
     'packs/agent-ready.yaml':

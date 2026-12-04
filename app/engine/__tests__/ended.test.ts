@@ -10,7 +10,16 @@ import { Process } from '../engine.ts';
 import { guarded, One } from '../guarded.ts';
 import { handed } from '../opening.ts';
 import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
-import { act, failing, joined, read, settled, stalled, watch } from './__setup__/specimens.ts';
+import {
+    act,
+    change,
+    failing,
+    joined,
+    read,
+    settled,
+    stalled,
+    watch,
+} from './__setup__/specimens.ts';
 
 afterEach(() => {
     cleared();
@@ -192,6 +201,36 @@ describe('ended', () => {
 
         // Then - the journal was asked in a context that had not ended
         expect(seen).toStrictEqual([false]);
+    });
+
+    // invariant: the journal keeps the acts the oracle's keeps, the calls that ask their word, and the two plan amendment
+    // 108 (d) adds, an image built and a machine made (SMOKE-REAL's F8); the engine's beat, any other call that asks no
+    // word and a read are never a line (amendment 109).
+    test('an image built and a machine made are journaled as they ended; the beat, another act and a read are not', async () => {
+        // Given - a build that ends, a create that fails, the beat, an exec and a read
+        const seen: string[] = [];
+        const calls = guarded(new One(), background(), {
+            ...logged,
+            calls: [
+                change('images.build', async () => await Promise.resolve({})),
+                change('machines.create', async () => await Promise.reject(stalled.of('')), [
+                    stalled,
+                ]),
+                change('engine.beat', async () => await Promise.resolve({})),
+                change('machines.exec', async () => await Promise.resolve({})),
+                read('read', async () => await Promise.resolve({})),
+            ],
+            keep: async (_context, name, error) => {
+                seen.push(`${name} ${error === undefined ? 'done' : from(error).mode.code}`);
+                await Promise.resolve();
+            },
+        });
+        for (const each of calls) {
+            await settled(each.invoke(background(), '{}'));
+        }
+
+        // Then - the build and the create are lines, as they ended; the beat, the exec and the read are none
+        expect(seen).toStrictEqual(['images.build done', `machines.create ${stalled.code}`]);
     });
 
     test('an act that slips is handed nothing and journaled nothing, and what it threw passes on as it is', async () => {
