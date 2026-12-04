@@ -346,6 +346,32 @@ describe('core', () => {
         expect(said).toStrictEqual(listed);
     });
 
+    test('a quit that stops the machines stops each one of the engine that runs, through the fleet the core composed', async () => {
+        // Given - the core over the machines, dev running and lab stopped, a guest powered off from inside when asked
+        const on = await fleet(devAndLab, {
+            guests: {
+                answers: (_name, command) =>
+                    command.join(' ').endsWith('systemctl --no-block poweroff')
+                        ? { errors: '', exit: 0, output: '' }
+                        : undefined,
+            },
+        });
+
+        // When - the engine quits and stops the machines, then they are listed
+        const said = await on.run('quit', '--stop-machines', '--yes');
+        const after = await on.run('machines', 'list');
+
+        // Then - dev was stopped, and lab was left as it was
+        expect([said, after]).toStrictEqual([
+            [0, '{"stopped":["dev"]}', ''],
+            [
+                0,
+                '{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"stopped"}]}',
+                '',
+            ],
+        ]);
+    });
+
     test('testTheVariableNeverSaysWhetherThisComputerIsAMac: no configuration says whether this computer is a Mac: a section that tries is refused, and the list holds no This Mac', async () => {
         // Given - a file that sets whether this computer is a Mac under the machines
         const file = sections({ machines: { 'this-mac': 'true' } });
