@@ -11,6 +11,9 @@ import { Page, Top } from '../main.tsx';
 // value: the line of an engine nobody answers for, at its socket.
 const GONE: EngineLine = { at: '/Users/you/engine.sock', state: 'absent' };
 
+// value: the line of an engine that answers.
+const RUNNING: EngineLine = { state: 'running' };
+
 // value: a tree never read, as the desktop draws it while no engine answers: it lists no Overview.
 const UNREAD: Navigation<Space> = {
     agent: [],
@@ -34,11 +37,15 @@ async function rendered(drawn: ReactElement): Promise<string> {
     return result.html.text;
 }
 
-async function page(navigation: Navigation<Space>, read: PageRead): Promise<string> {
+async function page(
+    navigation: Navigation<Space>,
+    read: PageRead,
+    line: EngineLine = GONE,
+): Promise<string> {
     return await rendered(
         createElement(Page, {
             hands: { act: still, again: still, pending: [], pick: still },
-            line: GONE,
+            line,
             navigation,
             read,
             state: START,
@@ -80,11 +87,15 @@ describe('page', () => {
 
     test('a home with no marker says why the machines are not read and offers its setup step, never that it lists nothing (R7)', async () => {
         // Given - the Overview refused as the engine refuses it in a home that holds no marker
-        const drawn = await page(LISTED, {
-            marked: 'machine.unmarked',
-            state: 'unread',
-            why: 'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
-        });
+        const drawn = await page(
+            LISTED,
+            {
+                marked: 'machine.unmarked',
+                state: 'unread',
+                why: 'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
+            },
+            RUNNING,
+        );
 
         // Then - the engine's reason, the step the owner makes, and the way to read it again; never an empty fleet
         expect(drawn).toContain('<b>Overview could not be read</b>');
@@ -98,7 +109,11 @@ describe('page', () => {
 
     test('a refusal with no setup step is said alone, with no button of its own', async () => {
         // Given - the Overview refused for another reason
-        const drawn = await page(LISTED, { marked: 'host.failed', state: 'unread', why: 'tart did not answer' });
+        const drawn = await page(
+            LISTED,
+            { marked: 'host.failed', state: 'unread', why: 'tart did not answer' },
+            RUNNING,
+        );
 
         // Then - the reason alone
         expect(drawn).toContain('The engine said: tart did not answer');

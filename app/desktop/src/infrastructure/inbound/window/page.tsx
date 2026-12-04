@@ -153,6 +153,35 @@ function Unanswered({
     );
 }
 
+// invariant: a page the engine refused says why in its words; a refusal that waits on a step the owner makes says that
+// invariant: step after it, with the way to read the page again (R7).
+function Unread({
+    hands,
+    label,
+    mark,
+    shown,
+}: {
+    readonly hands: Hands;
+    readonly label: string;
+    readonly mark: ReactElement;
+    readonly shown: Extract<Shown, { readonly state: 'unread' }>;
+}): ReactElement {
+    const said = refused(shown.why, shown.marked);
+    const step = SETUP[shown.marked ?? ''];
+    return (
+        <Blank
+            action={
+                step === undefined ? undefined : (
+                    <Button label="Read again" press={hands.again} small={false} weight="primary" />
+                )
+            }
+            detail={step === undefined ? said : `${said} ${step}`}
+            mark={mark}
+            title={`${label} could not be read`}
+        />
+    );
+}
+
 /**
  * The body of a page the engine gives a document for, in the state it is shown in: its blocks, or one true sentence
  * in their place when the engine refused it, when it holds nothing, when the engine did not answer and when no
@@ -204,23 +233,7 @@ export function Read({
             return <Unanswered hands={hands} shown={shown} />;
         }
         case 'unread': {
-            const step = SETUP[shown.marked ?? ''];
-            return (
-                <Blank
-                    action={
-                        step === undefined ? undefined : (
-                            <Button label="Read again" press={hands.again} small={false} weight="primary" />
-                        )
-                    }
-                    detail={
-                        step === undefined
-                            ? refused(shown.why, shown.marked)
-                            : `${refused(shown.why, shown.marked)} ${step}`
-                    }
-                    mark={mark}
-                    title={`${entry.label} could not be read`}
-                />
-            );
+            return <Unread hands={hands} label={entry.label} mark={mark} shown={shown} />;
         }
     }
 }

@@ -7,7 +7,7 @@ import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import type { Page } from './contract/documents.ts';
 import { exec, ssh } from './contract/machines.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
-import { noMachine, unmarked } from './contract/modes.ts';
+import { badMount, noMachine, unmarked } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
 import type { Fleet, Given } from './internal/application/fleet.ts';
 import type { Host } from './internal/application/gateway/host.ts';
@@ -109,18 +109,34 @@ export async function allowed(
 // value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
 export { ownersFolders, beside as thisMacBeside } from './internal/infrastructure/here/local.ts';
 
+// invariant: the home a machine shares folders of is the one the composition root opened, whose door reaches nothing
+// past it and follows no link; a home that could not be opened shares nothing.
+export function homeOf(home: {
+    readonly homed?: (context: Context) => Promise<Home>;
+}): (context: Context) => Promise<Home> {
+    return async (context) => {
+        const { homed: opened } = home;
+        if (opened === undefined) {
+            throw badMount.of('the home');
+        }
+        try {
+            return await opened(context);
+        } catch (error) {
+            throw badMount.because('the home', error);
+        }
+    };
+}
+
 // value: the machines as a face lists them: This Mac first on a Mac, and the refusal of a home with no marker.
-export function listedFirst(
+export function listedFirst<Held extends Omit<Lists, 'marked'>>(
     here: { readonly mac?: boolean },
     home: ((context: Context) => Promise<Home>) | undefined,
-    owned: Omit<Lists, 'marked'>,
-): Listed {
-    return listedHere(here, {
-        ...owned,
-        marked: async (context) => {
-            await allowed(context, home);
-        },
-    });
+    owned: Held,
+): Held & Listed {
+    const marked = async (context: Context): Promise<void> => {
+        await allowed(context, home);
+    };
+    return listedHere(here, marked, owned);
 }
 
 // value: what a fleet of the engine's own is composed with beside its host, and the fleet as the engine holds it.

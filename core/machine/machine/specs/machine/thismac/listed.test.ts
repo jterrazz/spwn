@@ -6,6 +6,7 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import type { Document } from '../../../../../extension/page.ts';
 import { ask, bind, Router } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { listedFirst, marker } from '../../../composition.ts';
 import type { Home } from '../../../composition.ts';
@@ -21,7 +22,12 @@ const placed: Document = { actions: [], blocks: [], says: 'dev · stopped' };
 async function laid(
     mac: boolean,
     marked: boolean,
-): Promise<ReturnType<typeof listedFirst> & { readonly router: Router }> {
+): Promise<{
+    readonly listed: (context: Context) => Promise<readonly string[]>;
+    readonly names: (context: Context) => Promise<readonly string[]>;
+    readonly place: (context: Context, machine: string) => Promise<Document>;
+    readonly router: Router;
+}> {
     const [files, path]: readonly [Files, string] = await fresh();
     if (marked) {
         mkdirSync(join(path, '.config/spwn-next'), { recursive: true });
@@ -30,7 +36,11 @@ async function laid(
     const home = async (): Promise<Home> => await Promise.resolve({ account: path, files, path });
     const fleet = listedFirst({ mac }, home, {
         calls: [
-            bind(list, async () => await Promise.resolve({ machines: [{ name: 'dev', state: 'stopped' }] })),
+            bind(
+                list,
+                async () =>
+                    await Promise.resolve({ machines: [{ name: 'dev', state: 'stopped' }] }),
+            ),
         ],
         names: async () => await Promise.resolve(marked ? ['dev'] : []),
         place: async () => await Promise.resolve(placed),
@@ -51,7 +61,7 @@ async function ended(asked: Promise<unknown>): Promise<unknown> {
 
 afterAll(cleaned);
 
-describe('the machines as a face lists them', () => {
+describe('listed', () => {
     test('on a Mac, machines.list answers This Mac first, of the kind this-mac, then the machines of the fleet (R4)', async () => {
         // Given - a marked home on a Mac, beside a fleet that holds dev
         const fleet = await laid(true, true);
@@ -66,7 +76,7 @@ describe('the machines as a face lists them', () => {
         ]);
     });
 
-    test('on a Mac, the tree names This Mac first, and its place offers no gesture of a machine\'s life (R4)', async () => {
+    test('on a Mac, the tree names This Mac first, and its place offers no gesture of a machine life (R4)', async () => {
         // Given - a marked home on a Mac, beside a fleet that holds dev
         const fleet = await laid(true, true);
 
