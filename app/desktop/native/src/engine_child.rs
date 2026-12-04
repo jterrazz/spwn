@@ -41,33 +41,63 @@ const POLL: Duration = Duration::from_millis(50);
 // invariant: is not absolute, a name that climbs, a link anywhere on the way or at the program, a program that is no
 // invariant: plain file, and a name on the way that others can write, places none.
 pub fn bundled(resources: Option<PathBuf>) -> Option<PathBuf> {
+    walked(resources).ok()
+}
+
+// value: why a bundle places no engine: a name on the way that others can write, or any other refusal.
+#[derive(Debug, PartialEq)]
+enum Unplaced {
+    Open,
+    Other,
+}
+
+fn walked(resources: Option<PathBuf>) -> Result<PathBuf, Unplaced> {
     let program = resources
-        .filter(|folder| folder.is_absolute())?
+        .filter(|folder| folder.is_absolute())
+        .ok_or(Unplaced::Other)?
         .join(UNDER_RESOURCES);
     let mut walked = PathBuf::new();
     for name in program.components() {
         match name {
             Component::RootDir | Component::Normal(_) => walked.push(name),
-            _ => return None,
+            _ => return Err(Unplaced::Other),
         }
-        let seen = std::fs::symlink_metadata(&walked).ok()?;
-        if seen.file_type().is_symlink() || seen.permissions().mode() & 0o002 != 0 {
-            return None;
+        let seen = std::fs::symlink_metadata(&walked).map_err(|_| Unplaced::Other)?;
+        if seen.file_type().is_symlink() {
+            return Err(Unplaced::Other);
+        }
+        if seen.permissions().mode() & 0o002 != 0 {
+            return Err(Unplaced::Open);
         }
     }
     std::fs::symlink_metadata(&program)
         .ok()
         .filter(|seen| seen.is_file())
         .map(|_| program)
+        .ok_or(Unplaced::Other)
 }
 
-// value: which file a program is: its device and inode, its length and its time of change, read with no link followed.
+// value: what the window and the app's output say when the bundle lies under a folder others can write (QA-REAL's
+// value: finding 3).
+pub const OPEN_FOLDER: &str =
+    "Spwn Next starts its engine only from a folder others cannot write: move it to /Applications.";
+
+// invariant: a bundle that places no engine because a name on the way to it is one others can write is said by
+// invariant: `OPEN_FOLDER`; one that places its engine, or refuses it for any other reason, is said by none.
+pub fn unplaced(resources: Option<PathBuf>) -> Option<&'static str> {
+    matches!(walked(resources), Err(Unplaced::Open)).then_some(OPEN_FOLDER)
+}
+
+// value: which file a program is: its device and inode, its length and its time of modification (mtime), read with no
+// value: link followed. ctime is not read, since an attribute macOS adds changes it; a rewrite in place that keeps the
+// value: length and puts the mtime back passes, which only the owner of the file can do, and `bundled` refuses a folder
+// value: others can write.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placed {
     device: u64,
     inode: u64,
     length: u64,
-    changed: (i64, i64),
+    modified: (i64, i64),
 }
 
 pub fn placed(program: &Path) -> Option<Placed> {
@@ -76,7 +106,7 @@ pub fn placed(program: &Path) -> Option<Placed> {
         device: seen.dev(),
         inode: seen.ino(),
         length: seen.len(),
-        changed: (seen.mtime(), seen.mtime_nsec()),
+        modified: (seen.mtime(), seen.mtime_nsec()),
     })
 }
 
@@ -225,10 +255,22 @@ pub const LASTED: Duration = Duration::from_secs(60);
 // invariant: the engine that ends on its own is started again after each wait of `again` in turn, its ends counted in
 // a row: one after a run of `lasted` or more starts the waits over. Before each start the program is placed again from
 // the bundle's resources, as at the app's start, and must be the very file the app first started, its device, inode,
-// length and time of change; a started program found to be another file is ended at once (plan amendment 132). A
-// bundle that places none, another file, or a start that fails, ends the watch. The app's own end stops the watch, and
-// past the last wait the engine is started no more.
+// length and time of modification; a started program found to be another file is ended at once (plan amendment 132).
+// A bundle that places none, another file, or a start that fails, ends the watch. The app's own end stops the watch,
+// and past the last wait the engine is started no more.
 pub fn watch(resources: &Path, engine: &Engine, again: &[Duration], lasted: Duration) {
+    watched(resources, engine, again, lasted, start);
+}
+
+// value: the watch with the start it calls handed in: the app hands `start`, and a proof a start that counts its calls,
+// so a check that keeps a start from happening is seen by the start it kept from happening.
+pub fn watched(
+    resources: &Path,
+    engine: &Engine,
+    again: &[Duration],
+    lasted: Duration,
+    start: impl Fn(&Path) -> io::Result<Held>,
+) {
     let mut waits = again.iter();
     loop {
         thread::sleep(POLL);

@@ -34,8 +34,12 @@ fn on_run(app: &AppHandle, event: RunEvent) {
 }
 
 // invariant: the one program the app starts is its own engine, the program of its bundle, started at setup, and
-// started again by the watch when it ends on its own, within `AGAIN`, from the program its resources place again.
+// started again by the watch when it ends on its own, within `AGAIN`, from the program its resources place again. A
+// bundle under a folder others can write starts none, and says why in the app's output and in its window.
 fn child(app: &AppHandle) {
+    if let Some(why) = engine_child::unplaced(app.path().resource_dir().ok()) {
+        eprintln!("{why}");
+    }
     if let Some(program) = engine_child::bundled(app.path().resource_dir().ok()) {
         let Ok(resources) = app.path().resource_dir() else {
             return;

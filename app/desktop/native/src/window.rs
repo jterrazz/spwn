@@ -47,10 +47,13 @@ const DEV: bool = cfg!(feature = "dev");
 
 // value: what a launch asks, as the page is handed it: whether the build is one of development, and the words it
 // value: was started with.
+// value: and, when its bundle starts no engine for a reason the owner can mend, that reason in the window's words.
 #[derive(serde::Serialize)]
 pub struct Launch {
     dev: bool,
     words: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unplaced: Option<&'static str>,
 }
 
 // invariant: a build of development reads the words it was started with, after the name of the process; a release
@@ -66,10 +69,11 @@ pub fn worded(dev: bool, started: impl Iterator<Item = String>) -> Vec<String> {
 // invariant: the page reads which source, which page and which variant the words ask for; the process reads the size
 // invariant: alone.
 #[tauri::command]
-pub fn window_asked() -> Launch {
+pub fn window_asked(app: AppHandle) -> Launch {
     Launch {
         dev: DEV,
         words: worded(DEV, std::env::args()),
+        unplaced: crate::engine_child::unplaced(app.path().resource_dir().ok()),
     }
 }
 
