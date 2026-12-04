@@ -120,11 +120,12 @@ describe('kept', () => {
 
     test("the oracle's recorded answers that name the old program, and a prose file that quotes one whole", () => {
         // Given - the sound tree with the differential's record and the desktop's recording each keeping such an answer, and two rows that quote them
+        const replayed = recordedAnswer.replace('read only', 'as replayed');
         const files = {
             ...sound(),
             ...record,
-            'app/desktop/specs/pages/engine.json': `[\n    {"call": "configuration.show", "told": ${recordedAnswer}}\n]\n`,
-            'specs/port/notes.md': `| \`${recordedAnswer}\` | the oracle's answer |\n| ${recordedAnswer} |\n`,
+            'app/desktop/specs/pages/engine.json': `[\n    {"call": "configuration.show", "told": ${replayed}}\n]\n`,
+            'specs/port/notes.md': `| \`${recordedAnswer}\` | the oracle's answer |\n| ${replayed} |\n`,
         };
 
         // Then - the rule of the old program says nothing of them
