@@ -40,7 +40,7 @@ export async function unmade(): Promise<void> {
         }
     }
     running.clear();
-    const left = await outlived(made);
+    const left = await outlived(made, () => inTree(['/bin/ps', '-axo', 'pid=,command=']).stdout);
     for (const home of made) {
         rmSync(home, { force: true, recursive: true });
     }
