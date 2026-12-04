@@ -336,8 +336,8 @@ permissions.list compared
   refused {"call":"permissions.list","input":{"undeclared":true}}
 plugins.install compared
   refusal {"call":"plugins.install","input":{"plugin":"spwn"}}
-  unaccepted {"call":"plugins.install","input":{"plugin":"spwn"}}
-  refused {"call":"plugins.install","input":{"plugin":"spwn","undeclared":true}}
+  unaccepted {"call":"plugins.install","input":{"plugin":"spwn","seen":"spwn"}}
+  refused {"call":"plugins.install","input":{"plugin":"spwn","seen":"spwn","undeclared":true}}
 plugins.list compared
   refusal {"call":"plugins.list","input":{"all":"spwn"}}
   unaccepted {"call":"plugins.list","input":{"all":"spwn"}}
