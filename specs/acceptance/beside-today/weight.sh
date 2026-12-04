@@ -9,9 +9,8 @@
 # and LOAD (30) are seconds, PACE (100) the calls a second of the load; OUT the folder it writes
 # (~/beside-today-weight), its summary `summary.txt` there.
 # invariant: each engine runs from `/` with an environment of its home, LANG and the system's PATH alone, in a home of
-# its own made for the run and removed after, as the app starts it; the oracle is handed the roster of `station` it
-# read, the port none, since it refuses a home where `station` stands (plan amendment 71). A process this script
-# starts is ended by the trap, however the run ends.
+# its own made for the run and removed after, as the app starts it, both homes empty alike, with no program of the
+# released Spwn (plan amendment 71). A process this script starts is ended by the trap, however the run ends.
 set -u
 umask 077
 case "$(uname -s)" in
@@ -147,10 +146,6 @@ engine() {
   local name=$1 program=$2 kind=$3
   HOMED=$W/home-$name
   rm -rf "$HOMED" "$W/stdin-$name"; mkdir -m 700 -p "$HOMED/.local/bin" "$HOMED/.ssh"
-  if [ "$kind" = go ]; then
-    printf '#!/bin/sh\nprintf "%%s\\n" %s\n' "'{\"macs\":[{\"name\":\"this\",\"this_mac\":true,\"vms\":[]}]}'" > "$HOMED/.local/bin/station"
-    chmod 700 "$HOMED/.local/bin/station"
-  fi
   mkfifo "$W/stdin-$name"
   exec 9<>"$W/stdin-$name"
   ( cd / && exec env -i HOME="$HOMED" LANG=en_US.UTF-8 PATH=$PATHS "$program" internal engine < "$W/stdin-$name" > "$R/engine-$name.log" 2>&1 7>&- 8>&- 9>&- ) &
