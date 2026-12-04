@@ -4,6 +4,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
 import type { BuildInput, ImageInput, NoInput, UpdateInput } from '../../contract/inputs.ts';
 import {
@@ -14,16 +15,7 @@ import {
     running,
     unpinned,
 } from '../../contract/modes.ts';
-import {
-    built as builtHere,
-    find,
-    imageOf,
-    key,
-    locks,
-    named,
-    recipeOf,
-    shown,
-} from '../domain/image.ts';
+import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
 
@@ -222,11 +214,14 @@ export class Images {
 
     // invariant: an image of the Library is updated by a build of its file, sealed as every build is; it is current, and
     // built again by nobody, while it is held as that file, read now, builds it. A name the Library holds no image of is
-    // `noImage`.
+    // `noImage`, and so is one an image built here from another file has: that image is the one `list` and `show` read,
+    // never built over from the Library (plan amendment 118, SMOKE-FIX's re-check finding 1).
     async #shelf(context: Context, name: string): Promise<Updated> {
-        const shelved = named(name) ? await this.#shelved(context, this.known) : [];
+        const shelved = anImage(name) ? await this.#shelved(context, this.known) : [];
         const file = shelved.find((one) => one.image.name === name)?.file;
-        if (file === undefined) {
+        const built = await saying('the images built here', this.store.built(context));
+        const other = built.get(name)?.machinefile;
+        if (file === undefined || (other !== undefined && other !== file)) {
             throw noImage.of(name);
         }
         const recipe = await this.#recipe(context, file);

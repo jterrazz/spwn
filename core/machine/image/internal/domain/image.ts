@@ -1,4 +1,5 @@
 import { fold } from '../../../../kernel/call/json.ts';
+import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import type { Image } from '../../contract/documents.ts';
 import { absent, here, older } from '../../contract/images.ts';
 import { buildFailed, noImage, noRecipe } from '../../contract/modes.ts';
@@ -35,16 +36,6 @@ export type Held = {
     readonly source: string;
     readonly system: string;
 };
-
-// invariant: an image is named as a guest of the hypervisor may be: small letters, digits, dots and dashes, a letter or
-// a digit first, at most 63; a name outside it is no image's, wherever it comes from, the memory's keys included, so it
-// never reaches the hypervisor. The dot is a version's, as the Library's image `ubuntu-24.04` holds one (plan amendment
-// 112).
-const imageName = /^[a-z0-9][a-z0-9.-]{0,62}$/u;
-
-export function named(name: string): boolean {
-    return imageName.test(name);
-}
 
 // value: the key of a Machinefile an image is built from, and the two words of it a build reads: `vm.image.from`, the
 // base its disk starts from, and `vm.image.bake`, the plugins installed in it, by their Library names.
@@ -265,7 +256,7 @@ export function recipeOf(file: string, vm: string | undefined, digest: string): 
 // value: the image of that name among the ones this build knows; none, or a name outside an image's grammar, is
 // `noImage`.
 export function find(known: readonly Known[], name: string): Known {
-    const found = named(name) ? known.find((one) => one.name === name) : undefined;
+    const found = anImage(name) ? known.find((one) => one.name === name) : undefined;
     if (found === undefined) {
         throw noImage.of(name);
     }
