@@ -138,7 +138,7 @@ export function Desktop({
     readonly shell: Shell;
 }): ReactElement {
     const all = useSyncExternalStore(held.watch, held.held, held.held);
-    const { asking, line, navigation, pending, told } = all;
+    const { line, navigation, pending, told } = all;
     const { covered, read, state, veiled } = useBeneath(all);
     const hands = useMemo(
         () => ({ act: held.make, again: held.again, pending, pick: held.pick }),
@@ -155,15 +155,7 @@ export function Desktop({
         }
     }, [line, shell]);
     const top = { act: held.act, line, navigation, picked: read, sought: shell.sought, state };
-    const sheet = {
-        answer: held.answer,
-        asking,
-        choices: held.choices,
-        plan: held.plan,
-        planning: all.planning,
-        question,
-        retyped: all.retyped,
-    };
+    const sheet = { ...all, answer: held.answer, choices: held.choices, plan: held.plan, question };
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
             <aside className="nav" {...veiled}>

@@ -20,7 +20,7 @@ import { openedBy } from './left.ts';
 import type { Act } from './moves.ts';
 import { plannedAnswer, planner } from './planned.ts';
 import type { Planning } from './planned.ts';
-import { commanding, dismissing, reaching, SILENT, telling, waited } from './reached.ts';
+import { commanding, dismissing, reaching, SILENT, telling, waited, watcher } from './reached.ts';
 import type { Calling, Commanding, Holding as Holds, Later, Told } from './reached.ts';
 import { reader, under, UNREAD } from './reader.ts';
 import type { Reader } from './reader.ts';
@@ -288,11 +288,6 @@ export function desk(engine: Choosing, shell: Shell, work: Work, later: Later = 
         plan: planner(engine, holding),
         run: commanding(shell.exec, holding),
         stages: engine.stages,
-        watch: (told) => {
-            watching.add(told);
-            return () => {
-                watching.delete(told);
-            };
-        },
+        watch: watcher(watching),
     };
 }

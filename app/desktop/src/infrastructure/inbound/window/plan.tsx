@@ -40,10 +40,10 @@ function Steps({ steps }: { readonly steps: readonly Step[] }): ReactElement {
 }
 
 /**
- * How a sheet asks at its stage: the fields it draws, what is drawn `above` them and said first, whether it waits
+ * How a sheet asks at its phase: the fields it draws, what is drawn `above` them and said first, whether it waits
  * (`busy`), its button's label, what a press does with what was typed, and the refusal drawn under a field.
  */
-export type Staged = {
+export type Phase = {
     readonly above?: ReactNode;
     readonly busy: boolean;
     readonly fields: readonly Typed[];
@@ -79,7 +79,7 @@ function refusedOf(first: Typed, planning: Planning | undefined): Retyped | unde
 // invariant: under the name, as a sentence, and nothing more is asked. The sheet judges nothing: the engine holds the
 // invariant: name typed again against the plugin of the plan, and refuses in its own sentence (plan amendments 139
 // invariant: (Q2), 143 (b), 146). Every other sheet asks all its fields at once, as its call declares them.
-export function staged(asking: Asking): Staged {
+export function phased(asking: Asking): Phase {
     const { action, answer, plan, planning, retyped } = asking;
     const all = fieldsOf(action);
     const made = (values: Readonly<Record<string, string>>): void => {

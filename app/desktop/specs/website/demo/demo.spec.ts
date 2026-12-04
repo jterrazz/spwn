@@ -123,8 +123,8 @@ describe('demo', () => {
         // When - the pages with a document are counted
         const drawn = Object.values(pages).filter((given) => given !== null);
 
-        // Then - the demo draws 56 of the 82 pages it lets be pressed, Images the engine path's alone, and every measured state is among them
-        expect([drawn.length, Object.keys(pages).length]).toStrictEqual([56, 82]);
+        // Then - the demo draws 56 of the 83 pages it lets be pressed, Images and Servers the engine path's alone, and every measured state is among them
+        expect([drawn.length, Object.keys(pages).length]).toStrictEqual([56, 83]);
         expect(
             STATES.map(
                 (state) => new URLSearchParams(state.query.slice(1)).get('page') ?? '',

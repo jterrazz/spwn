@@ -7,8 +7,8 @@ import type { Choice, Choices, Confirmed } from '../../../application/gateway/en
 import type { Calling } from './desk.ts';
 import { Output } from './ended.tsx';
 import { called } from './formed.ts';
-import { staged } from './plan.tsx';
-import type { Asking, Staged } from './plan.tsx';
+import { phased } from './plan.tsx';
+import type { Asking, Phase } from './plan.tsx';
 import type { Planning } from './planned.ts';
 import type { Commanding } from './reached.ts';
 import type { Retyped } from './retyped.ts';
@@ -120,9 +120,9 @@ function Fields({
 
 // value: what a sheet says under its title: what it is made on, or the plan it shows, then what the call does and
 // value: what it loses.
-function detailOf(action: Calling, question: Question | undefined, stage: Staged): string {
+function detailOf(action: Calling, question: Question | undefined, phase: Phase): string {
     const asked = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
-    const first = stage.first ?? (action.target === undefined ? '' : `On ${action.target}.`);
+    const first = phase.first ?? (action.target === undefined ? '' : `On ${action.target}.`);
     return `${first} ${asked}`.trim();
 }
 
@@ -133,7 +133,7 @@ function detailOf(action: Calling, question: Question | undefined, stage: Staged
 // invariant: call writes; a call that asks with none declared is asked by its button's label alone. A call made on a
 // invariant: thing named says that thing first, the target the call carries and the one thing it is made on, so a
 // invariant: yes is never given to a sheet that does not say what it acts on. Asked again after a refusal, it starts
-// invariant: from what was typed in it. A call whose plan is shown first asks by its stages (`plan.tsx`).
+// invariant: from what was typed in it. A call whose plan is shown first asks by its phases (`plan.tsx`).
 function Asked(
     props: Asking & {
         readonly choices: Choices | undefined;
@@ -145,41 +145,41 @@ function Asked(
     if (action.asks.kind === 'none') {
         return undefined;
     }
-    const stage = staged(props);
+    const phase = phased(props);
     const leave = (): void => {
         answer(undefined);
     };
-    const drawn = { retyped: stage.refused, type, values };
+    const drawn = { retyped: phase.refused, type, values };
     return (
         <Sheet
             actions={
                 <>
                     <Button label="Cancel" press={leave} small={false} weight="plain" />
                     <Button
-                        busy={stage.busy}
+                        busy={phase.busy}
                         filled={action.weight === 'danger'}
-                        label={stage.label}
-                        off={stage.busy || !filled(stage.fields, values)}
+                        label={phase.label}
+                        off={phase.busy || !filled(phase.fields, values)}
                         press={() => {
-                            stage.press(values);
+                            phase.press(values);
                         }}
                         small={false}
                         weight={action.weight === 'danger' ? 'danger' : 'primary'}
                     />
                 </>
             }
-            detail={detailOf(action, question, stage)}
+            detail={detailOf(action, question, phase)}
             leave={leave}
             title={question?.title ?? `${action.label}?`}
-            {...(stage.fields.length > 0 || stage.above !== undefined
+            {...(phase.fields.length > 0 || phase.above !== undefined
                 ? {
                       field: (
                           <>
-                              {stage.above}
+                              {phase.above}
                               <Fields
                                   call={action.call}
                                   choices={choices}
-                                  fields={stage.fields}
+                                  fields={phase.fields}
                                   {...drawn}
                               />
                           </>

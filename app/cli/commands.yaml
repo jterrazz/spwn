@@ -109,7 +109,6 @@ commands:
     - { name: machinefile validate, group: machine }
     - { name: plugins list, group: machine, bare: true }
     - { name: plugins show, group: machine }
-    - { name: plugins plan, group: machine }
     - { name: plugins install, group: machine }
     - { name: plugins update, group: machine }
     - { name: plugins remove, group: machine }
