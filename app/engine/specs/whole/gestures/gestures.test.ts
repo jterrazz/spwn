@@ -25,14 +25,17 @@ describe('gestures', () => {
     // the place is no page of a part and declares no act: a gesture added to the place and not to `LIFE` would be
     // refused by the process, and one in `LIFE` that no place offers would let a call through that no button makes. The
     // places are read from the recording, which the engine answers word for word: `dev` running, `lab` stopped. Beside
-    // them, the two switches each card of a machine's home presses (plan amendment 145 (a), D9), which the oracle's
-    // places never drew.
+    // them, the calls the window adds, one list of `life-beyond-oracle.txt` that the oracle's own test reads too (plan
+    // amendment 147), the two switches each card of a machine's home presses among them (amendment 145 (a), D9).
     test('testTheProcessLetsThroughTheGesturesOfAMachinesPlace', () => {
         // Given - the line LIFE of the desktop's process, and the places of dev and lab the recording answers
         const line = lifeLine.exec(readFileSync(join(desktop, 'native/src/next.rs'), 'utf8'));
         const life = [...(line?.groups?.names ?? '').matchAll(quoted)].map(
             (one) => one.groups?.name ?? '',
         );
+        const beyond = readFileSync(join(desktop, 'native/src/life-beyond-oracle.txt'), 'utf8')
+            .split('\n')
+            .filter((name) => name !== '');
         const recording = readFileSync(join(desktop, 'specs/pages/engine.json'), 'utf8');
         const recorded = list(JSON.parse(recording));
         const places = recorded.filter(
@@ -52,8 +55,6 @@ describe('gestures', () => {
             'machine/dev',
             'machine/lab',
         ]);
-        expect(life.toSorted()).toStrictEqual(
-            [...offered, 'extensions.off', 'extensions.on'].toSorted(),
-        );
+        expect(life.toSorted()).toStrictEqual([...offered, ...beyond].toSorted());
     });
 });
