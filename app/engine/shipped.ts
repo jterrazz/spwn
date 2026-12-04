@@ -7,7 +7,7 @@ import type { realKernel } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
 import { data, loginKeychain, program, socket, state } from '@spwn/core/kernel/configuration/place';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 
 import { configured, joined } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
@@ -21,6 +21,7 @@ import { keychainOf } from './keying.ts';
 import { socketBytes } from './modes.ts';
 import { composedOr } from './opening.ts';
 import { gitSearched, program as programOf } from './program.ts';
+import type { Yours } from './program.ts';
 import { stamped } from './stamped.ts';
 import { store } from './stored.ts';
 
@@ -186,6 +187,36 @@ export async function composing(
     );
 }
 
+// value: the folder below the data folder the owner's own files of the Library are kept in when the engine has no
+// project.
+export const library = 'library';
+
+// invariant: an engine with no project, started in the root of the computer as the app starts it, keeps the owner's
+// own files of the Library in the folder `library` of its data folder, made through the door of the home when a file
+// of his is first made there, never in `/`; an engine started in a project keeps them in the project, as the oracle
+// does (`app/program.go` `Shelve`; plan amendment 138 (Q1), a DIVERGENT row of specs/port/divergences.md). A home that
+// gives no data folder keeps the project's.
+export function yoursOf(
+    local: Pick<Local, 'files'>,
+    at: { readonly data: string; readonly home: string; readonly project: string },
+): Yours | undefined {
+    if (at.project !== sep || at.data === '' || at.home === '') {
+        return undefined;
+    }
+    const folder = join(at.data, library);
+    const below = relative(at.home, folder);
+    if (below === '' || below.startsWith('..') || isAbsolute(below)) {
+        return undefined;
+    }
+    return {
+        at: folder,
+        made: async (context) => {
+            const opened = await local.files(at.home);
+            await opened.make(context, below);
+        },
+    };
+}
+
 // value: the grounds of one run's core: the folders, the home, the kernel and the system the run made, the guest
 // programs the build ships, and the program composed beside the core over the folder the engine was started in: the
 // journal and the Library, their stores, git searched for in `/usr/bin` alone and the store the engine carries,
@@ -214,6 +245,7 @@ function groundsOf(
         programs: made.system.programs,
         project: project.path,
         store: store(),
+        yours: yoursOf(local, { data: place.data, home, project: project.path }),
     });
     made.kept(composed.keep);
     return grounded(local, {

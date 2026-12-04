@@ -58,11 +58,23 @@ export function once(files: (root: string) => Promise<Files>, root: string): Ope
 }
 
 // value: a folder as the Library reaches it, through the door: a file read whole below it, never through a link, and a
-// file made only where nothing stands, so a path that holds anything is refused and left as it was.
-export function held(files: Opened): Folder {
+// file made only where nothing stands, so a path that holds anything is refused and left as it was. Handed how the
+// folder is made, a folder not there is made when a file is first made in it, and only then.
+export function held(files: Opened, made?: (context: Context) => Promise<void>): Folder {
+    const making = async (context: Context): Promise<Files> => {
+        try {
+            return await files();
+        } catch (error) {
+            if (error !== errNoFolder || made === undefined) {
+                throw error;
+            }
+            await made(context);
+            return await files();
+        }
+    };
     return {
         create: async (context, name, data) => {
-            const opened = await files();
+            const opened = await making(context);
             const folder = dirname(name);
             if (folder !== '.') {
                 await opened.make(context, folder);
