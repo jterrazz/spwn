@@ -1,23 +1,16 @@
-import { realKernel } from '@spwn/core/engine/system';
 import { join } from 'node:path';
 
 import { bound } from '../../../app/cli/application/command/bound.ts';
-import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { compares, facts, judged, owedIn, withBound, withMac } from './layer.ts';
 import type { Level } from './layer.ts';
+import { declaredCalls } from './readers.ts';
 import { passed, passedElsewhere } from './report.ts';
 import { listed } from './stories.ts';
 import { cellReport, plainReport, ranZone } from './zone-run.ts';
 
 // value: the commit the branch was cut from, which the two counts that only move one way are read at.
 const base = 'origin/rework/skeleton';
-const declared = new Set(
-    declaredBy(
-        realKernel((code) => {
-            throw new Error('the process was asked to end', { cause: code });
-        }),
-    ).map((handler) => handler.meta().name),
-);
+const declared = declaredCalls();
 const untranslatedFile = 'specs/port/untranslated.txt';
 const passingFile = 'specs/port/stories-passing.txt';
 

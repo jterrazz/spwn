@@ -1,12 +1,11 @@
-import { realKernel } from '@spwn/core/engine/system';
 import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
 import { called, document, field, shapes, unshared } from '../__setup__/differential.ts';
 import type { Told } from '../__setup__/differential.ts';
 import { callBy } from '../__setup__/owing.ts';
+import { declaredCalls } from '../__setup__/readers.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
@@ -320,13 +319,7 @@ describe('replay', () => {
     test('the recordings of the oracle are replayed against the port engine itself, byte for byte or by a row of the recordings', async () => {
         // Given - the recording the oracle's test writes, every line of a call the port declares asked of the engine of this tree
         const kept = recordings(root);
-        const declared = new Set(
-            declaredBy(
-                realKernel((code) => {
-                    throw new Error('the process was asked to end', { cause: code });
-                }),
-            ).map((handler) => handler.meta().name),
-        );
+        const declared = declaredCalls();
         const callLines = untranslated(ledgerText('untranslated.txt')).lines.filter(
             (one) => one.path === callBy,
         );

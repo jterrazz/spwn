@@ -289,7 +289,9 @@ function readOf(run: string, reads: readonly string[]): boolean {
 }
 
 // invariant: two engines settle alike when they ran the same programs in the same order and left the kit in the same
-// state; a read `reads` names, `<program> <verb>`, changes nothing and is compared by presence (amendment 108 (a)).
+// state; a read `reads` names, `<program> <verb>`, changes nothing and is compared by presence (amendment 108 (a)). The
+// row that names them says the port asks them fewer times than the oracle: once it asks them as often or more often,
+// the row lets through a difference no engine makes, and is stale.
 export function settledAlike(
     oracle: Settled,
     port: Settled,
@@ -298,9 +300,16 @@ export function settledAlike(
     const [theirs, ours] = [oracle.ran, port.ran].map((ran) => ({
         asked: [...new Set(ran.filter((run) => readOf(run, reads)))].toSorted().join('; '),
         changed: ran.filter((run) => !readOf(run, reads)).join('; '),
+        count: ran.filter((run) => readOf(run, reads)).length,
     }));
-    const [them, us] = [theirs ?? { asked: '', changed: '' }, ours ?? { asked: '', changed: '' }];
+    const none = { asked: '', changed: '', count: 0 };
+    const [them, us] = [theirs ?? none, ours ?? none];
     return [
+        ...(reads.length === 0 || us.count < them.count
+            ? []
+            : [
+                  `a row of the settled world lets the reads [${reads.join(', ')}] be asked fewer times by the port, which asked them ${String(us.count)} times where the oracle asked ${String(them.count)}: the row is stale`,
+              ]),
         ...(them.changed === us.changed
             ? []
             : [`the oracle ran [${them.changed}], the port ran [${us.changed}]`]),
