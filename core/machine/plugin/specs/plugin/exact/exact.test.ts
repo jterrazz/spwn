@@ -12,6 +12,7 @@ import {
     confine,
     installing,
     recordOf,
+    removal,
     zed,
 } from '../__setup__/bench.ts';
 
@@ -157,7 +158,7 @@ describe('exact', () => {
             );
 
             // When - plain is removed
-            const told = await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
+            const told = await dev.command(...removal('plain'));
 
             // Then - refused as unreadable, and no manager was asked anything
             expect([told, root.asked, dev.ran.filter((line) => line !== 'uname -s')]).toStrictEqual(

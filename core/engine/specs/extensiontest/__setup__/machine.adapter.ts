@@ -1,6 +1,8 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Entry, Machine as Handle, Home, Ran, Rooted } from '../../../../extension/machine.ts';
+import type { Handler } from '../../../../kernel/call/call.ts';
 import { Program } from '../../../../kernel/command/command.ts';
+import { serve } from '../../../../kernel/command/wire.ts';
 import { resolve } from '../../../../kernel/configuration/configuration.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
@@ -35,6 +37,9 @@ export interface System {
 }
 
 type Booted = ReturnType<System['boot']>;
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 // value: a machine held in memory, for the specs of an extension: it answers the commands it was told, or those its
 // system's models answer once it is on one, and shelves the entries the extension ships. `ran` is every command asked
@@ -241,6 +246,33 @@ export class Machine implements Handle {
     async command(
         ...args: readonly string[]
     ): Promise<readonly [exit: Exit, answered: string, refused: string]> {
+        const program = new Program({ calls: this.#calls(), name: 'spwn' });
+        return await program.told(background(), args);
+    }
+
+    // value: one line a face asks of the engine, its target, yes and name typed beside its input, served as the engine
+    // serves a line, the target placed and the word judged by the wire; answered as the line the engine writes.
+    async served(asked: Readonly<Record<string, unknown>>): Promise<string> {
+        let read = false;
+        let written = '';
+        await serve(
+            background(),
+            {
+                read: async () => {
+                    const first = read ? undefined : encoder.encode(`${JSON.stringify(asked)}\n`);
+                    read = true;
+                    return await Promise.resolve(first);
+                },
+                write: (bytes) => {
+                    written += decoder.decode(bytes);
+                },
+            },
+            this.#calls(),
+        );
+        return written.trim();
+    }
+
+    #calls(): readonly Handler[] {
         const open = async (_context: Context, name: string): Promise<Handle> => {
             if (name !== this.#name) {
                 throw noMachine.of(name);
@@ -249,8 +281,7 @@ export class Machine implements Handle {
         };
         const here = async (): Promise<readonly [string, boolean]> =>
             await Promise.resolve([this.#called, this.#called !== ''] as const);
-        const program = new Program({ calls: calls(this.#of, open, here), name: 'spwn' });
-        return await program.told(background(), args);
+        return calls(this.#of, open, here);
     }
 
     // invariant: a machine on a system boots at its first run after `on` or `homed`, so a home given before or after is

@@ -227,6 +227,33 @@ describe('sheet', () => {
         expect(calls).toStrictEqual([]);
     });
 
+    test('removing a plugin from its row asks its name typed again, and the call names it as its target', async () => {
+        // Given - the Remove of git's row on dev's Plugins page
+        const calls: Call[] = [];
+        const held = desk(quiet(calls), shell, work);
+        const remove = {
+            ...INSTALL,
+            call: 'plugins.remove',
+            label: 'Remove',
+            target: '@spwn/git',
+            weight: 'danger' as const,
+        };
+
+        // When - it is pressed and its sheet drawn, then answered with the name typed again
+        held.make(remove);
+        const asked = await drawn(held);
+        held.answer(confirmedOf(fieldsOf(remove), { '': '@spwn/git' }));
+        await work.settled();
+
+        // Then - one field, the name typed to confirm; the plugin is the call's target, the machine apart
+        expect([asked.match(/class="ui-field"/gu)?.length, asked.includes('typed to confirm')]).toStrictEqual(
+            [1, true],
+        );
+        expect(calls.map((call) => [call.target, call.arguments, call.confirmed])).toStrictEqual([
+            ['@spwn/git', { machine: 'dev' }, { kind: 'name', name: '@spwn/git' }],
+        ]);
+    });
+
     test('a refused Add a Mac keeps its sheet open, both fields as typed, the refusal drawn under the field it names', async () => {
         // Given - an engine that refuses the key of every pairing
         const calls: Call[] = [];

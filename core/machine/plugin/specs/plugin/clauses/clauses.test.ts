@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, digest, installing, recordOf, simulates } from '../__setup__/bench.ts';
+import { bench, digest, installing, recordOf, removal, simulates } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
@@ -107,7 +107,7 @@ describe('clauses', () => {
         dev.answer('', 0, 'apt-get', 'remove', '-y', '-qq', 'plain');
 
         // When - plain is removed
-        const told = await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
+        const told = await dev.command(...removal('plain'));
 
         // Then - apt was asked to simulate and remove plain alone
         expect([

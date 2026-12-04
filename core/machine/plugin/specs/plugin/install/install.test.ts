@@ -9,6 +9,7 @@ import {
     laid,
     parsed,
     recordOf,
+    removal,
     requiring,
     Shelf,
     simulates,
@@ -16,7 +17,7 @@ import {
 
 const context = background();
 
-const removing = ['plugins', 'remove', '--on', 'dev', 'tool', '--yes'];
+const removing = removal('tool');
 
 describe('install', () => {
     afterEach(settled);
@@ -122,7 +123,7 @@ describe('install', () => {
         dev.answer('', 0, 'apt-get', 'remove', '-y', '-qq', 'plain');
 
         // When - it is removed
-        const told = await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
+        const told = await dev.command(...removal('plain'));
 
         // Then - root was never asked, and apt ran as the user
         expect([

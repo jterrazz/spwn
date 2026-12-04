@@ -220,3 +220,8 @@ export function serve(dev: Machine, body: string): void {
 export function installing(...named: readonly string[]): readonly string[] {
     return ['plugins', 'install', '--on', 'dev', ...named, '--confirm', named.join(' ')];
 }
+
+// value: the removal of a plugin from dev, on the owner's word typed again (plan amendments 143 (b), 146).
+export function removal(...named: readonly string[]): readonly string[] {
+    return ['plugins', 'remove', '--on', 'dev', ...named, '--confirm', named.join(' ')];
+}

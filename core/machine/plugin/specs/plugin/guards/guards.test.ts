@@ -12,6 +12,7 @@ import {
     installing,
     laid,
     recordOf,
+    removal,
     Shelf,
     simulates,
 } from '../__setup__/bench.ts';
@@ -211,7 +212,7 @@ describe('guards', () => {
         root.unsupervised = 'apt-get remove -y -qq tool';
 
         // When - tool is removed
-        const told = await dev.command('plugins', 'remove', '--on', 'dev', 'tool', '--yes');
+        const told = await dev.command(...removal('tool'));
         const record = await recordOf(shelf, context, 'tool');
 
         // Then - unsupervised, the rights given back, and the record kept as it was
@@ -285,7 +286,7 @@ describe('guards', () => {
 
         // When - tool is installed, then plain removed
         await dev.command(...installing('tool'));
-        await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
+        await dev.command(...removal('plain'));
 
         // Then - root was asked of dev alone, and no file of a home was reached
         expect([
