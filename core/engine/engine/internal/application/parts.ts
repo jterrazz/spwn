@@ -26,6 +26,7 @@ import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
 import { namedOf } from './named.ts';
 import { briefsOf, toldOf } from './pages.ts';
+import { homedOver } from './placed.ts';
 import {
     checksOf,
     endsOf,
@@ -280,7 +281,7 @@ export function composeParts(given: Holding): Parts {
         pages: pagesOf(given, parts, open, switches),
         parts,
         pinned: settled.fleet.pinned ?? unpinned,
-        place: settled.fleet.place,
+        place: homedOver(held, given.needs, () => settled.fleet, switches),
         reached: {
             locate: reachedOf(() => settled.fleet).locate,
             stop: async (context, machine) => {

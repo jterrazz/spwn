@@ -26,9 +26,9 @@ pub const ASKED: [&str; 7] = [
     "pages.read",
 ];
 
-// value: the gestures of a machine's life the place of a machine offers, which no part's page declares. The engine
-// judges each one.
-pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
+// value: the gestures of a machine's life the place of a machine offers, which no part's page declares, and the two
+// switches of the extensions on its home (plan amendment 145 (a), D9). The engine judges each one.
+pub const LIFE: [&str; 5] = ["machines.start", "machines.stop", "machines.delete", "extensions.on", "extensions.off"];
 
 // value: the acts of the desktop's own pages, which no part's page declares: an image fetched and one deleted, from
 // the page Images and from New machine, and this Mac named, from the Guide (plan amendment 140 (a)). The engine judges
