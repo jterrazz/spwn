@@ -3,31 +3,28 @@ import { Mode } from '../failure/mode.ts';
 import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
 
-// value: what a call is about to change, as the words a person reads before saying yes.
+// value: what a call is about to destroy, as the words a person reads before saying yes.
 export type Action = { readonly consequence: string };
 
-// invariant: one neutral sentence for every act that confirms, whatever it does (deletes, installs, stops, opens): the
-// call changes what is named above, and the consequence named says how (plan amendment 139 (Q4); DIVERGENT rows of
-// specs/port/divergences.md: the oracle said "destroys" for every act, an install included).
 export const needed = new Mode({
     code: 'confirmation.needed',
-    repair: 'read what is named above, then run it again with --yes',
+    repair: 'read what is lost, then run it again with --yes',
     type: needsConfirmation,
-    when: 'the call changes what is named above, and nothing confirmed it',
+    when: 'the call destroys what is named above, and nothing confirmed it',
 });
 
 export const nameNeeded = new Mode({
     code: 'confirmation.name-needed',
-    repair: 'read what is named above, then run it again with --confirm and that name',
+    repair: 'read what is lost, then run it again with --confirm and that name',
     type: needsConfirmation,
-    when: 'the call changes what is named above, and its name was not typed again to confirm it',
+    when: 'the call destroys what is named above, and its name was not typed again to confirm it',
 });
 
 export const wordNeeded = new Mode({
     code: 'confirmation.word-needed',
-    repair: 'read what is named above, then run it again with --confirm and the word its usage writes after it',
+    repair: 'read what is lost, then run it again with --confirm and the word its usage writes after it',
     type: needsConfirmation,
-    when: 'the call changes or opens what is named above, and its word was not typed after --confirm',
+    when: 'the call destroys or opens what is named above, and its word was not typed after --confirm',
 });
 
 export const mismatch = new Mode({

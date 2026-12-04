@@ -81,7 +81,7 @@ Burn something.
 
 Inputs
   <name>: what is burnt
-  --yes: confirm what the call changes; without it the call lists the change and stops
+  --yes: confirm what the call destroys; without it the call lists the loss and stops
 
 Example
   demo specimen burn letter --yes

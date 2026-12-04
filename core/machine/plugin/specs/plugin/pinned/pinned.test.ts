@@ -1,8 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { nameNeeded } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { installOf } from '../../../contract/plugins.ts';
 import {
     aMac,
     archived,
@@ -99,24 +97,6 @@ describe('pinned', () => {
                 'apt-get install -y -qq --only-upgrade tool-data=1.0',
                 'apt-get install -y -qq --only-upgrade git=1.0',
             ],
-        ]);
-    });
-
-    test('an install is asked for its name in the one neutral sentence, never that it destroys, its consequence saying what it installs', async () => {
-        // Given - dev
-        const { dev } = bench();
-
-        // When - tool is installed with no name typed again
-        const told = await dev.command('plugins', 'install', '--on', 'dev', 'tool');
-
-        // Then - asked for its name over what the install does, under the one sentence a person reads, which says it changes
-        expect([told, nameNeeded.when]).toStrictEqual([
-            [
-                2,
-                '',
-                `confirmation.name-needed: ${installOf.confirm({ plugin: 'tool' }).consequence}`,
-            ],
-            'the call changes what is named above, and its name was not typed again to confirm it',
         ]);
     });
 

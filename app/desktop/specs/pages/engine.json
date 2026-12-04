@@ -1590,8 +1590,8 @@
             "failure": {
                 "code": "confirmation.needed",
                 "type": "needs-confirmation",
-                "when": "the call changes what is named above, and nothing confirmed it",
-                "repair": "read what is named above, then run it again with --yes",
+                "when": "the call destroys what is named above, and nothing confirmed it",
+                "repair": "read what is lost, then run it again with --yes",
                 "subject": "what runs on the machine dev and was not saved"
             }
         }
@@ -1605,8 +1605,8 @@
             "failure": {
                 "code": "confirmation.name-needed",
                 "type": "needs-confirmation",
-                "when": "the call changes what is named above, and its name was not typed again to confirm it",
-                "repair": "read what is named above, then run it again with --confirm and that name",
+                "when": "the call destroys what is named above, and its name was not typed again to confirm it",
+                "repair": "read what is lost, then run it again with --confirm and that name",
                 "subject": "the machine lab, its disk and everything on it"
             }
         }

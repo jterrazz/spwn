@@ -128,7 +128,7 @@ const story: readonly Step[] = [
         args: ['machines', 'delete', 'dev'],
         does: 'deleting the machine lists the loss and stops',
         exit: 2,
-        stderr: 'the call changes what is named above, and its name was not typed again to confirm it: the machine dev, its disk and everything on it\n  repair: read what is named above, then run it again with --confirm and that name\n',
+        stderr: 'the call destroys what is named above, and its name was not typed again to confirm it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --confirm and that name\n',
         stdout: '',
     },
 ];
