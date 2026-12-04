@@ -5,7 +5,9 @@ app/cli/specs/stories/devices/forget-unknown.spec.yaml
 app/cli/specs/stories/devices/none-paired.spec.yaml
 app/cli/specs/stories/devices/pair-refused.spec.yaml
 app/cli/specs/stories/doctor/closed.spec.yaml
+app/cli/specs/stories/doctor/hypervisor.spec.yaml
 app/cli/specs/stories/doctor/not-installed.spec.yaml
+app/cli/specs/stories/doctor/open.spec.yaml
 app/cli/specs/stories/doctor/path.spec.yaml
 app/cli/specs/stories/doctor/shadowed-open.spec.yaml
 app/cli/specs/stories/doctor/shadowed.spec.yaml
@@ -18,6 +20,7 @@ app/cli/specs/stories/journal/starts-empty.spec.yaml
 app/cli/specs/stories/logs/closed.spec.yaml
 app/cli/specs/stories/logs/filters.spec.yaml
 app/cli/specs/stories/logs/follows.spec.yaml
+app/cli/specs/stories/machinefile/apply-of-a-plan-changed.spec.yaml
 app/cli/specs/stories/machinefile/apply-of-no-file-followed.spec.yaml
 app/cli/specs/stories/machinefile/apply-remove-asks-the-name.spec.yaml
 app/cli/specs/stories/machinefile/apply-without-its-file.spec.yaml
@@ -35,6 +38,7 @@ app/cli/specs/stories/quit/asks-then-ends.spec.yaml
 app/cli/specs/stories/quit/closes-unread.spec.yaml
 app/cli/specs/stories/quit/machines-unread.spec.yaml
 app/cli/specs/stories/quit/plans.spec.yaml
+app/cli/specs/stories/quit/stops-machines.spec.yaml
 app/cli/specs/stories/restart/plans.spec.yaml
 app/cli/specs/stories/restart/same-process.spec.yaml
 app/cli/specs/stories/status/engine-lost.spec.yaml
