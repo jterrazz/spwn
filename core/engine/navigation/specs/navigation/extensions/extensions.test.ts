@@ -93,7 +93,7 @@ describe('extensions', () => {
         // Then - one row per machine where it is on, each opening its own page there
         expect(error).toBeUndefined();
         expect(read).toBe(
-            '{"document":{"blocks":[{"columns":["Machine"],"kind":"table","none":"No machine has Servers on.","rows":[[{"kind":"named","label":"dev","mark":"machine","nested":false,"opens":"machine/dev/servers"}]],"title":"Servers"}],"says":"Servers on every machine"},"kept":false,"state":"read"}',
+            '{"document":{"blocks":[{"kind":"table","columns":["Machine"],"none":"No machine has Servers on.","rows":[[{"kind":"named","label":"dev","mark":"machine","nested":false,"opens":"machine/dev/servers"}]],"title":"Servers"}],"says":"Servers on every machine"},"kept":false,"state":"read"}',
         );
     });
 });

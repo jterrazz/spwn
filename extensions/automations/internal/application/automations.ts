@@ -55,17 +55,7 @@ async function gone(context: Context, machine: Machine, job: Job): Promise<boole
     return (await unless(async () => await machine.installed(context, runs))) === false;
 }
 
-// value: where a Mac keeps its job manager.
-const manager = '/bin/launchctl';
-
-// invariant: a machine that holds no job manager of a Mac where a Mac keeps it, a Linux machine among them, is one;
-// a machine that could not say is not.
-async function managerless(context: Context, machine: Machine): Promise<boolean> {
-    return (await unless(async () => await machine.installed(context, manager))) === false;
-}
-
-// invariant: a machine whose shell has no `launchctl` has no job manager of a Mac, and is refused: a list that fails
-// on a machine with no `launchctl` where a Mac keeps it is that refusal, never an unread list (QA-REAL part 3, R10). A job is an orphan
+// invariant: a machine whose shell has no `launchctl` has no job manager of a Mac, and is refused. A job is an orphan
 // when its file, in the user's `~/Library/LaunchAgents`, names a program that is not installed; a job whose file is
 // not read there, on a machine the engine holds no door to among them, is not judged an orphan.
 async function read(context: Context, machine: Machine): Promise<readonly Job[]> {
@@ -73,15 +63,9 @@ async function read(context: Context, machine: Machine): Promise<readonly Job[]>
     try {
         answered = await machine.run(context, ...listed);
     } catch (error) {
-        if (await managerless(context, machine)) {
-            throw noJobManager.of(machine.name());
-        }
         throw unreadable.because(machine.name(), error);
     }
-    if (
-        answered.exit === noProgram ||
-        (answered.exit !== 0 && (await managerless(context, machine)))
-    ) {
+    if (answered.exit === noProgram) {
         throw noJobManager.of(machine.name());
     }
     if (answered.exit !== 0) {

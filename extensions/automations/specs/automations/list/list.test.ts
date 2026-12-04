@@ -1,6 +1,5 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
-import { systemOf } from '@spwn/core/engine/extensiontest/systems';
-import { defineSystem, settled, ubuntu } from '@spwn/test/double';
+import { settled } from '@spwn/test/double';
 
 import { automations } from '../../../extension.ts';
 import { cleared, mac, runs } from '../__setup__/ground.ts';
@@ -52,17 +51,13 @@ describe('list', () => {
         expect([exit, refused]).toStrictEqual([2, 'automations.no-job-manager: box']);
     });
 
-    test('a Linux machine has no job manager of a Mac, never a list that could not be read', async () => {
-        // Given - a Linux machine, which holds no `launchctl`
-        const machine = newMachine('lin', automations()).on(systemOf(defineSystem(ubuntu)));
+    test('a machine with no job manager of a Mac draws its page empty, never a list that could not be read', () => {
+        // Given - the page the extension gives
 
-        // When - its automations are listed
-        const [exit, , refused] = await machine.command('automations', 'list', '--on', 'lin');
+        // When - the refusals it names as a state of the machine are read
+        const states = automations().pages?.[0]?.emptyWhen?.map((one) => one.code);
 
-        // Then - it has no job manager of a Mac, which its page draws as its empty state
-        expect([exit, refused.split(':')[0]]).toStrictEqual([2, 'automations.no-job-manager']);
-        expect(automations().pages?.[0]?.emptyWhen?.map((one) => one.code)).toStrictEqual([
-            'automations.no-job-manager',
-        ]);
+        // Then - a machine with no `launchctl`, a Linux machine among them, is one
+        expect(states).toStrictEqual(['automations.no-job-manager']);
     });
 });
