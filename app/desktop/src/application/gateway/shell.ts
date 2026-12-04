@@ -17,7 +17,9 @@ export type Granting = 'denied' | 'granted' | 'not-asked' | 'unread';
 export type Permissions = Readonly<Record<Permission, Granting>>;
 
 /** What reaching a machine from the window became: done, or refused in the words of the process that refused it. */
-export type Reached = { readonly state: 'done' } | { readonly state: 'refused'; readonly why: string };
+export type Reached =
+    | { readonly state: 'done' }
+    | { readonly state: 'refused'; readonly why: string };
 
 /**
  * One command run on a machine, as the process of the desktop ran it through the bundle's command line: its `exit`,

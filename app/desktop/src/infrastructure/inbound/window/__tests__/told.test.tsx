@@ -75,7 +75,7 @@ describe('told', () => {
         expect(veiled).not.toContain('class="told"');
         expect(drawn.indexOf('class="told"')).toBeGreaterThan(drawn.indexOf('Not granted.'));
         expect(drawn).toContain(
-            '<span class="told" data-state="refused" role="status">refused Local Network</span>',
+            '<span class="told" data-state="refused" role="status">refused Local Network<button aria-label="Dismiss"',
         );
     });
 });

@@ -247,7 +247,11 @@ describe('overview', () => {
         const document = every(scoped);
 
         // Then - the read says dev is stopped, and lab's row is Stopped, not read while it is, and counted in no need
-        expect(read).toStrictEqual([0, '{"machine":"dev","needs":[],"lines":[],"stopped":true}\n', '']);
+        expect(read).toStrictEqual([
+            0,
+            '{"machine":"dev","needs":[],"lines":[],"stopped":true}\n',
+            '',
+        ]);
         expect(marshal(document.blocks)).toContain(
             '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
         );

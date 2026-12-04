@@ -149,8 +149,7 @@ export type Core = {
 // Library a program lists beside it.
 const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore, followed];
 
-// value: what the needs read on the machines the parts are held over: every check, the machines that are there, and
-// value: whether one is stopped.
+// value: what the needs read on the machines: every check, the machines there, and whether one is stopped.
 function readOn(held: Parts): Pick<Parts, 'checks' | 'machines' | 'stopped'> {
     return { checks: held.checks, machines: held.machines, stopped: held.stopped };
 }
