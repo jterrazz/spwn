@@ -160,6 +160,21 @@ describe('placed', () => {
         ]);
     });
 
+    test('only an extension of the Machine space with a page is a card: a brick of the core and a page-less extension are none', async () => {
+        // Given - the extensions of the program: two of the Machine space, one with no page, one of no space
+        const home = homeOf(given());
+
+        // When - its home is read
+        const document = await home?.(background(), 'dev');
+
+        // Then - the cards are the two Machine extensions with a page, never the core's brick nor the quiet one
+        const block = document?.blocks.find((one) => one.kind === 'cards');
+        const labels = block?.kind === 'cards' ? block.cards.map((one) => one.label) : [];
+        expect(labels).toStrictEqual(['Accounts', 'Storage']);
+        expect(labels).not.toContain('Core');
+        expect(labels).not.toContain('quiet');
+    });
+
     test('a stopped machine is read for nothing, and a refused read of its needs is said in Health', async () => {
         // Given - one machine stopped, one whose needs are refused
         const stopped = homeOf(given({ stopped: async () => await Promise.resolve(true) }));
