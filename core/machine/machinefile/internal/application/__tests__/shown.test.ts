@@ -21,7 +21,10 @@ describe('shown', () => {
         const steps = [{ key: 'greeting', removes: false, step: writes('say it', ['say', 'a']) }];
 
         // When - it is digested as a plan, then as an update
-        const digests = [digest('dev', 'first.yaml', steps, 'plan'), digest('dev', 'first.yaml', steps, 'update')];
+        const digests = [
+            digest('dev', 'first.yaml', steps, 'plan'),
+            digest('dev', 'first.yaml', steps, 'update'),
+        ];
 
         // Then - the two differ
         expect(new Set(digests).size).toBe(2);
