@@ -375,6 +375,52 @@ describe('main', () => {
         expect(drawn).not.toContain('Read on');
     });
 
+    test('with no engine answering and no tree read, the open page says it is not read, never that nothing opens it', async () => {
+        // Given - a first launch where no engine started: the tree never read, so it lists no Overview
+        const line: EngineLine = { at: '/Users/you/engine.sock', state: 'absent' };
+        const unread: Navigation<Space> = {
+            agent: [],
+            machine: [{ entries: [], title: 'Machines', unread: { why: 'no engine answers' } }],
+            os: [],
+        };
+        const body = await rendered(
+            createElement(Page, {
+                hands: { act: still, again: still, pending: [], pick: still },
+                line,
+                navigation: unread,
+                read: { state: 'loading' },
+                state: START,
+                told: { says: '', state: 'none' },
+            }),
+        );
+        const crumb = await rendered(
+            createElement(Top, { act: still, line, navigation: unread, state: START }),
+        );
+
+        // Then - the body and the path say no engine read it, and nothing says the page went away
+        expect(body).toContain(
+            '<b>No engine to read it</b><span>This page is read once Spwn Next&#x27;s engine answers.</span>',
+        );
+        expect(body).not.toContain('any more');
+        expect(crumb).toContain('<b>Not read</b>');
+        expect(crumb).not.toContain('Not found');
+    });
+
+    test('a kept page that held nothing says when no engine answers that nothing was listed when it was last read', async () => {
+        // Given - the first page, read empty, then kept as no engine answers
+        const drawn = await page(
+            START,
+            { at: '/Users/you/engine.sock', state: 'absent' },
+            { document: { blocks: [], says: '' }, kept: true, state: 'read' },
+        );
+
+        // Then - it never says the engine reads it now
+        expect(drawn).toContain(
+            '<b>Nothing in Overview yet</b><span>Nothing was listed when the engine last read it.</span>',
+        );
+        expect(drawn).not.toContain('The engine read it, and lists nothing.');
+    });
+
     test('a page nothing opens any more says so', async () => {
         // Given - a kept page of a machine the engine lists no more
         const drawn = await page(opened(START, 'machine/vm:studio/gone'), RUNNING);

@@ -175,6 +175,31 @@ describe('nextEngine', () => {
         ]);
     });
 
+    test('a tree no engine answers says there is no engine, never the words of the system that found no socket', () => {
+        // Given - a navigation followed while nobody answers at the socket
+        const on = bench();
+        const trees: unknown[] = [];
+        nextEngine(on.transport, on.timer).navigate((tree) => {
+            trees.push(tree);
+        });
+
+        // When - the socket is not there
+        on.asked[0]?.tell({
+            at: '/Users/you/.local/state/spwn-next/engine.sock',
+            kind: 'absent',
+            said: 'No such file or directory (os error 2)',
+        });
+
+        // Then - the group of machines is said not read, as no engine answers
+        expect(trees).toStrictEqual([
+            {
+                agent: [],
+                machine: [{ entries: [], title: 'Machines', unread: { why: 'no engine answers' } }],
+                os: [],
+            },
+        ]);
+    });
+
     test('a watch the engine broke on waits 2 s on a second break with no out, and 1 s again after an out', () => {
         // Given - a navigation that breaks twice in a row, answers, then breaks again
         const on = bench();
