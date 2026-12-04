@@ -110,6 +110,14 @@ export const fixturesS12: readonly Fixture[] = [
     },
     {
         rule: 'S-12',
+        breaks: 'a case that says one refusal more than its document is read with',
+        patch: { [cases]: noKind.replace("`kind: plugin`']", "`kind: plugin`', '2:1: a second']") },
+        says: [
+            `${casesOwedBy} "no kind" says ["1:1: it has no \`kind\`: a plugin opens with \`kind: plugin\`" "2:1: a second"], and its document is read with ["1:1: it has no \`kind\`: a plugin opens with \`kind: plugin\`"]`,
+        ],
+    },
+    {
+        rule: 'S-12',
         breaks: 'a proof on a system claimed with no run on one',
         effects: null,
         patch: { [cases]: installsCask },
