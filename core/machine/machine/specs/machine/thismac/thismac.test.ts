@@ -62,7 +62,7 @@ async function ended(asked: Promise<unknown>): Promise<string> {
 }
 
 describe('this Mac', () => {
-    test('on a Mac, This Mac is found whatever the fleet holds, and a command on it is its program and its words run through the door, with the owner's fixed folders, his package managers first, as its PATH and the home as its HOME, never ssh nor a shell', async () => {
+    test('on a Mac, This Mac is found whatever the fleet holds, and a command on it is its program and its words run through the door, with the fixed folders of its owner, his package managers first, as its PATH and the home as its HOME, never ssh nor a shell', async () => {
         // Given - a Mac beside a fleet that knows dev alone
         const on = laid(true);
 

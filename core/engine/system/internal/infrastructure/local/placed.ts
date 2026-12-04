@@ -221,10 +221,10 @@ export async function borrowed(kernel: Kernel, temporary: string): Promise<Opene
     const root = resolved.value;
     const name = `spwn-${hex(kernel.random(16))}`;
     const folder = join(root, name);
-    const made = await kernel.boot.mkdir(folder, 0o700);
-    if ('errno' in made) {
+    const own = await kernel.boot.mkdir(folder, 0o700);
+    if ('errno' in own) {
         return {
-            refused: `refused: the door's folder ${folder} could not be made: ${kernel.named(made.errno)}`,
+            refused: `refused: the door's folder ${folder} could not be made: ${kernel.named(own.errno)}`,
         };
     }
     const where = await placed(kernel, folder, carried);
@@ -232,7 +232,9 @@ export async function borrowed(kernel: Kernel, temporary: string): Promise<Opene
     if ('refused' in told) {
         return told;
     }
-    const gone = await cleared(kernel, told.door, root, [join(name, held), name]);
+    const gone =
+        (await cleared(kernel, told.door, folder, held)) ??
+        (await cleared(kernel, told.door, root, name));
     return gone === undefined
         ? told
         : { refused: `refused: the door's folder ${folder} could not be taken away: ${gone}` };
@@ -241,22 +243,17 @@ export async function borrowed(kernel: Kernel, temporary: string): Promise<Opene
 async function cleared(
     kernel: Kernel,
     door: Door,
-    root: string,
-    names: readonly string[],
+    parent: string,
+    name: string,
 ): Promise<string | undefined> {
-    const parent = await kernel.boot.openFolder(root);
-    if ('errno' in parent) {
-        return kernel.named(parent.errno);
+    const fd = await kernel.boot.openFolder(parent);
+    if ('errno' in fd) {
+        return kernel.named(fd.errno);
     }
     try {
-        for (const each of names) {
-            const told = await door.unlinkat(parent.value, each, door.constants.AT_REMOVEDIR);
-            if ('errno' in told) {
-                return kernel.named(told.errno);
-            }
-        }
-        return undefined;
+        const told = await door.unlinkat(fd.value, name, door.constants.AT_REMOVEDIR);
+        return 'errno' in told ? kernel.named(told.errno) : undefined;
     } finally {
-        await kernel.boot.close(parent.value);
+        await kernel.boot.close(fd.value);
     }
 }
