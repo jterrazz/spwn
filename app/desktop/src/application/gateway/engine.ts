@@ -32,10 +32,14 @@ export type EngineLine =
 /**
  * What the owner answered before a call was made: nothing was asked; `yes`; or the `name` typed, which the engine
  * holds against the name of what the call is made on, or, for a call made on nothing named, which the call carries
- * as the value of the input it asked.
+ * as the value of the input it asked; beside it, what was typed `also` in the further fields its sheet asks, by input.
  */
 export type Confirmed =
-    | { readonly kind: 'name'; readonly name: string }
+    | {
+          readonly also?: Readonly<Record<string, string>>;
+          readonly kind: 'name';
+          readonly name: string;
+      }
     | { readonly kind: 'none' }
     | { readonly kind: 'yes' };
 

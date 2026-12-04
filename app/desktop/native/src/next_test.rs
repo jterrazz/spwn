@@ -6,7 +6,7 @@ use std::thread;
 
 use serde_json::json;
 
-use super::{ask, refusal, Heard, Word, ACTS};
+use super::{ask, refusal, Heard, Word, ACTS, ASKED, LIFE};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -87,8 +87,53 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.read", &json!({}), &yes), Some(String::from("pages.read is a read, and a read carries no word")));
     assert_eq!(refusal("extensions.list", &json!({}), &none), Some(String::from("extensions.list is no call this desktop asks the engine")));
-    assert_eq!(refusal("machines.create", &json!({}), &yes), Some(String::from("machines.create is no call this desktop asks the engine")));
+    assert_eq!(refusal("machines.edit", &json!({}), &yes), Some(String::from("machines.edit is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
+}
+
+// invariant: what the process lets through is this list and nothing else: the six reads of the gateway, the three
+// gestures of a machine, and the acts the pages of the program declare, a machine made and a Mac paired from the
+// Overview among them (plan amendment 125). A call added to any of the three lists turns this red until it is named.
+#[test]
+fn the_process_lets_through_exactly_the_calls_it_names() {
+    let mut through: Vec<&str> = ASKED.iter().chain(LIFE.iter()).chain(ACTS.iter()).copied().collect();
+    through.sort_unstable();
+    assert_eq!(
+        through,
+        vec![
+            "accounts.sign-in",
+            "accounts.sign-out",
+            "automations.remove",
+            "awake.keep",
+            "awake.off",
+            "devices.pair",
+            "engine.judge",
+            "engine.status",
+            "hypervisor.show",
+            "machinefile.apply",
+            "machines.create",
+            "machines.delete",
+            "machines.start",
+            "machines.stop",
+            "navigation.read",
+            "needs.fix",
+            "pages.list",
+            "pages.read",
+            "ports.share",
+            "storage.erase",
+            "storage.free",
+            "storage.move",
+        ]
+    );
+}
+
+// invariant: a machine is made, and a Mac paired, as acts: each carries the name typed in its sheet as its word, for
+// the engine to judge and to ask what it asks; neither is a read.
+#[test]
+fn a_machine_made_and_a_mac_paired_are_acts() {
+    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
+    assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &typed), None);
+    assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), None);
 }
 
 // invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.

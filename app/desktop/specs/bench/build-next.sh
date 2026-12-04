@@ -19,5 +19,10 @@ pnpm run tauri build --features dev --config "{\"bundle\":{\"resources\":{\"$eng
 app="$CARGO_TARGET_DIR/release/bundle/macos/Spwn Next.app"
 test -x "$app/Contents/Resources/bin/spwn-next"
 test -x "$app/Contents/Resources/bin/spwn-supervise"
+
+# invariant: the application is signed whole by the identity the engine inside it is signed by, never left ad hoc
+# around a signed engine (plan amendment 125).
+(cd "$root" && make -s sign-app APP="$app")
 codesign --verify --deep --strict "$app"
+codesign -dvv "$app" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Signature)='
 echo "built: $app"
