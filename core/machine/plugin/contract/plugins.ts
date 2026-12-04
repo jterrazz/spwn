@@ -1,6 +1,6 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
-import { carries, changed, shown } from './documents.ts';
-import type { Carries, Changed, Shown } from './documents.ts';
+import { carries, changed, planned, shown } from './documents.ts';
+import type { Carries, Changed, Planned, Shown } from './documents.ts';
 import { listInput, moveInput, pluginsInput, showInput, updateInput } from './inputs.ts';
 import {
     cycle,
@@ -65,6 +65,29 @@ export const show: Reads<typeof showInput, Shown> = {
     name: 'plugins.show',
     summary:
         'Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.',
+};
+
+const planning = [
+    unknown,
+    unfit,
+    cycle,
+    noMethod,
+    recordUnreadable,
+    sourceChanged,
+    scriptTooLarge,
+    stepFailed,
+    noSuchPackage,
+];
+
+export const plan: Reads<typeof pluginsInput, Planned> = {
+    answers: planned,
+    errors: planning,
+    example: 'plugins plan @spwn/git',
+    inputs: pluginsInput,
+    mark: 'reads',
+    name: 'plugins.plan',
+    summary:
+        'Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as its lists stand; nothing runs and nothing asks for root.',
 };
 
 export const installOf: Confirms<typeof pluginsInput, Changed> = {

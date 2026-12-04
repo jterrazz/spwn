@@ -78,7 +78,7 @@ describe('planned', () => {
         // Then - its one step says why its writes are unknown, and the script never ran
         expect([told[0], told[2]]).toStrictEqual([0, '']);
         expect(told[1]).toContain('"unknown":"it runs a script, whose writes are not declared"');
-        expect(dev.ran.includes('sh -c install-it')).toBe(false);
+        expect(dev.ran).not.toContain('sh -c install-it');
     });
 
     test('a plan of a plugin the Library does not hold is refused as the install is', async () => {

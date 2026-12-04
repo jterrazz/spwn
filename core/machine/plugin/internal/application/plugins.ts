@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { App, Method } from '../../../../plugin/manifest.ts';
-import type { Carries, Changed, Install, Shown } from '../../contract/documents.ts';
+import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
 import type {
     ListInput,
     MoveInput,
@@ -18,7 +18,7 @@ import type { Act } from './planning.ts';
 import { read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
-import { asked, finished, run } from './running.ts';
+import { asked, doneOf, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, movedTo, settle } from './settling.ts';
 import { updated } from './updating.ts';
@@ -142,6 +142,21 @@ export class Plugins {
             summary: one.manifest.summary,
             way: at?.way ?? (one.method === undefined ? '' : way(one.method)),
         };
+    }
+
+    // invariant: a plan reads what the install of the same plugins reads, the records and each manager as the user, and
+    // answers the steps that install would carry, in their order, the refresh of apt's lists first; it refreshes
+    // nothing, asks no root, runs no step and writes no record, so each version it shows is read from the lists as
+    // they stand (amendment 139 (Q2)).
+    async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
+        const records = await recordsOf(context, this.#handed, machine);
+        const wanted = words(input.plugin);
+        const planned = await installs(context, this.#handed, machine, {
+            named: wanted,
+            records,
+            wanted,
+        });
+        return { machine: machine.name(), steps: refreshed(planned.acts).map(doneOf) };
     }
 
     // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything

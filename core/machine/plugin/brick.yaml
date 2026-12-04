@@ -22,6 +22,7 @@ publishes:
     calls:
         - plugins.list
         - plugins.show
+        - plugins.plan
         - plugins.install
         - plugins.update
         - plugins.remove
@@ -43,6 +44,8 @@ publishes:
             - { name: all, as: switch }
         plugins.show:
             - { name: plugin, as: argument, of: plugins, required: true, subject: true }
+        plugins.plan:
+            - { name: plugin, as: argument, of: library, required: true, many: true, subject: true }
         plugins.install:
             - { name: plugin, as: argument, of: library, required: true, many: true, subject: true }
         plugins.update:
@@ -63,6 +66,20 @@ publishes:
                 plugins.cycle,
                 plugins.no-method,
                 plugins.record-unreadable,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.plan:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.source-changed,
+                plugins.script-too-large,
+                plugins.step-failed,
+                plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

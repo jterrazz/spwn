@@ -148,5 +148,14 @@ export type Changed = { readonly machine: string; readonly steps: readonly Done[
 
 export const changed = wire.document('Changed', { machine: wire.text(), steps: wire.list(done) });
 
+// value: the steps an install would carry on a machine, in their order, each as a step that ran says it: the refresh of
+// a manager's lists first when it asks one, and each version as its manager's lists stand; nothing of it ran.
+export type Planned = { readonly machine: string; readonly steps: readonly Done[] };
+
+export const planned = wire.document('PluginsPlanned', {
+    machine: wire.text(),
+    steps: wire.list(done),
+});
+
 // value: the plugins a document of the key `plugins` lists, by their Library names.
 export const listed = texts;
