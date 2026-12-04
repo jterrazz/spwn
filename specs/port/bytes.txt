@@ -1,0 +1,1 @@
+.local/state/spwn-next/memory.db file 600 amendment 108 (d) and amendment 109: image builds and machine creates are journaled, refused ones among them

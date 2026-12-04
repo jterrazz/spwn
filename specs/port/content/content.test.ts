@@ -1,18 +1,32 @@
 import { Database } from 'bun:sqlite';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-import { tree } from '../__setup__/differential.ts';
+import { tree } from '../__setup__/settled.ts';
 import { unclocked } from '../__setup__/stores.ts';
 
-function logIn(text: string): string {
+function laidIn(path: string, text: string): string {
     const home = mkdtempSync(join(tmpdir(), 'enginelog-'));
-    const folder = join(home, '.local/state/spwn-next/logs');
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, 'engine.log'), text);
+    mkdirSync(join(home, dirname(path)), { recursive: true });
+    writeFileSync(join(home, path), text);
     return home;
 }
+
+function logIn(text: string): string {
+    return laidIn('.local/state/spwn-next/logs/engine.log', text);
+}
+
+function treesOf(homes: readonly string[]): readonly (readonly string[])[] {
+    const read = homes.map((home) => tree(home));
+    for (const home of homes) {
+        rmSync(home, { recursive: true });
+    }
+    return read;
+}
+
+const canceled =
+    "2026-12-04T04:58:40Z\tengine\textension.refused: the owner's ssh files, as the engine opens: context canceled\n";
 
 const dump = '{"call":"memory.dump","input":{}}';
 
@@ -67,6 +81,42 @@ describe('content', () => {
         rmSync(second, { recursive: true });
         // Then - they differ
         expect(read[0]).not.toStrictEqual(read[1]);
+    });
+
+    test('an engine log, whose oracle bytes vary run to run, is compared by its kinds of lines: their order, their count and the line of a canceled opening never change its sum', () => {
+        // Given - the log of one life, the same lines in another order, one of them twice, and the line the oracle writes when its quit cancels its opening (two of three oracle runs leave it out)
+        const opened = '2026-12-01T10:11:12Z\tengine\topened, pid 4242\n';
+        const refused = '2026-12-01T10:11:13Z\tengine\tengine.status refused: call.bad-input\n';
+        const ended = '2026-12-01T10:11:14Z\tengine\tended\n';
+
+        // When - the trees are read
+        const read = treesOf([
+            logIn(`${opened}${refused}${ended}`),
+            logIn(`${refused}${opened}${refused}${ended}`),
+            logIn(`${opened}${refused}${canceled}${ended}`),
+        ]);
+
+        // Then - the three are the same
+        expect([read[1], read[2]]).toStrictEqual([read[0], read[0]]);
+    });
+
+    test('a line an engine log names otherwise than the list writes, and a file outside the list whose lines only moved, each leave another sum', () => {
+        // Given - the opening canceled for another cause; then a file of the home that is in no list, its two lines swapped
+        const opened = '2026-12-01T10:11:12Z\tengine\topened, pid 4242\n';
+        const deadline = canceled.replace('context canceled', 'context deadline exceeded');
+        const other = '.local/state/spwn-next/logs/other.log';
+
+        // When - the trees are read
+        const read = treesOf([
+            logIn(opened),
+            logIn(`${opened}${deadline}`),
+            laidIn(other, 'a\nb\n'),
+            laidIn(other, 'b\na\n'),
+        ]);
+
+        // Then - each pair differs: only a line the list names, in a file it names, is let vary
+        expect(read[0]).not.toStrictEqual(read[1]);
+        expect(read[2]).not.toStrictEqual(read[3]);
     });
 
     test('two dumps whose rows differ only in their times are the same answer', () => {

@@ -3,7 +3,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { of } from '../../../../../kernel/channel/channel.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
-import { calls, channels, compose, guards, over } from '../../../composition.ts';
+import { channels, compose, guards, over } from '../../../composition.ts';
 import type { Reach } from '../../../composition.ts';
 
 const started = { pid: 0, since: '', socket: '' };
@@ -58,8 +58,8 @@ function described(crossing: Parameters<typeof of>[0]): number {
 
 describe('composed', () => {
     test('the engine declares its own status and the calls of each brick it composes, and no other', () => {
-        // Given - the calls of the engine as the shipped engine and the differential read them
-        const names = calls(started).map((handler) => handler.meta().name);
+        // Given - the calls of the engine's own bricks, composed over no space
+        const names = compose({ started }).calls.map((handler) => handler.meta().name);
 
         // Then - the status, the judge, the notices, the preferences, the switches, the memory, the devices, the vault, the needs, the permissions
         expect(names.toSorted()).toStrictEqual([
@@ -76,8 +76,10 @@ describe('composed', () => {
             'engine.restart',
             'engine.status',
             'engine.uninstall',
+            'extensions.list',
             'extensions.off',
             'extensions.on',
+            'extensions.show',
             'memory.dump',
             'memory.reset',
             'needs.clear',
@@ -97,7 +99,10 @@ describe('composed', () => {
 
     test('every document the composed program declares holds a name of its own, whichever brick declares it', () => {
         // Given - every call of the engine, as if each crossed a link
-        const crossing = calls(started).map((handler) => ({ ...handler.meta(), far: true }));
+        const crossing = compose({ started }).calls.map((handler) => ({
+            ...handler.meta(),
+            far: true,
+        }));
 
         // Then - no two bricks declare a document of one name: the program composes
         expect(described(crossing)).toBeGreaterThan(0);

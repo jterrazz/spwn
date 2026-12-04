@@ -263,15 +263,17 @@ export function find(known: readonly Known[], name: string): Known {
     return found;
 }
 
-// value: an image as this Mac holds it: here at the pinned digest, older at another, absent when it holds none.
+// value: an image as this Mac holds it: here at the pinned digest, older at another, absent when it holds none; its
+// fields in the order Go writes them.
 export function shown(image: Known, held: Held, there: boolean): Image {
-    const one = { name: image.name, source: image.source, system: image.system };
     if (!there) {
-        return { ...one, state: absent };
+        return { name: image.name, system: image.system, source: image.source, state: absent };
     }
     return {
-        ...one,
-        fetched: held.fetched,
+        name: image.name,
+        system: image.system,
+        source: image.source,
         state: held.source === image.source ? here : older,
+        fetched: held.fetched,
     };
 }

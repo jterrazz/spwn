@@ -58,7 +58,16 @@ describe('darwin', () => {
             signedEngine > engine,
             identityOf(door) === identityOf(signedEngine),
             identityOf(door).startsWith('identity="$SPWN_SIGNING_IDENTITY"'),
-        ]).toStrictEqual([true, true, true]);
+            ...[door, signedEngine].map(
+                (at) => /-s \S+ --identifier \S+/u.exec(lines[at] ?? '')?.[0],
+            ),
+        ]).toStrictEqual([
+            true,
+            true,
+            true,
+            '-s "$identity" --identifier sh.spwn.next.door',
+            '-s "$identity" --identifier sh.spwn.next.engine',
+        ]);
     });
 
     test('builds every program from a runtime struck of its switches, reading nothing of a working folder and leaving no module out', () => {

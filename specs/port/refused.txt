@@ -1,3 +1,12 @@
+accounts.list {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+accounts.sign-in {"service":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+accounts.sign-out {"service":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+activity.show {"span":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+automations.list {"all":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+automations.remove {"label":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+awake.keep {"battery":"spwn","for":"spwn","lid":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+awake.off {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+awake.show {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
 devices.forget {"device":"phone"} typed=phone | device.unknown | no device is paired on an empty home, since a pair needs the device key no build of the oracle holds; past the name typed again
 devices.pair {"name":"phone","key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnDeFw/ebeiQf5wMj8HSCGZIedPoqguX7o0kGwo3dlC","channels":"needs"} | device.no-key | a sound key line is refused only because no build holds the device key that seals the book
 devices.show {"device":"phone"} | device.unknown | no device is paired on an empty home
@@ -5,12 +14,73 @@ engine.beat {"machine":"spwn"} | extension.no-machine | no machine stands on an 
 engine.logs {"lines":"many"} | engine.bad-lines | a read of the log answers each line as it comes, then no document, as a follow does, so it is compared by its refusals alone
 engine.notices {"all":""} | call.bad-input | a watch is compared by its refusals alone, since an accepted watch never closes; it declares no input, so a field it does not read refuses it before it watches
 engine.uninstall {} typed=uninstall | engine.still-open | an uninstall is asked of the engine that answers, in both engines, so no home accepts it: it takes nothing away while it may be in use
-extensions.off {"extension":"example","machine":"dev"} | engine.no-extension | the port's engine composes no extension until the program lists them, so no name is one of its build; the oracle's build holds no `example`
-extensions.on {"extension":"example","machine":"dev"} | engine.no-extension | the port's engine composes no extension until the program lists them, so no name is one of its build; the oracle's build holds no `example`
+extensions.off {"extension":"example","machine":"dev"} | engine.no-extension | `example` is the core's specimen, which no program ships: neither the oracle's build nor the port's program holds it
+extensions.on {"extension":"example","machine":"dev"} | engine.no-extension | `example` is the core's specimen, which no program ships: neither the oracle's build nor the port's program holds it
+extensions.show {"extension":"example"} | engine.no-extension | `example` is the core's specimen, which no program ships: neither the oracle's build nor the port's program holds it
+images.build {"machinefile":"spwn"} | image.no-recipe | an empty home holds no Machinefile, so no recipe names the image to build
+images.delete {"image":"spwn"} typed=spwn | image.no-image | an empty home holds no image, and `spwn` is none this build knows; past the name typed again
+images.show {"image":"spwn"} | image.no-image | `spwn` is no image this build knows, and an empty home holds none
+images.update {"image":"spwn"} | image.no-image | `spwn` is a name of an image's grammar that no image this build knows holds, so the update is refused before anything is fetched
+journal.show {"since":"spwn"} | journal.bad-since | its reading of the input alone: the journal answers the calls the engine took, each with the moment it took it, which no two runs share, so no answer of it is compared and `call::journal.show` stays owed
+library.copy {"name":"spwn","new-name":"spwn"} | library.no-file | the Library of an empty home holds no file of that name
+library.edit {"name":"spwn"} | library.no-file | the Library of an empty home holds no file of that name
+library.show {"name":"spwn"} | library.no-file | the Library of an empty home holds no file of that name
+library.validate {"name":"spwn"} | library.no-file | the Library of an empty home holds no file of that name
+machinefile.apply {"machinefile":"spwn","phase":"spwn","remove":"spwn","seen":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machinefile.diff {"files":"spwn","machinefile":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machinefile.explain {"file":"spwn","key":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machinefile.follow {"machinefile":"spwn","nightly":"spwn","no-nightly":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machinefile.list {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machinefile.plan {"machinefile":"spwn","phase":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machinefile.unfollow {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machinefile.update {"machinefile":"spwn","seen":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machinefile.validate {"machinefile":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+machines.cleanup {"machine":"spwn"} confirmed | machine.no-machine | no machine stands on an empty home; past the yes
+machines.cp {"destination":"/tmp/spwn","source":"spwn:/tmp/spwn"} | machine.no-machine | a sound copy from the machine `spwn` to This Mac, refused because no machine stands on an empty home
+machines.create {"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn"} | machine.bad-size | its reading of the sizes alone: a sound create clones its image through the hypervisor, which the fake world proves no answer of (`tart clone`), so `call::machines.create` stays owed
+machines.delete {"name":"spwn"} typed=spwn | machine.no-machine | no machine stands on an empty home; past the name typed again
+machines.edit {"cpus":"spwn","disk":"spwn","machine":"spwn","memory":"spwn","name":"spwn"} | machine.no-machine | no machine stands on an empty home
+machines.exec {"command":["spwn"],"machine":"spwn"} | machine.no-machine | no machine stands on an empty home
+machines.logs {"machine":"spwn"} | machine.no-machine | a sound read of a machine's log, refused because no machine stands on an empty home
+machines.restart {"machine":"spwn"} confirmed | machine.no-machine | no machine stands on an empty home; past the yes
+machines.show {"name":"spwn"} | machine.no-machine | no machine stands on an empty home
+machines.ssh {"machine":"spwn"} | machine.no-machine | no machine stands on an empty home
+machines.start {"name":"spwn"} | machine.no-machine | no machine stands on an empty home
+machines.stop {"machine":"spwn"} confirmed | machine.no-machine | no machine stands on an empty home; past the yes
+machines.unlock {"mac":"spwn"} | machine.no-mac | no Mac is paired on an empty home
+machines.wake {"mac":"spwn","no-packet":"spwn","tell":"spwn"} | machine.no-mac | no Mac is paired on an empty home
+machines.watch {"all":true} | call.bad-input | a watch's accepted line never closes, so it is compared by what it tells first (the list it watches, empty on an empty home) and by this refusal: it declares no input, so a field it does not read refuses it before it watches
 needs.clear {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need
 needs.fix {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need
 needs.show {"id":"d326b5cc"} | findings.no-need | nothing needs the owner on an empty home, so no id names a need
+overview.brief {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+overview.read {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
 permissions.ask {"permission":"Local Network"} | permissions.not-opened | a permission the program asks for, whose pane opens only on a Mac, and the differential runs on Linux
+plugins.install {"plugin":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+plugins.list {"all":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+plugins.move {"plugin":"spwn","to":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+plugins.remove {"plugin":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+plugins.show {"plugin":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+plugins.update {"manager":"spwn","plugin":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+ports.declare {"port":"spwn","url":"spwn","via":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+ports.https {"state":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+ports.list {"all":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+ports.share {"port":"spwn","to":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+ports.undeclare {"port":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+ports.unshare {"port":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+servers.disable {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+servers.enable {"check":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+servers.list {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+settings.set {"name":"spwn","value":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+settings.show {"name":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+settings.unset {"name":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
+sources.add {"folder":"spwn","name":"spwn","url":"spwn"} | library.reserved | its reading of the name alone: `spwn` is a name the Library keeps for its own; a sound source is fetched with git from its URL, which no proof reaches, so `call::sources.add` stays owed
+sources.remove {"name":"spwn"} confirmed | library.not-followed | an empty home follows no source of its own; past the yes
+sources.update {"name":"spwn"} | library.not-followed | an empty home follows no source of that name, and an update fetches with git, which no proof reaches
+storage.erase {"plugin":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+storage.free {"folder":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+storage.move {"plugin":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
+storage.show {} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine
 vault.add {"name":"deploy","kind":"token"} | vault.no-field | a sound secret, refused only because an engine asked on its socket shows no field its value is typed in
 vault.grant {"secret":"deploy","to":"dev"} | vault.unknown | the vault keeps no secret on an empty home, and none can be added there
 vault.remove {"secret":"deploy"} confirmed | vault.unknown | the vault keeps no secret on an empty home; past the yes

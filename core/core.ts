@@ -232,9 +232,11 @@ function spaced(grounds: Grounds): Spaces {
     };
 }
 
-// value: what the fleet is composed with beside the reach of the engine: what the parts composed for a build, and the
-// guest's raw port of root.
-type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
+// value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
+type Fleeted = {
+    readonly builds: Builds;
+    readonly root: Parameters<typeof own>[0]['root'];
+};
 
 // invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker; the images
 // are built on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac
@@ -289,6 +291,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             return { exit: ran.exit, output: ran.output };
         },
         spell: marked.spell,
+        stop: async (context, name) => await said(name, fleet.stop(context, name)),
         unled: owned.unled,
     };
 }

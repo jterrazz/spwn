@@ -63,6 +63,21 @@ describe('systems', () => {
         );
     });
 
+    test('a read of tart, its list or the address of a machine, changes no file of the Mac however often it is asked', () => {
+        // Given - a Mac holding one running and one stopped machine, and what it holds before it is asked anything
+        const machine = macOS(packageData()).boot(ground('tart/two'));
+        const before = { ...machine.state.files };
+        const reads = ['tart list --format json', 'tart list --quiet', 'tart ip zeta'];
+
+        // When - each read is asked three times
+        const told = reads.flatMap((argv) =>
+            [1, 2, 3].map(() => streams(machine.run(words(argv))).exit),
+        );
+
+        // Then - each was answered, and the Mac holds what it held
+        expect([told.length, { ...machine.state.files }]).toStrictEqual([9, before]);
+    });
+
     test('testAHeldMachineAnswersNoBootNoUntimedStopAndIsHeldOnce', () => {
         // Given - a Mac whose one machine a process holds
         const machine = macOS(packageData()).boot(ground('tart/one'));

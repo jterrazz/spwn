@@ -44,10 +44,7 @@ export function addedOf(rows: readonly Divergence[]): readonly string[] {
 
 // value: the reads of the hypervisor a row of the settled world names, each a span in backticks of its first cell.
 export function readsOf(rows: readonly Divergence[]): readonly string[] {
-    return rows
-        .filter((one) => one.section === settledReads)
-        .flatMap((one) => [...one.subject.matchAll(/`(?<read>[^`]+)`/gu)])
-        .map((one) => one.groups?.read ?? '');
+    return rows.filter((one) => one.section === settledReads).flatMap((one) => spans(one.subject));
 }
 
 // value: one line of `untranslated.txt`: the Go test with no twin, and why; for a line owed, the lot of the plan that
@@ -78,9 +75,16 @@ function split(text: string): string[] {
         .map((cell) => cell.trim().replaceAll(String.raw`\|`, '|'));
 }
 
-// value: the text of a cell that is one span in backticks and nothing else, or nothing.
+// value: the text of a cell that is one span in backticks and nothing else, or nothing; a text that holds a backtick is
+// written between two backticks, with a space on each side as Markdown writes such a span, or with none as the
+// formatter writes one whose text neither begins nor ends with a backtick or a space; no form holds two backticks in a
+// row, which would end the span.
 function exact(cell: string): string | undefined {
-    return /^`(?<text>[^`]+)`$/u.exec(cell)?.groups?.text;
+    const text =
+        /^`(?<text>[^`]+)`$/u.exec(cell)?.groups?.text ??
+        /^`` (?<text>.*[^ ]) ``$/u.exec(cell)?.groups?.text ??
+        /^``(?<text>[^` ](?:.*[^` ])?)``$/u.exec(cell)?.groups?.text;
+    return text?.includes('``') === true ? undefined : text;
 }
 
 function tests(cell: string): readonly Named[] | undefined {
@@ -115,11 +119,39 @@ function ofEngines(row: Row, said: readonly string[], where: string): Divergence
     return typeof told === 'string' ? told : { ...blank, ...told, ...row };
 }
 
-function ofFiles(row: Row, where: string): Divergence | string {
+// invariant: a row of the files left writes its path alone in backticks; its Now cell may pin the port's very entry, a
+// span in backticks that is that path, then its kind, its mode and its sum, as the differential reads a home: a path
+// both engines leave otherwise passes only by that entry.
+function ofFiles(row: Row, now: string, where: string): Divergence | string {
     const left = exact(row.subject) ?? '';
     return left === ''
         ? `${where}: a row of ${filesLeft} writes the path from the home in backticks, alone in its cell`
-        : { ...blank, ...row, left };
+        : {
+              ...blank,
+              ...row,
+              left,
+              now: spans(now).find((one) => one.startsWith(`${left} `)) ?? '',
+          };
+}
+
+// value: the reads of the hypervisor that change nothing of its world, the only spans a row of the settled world may
+// name (amendment 108 (a)); a program alone or a verb that acts would let every run of it pass by presence.
+export const hypervisorReads: ReadonlySet<string> = new Set(['tart list', 'tart ip', 'tart get']);
+
+function spans(cell: string): readonly string[] {
+    return [...cell.matchAll(/`(?<read>[^`]+)`/gu)].map((one) => one.groups?.read ?? '');
+}
+
+function ofSettled(row: Row, where: string): Divergence | string {
+    const given = spans(row.subject);
+    const other = given.filter((one) => !hypervisorReads.has(one));
+    const said = `${where}: a row of ${settledReads} names in backticks only reads of the hypervisor that change nothing, ${[...hypervisorReads].map((one) => `\`${one}\``).join(', ')}`;
+    if (given.length === 0) {
+        return `${said}, and names none`;
+    }
+    return other.length > 0
+        ? `${said}, never ${other.map((one) => `\`${one}\``).join(', ')}`
+        : { ...blank, ...row };
 }
 
 function divergence(section: string, text: string, line: number): Divergence | string {
@@ -137,14 +169,26 @@ function divergence(section: string, text: string, line: number): Divergence | s
     if (by === '') {
         return `${where}: the row says nothing of what asked for it`;
     }
-    const row = { by, line, section, subject: said[0] ?? '', tests: found };
-    if (section === engines || section === recordedRows) {
+    return ofSection({ by, line, section, subject: said[0] ?? '', tests: found }, said, where);
+}
+
+function ofAdded(row: Row, where: string): Divergence | string {
+    return /^`[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*`$/u.test(row.subject)
+        ? { ...blank, ...row }
+        : `${where}: a row of ${addedCalls} writes the call it adds in backticks, alone in its cell`;
+}
+
+function ofSection(row: Row, said: readonly string[], where: string): Divergence | string {
+    if (row.section === engines || row.section === recordedRows) {
         return ofEngines(row, said, where);
     }
-    if (section === addedCalls && !/^`[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*`$/u.test(row.subject)) {
-        return `${where}: a row of ${addedCalls} writes the call it adds in backticks, alone in its cell`;
+    if (row.section === settledReads) {
+        return ofSettled(row, where);
     }
-    return section === filesLeft ? ofFiles(row, where) : { ...blank, ...row };
+    if (row.section === addedCalls) {
+        return ofAdded(row, where);
+    }
+    return row.section === filesLeft ? ofFiles(row, said[2] ?? '', where) : { ...blank, ...row };
 }
 
 // invariant: a row is a line of a table under a `##` heading, past its head and its rule; every other line is prose.

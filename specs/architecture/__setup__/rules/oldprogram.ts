@@ -25,6 +25,14 @@ export const standing: readonly string[] = [
     'core/engine/engine/internal/application/__tests__/old-install.test.ts',
 ];
 
+// value: the files that hold the oracle's recorded bytes, which the rule never reads (plan amendment 119 (d)): the
+// value: recording the desktop replays and the differential's record of the oracle. A prose file that quotes one of
+// value: their answers whole is judged on its own words, the recorded answer left out of it.
+export const recorded: readonly string[] = [
+    'app/desktop/specs/pages/engine.json',
+    'specs/port/differential/__fixtures__/oracle.json',
+];
+
 // value: the folders the rule never reads, each at its own place from the root: what the port leaves behind, the
 // value: drafts, and the two builds the desktop and the door write; and the folders a run or an install writes, at any
 // value: depth.
@@ -49,13 +57,50 @@ function filesOf(files: Files, folder: string): readonly string[] {
     });
 }
 
-function naming(files: Files, path: string): boolean {
+function parsed(text: string | undefined): unknown {
+    try {
+        return JSON.parse(text ?? 'null');
+    } catch {
+        return null;
+    }
+}
+
+function toldOf(entry: unknown): unknown {
+    return typeof entry === 'object' && entry !== null ? Reflect.get(entry, 'told') : undefined;
+}
+
+// invariant: the answers the recorded files keep that name the old program, each whole as the oracle told it: the
+// told answers of the differential's record as written, and those of the recording as one line of JSON.
+function answersOf(files: Files): readonly string[] {
+    const told = toldOf(parsed(files.read(recorded[1] ?? '')));
+    const record: readonly unknown[] =
+        typeof told === 'object' && told !== null ? Object.values(told) : [];
+    const recording = parsed(files.read(recorded[0] ?? ''));
+    const replayed = Array.isArray(recording)
+        ? recording.map((entry) => JSON.stringify(toldOf(entry)) ?? '')
+        : [];
+    return [...record, ...replayed].flatMap((answer) =>
+        typeof answer === 'string' && answer.trim().startsWith('{') && words.test(answer)
+            ? [answer.trim()]
+            : [],
+    );
+}
+
+function naming(files: Files, path: string, answers: readonly string[]): boolean {
     const text = files.read(path);
+    const own = (written: string): string => {
+        let left = written.replaceAll(listName, '');
+        for (const answer of answers) {
+            left = left.replaceAll(answer, '');
+        }
+        return left;
+    };
     return (
         words.test(path.replaceAll(listName, '')) ||
         (text !== undefined &&
             !text.includes('\u0000') &&
-            words.test(text.replaceAll(listName, '')))
+            words.test(text) &&
+            words.test(own(text)))
     );
 }
 
@@ -94,7 +139,8 @@ function listed(files: Files): {
 }
 
 // invariant: no file of the repository outside the oracle's folder and the drafts names the old program (plan
-// invariant: amendment 71) but the files its one residue writes and the files of the list, which only falls: a file
+// invariant: amendment 71) but the files its one residue writes, the oracle's recorded answers (`recorded`, wherever
+// invariant: one is quoted whole) and the files of the list, which only falls: a file
 // invariant: that names it and is neither is refused, and a listed file that names it no more, or is gone, must leave
 // invariant: the list with the lot that cleared it.
 export const unnamed: Rule = {
@@ -102,9 +148,10 @@ export const unnamed: Rule = {
         const { files } = tree;
         const { kept, refused } = listed(files);
         const paths = new Set(kept.map((one) => one.path));
-        const allowed = new Set([listFile, lotsFile, ...standing]);
+        const allowed = new Set([listFile, lotsFile, ...standing, ...recorded]);
+        const answers = answersOf(files);
         const named = filesOf(files, '').filter(
-            (path) => !allowed.has(path) && naming(files, path),
+            (path) => !allowed.has(path) && naming(files, path, answers),
         );
         return [
             ...refused,
