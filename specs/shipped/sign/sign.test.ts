@@ -175,7 +175,8 @@ onAMac('sign on a Mac', () => {
     // the engine and the guard beside it carry its Team ID, never ad hoc (plan amendment 128 (b), QA-REAL's N4).
     test('the engine and the guard make darwin ships carry the Team ID of the signing keychain, where the HOME holds it', () => {
         // Given - the programs make darwin placed here, and whether this HOME holds the signing keychain
-        const kept = Bun.file(join(homedir(), 'Library/Keychains/spwn-signing.keychain-db')).size > 0;
+        const kept =
+            Bun.file(join(homedir(), 'Library/Keychains/spwn-signing.keychain-db')).size > 0;
         const shipped = ['engine', 'spwn-supervise'].map((name) =>
             join(tree, '.artifacts/bun/darwin-arm64', name),
         );

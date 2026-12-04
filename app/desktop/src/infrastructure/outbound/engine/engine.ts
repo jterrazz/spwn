@@ -212,7 +212,11 @@ const SHEET_WORDS: Readonly<Record<string, { readonly subject: boolean; readonly
 
 // invariant: a refusal reaches the window as a sentence of the window: the sheet's words where the engine's speak the
 // invariant: command line, and never a backtick drawn raw.
-function refusedOf(failure: { readonly code: string; readonly subject?: string; readonly when: string }): string {
+function refusedOf(failure: {
+    readonly code: string;
+    readonly subject?: string;
+    readonly when: string;
+}): string {
     const worded = SHEET_WORDS[failure.code];
     const why = (worded?.why ?? failure.when).replaceAll('`', '');
     const subject = worded?.subject === false ? undefined : failure.subject;

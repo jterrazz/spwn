@@ -100,8 +100,7 @@ function useBeneath(all: Held): {
         covered,
         read: covered ? (all.beneath ?? all.read) : all.read,
         state,
-        veiled:
-            covered || all.asking !== undefined ? { 'aria-hidden': true, inert: true } : {},
+        veiled: covered || all.asking !== undefined ? { 'aria-hidden': true, inert: true } : {},
     };
 }
 
