@@ -219,7 +219,7 @@ function readings(tree: Tree, file: string): readonly string[] {
             return [];
         }
         return [
-            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home alone; a unit declares its section of the configuration and is handed its values`,
+            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`,
         ];
     });
 }
