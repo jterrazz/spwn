@@ -3,7 +3,7 @@ import { toldLine } from '@spwn/core/kernel/command/wire';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { badName, noMachine } from '@spwn/core/machine/machine/contract/modes';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { closed, unreached } from '../modes.ts';
@@ -222,6 +222,25 @@ describe('piped', () => {
         // Then - the name refused, exit 2, the engine never asked
         expect([said.exit, said.stdout, engine.lines]).toStrictEqual([2, '', []]);
         expect(said.stderr).toStartWith(`${badName.when}: -oProxyCommand=touch`);
+    });
+
+    test('the entry run as internal pipe never asks an engine whose socket stands in a folder open to others', async () => {
+        // Given - a fake engine whose folder of state others may enter and list
+        const home = homed();
+        const engine = engineAnswering(home, '{"answer":{"address":"127.0.0.1"}}');
+        chmodSync(stateOf(home), 0o755);
+
+        // When - the entry is run as the ProxyCommand of dev
+        const said = await ranAsPipe(home, 'dev', '');
+        engine.server.stop(true);
+
+        // Then - closed, said with its repair, exit 1, the socket never dialled for a call
+        expect([said.exit, said.stdout, said.stderr, engine.lines]).toStrictEqual([
+            1,
+            '',
+            `${closed.when}\n  repair: ${closed.repair}\n`,
+            [],
+        ]);
     });
 
     // invariant: a fake guest cannot listen on port 22 where a proof runs (an sshd holds it, and a port under 1024 is
