@@ -24,7 +24,9 @@ describe('gestures', () => {
     // invariant: the process lets through, by hand, exactly the gestures a machine's place offers in any state, since
     // the place is no page of a part and declares no act: a gesture added to the place and not to `LIFE` would be
     // refused by the process, and one in `LIFE` that no place offers would let a call through that no button makes. The
-    // places are read from the recording, which the engine answers word for word: `dev` running, `lab` stopped.
+    // places are read from the recording, which the engine answers word for word: `dev` running, `lab` stopped. Beside
+    // them, the two switches each card of a machine's home presses (plan amendment 145 (a), D9), which the oracle's
+    // places never drew.
     test('testTheProcessLetsThroughTheGesturesOfAMachinesPlace', () => {
         // Given - the line LIFE of the desktop's process, and the places of dev and lab the recording answers
         const line = lifeLine.exec(readFileSync(join(desktop, 'native/src/next.rs'), 'utf8'));
@@ -50,6 +52,8 @@ describe('gestures', () => {
             'machine/dev',
             'machine/lab',
         ]);
-        expect(life.toSorted()).toStrictEqual(offered.toSorted());
+        expect(life.toSorted()).toStrictEqual(
+            [...offered, 'extensions.off', 'extensions.on'].toSorted(),
+        );
     });
 });

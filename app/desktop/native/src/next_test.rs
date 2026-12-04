@@ -92,7 +92,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 }
 
 // invariant: what the process lets through is this list and nothing else: the six reads of the gateway, the three
-// gestures of a machine, and the acts the pages of the program declare, a machine made and a Mac paired from the
+// gestures of a machine and the two switches of its home (plan amendment 145 (a), D9), and the acts the pages of the program declare, a machine made and a Mac paired from the
 // Overview among them (plan amendment 125). A call added to any of the three lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -109,6 +109,8 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "devices.pair",
             "engine.judge",
             "engine.status",
+            "extensions.off",
+            "extensions.on",
             "hypervisor.show",
             "machinefile.apply",
             "machines.create",
