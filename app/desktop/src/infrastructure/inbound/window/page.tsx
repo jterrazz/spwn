@@ -165,7 +165,8 @@ function Unread({
     readonly shown: Extract<Shown, { readonly state: 'unread' }>;
 }): ReactElement {
     const said = refused(shown.why, shown.marked);
-    const step = shown.marked !== undefined && shown.why?.includes(MARKER) === true ? SETUP : undefined;
+    const step =
+        shown.marked !== undefined && shown.why?.includes(MARKER) === true ? SETUP : undefined;
     return (
         <Blank
             action={

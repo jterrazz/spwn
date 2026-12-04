@@ -307,7 +307,8 @@ describe('life', () => {
         const ended = await endedWithin(engine);
 
         // Then - This Mac then the refusal on a Mac; the refusal alone elsewhere
-        const why = '"unread":{"why":"the engine runs machines of its own, on its own tart, only in an account';
+        const why =
+            '"unread":{"why":"the engine runs machines of its own, on its own tart, only in an account';
         const said =
             process.platform === 'darwin'
                 ? `"machine":[{"entries":[{"label":"This Mac","mark":"machine"`

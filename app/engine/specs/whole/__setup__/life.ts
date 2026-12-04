@@ -115,7 +115,9 @@ export function keyless(run: string): string {
 // value: This Mac as `machines.list` answers it first on a Mac, its kind said, and on no other system (plan
 // value: amendments 140 (a) and 143 (c), QA-REAL part 3's R4).
 const thisMacListed =
-    process.platform === 'darwin' ? ['{"kind":"this-mac","name":"This Mac","state":"running"}'] : [];
+    process.platform === 'darwin'
+        ? ['{"kind":"this-mac","name":"This Mac","state":"running"}']
+        : [];
 
 // value: the answer of `machines.list` that holds the machines given, This Mac first on a Mac.
 export function listedHere(...machines: readonly string[]): string {

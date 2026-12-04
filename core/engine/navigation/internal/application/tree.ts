@@ -91,7 +91,10 @@ export function spacedPage(pages: readonly Shown[], trees: Trees): void {
 // value: the group that says why the machines could not be listed, under the title given, none beside the machines that
 // are there whatever the others answer.
 export function fleetRefused(error: unknown, title?: string): Group {
-    return group({ ...(title === undefined ? {} : { title }), unread: unreadGroup({ why: from(error).mode.when }) });
+    return group({
+        ...(title === undefined ? {} : { title }),
+        unread: unreadGroup({ why: from(error).mode.when }),
+    });
 }
 
 // value: the tree when the machines could not be listed: a group that says why, and the pages of the spaces.

@@ -102,7 +102,7 @@ describe('read', () => {
         // When - the tree and the pages are read, then a page of the machine there and one of a machine not listed
         const [tree, treeError] = await asked(handlers, 'navigation.read', '');
         const [listed, listError] = await asked(handlers, 'pages.list', '');
-        const [[disk, diskError], [dev]] = await reads(handlers, [
+        const [here, other] = await reads(handlers, [
             page('machine/mac/disk'),
             page('machine/dev/disk'),
         ]);
@@ -118,7 +118,7 @@ describe('read', () => {
             '{"pages":[{"page":"machine/mac/disk","title":"Disk"}]}',
             undefined,
         ]);
-        expect([disk.includes('The disk of mac.'), diskError, dev]).toStrictEqual([
+        expect([here?.[0].includes('The disk of mac.'), here?.[1], other?.[0]]).toStrictEqual([
             true,
             undefined,
             '{"marked":"navigation.fleet-unread","why":"the machines could not be listed, so no page of a machine could be named","state":"unread"}',

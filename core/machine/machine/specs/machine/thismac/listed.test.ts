@@ -114,7 +114,11 @@ describe('listed', () => {
         const here = await unmarked.place(context, thisMac);
 
         // Then - This Mac on a Mac, marked or not, none off a Mac; its place is This Mac's own
-        expect([unmarked.here, marked.here, off.here]).toStrictEqual([['This Mac'], ['This Mac'], []]);
+        expect([unmarked.here, marked.here, off.here]).toStrictEqual([
+            ['This Mac'],
+            ['This Mac'],
+            [],
+        ]);
         expect([here.actions, here.says]).toStrictEqual([[], 'This Mac · the Mac Spwn runs on']);
     });
 

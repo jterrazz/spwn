@@ -22,9 +22,9 @@ import type { Histories } from './gateway/histories.ts';
 import { handle, noFleet } from './handle.ts';
 import type { Fleet as Reached } from './handle.ts';
 import { later } from './later.ts';
-import { namedOf } from './named.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
+import { namedOf } from './named.ts';
 import { briefsOf, toldOf } from './pages.ts';
 import {
     checksOf,
