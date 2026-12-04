@@ -18,7 +18,8 @@ type DeclaredMode = {
 };
 
 function textOfNode(node: ts.Node | undefined): string {
-    return node !== undefined && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+    return node !== undefined &&
+        (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
         ? node.text
         : '';
 }
@@ -73,7 +74,8 @@ export function modesOf(tree: Tree, file: string): readonly DeclaredMode[] {
 // value: the nouns a code of a brick may open with: its own name, and the noun of each call it publishes.
 function nounsOf(tree: Tree, brick: string): readonly string[] {
     const declaration = tree.bricks.get(brick)?.declaration ?? '';
-    const calls = listOf(fieldOf(parsed(tree.files.read(`${brick}/${declaration}`))?.publishes, 'calls'));
+    const fields = parsed(tree.files.read(`${brick}/${declaration}`));
+    const calls = listOf(fieldOf(fields?.publishes, 'calls'));
     const nouns = [`${tree.bricks.get(brick)?.name ?? ''}.`];
     for (const call of calls) {
         const at = call.indexOf('.');
@@ -102,8 +104,14 @@ function ownersOf(tree: Tree): ReadonlyMap<string, string> {
                 continue;
             }
             for (const property of list.properties) {
-                if (ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))) {
-                    owners.set(`${property.name.text}.`, textOfNode(unwrapped(property.initializer)));
+                if (
+                    ts.isPropertyAssignment(property) &&
+                    (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+                ) {
+                    owners.set(
+                        `${property.name.text}.`,
+                        textOfNode(unwrapped(property.initializer)),
+                    );
                 }
             }
         }
@@ -113,7 +121,9 @@ function ownersOf(tree: Tree): ReadonlyMap<string, string> {
 
 // value: the nouns the kernel's owner list gives the folders a file is in.
 function listedFor(owners: ReadonlyMap<string, string>, file: string): readonly string[] {
-    return [...owners].filter(([, folder]) => folder !== '' && file.startsWith(`${folder}/`)).map(([noun]) => noun);
+    return [...owners]
+        .filter(([, folder]) => folder !== '' && file.startsWith(`${folder}/`))
+        .map(([noun]) => noun);
 }
 
 function ownedMode(mode: DeclaredMode, nouns: readonly string[]): string | undefined {
@@ -148,14 +158,18 @@ export const owned: Rule = {
     id: 'E-01',
     name: "a failure is its unit's own and says its repair",
     protects:
-        'a code opens with the name of the unit that declares it, or with the noun of the calls it publishes, which the API holds a part\'s codes to, and its sentence and its repair are written: a person who meets the failure knows whose it is and what to do',
+        "a code opens with the name of the unit that declares it, or with the noun of the calls it publishes, which the API holds a part's codes to, and its sentence and its repair are written: a person who meets the failure knows whose it is and what to do",
 };
 
 // value: a code an item of a call's `refuses` names, which the extension API declares a call's refusals by: a place
 // the code is declared, as the oracle's API took the modes themselves (PLAN-TS amendment 119 (b)).
 function holder(node: ts.Node): ts.Node {
     let at = node.parent;
-    while (ts.isAsExpression(at) || ts.isSatisfiesExpression(at) || ts.isParenthesizedExpression(at)) {
+    while (
+        ts.isAsExpression(at) ||
+        ts.isSatisfiesExpression(at) ||
+        ts.isParenthesizedExpression(at)
+    ) {
         at = at.parent;
     }
     return at;
@@ -203,7 +217,12 @@ export const coded: Rule = {
         for (const file of files) {
             for (const node of nodesOf(sourceOf(tree, file))) {
                 const text = textOfNode(node);
-                if (text !== '' && !declarations.has(node) && !refused(node) && declared.has(text)) {
+                if (
+                    text !== '' &&
+                    !declarations.has(node) &&
+                    !refused(node) &&
+                    declared.has(text)
+                ) {
                     said.push(
                         `${file}:${String(lineOf(node))}: spells the code \`${text}\` outside its declaration: the mode is named, never its code`,
                     );
