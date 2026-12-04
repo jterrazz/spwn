@@ -34,7 +34,7 @@ function kindPaths(tree: Tree): readonly string[] {
 }
 
 // value: every entry of a source, by its path without `.yaml`.
-function entryPaths(tree: Tree): readonly string[] {
+export function entryPaths(tree: Tree): readonly string[] {
     return kindPaths(tree).flatMap((kind) =>
         listed(tree, kind)
             .filter((entry) => !entry.folder && entry.name.endsWith('.yaml'))

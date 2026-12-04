@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +30,8 @@ const baseline = debtsOf(debts);
 const judgingTheTree = 20_000;
 
 describe('repository', () => {
+    afterEach(settled);
+
     test(
         'no rule refuses the tree as it stands, but for the debts the baseline owes',
         () => {
