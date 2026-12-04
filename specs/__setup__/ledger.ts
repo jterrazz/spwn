@@ -67,12 +67,15 @@ function split(text: string): string[] {
 }
 
 // value: the text of a cell that is one span in backticks and nothing else, or nothing; a text that holds a backtick is
-// written between two backticks and a space on each side, as Markdown writes such a span.
+// written between two backticks, with a space on each side as Markdown writes such a span, or with none as the
+// formatter writes one whose text neither begins nor ends with a backtick or a space; no form holds two backticks in a
+// row, which would end the span.
 function exact(cell: string): string | undefined {
-    return (
+    const text =
         /^`(?<text>[^`]+)`$/u.exec(cell)?.groups?.text ??
-        /^`` (?<text>.*[^ ]) ``$/u.exec(cell)?.groups?.text
-    );
+        /^`` (?<text>.*[^ ]) ``$/u.exec(cell)?.groups?.text ??
+        /^``(?<text>[^` ](?:.*[^` ])?)``$/u.exec(cell)?.groups?.text;
+    return text?.includes('``') === true ? undefined : text;
 }
 
 function tests(cell: string): readonly Named[] | undefined {
