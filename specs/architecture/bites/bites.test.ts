@@ -46,7 +46,6 @@ import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 import { fixturesE06 } from './__fixtures__/readable.ts';
 import { fixturesW01, fixturesW04 } from './__fixtures__/root.ts';
-import { fixturesE03 } from './__fixtures__/specified.ts';
 import {
     fixturesR01,
     fixturesR02,
@@ -57,6 +56,7 @@ import {
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
+import { fixturesE03 } from './__fixtures__/specified.ts';
 import {
     fixturesS01,
     fixturesS02,
