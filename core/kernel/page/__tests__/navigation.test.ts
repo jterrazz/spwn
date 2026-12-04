@@ -98,12 +98,18 @@ describe('navigation', () => {
         const homed = place({
             back: toMachines,
             entry: dev,
-            groups: [group({ entries: [entry({ label: 'Home', mark: 'grid', page: 'machine/dev' })] })],
+            groups: [
+                group({ entries: [entry({ label: 'Home', mark: 'grid', page: 'machine/dev' })] }),
+            ],
         });
         const shared = place({
             back: toMachines,
             entry: dev,
-            groups: [group({ entries: [entry({ label: 'Disk', mark: 'page', page: 'machine/device' })] })],
+            groups: [
+                group({
+                    entries: [entry({ label: 'Disk', mark: 'page', page: 'machine/device' })],
+                }),
+            ],
         });
 
         // Then - the first is sound, the second refused

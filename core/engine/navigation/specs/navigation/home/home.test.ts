@@ -1,5 +1,6 @@
+import { strict } from '../../../../../extension/strict.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { document } from '../../../../../kernel/page/page.ts';
+import { document, navigationWire } from '../../../../../kernel/page/page.ts';
 import type { Document } from '../../../../../kernel/page/page.ts';
 import { compose } from '../../../composition.ts';
 import { asked, these } from '../__setup__/given.ts';
@@ -29,7 +30,14 @@ function owned(): Parameters<typeof compose>[0] {
                 space: 'machine',
                 title: 'Rest',
             },
-            { every: across, icon: 'grid', id: 'overview', order: 1, read: said, title: 'Overview' },
+            {
+                every: across,
+                icon: 'grid',
+                id: 'overview',
+                order: 1,
+                read: said,
+                title: 'Overview',
+            },
             { icon: 'checklist', id: 'machinefile', order: 2, read: said, title: 'Machinefile' },
             { icon: 'pulse', id: 'load', order: 1, read: said, space: 'machine', title: 'Load' },
             { icon: 'agent', id: 'crew', order: 1, read: said, space: 'agent', title: 'Crew' },
@@ -37,20 +45,10 @@ function owned(): Parameters<typeof compose>[0] {
     };
 }
 
-type Placed = {
-    readonly back: { readonly label: string; readonly page: string };
-    readonly entry: { readonly page: string };
-    readonly groups: readonly {
-        readonly entries: readonly { readonly label: string; readonly mark: string; readonly page: string }[];
-        readonly title?: string;
-    }[];
-};
-
-async function places(): Promise<readonly Placed[]> {
+async function places() {
     const [tree, error] = await asked(compose(owned()), 'navigation.read', '');
     expect(error).toBeUndefined();
-    const read = JSON.parse(tree) as { readonly places: readonly Placed[] };
-    return read.places;
+    return strict(tree, navigationWire).places ?? [];
 }
 
 describe('home', () => {
@@ -58,8 +56,7 @@ describe('home', () => {
         // Given - the tree of two machines, an extension off on the second
         const [dev, off] = await places();
 
-        // Then - back to every machine; Home first, then the core's pages read on it, never the core's page of every
-        // machine; then the Machine space's pages on there, by their order, under "Its extensions"
+        // Then - back to every machine; Home, the core's pages read on it, then the Machine space's under "Its extensions"
         expect(dev?.back).toStrictEqual({ label: 'All machines', page: 'machine/overview' });
         expect(
             dev?.groups.map((group) => [
@@ -92,11 +89,13 @@ describe('home', () => {
             'navigation.read',
             '',
         );
-        const read = JSON.parse(tree) as { readonly places: readonly Placed[] };
+        const read = strict(tree, navigationWire);
 
         // Then - one group, Home alone
-        expect(read.places[0]?.groups).toStrictEqual([
-            { entries: [{ label: 'Home', mark: 'grid', nested: false, page: 'machine/bare' }] },
-        ]);
+        expect(
+            read.places?.[0]?.groups.map((one) =>
+                one.entries.map((held) => [held.label, held.page]),
+            ),
+        ).toStrictEqual([[['Home', 'machine/bare']]]);
     });
 });

@@ -26,7 +26,9 @@ async function entriesOf(
     const entries: Entry[] = [];
     for (const shown of ordered(pages)) {
         if (keeps(shown) && listedOn(shown) && (await isOn(shown, context, machine))) {
-            entries.push(entry({ label: shown.title, mark: shown.icon, page: named(machine, shown.id) }));
+            entries.push(
+                entry({ label: shown.title, mark: shown.icon, page: named(machine, shown.id) }),
+            );
         }
     }
     return entries;
@@ -55,6 +57,8 @@ export async function homeOf(
     );
     return [
         group({ entries: [home, ...own] }),
-        ...(extensions.length === 0 ? [] : [group({ entries: extensions, title: extensionsTitle })]),
+        ...(extensions.length === 0
+            ? []
+            : [group({ entries: extensions, title: extensionsTitle })]),
     ];
 }
