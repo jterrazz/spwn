@@ -1,6 +1,6 @@
 // invariant: the engine's own `tart` of the recording answers as the oracle's `app/specs/replaced/tart` does: a machine
-// is a folder of `vms` under its TART_HOME, running while a pipe named `running` stands in it, which a run holds open
-// until a stop or a poweroff opens it; a run inside a running machine is the script of its name under `programs`, and
+// is a folder of `vms` under its TART_HOME, running while a pipe named `running` stands in it, which a run waits on
+// until a stop or a poweroff removes it, or the process that ran it ends, so no run outlives it; a run inside a running machine is the script of its name under `programs`, and
 // the host key and the address are fixed. With no TART_HOME, no word, or another verb, it ends 9. The program built is
 // the shell that runs these words, the environment it was handed passed through as it was.
 const answered = String.raw`vms="$TART_HOME/vms"
@@ -28,7 +28,9 @@ clone)
 run)
     [ -d "$vms/$last" ] || refuse "VM \"$last\" does not exist"
     /usr/bin/mkfifo -m 600 "$vms/$last/running" || exit 1
-    cat "$vms/$last/running" > /dev/null ;;
+    parent="$(ps -o ppid= -p "$PPID" | tr -d ' ')"
+    while [ -e "$vms/$last/running" ] && [ "$(ps -o ppid= -p "$PPID" | tr -d ' ')" = "$parent" ]; do sleep 0.1; done
+    rm -f "$vms/$last/running" ;;
 stop)
     halt "$vms/$last" ;;
 delete)

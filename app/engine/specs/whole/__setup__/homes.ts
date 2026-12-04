@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { apart, homeless, shortRoot, variables } from './apart.ts';
+import { outlived } from './outlived.ts';
 
 // value: the engine's entry, and the command line's, each run by the Bun that runs the proof.
 const entry = fileURLToPath(new URL('../../../engine.bin.ts', import.meta.url));
@@ -26,7 +27,8 @@ async function endedIn(run: Bun.Subprocess, milliseconds: number): Promise<'hung
 
 // invariant: a run never outlives its proof: one still running when the proof's file ends, an engine held open and
 // never closed among them, is sent SIGTERM then and killed two seconds later, so the end of the proof never waits on
-// it; then the homes the proof made are removed.
+// it; what a run started in those homes, a `tart` of the engine's own among them, is gone within two seconds of it, or
+// killed then and the proof fails (`outlived`); then the homes the proof made are removed.
 export async function unmade(): Promise<void> {
     for (const run of running) {
         if (run.exitCode === null && run.signalCode === null) {
@@ -38,10 +40,14 @@ export async function unmade(): Promise<void> {
         }
     }
     running.clear();
+    const left = await outlived(made, () => inTree(['/bin/ps', '-axo', 'pid=,command=']).stdout);
     for (const home of made) {
         rmSync(home, { force: true, recursive: true });
     }
     made.length = 0;
+    if (left.length > 0) {
+        throw new Error(`a run outlived its proof: ${left.join('; ')}`);
+    }
 }
 
 // invariant: a home of the proof's own in the short root, named `w` then the six characters `mkdtemp` adds, open to
