@@ -88,7 +88,7 @@ pub fn running(config: &Path) -> Option<Hardware> {
     lock.l_type = libc::F_RDLCK as _;
     lock.l_whence = libc::SEEK_SET as _;
     if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETLK, &mut lock) } != 0
-        || i32::from(lock.l_type) == libc::F_UNLCK
+        || i32::from(lock.l_type) == i32::from(libc::F_UNLCK)
     {
         return None;
     }
