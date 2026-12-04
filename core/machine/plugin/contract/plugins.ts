@@ -113,14 +113,24 @@ export const installOf: Confirms<typeof installInput, Changed> = {
         'Install plugins on a machine, with what each requires, saying each step and each file written before it happens.',
 };
 
-export const update: Acts<typeof updateInput, Changed> = {
+// invariant: an update runs on the name typed again, the engine's word: the plugins it names, or, none named, the
+// machine's, since it then updates every plugin the machine holds; a yes never runs it (plan amendment 150 (b)).
+export const update: Confirms<typeof updateInput, Changed> = {
     answers: changed,
+    confirm: (input) => ({
+        consequence:
+            (input.plugin ?? '') === ''
+                ? 'every plugin the machine holds is updated, each to the version its manager answers'
+                : `${input.plugin} is updated, each to the version its manager answers`,
+    }),
     errors: acting,
-    example: 'plugins update',
+    example: 'plugins update @spwn/git --confirm @spwn/git',
     inputs: updateInput,
-    mark: 'acts',
+    mark: 'confirm',
     name: 'plugins.update',
-    summary: 'Update the plugins that have a newer version; bare, all of them.',
+    names: 'plugin',
+    summary:
+        'Update the plugins that have a newer version; bare, all of them, on the machine named again.',
 };
 
 export const remove: Confirms<typeof pluginsInput, Changed> = {

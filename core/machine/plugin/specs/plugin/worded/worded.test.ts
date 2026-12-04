@@ -104,7 +104,13 @@ describe('worded', () => {
             machine[2],
             other[2],
             asked - before,
-        ]).toStrictEqual([true, true, 'confirmation.mismatch: dev', 'confirmation.mismatch: git', 0]);
+        ]).toStrictEqual([
+            true,
+            true,
+            'confirmation.mismatch: dev',
+            'confirmation.mismatch: git',
+            0,
+        ]);
         expect([named[0], named[2], root.asked.length - asked]).toStrictEqual([0, '', 1]);
     });
 

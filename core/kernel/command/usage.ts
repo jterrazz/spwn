@@ -14,6 +14,19 @@ export function confirmedBy(meta: Meta, erases: boolean): string {
     return meta.inputs.find((one) => one.on)?.name ?? on;
 }
 
+// value: whether a named call may leave its name out, then confirmed by the machine's (amendment 150 (b)).
+export function namesLeftOut(meta: Meta): boolean {
+    return meta.names !== '' && meta.inputs.some((one) => one.name === meta.names && one.optional);
+}
+
+// value: the name typed after `--confirm` of a named call, as its usage writes it: its argument, or, when it may leave
+// it out, that argument or the machine.
+function namedBy(meta: Meta): string {
+    return namesLeftOut(meta)
+        ? `<${meta.names}> | <${confirmedBy(meta, true)}>`
+        : `<${meta.names}>`;
+}
+
 // value: an input as it is typed: an argument between angle brackets, the words with three dots after their name, and
 // a flag or a switch by its name after two dashes.
 export function written(input: Input): string {
@@ -49,7 +62,7 @@ function flagged(input: Input): string {
 
 function confirming(meta: Meta): string {
     if (meta.names !== '') {
-        return ` [--confirm <${meta.names}>]`;
+        return ` [--confirm ${namedBy(meta)}]`;
     }
     if (meta.word !== '') {
         return ` [--confirm ${meta.word}]`;
@@ -74,6 +87,9 @@ function inputHelp(input: Input): string {
 }
 
 function confirmHelp(meta: Meta): string {
+    if (namesLeftOut(meta)) {
+        return `  --confirm: type <${meta.names}> again to confirm what the call destroys, or <${confirmedBy(meta, true)}> when no <${meta.names}> is named; without it the call lists the loss and stops\n`;
+    }
     if (meta.names !== '') {
         return `  --confirm: type <${meta.names}> again to confirm what the call destroys; without it the call lists the loss and stops\n`;
     }

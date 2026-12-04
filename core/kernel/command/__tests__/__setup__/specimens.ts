@@ -185,21 +185,22 @@ export const refreshInputs = {
 // name (plan amendment 150 (b)); bound when asked, so a binding that refuses it fails the proof that asks it alone.
 export const refresh = (): Handler =>
     bind(
-    {
-        answers: named,
-        confirm: (input) => ({
-            consequence: input.name === '' ? 'everything is refreshed' : `${input.name} is refreshed`,
-        }),
-        errors: [],
-        example: 'specimen refresh letter --on dev --confirm letter',
-        inputs: refreshInputs,
-        mark: 'confirm',
-        name: 'specimen.refresh',
-        names: 'name',
-        summary: 'Refresh one thing, or everything on the machine.',
-    },
-    async (_context, input) => ({ name: input.name }),
-);
+        {
+            answers: named,
+            confirm: (input) => ({
+                consequence:
+                    input.name === '' ? 'everything is refreshed' : `${input.name} is refreshed`,
+            }),
+            errors: [],
+            example: 'specimen refresh letter --on dev --confirm letter',
+            inputs: refreshInputs,
+            mark: 'confirm',
+            name: 'specimen.refresh',
+            names: 'name',
+            summary: 'Refresh one thing, or everything on the machine.',
+        },
+        async (_context, input) => ({ name: input.name }),
+    );
 
 export const tidyInputs = {
     name: { help: 'what is tidied', how: 'argument' },

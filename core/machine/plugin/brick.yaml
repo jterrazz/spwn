@@ -36,6 +36,7 @@ publishes:
         - plugins.remove
     names:
         - plugins.install
+        - plugins.update
         - plugins.remove
     fans:
         - plugins.list
@@ -180,6 +181,10 @@ publishes:
             title: 'Install this plugin?'
             detail: 'It goes on the machine with what it requires; a script among them runs what it alone says.'
             loses: 'Nothing is removed. Type the plugin again to give the word.'
+        plugins.update:
+            title: 'Update this plugin?'
+            detail: 'Its manager installs the newest version it holds, as the plan says before anything runs.'
+            loses: 'Nothing is removed. Type the plugin again to give the word, or the machine to update every plugin it holds.'
         plugins.remove:
             title: 'Remove this plugin?'
             detail: 'What its install added is removed from the machine.'

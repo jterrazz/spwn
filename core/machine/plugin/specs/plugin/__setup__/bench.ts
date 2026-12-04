@@ -227,8 +227,7 @@ export function installing(...named: readonly string[]): readonly string[] {
     return ['plugins', 'install', '--on', 'dev', ...named, '--confirm', named.join(' ')];
 }
 
-// value: the update of plugins on a machine, dev unless named, on the owner's word typed again: the plugins named, or,
-// none named, the machine's name (plan amendment 150 (b)).
+// value: an update on dev, the plugins named typed again, or dev's name when none is (amendment 150 (b)).
 export function updating(...named: readonly string[]): readonly string[] {
     return ['plugins', 'update', '--on', 'dev', ...named, '--confirm', named.join(' ') || 'dev'];
 }
