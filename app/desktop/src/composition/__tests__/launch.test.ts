@@ -180,7 +180,9 @@ describe('launch', () => {
             drawn: () => undefined,
             focused: (heard) => {
                 returns.add(heard);
-                return () => returns.delete(heard);
+                return () => {
+                    returns.delete(heard);
+                };
             },
             keep: () => undefined,
             kept: () => undefined,

@@ -98,6 +98,11 @@ const TRIED: Readonly<
     ],
 };
 
+/** What Local Network is said in, by what the last try found. */
+export function triedAs(found: Reached): State {
+    return TRIED[found][0];
+}
+
 /** The state macOS said of the permission a step asks for, none for a step that asks for none or the reference. */
 export function granting(id: string, given: Guided): Granting | undefined {
     const permission = ASKED.get(id);
@@ -179,7 +184,7 @@ export function tryingAll(found: Reached, next: string): readonly Action[] {
  * them; open for one not asked, which this window asks, Notifications; closed while nothing was read.
  */
 export function asking(id: string, label: string, given: Guided): Action | undefined {
-    const state = granting(id, given);
+    const state = granting(id, given) ?? (given.permissions === 'unread' ? 'unread' : undefined);
     if (state === 'granted' || state === 'denied' || state === 'unavailable') {
         return undefined;
     }

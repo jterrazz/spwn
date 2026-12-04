@@ -1,6 +1,11 @@
 import type { Asked, Outcome, PageDocument, PageRead } from '@spwn/core/extension/display';
 
-import type { Call, Engine, Hypervisor, HypervisorRead } from '../../../application/gateway/engine.ts';
+import type {
+    Call,
+    Engine,
+    Hypervisor,
+    HypervisorRead,
+} from '../../../application/gateway/engine.ts';
 import type { Mac, Permissions, Reached } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { NETWORK, NO_NETWORK, NOT_ALLOWED, PANE } from './granted.ts';
@@ -131,9 +136,7 @@ export function framed(
         ...engine,
         act: async (call) => {
             const outcome =
-                permitted === undefined
-                    ? undefined
-                    : await permitting(call, permitted, rereadAll);
+                permitted === undefined ? undefined : await permitting(call, permitted, rereadAll);
             return outcome ?? (await engine.act(call));
         },
         read: (page, asked, heard) => {
@@ -157,28 +160,41 @@ export function framed(
                       }
                   })
                 : undefined;
-            if (permitted === undefined || !drawsPermissions(page, asked)) {
-                return () => {
-                    shownStop?.();
-                };
-            }
-            const reading = (): (() => void) =>
-                permitted.read((permissions) => {
-                    if (permissions !== undefined) {
-                        again({ ...known, permissions });
-                    }
-                });
-            let readStop = reading();
-            const reread = (): void => {
-                readStop();
-                readStop = reading();
-            };
-            open.add(reread);
+            const readStop =
+                permitted === undefined || !drawsPermissions(page, asked)
+                    ? undefined
+                    : reading(permitted, open, (permissions) => {
+                          again({ ...known, permissions });
+                      });
             return () => {
                 shownStop?.();
-                readStop();
-                open.delete(reread);
+                readStop?.();
             };
         },
+    };
+}
+
+// invariant: a page that says the permissions reads them at once, and again each time a try asks every open page to;
+// invariant: closed, it hears nothing more and is asked no more.
+function reading(
+    permitted: Permitted,
+    open: Set<() => void>,
+    heard: (permissions: Permissions) => void,
+): () => void {
+    const once = (): (() => void) =>
+        permitted.read((permissions) => {
+            if (permissions !== undefined) {
+                heard(permissions);
+            }
+        });
+    let stop = once();
+    const reread = (): void => {
+        stop();
+        stop = once();
+    };
+    open.add(reread);
+    return () => {
+        stop();
+        open.delete(reread);
     };
 }

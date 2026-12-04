@@ -9,7 +9,7 @@ import type {
 } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { badge, call, opening, plain, pressed, quiet } from '../demo/cells.ts';
-import { NETWORK, NOT_ALLOWED, paning, trying } from './granted.ts';
+import { NETWORK, NOT_ALLOWED, paning, triedAs, trying } from './granted.ts';
 
 // value: the hypervisor in use and the programs its copy is placed with, as the hypervisor brick's `tart/place.ts`
 // value: runs them; a face reaches no brick of a space (rules I-04 and I-15): the name is the one `hypervisor.show`
@@ -213,19 +213,10 @@ const SAID: Readonly<Record<Granting, readonly [tone: Tone, text: string]>> = {
     unread: ['plain', 'Not read'],
 };
 
-// value: how Local Network is said, by what the last try found.
-const TRIED: Readonly<Record<Reached, readonly [tone: Tone, text: string]>> = {
-    allowed: ['ok', 'Allowed'],
-    dropped: ['bad', 'Not allowed'],
-    'no-network': ['plain', 'Not tried'],
-    unread: ['plain', 'Not read'],
-    untried: ['plain', 'Not tried'],
-};
-
-// invariant: Local Network's row says what the last try found, with Ask wherever a try can tell more, the pane of
-// invariant: System Settings where macOS dropped it, and nothing once it went through.
+// invariant: Local Network's row says what the last try found, as its step does, with Ask wherever a try can tell
+// invariant: more, the pane of System Settings where macOS dropped it, and nothing once it went through.
 function networkRow(lets: string, found: Reached): Cell[] {
-    const [tone, text] = TRIED[found];
+    const [tone, text] = triedAs(found);
     return [
         plain(NETWORK),
         quiet(lets),
@@ -280,7 +271,7 @@ function readPage(permissions: Permissions): PageDocument {
                 title: '',
             },
         ],
-        says: `What macOS lets Spwn do · ${missing ? '1 required permission is missing' : TRIED[found][1]}`,
+        says: `What macOS lets Spwn do · ${missing ? '1 required permission is missing' : triedAs(found)[1]}`,
         tabs: tabbed('permissions'),
     };
 }

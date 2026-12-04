@@ -12,8 +12,7 @@ describe('macos', () => {
             'touch-id': 'unavailable',
         };
 
-        // Then - each known word is kept, and the rest says not read; Local Network is no read of macOS; an answer of
-        // no shape is none
+        // Then - each known word is kept, the rest not read, Local Network no read of macOS, and no shape none
         expect(permissionsOf(said)).toStrictEqual({
             login: 'denied',
             notifications: 'unread',
@@ -30,9 +29,10 @@ describe('macos', () => {
             'utf8',
         );
         const declared = Array.from(
-            (/pub const SAID: \[&str; \d+\] = \[(?<words>[^\]]*)\]/u.exec(native)?.groups?.words ?? '').matchAll(
-                /"(?<word>[^"]+)"/gu,
-            ),
+            (
+                /pub const SAID: \[&str; \d+\] = \[(?<words>[^\]]*)\]/u.exec(native)?.groups
+                    ?.words ?? ''
+            ).matchAll(/"(?<word>[^"]+)"/gu),
             (found) => found.groups?.word ?? '',
         );
 

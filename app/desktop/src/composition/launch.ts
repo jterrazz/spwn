@@ -134,7 +134,9 @@ function permittedBy(shell: Shell, work: Work): Permitted | undefined {
                 work.begin(async () => {
                     const said = await permissions();
                     if (open) {
-                        heard(said === undefined ? undefined : { ...said, 'local-network': reached });
+                        heard(
+                            said === undefined ? undefined : { ...said, 'local-network': reached },
+                        );
                     }
                 });
             };

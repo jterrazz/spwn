@@ -4,7 +4,16 @@ import type { Hypervisor } from '../../../application/gateway/engine.ts';
 import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
-import { asking, granted, granting, reaching, summed, tryingAll, UNREAD, WAITS } from './granted.ts';
+import {
+    asking,
+    granted,
+    granting,
+    reaching,
+    summed,
+    tryingAll,
+    UNREAD,
+    WAITS,
+} from './granted.ts';
 import type { Guided, State, Walk } from './granted.ts';
 
 // value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
