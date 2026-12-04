@@ -8,7 +8,7 @@ import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 export type At = { readonly name: string; readonly opened: Hypervisor };
 
 // invariant: a command that ended 0 answers what it printed on its output; a command that failed answers what it
-// printed on both streams, its output first, as the released Spwn's login answered every command
+// printed on both streams, its output first, as the old program's login answered every command
 // (`replaced/host.go:377`), so a part reads a failure by its words wherever the program said them.
 export function answered(ran: {
     readonly errors?: string;
