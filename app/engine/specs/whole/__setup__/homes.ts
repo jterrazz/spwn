@@ -189,11 +189,34 @@ export function following(
     };
 }
 
-// value: what a tool of the build answered, run from the root of the tree, `bun` being the Bun that runs the proof.
+// value: an entry of the program, the engine's or the command line's, by its path.
+const programEntry = /(?:^|\/)(?:engine|spwn)\.bin\.ts$/u;
+
+// value: the entry of the program the words run, the program they name first, or the file Bun runs, its flags
+// passed over and `run` read through; none when they build or read it.
+function runEntry(words: readonly string[]): string | undefined {
+    const [first = '', ...rest] = words;
+    if (first !== 'bun' && first !== process.execPath) {
+        return programEntry.test(first) ? first : undefined;
+    }
+    const [verb = '', next = ''] = rest.filter((word) => !word.startsWith('-'));
+    const ran = verb === 'run' ? next : verb;
+    return programEntry.test(ran) ? ran : undefined;
+}
+
+// invariant: what a tool of the build answered, run from the root of the tree, `bun` being the Bun that runs the
+// proof; a tool is never the program: words that run an entry of the engine or of the command line are refused
+// before anything runs, so a run of the program goes through the runners and the home they hand it.
 export function inTree(
     words: readonly string[],
     env?: Readonly<Record<string, string>>,
 ): { exit: number; stderr: string; stdout: string } {
+    const named = runEntry(words);
+    if (named !== undefined) {
+        throw new Error(
+            `${words.join(' ')}: ${named} is an entry of the program, which told and the runners of the homes alone run`,
+        );
+    }
     const [first = '', ...rest] = words;
     const run = Bun.spawnSync([first === 'bun' ? process.execPath : first, ...rest], {
         cwd: tree,

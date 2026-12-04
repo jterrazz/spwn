@@ -13,7 +13,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { apart, homeless, ownHomes, shortRoot } from '../__setup__/apart.ts';
-import { alive, homed, soon, started, unmade } from '../__setup__/homes.ts';
+import { alive, homed, inTree, soon, started, unmade } from '../__setup__/homes.ts';
 
 const whole = fileURLToPath(new URL('../', import.meta.url));
 const strays: string[] = [];
@@ -36,11 +36,30 @@ const runners = new Set(['refusedIn', 'opened', 'told', 'following']);
 // value: the file that holds the starters and the runners.
 const homes = '__setup__/homes.ts';
 
-const spawning = /\bBun\.(?:spawn|spawnSync|\$)\b|\bchild[_]process\b/u;
+// value: what starts a process, read on a line whose strings are blanked but for the name of a module it imports:
+// Bun's starters and its shell, Bun taken whole, its own module, and the module of child processes.
+const spawning =
+    /\bB[u]n\.(?:spawn|spawnSync)\b|\bB[u]n\.\$|\bB[u]n\b(?!\.\w)|['"`](?:node:)?(?:child[_]process|bu[n])['"`]/u;
 const entries = /\b(?:en[t]ry|c[l]i)\b/u;
 const declaring = /^const (?:en[t]ry|c[l]i) = /u;
 const declared = /^(?:export )?(?:async )?function (?<name>\w+)/u;
 const quoted = /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/gu;
+
+// value: code that a string goes on as the name of a module it imports, on its line or the line before.
+const importing = /\b(?:from|import|require)\s*\(?\s*$/u;
+
+// value: a line of code with the words of each string blanked, but for a string that names a module the code imports,
+// which is code: `before` is the line of code above, blanked the same way.
+function blanked(line: string, before: string): string {
+    let code = '';
+    let from = 0;
+    for (const found of line.matchAll(quoted)) {
+        code += line.slice(from, found.index);
+        code += importing.test(`${before}\n${code}`) ? found[0] : "''";
+        from = found.index + found[0].length;
+    }
+    return code + line.slice(from);
+}
 
 // value: the function a line declares, or goes on with indented or closing, or none at the top of the file.
 function belonging(line: string, before: string): string {
@@ -67,18 +86,29 @@ function bypassed(file: string, code: string, within: string): readonly string[]
 // starts a process, and the program's entries, by the names the homes declare them under, are named by the runners
 // of the homes alone, where they are declared; a path of the program written anywhere else runs nothing but through
 // a process, which only a starter starts. What a file does otherwise is said at its line; a comment, and the words of
-// a string, say nothing.
+// a string, say nothing, but the name of a module a line imports, even on the line after its `import(`, is read.
 function bypasses(file: string, source: string): readonly string[] {
     let within = '';
+    let before = '';
     return source.split('\n').flatMap((line, at) => {
         within = belonging(line, within);
         if (line.trimStart().startsWith('//')) {
             return [];
         }
-        return bypassed(file, line.replaceAll(quoted, "''"), within).map(
-            (said) => `${file}:${String(at + 1)}: ${said}`,
-        );
+        const code = blanked(line, before);
+        before = code;
+        return bypassed(file, code, within).map((said) => `${file}:${String(at + 1)}: ${said}`);
     });
+}
+
+// value: what a start refused before anything ran said, or `ran` when nothing refused it.
+function refusedBefore(start: () => unknown): string {
+    try {
+        start();
+        return 'ran';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
 }
 
 // value: a folder of the short root that `homed` did not make, named with the prefix and open with the mode given.
@@ -223,51 +253,105 @@ describe('home', () => {
     });
 
     test('testEveryRunOfTheProgramIsTold: no file of the proofs starts a process or names the program outside the runners of the homes', () => {
-        // Given - every file of the proofs of the whole program, and journeys written as a proof would write them
+        // Given - every file of the proofs of the whole program, and an entry of the program by its path
         const files = proofs();
         const read = files.flatMap((file) =>
             bypasses(file, readFileSync(join(whole, file), 'utf8')),
         );
-        const journeys: readonly (readonly [string, string, readonly string[]])[] = [
-            [
-                'a run through told',
-                "import { told } from '../__setup__/homes.ts';\n\nfunction journey(): void {\n    told(home, ['status']);\n}\n",
-                [],
-            ],
-            [
-                'a process a proof starts itself',
-                "function journey(): void {\n    Bun.spawnSync(['/tmp/spwn', 'machines', 'list']);\n}\n",
-                [
-                    'journey.ts:2: journey starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
-                ],
-            ],
-            [
-                'a run that keeps answering, through following',
-                "function journey(): void {\n    following(home, ['logs', '--follow']);\n}\n",
-                [],
-            ],
-            [
-                'the command line handed to another helper',
-                'function journey(): void {\n    inTree([process.execPath, cli, "machines", "list"]);\n}\n',
-                [
-                    'journey.ts:2: the program is run outside told, so its run escapes the home it is handed',
-                ],
-            ],
-            [
-                'a starter of the homes written in another file',
-                "function spawned(): void {\n    Bun.spawn(['sh']);\n}\n",
-                [
-                    'journey.ts:2: spawned starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
-                ],
-            ],
-        ];
+        const aimed = '/nowhere/app/engine/engine.bin.ts';
 
-        // When - each is read
+        // When - each journey is read, and a tool of the build is handed the entry, run by Bun or by itself
         const said = journeys.map(([does, source]) => [does, bypasses('journey.ts', source)]);
+        const refused = [
+            ['bun', aimed],
+            ['bun', 'run', '--smol', 'nowhere/spwn.bin.ts'],
+            [aimed],
+        ].map((words) => refusedBefore(() => inTree(words, {})));
 
-        // Then - the proofs bypass nothing, the homes are among them, and each journey is said as written
+        // Then - the proofs bypass nothing, the homes are among them, each journey is said as written, none ran
         expect(files).toContain(homes);
         expect(read).toStrictEqual([]);
         expect(said).toStrictEqual(journeys.map(([does, , want]) => [does, want]));
+        expect(refused).toStrictEqual([
+            `bun ${aimed}: ${aimed} is an entry of the program, which told and the runners of the homes alone run`,
+            'bun run --smol nowhere/spwn.bin.ts: nowhere/spwn.bin.ts is an entry of the program, which told and the runners of the homes alone run',
+            `${aimed}: ${aimed} is an entry of the program, which told and the runners of the homes alone run`,
+        ]);
     });
 });
+
+// value: journeys written as a proof would write them, each with what the guard says of it, line by line.
+const journeys: readonly (readonly [string, string, readonly string[]])[] = [
+    [
+        'a run through told',
+        "import { told } from '../__setup__/homes.ts';\n\nfunction journey(): void {\n    told(home, ['status']);\n}\n",
+        [],
+    ],
+    [
+        'a process a proof starts itself',
+        "function journey(): void {\n    Bun.spawnSync(['/tmp/spwn', 'machines', 'list']);\n}\n",
+        [
+            'journey.ts:2: journey starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+        ],
+    ],
+    [
+        'a run that keeps answering, through following',
+        "function journey(): void {\n    following(home, ['logs', '--follow']);\n}\n",
+        [],
+    ],
+    [
+        'the command line handed to another helper',
+        'function journey(): void {\n    inTree([process.execPath, cli, "machines", "list"]);\n}\n',
+        ['journey.ts:2: the program is run outside told, so its run escapes the home it is handed'],
+    ],
+    [
+        'a starter of the homes written in another file',
+        "function spawned(): void {\n    Bun.spawn(['sh']);\n}\n",
+        [
+            'journey.ts:2: spawned starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+        ],
+    ],
+    [
+        'a process started through the module of child processes',
+        "import { execFileSync } from 'node:child_process';\n\nexecFileSync('/bin/sh', ['-c', 'echo $HOME']);\n",
+        [
+            'journey.ts:1: the file starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+        ],
+    ],
+    [
+        'the module of child processes required',
+        'const run = require("child_process");\n',
+        [
+            'journey.ts:1: the file starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+        ],
+    ],
+    [
+        'the module of child processes imported later, its name on a line of its own',
+        'async function journey(): Promise<void> {\n    const { spawn } = await import(\n        `node:child_process`\n    );\n}\n',
+        [
+            'journey.ts:3: journey starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+        ],
+    ],
+    [
+        "Bun's shell",
+        'function journey(): void {\n    void Bun.$`ls ~`;\n}\n',
+        [
+            'journey.ts:2: journey starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+        ],
+    ],
+    [
+        'Bun taken apart',
+        'const { spawnSync } = Bun;\n',
+        [
+            'journey.ts:1: the file starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+        ],
+    ],
+    [
+        "Bun's own module",
+        "import { spawn } from 'bun';\n",
+        [
+            'journey.ts:1: the file starts a process: only spawned, toldBy, inTree do, so a run of the program goes through told and its home',
+        ],
+    ],
+    ['a word of a string that only names the module', "const said = 'from child_process';\n", []],
+];

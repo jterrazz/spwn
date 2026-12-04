@@ -3,11 +3,12 @@ import type { Rule } from './rule.ts';
 import { apart } from './rules/apart.ts';
 import { unpatched } from './rules/builtins.ts';
 import { composed } from './rules/composed.ts';
-import { beside, environment, keyed } from './rules/configured.ts';
+import { beside, keyed } from './rules/configured.ts';
 import { throughContracts } from './rules/contracts.ts';
 import { doors, homed } from './rules/doors.ts';
 import { unread } from './rules/drafts.ts';
 import { loadedOnce, proved, standsAlone, throughItsApi } from './rules/emulator.ts';
+import { environment } from './rules/environment.ts';
 import { custody, oneValue, recorded, spaced, surfaces } from './rules/extended.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
 import { displays, emptiness, faces } from './rules/faced.ts';
@@ -21,13 +22,14 @@ import { kernelAlone } from './rules/policy.ts';
 import { awaited } from './rules/promises.ts';
 import { readable } from './rules/readable.ts';
 import { declaresOnly, foldersFromTheBox, namedOnce } from './rules/realtests.ts';
+import { retiredApart } from './rules/retired.ts';
 import { agentless, unprivileged } from './rules/root.ts';
 import { boxRead, harnessAlone, harnessApart, markedOnce } from './rules/sandbox.ts';
 import { kernelOnly, unscheduled } from './rules/schedule.ts';
 import { spaces } from './rules/spaces.ts';
 import { declaredInSpecifications } from './rules/specifications.ts';
 import { stateless } from './rules/state.ts';
-import { featured, lockdown } from './rules/store.ts';
+import { entriesDeclared, featured, lockdown, nestedOneWay } from './rules/store.ts';
 import { unsecret } from './rules/unsecret.ts';
 import { words } from './rules/words.ts';
 import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
@@ -43,7 +45,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // holds the door's crate to its budget (PLAN-TS amendments 68 and 73), and I-37 holds a suite to its one
 // specification (TEST-PACKAGE rule 7). K-01, K-02 and K-05 hold the configuration and the leaf, W-01 and W-04 root
 // and the ssh agent, ported from the oracle's text rules (T5-RULES-2), V-04 and S-07 the extensions and the images
-// beside the store (T5-RULES-2B). A-03, A-07, A-08, D-07, D-08 and E-07 hold an
+// beside the store (T5-RULES-2B), S-01, S-02 and S-14 the entries of the store, its nesting and its retired keys
+// (T5-RULES-2C). A-03, A-07, A-08, D-07, D-08 and E-07 hold an
 // extension's one value, the API's surface, what an extension keeps, its space, a record's one owner and a fixture's
 // stand-ins, read from the tree (T5-RULES-1B); A-04 is I-09's. D-02, D-04 and D-05 hold a unit's emptiness, a display
 // that never fetches and the program's three thin faces (T5-RULES-1D); E-06 a failure and a finding written where
@@ -105,6 +108,9 @@ export const rules: readonly Rule[] = [
     unsecret,
     featured,
     lockdown,
+    entriesDeclared,
+    nestedOneWay,
+    retiredApart,
     emptiness,
     displays,
     faces,

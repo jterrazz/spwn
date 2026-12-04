@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
-import type { Shell } from '../../../application/gateway/shell.ts';
+import type { Mac, Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 
 // value: the one key the desktop writes in what its own webview keeps.
@@ -47,6 +47,24 @@ export async function asked(): Promise<{ readonly dev: boolean; readonly words: 
     }
 }
 
+/**
+ * What the process of the desktop reads of this Mac: its chip, and the bytes free on the disk of its home. Outside
+ * that process nothing answers, and an answer that cannot be read is none: the Guide then says it was not read.
+ */
+export async function measured(): Promise<Mac | undefined> {
+    try {
+        const said: unknown = await invoke('window_mac');
+        const read: object = typeof said === 'object' && said !== null ? said : {};
+        const arm64: unknown = Reflect.get(read, 'arm64');
+        const free: unknown = Reflect.get(read, 'free');
+        return typeof arm64 === 'boolean' && typeof free === 'number' && free >= 0
+            ? { chip: arm64 ? 'apple' : 'other', free }
+            : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 // invariant: a webview that refuses to keep anything keeps nothing, and the desktop opens as at first.
 function keep(text: string): void {
     try {
@@ -66,11 +84,13 @@ function kept(): string | undefined {
 
 /**
  * The shell of macOS: the process of the desktop shows its window once the page has drawn, and what the desktop
- * keeps is one text its own webview holds; `allow` reaches the process's one ask of the notifications. What it asks
- * of the process is begun in the `work` the desktop holds.
+ * keeps is one text its own webview holds; `allow` reaches the process's one ask of the notifications; `mac` is what
+ * the process read of this Mac at the launch, if anything. What it asks of the process is begun in the `work` the
+ * desktop holds.
  */
-export function macosShell(work: Work): Shell {
+export function macosShell(work: Work, mac?: Mac): Shell {
     return {
+        ...(mac === undefined ? {} : { mac }),
         allow: () => {
             work.begin(allow);
         },
