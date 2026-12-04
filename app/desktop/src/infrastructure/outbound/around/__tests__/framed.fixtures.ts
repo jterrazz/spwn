@@ -45,6 +45,9 @@ export function listingOf(images: readonly Image[] | undefined): {
 
 export const apple: Mac = { chip: 'apple', free: 182 * GB };
 
+// value: a timer of the window that never turns, for the proofs that follow no fetch while it runs.
+export const UNTURNED = (): void => undefined;
+
 // value: an engine that answers every page it is asked as absent, and remembers the names it was asked.
 export function asking(): { readonly asked: string[]; readonly engine: Engine } {
     const asked: string[] = [];

@@ -12,13 +12,13 @@ import type { Navigated } from '../../../application/navigation/state.ts';
 import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
+import { Staging } from './form.tsx';
 import { Foot, Switch, Tree } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
 import { Command, Confirming } from './sheet.tsx';
-import { Staging } from './staged.tsx';
 import { Told } from './told.tsx';
 
 // value: the width of the collapsed bar, in pixels.

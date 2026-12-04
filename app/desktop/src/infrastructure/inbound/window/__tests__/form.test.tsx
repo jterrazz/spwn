@@ -49,7 +49,7 @@ async function drawnOf(stage: Staged | undefined): Promise<string> {
     return result.html.text;
 }
 
-describe('staged', () => {
+describe('form', () => {
     // invariant: while New machine fetches the image it is made of, its sheet says the two steps, which one runs and
     // which waits or is done, in words alone: no bar, no share, nothing the engine did not say (plan amendment 146,
     // GUI-A3 (1)).

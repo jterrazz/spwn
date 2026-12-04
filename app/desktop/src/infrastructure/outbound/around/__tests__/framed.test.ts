@@ -19,6 +19,7 @@ import {
     says,
     showing,
     unknown,
+    UNTURNED,
     walkedPages,
 } from './framed.fixtures.ts';
 
@@ -211,7 +212,7 @@ describe('framed', () => {
             ];
         });
 
-        const listed = imaged(asking().engine, listingOf(IMAGES).read);
+        const listed = imaged(asking().engine, listingOf(IMAGES).read, UNTURNED);
         pages.push(await readSettled(listed, 'around/images'));
 
         // Then - six steps each were drawn, and Images, and every call a press reaches is one the process lets through

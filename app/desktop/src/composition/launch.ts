@@ -109,7 +109,10 @@ export function chosen(
         hypervisorOf(transport),
         permittedBy(shell, reached.work),
     );
-    const placed = unplacedIn(imaged(around, imagesOf(transport)), reached.unplaced);
+    const images = imaged(around, imagesOf(transport), (ms, then) => {
+        windowTimer.after(ms, then);
+    });
+    const placed = unplacedIn(images, reached.unplaced);
     return refusedIn(placed, shell, reached.work);
 }
 

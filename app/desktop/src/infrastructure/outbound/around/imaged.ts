@@ -8,7 +8,7 @@ import type {
     Stages,
 } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { fetching, waited } from './fetched.ts';
+import { fetching } from './fetched.ts';
 import type { Last, Later } from './fetched.ts';
 import { CREATE, IMAGE, imageChoices, imagesPage } from './images.ts';
 
@@ -72,7 +72,7 @@ function imagesRead(listed: ImagesRead, open: Set<() => void>): Engine['read'] {
 export function imaged(
     engine: Engine,
     images: ImagesRead,
-    later: Later = waited,
+    later: Later,
 ): Chooses & Engine & Stages {
     const open = new Set<() => void>();
     const last: Last = { held: undefined };

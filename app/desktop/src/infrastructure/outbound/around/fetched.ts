@@ -18,11 +18,6 @@ export type Later = (ms: number, then: () => void) => void;
 // engine's own word, never a measure of its own.
 const EVERY = 2000;
 
-// value: the wait of the window itself.
-export function waited(ms: number, then: () => void): void {
-    globalThis.setTimeout(then, ms);
-}
-
 // value: who follows the stage of New machine, and the stage now.
 type Staging = {
     readonly heard: Set<(stage: Staged | undefined) => void>;
@@ -109,7 +104,11 @@ function following(
  */
 export function fetching(
     engine: Engine,
-    { last, later, open }: { readonly last: Last; readonly later: Later; readonly open: ReadonlySet<() => void> },
+    {
+        last,
+        later,
+        open,
+    }: { readonly last: Last; readonly later: Later; readonly open: ReadonlySet<() => void> },
 ): Pick<Engine, 'act'> & Required<Stages> {
     const staging: Staging = { heard: new Set(), now: undefined };
     const fetch = following(engine, open, later);
