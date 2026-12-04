@@ -220,6 +220,30 @@ describe('harness', () => {
         ]);
     });
 
+    test('a path both engines leave otherwise passes only as its row pins the very entry of the port, its mode and its sum', async () => {
+        // Given - both engines leaving the configuration of ssh with other bytes, the row pinning the port's, then another
+        const path = '.local/state/spwn-next/ssh/config';
+        const oracle = scripted({}, [`${path} file 600 aaaa`]);
+        const port = scripted({}, [`${path} file 600 bbbb`]);
+        const listed = { left: new Set([path]), lines: new Map<string, Told>() };
+        const unpinned = await compare([], oracle, port, listed);
+        const pinned = await compare([], oracle, port, {
+            ...listed,
+            pinned: new Map([[path, `${path} file 600 bbbb`]]),
+        });
+        const other = await compare([], oracle, scripted({}, [`${path} file 644 cccc`]), {
+            ...listed,
+            pinned: new Map([[path, `${path} file 600 bbbb`]]),
+        });
+
+        // Then - listed alone it fails, pinned it passes, and any other entry of the port fails, both sides named
+        expect([unpinned.differences, pinned.differences, other.differences]).toStrictEqual([
+            [`the oracle left ${path} file 600 aaaa`, `the port left ${path} file 600 bbbb`],
+            [],
+            [`the oracle left ${path} file 600 aaaa`, `the port left ${path} file 644 cccc`],
+        ]);
+    });
+
     test('an answer names its home as the recording does, and the status what no two engines share as it does', () => {
         // Given - a status told by an engine in its own home
         const told = normalized(

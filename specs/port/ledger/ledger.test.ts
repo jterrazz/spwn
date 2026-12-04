@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
-import { divergences, engines, lots, readsOf, untranslated } from '../../__setup__/ledger.ts';
+import {
+    divergences,
+    engines,
+    filesLeft,
+    lots,
+    readsOf,
+    untranslated,
+} from '../../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
 import { commandBy, held, owed } from '../__setup__/owing.ts';
 import { sumsOf, unmoved } from '../__setup__/sum.ts';
@@ -221,6 +228,29 @@ describe('ledger', () => {
                 `divergences.md:7: a row of The settled world ${only}, and names none`,
             ],
             ['tart ip'],
+        ]);
+    });
+
+    test('a row of the files left pins the entry of the port that its Now cell writes after the path, and a row with no such span pins none', () => {
+        // Given - a row of the files left whose Now cell writes words in backticks and the very entry of the port, and one that writes words alone
+        const path = '.local/state/spwn-next/ssh/config';
+        const row = (now: string): string =>
+            `| \`${path}\` | x | ${now} | z | \`core/kernel/schema/__tests__/composer.test.ts\` › z |`;
+        const read = divergences(
+            [
+                `## ${filesLeft}`,
+                '',
+                '| Path | The oracle | Now | Asked by | Red |',
+                '| --- | --- | --- | --- | --- |',
+                row(`ends closed: \`ProxyCommand /usr/bin/false\`, left as \`${path} file 600 bbbb\``),
+                row('ends closed: `ProxyCommand /usr/bin/false`'),
+            ].join('\n'),
+        );
+
+        // Then - the first pins the entry, the second nothing
+        expect([read.refused, read.rows.map((one) => one.now)]).toStrictEqual([
+            [],
+            [`${path} file 600 bbbb`, ''],
         ]);
     });
 
