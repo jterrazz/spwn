@@ -21,7 +21,7 @@ export const fixturesP03: readonly Fixture[] = [
         rule: 'P-03',
         breaks: 'a block the package reads and the kernel does not write',
         patch: {
-            [apiBlocks]: "export type Block =\n    | { readonly kind: 'wall' };\n\nexport type Other = 1;\n",
+            [apiBlocks]: "export type Block = { readonly kind: 'wall' };\n\nexport type Other = 1;\n",
         },
         says: [
             `${apiBlocks}: reads the block \`wall\`, which core/kernel/page does not write: ${oneList}`,

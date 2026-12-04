@@ -19,6 +19,7 @@ import { layers, purity, vocabulary } from './rules/layers.ts';
 import { nouns } from './rules/nouns.ts';
 import { unnamed } from './rules/oldprogram.ts';
 import { rooted } from './rules/oracle.ts';
+import { blocked } from './rules/pages.ts';
 import { kernelAlone } from './rules/policy.ts';
 import { awaited } from './rules/promises.ts';
 import { readable } from './rules/readable.ts';
@@ -52,7 +53,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // extension's one value, the API's surface, what an extension keeps, its space, a record's one owner and a fixture's
 // stand-ins, read from the tree (T5-RULES-1B); A-04 is I-09's. D-02, D-04 and D-05 hold a unit's emptiness, a display
 // that never fetches and the program's three thin faces (T5-RULES-1D); E-06 a failure and a finding written where
-// they are declared (T5-RULES-1E); E-03 a failure a call lists that a proof ends in (T5-RULES-1F). The family R holds the borders of the cell's harness and of the suites of a
+// they are declared (T5-RULES-1E); E-03 a failure a call lists that a proof ends in (T5-RULES-1F); P-03 the blocks of
+// a page, one list in the kernel and the API (T5-RULES-1G). The family R holds the borders of the cell's harness and of the suites of a
 // cell specification (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
 export const rules: readonly Rule[] = [
     zoneOrder,
@@ -119,4 +121,5 @@ export const rules: readonly Rule[] = [
     faces,
     specified,
     readable,
+    blocked,
 ];
