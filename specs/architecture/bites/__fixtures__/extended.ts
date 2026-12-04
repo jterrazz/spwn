@@ -13,6 +13,15 @@ const unsecret = 'a fixture is committed for everyone to read, so it carries a s
 // value: a token of GitHub, written in two halves so no file of the tree holds one whole.
 const token = `ghp${'_abcdefghijklmnopqrstuvwxyz0123456789'}`;
 
+// value: one stand-in of each other shape a secret is known by, each written in two halves for the same reason.
+const shapes: readonly (readonly [string, string])[] = [
+    ['a JSON web token', `eyJ${'hbGciOiJIUzI1NiJ9'}.eyJ${'zdWIiOiIxMjM0NTY3ODkwIn0'}`],
+    ['a key of AWS', `AKIA${'ABCDEFGHIJKLMNOP'}`],
+    ['a key of Tailscale', `tskey${'-auth-abcdefghijkl'}`],
+    ['a key of an API', `sk${'-abcdefghijklmnopqrstuvwxyz'}`],
+    ['a token of Slack', `xoxb${'-1234567890-abcdef'}`],
+];
+
 // value: the oracle's fixtures of A-03 (`a03_extension_value_test.go`), under their names.
 export const fixturesA03: readonly Fixture[] = [
     {
@@ -48,6 +57,49 @@ export const fixturesA03: readonly Fixture[] = [
         patch: { 'extensions/storage/extension.ts': 'export const storage = {};\n' },
         says: [
             'extensions/storage: exports [storage]: an extension exports one value, the function its extension.ts names after it',
+        ],
+    },
+    {
+        rule: 'A-03',
+        breaks: 'an extension that exports one function under another name',
+        patch: { 'extensions/storage/extension.ts': 'export function other(): void {}\n' },
+        says: [
+            'extensions/storage: exports [other]: an extension exports one value, the function its extension.ts names after it',
+        ],
+    },
+    {
+        rule: 'A-03',
+        breaks: 'an extension whose one function is in another root file',
+        patch: {
+            'extensions/storage/extension.ts': 'function storage(): void {}\nstorage();\n',
+            'extensions/storage/more.ts': 'export function storage(): void {}\n',
+        },
+        says: [
+            'extensions/storage: exports [storage]: an extension exports one value, the function its extension.ts names after it',
+        ],
+    },
+    {
+        rule: 'A-03',
+        breaks: 'an extension that re-exports a name of another file',
+        patch: { 'extensions/storage/more.ts': "export { helper } from './helper.ts';\n" },
+        says: [
+            'extensions/storage: exports [storage helper]: an extension exports one value, the function its extension.ts names after it',
+        ],
+    },
+    {
+        rule: 'A-03',
+        breaks: 'an extension that exports a namespace',
+        patch: { 'extensions/storage/more.ts': 'export namespace inner {}\n' },
+        says: [
+            'extensions/storage: exports [storage inner]: an extension exports one value, the function its extension.ts names after it',
+        ],
+    },
+    {
+        rule: 'A-03',
+        breaks: 'an extension that exports an imported name',
+        patch: { 'extensions/storage/more.ts': "export import inner = require('./inner.ts');\n" },
+        says: [
+            'extensions/storage: exports [storage inner]: an extension exports one value, the function its extension.ts names after it',
         ],
     },
 ];
@@ -270,4 +322,38 @@ export const fixturesE07: readonly Fixture[] = [
             `extensions/accounts/__fixtures__/signin.json:2: holds a password written in clear: ${unsecret}`,
         ],
     },
+    {
+        rule: 'E-07',
+        breaks: 'a test of the root specs that holds a token',
+        patch: { 'specs/port/oracle.test.ts': `export const token = '${token}';\n` },
+        says: [`specs/port/oracle.test.ts:1: holds a token of GitHub: ${unsecret}`],
+    },
+    {
+        rule: 'E-07',
+        breaks: 'a test of the first folder of a zone, outside every zone, that holds a token',
+        patch: { 'core/specs/core/lists/lists.test.ts': `\n\nexport const token = '${token}';\n` },
+        says: [`core/specs/core/lists/lists.test.ts:3: holds a token of GitHub: ${unsecret}`],
+    },
+    {
+        rule: 'E-07',
+        breaks: 'a script of the laws that holds a token',
+        patch: { 'laws/kept.ts': `export const token = '${token}';\n` },
+        says: [`laws/kept.ts:1: holds a token of GitHub: ${unsecret}`],
+    },
+    {
+        rule: 'E-07',
+        breaks: 'a script of a folder the migration map replaces that holds a token',
+        patch: {
+            '__legacy__/MIGRATION.md':
+                "| Path | Destination | Because |\n| --- | --- | --- |\n| `core/specs/old` | `deleted` | it is replaced |\n",
+            'core/specs/old/kept.ts': `export const token = '${token}';\n`,
+        },
+        says: [`core/specs/old/kept.ts:1: holds a token of GitHub: ${unsecret}`],
+    },
+    ...shapes.map(([kind, secret]) => ({
+        rule: 'E-07',
+        breaks: `a line of code that holds ${kind}`,
+        patch: { 'primitives/board/internal/infrastructure/files/kept.ts': `export const kept = '${secret}';\n` },
+        says: [`primitives/board/internal/infrastructure/files/kept.ts:1: holds ${kind}: ${unsecret}`],
+    })),
 ];

@@ -1,10 +1,11 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const sealed = fileURLToPath(new URL('../__setup__/sealed.ts', import.meta.url));
+const keychain = fileURLToPath(new URL('../__setup__/keychain.ts', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'sign-'));
 
 afterAll(() => {
@@ -66,6 +67,49 @@ describe('sign', () => {
             exitCode: 0,
             said: '',
             told: `ad hoc: ${program} is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, "Spwn Dev"\n`,
+        });
+    });
+
+    test('the signing keychain gives no identity to a HOME that does not hold it', () => {
+        // Given - a HOME with no signing keychain, and the run given no HOME at all
+        const home = mkdtempSync(join(scratch, 'home-'));
+
+        // When - the identity is asked of each
+        const asked = [home, ''].map((given) => {
+            const run = Bun.spawnSync([process.execPath, keychain, given], { env: {} });
+            return {
+                exitCode: run.exitCode,
+                said: run.stderr.toString(),
+                told: run.stdout.toString(),
+            };
+        });
+
+        // Then - neither names one, and the signature stays ad hoc
+        expect(asked).toStrictEqual([
+            { exitCode: 0, said: '', told: '' },
+            { exitCode: 0, said: '', told: '' },
+        ]);
+    });
+
+    test('refuses a signing keychain kept without its password, before any signature', () => {
+        // Given - a HOME whose signing keychain is there and its password is not
+        const home = mkdtempSync(join(scratch, 'home-'));
+        const chain = join(home, 'Library/Keychains/spwn-signing.keychain-db');
+        mkdirSync(dirname(chain), { recursive: true });
+        writeFileSync(chain, 'a keychain');
+
+        // When - the identity is asked of it
+        const run = Bun.spawnSync([process.execPath, keychain, home], { env: {} });
+
+        // Then - it is refused by the file it misses
+        expect({
+            exitCode: run.exitCode,
+            said: run.stderr.toString(),
+            told: run.stdout.toString(),
+        }).toStrictEqual({
+            exitCode: 1,
+            said: `refused: ${chain} is kept without its password, ${join(home, '.config/spwn-signing/keychain-password')}, so nothing can be signed by it; the owner's import writes both again\n`,
+            told: '',
         });
     });
 
