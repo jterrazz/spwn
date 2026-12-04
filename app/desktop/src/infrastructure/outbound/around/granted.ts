@@ -1,8 +1,14 @@
 import type { Action, Tone } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
-import type { Granting, Mac, Permission, Permissions } from '../../../application/gateway/shell.ts';
-import { call } from '../demo/cells.ts';
+import type {
+    Granting,
+    Mac,
+    Permission,
+    Permissions,
+    Reached,
+} from '../../../application/gateway/shell.ts';
+import { call, opening } from '../demo/cells.ts';
 
 /** What a step of the Guide says it is in: a tone, and the words of its badge. */
 export type State = readonly [tone: Tone, text: string];
@@ -36,18 +42,26 @@ export const UNREAD: State = ['plain', 'Not read'];
 // value: what a step that asks macOS says while the window does not read the permissions, its Ask drawn closed.
 export const WAITS = 'Asking waits until this window reads the permissions';
 
-// value: the steps whose state is a permission of macOS, which only a read of the permissions says, by that permission.
+// value: the target the buttons of Local Network name, and the argument that makes one open its pane of System
+// value: Settings rather than try.
+export const NETWORK = 'Local Network';
+export const PANE = 'pane';
+
+// value: what the window says where macOS dropped the try of Local Network (plan amendment 137).
+export const NOT_ALLOWED = 'Not allowed: open System Settings → Privacy & Security → Local Network';
+
+// value: what the window says where this Mac has no network of machines to try.
+export const NO_NETWORK =
+    'No machine runs on this Mac yet, so there is no network of its machines to try. Ask again once one runs.';
+
+// value: the steps whose state is a permission macOS gives a read of, by that permission.
 const ASKED: ReadonlyMap<string, Permission> = new Map([
     ['login', 'login'],
     ['notifications', 'notifications'],
-    ['local-network', 'local-network'],
 ]);
 
-// value: the one permission Spwn needs, which Ready says missing while it is not granted.
-const REQUIRED: Permission = 'local-network';
-
-// value: what asks Local Network: macOS itself, the first time Spwn reaches a machine; no read of it asks anything.
-const ASKS_ITSELF = 'macOS asks it the first time Spwn reaches a machine';
+// value: the one step whose state the app learns by trying, Local Network.
+const TRIES = 'local-network';
 
 // value: what a step says of its permission, by the state macOS said of it: its state, and the tone it is left in.
 const GRANTED: Readonly<
@@ -56,10 +70,33 @@ const GRANTED: Readonly<
     denied: [['bad', 'Denied'], 'warn'],
     granted: [['ok', 'Granted'], 'ok'],
     'not-asked': [['plain', 'Not asked'], undefined],
+    unavailable: [['plain', 'Not on this Mac'], undefined],
 };
 
 // value: what a step adds to its detail when its permission is turned off.
 const DENIED = 'Turned off: grant it in System Settings, under Privacy & Security.';
+
+const UNTRIED: State = ['plain', 'Not tried'];
+
+// value: what Local Network is said in, by what the last try found: its state, the tone it is left in, and what its
+// value: detail adds.
+const TRIED: Readonly<
+    Record<Reached, readonly [state: State, left: Tone | undefined, after: string]>
+> = {
+    allowed: [['ok', 'Allowed'], 'ok', 'Spwn reached the network of its machines: macOS lets it.'],
+    dropped: [
+        ['bad', 'Not allowed'],
+        'warn',
+        `${NOT_ALLOWED}. If macOS just asked you, Try again once you answered.`,
+    ],
+    'no-network': [UNTRIED, undefined, NO_NETWORK],
+    unread: [UNREAD, undefined, 'The try answered nothing Spwn can read: Ask tries again.'],
+    untried: [
+        UNTRIED,
+        undefined,
+        'macOS gives no read of it: Ask tries one connection to the network of its machines, and macOS asks you the first time.',
+    ],
+};
 
 /** The state macOS said of the permission a step asks for, none for a step that asks for none or the reference. */
 export function granting(id: string, given: Guided): Granting | undefined {
@@ -70,72 +107,108 @@ export function granting(id: string, given: Guided): Granting | undefined {
     return given.permissions === 'unread' ? 'unread' : given.permissions[permission];
 }
 
-/** A step of a permission read granted, denied or not asked, as macOS said it; none for any other step. */
+/** What the last try of Local Network found, none for any other step, the reference, or permissions not read. */
+export function reaching(id: string, given: Guided): Reached | undefined {
+    if (id !== TRIES || given.permissions === 'reference' || given.permissions === 'unread') {
+        return undefined;
+    }
+    return given.permissions['local-network'];
+}
+
+// invariant: Local Network is said as the last try found it and never otherwise: allowed is drawn done, dropped says
+// invariant: where it is granted, and no try, no network of machines or an answer unread claim nothing.
+function tried(walk: Walk, found: Reached): Walk {
+    const [id, label, says, detail] = walk;
+    const [state, left, after] = TRIED[found];
+    return [id, label, says, `${detail} ${after}`, left, state, walk[6]];
+}
+
+/** A step of a permission read granted, denied or not asked, as macOS said it, or tried; none for any other step. */
 export function granted(walk: Walk, given: Guided): undefined | Walk {
     const [id, label, says, detail] = walk;
+    const found = reaching(id, given);
+    if (found !== undefined) {
+        return tried(walk, found);
+    }
     const state = granting(id, given);
     if (state === undefined || state === 'unread') {
         return undefined;
     }
     const [read, left] = GRANTED[state];
-    const after =
-        state === 'denied'
-            ? DENIED
-            : state === 'not-asked' && id === 'local-network'
-              ? `${ASKS_ITSELF}.`
-              : undefined;
     return [
         id,
         label,
         says,
-        after === undefined ? detail : `${detail} ${after}`,
+        state === 'denied' ? `${detail} ${DENIED}` : detail,
         left,
         read,
         walk[6],
     ];
 }
 
-/**
- * The Ask of a step: none for a permission read granted or denied, since macOS shows no prompt for either; open for
- * one not asked where this window asks it, Notifications, else saying what asks it; closed while nothing was read.
- */
-export function asking(id: string, label: string, given: Guided): Action | undefined {
-    const state = granting(id, given);
-    if (state === 'granted' || state === 'denied') {
-        return undefined;
-    }
-    const waits =
-        state === 'unread'
-            ? WAITS
-            : state === 'not-asked' && id === 'local-network'
-              ? ASKS_ITSELF
-              : undefined;
-    return call('Ask', 'permissions.ask', {
-        target: label,
-        weight: 'primary',
-        ...(waits === undefined ? {} : { waits }),
+/** The button that tries Local Network, or tries it again. */
+export function trying(label: string, weight: Action['weight']): Action {
+    return call(label, 'permissions.ask', { target: NETWORK, weight });
+}
+
+/** The button that opens System Settings on the pane of Local Network. */
+export function paning(weight: Action['weight']): Action {
+    return call('Open System Settings', 'permissions.ask', {
+        arguments: { [PANE]: 'local-network' },
+        target: NETWORK,
+        weight,
     });
 }
 
 /**
- * Ready over the permissions read: the reference's walk while the one Spwn needs is missing, not read while it is,
- * All granted once every step's permission is, and Ready once the one needed is.
+ * The buttons of the step Local Network once the permissions are read, after its Skip: Next once a try went through;
+ * the pane, then Try again, where macOS dropped it; Ask otherwise.
+ */
+export function tryingAll(found: Reached, next: string): readonly Action[] {
+    if (found === 'allowed') {
+        return [opening('Next', next, 'primary')];
+    }
+    if (found === 'dropped') {
+        return [paning('primary'), trying('Try again', 'plain')];
+    }
+    return [trying('Ask', 'primary')];
+}
+
+/**
+ * The Ask of a step: none for a permission read granted, denied or not on this Mac, since macOS shows no prompt for
+ * them; open for one not asked, which this window asks, Notifications; closed while nothing was read.
+ */
+export function asking(id: string, label: string, given: Guided): Action | undefined {
+    const state = granting(id, given);
+    if (state === 'granted' || state === 'denied' || state === 'unavailable') {
+        return undefined;
+    }
+    return call('Ask', 'permissions.ask', {
+        target: label,
+        weight: 'primary',
+        ...(state === 'unread' ? { waits: WAITS } : {}),
+    });
+}
+
+/**
+ * Ready over the permissions read: the reference's walk while Local Network was dropped, not tried or not read while
+ * no try said it, All granted once every step's permission is and Local Network allowed, and Ready once it is.
  */
 export function summed(walk: Walk, permissions: Permissions): Walk {
     const [id, label, , detail] = walk;
     const needed = walk[6];
-    const required = permissions[REQUIRED];
-    if (required === 'denied' || required === 'not-asked') {
+    const found = permissions['local-network'];
+    if (found === 'dropped') {
         return walk;
     }
-    if (required === 'unread') {
+    if (found !== 'allowed') {
         return [
             id,
             label,
-            `Spwn runs. Local Network is not read here: ${ASKS_ITSELF}.`,
+            'Spwn runs. Local Network is not known yet: its step tries it.',
             detail,
             undefined,
-            UNREAD,
+            found === 'unread' ? UNREAD : UNTRIED,
             needed,
         ];
     }

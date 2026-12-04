@@ -4,7 +4,7 @@ import type { Hypervisor } from '../../../application/gateway/engine.ts';
 import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
-import { asking, granted, granting, summed, UNREAD, WAITS } from './granted.ts';
+import { asking, granted, granting, reaching, summed, tryingAll, UNREAD, WAITS } from './granted.ts';
 import type { Guided, State, Walk } from './granted.ts';
 
 // value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
@@ -127,11 +127,16 @@ function stepped(id: string): string {
 // invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
 // invariant: Machine once the walk ends, or Permissions. With the permissions not read, as on the engine path whose
 // invariant: process lets neither call through, both are drawn closed, each saying what it waits for; a permission read
-// invariant: granted or denied offers Next in place of its Ask (`granted.ts`).
+// invariant: granted or denied offers Next in place of its Ask, and Local Network the buttons of what its last try
+// invariant: found (`granted.ts`).
 function leading(at: number, next: string, given: Guided): readonly Action[] {
     const [id, label] = WALK[at] ?? ['', ''];
     const skip = opening('Skip', next);
     const closed = given.permissions !== 'reference';
+    const found = reaching(id, given);
+    if (found !== undefined) {
+        return [...tryingAll(found, next), skip];
+    }
     if (id === 'notifications' || id === 'local-network') {
         const ask = asking(id, label, given);
         return ask === undefined ? [opening('Next', next, 'primary'), skip] : [ask, skip];
@@ -201,7 +206,10 @@ function walked(walk: Walk, given: Guided): Walk {
     if (id === 'ready') {
         return ready(walk, mac, given);
     }
-    if (granting(id, given) === 'unread') {
+    if (
+        granting(id, given) === 'unread' ||
+        (given.permissions === 'unread' && CLOSED[id] !== undefined)
+    ) {
         return [id, label, says, CLOSED[id] ?? detail, undefined, UNREAD, needed];
     }
     const read = granted(walk, given);
