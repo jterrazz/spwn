@@ -4,9 +4,14 @@ app/cli/specs/stories/completion/no-shell.spec.yaml
 app/cli/specs/stories/devices/forget-unknown.spec.yaml
 app/cli/specs/stories/devices/none-paired.spec.yaml
 app/cli/specs/stories/devices/pair-refused.spec.yaml
+app/cli/specs/stories/doctor/closed.spec.yaml
+app/cli/specs/stories/doctor/path.spec.yaml
 app/cli/specs/stories/init/refused.spec.yaml
 app/cli/specs/stories/journal/bad-since.spec.yaml
 app/cli/specs/stories/journal/starts-empty.spec.yaml
+app/cli/specs/stories/logs/closed.spec.yaml
+app/cli/specs/stories/logs/filters.spec.yaml
+app/cli/specs/stories/logs/follows.spec.yaml
 app/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
 app/cli/specs/stories/machines/unlock-needs-terminal.spec.yaml
 app/cli/specs/stories/preferences/edit-needs-a-terminal.spec.yaml

@@ -22,7 +22,13 @@ export function sentence(error: unknown): string {
     return said;
 }
 
+// invariant: a PATH is judged only when the caller sent one: a caller that sends none, as the command line that reads
+// no PATH (K-01, plan amendment 106) or the desktop app, is told nothing of it, never that no program of Spwn is on a
+// PATH no one read (plan amendment 120, the T5-STORIES-2 read's finding 1).
 async function installed(path: string, running: Process): Promise<readonly Finding[]> {
+    if (path === '') {
+        return [];
+    }
     const { own, path: first } = (await running.first?.(program, path.split(':'))) ?? {
         own: false,
         path: '',
