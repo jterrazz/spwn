@@ -9,7 +9,8 @@ import { opened } from '../../../../application/navigation/state.ts';
 import { desk } from '../desk.ts';
 import type { Desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
-import { Command, endOf } from '../sheet.tsx';
+import { endOf } from '../ended.tsx';
+import { Command } from '../sheet.tsx';
 
 // value: the work the proofs begin in: a work that fails fails the proof that began it.
 const work = working((error) => {
