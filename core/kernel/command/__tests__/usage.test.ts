@@ -87,12 +87,15 @@ function refusedLeftOut(): boolean {
     }
 }
 
-describe('left out', () => {
+describe('usage', () => {
     test('a call confirmed by a name it may leave out asks that name typed again, or the machine name when none is named', async () => {
         // Given - a call that refreshes one thing named, or everything on the machine, asked with each word
-        const told = await tell(demo([machined(refresh())]), refreshed);
-        const yes = await failure(refresh().invoke(given(background()), '{"name":"letter"}'));
-        const said = help('demo', machined(refresh()).meta());
+        const refresher = machined(refresh());
+        const program = demo([refresher]);
+        const told = await tell(program, refreshed);
+        const context = given(background());
+        const yes = await failure(refresh().invoke(context, '{"name":"letter"}'));
+        const said = help('demo', refresher.meta());
 
         // Then - a declaration that names an argument it may leave out is bound (plan amendment 150 (b)); one named is
         // Then - confirmed by its name typed again, none named by the machine's, and a yes never confirms either
