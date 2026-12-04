@@ -9,9 +9,15 @@ trap 'rm -rf "$short"' EXIT
 // invariant: a copied home is the runner's, its modes, links and times kept, copied in before the run and written back
 // over the runner's whole once it ends, however it ends, what the run removed removed there too; the copy is removed
 // after, as the link is.
-const COPIED = `mkdir "$short/h"
-cp -a "$HOME/." "$short/h/" || refused "the home was not copied"
-trap 'find "$runner" -mindepth 1 -delete; cp -a "$short/h/." "$runner/"; rm -rf "$short"' EXIT
+// invariant: a home that is a file is copied as that file, and written back over it the same way.
+const COPIED = `if [ -d "$HOME" ]; then
+    mkdir "$short/h"
+    cp -a "$HOME/." "$short/h/" || refused "the home was not copied"
+    trap 'find "$runner" -mindepth 1 -delete; cp -a "$short/h/." "$runner/"; rm -rf "$short"' EXIT
+else
+    cp -a "$HOME" "$short/h" || refused "the home was not copied"
+    trap 'rm -f "$runner"; cp -a "$short/h" "$runner"; rm -rf "$short"' EXIT
+fi
 `;
 
 // invariant: the opening of every run: the run reaches the home the runner hands through a short link under `/tmp`,
@@ -32,9 +38,10 @@ trap 'find "$runner" -mindepth 1 -delete; cp -a "$short/h/." "$runner/"; rm -rf 
 // that made it, and the run makes what it makes under the mask of a Mac's account, 022, so a folder a ground lays in
 // the home is closed to others too: an engine, and a reader with none, refuse a folder of its state under a home
 // others may write in.
-function homed(program: string, node: string, home: Homing): string {
+function homed(program: string, node: string, opening: Opening): string {
     return `#!/bin/sh
 program='${program}'
+entry='${opening.engine ?? program}'
 called="$PATH"
 if [ -d called ]; then
     called="$(pwd -P)/called:$called"
@@ -48,7 +55,11 @@ told() {
     out=$!
     '${node}' -e "$named" "$HOME" "$runner" "$short/stderr" >&4 2>&4 4>&- &
     err=$!
-    PATH="$called" "$program" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
+    run="$program"
+    if [ "$#" -eq 2 ] && [ "$1" = internal ] && [ "$2" = engine ]; then
+        run="$entry"
+    fi
+    PATH="$called" "$run" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
     said=$?
     wait "$out" "$err"
     exec 2>&4 4>&-
@@ -73,7 +84,7 @@ case "$short" in
     /tmp/s.$name | /private/tmp/s.$name) ;;
     *) refused "'$made' resolves to '$short'" ;;
 esac
-${home === 'linked' ? LINKED : COPIED}HOME="$short/h"
+${opening.home === 'linked' ? LINKED : COPIED}HOME="$short/h"
 export HOME
 if [ ! -e spwn-next-uninstalled ]; then
     mkdir "$short/b"
@@ -163,13 +174,16 @@ exit "$said"
 // value: how the oracle's engine is opened: its one program, asked its hidden entry, over a home linked short.
 export const internalEngine: Opening = { home: 'linked', opens: '"$program" internal engine' };
 
-// value: the words that open the engine, and how the short home stands for the runner's.
-export type Opening = { readonly home: Homing; readonly opens: string };
+// invariant: a story that runs `internal engine` runs the engine's own entry: the oracle's one program, or the port's
+// engine, which the command line of the port is not (plan amendment 121 (b)); the words it is asked stay the same.
+// value: the program `internal engine` runs, the words that open the engine, and how the short home stands for the
+// runner's.
+export type Opening = { readonly engine?: string; readonly home: Homing; readonly opens: string };
 
 // value: the stand-in of Spwn Next a story runs through.
 export function standIn(program: string, node: string, engine: string, opening: Opening): string {
     return (
-        homed(program, node, opening.home) +
+        homed(program, node, opening) +
         LOGGED +
         HOMED +
         lost(node, engine) +
