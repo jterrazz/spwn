@@ -188,7 +188,7 @@
         ".local/state/spwn-next folder 700",
         ".local/state/spwn-next/engine.lock file 600 264b302d7ac264f3dcaad91e535db5b549b19d3d49b61b4a9db18e1569aa8acd",
         ".local/state/spwn-next/logs folder 700",
-        ".local/state/spwn-next/logs/engine.log file 600 8604fd4977c235dc453d709c2997ca3a3cef7f4d142ac0d827a5854ce62d73ec",
+        ".local/state/spwn-next/logs/engine.log file 600 48aa76bf22d050f1c74e4caf0b35a110414db5256f8f3463634032fb2b052349",
         ".local/state/spwn-next/memory.db file 600 a3727ec74ef2c6525b2d29743e6a2b69df0abf2c474d35525eb8c5e750bae33d",
         ".local/state/spwn-next/ssh folder 700",
         ".local/state/spwn-next/ssh/config file 600 f019feb3e520622efe7b429ad193a0ca090892027c6f4f42acb59871adb9a4bf",
