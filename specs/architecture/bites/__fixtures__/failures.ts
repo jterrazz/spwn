@@ -119,9 +119,9 @@ export const fixturesOwners: readonly Fixture[] = [
     },
     {
         rule: 'E-02',
-        breaks: "a code spelled beside a call's refuses",
+        breaks: "a code handed to a function under a call's refuses",
         patch: {
-            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { refuses: 'machine.one' };\n`,
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { refuses: String('machine.one') };\n`,
         },
         says: [
             `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
