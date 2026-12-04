@@ -13,7 +13,7 @@ const marker = '.config/spwn-next/own-machines';
 const program = '.local/share/spwn-next/tart/tart.app/Contents/MacOS/tart';
 const sum = '.local/share/spwn-next/tart/tart.sum';
 
-// value: the oracle's machines run by its own `tart`, never the released Spwn's, as the port's always are: the oracle's
+// value: the oracle's machines run by its own `tart`, never those of the program before it, as the port's always are: the oracle's
 // configuration said by its variable, which the port reads none of (plan amendment 71: the oracle runs in its `tart`
 // mode for the differential and the recordings).
 export const ownHypervisor = { SPWN_MACHINES_HYPERVISOR: 'tart' };
