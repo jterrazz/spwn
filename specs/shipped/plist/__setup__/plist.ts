@@ -1,0 +1,17 @@
+import { fileURLToPath } from 'node:url';
+
+const tree = fileURLToPath(new URL('../../../..', import.meta.url));
+
+// value: the template Tauri merges into the bundle's own, and the bundle `build-next.sh` leaves, by their paths.
+export const template = `${tree}app/desktop/native/Info.plist`;
+export const bundled = `${tree}.artifacts/desktop/target/release/bundle/macos/Spwn Next.app/Contents/Info.plist`;
+
+// value: the sentence macOS shows in the Local Network prompt of Spwn Next (plan amendment 131).
+export const sentence = 'Spwn Next connects to the machines it runs on this Mac.';
+
+// value: the string a property list in XML holds under a key, none when it holds no such key.
+export function stringOf(plist: string, key: string): string | undefined {
+    const escaped = key.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+    return new RegExp(`<key>${escaped}</key>\\s*<string>(?<value>[^<]*)</string>`, 'u').exec(plist)
+        ?.groups?.value;
+}
