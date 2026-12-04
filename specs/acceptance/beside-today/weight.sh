@@ -2,7 +2,9 @@
 # value: the weight of the whole program, the port beside the frozen Go oracle, on the host that runs it (Linux or
 # macOS on arm64, a throwaway guest whose sudo asks nothing, never a Mac a person uses): the size of each program, the
 # command line's start cold (the file cache dropped first) and warm, the engine's start until it answers, its memory
-# at start, idle, under a load and after it, and its processor time over the load. Run from a clone whose
+# at start, idle, under a load and after it, and its processor time over the load; each engine as it ships, the
+# guests' programs embedded (on macOS, those a Linux bench packed into .artifacts/guest-programs, copied to the
+# clone), and bare, with none, since the oracle and the port each hold what they embed. Run from a clone whose
 # `pnpm install` ran, with the pinned Bun and Go on the PATH: `bash specs/acceptance/beside-today/weight.sh`. IDLE (300)
 # and LOAD (30) are seconds, PACE (100) the calls a second of the load; OUT the folder it writes
 # (~/beside-today-weight), its summary `summary.txt` there.
@@ -32,7 +34,7 @@ rm -rf "$R"; mkdir -p "$R" "$W"
 S=$R/summary.txt
 say() { echo "$*" | tee -a "$S"; }
 rss() { ps -o rss= -p "$1" | tr -d ' '; }
-cpu() { ps -o time= -p "$1" | tr -d ' '; }
+cpu() { if [ -r "/proc/$1/stat" ]; then awk -v hz="$(getconf CLK_TCK)" '{printf "%dms", ($14 + $15) * 1000 / hz}' "/proc/$1/stat"; else ps -o time= -p "$1" | tr -d ' '; fi; }
 drop() { if [ "$(uname -s)" = Darwin ]; then sudo -n purge; else sync && echo 3 | sudo -n tee /proc/sys/vm/drop_caches > /dev/null; fi; }
 
 cat > "$W/timed.ts" << 'EOF'
@@ -157,43 +159,57 @@ engine() {
 }
 sock() { echo "$1/.local/state/spwn-next/engine.sock"; }
 
-say "== the engine's start, until it answers (5 starts each, the file cache dropped before each)"
-for one in go ts; do
-  program=$W/go; [ $one = go ] || program=$W/engine
-  for run in 1 2 3 4 5; do
-    drop
-    engine "$one-start" "$program" "$one"
-    say "start $one #$run: $(bun "$W/load.ts" "$(sock "$HOMED")" 1 1 10000) rss $(rss "$STARTED") kB"
-    exec 9>&-
-    kill -TERM "$STARTED" 2>/dev/null; sleep 1; kill -9 "$STARTED" 2>/dev/null; wait "$STARTED" 2>/dev/null
-    rm -rf "$HOMED" "$W/stdin-$one-start"
+# value: the engine's start until it answers, five starts of each, the file cache dropped before each, given what
+# the pair is called and the two programs.
+starts() {
+  local label=$1 one program
+  say "== the engine's start until it answers, $label (5 starts each, the file cache dropped before each)"
+  for one in go ts; do
+    if [ $one = go ]; then program=$2; else program=$3; fi
+    for run in 1 2 3 4 5; do
+      drop
+      engine "$one-start" "$program" "$one"
+      say "start $label $one #$run: $(bun "$W/load.ts" "$(sock "$HOMED")" 1 1 10000) rss $(rss "$STARTED") kB cpu $(cpu "$STARTED")"
+      exec 9>&-
+      kill -TERM "$STARTED" 2>/dev/null; sleep 1; kill -9 "$STARTED" 2>/dev/null; wait "$STARTED" 2>/dev/null
+      rm -rf "$HOMED" "$W/stdin-$one-start"
+    done
   done
-done
+}
 
-say "== the engines side by side"
-engine go "$W/go" go; pid_go=$STARTED home_go=$HOMED; exec 7>&9 9>&-
-engine ts "$W/engine" ts; pid_ts=$STARTED home_ts=$HOMED; exec 8>&9 9>&-
-sleep 5
-gs=$(sock "$home_go"); ts=$(sock "$home_ts")
-say "go engine pid $pid_go socket $(ls "$gs" 2>&1); ts engine pid $pid_ts socket $(ls "$ts" 2>&1)"
-say "rss at start: go $(rss $pid_go) kB, ts $(rss $pid_ts) kB"
-say "warm go status (50 runs): $(ENGINE_HOME=$home_go bun "$W/timed.ts" 50 warm "$W/go" status)"
-say "warm ts status (50 runs): $(ENGINE_HOME=$home_ts bun "$W/timed.ts" 50 warm "$W/spwn" status)"
-say "rss after the status runs: go $(rss $pid_go) kB, ts $(rss $pid_ts) kB"
-say "idle for $IDLE s"
-sleep "$IDLE"
-say "rss idle after $IDLE s: go $(rss $pid_go) kB, ts $(rss $pid_ts) kB; cpu go $(cpu $pid_go) ts $(cpu $pid_ts)"
-for one in go ts; do
-  if [ "$one" = go ]; then sock=$gs pid=$pid_go; else sock=$ts pid=$pid_ts; fi
-  [ -S "$sock" ] || { say "load $one: no socket"; continue; }
-  before=$(cpu "$pid")
-  bun "$W/load.ts" "$sock" "$PACE" "$LOAD" > "$R/load-$one.log" 2>&1 & lp=$!
-  pids+=("$lp")
-  most=0; while kill -0 $lp 2>/dev/null; do now=$(rss "$pid"); [ "${now:-0}" -gt "$most" ] && most=$now; sleep 0.5; done
-  say "load $one, $PACE calls a second for $LOAD s: $(cat "$R/load-$one.log"); rss most $most kB, right after $(rss "$pid") kB; cpu before $before after $(cpu "$pid")"
-done
-sleep 30
-say "rss 30 s after the loads: go $(rss $pid_go) kB, ts $(rss $pid_ts) kB"
-exec 7>&- 8>&-
-kill -TERM $pid_go $pid_ts 2>/dev/null; sleep 2
+# value: the two engines of a pair side by side: memory at start, after 50 calls of the command line, idle, under the
+# load and 30 s after it, with the processor time each took; given what the pair is called and the two programs.
+pair() {
+  local label=$1 one sock pid before lp most now
+  say "== the engines side by side, $label"
+  engine go "$2" go; pid_go=$STARTED home_go=$HOMED; exec 7>&9 9>&-
+  engine ts "$3" ts; pid_ts=$STARTED home_ts=$HOMED; exec 8>&9 9>&-
+  sleep 5
+  gs=$(sock "$home_go"); ts=$(sock "$home_ts")
+  say "$label: go socket $(ls "$gs" 2>&1); ts socket $(ls "$ts" 2>&1)"
+  say "$label rss at start: go $(rss $pid_go) kB, ts $(rss $pid_ts) kB"
+  say "$label warm go status (50 runs): $(ENGINE_HOME=$home_go bun "$W/timed.ts" 50 warm "$W/go" status)"
+  say "$label warm ts status (50 runs): $(ENGINE_HOME=$home_ts bun "$W/timed.ts" 50 warm "$W/spwn" status)"
+  say "$label rss after the status runs: go $(rss $pid_go) kB, ts $(rss $pid_ts) kB"
+  sleep "$IDLE"
+  say "$label rss idle after $IDLE s: go $(rss $pid_go) kB, ts $(rss $pid_ts) kB; cpu go $(cpu $pid_go) ts $(cpu $pid_ts)"
+  for one in go ts; do
+    if [ "$one" = go ]; then sock=$gs pid=$pid_go; else sock=$ts pid=$pid_ts; fi
+    [ -S "$sock" ] || { say "$label load $one: no socket"; continue; }
+    before=$(cpu "$pid")
+    bun "$W/load.ts" "$sock" "$PACE" "$LOAD" > "$R/load-$label-$one.log" 2>&1 & lp=$!
+    pids+=("$lp")
+    most=0; while kill -0 $lp 2>/dev/null; do now=$(rss "$pid"); [ "${now:-0}" -gt "$most" ] && most=$now; sleep 0.5; done
+    say "$label load $one, $PACE calls a second for $LOAD s: $(cat "$R/load-$label-$one.log"); rss most $most kB, right after $(rss "$pid") kB; cpu before $before after $(cpu "$pid")"
+  done
+  sleep 30
+  say "$label rss 30 s after the loads: go $(rss $pid_go) kB, ts $(rss $pid_ts) kB"
+  exec 7>&- 8>&-
+  kill -TERM $pid_go $pid_ts 2>/dev/null; sleep 2; kill -9 $pid_go $pid_ts 2>/dev/null
+}
+
+starts shipped "$W/go" "$W/engine"
+starts bare "$W/go-bare" "$W/engine-bare"
+pair shipped "$W/go" "$W/engine"
+pair bare "$W/go-bare" "$W/engine-bare"
 say "done"

@@ -2,6 +2,7 @@
 #pragma D option switchrate=10hz
 #pragma D option bufsize=32m
 #pragma D option dynvarsize=32m
+#pragma D option zdefs
 
 /* value: the trace of `measure.sh`: every process the engine and its clients start, by fork, with the program it
    runs (the path the kernel was handed), and its exit; every file any of them opens, with its flags, the folder it was
@@ -55,13 +56,22 @@ syscall::openat:entry, syscall::openat_nocancel:entry, syscall::openat_dprotecte
 	self->opening = 1;
 }
 
-syscall::open:return, syscall::open_nocancel:return, syscall::open_dprotected_np:return, syscall::openat:return, syscall::openat_nocancel:return, syscall::openat_dprotected_np:return
+syscall::guarded_open_np:entry, syscall::guarded_open_dprotected_np:entry
+/execname == "spwn-next" || tracked[pid]/
+{
+	self->path = arg0;
+	self->flags = arg3;
+	self->dir = -2;
+	self->opening = 1;
+}
+
+syscall::open:return, syscall::open_nocancel:return, syscall::open_dprotected_np:return, syscall::openat:return, syscall::openat_nocancel:return, syscall::openat_dprotected_np:return, syscall::guarded_open_np:return, syscall::guarded_open_dprotected_np:return
 /self->opening/
 {
 	printf("%d opened %d %s %x %d %d %s\n", walltimestamp / 1000000000, pid, execname, self->flags, self->dir, (int)arg1, copyinstr(self->path));
 }
 
-syscall::open:return, syscall::open_nocancel:return, syscall::open_dprotected_np:return, syscall::openat:return, syscall::openat_nocancel:return, syscall::openat_dprotected_np:return
+syscall::open:return, syscall::open_nocancel:return, syscall::open_dprotected_np:return, syscall::openat:return, syscall::openat_nocancel:return, syscall::openat_dprotected_np:return, syscall::guarded_open_np:return, syscall::guarded_open_dprotected_np:return
 /self->opening/
 {
 	self->opening = 0;
