@@ -163,7 +163,12 @@ export function Read({
             return (
                 <Blank
                     action={<Pressed action={EXPLAINED} hands={hands} small={false} />}
-                    detail={shown.document.none ?? 'The engine read it, and lists nothing.'}
+                    detail={
+                        shown.document.none ??
+                        (shown.kept
+                            ? 'Nothing was listed when the engine last read it.'
+                            : 'The engine read it, and lists nothing.')
+                    }
                     mark={mark}
                     title={`Nothing in ${entry.label} yet`}
                 />

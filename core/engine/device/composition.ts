@@ -1,5 +1,5 @@
 import { bind } from '../../kernel/call/call.ts';
-import type { Handler } from '../../kernel/call/call.ts';
+import type { Handler, Meta } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import { forget, key, list, pair, show } from './contract/device.ts';
@@ -59,6 +59,16 @@ export type Device = {
         message: Uint8Array,
     ) => Promise<readonly [line: string, signature: Uint8Array]>;
 };
+
+// invariant: the declaration of `devices.key` as a face that holds no brick asks it of the engine: nobody answers it
+// invariant: through here, so what that face hears is the engine's own answer, or its refusal.
+export function keyAsked(): Meta {
+    return bind(key, unanswered).meta();
+}
+
+async function unanswered(): Promise<never> {
+    return await Promise.reject(new Error('answered by the engine that holds the device key'));
+}
 
 // invariant: the brick is composed whole with no door to this Mac: it then holds no key, keeps no head, asks nobody,
 // and pairs no device. It reaches no key but the one it is handed, and never the owner's own keys or his agent.

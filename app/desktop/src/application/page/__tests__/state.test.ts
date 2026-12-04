@@ -99,10 +99,11 @@ describe('state', () => {
             showing(RUNNING, { at: READ, document: NOTHING, kept: true, state: 'read' }),
         ];
 
-        // Then - the first is kept with its instant, and the second is the empty state the live read drew (QA-REAL's finding 9)
+        // Then - the first is kept with its instant, and the second is the empty state the live read drew (QA-REAL's finding 9),
+        // said kept, so it never says the engine reads it now (N7)
         expect(states).toStrictEqual([
             { at: READ, document: DOCUMENT, state: 'kept' },
-            { document: NOTHING, state: 'empty' },
+            { document: NOTHING, kept: true, state: 'empty' },
         ]);
     });
 

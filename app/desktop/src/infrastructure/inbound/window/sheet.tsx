@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 
 import { Button, Field, Sheet } from '../../../../../../ui/components/package/src/index.ts';
 import type { Confirmed } from '../../../application/gateway/engine.ts';
-import type { Calling } from './desk.ts';
+import type { Calling, Retyped } from './desk.ts';
 import { called } from './formed.ts';
 import { confirmedOf, fieldsOf, filled } from './typed.ts';
 
@@ -15,20 +15,32 @@ import { confirmedOf, fieldsOf, filled } from './typed.ts';
 // invariant: call writes; a call that asks with none declared is asked by its button's label alone. A call made on a
 // invariant: thing named says that thing first, the target the call carries and the one thing it is made on, so a
 // invariant: yes is never given to a sheet that does not say what it acts on.
+// invariant: a sheet asked again after a refusal starts from what was typed in it, and says the refusal under the
+// invariant: field it names, or after its fields when it names none of them; nothing else is drawn red (plan
+// invariant: amendment 135, N6).
 function Asked({
     action,
     answer,
     question,
+    retyped,
 }: {
     readonly action: Calling;
     readonly answer: (confirmed: Confirmed | undefined) => void;
     readonly question: Question | undefined;
+    readonly retyped: Retyped | undefined;
 }): ReactElement | undefined {
-    const [values, type] = useState<Readonly<Record<string, string>>>({});
+    const [values, type] = useState<Readonly<Record<string, string>>>(retyped?.values ?? {});
     if (action.asks.kind === 'none') {
         return undefined;
     }
     const fields = fieldsOf(action);
+    const named = fields.some((each) => each.input === retyped?.field);
+    const below =
+        retyped === undefined || named ? undefined : (
+            <span className="ui-refused" role="alert">
+                {retyped.why}
+            </span>
+        );
     const asked = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
     const detail = action.target === undefined ? asked : `On ${action.target}. ${asked}`.trim();
     const leave = (): void => {
@@ -56,18 +68,26 @@ function Asked({
             title={question?.title ?? `${action.label}?`}
             {...(fields.length > 0
                 ? {
-                      field: fields.map((each) => (
-                          <Field
-                              caption={each.label}
-                              hint={each.hint}
-                              key={each.input}
-                              label={each.label}
-                              text={values[each.input] ?? ''}
-                              type={(text) => {
-                                  type({ ...values, [each.input]: text });
-                              }}
-                          />
-                      )),
+                      field: (
+                          <>
+                              {fields.map((each) => (
+                                  <Field
+                                      caption={each.label}
+                                      hint={each.hint}
+                                      key={each.input}
+                                      label={each.label}
+                                      {...(retyped !== undefined && retyped.field === each.input
+                                          ? { refused: retyped.why }
+                                          : {})}
+                                      text={values[each.input] ?? ''}
+                                      type={(text) => {
+                                          type({ ...values, [each.input]: text });
+                                      }}
+                                  />
+                              ))}
+                              {below}
+                          </>
+                      ),
                   }
                 : {})}
         />
@@ -82,10 +102,12 @@ export function Confirming({
     answer,
     asking,
     question,
+    retyped,
 }: {
     readonly answer: (confirmed: Confirmed | undefined) => void;
     readonly asking: Calling | undefined;
     readonly question: (call: string) => Question | undefined;
+    readonly retyped?: Retyped | undefined;
 }): ReactElement | undefined {
     return asking === undefined ? undefined : (
         <Asked
@@ -93,6 +115,7 @@ export function Confirming({
             answer={answer}
             key={called(asking)}
             question={question(asking.call)}
+            retyped={retyped}
         />
     );
 }

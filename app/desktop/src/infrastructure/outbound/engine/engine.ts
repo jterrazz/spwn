@@ -1,13 +1,13 @@
 import { api } from '@spwn/core/extension/display';
-import type {
-    Asked,
-    ListedPage,
-    Navigation,
-    Outcome,
-    PageRead,
-} from '@spwn/core/extension/display';
+import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/core/extension/display';
 
-import type { Call, Engine, EngineLine, Space } from '../../../application/gateway/engine.ts';
+import type {
+    Acted,
+    Call,
+    Engine,
+    EngineLine,
+    Space,
+} from '../../../application/gateway/engine.ts';
 import { refusedOf } from './refused.ts';
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
@@ -71,6 +71,10 @@ function why(told: Told, what: string): string {
         }
     }
 }
+
+// value: why a tree is not read while nobody answers at the engine's socket: no engine, never the words the system
+// value: said of the socket it did not find (plan amendment 135, N7).
+const NO_ENGINE = 'no engine answers';
 
 // value: the states a read of a page is in, as the engine writes them.
 const STATES = new Set(['absent', 'loading', 'read', 'unanswered', 'unread']);
@@ -202,14 +206,14 @@ function wordOf(call: Call): Word {
 
 // value: what a call became, as the engine told it: done, said by the call and what it was made on; refused, in the
 // value: window's sentence and what it is about; or not made, when no engine answered it.
-function outcomeOf(call: Call, told: Told): Outcome {
+function outcomeOf(call: Call, told: Told): Acted {
     const on = call.target === undefined ? '' : ` on ${call.target}`;
     switch (told.kind) {
         case 'answer': {
             return { says: `${call.call}${on}: done`, state: 'done' };
         }
         case 'failure': {
-            return { state: 'refused', why: refusedOf(told.failure) };
+            return { ...refusedOf(told.failure), state: 'refused' };
         }
         default: {
             return { state: 'refused', why: `${call.call}${on} was not made: ${told.said}` };
@@ -251,7 +255,12 @@ export function nextEngine(transport: Transport, timer: Timer): Engine {
                             {
                                 entries: [],
                                 title: 'Machines',
-                                unread: { why: why(told, 'a tree') },
+                                unread: {
+                                    why:
+                                        told.kind === 'absent'
+                                            ? NO_ENGINE
+                                            : why(told, 'a tree'),
+                                },
                             },
                         ],
                         os: [],

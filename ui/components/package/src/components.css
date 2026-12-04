@@ -1288,6 +1288,12 @@
     font-size: 12px;
 }
 
+.ui-refused {
+    color: var(--bad);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
 .ui-sheet .ui-acts {
     margin-top: 12px;
 }

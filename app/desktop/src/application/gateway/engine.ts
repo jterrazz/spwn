@@ -44,6 +44,14 @@ export type Confirmed =
     | { readonly kind: 'none' }
     | { readonly kind: 'yes' };
 
+/**
+ * What a call became, as the window says it: the outcome of the extension API, or a refusal that names the `field`
+ * of its sheet it is about, by the input that field fills.
+ */
+export type Acted =
+    | Outcome
+    | { readonly field: string; readonly state: 'refused'; readonly why: string };
+
 /** One call of the program, as `@spwn/extension` declares it, with what the owner `confirmed` first. */
 export type Call = CallLine & { readonly confirmed: Confirmed };
 
@@ -56,7 +64,7 @@ export type Call = CallLine & { readonly confirmed: Confirmed };
  * call a document declares is made by `act`, which answers later what it became, and never throws.
  */
 export type Engine = {
-    readonly act: (call: Call) => Promise<Outcome>;
+    readonly act: (call: Call) => Promise<Acted>;
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
     readonly list: (heard: (pages: readonly ListedPage[]) => void) => () => void;
     readonly navigate: (heard: (navigation: Navigation<Space>) => void) => () => void;
