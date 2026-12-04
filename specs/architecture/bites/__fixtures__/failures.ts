@@ -139,6 +139,36 @@ export const fixturesOwners: readonly Fixture[] = [
     },
     {
         rule: 'E-02',
+        breaks: 'a code in a refuses under a command no call is given',
+        patch: {
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const hidden = { command: { refuses: ['machine.one'] } };\n`,
+        },
+        says: [
+            `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
+        ],
+    },
+    {
+        rule: 'E-02',
+        breaks: 'a code in a refuses of a command named beside no call',
+        patch: {
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}const showing = { refuses: ['machine.one'] };\nexport const hidden = { command: showing };\n`,
+        },
+        says: [
+            `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
+        ],
+    },
+    {
+        rule: 'E-02',
+        breaks: "a code in a refuses handed to a maker of the file's own, not the API's",
+        patch: {
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = defineCall({ command: { refuses: ['machine.one'] } });\nfunction defineCall(made: unknown): unknown {\n    return made;\n}\n`,
+        },
+        says: [
+            `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
+        ],
+    },
+    {
+        rule: 'E-02',
         breaks: "a code spelled in a list that is no call's refuses",
         patch: {
             [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { refused: ['machine.one'] };\n`,
@@ -160,9 +190,11 @@ export const fixturesOwners: readonly Fixture[] = [
 ];
 
 // value: a code of a noun the kernel's owner list gives the folder that declares it, and the codes the `refuses` of a
-// call's command names, written in the call or in a command named beside it, which E-01 and E-02 keep.
+// call's command names, written in the call the API's `defineCall` makes or in a command named beside it and handed
+// to one, the maker imported from the API's face or from its file of the makers, which E-01 and E-02 keep.
 export const ownersKept = {
     [ownersFile]: owners(contract),
     [`${contract}/locked.ts`]: `${imported}${locked}`,
-    [`${contract}/refusing.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}const removal = { on: 'machine', refuses: ['machine.one'] } as const;\nexport const calls = [{ command: { refuses: ['machine.one'] as const } }, { command: removal }];\n`,
+    [`${contract}/refusing.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}import { defineCall as call } from '@spwn/core/extension';\nconst removal = { on: 'machine', refuses: ['machine.one'] } as const;\nexport const calls = [call({ command: { refuses: ['machine.one'] as const } }), call({ command: removal })];\n`,
+    [`${contract}/refused.ts`]: `import { defineCall } from '../../../extension/bind.ts';\nexport const removal = defineCall({ command: ({ refuses: ['machine.one'] } satisfies object) });\n`,
 };
