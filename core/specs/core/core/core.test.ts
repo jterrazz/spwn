@@ -10,7 +10,7 @@ import { document, listing, plugIcon, sunIcon } from '../../../extension/page.ts
 import type { Document, Page } from '../../../extension/page.ts';
 import { from } from '../../../kernel/failure/mode.ts';
 import { fleet, released } from '../__setup__/machines.ts';
-import { devAndLab, told, welcoming } from './__setup__/steps.ts';
+import { devAndLab, told, welcoming } from '../__setup__/steps.ts';
 
 function sections(
     file: Readonly<Record<string, Readonly<Record<string, string>>>>,

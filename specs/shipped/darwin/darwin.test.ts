@@ -58,7 +58,9 @@ describe('darwin', () => {
             signedEngine > engine,
             identityOf(door) === identityOf(signedEngine),
             identityOf(door).startsWith('identity="$SPWN_SIGNING_IDENTITY"'),
-            ...[door, signedEngine].map((at) => /-s \S+ --identifier \S+/u.exec(lines[at] ?? '')?.[0]),
+            ...[door, signedEngine].map(
+                (at) => /-s \S+ --identifier \S+/u.exec(lines[at] ?? '')?.[0],
+            ),
         ]).toStrictEqual([
             true,
             true,

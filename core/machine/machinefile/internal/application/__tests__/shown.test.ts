@@ -4,7 +4,12 @@ import { digest } from '../shown.ts';
 describe('shown', () => {
     test('the digest of a plan is the oracle digest of the same plan, byte for byte', () => {
         // Given - a plan with no step, and one with an admin step and a step that takes back, words a page would escape
-        const admin = writes('install <git> & keep it', ['apt-get', 'install', '-y', 'git']).asRoot();
+        const admin = writes('install <git> & keep it', [
+            'apt-get',
+            'install',
+            '-y',
+            'git',
+        ]).asRoot();
         const back = writes('take back hello', ['say', '"a', 'b"', 'é']);
 
         // When - each is digested

@@ -217,7 +217,10 @@ describe('build', () => {
                         '@studio/broken',
                         `kind: image\nsummary: 'Broken.'\nfrom: ${base}\ncooked: tool\n`,
                     ],
-                    ['@studio/sound', `kind: image\nsummary: 'Sound.'\nfrom: ${base}\ncooked: []\n`],
+                    [
+                        '@studio/sound',
+                        `kind: image\nsummary: 'Sound.'\nfrom: ${base}\ncooked: []\n`,
+                    ],
                 ]),
             ),
             guests: baking([]),

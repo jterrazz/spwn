@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { fleet, released } from '../__setup__/machines.ts';
-import { devAndLab } from '../core/__setup__/steps.ts';
+import { devAndLab } from '../__setup__/steps.ts';
 
 afterEach(settled);
 
