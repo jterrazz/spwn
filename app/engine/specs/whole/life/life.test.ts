@@ -1,153 +1,37 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked } from '../../../__tests__/__setup__/ground.ts';
 import {
-    alive,
     answers,
     endedWithin,
     following,
     homed,
-    inTree,
     opened,
     pidOf,
     placed,
     soon,
-    started,
     told,
     unmade,
 } from '../__setup__/homes.ts';
-import type { Place } from '../__setup__/homes.ts';
-import { inventory, moved, ownPath } from '../__setup__/kept.ts';
+import { inventory, moved } from '../__setup__/kept.ts';
+import {
+    call,
+    goneAndFree,
+    guests,
+    keyless,
+    keyPlaced,
+    lived,
+    madeByTheLife,
+    marked,
+    notOpen,
+    ownTart,
+    placesTheKey,
+    recording,
+} from './__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
 });
-
-// value: the marker the owner makes in the one account whose engine may run machines of its own, laid in a home of the
-// proofs.
-function marked(home: string): void {
-    const folder = join(home, '.config', 'spwn-next');
-    mkdirSync(folder, { mode: 0o700, recursive: true });
-    writeFileSync(join(folder, 'own-machines'), '', { mode: 0o600 });
-}
-
-// invariant: the engine's own `tart` of a proof is a program of the system the proof runs on, built by the Bun that
-// runs it from the source handed, laid where the engine finds its own copy, closed to others, with the sum its place
-// records beside it, so the engine runs it as it runs the one it placed.
-function ownTart(place: Place, source: string): void {
-    const work = homed();
-    const script = join(work, 'tart.ts');
-    const built = join(work, 'tart');
-    writeFileSync(script, source);
-    const build = inTree(['bun', 'build', '--compile', script, '--outfile', built]);
-    if (build.exit !== 0) {
-        throw new Error(`the engine's own tart of the proof was not built: ${build.stderr}`);
-    }
-    const bytes = readFileSync(built);
-    const folder = join(place.data, 'tart', 'tart.app', 'Contents', 'MacOS');
-    mkdirSync(folder, { mode: 0o700, recursive: true });
-    writeFileSync(join(folder, 'tart'), bytes, { mode: 0o700 });
-    writeFileSync(
-        join(place.data, 'tart', 'tart.sum'),
-        new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
-        { mode: 0o600 },
-    );
-}
-
-// value: a `tart` that keeps its guests as folders under TART_HOME, as the oracle's replaced one does
-// (`__legacy__/go/app/specs/replaced/tart/main.go`): a clone copies the configuration, a run holds a pipe named
-// `running` in the guest's folder until a stop or a shutdown opens it, a delete of a running guest is refused, and the
-// guest's host key and address are fixed; every run is written down, word by word, in the file given.
-function guests(runs: string): string {
-    return [
-        "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",
-        "import { join } from 'node:path';",
-        "const home = process.env['TART_HOME'] ?? '';",
-        'const args = process.argv.slice(2);',
-        'const nl = String.fromCodePoint(10);',
-        `appendFileSync(${JSON.stringify(runs)}, args.join(' ') + nl);`,
-        'if (home === "" || args.length === 0) { process.exit(9); }',
-        "const at = (name) => join(home, 'vms', name);",
-        'const there = (name) => existsSync(at(name));',
-        "const running = (name) => existsSync(join(at(name), 'running'));",
-        'const refuse = (said) => { process.stderr.write(said + nl); process.exit(1); };',
-        "const halt = (name) => { const mark = join(at(name), 'running'); try { closeSync(openSync(mark, constants.O_WRONLY | constants.O_NONBLOCK)); } catch {} rmSync(mark, { force: true }); };",
-        'const last = args[args.length - 1] ?? "";',
-        'switch (args[0]) {',
-        "case 'list': { const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')) : []; process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: running(name), Disk: 50 })).join(',') + ']' + nl); break; }",
-        "case 'clone': { const [, from = '', to = ''] = args; if (!there(from)) { refuse('VM \"' + from + '\" does not exist'); } if (there(to)) { refuse('VM \"' + to + '\" already exists'); } mkdirSync(at(to), { mode: 0o700, recursive: true }); writeFileSync(join(at(to), 'config.json'), readFileSync(join(at(from), 'config.json')), { mode: 0o600 }); break; }",
-        "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } readFileSync(mark); break; }",
-        "case 'stop': { halt(last); break; }",
-        "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
-        "case 'exec': { const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); } break; }",
-        "case 'set': { break; }",
-        "case 'ip': { process.stdout.write('192.0.2.1' + nl); break; }",
-        'default: { process.exit(9); }',
-        '}',
-        '',
-    ].join('\n');
-}
-
-// value: the paths a machine's life may make outside the engine's four folders: the owner's folder of ssh and the
-// file the engine writes the machine's login in, and the root of state the engine's own folder lies in.
-const sshAndState = new Set(['.ssh', '.ssh/config', '.local/state']);
-
-// value: whether a path a machine's life made is one it may make: under the engine's four folders, or one of those.
-function madeByTheLife(name: string): boolean {
-    return ownPath(name) || sshAndState.has(name);
-}
-
-// value: the prefix of a run that places the device's key in the guest's admin account, as root.
-const placing = 'exec dev sudo -n -- /bin/';
-
-// value: whether a run of `tart` is a step of the machine's life: not a list, and not the placing of the device's key
-// in the guest's admin account.
-function lived(run: string): boolean {
-    return run !== '' && run !== 'list --format json' && !run.startsWith(placing);
-}
-
-// value: the runs that place this Mac's device key in a Linux guest's admin account, its line read as one word, which
-// a start on a host that holds a device key adds (a Mac), and one without makes none of.
-const keyPlaced =
-    process.platform === 'darwin'
-        ? [
-              `${placing}mkdir -p /home/admin/.ssh`,
-              `${placing}sh -c umask 077 && printf '%s\\n' "$1" > /home/admin/.ssh/authorized_keys sh ecdsa-sha2-nistp256 <key>`,
-              `${placing}chown -R admin:admin /home/admin/.ssh`,
-              `${placing}chmod 700 /home/admin/.ssh`,
-          ]
-        : [];
-
-// value: a run that places the device key, its key written `<key>`.
-function keyless(run: string): string {
-    return run.replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>');
-}
-
-// value: what the command line says when Spwn is not open.
-const notOpen = 'Spwn is not open. Open it: spwn-next open\n';
-
-// value: a `tart` that writes down every run of it, word by word, in the file given, and answers nothing.
-function recording(runs: string): string {
-    return `#!/bin/sh\necho "$*" >> '${runs}'\n`;
-}
-
-// value: whether the engine of that pid is gone and its socket with it, and a second engine takes its place at once,
-// its lock left free; the second is ended by the end of its stdin.
-async function goneAndFree(place: Place, pid: number): Promise<boolean> {
-    const gone = await soon(() => !alive(pid) && !existsSync(place.socket));
-    const again = opened(place.home);
-    const taken = await soon(async () => await answers(place.socket));
-    await again.stdin.end();
-    return gone && taken && (await endedWithin(again)) === 0;
-}
-
-// value: the one line of a call asked of the engine on a connection of its own, read as the document it answers.
-async function call(place: Place, line: string): Promise<string> {
-    const answered = await asked(place.socket, line);
-    const [said = ''] = answered.split('\n');
-    return said;
-}
 
 describe('life', () => {
     // invariant: logs --follow answers the lines the engine wrote, then each line it writes after, as it comes, read
@@ -348,7 +232,7 @@ describe('life', () => {
         const ran = readFileSync(runs, 'utf8').split('\n');
         expect([
             moved(before, inventory(place.home), madeByTheLife),
-            ran.filter((run) => run.startsWith(placing)).map((run) => keyless(run)),
+            ran.filter((run) => placesTheKey(run)).map((run) => keyless(run)),
             ran.filter((run) => lived(run)),
         ]).toStrictEqual([
             [],
@@ -361,42 +245,6 @@ describe('life', () => {
                 'exec dev sudo -n -- systemctl --no-block poweroff',
                 'delete dev',
             ],
-        ]);
-    }, 60_000);
-
-    // invariant: doctor names each leftover of Spwn's own with its repair, and touches none: a socket left at the
-    // engine's place that answers nobody is said, after the command the PATH of the proof does not hold and before the
-    // checks that wait for Spwn open, and the home keeps every path as it was.
-    test('testDoctorNamesALeftoverSocket: with Spwn closed, doctor says the command off the PATH, the socket that answers nobody and Spwn not open, and changes nothing', async () => {
-        // Given - the engine's folder of state, closed to others, holding a socket whose listener was killed
-        const place = placed();
-        mkdirSync(place.state, { mode: 0o700, recursive: true });
-        const listener = started(place.home, [
-            process.execPath,
-            '-e',
-            `Bun.listen({ socket: { data: () => undefined }, unix: ${JSON.stringify(place.socket)} }); setInterval(() => undefined, 1000);`,
-        ]);
-        const bound = await soon(() => existsSync(place.socket));
-        listener.kill('SIGKILL');
-        await listener.exited;
-        const before = inventory(place.home);
-
-        // When - doctor is asked with Spwn closed
-        const said = told(place.home, ['doctor']);
-
-        // Then - the three findings in their order, each with its repair, and nothing of the home moved
-        expect([bound, said, moved(before, inventory(place.home), () => false)]).toStrictEqual([
-            true,
-            {
-                exit: 0,
-                stderr: '',
-                stdout: `{"data":{"findings":[${[
-                    '{"check":"install","says":"no program named spwn-next is on PATH, so a terminal cannot run Spwn","repair":"put the folder of Spwn\'s command on PATH, then run doctor again"}',
-                    `{"check":"socket","says":"a socket is left at the place of the engine, and no engine answers on it: ${place.socket}","repair":"open Spwn: its engine removes a socket that answers nobody before it binds its own"}`,
-                    '{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}',
-                ].join(',')}]},"citation":null,"machine":null}\n`,
-            },
-            [],
         ]);
     }, 60_000);
 

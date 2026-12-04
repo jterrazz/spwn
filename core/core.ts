@@ -274,18 +274,18 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const shows = new Router();
     shows.list(...fleet.calls);
     const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
-    const reached = thisMacBeside(grounds, { find: marked.find, run: fleet.run });
+    const { find: located, run: ranOn } = thisMacBeside(grounds, { find: marked.find, run: fleet.run });
     return {
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => {
-            await said(name, reached.find(context, name));
+            await said(name, located(context, name));
         },
         made: fleet.made,
         names: marked.names,
         pinned: owned.pinnedKey,
         place: async (context, name) => place(await ask(context, shows, read, { name })),
         run: async (context, name, command) => {
-            const ran = await said(name, reached.run(context, name, command));
+            const ran = await said(name, ranOn(context, name, command));
             return { exit: ran.exit, output: ran.output };
         },
         spell: marked.spell,

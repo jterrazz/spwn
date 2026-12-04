@@ -67,11 +67,12 @@ describe('this Mac', () => {
         const on = laid(true);
 
         // When - This Mac is found and asked one read, then dev and ghost are found and dev asked one read
-        const found = await ended(on.reached.find(background(), thisMac));
+        const { find: located } = on.reached;
+        const found = await ended(located(background(), thisMac));
         const read = await on.reached.run(background(), thisMac, ['df', '-Pk', '/']);
         const others = [
-            await ended(on.reached.find(background(), 'dev')),
-            await ended(on.reached.find(background(), 'ghost')),
+            await ended(located(background(), 'dev')),
+            await ended(located(background(), 'ghost')),
         ];
         const there = await on.reached.run(background(), 'dev', ['uname', '-s']);
 
@@ -147,7 +148,8 @@ describe('this Mac', () => {
         const on = laid(mac);
 
         // When - This Mac is found
-        const found = await ended(on.reached.find(background(), thisMac));
+        const { find: located } = on.reached;
+        const found = await ended(located(background(), thisMac));
 
         // Then - the fleet answered it, the door never ran
         expect([found, on.asked, on.ran]).toStrictEqual([

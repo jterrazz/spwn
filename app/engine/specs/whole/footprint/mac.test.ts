@@ -34,7 +34,7 @@ afterAll(async () => {
 
 const macAlone = process.platform === 'darwin' ? describe : describe.skip;
 
-describe('footprint of a Mac', () => {
+describe('mac', () => {
     // invariant: built as a Mac, the engine of this tree, open beside what others keep in the home, writes in its own
     // four folders and nowhere else, and answers every page of This Mac. It is opened, asked every looking call of a
     // Mac, killed with no word, opened again and closed by the end of its stdin; This Mac answers each of its pages, and
