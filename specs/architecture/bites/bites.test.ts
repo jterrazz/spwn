@@ -49,6 +49,7 @@ import { fixturesS08 } from './__fixtures__/manifests.ts';
 import { fixturesV02 } from './__fixtures__/nouns.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
+import { fixturesP03 } from './__fixtures__/pages.ts';
 import { fixturesT01, fixturesT04, fixturesT05, fixturesT06 } from './__fixtures__/proofs.ts';
 import {
     fixturesK01Reached,
@@ -156,6 +157,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesT04,
     ...fixturesT05,
     ...fixturesT06,
+    ...fixturesP03,
 ];
 
 describe('bites', () => {

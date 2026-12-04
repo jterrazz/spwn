@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { background } from '../../../kernel/confirmation/context.ts';
 import { lay } from '../__setup__/laid.ts';
-import { debian, library } from '../__setup__/library.ts';
+import { debian, imaged, kitted, library, otherBase, shelving } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import type { Guests } from '../__setup__/tart.ts';
@@ -103,6 +103,181 @@ describe('build', () => {
         expect(recorded).toContain('tool');
         expect(current).toBe('{"built":[],"current":["base","kit"]}');
         expect([none, refused.startsWith('image.no-recipe')]).toStrictEqual([2, true]);
+    });
+
+    // invariant: an image of the Library is listed by `images list`, absent until it is built, under the whole last word
+    // of its Library name; `images update <it>` builds it from its pinned base, sealed, baking what it cooks from its own
+    // source's plugins; it is then here, and a second update finds it current (plan amendment 112).
+    test('an image of the Library is listed absent until built, images update builds it under its whole last word, and it is then here and current', async () => {
+        // Given - the composed core, whose Library holds the image `@studio/ubuntu-24.04`, cooking `tool`
+        const rooted: string[] = [];
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: imaged,
+            guests: baking(rooted),
+        });
+        const asked = async (call: string, input: string): Promise<string> =>
+            JSON.stringify(
+                await on.calls
+                    .find((handler) => handler.meta().name === call)
+                    ?.invoke(background(), input),
+            );
+
+        // When - the images are listed, the image is updated by its name, then listed and updated again
+        const before = await asked('images.list', '{}');
+        const updated = await asked('images.update', '{"image":"ubuntu-24.04"}');
+        const after = await asked('images.list', '{}');
+        const again = await asked('images.update', '{"image":"ubuntu-24.04"}');
+
+        // Then - absent before, built from its base on its build guest with its plugin as root, here after, then current
+        expect(before).toContain(
+            `{"name":"ubuntu-24.04","source":"${base}","system":"","state":"absent"}`,
+        );
+        expect(updated).toBe('{"current":[],"fetched":["ubuntu-24.04"]}');
+        expect(
+            rooted.some(
+                (line) => line.startsWith('build-ubuntu-24-04: ') && line.includes('apt-get'),
+            ),
+        ).toBe(true);
+        expect(after).toContain(
+            `{"name":"ubuntu-24.04","source":"${base}","system":"linux","fetched":"2026-11-30T00:00:00Z","state":"here"}`,
+        );
+        expect(again).toBe('{"current":["ubuntu-24.04"],"fetched":[]}');
+    });
+
+    // invariant: an image built here is that image for `images update` as it is for `images list` and `images show`: a
+    // Library image under its name is never built over it, so the update asks nothing and leaves its source as built
+    // (plan amendment 118, SMOKE-FIX's re-check finding 1).
+    test('an image built here is never rebuilt by images update from a Library image of the same name', async () => {
+        // Given - the composed core, whose Library holds the Machinefile `kit` and the image `@studio/kit` of another base
+        const rooted: string[] = [];
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: kitted,
+            guests: baking(rooted),
+        });
+        const asked = async (call: string, input: string): Promise<string> =>
+            JSON.stringify(
+                await on.calls
+                    .find((handler) => handler.meta().name === call)
+                    ?.invoke(background(), input),
+            );
+
+        // When - the owner builds `kit` from his Machinefile, shows it, updates it by its name, and shows it again
+        const [built] = await on.run('images', 'build', 'kit');
+        const before = await asked('images.show', '{"image":"kit"}');
+        const [, updated] = await on.run('images', 'update', 'kit');
+        const after = await asked('images.show', '{"image":"kit"}');
+
+        // Then - kit is built from its Machinefile's base, and the update fetched nothing and left that base
+        expect([built, before.includes(base)]).toStrictEqual([0, true]);
+        expect(updated).not.toContain('"fetched":["kit"]');
+        expect([after.includes(base), after.includes(otherBase)]).toStrictEqual([true, false]);
+    });
+
+    // invariant: `images update` of an image of the Library builds it, so it says each refusal of a build as it is, as
+    // `images build` does: a file that makes no recipe is image.no-recipe, and an unpinned base and a failed build are
+    // declared too, never a failure its declaration does not list (plan amendment 118, SMOKE-FIX's re-check finding 2).
+    test('images update of a Library image whose build is refused says the refusal of the build, declared', async () => {
+        // Given - the composed core, whose Library holds an image cooking no list of names
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: shelving(
+                new Map([
+                    [
+                        '@studio/broken',
+                        `kind: image\nsummary: 'Broken.'\nfrom: ${base}\ncooked: tool\n`,
+                    ],
+                ]),
+            ),
+            guests: baking([]),
+        });
+
+        // When - it is updated by its name, and the declaration of the update is read
+        const [exit, , told] = await on.run('images', 'update', 'broken');
+        const declared = on.calls
+            .find((handler) => handler.meta().name === 'images.update')
+            ?.meta()
+            .errors.map((mode) => mode.code);
+
+        // Then - the refusal is the build's own, and the update declares every refusal of a build
+        expect([exit, told.split(':')[0]]).toStrictEqual([2, 'image.no-recipe']);
+        expect(
+            ['image.no-recipe', 'image.unpinned', 'image.build-failed'].filter(
+                (code) => !(declared ?? []).includes(code),
+            ),
+        ).toStrictEqual([]);
+    });
+
+    // invariant: a machine is made from an image of the Library by the image's own name, its dot kept: the image is
+    // judged by the grammar of an image's name, never by a machine's (plan amendment 118, SMOKE-REAL's S4).
+    test('a machine is made from the Library image ubuntu-24.04 once images update built it', async () => {
+        // Given - the composed core, whose Library holds the image `@studio/ubuntu-24.04`, updated
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: imaged,
+            guests: baking([]),
+        });
+        const [updated] = await on.run('images', 'update', 'ubuntu-24.04');
+
+        // When - a machine is made from it by its name
+        const [made, said, told] = await on.run(
+            'machines',
+            'create',
+            'web',
+            '--image',
+            'ubuntu-24.04',
+        );
+
+        // Then - the machine is made
+        expect([updated, made, told, said.includes('"name":"web"')]).toStrictEqual([
+            0,
+            0,
+            '',
+            true,
+        ]);
+    });
+
+    // invariant: a plugin installed on a machine that is stopped is refused by the failure every call on a machine
+    // declares, the machine unreachable and why, never by one its declaration does not list (plan amendment 118,
+    // SMOKE-REAL's S7).
+    test('a plugin installed on a stopped machine is refused extension.machine-unreachable, declared', async () => {
+        // Given - the composed core, and a machine made from an image built from the Library's `kit`, never started
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: library,
+            guests: baking([]),
+        });
+        const [built] = await on.run('images', 'build', 'kit');
+        const [made] = await on.run('machines', 'create', 'web', '--image', 'kit');
+
+        // When - the plugin `tool` is installed on it on the owner's word
+        const [exit, said, told] = await on.run(
+            'plugins',
+            'install',
+            '--on',
+            'web',
+            'tool',
+            '--confirm',
+            'tool',
+        );
+
+        // Then - refused as unreachable, with the machine stopped as its cause
+        expect([built, made, exit, said]).toStrictEqual([0, 0, 1, '']);
+        expect(told).toStartWith('extension.machine-unreachable: web: machine.not-running: web');
+    });
+
+    // invariant: a build by the Library name of an image names the image after the whole last word of that name, the
+    // dot of its version kept, never cut as an extension (plan amendment 112: `ubuntu-24.04`, not `ubuntu-24`).
+    test('an image of the Library built by its Library name is named after its whole last word', async () => {
+        // Given - the composed core, whose Library holds the image `@studio/ubuntu-24.04`
+        const rooted: string[] = [];
+        const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
+            besides: imaged,
+            guests: baking(rooted),
+        });
+
+        // When - it is built by its Library name
+        const [built, said, told] = await on.run('images', 'build', '@studio/ubuntu-24.04');
+
+        // Then - the image built is ubuntu-24.04
+        expect([built, told, said.includes('ubuntu-24.04')]).toStrictEqual([0, '', true]);
+        expect(rooted.some((line) => line.startsWith('build-ubuntu-24-04: '))).toBe(true);
     });
 
     // invariant: a machine made from an image built here has no login by the password its base gave: from a Linux base,

@@ -101,6 +101,42 @@ async function printedKey(context: Context, host: Booting, at: At): Promise<void
     }
 }
 
+// value: whether a dial failed because the guest refused the connection, nothing listening at its port yet.
+function refusedConnection(error: unknown): boolean {
+    for (let at: unknown = error; typeof at === 'object' && at !== null;) {
+        if (Reflect.get(at, 'code') === 'ECONNREFUSED') {
+            return true;
+        }
+        at = Reflect.get(at, 'cause');
+    }
+    return false;
+}
+
+// invariant: a machine just started is dialed until its sshd listens, never once (plan amendment 108 (d)): a sshd
+// started by its socket, as Ubuntu's, listens a moment after the guest's agent answered, so a dial the guest refuses
+// the connection of is made again, each wait twice the one before, until its boot is spent. Any other failure of the
+// dial, a host key that is not the one pinned or a key it does not let in, ends it at once.
+export async function listened<T>(
+    context: Context,
+    host: Pick<Booting, 'boot'>,
+    dial: () => Promise<T>,
+): Promise<T> {
+    const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
+    for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
+        try {
+            return await dial();
+        } catch (error) {
+            const left = deadline - Date.now();
+            if (!refusedConnection(error) || left <= 0) {
+                throw error;
+            }
+            if (!(await paused(context, Math.min(wait, left)))) {
+                throw joined(error, context.signal.reason);
+            }
+        }
+    }
+}
+
 // invariant: a guest that printed no host key within its boot, or another, is stopped and is `machine.unpinned`.
 export async function pinBehind(context: Context, host: Booting, at: At): Promise<void> {
     try {

@@ -5,9 +5,9 @@ compared floor 29
 core/plugin/specs/schema/pending.txt ceiling 154
 extensions/accounts/specs/stories/pending.txt ceiling 15
 extensions/activity/specs/stories/pending.txt ceiling 7
-extensions/automations/specs/stories/pending.txt ceiling 13
+extensions/automations/specs/stories/pending.txt ceiling 12
 extensions/awake/specs/stories/pending.txt ceiling 20
-extensions/ports/specs/stories/pending.txt ceiling 32
+extensions/ports/specs/stories/pending.txt ceiling 27
 extensions/servers/specs/stories/pending.txt ceiling 16
 extensions/storage/specs/stories/pending.txt ceiling 24
 packages/test/systems/declared.txt ceiling 1
@@ -23,7 +23,7 @@ specs/port/divergences.md:go-tests ceiling 47
 specs/port/divergences.md:lines ceiling 3
 specs/port/station-words.txt ceiling 43
 specs/port/stories-dropped.txt ceiling 26
-specs/port/stories-passing.txt floor 19
+specs/port/stories-passing.txt floor 22
 specs/port/untranslated.txt:calls ceiling 82
 specs/port/untranslated.txt:dropped ceiling 206
 specs/port/untranslated.txt:tests ceiling 14

@@ -5,9 +5,10 @@ import { lineOf, nodesOf, productFiles, shadowed, sourceOf, unwrapped } from '..
 import type { Tree } from '../tree.ts';
 import { keyOf, loadsAny, makersOf, reachedInto, valueUse } from './loaders.ts';
 
-// value: the one file that reads the environment, the engine's process adapter, and the one variable it reads.
+// value: the one file that reads the environment, the engine's process adapter, and the variables it reads: the home,
+// and the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112).
 const environmentAdapter = 'core/engine/engine/internal/infrastructure/process/environment.ts';
-const home = 'HOME';
+const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'TERM']);
 
 // value: the globals the environment hangs from, the global object they hang from, and the two names of the module of
 // the process.
@@ -243,7 +244,7 @@ function homeRead(node: ts.Node, held: Held): boolean {
     return (
         envKeyed(node, held.names) &&
         ts.isPropertyAccessExpression(whole) &&
-        whole.name.text === home
+        readable.has(whole.name.text)
     );
 }
 
@@ -255,13 +256,13 @@ function readings(tree: Tree, file: string): readonly string[] {
             return [];
         }
         return [
-            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home alone; a unit declares its section of the configuration and is handed its values`,
+            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`,
         ];
     });
 }
 
-// invariant: how the program runs is read once, in one place: the engine's process adapter reads the home and no
-// other variable, and no file of the product reads the environment by any of its names, the process's, Bun's or the
+// invariant: how the program runs is read once, in one place: the engine's process adapter reads the home, and the
+// terminal kind and language a program run at the terminal is handed, and no other variable, and no file of the product reads the environment by any of its names, the process's, Bun's or the
 // bundle's, the module of the process imported whole, by its namespace, by its default, by an import equal to a
 // require or for `env` alone, under any name, nor hands it on by an export of it whole, of its default or of `env`;
 // no file, the adapter included, loads that module in place, or a module it does not name by its words, by `import()`,
