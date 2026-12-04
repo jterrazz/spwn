@@ -23,6 +23,13 @@ const work = working((error) => {
     throw error;
 });
 
+// value: a work of one proof alone, so what another proof left pending is never awaited by it.
+function fresh(): typeof work {
+    return working((error) => {
+        throw error;
+    });
+}
+
 const NAVIGATION: Navigation<Space> = {
     agent: [
         {
@@ -388,6 +395,7 @@ describe('desktop', () => {
 
     test('Open terminal on a machine opens Terminal through the shell, never the engine, and says it in the window words', async () => {
         // Given - a desk on an engine that runs, over a shell that opens a terminal on dev and refuses one on lab
+        const work = fresh();
         const said = spoken();
         const opened: string[] = [];
         const shell: Shell = {
@@ -430,6 +438,7 @@ describe('desktop', () => {
 
     test('Run a command asks it in its own sheet, runs its words alone through the shell, and holds what it wrote', async () => {
         // Given - a desk on an engine that runs, over a shell that runs a command and says what it was given
+        const work = fresh();
         const said = spoken();
         const ran: (readonly string[])[] = [];
         const shell: Shell = {
@@ -489,6 +498,7 @@ describe('desktop', () => {
 
     test('in the demo, Open terminal and Run a command are calls of the demo, and reach no machine', async () => {
         // Given - a desk on the demo, over a shell that could reach a machine
+        const work = fresh();
         const said = spoken();
         const reached: string[] = [];
         const shell: Shell = {
@@ -523,6 +533,7 @@ describe('desktop', () => {
 
     test('what a call became leaves once done, and a refusal stays until it is dismissed', async () => {
         // Given - a desk whose waits are held, a stop and a delete the engine answers
+        const work = fresh();
         const said = spoken();
         const waits: { readonly ms: number; readonly then: () => void }[] = [];
         const held = desk(said.engine, shelled().shell, work, (ms, then) => {
