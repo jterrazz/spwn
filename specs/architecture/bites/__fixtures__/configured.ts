@@ -5,7 +5,7 @@ import { stood } from '../../__setup__/rules/oldprogram.ts';
 const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
 
 const reads = (file: string, line: number, said: string): string =>
-    `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home alone; a unit declares its section of the configuration and is handed its values`;
+    `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`;
 
 const signins = 'extensions/accounts/internal/application/signins.ts';
 const composition = 'core/machine/machine/composition.ts';
@@ -168,6 +168,102 @@ export const fixturesK01: readonly Fixture[] = [
             [composition]: "import { default as own } from 'node:process';\nexport const tart = own.env.TART;\n",
         },
         says: [reads(composition, 2, 'own.env.TART')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that imports in place a module it names by a constant',
+        patch: { [composition]: "const named = 'node:process';\nexport const tart = (await import(named)).env.TART;\n" },
+        says: [reads(composition, 2, 'import(named)')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that requires a module whose name it adds up',
+        patch: { [composition]: "export const tart = require('node:' + 'process').env.TART;\n" },
+        says: [reads(composition, 1, "require('node:' + 'process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that requires a module whose name it writes in a template',
+        patch: { [composition]: "export const tart = require(`node:${'process'}`).env.TART;\n" },
+        says: [reads(composition, 1, "require(`node:${'process'}`)")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that calls require out of a list of expressions',
+        patch: { [composition]: "export const tart = (0, require)('process').env.TART;\n" },
+        says: [reads(composition, 1, "(0, require)('process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that holds require under another name',
+        patch: { [composition]: "const load = require;\nexport const tart = load('process').env.TART;\n" },
+        says: [reads(composition, 1, 'require')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that makes a require of its own',
+        patch: {
+            [composition]:
+                "import { createRequire } from 'node:module';\nexport const tart = createRequire(import.meta.url)('process').env.TART;\n",
+        },
+        says: [reads(composition, 2, "createRequire(import.meta.url)('process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that holds a require it makes under a name',
+        patch: {
+            [composition]:
+                "import { createRequire as made } from 'node:module';\nconst load = made(import.meta.url);\nexport const tart = load('process').env.TART;\n",
+        },
+        says: [reads(composition, 2, 'made(import.meta.url)')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that loads the module of the process through the require of its module',
+        patch: { [composition]: "export const tart = module.require('process').env.TART;\n" },
+        says: [reads(composition, 1, "module.require('process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that loads the module of the process through the require of Bun',
+        patch: { [composition]: "export const tart = import.meta.require('node:process').env.TART;\n" },
+        says: [reads(composition, 1, "import.meta.require('node:process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that exports the default of the module of the process again',
+        patch: { [composition]: "export { default as own } from 'node:process';\n" },
+        says: [reads(composition, 1, "export { default as own } from 'node:process';")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that reaches the process through a key of the global object',
+        patch: { [composition]: "export const tart = globalThis['process'].env.TART;\n" },
+        says: [reads(composition, 1, "globalThis['process'].env.TART")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that reaches the global object by a key it does not name',
+        patch: { [composition]: "const named = 'process';\nexport const tart = globalThis[named].env.TART;\n" },
+        says: [reads(composition, 2, 'globalThis[named]')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that holds the process under another name',
+        patch: { [composition]: 'const own = process;\nexport const tart = own.env.TART;\n' },
+        says: [reads(composition, 1, 'process')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that hands the process to a reader of keys',
+        patch: { [composition]: "export const tart = Reflect.get(process, 'env').TART;\n" },
+        says: [reads(composition, 1, 'process')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that reads a key of the process it does not name',
+        patch: { [composition]: "const named = 'env';\nexport const tart = process[named].TART;\n" },
+        says: [reads(composition, 2, 'process[named]')],
     },
     {
         rule: 'K-01',

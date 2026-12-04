@@ -7,6 +7,16 @@ export type Network = 'behind' | 'bridged';
 export const behind: Network = 'behind';
 export const bridged: Network = 'bridged';
 
+// invariant: an image is named as a guest of the hypervisor may be: small letters, digits, dots and dashes, a letter or
+// a digit first, at most 63; a name outside it is no image's, wherever it comes from, so it never reaches the
+// hypervisor. The dot is a version's, as the Library's image `ubuntu-24.04` holds one (plan amendment 112). It is the
+// one grammar of an image's name, the image brick's and the machine brick's alike (plan amendment 118, SMOKE-REAL's S4).
+const imageName = /^[a-z0-9][a-z0-9.-]{0,62}$/u;
+
+export function anImage(name: string): boolean {
+    return imageName.test(name);
+}
+
 // value: a guest as its hypervisor says it is now: its name, whether it runs, and the size of its disk in gigabytes,
 // zero when the hypervisor said none.
 export type Guest = { readonly disk: number; readonly name: string; readonly running: boolean };

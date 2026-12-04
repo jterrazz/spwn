@@ -216,11 +216,11 @@ export function recordOf(sources: Sources): Record {
     };
 }
 
-// invariant: a file of an entry the Library holds as the one file of its folder `<folder>`: a name the Library does
-// not hold, or that is no name, is no file, and every other failure of the read is said.
+// invariant: a file of an entry the Library holds as the one file of one of its folders `<folder>`: a name the Library
+// does not hold, or that is no name, is no file, and every other failure of the read is said.
 export function fileOf(
     files: (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>,
-    folder: string,
+    ...folders: readonly string[]
 ): Read {
     return async (context, name) => {
         let entry: ReadonlyMap<string, Uint8Array>;
@@ -233,7 +233,11 @@ export function fileOf(
             throw error;
         }
         for (const [file, raw] of entry) {
-            if (file.startsWith(folder) && file.split('/').length === 2 && file.endsWith('.yaml')) {
+            if (
+                folders.some((folder) => file.startsWith(folder)) &&
+                file.split('/').length === 2 &&
+                file.endsWith('.yaml')
+            ) {
                 return [raw, true];
             }
         }

@@ -1,4 +1,5 @@
 import { thisMac } from '../../../../extension/machine.ts';
+import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import {
     alreadyRunning,
     badLines,
@@ -243,13 +244,12 @@ export function named(raw: string): string {
     return raw;
 }
 
-// invariant: an image is named by the machines' grammar, so a path that climbs, a word read as a flag or any other
-// name is no image of this Mac, refused before the hypervisor is asked anything.
+// invariant: an image is judged by the hypervisor's grammar of an image (amendment 118), before the hypervisor is asked.
 export function imageNamed(raw: string): string {
-    if (!name.test(raw)) {
-        throw noImage.of(raw);
+    if (anImage(raw)) {
+        return raw;
     }
-    return raw;
+    throw noImage.of(raw);
 }
 
 export function find(fleet: readonly Machine[], wanted: string): Machine {

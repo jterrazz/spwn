@@ -1,9 +1,9 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import { anImage } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken } from '../../../../hypervisor/contract/modes.ts';
 import { buildFailed, running } from '../../../contract/modes.ts';
-import { named } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
@@ -98,7 +98,7 @@ export class Images {
         for (const entry of entries) {
             const kept = entry.document;
             if (
-                named(entry.key) &&
+                anImage(entry.key) &&
                 kept.name === entry.key &&
                 (kept.machinefile ?? '') !== '' &&
                 kept.fetched !== ''
