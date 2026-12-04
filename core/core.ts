@@ -289,6 +289,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             return { exit: ran.exit, output: ran.output };
         },
         spell: marked.spell,
+        stop: async (context, name) => await said(name, fleet.stop(context, name)),
         unled: owned.unled,
     };
 }
