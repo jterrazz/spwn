@@ -101,8 +101,14 @@ function laysTheOldProgram(paths: readonly string[]): readonly string[] {
 
 describe('stories', () => {
     test('no ground of a story lays the old program', () => {
-        // Given - every file of every ground of the stories
-        const laid = grounds(stories);
+        // Given - every file of every ground of the stories, the face's and each extension's
+        const laid = [
+            ...grounds(stories),
+            ...readdirSync(extensions)
+                .map((name) => join(extensions, name, 'specs', 'stories'))
+                .filter((folder) => existsSync(folder))
+                .flatMap((folder) => grounds(folder).map((path) => `${folder}/${path}`)),
+        ];
 
         // Then - none stands where the old program does, and the rule bites on one that would
         expect(laid.length).toBeGreaterThan(0);

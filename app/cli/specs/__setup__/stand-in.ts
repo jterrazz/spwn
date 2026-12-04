@@ -1,5 +1,6 @@
 // value: how the short home stands for the runner's: a link to it, or a copy of it written back whole when the run
-// ends, for an engine that refuses a home reached through a link.
+// ends, for an engine that refuses a home reached through a link. A ground that holds `own-tart` is always copied:
+// the engine runs its own `tart` only by a path no link stands on.
 export type Homing = 'copied' | 'linked';
 
 const LINKED = `ln -s "$HOME" "$short/h"
@@ -84,7 +85,7 @@ case "$short" in
     /tmp/s.$name | /private/tmp/s.$name) ;;
     *) refused "'$made' resolves to '$short'" ;;
 esac
-${opening.home === 'linked' ? LINKED : COPIED}HOME="$short/h"
+${opening.home === 'linked' ? `if [ -e own-tart ]; then\n${COPIED}else\n${LINKED}fi\n` : COPIED}HOME="$short/h"
 export HOME
 if [ ! -e spwn-next-uninstalled ]; then
     mkdir "$short/b"
@@ -123,9 +124,16 @@ fi
 // story (plan amendment 121 (d)): the engine's own `tart` of the stories at its place in the folder of data, with the
 // sum recorded beside it, every folder at 0700; and each guest the file names, a line `<name> running` or
 // `<name> stopped`, a folder of the guests that `tart` keeps, or, for a line `unanswered`, a `tart` that answers no
-// run. The owner's marker and the configuration that asks for the engine's own machines are the ground's own files.
-function ownTart(tart: string, sum: string): string {
+// run. The owner's marker is the ground's own file. The oracle runs the old program's machines unless its configuration
+// asks for its own, so for the oracle alone the folder of the run is handed `machines.hypervisor: tart`; the port runs
+// no other machines and declares no such key.
+function ownTart(tart: string, sum: string, asked: boolean): string {
+    const configured = asked
+        ? `    [ -e configuration.yaml ] || printf 'machines:\\n    hypervisor: tart\\n' > configuration.yaml
+`
+        : '';
     return `if [ -e own-tart ] && [ ! -e "$HOME/.local/share/spwn-next/tart/tart.sum" ]; then
+${configured}
     data="$HOME/.local/share/spwn-next"
     mkdir -p "$data/tart/tart.app/Contents/MacOS" "$data/vms/vms"
     chmod 700 "$HOME/.local" "$HOME/.local/share" "$data" "$data/tart" "$data/tart/tart.app" "$data/tart/tart.app/Contents" "$data/tart/tart.app/Contents/MacOS" "$data/vms" "$data/vms/vms"
@@ -216,13 +224,22 @@ exit "$said"
 `;
 
 // value: how the oracle's engine is opened: its one program, asked its hidden entry, over a home linked short.
-export const internalEngine: Opening = { home: 'linked', opens: '"$program" internal engine' };
+export const internalEngine: Opening = {
+    asksOwn: true,
+    home: 'linked',
+    opens: '"$program" internal engine',
+};
 
 // invariant: a story that runs `internal engine` runs the engine's own entry: the oracle's one program, or the port's
 // engine, which the command line of the port is not (plan amendment 121 (b)); the words it is asked stay the same.
-// value: the program `internal engine` runs, the words that open the engine, and how the short home stands for the
-// runner's.
-export type Opening = { readonly engine?: string; readonly home: Homing; readonly opens: string };
+// value: the program `internal engine` runs, the words that open the engine, how the short home stands for the
+// runner's, and whether the engine runs its own machines only when its configuration asks for them, as the oracle does.
+export type Opening = {
+    readonly asksOwn?: boolean;
+    readonly engine?: string;
+    readonly home: Homing;
+    readonly opens: string;
+};
 
 // value: the stand-in of Spwn Next a story runs through.
 export function standIn(
@@ -236,7 +253,7 @@ export function standIn(
         homed(program, node, opening) +
         LOGGED +
         HOMED +
-        ownTart(tart.program, tart.sum) +
+        ownTart(tart.program, tart.sum, opening.asksOwn === true) +
         lost(node, engine) +
         opened(opening.opens, node)
     );
