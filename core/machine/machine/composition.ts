@@ -16,6 +16,8 @@ import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
+import { listedHere } from './internal/infrastructure/here/listed.ts';
+import type { Listed, Owned as Lists } from './internal/infrastructure/here/listed.ts';
 import { listened } from './internal/infrastructure/own/boot.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
@@ -106,6 +108,20 @@ export async function allowed(
 
 // value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
 export { ownersFolders, beside as thisMacBeside } from './internal/infrastructure/here/local.ts';
+
+// value: the machines as a face lists them: This Mac first on a Mac, and the refusal of a home with no marker.
+export function listedFirst(
+    here: { readonly mac?: boolean },
+    home: ((context: Context) => Promise<Home>) | undefined,
+    owned: Omit<Lists, 'marked'>,
+): Listed {
+    return listedHere(here, {
+        ...owned,
+        marked: async (context) => {
+            await allowed(context, home);
+        },
+    });
+}
 
 // value: what a fleet of the engine's own is composed with beside its host, and the fleet as the engine holds it.
 export type { Fleet, Given } from './internal/application/fleet.ts';

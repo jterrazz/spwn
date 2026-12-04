@@ -51,7 +51,7 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
         ...(held.pages === undefined
             ? []
             : composeNavigation({
-                  machines: held.machines,
+                  machines: held.listed,
                   needs: needs.count,
                   pages: held.pages,
                   ...(held.place === undefined ? {} : { place: held.place }),

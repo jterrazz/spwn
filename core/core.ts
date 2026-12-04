@@ -19,6 +19,7 @@ import type { Hypervisor } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
     behindTheMarker,
+    listedFirst,
     macCalls,
     store as machines,
     markedAlone,
@@ -274,7 +275,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     shows.list(...fleet.calls);
     const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
     const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
-    return {
+    return listedOver(grounds, home, {
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => {
             await said(name, located(context, name));
@@ -290,6 +291,22 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         spell: marked.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         unled: owned.unled,
+    });
+}
+
+// invariant: the fleet as a face lists it: This Mac first on a Mac, a home with no marker refused (`listedFirst`).
+function listedOver(
+    grounds: Grounds,
+    home: (context: Context) => Promise<Home>,
+    fleet: Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>,
+): Fleet {
+    return {
+        ...fleet,
+        ...listedFirst(grounds, home, {
+            calls: fleet.calls,
+            names: fleet.names,
+            place: fleet.place,
+        }),
     };
 }
 

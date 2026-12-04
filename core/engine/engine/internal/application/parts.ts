@@ -53,6 +53,8 @@ export type Parts = {
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
     readonly machines: (context: Context) => Promise<readonly string[]>;
+    // value: the machines as the tree lists them (`Fleet.listed`).
+    readonly listed: (context: Context) => Promise<readonly string[]>;
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'locate' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
@@ -260,6 +262,8 @@ export function composeParts(given: Holding): Parts {
         configuration,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened),
+        listed: async (context) =>
+            await ((settled.fleet.listed ?? settled.fleet.names)?.(context) ?? Promise.resolve([])),
         machines: async (context) => await (settled.fleet.names?.(context) ?? Promise.resolve([])),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, switches),
