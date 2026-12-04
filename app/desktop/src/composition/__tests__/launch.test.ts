@@ -121,8 +121,7 @@ describe('launch', () => {
     });
 
     test('a release draws the step This Mac from what the shell read, through the engine it starts', () => {
-        // Given - a shell that read an Apple silicon Mac with too little room, and a release, which is handed no demo,
-        // its process reached by a double that keeps the calls asked and answers none
+        // Given - a shell that read a Mac short of room, and a release reaching its process by a silent double
         const shell: Shell = {
             allow: () => undefined,
             drawn: () => undefined,
