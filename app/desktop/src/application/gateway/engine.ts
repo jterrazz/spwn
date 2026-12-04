@@ -66,9 +66,12 @@ export type Step = {
     readonly writes: readonly string[];
 };
 
-/** What the engine answered of the plan a call would carry: its steps, in their order, or why it was refused. */
+/**
+ * What the engine answered of the plan a call would carry: its steps, in their order, and the `digest` that names
+ * them, which the call hands back so the engine runs that plan or nothing; or why it was refused.
+ */
 export type Planned =
-    | { readonly state: 'planned'; readonly steps: readonly Step[] }
+    | { readonly digest: string; readonly state: 'planned'; readonly steps: readonly Step[] }
     | { readonly state: 'refused'; readonly why: string };
 
 /**

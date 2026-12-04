@@ -1,7 +1,14 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
 import { carries, changed, planned, shown } from './documents.ts';
 import type { Carries, Changed, Planned, Shown } from './documents.ts';
-import { listInput, moveInput, pluginsInput, showInput, updateInput } from './inputs.ts';
+import {
+    installInput,
+    listInput,
+    moveInput,
+    pluginsInput,
+    showInput,
+    updateInput,
+} from './inputs.ts';
 import {
     cycle,
     escalates,
@@ -9,6 +16,7 @@ import {
     noSuchPackage,
     notInstalled,
     noWay,
+    planChanged,
     recordUnreadable,
     recordUnwritten,
     rootKept,
@@ -87,17 +95,17 @@ export const plan: Reads<typeof pluginsInput, Planned> = {
     mark: 'reads',
     name: 'plugins.plan',
     summary:
-        'Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as its lists stand; nothing runs and nothing asks for root.',
+        'Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as its lists stand, and the digest that names them; nothing runs and nothing asks for root.',
 };
 
-export const installOf: Confirms<typeof pluginsInput, Changed> = {
+export const installOf: Confirms<typeof installInput, Changed> = {
     answers: changed,
     confirm: (input) => ({
         consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
     }),
-    errors: acting,
+    errors: [...acting, planChanged],
     example: 'plugins install @spwn/git --confirm @spwn/git',
-    inputs: pluginsInput,
+    inputs: installInput,
     mark: 'confirm',
     name: 'plugins.install',
     names: 'plugin',

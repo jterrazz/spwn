@@ -22,9 +22,9 @@ function stepOf(value: unknown): Step | undefined {
 }
 
 /**
- * The plan the engine answered, each step as it said it, none when there is nothing to run; a refusal in the window's
- * sentence; or, for an answer this desktop cannot read or no engine answering, why no plan is shown, so no word
- * follows it.
+ * The plan the engine answered, each step as it said it, none when there is nothing to run, with the digest that
+ * names them; a refusal in the window's sentence; or, for an answer this desktop cannot read, a plan with no digest
+ * among them, or no engine answering, why no plan is shown, so no word follows it.
  */
 export function plannedOf(told: Told): Planned {
     if (told.kind === 'failure') {
@@ -33,9 +33,12 @@ export function plannedOf(told: Told): Planned {
     if (told.kind !== 'answer') {
         return { state: 'refused', why: unreadTree(told) };
     }
-    const steps: unknown = isObject(told.answer) ? told.answer.steps : undefined;
-    const read = Array.isArray(steps) ? steps.map(stepOf) : [undefined];
-    return read.every((step): step is Step => step !== undefined)
-        ? { state: 'planned', steps: read }
+    const answer = isObject(told.answer) ? told.answer : {};
+    const read = Array.isArray(answer.steps) ? answer.steps.map(stepOf) : [undefined];
+    const { digest } = answer;
+    return read.every((step): step is Step => step !== undefined) &&
+        typeof digest === 'string' &&
+        digest !== ''
+        ? { digest, state: 'planned', steps: read }
         : { state: 'refused', why: why(told, 'a plan') };
 }

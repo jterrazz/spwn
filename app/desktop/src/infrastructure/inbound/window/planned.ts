@@ -66,10 +66,14 @@ export function planner<Held extends Plannable>(
     };
 }
 
+// value: the input an install hands back the digest of the plan shown under, which the engine holds against the plan it
+// value: reads then, refusing it before root when they differ (plan amendment 150 (a)).
+const SEEN = 'seen';
+
 /**
  * What a sheet whose call is planned first answers: nothing until the plan of the name typed was shown; then the
- * word typed, the call made on the name of the plan shown, whatever the first field holds by then. Any other call's
- * answer is as it was given.
+ * word typed, the call made on the name of the plan shown, whatever the first field holds by then, handed the digest
+ * of that plan, so the engine runs the plan shown or nothing. Any other call's answer is as it was given.
  */
 export function plannedAnswer(
     action: Calling,
@@ -84,6 +88,6 @@ export function plannedAnswer(
     }
     return {
         ...confirmed,
-        also: { ...confirmed.also, [action.asks.input]: held.name },
+        also: { ...confirmed.also, [action.asks.input]: held.name, [SEEN]: held.planned.digest },
     };
 }

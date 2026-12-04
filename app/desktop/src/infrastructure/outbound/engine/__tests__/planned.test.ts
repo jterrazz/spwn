@@ -118,7 +118,9 @@ describe('planned', () => {
         // When - the first is answered with steps that say nothing, no engine answers the second, and the third
         // When - says its steps with no digest that names them
         on.asked[0]?.tell(
-            line({ answer: { digest: '0123456789abcdef', machine: 'dev', steps: [{ root: true }] } }),
+            line({
+                answer: { digest: '0123456789abcdef', machine: 'dev', steps: [{ root: true }] },
+            }),
         );
         on.asked[1]?.tell({ at: '/sock', kind: 'absent', said: 'no such file' });
         on.asked[2]?.tell(line({ answer: { machine: 'dev', steps: STEPS } }));
@@ -144,7 +146,9 @@ describe('planned', () => {
         });
 
         // When - the engine answers no step
-        on.asked[0]?.tell(line({ answer: { digest: 'fedcba9876543210', machine: 'dev', steps: [] } }));
+        on.asked[0]?.tell(
+            line({ answer: { digest: 'fedcba9876543210', machine: 'dev', steps: [] } }),
+        );
 
         // Then - it is shown as a plan of nothing to run
         await expect(planned).resolves.toStrictEqual({

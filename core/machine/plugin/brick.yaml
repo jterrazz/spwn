@@ -49,6 +49,7 @@ publishes:
             - { name: plugin, as: argument, of: library, required: true, many: true, subject: true }
         plugins.install:
             - { name: plugin, as: argument, of: library, required: true, many: true, subject: true }
+            - { name: seen, as: option, takes: text, grammar: name }
         plugins.update:
             - { name: plugin, as: argument, of: plugins, many: true }
             - { name: manager, as: option, takes: text, grammar: name }
@@ -103,6 +104,7 @@ publishes:
                 plugins.source-changed,
                 plugins.script-too-large,
                 plugins.no-such-package,
+                plugins.plan-changed,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

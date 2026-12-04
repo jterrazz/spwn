@@ -3,13 +3,14 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { App, Method } from '../../../../plugin/manifest.ts';
 import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
 import type {
+    InstallInput,
     ListInput,
     MoveInput,
     PluginsInput,
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
-import { notInstalled, noWay, recordUnwritten, unknown } from '../../contract/modes.ts';
+import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
 import { acted, exactly, still } from './exact.ts';
@@ -20,7 +21,8 @@ import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
-import { cut, movedTo, settle } from './settling.ts';
+import { digestOf, seenOf } from './seen.ts';
+import { cut, movedTo, put, settle } from './settling.ts';
 import { updated } from './updating.ts';
 
 function words(given: string): readonly string[] {
@@ -65,16 +67,6 @@ async function settled(
         throw carried.failed;
     }
     return carried.changed;
-}
-
-async function put(context: Context, handed: Handed, records: readonly Install[]): Promise<void> {
-    for (const record of records) {
-        try {
-            await handed.records.put(context, record);
-        } catch (error) {
-            throw recordUnwritten.because(record.plugin, error);
-        }
-    }
 }
 
 // value: the method of the manager a move names that fits the machine's system and asks it for a name; none refuses
@@ -156,7 +148,8 @@ export class Plugins {
             records,
             wanted,
         });
-        return { machine: machine.name(), steps: refreshed(planned.acts).map(doneOf) };
+        const steps = refreshed(planned.acts).map(doneOf);
+        return { digest: digestOf(machine.name(), steps), machine: machine.name(), steps };
     }
 
     // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
@@ -169,8 +162,9 @@ export class Plugins {
     // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
     // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
     // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
-    // record is written. A script's record is kept only once its script ran to its end.
-    async install(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
+    // record is written. A script's record is kept only once its script ran to its end. Handed the digest of a plan
+    // shown, it runs that plan or nothing (`seenOf`).
+    async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = words(input.plugin);
         const plan = await installs(context, this.#handed, machine, {
@@ -178,8 +172,9 @@ export class Plugins {
             records,
             wanted,
         });
-        asked(context, plan.acts);
         const acts = refreshed(plan.acts);
+        seenOf(input.seen, machine.name(), acts.map(doneOf));
+        asked(context, plan.acts);
         const carried = await run(context, this.#handed, machine, {
             acts,
             ready: async () => {

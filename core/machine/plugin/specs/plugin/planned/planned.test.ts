@@ -27,8 +27,8 @@ function stepsOf(answered: string): readonly (readonly [unknown, boolean])[] {
 }
 
 // value: the digest an answer of a plan names its steps by.
-function digestOf(answered: string): string {
-    const read: unknown = JSON.parse(answered);
+function digestOf(told: readonly [unknown, string, string]): string {
+    const read: unknown = JSON.parse(told[1]);
     return isRecord(read) && typeof read.digest === 'string' ? read.digest : '';
 }
 
@@ -84,12 +84,12 @@ describe('planned', () => {
     test('a plan names its steps by a digest, which another plugin or another version never shares', async () => {
         // Given - dev, and the plans of tool and of plain read
         const { dev } = bench();
-        const tool = digestOf((await dev.command(...planning('tool')))[1]);
-        const plain = digestOf((await dev.command(...planning('plain')))[1]);
+        const tool = digestOf(await dev.command(...planning('tool')));
+        const plain = digestOf(await dev.command(...planning('plain')));
 
         // When - the archive moves tool to 1.1, and its plan is read again
         archivedAt(dev, '1.1', 'tool');
-        const moved = digestOf((await dev.command(...planning('tool')))[1]);
+        const moved = digestOf(await dev.command(...planning('tool')));
 
         // Then - each digest is one, and none is another's
         expect([/^[0-9a-f]{16}$/u.test(tool), new Set([tool, plain, moved]).size]).toStrictEqual([
@@ -104,7 +104,7 @@ describe('planned', () => {
         const shown = await dev.command(...planning('tool'));
 
         // When - tool is installed on the owner's word, handed the digest of that plan
-        const carried = await dev.command(...seeing(digestOf(shown[1]), 'tool'));
+        const carried = await dev.command(...seeing(digestOf(shown), 'tool'));
 
         // Then - it ran the very steps shown, root asked once
         expect([carried[0], carried[2], root.asked.length]).toStrictEqual([0, '', 1]);
@@ -114,7 +114,7 @@ describe('planned', () => {
     test('an install whose version moved since the plan shown is refused before root is asked and before anything runs', async () => {
         // Given - dev, the plan of tool shown at 1.0, then the archive moving tool to 1.1 as a refresh of its lists would
         const { dev, root, shelf } = bench();
-        const shown = digestOf((await dev.command(...planning('tool')))[1]);
+        const shown = digestOf(await dev.command(...planning('tool')));
         archivedAt(dev, '1.1', 'tool');
 
         // When - tool is installed on the owner's word, handed the digest of the plan he read
@@ -122,9 +122,11 @@ describe('planned', () => {
         const record = await recordOf(shelf, context, 'tool');
 
         // Then - refused as a plan that changed, naming the digest he read; root never asked, nothing ran or recorded
-        expect([told[0], told[1], told[2].startsWith(`plugins.plan-changed: ${shown}`)]).toStrictEqual(
-            [2, '', true],
-        );
+        expect([
+            told[0],
+            told[1],
+            told[2].startsWith(`plugins.plan-changed: ${shown}`),
+        ]).toStrictEqual([2, '', true]);
         expect([
             root.asked,
             dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('sh ')),
@@ -135,7 +137,7 @@ describe('planned', () => {
     test('an install handed a digest that names no plan of it is refused before anything runs', async () => {
         // Given - dev, and the plan of plain shown
         const { dev, root } = bench();
-        const plain = digestOf((await dev.command(...planning('plain')))[1]);
+        const plain = digestOf(await dev.command(...planning('plain')));
 
         // When - tool is installed handed the digest of plain's plan
         const told = await dev.command(...seeing(plain, 'tool'));
