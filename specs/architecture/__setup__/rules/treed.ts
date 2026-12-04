@@ -39,41 +39,58 @@ function typeOf(written: string): string {
         .map((part) => part.trim())
         .filter((part) => part !== 'undefined' && part !== '')
         .join(' | ');
-    return treeShapes.reduce(
-        (said, [writes, reads]) => said.replaceAll(new RegExp(`\\b${writes}\\b`, 'gu'), reads),
-        words,
-    );
+    let named = words;
+    for (const [writes, reads] of treeShapes) {
+        named = named.replaceAll(new RegExp(`\\b${writes}\\b`, 'gu'), reads);
+    }
+    return named;
+}
+
+function literalKeys(shape: ts.TypeLiteralNode, keys: Map<string, Key>): void {
+    for (const member of shape.members) {
+        if (
+            ts.isPropertySignature(member) &&
+            ts.isIdentifier(member.name) &&
+            member.type !== undefined
+        ) {
+            keys.set(member.name.text, {
+                is: typeOf(member.type.getText()),
+                optional: member.questionToken !== undefined,
+            });
+        }
+    }
+}
+
+function referenceKeys(shape: ts.TypeReferenceNode, keys: Map<string, Key>): void {
+    const [first, second] = shape.typeArguments ?? [];
+    const name = ts.isIdentifier(shape.typeName) ? shape.typeName.text : '';
+    if (name === 'Readonly' && first !== undefined) {
+        keysOfShape(first, keys);
+    } else if (name === 'Record' && second !== undefined) {
+        for (const space of threeSpaces) {
+            keys.set(space, { is: typeOf(second.getText()), optional: false });
+        }
+    }
 }
 
 function keysOfShape(shape: ts.TypeNode, keys: Map<string, Key>): void {
     if (ts.isTypeLiteralNode(shape)) {
-        for (const member of shape.members) {
-            if (ts.isPropertySignature(member) && ts.isIdentifier(member.name) && member.type !== undefined) {
-                keys.set(member.name.text, { is: typeOf(member.type.getText()), optional: member.questionToken !== undefined });
-            }
-        }
-        return;
-    }
-    if (ts.isIntersectionTypeNode(shape)) {
+        literalKeys(shape, keys);
+    } else if (ts.isIntersectionTypeNode(shape)) {
         for (const part of shape.types) {
             keysOfShape(part, keys);
         }
-        return;
-    }
-    if (ts.isTypeReferenceNode(shape) && ts.isIdentifier(shape.typeName)) {
-        const [first, second] = shape.typeArguments ?? [];
-        if (shape.typeName.text === 'Readonly' && first !== undefined) {
-            keysOfShape(first, keys);
-        } else if (shape.typeName.text === 'Record' && second !== undefined) {
-            for (const space of threeSpaces) {
-                keys.set(space, { is: typeOf(second.getText()), optional: false });
-            }
-        }
+    } else if (ts.isTypeReferenceNode(shape)) {
+        referenceKeys(shape, keys);
     }
 }
 
 // value: the keys of the shape of the given name in the given files, or none when no file declares it.
-function shapeOf(tree: Tree, files: readonly string[], name: string): ReadonlyMap<string, Key> | undefined {
+function shapeOf(
+    tree: Tree,
+    files: readonly string[],
+    name: string,
+): ReadonlyMap<string, Key> | undefined {
     for (const file of files) {
         for (const node of nodesOf(sourceOf(tree, file))) {
             if (ts.isTypeAliasDeclaration(node) && node.name.text === name) {
@@ -90,7 +107,11 @@ function said(key: Key): string {
     return `${key.is}${key.optional ? ' (may be left out)' : ''}`;
 }
 
-function shapeApart(writes: ReadonlyMap<string, Key>, reads: ReadonlyMap<string, Key>, [kernelName, apiName]: readonly [string, string]): readonly string[] {
+function shapeApart(
+    writes: ReadonlyMap<string, Key>,
+    reads: ReadonlyMap<string, Key>,
+    [kernelName, apiName]: readonly [string, string],
+): readonly string[] {
     const written = [...writes.keys()].toSorted();
     const read = [...reads.keys()].toSorted();
     if (written.join(' ') !== read.join(' ')) {
@@ -101,7 +122,9 @@ function shapeApart(writes: ReadonlyMap<string, Key>, reads: ReadonlyMap<string,
     return written.flatMap((name) => {
         const write = writes.get(name);
         const reading = reads.get(name);
-        return write === undefined || reading === undefined || (write.is === reading.is && write.optional === reading.optional)
+        return write === undefined ||
+            reading === undefined ||
+            (write.is === reading.is && write.optional === reading.optional)
             ? []
             : [
                   `${readFile}: \`${apiName}\` reads \`${name}\` as ${said(reading)}, and \`${kernelName}\` of ${pageBrick} writes it as ${said(write)}: the tree is one shape in the kernel and the API`,

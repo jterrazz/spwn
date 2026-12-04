@@ -21,7 +21,9 @@ export function unionOf(tree: Tree, folder: string, name: string): readonly stri
                 }
                 const shapes = ts.isUnionTypeNode(node.type) ? node.type.types : [node.type];
                 return shapes.flatMap((shape) =>
-                    ts.isLiteralTypeNode(shape) && ts.isStringLiteral(shape.literal) ? [shape.literal.text] : [],
+                    ts.isLiteralTypeNode(shape) && ts.isStringLiteral(shape.literal)
+                        ? [shape.literal.text]
+                        : [],
                 );
             }),
         );
@@ -31,7 +33,11 @@ export function unionOf(tree: Tree, folder: string, name: string): readonly stri
 // value: the pages an extension's manifest gives, each as its fields.
 export function pagesOf(tree: Tree, brick: string): readonly Readonly<Record<string, unknown>>[] {
     const pages = fieldOf(parsed(tree.files.read(`${brick}/extension.yaml`)), 'pages');
-    return Array.isArray(pages) ? pages.map((page: unknown) => (typeof page === 'object' && page !== null ? { ...page } : {})) : [];
+    return Array.isArray(pages)
+        ? pages.map((page: unknown) =>
+              typeof page === 'object' && page !== null ? { ...page } : {},
+          )
+        : [];
 }
 
 function orderOf(page: Readonly<Record<string, unknown>>): number {
@@ -42,14 +48,24 @@ function iconsApart(drawn: readonly string[], read: readonly string[]): readonly
     return [
         ...drawn
             .filter((icon) => !read.includes(icon))
-            .map((icon) => `${readFile}: reads no icon \`${icon}\`, which ${pageBrick} draws: the icons are one list in the kernel and the API`),
+            .map(
+                (icon) =>
+                    `${readFile}: reads no icon \`${icon}\`, which ${pageBrick} draws: the icons are one list in the kernel and the API`,
+            ),
         ...read
             .filter((icon) => !drawn.includes(icon))
-            .map((icon) => `${readFile}: reads the icon \`${icon}\`, which ${pageBrick} does not draw: the icons are one list in the kernel and the API`),
+            .map(
+                (icon) =>
+                    `${readFile}: reads the icon \`${icon}\`, which ${pageBrick} does not draw: the icons are one list in the kernel and the API`,
+            ),
     ];
 }
 
-function shown(page: Readonly<Record<string, unknown>>, drawn: readonly string[], at: string): string | undefined {
+function shown(
+    page: Readonly<Record<string, unknown>>,
+    drawn: readonly string[],
+    at: string,
+): string | undefined {
     const id = textOf(page.id);
     if (textOf(page.title) === '') {
         return `${at}: the page ${id} says no title: the tree lists a page by its title`;
@@ -57,7 +73,9 @@ function shown(page: Readonly<Record<string, unknown>>, drawn: readonly string[]
     if (!drawn.includes(textOf(page.icon))) {
         return `${at}: the page ${id} says the icon "${textOf(page.icon)}", which is none of [${drawn.join(' ')}]`;
     }
-    return orderOf(page) < 1 ? `${at}: the page ${id} says no order: a page says its place in the tree, from 1` : undefined;
+    return orderOf(page) < 1
+        ? `${at}: the page ${id} says no order: a page says its place in the tree, from 1`
+        : undefined;
 }
 
 // invariant: a face draws every extension apart and names none: the icons are one list in the kernel and the API, and
