@@ -27,12 +27,14 @@ describe('plist', () => {
     });
 });
 
-// value: the cases that read a bundle, run where build-next.sh left one, said as skipped elsewhere.
-const withABundle = existsSync(bundled) ? describe : describe.skip;
+// value: the cases that read a bundle run on a Mac, where build-next.sh leaves one and its absence is a failure, and
+// are skipped elsewhere, where no bundle is built.
+const onAMac = process.platform === 'darwin' ? describe : describe.skip;
 
-withABundle('plist, of a built bundle', () => {
+onAMac('plist, of a built bundle', () => {
     test('a built bundle carries the Local Network usage sentence of its template', () => {
         // Given - the Info.plist of the app build-next.sh built
+        expect(existsSync(bundled)).toBe(true);
         const plist = readFileSync(bundled, 'utf8');
 
         // Then - the sentence was merged into the bundle's own
