@@ -28,7 +28,7 @@ function pagesOf(given: Extension): readonly ListedPage[] {
     ];
 }
 
-function namedOf(given: Extension): Pick<ListedExtension, 'calls' | 'checks' | 'keys' | 'kinds'> {
+function actsOf(given: Extension): Pick<ListedExtension, 'calls' | 'kinds'> {
     const { outline } = given;
     return {
         kinds: [...(outline?.kinds ?? []), ...(given.kinds ?? []).map((kind) => kind.name)],
@@ -36,6 +36,12 @@ function namedOf(given: Extension): Pick<ListedExtension, 'calls' | 'checks' | '
             ...(outline?.calls ?? []),
             ...(given.calls ?? []).map((bound) => bound(nowhere).meta().name),
         ],
+    };
+}
+
+function readsOf(given: Extension): Pick<ListedExtension, 'checks' | 'keys'> {
+    const { outline } = given;
+    return {
         keys: [...(outline?.keys ?? []), ...(given.keys ?? []).map((key) => key.name)],
         checks: [...(outline?.checks ?? []), ...(given.checks ?? []).map((check) => check.name)],
     };
@@ -44,7 +50,8 @@ function namedOf(given: Extension): Pick<ListedExtension, 'calls' | 'checks' | '
 // invariant: an extension is listed as it gives itself, every name in the order it declares them, an outline's names
 // first, as Go's `Engine.List` writes them; its keys in the order Go writes them.
 function listedOf(given: Extension): ListedExtension {
-    const { calls, checks, keys, kinds } = namedOf(given);
+    const { calls, kinds } = actsOf(given);
+    const { checks, keys } = readsOf(given);
     return {
         name: given.name,
         summary: given.summary,

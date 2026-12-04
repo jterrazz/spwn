@@ -32,7 +32,8 @@ const recordedClock = stepped();
 // invariant: recording (`fake.Clock` of `app/specs/recorded_test.go`). It is one run and no more: it is never made anew
 // invariant: on a restart, forgets no right of a plan, reads no old install and no words, which the replay never asks;
 // invariant: so a change to those parts of `engine.bin.ts` is proved by its own tests, never by the replay. It runs
-// invariant: until its stdin ends, ends with the code its run decided, and is never shipped.
+// invariant: until its stdin ends; then its kernel lets go of its socket and its lock, and the process, which only a
+// invariant: command's entry may end by exit, kills itself with nothing left pending. It is never shipped.
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
@@ -96,4 +97,5 @@ try {
     kernel.self.exit(code);
 } catch {
     process.exitCode = code;
+    process.kill(process.pid, 'SIGKILL');
 }

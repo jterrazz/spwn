@@ -36,6 +36,8 @@ import {
     mode,
     oracleCalls,
     owedStores,
+    owned,
+    ownHypervisor,
     port,
     program,
     refusals,
@@ -44,7 +46,6 @@ import {
     started,
     sumFile,
 } from './__setup__/engines.ts';
-import { owned, ownHypervisor } from './__setup__/owned.ts';
 
 const fixture = join(import.meta.dir, '__fixtures__/oracle.json');
 
