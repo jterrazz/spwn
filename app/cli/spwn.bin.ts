@@ -114,6 +114,9 @@ const engineProgram = new Program({ calls: declared, excepted, name: named });
 const program = new Program({ calls: [...declared, ...bindings], excepted, name: named });
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 const data = new Json(out);
+const atTerminal = handed(home(), atTheTerminal());
+const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
+const sitting = seated(streams);
 const run = new Run({
     closed: closedCommands,
     data,
@@ -142,9 +145,9 @@ const run = new Run({
     reaches: reached,
     seat: new Terminal({
         door: terminal(kernel),
-        env: handed(home(), atTheTerminal()),
+        env: atTerminal,
         err,
-        here: seated(await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)))),
+        here: sitting,
         line: lined(() => kernel.self.standard()),
     }),
     shells: new Completion({

@@ -7,7 +7,7 @@ import type { Tree } from '../tree.ts';
 // value: the one file that reads the environment, the engine's process adapter, and the variables it reads: the home,
 // and the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112).
 const environmentAdapter = 'core/engine/engine/internal/infrastructure/process/environment.ts';
-const read: ReadonlySet<string> = new Set(['HOME', 'LANG', 'TERM']);
+const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'TERM']);
 
 // value: the globals the environment hangs from, and the two names of the module of the process.
 const holders = ['Bun', 'process'];
@@ -173,7 +173,7 @@ function said(node: ts.Node): ts.Node {
 
 function homeRead(node: ts.Node): boolean {
     const whole = said(node);
-    return whole !== node && ts.isPropertyAccessExpression(whole) && read.has(whole.name.text);
+    return whole !== node && ts.isPropertyAccessExpression(whole) && readable.has(whole.name.text);
 }
 
 function readings(tree: Tree, file: string): readonly string[] {

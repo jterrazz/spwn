@@ -83,8 +83,7 @@ export class Terminal implements Seat {
         return typed.trim();
     }
 
-    // invariant: the editor is run with no shell, as the words `editorOf` reads, the file its last argument, at this
-    // terminal through the door; Spwn writes nothing of the file.
+    // invariant: the editor is run with no shell, as `editorOf` reads it, at this terminal; Spwn writes nothing of it.
     async edit(context: Context, editor: string, file: string): Promise<number> {
         return await this.#door.attend(context, { ...editorOf(editor, file), env: this.#env });
     }

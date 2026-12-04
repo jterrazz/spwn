@@ -1,6 +1,6 @@
-import { atTheTerminal } from '@spwn/core/engine/engine';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { afterEach, describe, expect, test } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, test } from 'vitest';
 
 import {
     editorOf,
@@ -38,18 +38,28 @@ function recording(env: readonly string[]): readonly [Terminal, Asked[]] {
     return [seat, asked];
 }
 
-// value: the variables this proof set, as they were before it.
-const before = { LANG: process.env.LANG, PATH: process.env.PATH, TERM: process.env.TERM };
+// value: the one file K-01 lets read the environment, run by a program of its own.
+const adapter = fileURLToPath(
+    new URL(
+        '../../../../../core/engine/engine/internal/infrastructure/process/environment.ts',
+        import.meta.url,
+    ),
+);
 
-afterEach(() => {
-    for (const [name, value] of Object.entries(before)) {
-        if (value === undefined) {
-            delete process.env[name];
-        } else {
-            process.env[name] = value;
-        }
-    }
-});
+// value: what K-01's adapter reads at the terminal, in a program started with this environment and no other.
+function readIn(
+    env: Readonly<Record<string, string>>,
+): Readonly<Partial<Record<'LANG' | 'TERM', string>>> {
+    const script = `const said = (await import(${JSON.stringify(adapter)})).atTheTerminal();
+console.log(said.TERM ?? '');
+console.log(said.LANG ?? '');`;
+    const run = Bun.spawnSync([process.execPath, '-e', script], { env: { ...env } });
+    const [kind = '', language = ''] = run.stdout.toString().split('\n');
+    return {
+        ...(kind === '' ? {} : { TERM: kind }),
+        ...(language === '' ? {} : { LANG: language }),
+    };
+}
 
 describe('seat', () => {
     // invariant: a person sits at the terminal only when its input, its output and its errors are each a terminal; the
@@ -77,11 +87,13 @@ describe('seat', () => {
     // invariant: `ssh` and an editor run at the terminal are handed the home, the kind of the terminal and the language
     // the owner's environment says, and no other of its variables (plan amendment 112, the re-check's findings 5, 6).
     test('a program run at the terminal is handed the home, TERM and LANG alone', async () => {
-        // Given - an environment that sets TERM, LANG and PATH, and a seat composed as the command line composes it
-        process.env.TERM = 'xterm-256color';
-        process.env.LANG = 'fr_FR.UTF-8';
-        process.env.PATH = '/planted/bin';
-        const [seat, asked] = recording(handed('/home/owner', atTheTerminal()));
+        // Given - an environment that sets TERM, LANG and PATH, read by K-01's adapter, and a seat composed with it
+        const terminal = readIn({
+            LANG: 'fr_FR.UTF-8',
+            PATH: '/planted/bin',
+            TERM: 'xterm-256color',
+        });
+        const [seat, asked] = recording(handed('/home/owner', terminal));
 
         // When - a session is run at the terminal
         await seat.session(background(), '/usr/bin/ssh', ['dev']);
@@ -90,9 +102,7 @@ describe('seat', () => {
         expect(asked.map((one) => one.env)).toStrictEqual([
             ['HOME=/home/owner', 'TERM=xterm-256color', 'LANG=fr_FR.UTF-8'],
         ]);
-        delete process.env.TERM;
-        delete process.env.LANG;
-        expect(handed('/home/owner', atTheTerminal())).toStrictEqual(['HOME=/home/owner']);
+        expect(handed('/home/owner', readIn({}))).toStrictEqual(['HOME=/home/owner']);
         expect(handed(undefined, {})).toStrictEqual([]);
     });
 
