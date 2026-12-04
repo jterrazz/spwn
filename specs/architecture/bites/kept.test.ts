@@ -1,3 +1,5 @@
+import { settled } from '@spwn/test/double';
+
 import { accountsMore, manifest, sound } from '../__fixtures__/sound.ts';
 import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
@@ -10,6 +12,8 @@ import { rootKept } from './__fixtures__/root.ts';
 const none = { breaks: '', patch: {}, says: [] };
 
 describe('kept', () => {
+    afterEach(settled);
+
     test.each(['K-01', 'K-02', 'K-05'])(
         '%s leaves alone the adapter of the home, the brick of the configuration, the residue of the cut, a proof and a plugin',
         (rule) => {

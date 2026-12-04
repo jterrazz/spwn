@@ -1,3 +1,5 @@
+import { settled } from '@spwn/test/double';
+
 import { localAdapter, osZone, product, sound, zone } from '../__fixtures__/sound.ts';
 import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
@@ -140,6 +142,8 @@ const fixtures: readonly Fixture[] = [
 ];
 
 describe('bites', () => {
+    afterEach(settled);
+
     test('the sound tree is refused by no rule', () => {
         // Given - the smallest tree that keeps every rule
         const files = sound();
