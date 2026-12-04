@@ -10,7 +10,7 @@
 # (~/beside-today-weight), its summary `summary.txt` there.
 # invariant: each engine runs from `/` with an environment of its home, LANG and the system's PATH alone, in a home of
 # its own made for the run and removed after, as the app starts it, both homes empty alike, with no program of the
-# released Spwn (plan amendment 71). A process this script starts is ended by the trap, however the run ends.
+# one the port replaces (plan amendment 71). A process this script starts is ended by the trap, however the run ends.
 set -u
 umask 077
 case "$(uname -s)" in
