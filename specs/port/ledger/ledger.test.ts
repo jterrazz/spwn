@@ -258,8 +258,8 @@ describe('ledger', () => {
         ]);
     });
 
-    test('an answer that holds a backtick is written between two backticks and a space, and read whole', () => {
-        // Given - a row of the two engines whose oracle told a backtick
+    test('an answer that holds a backtick is written between two backticks, a space on each side or none as the formatter writes it, and read whole', () => {
+        // Given - a row of the two engines whose oracle told a backtick, then the same row as oxfmt writes it, its spaces stripped
         const rows = divergences(
             [
                 `## ${engines}`,
@@ -267,11 +267,15 @@ describe('ledger', () => {
                 '| Line | The oracle | Now | Asked by | Red |',
                 '| --- | --- | --- | --- | --- |',
                 '| `{"call":"engine.status","input":{}}` | `` {"answer":"run `spwn`"} `` | `{"answer":{}}` | z | `core/kernel/schema/__tests__/composer.test.ts` › z |',
+                '| `{"call":"engine.quit","input":{}}` | ``{"answer":"run `spwn`"}`` | `{"answer":{}}` | z | `core/kernel/schema/__tests__/composer.test.ts` › z |',
             ].join('\n'),
         );
 
-        // Then - the row is read, the answer whole with its backticks
-        expect([rows.refused, rows.rows[0]?.oracle]).toStrictEqual([[], '{"answer":"run `spwn`"}']);
+        // Then - both rows are read, each answer whole with its backticks
+        expect([rows.refused, rows.rows.map((row) => row.oracle)]).toStrictEqual([
+            [],
+            ['{"answer":"run `spwn`"}', '{"answer":"run `spwn`"}'],
+        ]);
     });
 
     test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
