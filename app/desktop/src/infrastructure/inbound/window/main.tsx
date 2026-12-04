@@ -9,7 +9,14 @@ import type { ReactElement } from 'react';
 
 import { Badge } from '../../../../../../ui/components/package/src/index.ts';
 import type { EngineLine, Space } from '../../../application/gateway/engine.ts';
-import { back, entered, forward, opened, placed } from '../../../application/navigation/state.ts';
+import {
+    back,
+    entered,
+    forward,
+    opened,
+    placed,
+    spaceOf,
+} from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { showing } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
@@ -48,15 +55,33 @@ function Step({
     );
 }
 
+// invariant: a page of the foot cut in tabs is named by the tab picked, in its head and in the top bar, so Settings'
+// invariant: Hypervisor is never said Permissions (QA-REAL's finding 5); a page of a space keeps its entry's name.
+/** The entry a page is headed by, named by the tab its read picked when it is a page of the foot. */
+export function headedAs(
+    entry: NavigationEntry | undefined,
+    page: string,
+    read: PageRead | undefined,
+): NavigationEntry | undefined {
+    const tabs = read !== undefined && 'document' in read ? read.document?.tabs : undefined;
+    const tab = tabs?.options.find((option) => option.id === tabs.picked);
+    if (entry === undefined || spaceOf(page) !== undefined || tab === undefined) {
+        return entry;
+    }
+    return { ...entry, label: tab.label };
+}
+
 // invariant: the page open is said under its space, then under the Mac or the machine it is a page of, when it is
 // invariant: one and not its first: that name leads back to its first page.
 function Crumb({
     act,
     navigation,
+    picked,
     state,
 }: {
     readonly act: Act;
     readonly navigation: Navigation<Space>;
+    readonly picked: PageRead | undefined;
     readonly state: Navigated;
 }): ReactElement {
     const place = placed(navigation, state.page);
@@ -76,7 +101,10 @@ function Crumb({
                 </button>
             )}
             {home === undefined ? undefined : <Icon name="forward" />}
-            <b>{entered(navigation, state.page)?.label ?? 'Not found'}</b>
+            <b>
+                {headedAs(entered(navigation, state.page), state.page, picked)?.label ??
+                    'Not found'}
+            </b>
         </div>
     );
 }
@@ -88,11 +116,13 @@ function Crumb({
 export function Top({
     act,
     navigation,
+    picked,
     sought,
     state,
 }: {
     readonly act: Act;
     readonly navigation: Navigation<Space>;
+    readonly picked?: PageRead | undefined;
     readonly sought?: string | undefined;
     readonly state: Navigated;
 }): ReactElement {
@@ -114,7 +144,7 @@ export function Top({
                 }}
                 way="forward"
             />
-            <Crumb act={act} navigation={navigation} state={state} />
+            <Crumb act={act} navigation={navigation} picked={picked} state={state} />
             <Finding act={act} navigation={navigation} seeking={sought} />
             <Waiting act={act} navigation={navigation} />
         </div>
@@ -244,7 +274,7 @@ export function Page({
     readonly state: Navigated;
     readonly told: Told;
 }): ReactElement {
-    const entry = entered(navigation, state.page);
+    const entry = headedAs(entered(navigation, state.page), state.page, read);
     const page = useMemo(() => showing(line, read), [line, read]);
     const document = 'document' in page ? page.document : undefined;
     return (

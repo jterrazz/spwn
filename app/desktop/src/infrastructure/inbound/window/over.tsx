@@ -11,9 +11,11 @@ import {
 } from '../../../../../../ui/components/package/src/index.ts';
 import type { Space } from '../../../application/gateway/engine.ts';
 import { opened, sought } from '../../../application/navigation/state.ts';
+import type { Sought } from '../../../application/navigation/state.ts';
 import { marked, Pressed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
 import { called } from './formed.ts';
+import { rooted } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
 
@@ -118,6 +120,13 @@ export function Inbox({
 
 const SPACED: Readonly<Record<Space, string>> = { agent: 'Agent', machine: 'Machine', os: 'OS' };
 
+// invariant: Find says each page under what the top bar says it is under: its space, or, for a page of the foot, this
+// invariant: Mac for Devices and Settings for the rest, so a page has one place (QA-REAL's finding 11).
+/** What Find says beside a page it lists. */
+export function asideOf({ entry, space }: Sought): string {
+    return space === undefined ? rooted(entry.page) : SPACED[space];
+}
+
 function useFound(find: (finding: boolean) => void): void {
     useEffect(() => {
         const listening = new AbortController();
@@ -175,7 +184,7 @@ export function Finding({
                 <Find
                     leave={leave}
                     rows={sought(navigation, typed).map(({ entry, space }, at) => ({
-                        aside: space === undefined ? 'Settings' : SPACED[space],
+                        aside: asideOf({ entry, space }),
                         current: at === 0,
                         key: entry.page,
                         label: entry.label,

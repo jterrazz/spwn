@@ -263,7 +263,7 @@
                                 "weight": "plain"
                             }
                         ],
-                        "detail": "You can change it later in Settings.",
+                        "detail": "",
                         "label": "This Mac's name",
                         "needed": "Step 5 of 6",
                         "says": "How this Mac is called in your fleet.",

@@ -85,7 +85,7 @@ const WALK: readonly Walk[] = [
         'name',
         "This Mac's name",
         'How this Mac is called in your fleet.',
-        'You can change it later in Settings.',
+        '',
         'ok',
         ['plain', 'Not set'],
         '',
@@ -103,6 +103,15 @@ const WALK: readonly Walk[] = [
 
 // value: the steps whose state is a permission of macOS, which only a read of the permissions says.
 const ASKED = new Set(['login', 'notifications', 'local-network']);
+
+// value: what a step that asks macOS says while the window does not read the permissions, its Ask drawn closed.
+const WAITS = 'Asking waits until this window reads the permissions';
+
+// value: what each step that asks says of its prompt while its Ask is closed, in place of the reference's detail.
+const CLOSED: Readonly<Record<string, string>> = {
+    'local-network': `A macOS privacy permission. Without it a machine is created and never answers. ${WAITS}.`,
+    notifications: `A macOS permission. Its prompt shows once you press Ask. ${WAITS}.`,
+};
 
 /**
  * What the Guide is drawn from: the `mac` the shell read, none when it read nothing; and whether the permissions are
@@ -155,9 +164,7 @@ function leading(at: number, next: string, given: Guided): readonly Action[] {
             call('Ask', 'permissions.ask', {
                 target: label,
                 weight: 'primary',
-                ...(closed
-                    ? { waits: 'Asking waits until this window reads the permissions' }
-                    : {}),
+                ...(closed ? { waits: WAITS } : {}),
             }),
             skip,
         ];
@@ -211,7 +218,9 @@ function ready(walk: Walk, mac: State, given: Guided): Walk {
 }
 
 // invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
-// invariant: behind; a step of a permission not read says so, and is left in no tone; Ready follows both.
+// invariant: behind; a step of a permission not read says so, says why its Ask is closed, and is left in no tone; the
+// invariant: name, which the window cannot save there, is left in no tone either; Ready follows both (QA-REAL's
+// invariant: findings 7 and 8).
 function walked(walk: Walk, given: Guided): Walk {
     const [id, label, says, detail] = walk;
     const needed = walk[6];
@@ -223,7 +232,10 @@ function walked(walk: Walk, given: Guided): Walk {
         return ready(walk, mac, given);
     }
     if (given.permissions === 'unread' && ASKED.has(id)) {
-        return [id, label, says, detail, undefined, UNREAD, needed];
+        return [id, label, says, CLOSED[id] ?? detail, undefined, UNREAD, needed];
+    }
+    if (given.permissions === 'unread' && id === 'name') {
+        return [id, label, says, detail, undefined, walk[5], needed];
     }
     return walk;
 }
