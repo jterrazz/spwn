@@ -116,7 +116,7 @@ export type Guided = {
 
 // value: what the step This Mac says of the hypervisor's copy, by the trust the engine read in it.
 const HELD: Readonly<Record<Hypervisor['trust'], string>> = {
-    'not-placed': 'placed at the first machine',
+    'not-placed': 'its copy not placed yet',
     'not-read': 'its copy not read',
     trusted: 'trusted',
     untrusted: 'untrusted: Spwn will not run its copy',

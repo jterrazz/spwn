@@ -292,7 +292,7 @@ describe('framed', () => {
 
     test.each([
         ['untrusted', { text: 'In use · untrusted', tone: 'bad' }],
-        ['not-placed', { text: 'In use · placed at the first machine', tone: 'plain' }],
+        ['not-placed', { text: 'In use · not placed yet', tone: 'plain' }],
         ['not-read', { text: 'In use · trust not read', tone: 'plain' }],
     ] as const)(
         'the engine path’s Settings says a hypervisor %s as the engine read it, with no version',

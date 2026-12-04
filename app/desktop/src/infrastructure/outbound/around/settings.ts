@@ -108,7 +108,7 @@ type Hypervised = readonly [name: string, runs: string, version: string, state: 
 // value: what the state of the hypervisor in use says, by the trust the engine read in its own copy, and while nothing
 // value: answered.
 const TRUSTED: Readonly<Record<Hypervisor['trust'], readonly [tone: Tone, text: string]>> = {
-    'not-placed': ['plain', 'In use · placed at the first machine'],
+    'not-placed': ['plain', 'In use · not placed yet'],
     'not-read': ['plain', 'In use · trust not read'],
     trusted: ['ok', 'In use · trusted'],
     untrusted: ['bad', 'In use · untrusted'],
