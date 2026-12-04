@@ -109,6 +109,18 @@ const concepts: readonly Step[] = [
         '{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}',
         '',
     ],
+    [
+        ['extensions', 'list'],
+        0,
+        '{"api":31,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}',
+        '',
+    ],
+    [
+        ['extensions', 'show', 'example'],
+        0,
+        '{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}',
+        '',
+    ],
     [['overview', 'brief', '--on', 'dev'], 0, brief, ''],
     [['memory', 'dump', '--store', 'example.greetings'], 0, greetings, ''],
     [

@@ -23,6 +23,10 @@ export default defineConfig({
                     'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
                 'architecture/surface/__setup__/generate.ts':
                     'the writer of the two api.txt `make generate` runs, which refuses a surface changed under its number',
+                'port/replay/__setup__/engine.ts':
+                    "the engine of the recording's world as a program, which replay.test.ts runs in that world's home",
+                'port/replay/__setup__/tart.ts':
+                    "the stand-in of the engine's own tart in the recording's world, which world.ts builds with bun build --compile",
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },

@@ -55,7 +55,9 @@ export type Ceilings = { readonly stories: Level; readonly untranslated: Level }
 // value: what a zone is judged to be: the lines to print, and what is missing, empty for a zone that matches.
 export type Judged = { readonly lines: readonly string[]; readonly missing: readonly string[] };
 
-const skipped = new Set(['.artifacts', '.git', 'node_modules']);
+// invariant: `go test` never builds a folder named testdata, so a Go file there (a harness lays it into a package) is
+// no Go test and no call of its zone.
+const skipped = new Set(['.artifacts', '.git', 'node_modules', 'testdata']);
 const calledOf = /^\s*Name:\s+"(?<call>[a-z-]+\.[a-z-]+)"/gmu;
 // invariant: a Go test is a `func Test…` at the start of a line; `TestMain(m *testing.M)`, the harness `go test` runs
 // a package's tests under, is none.

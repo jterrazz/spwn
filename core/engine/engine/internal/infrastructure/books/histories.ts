@@ -5,7 +5,7 @@ import type { Book, Shelf, Store } from '../../../../../kernel/record/record.ts'
 import { history, historyKind } from '../../../contract/history.ts';
 import type { Kept } from '../../../contract/history.ts';
 import type { Histories } from '../../application/gateway/histories.ts';
-import { historiesOf } from '../../application/parts.ts';
+import { historiesOf } from '../../application/stores.ts';
 
 // invariant: a history is a refillable store `<part>.<history>`, keyed by machine, read by its `History`'s line.
 export function store(name: string, says: string): Store {

@@ -1,7 +1,19 @@
-accounts.list unknown to the port
-accounts.sign-in unknown to the port
-accounts.sign-out unknown to the port
-activity.show unknown to the port
+accounts.list compared
+  refusal {"call":"accounts.list","input":{}}
+  unaccepted {"call":"accounts.list","input":{}}
+  refused {"call":"accounts.list","input":{"undeclared":true}}
+accounts.sign-in compared
+  refusal {"call":"accounts.sign-in","input":{"service":"spwn"}}
+  unaccepted {"call":"accounts.sign-in","input":{"service":"spwn"}}
+  refused {"call":"accounts.sign-in","input":{"service":"spwn","undeclared":true}}
+accounts.sign-out compared
+  refusal {"call":"accounts.sign-out","input":{"service":"spwn"}}
+  unaccepted {"call":"accounts.sign-out","input":{"service":"spwn"}}
+  refused {"call":"accounts.sign-out","input":{"service":"spwn","undeclared":true}}
+activity.show compared
+  refusal {"call":"activity.show","input":{"span":"spwn"}}
+  unaccepted {"call":"activity.show","input":{"span":"spwn"}}
+  refused {"call":"activity.show","input":{"span":"spwn","undeclared":true}}
 agents.create dropped by a decision
 agents.delete dropped by a decision
 agents.edit dropped by a decision
@@ -11,14 +23,32 @@ agents.import dropped by a decision
 agents.list dropped by a decision
 agents.show dropped by a decision
 agents.start dropped by a decision
-automations.list unknown to the port
-automations.remove unknown to the port
-awake.keep unknown to the port
-awake.off unknown to the port
-awake.show unknown to the port
+automations.list compared
+  refusal {"call":"automations.list","input":{"all":"spwn"}}
+  unaccepted {"call":"automations.list","input":{"all":"spwn"}}
+  refused {"call":"automations.list","input":{"all":"spwn","undeclared":true}}
+automations.remove compared
+  recorded-refusal {"call":"automations.remove","input":{"machine":"dev"},"target":"com.example.sync","typed":"com.example.sync"}
+  refusal {"call":"automations.remove","input":{"label":"spwn"}}
+  unaccepted {"call":"automations.remove","input":{"label":"spwn"}}
+  refused {"call":"automations.remove","input":{"label":"spwn","undeclared":true}}
+awake.keep compared
+  refusal {"call":"awake.keep","input":{"battery":"spwn","for":"spwn","lid":"spwn"}}
+  unaccepted {"call":"awake.keep","input":{"battery":"spwn","for":"spwn","lid":"spwn"}}
+  refused {"call":"awake.keep","input":{"battery":"spwn","for":"spwn","lid":"spwn","undeclared":true}}
+awake.off compared
+  refusal {"call":"awake.off","input":{}}
+  unaccepted {"call":"awake.off","input":{}}
+  refused {"call":"awake.off","input":{"undeclared":true}}
+awake.show compared
+  refusal {"call":"awake.show","input":{}}
+  unaccepted {"call":"awake.show","input":{}}
+  refused {"call":"awake.show","input":{"undeclared":true}}
 board.post dropped by a decision
 board.read dropped by a decision
-configuration.show unknown to the port
+configuration.show compared
+  accepted {"call":"configuration.show","input":{}}
+  refused {"call":"configuration.show","input":{"undeclared":true}}
 devices.forget compared
   refusal {"call":"devices.forget","input":{"device":"phone"},"typed":"phone"}
   unaccepted {"call":"devices.forget","input":{"device":"spwn"}}
@@ -70,7 +100,9 @@ engine.uninstall compared
   unaccepted {"call":"engine.uninstall","input":{}}
   refused {"call":"engine.uninstall","input":{"undeclared":true}}
 engine.upgrade dropped by a decision
-extensions.list unknown to the port
+extensions.list compared
+  accepted {"call":"extensions.list","input":{}}
+  refused {"call":"extensions.list","input":{"undeclared":true}}
 extensions.off compared
   refusal {"call":"extensions.off","input":{"extension":"example","machine":"dev"}}
   unaccepted {"call":"extensions.off","input":{"extension":"spwn","machine":"spwn"}}
@@ -79,45 +111,166 @@ extensions.on compared
   refusal {"call":"extensions.on","input":{"extension":"example","machine":"dev"}}
   unaccepted {"call":"extensions.on","input":{"extension":"spwn","machine":"spwn"}}
   refused {"call":"extensions.on","input":{"extension":"spwn","machine":"spwn","undeclared":true}}
-extensions.show unknown to the port
-images.build unknown to the port
-images.delete unknown to the port
-images.list unknown to the port
-images.show unknown to the port
-images.update unknown to the port
-journal.kept unknown to the port
-journal.show unknown to the port
-library.copy unknown to the port
-library.edit unknown to the port
-library.list unknown to the port
-library.new unknown to the port
-library.show unknown to the port
-library.validate unknown to the port
-machinefile.apply unknown to the port
-machinefile.diff unknown to the port
-machinefile.explain unknown to the port
-machinefile.follow unknown to the port
-machinefile.list unknown to the port
-machinefile.plan unknown to the port
-machinefile.unfollow unknown to the port
-machinefile.update unknown to the port
-machinefile.validate unknown to the port
-machines.cleanup unknown to the port
-machines.cp unknown to the port
-machines.create unknown to the port
-machines.delete unknown to the port
-machines.edit unknown to the port
-machines.exec unknown to the port
-machines.list unknown to the port
-machines.logs unknown to the port
-machines.restart unknown to the port
-machines.show unknown to the port
-machines.ssh unknown to the port
-machines.start unknown to the port
-machines.stop unknown to the port
-machines.unlock unknown to the port
-machines.wake unknown to the port
-machines.watch unknown to the port
+extensions.show compared
+  refusal {"call":"extensions.show","input":{"extension":"example"}}
+  unaccepted {"call":"extensions.show","input":{"extension":"spwn"}}
+  refused {"call":"extensions.show","input":{"extension":"spwn","undeclared":true}}
+images.build compared
+  refusal {"call":"images.build","input":{"machinefile":"spwn"}}
+  unaccepted {"call":"images.build","input":{"machinefile":"spwn"}}
+  refused {"call":"images.build","input":{"machinefile":"spwn","undeclared":true}}
+images.delete compared
+  refusal {"call":"images.delete","input":{"image":"spwn"},"typed":"spwn"}
+  unaccepted {"call":"images.delete","input":{"image":"spwn"}}
+  refused {"call":"images.delete","input":{"image":"spwn","undeclared":true}}
+images.list compared
+  accepted {"call":"images.list","input":{}}
+  refused {"call":"images.list","input":{"undeclared":true}}
+images.show compared
+  refusal {"call":"images.show","input":{"image":"spwn"}}
+  unaccepted {"call":"images.show","input":{"image":"spwn"}}
+  refused {"call":"images.show","input":{"image":"spwn","undeclared":true}}
+images.update compared
+  refusal {"call":"images.update","input":{"image":"spwn"}}
+  unaccepted {"call":"images.update","input":{"image":"spwn"}}
+  refused {"call":"images.update","input":{"image":"spwn","undeclared":true}}
+journal.kept compared
+  accepted {"call":"journal.kept","input":{}}
+  refused {"call":"journal.kept","input":{"undeclared":true}}
+journal.show compared
+  refusal {"call":"journal.show","input":{"since":"spwn"}}
+  unaccepted {"call":"journal.show","input":{"since":"spwn"}}
+  refused {"call":"journal.show","input":{"since":"spwn","undeclared":true}}
+library.copy compared
+  refusal {"call":"library.copy","input":{"name":"spwn","new-name":"spwn"}}
+  unaccepted {"call":"library.copy","input":{"name":"spwn","new-name":"spwn"}}
+  refused {"call":"library.copy","input":{"name":"spwn","new-name":"spwn","undeclared":true}}
+library.edit compared
+  refusal {"call":"library.edit","input":{"name":"spwn"}}
+  unaccepted {"call":"library.edit","input":{"name":"spwn"}}
+  refused {"call":"library.edit","input":{"name":"spwn","undeclared":true}}
+library.list compared
+  written {"call":"library.list","input":{}}
+  unaccepted {"call":"library.list","input":{"kind":"spwn","source":"spwn"}}
+  refused {"call":"library.list","input":{"kind":"spwn","source":"spwn","undeclared":true}}
+library.new compared
+  written {"call":"library.new","input":{"kind":"machinefile","name":"dev"}}
+  unaccepted {"call":"library.new","input":{"kind":"spwn","name":"spwn"}}
+  refused {"call":"library.new","input":{"kind":"spwn","name":"spwn","undeclared":true}}
+library.show compared
+  refusal {"call":"library.show","input":{"name":"spwn"}}
+  unaccepted {"call":"library.show","input":{"name":"spwn"}}
+  refused {"call":"library.show","input":{"name":"spwn","undeclared":true}}
+library.validate compared
+  refusal {"call":"library.validate","input":{"name":"spwn"}}
+  unaccepted {"call":"library.validate","input":{"name":"spwn"}}
+  refused {"call":"library.validate","input":{"name":"spwn","undeclared":true}}
+machinefile.apply compared
+  recorded-refusal {"call":"machinefile.apply","input":{"seen":"6f5fd6b874e3a3ad"},"target":"dev","confirmed":true}
+  refusal {"call":"machinefile.apply","input":{"machinefile":"spwn","phase":"spwn","remove":"spwn","seen":"spwn"}}
+  unaccepted {"call":"machinefile.apply","input":{"machinefile":"spwn","phase":"spwn","remove":"spwn","seen":"spwn"}}
+  refused {"call":"machinefile.apply","input":{"machinefile":"spwn","phase":"spwn","remove":"spwn","seen":"spwn","undeclared":true}}
+machinefile.diff compared
+  refusal {"call":"machinefile.diff","input":{"files":"spwn","machinefile":"spwn"}}
+  unaccepted {"call":"machinefile.diff","input":{"files":"spwn","machinefile":"spwn"}}
+  refused {"call":"machinefile.diff","input":{"files":"spwn","machinefile":"spwn","undeclared":true}}
+machinefile.explain compared
+  refusal {"call":"machinefile.explain","input":{"file":"spwn","key":"spwn"}}
+  unaccepted {"call":"machinefile.explain","input":{"file":"spwn","key":"spwn"}}
+  refused {"call":"machinefile.explain","input":{"file":"spwn","key":"spwn","undeclared":true}}
+machinefile.follow compared
+  refusal {"call":"machinefile.follow","input":{"machinefile":"spwn","nightly":"spwn","no-nightly":"spwn"}}
+  unaccepted {"call":"machinefile.follow","input":{"machinefile":"spwn","nightly":"spwn","no-nightly":"spwn"}}
+  refused {"call":"machinefile.follow","input":{"machinefile":"spwn","nightly":"spwn","no-nightly":"spwn","undeclared":true}}
+machinefile.list compared
+  refusal {"call":"machinefile.list","input":{}}
+  unaccepted {"call":"machinefile.list","input":{}}
+  refused {"call":"machinefile.list","input":{"undeclared":true}}
+machinefile.plan compared
+  refusal {"call":"machinefile.plan","input":{"machinefile":"spwn","phase":"spwn"}}
+  unaccepted {"call":"machinefile.plan","input":{"machinefile":"spwn","phase":"spwn"}}
+  refused {"call":"machinefile.plan","input":{"machinefile":"spwn","phase":"spwn","undeclared":true}}
+machinefile.unfollow compared
+  refusal {"call":"machinefile.unfollow","input":{}}
+  unaccepted {"call":"machinefile.unfollow","input":{}}
+  refused {"call":"machinefile.unfollow","input":{"undeclared":true}}
+machinefile.update compared
+  refusal {"call":"machinefile.update","input":{"machinefile":"spwn","seen":"spwn"}}
+  unaccepted {"call":"machinefile.update","input":{"machinefile":"spwn","seen":"spwn"}}
+  refused {"call":"machinefile.update","input":{"machinefile":"spwn","seen":"spwn","undeclared":true}}
+machinefile.validate compared
+  refusal {"call":"machinefile.validate","input":{"machinefile":"spwn"}}
+  unaccepted {"call":"machinefile.validate","input":{"machinefile":"spwn"}}
+  refused {"call":"machinefile.validate","input":{"machinefile":"spwn","undeclared":true}}
+machines.cleanup compared
+  refusal {"call":"machines.cleanup","input":{"machine":"spwn"},"confirmed":true}
+  unaccepted {"call":"machines.cleanup","input":{"machine":"spwn"}}
+  refused {"call":"machines.cleanup","input":{"machine":"spwn","undeclared":true}}
+machines.cp compared
+  refusal {"call":"machines.cp","input":{"destination":"/tmp/spwn","source":"spwn:/tmp/spwn"}}
+  unaccepted {"call":"machines.cp","input":{"destination":"spwn","overwrite":"spwn","source":"spwn"}}
+  refused {"call":"machines.cp","input":{"destination":"spwn","overwrite":"spwn","source":"spwn","undeclared":true}}
+machines.create compared
+  refusal {"call":"machines.create","input":{"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn"}}
+  unaccepted {"call":"machines.create","input":{"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn"}}
+  refused {"call":"machines.create","input":{"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn","undeclared":true}}
+machines.delete compared
+  recorded-refusal {"call":"machines.delete","input":{},"target":"lab","confirmed":true}
+  recorded-refusal {"call":"machines.delete","input":{},"target":"lab","typed":"dev"}
+  recorded-refusal {"call":"machines.delete","input":{},"target":"lab","typed":"lab"}
+  refusal {"call":"machines.delete","input":{"name":"spwn"},"typed":"spwn"}
+  unaccepted {"call":"machines.delete","input":{"name":"spwn"}}
+  refused {"call":"machines.delete","input":{"name":"spwn","undeclared":true}}
+machines.edit compared
+  refusal {"call":"machines.edit","input":{"cpus":"spwn","disk":"spwn","machine":"spwn","memory":"spwn","name":"spwn"}}
+  unaccepted {"call":"machines.edit","input":{"cpus":"spwn","disk":"spwn","machine":"spwn","memory":"spwn","name":"spwn"}}
+  refused {"call":"machines.edit","input":{"cpus":"spwn","disk":"spwn","machine":"spwn","memory":"spwn","name":"spwn","undeclared":true}}
+machines.exec compared
+  refusal {"call":"machines.exec","input":{"command":["spwn"],"machine":"spwn"}}
+  unaccepted {"call":"machines.exec","input":{"command":["spwn"],"machine":"spwn"}}
+  refused {"call":"machines.exec","input":{"command":["spwn"],"machine":"spwn","undeclared":true}}
+machines.list compared
+  accepted {"call":"machines.list","input":{}}
+  refused {"call":"machines.list","input":{"undeclared":true}}
+machines.logs compared
+  refusal {"call":"machines.logs","input":{"machine":"spwn"}}
+  unaccepted {"call":"machines.logs","input":{"lines":"spwn","machine":"spwn"}}
+  refused {"call":"machines.logs","input":{"lines":"spwn","machine":"spwn","undeclared":true}}
+machines.restart compared
+  refusal {"call":"machines.restart","input":{"machine":"spwn"},"confirmed":true}
+  unaccepted {"call":"machines.restart","input":{"machine":"spwn"}}
+  refused {"call":"machines.restart","input":{"machine":"spwn","undeclared":true}}
+machines.show compared
+  refusal {"call":"machines.show","input":{"name":"spwn"}}
+  unaccepted {"call":"machines.show","input":{"name":"spwn"}}
+  refused {"call":"machines.show","input":{"name":"spwn","undeclared":true}}
+machines.ssh compared
+  refusal {"call":"machines.ssh","input":{"machine":"spwn"}}
+  unaccepted {"call":"machines.ssh","input":{"machine":"spwn"}}
+  refused {"call":"machines.ssh","input":{"machine":"spwn","undeclared":true}}
+machines.start compared
+  recorded-refusal {"call":"machines.start","input":{},"target":"lab"}
+  refusal {"call":"machines.start","input":{"name":"spwn"}}
+  unaccepted {"call":"machines.start","input":{"name":"spwn"}}
+  refused {"call":"machines.start","input":{"name":"spwn","undeclared":true}}
+machines.stop compared
+  recorded-refusal {"call":"machines.stop","input":{},"target":"dev"}
+  recorded-refusal {"call":"machines.stop","input":{},"target":"dev","confirmed":true}
+  refusal {"call":"machines.stop","input":{"machine":"spwn"},"confirmed":true}
+  unaccepted {"call":"machines.stop","input":{"machine":"spwn"}}
+  refused {"call":"machines.stop","input":{"machine":"spwn","undeclared":true}}
+machines.unlock compared
+  refusal {"call":"machines.unlock","input":{"mac":"spwn"}}
+  unaccepted {"call":"machines.unlock","input":{"mac":"spwn"}}
+  refused {"call":"machines.unlock","input":{"mac":"spwn","undeclared":true}}
+machines.wake compared
+  refusal {"call":"machines.wake","input":{"mac":"spwn","no-packet":"spwn","tell":"spwn"}}
+  unaccepted {"call":"machines.wake","input":{"mac":"spwn","no-packet":"spwn","tell":"spwn"}}
+  refused {"call":"machines.wake","input":{"mac":"spwn","no-packet":"spwn","tell":"spwn","undeclared":true}}
+machines.watch compared
+  refusal {"call":"machines.watch","input":{"all":true}}
+  held {"call":"machines.watch","input":{}}
+  refused {"call":"machines.watch","input":{"undeclared":true}}
 memory.dump compared
   written {"call":"memory.dump","input":{}}
   unaccepted {"call":"memory.dump","input":{"store":"spwn"}}
@@ -126,7 +279,10 @@ memory.reset compared
   written {"call":"memory.reset","input":{},"typed":"reset"}
   unaccepted {"call":"memory.reset","input":{"fresh":"spwn"}}
   refused {"call":"memory.reset","input":{"fresh":"spwn","undeclared":true}}
-navigation.read unknown to the port
+navigation.read compared
+  recorded {"call":"navigation.read","input":{}}
+  accepted {"call":"navigation.read","input":{}}
+  refused {"call":"navigation.read","input":{"undeclared":true}}
 needs.clear compared
   refusal {"call":"needs.clear","input":{"id":"d326b5cc"},"confirmed":true}
   unaccepted {"call":"needs.clear","input":{"id":"spwn"}}
@@ -142,10 +298,35 @@ needs.show compared
   refusal {"call":"needs.show","input":{"id":"d326b5cc"}}
   unaccepted {"call":"needs.show","input":{"id":"spwn"}}
   refused {"call":"needs.show","input":{"id":"spwn","undeclared":true}}
-overview.brief unknown to the port
-overview.read unknown to the port
-pages.list unknown to the port
-pages.read unknown to the port
+overview.brief compared
+  refusal {"call":"overview.brief","input":{}}
+  unaccepted {"call":"overview.brief","input":{}}
+  refused {"call":"overview.brief","input":{"undeclared":true}}
+overview.read compared
+  refusal {"call":"overview.read","input":{}}
+  unaccepted {"call":"overview.read","input":{}}
+  refused {"call":"overview.read","input":{"undeclared":true}}
+pages.list compared
+  recorded {"call":"pages.list","input":{}}
+  accepted {"call":"pages.list","input":{}}
+  refused {"call":"pages.list","input":{"undeclared":true}}
+pages.read compared
+  recorded {"call":"pages.read","input":{"page":"machine/activity"}}
+  recorded {"call":"pages.read","input":{"page":"machine/activity","scope":"dev"}}
+  recorded {"call":"pages.read","input":{"page":"machine/overview"}}
+  recorded {"call":"pages.read","input":{"page":"machine/dev/storage"}}
+  recorded {"call":"pages.read","input":{"page":"machine/dev/sign-ins"}}
+  recorded {"call":"pages.read","input":{"page":"machine/dev/ports"}}
+  recorded {"call":"pages.read","input":{"page":"machine/dev"}}
+  recorded {"call":"pages.read","input":{"page":"machine/lab"}}
+  recorded {"call":"pages.read","input":{"page":"machine/dev/machinefile"}}
+  recorded {"call":"pages.read","input":{"page":"agent/agents"}}
+  recorded {"call":"pages.read","input":{"page":"agent/teams"}}
+  recorded {"call":"pages.read","input":{"page":"agent/sandboxes"}}
+  recorded {"call":"pages.read","input":{"page":"os/projects"}}
+  recorded {"call":"pages.read","input":{"page":"os/workflows"}}
+  accepted {"call":"pages.read","input":{"page":"spwn","scope":"spwn","span":"spwn"}}
+  refused {"call":"pages.read","input":{"page":"spwn","scope":"spwn","span":"spwn","undeclared":true}}
 permissions.ask compared
   refusal {"call":"permissions.ask","input":{"permission":"Local Network"}}
   unaccepted {"call":"permissions.ask","input":{"permission":"spwn"}}
@@ -153,18 +334,55 @@ permissions.ask compared
 permissions.list compared
   accepted {"call":"permissions.list","input":{}}
   refused {"call":"permissions.list","input":{"undeclared":true}}
-plugins.install unknown to the port
-plugins.list unknown to the port
-plugins.move unknown to the port
-plugins.remove unknown to the port
-plugins.show unknown to the port
-plugins.update unknown to the port
-ports.declare unknown to the port
-ports.https unknown to the port
-ports.list unknown to the port
-ports.share unknown to the port
-ports.undeclare unknown to the port
-ports.unshare unknown to the port
+plugins.install compared
+  refusal {"call":"plugins.install","input":{"plugin":"spwn"}}
+  unaccepted {"call":"plugins.install","input":{"plugin":"spwn"}}
+  refused {"call":"plugins.install","input":{"plugin":"spwn","undeclared":true}}
+plugins.list compared
+  refusal {"call":"plugins.list","input":{"all":"spwn"}}
+  unaccepted {"call":"plugins.list","input":{"all":"spwn"}}
+  refused {"call":"plugins.list","input":{"all":"spwn","undeclared":true}}
+plugins.move compared
+  refusal {"call":"plugins.move","input":{"plugin":"spwn","to":"spwn"}}
+  unaccepted {"call":"plugins.move","input":{"plugin":"spwn","to":"spwn"}}
+  refused {"call":"plugins.move","input":{"plugin":"spwn","to":"spwn","undeclared":true}}
+plugins.remove compared
+  refusal {"call":"plugins.remove","input":{"plugin":"spwn"}}
+  unaccepted {"call":"plugins.remove","input":{"plugin":"spwn"}}
+  refused {"call":"plugins.remove","input":{"plugin":"spwn","undeclared":true}}
+plugins.show compared
+  refusal {"call":"plugins.show","input":{"plugin":"spwn"}}
+  unaccepted {"call":"plugins.show","input":{"plugin":"spwn"}}
+  refused {"call":"plugins.show","input":{"plugin":"spwn","undeclared":true}}
+plugins.update compared
+  refusal {"call":"plugins.update","input":{"manager":"spwn","plugin":"spwn"}}
+  unaccepted {"call":"plugins.update","input":{"manager":"spwn","plugin":"spwn"}}
+  refused {"call":"plugins.update","input":{"manager":"spwn","plugin":"spwn","undeclared":true}}
+ports.declare compared
+  refusal {"call":"ports.declare","input":{"port":"spwn","url":"spwn","via":"spwn"}}
+  unaccepted {"call":"ports.declare","input":{"port":"spwn","url":"spwn","via":"spwn"}}
+  refused {"call":"ports.declare","input":{"port":"spwn","url":"spwn","via":"spwn","undeclared":true}}
+ports.https compared
+  refusal {"call":"ports.https","input":{"state":"spwn"}}
+  unaccepted {"call":"ports.https","input":{"state":"spwn"}}
+  refused {"call":"ports.https","input":{"state":"spwn","undeclared":true}}
+ports.list compared
+  refusal {"call":"ports.list","input":{"all":"spwn"}}
+  unaccepted {"call":"ports.list","input":{"all":"spwn"}}
+  refused {"call":"ports.list","input":{"all":"spwn","undeclared":true}}
+ports.share compared
+  recorded-refusal {"call":"ports.share","input":{"machine":"dev","port":"22"}}
+  refusal {"call":"ports.share","input":{"port":"spwn","to":"spwn"}}
+  unaccepted {"call":"ports.share","input":{"port":"spwn","to":"spwn"}}
+  refused {"call":"ports.share","input":{"port":"spwn","to":"spwn","undeclared":true}}
+ports.undeclare compared
+  refusal {"call":"ports.undeclare","input":{"port":"spwn"}}
+  unaccepted {"call":"ports.undeclare","input":{"port":"spwn"}}
+  refused {"call":"ports.undeclare","input":{"port":"spwn","undeclared":true}}
+ports.unshare compared
+  refusal {"call":"ports.unshare","input":{"port":"spwn"}}
+  unaccepted {"call":"ports.unshare","input":{"port":"spwn"}}
+  refused {"call":"ports.unshare","input":{"port":"spwn","undeclared":true}}
 preferences.show compared
   accepted {"call":"preferences.show","input":{}}
   refused {"call":"preferences.show","input":{"undeclared":true}}
@@ -181,25 +399,71 @@ sandboxes.enter dropped by a decision
 sandboxes.list dropped by a decision
 sandboxes.logs dropped by a decision
 sandboxes.show dropped by a decision
-servers.disable unknown to the port
-servers.enable unknown to the port
-servers.list unknown to the port
-settings.set unknown to the port
-settings.show unknown to the port
-settings.unset unknown to the port
-setup.init unknown to the port
+servers.disable compared
+  refusal {"call":"servers.disable","input":{}}
+  unaccepted {"call":"servers.disable","input":{}}
+  refused {"call":"servers.disable","input":{"undeclared":true}}
+servers.enable compared
+  refusal {"call":"servers.enable","input":{"check":"spwn"}}
+  unaccepted {"call":"servers.enable","input":{"check":"spwn"}}
+  refused {"call":"servers.enable","input":{"check":"spwn","undeclared":true}}
+servers.list compared
+  refusal {"call":"servers.list","input":{}}
+  unaccepted {"call":"servers.list","input":{}}
+  refused {"call":"servers.list","input":{"undeclared":true}}
+settings.set compared
+  refusal {"call":"settings.set","input":{"name":"spwn","value":"spwn"}}
+  unaccepted {"call":"settings.set","input":{"name":"spwn","value":"spwn"}}
+  refused {"call":"settings.set","input":{"name":"spwn","value":"spwn","undeclared":true}}
+settings.show compared
+  refusal {"call":"settings.show","input":{"name":"spwn"}}
+  unaccepted {"call":"settings.show","input":{"name":"spwn"}}
+  refused {"call":"settings.show","input":{"name":"spwn","undeclared":true}}
+settings.unset compared
+  refusal {"call":"settings.unset","input":{"name":"spwn"}}
+  unaccepted {"call":"settings.unset","input":{"name":"spwn"}}
+  refused {"call":"settings.unset","input":{"name":"spwn","undeclared":true}}
+setup.init compared
+  accepted {"call":"setup.init","input":{"name":"spwn"}}
+  refused {"call":"setup.init","input":{"name":"spwn","undeclared":true}}
 skills.create dropped by a decision
 skills.delete dropped by a decision
 skills.list dropped by a decision
 skills.show dropped by a decision
-sources.add unknown to the port
-sources.list unknown to the port
-sources.remove unknown to the port
-sources.update unknown to the port
-storage.erase unknown to the port
-storage.free unknown to the port
-storage.move unknown to the port
-storage.show unknown to the port
+sources.add compared
+  refusal {"call":"sources.add","input":{"folder":"spwn","name":"spwn","url":"spwn"}}
+  unaccepted {"call":"sources.add","input":{"folder":"spwn","name":"spwn","url":"spwn"}}
+  refused {"call":"sources.add","input":{"folder":"spwn","name":"spwn","url":"spwn","undeclared":true}}
+sources.list compared
+  accepted {"call":"sources.list","input":{}}
+  refused {"call":"sources.list","input":{"undeclared":true}}
+sources.remove compared
+  refusal {"call":"sources.remove","input":{"name":"spwn"},"confirmed":true}
+  unaccepted {"call":"sources.remove","input":{"name":"spwn"}}
+  refused {"call":"sources.remove","input":{"name":"spwn","undeclared":true}}
+sources.update compared
+  refusal {"call":"sources.update","input":{"name":"spwn"}}
+  unaccepted {"call":"sources.update","input":{"name":"spwn"}}
+  refused {"call":"sources.update","input":{"name":"spwn","undeclared":true}}
+storage.erase compared
+  recorded-refusal {"call":"storage.erase","input":{"machine":"dev"},"target":"npm","typed":"npm"}
+  refusal {"call":"storage.erase","input":{"plugin":"spwn"}}
+  unaccepted {"call":"storage.erase","input":{"plugin":"spwn"}}
+  refused {"call":"storage.erase","input":{"plugin":"spwn","undeclared":true}}
+storage.free compared
+  recorded-refusal {"call":"storage.free","input":{},"target":"dev","confirmed":true}
+  refusal {"call":"storage.free","input":{"folder":"spwn"}}
+  unaccepted {"call":"storage.free","input":{"folder":"spwn"}}
+  refused {"call":"storage.free","input":{"folder":"spwn","undeclared":true}}
+storage.move compared
+  recorded-refusal {"call":"storage.move","input":{"machine":"dev","plugin":"npm"},"typed":"npm"}
+  refusal {"call":"storage.move","input":{"plugin":"spwn"}}
+  unaccepted {"call":"storage.move","input":{"plugin":"spwn"}}
+  refused {"call":"storage.move","input":{"plugin":"spwn","undeclared":true}}
+storage.show compared
+  refusal {"call":"storage.show","input":{}}
+  unaccepted {"call":"storage.show","input":{}}
+  refused {"call":"storage.show","input":{"undeclared":true}}
 teams.list dropped by a decision
 teams.show dropped by a decision
 vault.add compared
