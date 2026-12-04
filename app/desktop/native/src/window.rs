@@ -73,6 +73,63 @@ pub fn window_asked() -> Launch {
     }
 }
 
+// value: what the Guide checks of this Mac, as the page is handed it: whether its chip is Apple silicon, and the bytes
+// value: free on the volume of its home, where the machines are kept.
+#[derive(serde::Serialize, Debug, PartialEq)]
+pub struct Mac {
+    arm64: bool,
+    free: u64,
+}
+
+// invariant: the bytes this user may still write on the volume that holds `path`, as statvfs counts them; a path
+// invariant: that cannot be read gives none.
+pub fn free_at(path: &std::path::Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let named = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut seen: libc::statvfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statvfs(named.as_ptr(), &mut seen) } != 0 {
+        return None;
+    }
+    u64::try_from(seen.f_bavail)
+        .ok()?
+        .checked_mul(u64::try_from(seen.f_frsize).ok()?)
+}
+
+// invariant: Apple silicon is what the kernel of macOS says by `hw.optional.arm64`, which a process Rosetta translates
+// invariant: reads too; a kernel that has no such name runs on another chip.
+#[cfg(target_os = "macos")]
+pub fn arm64() -> bool {
+    let mut value: libc::c_int = 0;
+    let mut size = std::mem::size_of::<libc::c_int>();
+    let named = c"hw.optional.arm64";
+    let read = unsafe {
+        libc::sysctlbyname(
+            named.as_ptr(),
+            std::ptr::from_mut(&mut value).cast(),
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    read == 0 && value == 1
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn arm64() -> bool {
+    std::env::consts::ARCH == "aarch64"
+}
+
+// invariant: the Mac is read once the page asks, at its launch: its chip, and the room on the volume of its HOME; a
+// invariant: HOME that is missing or cannot be read gives no answer, and the page says it was not read.
+#[tauri::command]
+pub fn window_mac() -> Option<Mac> {
+    let home = std::env::var_os("HOME")?;
+    Some(Mac {
+        arm64: arm64(),
+        free: free_at(std::path::Path::new(&home))?,
+    })
+}
+
 pub fn measure(words: &[String], flag: &str) -> Option<f64> {
     let at = words.iter().position(|word| word == flag)?;
     words.get(at + 1)?.parse().ok().filter(|size| *size > 0.0)

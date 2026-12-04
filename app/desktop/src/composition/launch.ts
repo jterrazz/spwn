@@ -63,9 +63,9 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
 
 /**
  * The demo, as an entry that holds it hands it to the desktop: an engine, in the variant a launch asks for, which
- * reaches `allow` when the owner presses Allow for the notifications.
+ * reaches `allow` when the owner presses Allow for the notifications, and whose Guide says the `mac` the shell read.
  */
-export type Demo = (variant: Variant, allow: () => void) => Engine;
+export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => Engine;
 
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
@@ -77,7 +77,7 @@ export function chosen(
     { shell, work }: { readonly shell: Shell; readonly work: Work },
 ): Engine {
     if (launch.source === 'demo' && demo !== undefined) {
-        return demo(launch.variant, shell.allow);
+        return demo(launch.variant, shell);
     }
     return nextEngine(tauriTransport(work), windowTimer);
 }
