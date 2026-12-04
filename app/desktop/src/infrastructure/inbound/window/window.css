@@ -804,7 +804,10 @@ svg {
 }
 
 .told-x {
-    margin-left: 8px;
+    position: fixed;
+    right: 6px;
+    bottom: 22px;
+    z-index: 9;
     padding: 0;
     border: 0;
     background: none;
