@@ -202,6 +202,28 @@ describe('ledger', () => {
         ]);
     });
 
+    test('a row of the settled world that names a program alone, a verb that acts, or no read at all is refused', () => {
+        // Given - the reader's attack: rows of the settled world naming `tart`, `tart delete` beside a read, and nothing in backticks
+        const head = '## The settled world\n\n| a | b | c | d | e |\n| - | - | - | - | - |\n';
+        const row = (first: string): string =>
+            `| ${first} | x | y | amendment 108 | \`core/kernel/schema/__tests__/composer.test.ts\` › z |\n`;
+        const read = divergences(
+            `${head}${row('`tart`')}${row('`tart list`, `tart delete`')}${row('the reads')}${row('`tart ip`')}`,
+        );
+
+        // Then - the three rows are refused and name what they may name; the row of a read alone is read
+        const only =
+            'names in backticks only reads of the hypervisor that change nothing, `tart list`, `tart ip`, `tart get`';
+        expect([read.refused, readsOf(read.rows)]).toStrictEqual([
+            [
+                `divergences.md:5: a row of The settled world ${only}, never \`tart\``,
+                `divergences.md:6: a row of The settled world ${only}, never \`tart delete\``,
+                `divergences.md:7: a row of The settled world ${only}, and names none`,
+            ],
+            ['tart ip'],
+        ]);
+    });
+
     test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
         // Given - the reader's attack: the status let through by cells that are no answer and a test that is the ledger itself; then a test named by its words alone, in a file that declares no test of that name
         const rows = divergences(
