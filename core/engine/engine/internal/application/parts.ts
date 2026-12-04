@@ -22,6 +22,7 @@ import type { Histories } from './gateway/histories.ts';
 import { handle, noFleet } from './handle.ts';
 import type { Fleet as Reached } from './handle.ts';
 import { later } from './later.ts';
+import { namedOf } from './named.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
 import { briefsOf, toldOf } from './pages.ts';
@@ -272,9 +273,7 @@ export function composeParts(given: Holding): Parts {
         configuration,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened),
-        listed: async (context) =>
-            await ((settled.fleet.listed ?? settled.fleet.names)?.(context) ?? Promise.resolve([])),
-        machines: async (context) => await (settled.fleet.names?.(context) ?? Promise.resolve([])),
+        ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, switches),
         parts,

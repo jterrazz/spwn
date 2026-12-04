@@ -31,8 +31,7 @@ import {
     thisMacBeside,
 } from './machine/machine/composition.ts';
 import type { Guest, Home, SSH } from './machine/machine/composition.ts';
-import { read } from './machine/machine/contract/machines.ts';
-import { badMount, badName, noMachine } from './machine/machine/contract/modes.ts';
+import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     baked,
     declared,

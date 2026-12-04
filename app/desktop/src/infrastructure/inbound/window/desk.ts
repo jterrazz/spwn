@@ -11,17 +11,11 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
-import {
-    beneath,
-    first,
-    kept,
-    opened,
-    over,
-    restored,
-} from '../../../application/navigation/state.ts';
+import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
+import { openedBy } from './left.ts';
 import type { Act } from './moves.ts';
 import { commanding, dismissing, reaching, SILENT, telling } from './reached.ts';
 import type { Calling, Commanding, Holding as Holds, Later, Told } from './reached.ts';
@@ -76,6 +70,8 @@ export const WAITING: EngineLine = { state: 'connecting' };
 
 type Holding = Holds<Held>;
 
+type Choosing = Chooses & Engine;
+
 function settled(outcome: Acted): Told {
     return outcome.state === 'done'
         ? { says: outcome.says, state: 'done' }
@@ -83,10 +79,6 @@ function settled(outcome: Acted): Told {
 }
 
 type Made = { readonly action: Calling; readonly confirmed: Confirmed };
-
-// value: the calls whose thing is gone once done, so the page that showed it has nothing left to open: a machine
-// value: deleted takes the window back to the Overview of Machine (plan amendment 140 (a), QA-REAL part 3's R12).
-const LEAVES: ReadonlySet<string> = new Set(['machines.delete']);
 
 // invariant: a call is pending from the moment it is made to the engine's answer, and what it became is held once
 // invariant: it answers. It carries what the owner confirmed. A call that made something to look at opens its page,
@@ -118,10 +110,7 @@ async function calling(engine: Engine, act: Act, made: Made, holding: Holding): 
     }
     hold({ ...now(), pending });
     telling(holding, settled(outcome));
-    const to =
-        outcome.state === 'done'
-            ? (outcome.opens ?? (LEAVES.has(made.action.call) ? first('machine') : undefined))
-            : undefined;
+    const to = openedBy(made.action, outcome);
     if (to !== undefined) {
         act((state) => opened(state, to));
     }
@@ -237,12 +226,7 @@ function started(shell: Shell): Held {
  * with it. What it begins with no code to await it is begun in the `work` the composition holds, and what it says of a
  * call done leaves `later`.
  */
-export function desk(
-    engine: Chooses & Engine,
-    shell: Shell,
-    work: Work,
-    later: Later = waited,
-): Desk {
+export function desk(engine: Choosing, shell: Shell, work: Work, later: Later = waited): Desk {
     const watching = new Set<() => void>();
     let held = started(shell);
     const hold = (next: Held): void => {
