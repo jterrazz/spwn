@@ -9,6 +9,9 @@ import type { Shelf } from './shelf.adapter.ts';
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
+// value: the one step a refresh of apt's lists runs as root.
+const refresh = 'apt-get update -qq';
+
 function said(command: Command): string {
     return [command.program, ...(command.args ?? [])].join(' ');
 }
@@ -17,6 +20,9 @@ function said(command: Command): string {
 // install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
 // authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
 // and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a command, it answers it, once run, as a step whose guard was killed, or as one that ran past its bound in a guest.
+// A refresh of apt's lists, a step of the plan it authorizes, is said in `refreshed` with how many commands the
+// machine had run by then, calls `refreshing` as it runs, so a proof may change what apt-cache answers after it, and
+// answers `refreshExit`.
 export class Root implements RootPort {
     machine: Machine | undefined;
     readonly asked: string[][] = [];
@@ -31,6 +37,9 @@ export class Root implements RootPort {
     unsupervised = '';
     tooLong = '';
     authorizing: (() => void) | undefined;
+    readonly refreshed: number[] = [];
+    refreshExit = 0;
+    refreshing: (() => void) | undefined;
     readonly #shelf: Shelf;
 
     constructor(shelf: Shelf, library: ReadonlyMap<string, string>) {
@@ -66,8 +75,13 @@ export class Root implements RootPort {
         command: Command,
     ): Promise<{ errors: string; exit: number; output: string }> {
         const line = said(command);
-        this.first ??= await this.#shelf.rows(context);
         this.ran.push(line);
+        if (line === refresh) {
+            this.refreshed.push(this.machine?.ran.length ?? 0);
+            this.refreshing?.();
+            return { errors: '', exit: this.refreshExit, output: '' };
+        }
+        this.first ??= await this.#shelf.rows(context);
         if (line === 'apt-get install -y -qq tool=1.0') {
             this.hold('tool', true);
         }

@@ -21,21 +21,22 @@ const removing = ['plugins', 'remove', '--on', 'dev', 'tool', '--yes'];
 describe('install', () => {
     afterEach(settled);
 
-    test('testAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter: the record is begun from what the machine held, written before root, and read again after', async () => {
+    test('testAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter: the record is begun from what the machine held, written before its manager runs, and read again after', async () => {
         // Given - dev, which holds git, the owner's
         const { dev, root, shelf } = bench();
 
         // When - tool is installed, on the owner's word
         const told = await dev.command(...installing('tool'));
-        const before = parsed(root.seen[0]?.get('tool on dev'));
+        const before = parsed(root.first?.get('tool on dev'));
         const after = await recordOf(shelf, context, 'tool');
 
-        // Then - root was asked once for its three steps; the record held what dev lacked, then what it holds
+        // Then - root was asked once for the refresh of apt's lists and its three steps; the record held what dev lacked, then what it holds
         expect([told[0], told[2], root.asked]).toStrictEqual([
             0,
             '',
             [
                 [
+                    'apt-get update -qq',
                     'apt-get install -y -qq tool=1.0',
                     'apt-get install -y -qq tool-data=1.0',
                     'apt-get install -y -qq git=1.0',
@@ -199,10 +200,11 @@ describe('install', () => {
         const told = await dev.command(...installing('tool'));
         const kept = await recordOf(shelf, context, 'script');
 
-        // Then - it is refused before root, and the record held before is as it was
-        expect([told, root.asked, kept?.added]).toStrictEqual([
+        // Then - it is refused after the refresh of apt's lists alone, before any manager installs, and the record held before is as it was
+        expect([told, root.ran, root.ended, kept?.added]).toStrictEqual([
             [1, '', 'plugins.record-unwritten: tool: the disk is full'],
-            [],
+            ['apt-get update -qq'],
+            1,
             ['script'],
         ]);
     });

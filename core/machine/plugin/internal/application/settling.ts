@@ -2,11 +2,34 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { recordUnwritten } from '../../contract/modes.ts';
-import { kept } from '../domain/record.ts';
+import { begin, kept } from '../domain/record.ts';
 import { recordOf } from './planning.ts';
 import type { Act } from './planning.ts';
 import { heldOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+
+// value: the record a move begins for the new copy, from what the machine holds of its names now.
+export async function movedTo(
+    context: Context,
+    machine: Machine,
+    to: {
+        readonly names: readonly string[];
+        readonly plugin: string;
+        readonly source: string;
+        readonly way: string;
+    },
+): Promise<Install> {
+    const begun = begin(to.plugin, to.names, await heldOf(context, machine, to.way, to.names));
+    return {
+        added: begun.added,
+        begun: true,
+        machine: machine.name(),
+        names: begun.names,
+        plugin: to.plugin,
+        source: to.source,
+        way: to.way,
+    };
+}
 
 async function forgotten(
     context: Context,

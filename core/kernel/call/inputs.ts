@@ -9,8 +9,9 @@ import type { Written } from './json.ts';
 // `true` when it is given, and `on` the machine the call acts on, typed `--on <machine>`, one at most.
 export type How = 'argument' | 'argument-optional' | 'flag' | 'on' | 'switch' | 'words';
 
-// value: what an input holds: a text, a text that may be absent (null when the flag is not given), or a list of
-// texts, a flag given as many times as there are values, each `--name value` adding one in the order typed.
+// value: what an input holds: a text, a text that may be absent (null when the flag is not given, or when the words
+// held so are all left out), or a list of texts, a flag given as many times as there are values, each `--name value`
+// adding one in the order typed.
 type Held = 'list' | 'optional' | 'text';
 
 // value: one input as a brick declares it, once: the value the command's options, the page's fields, the reference
@@ -60,7 +61,7 @@ const hows = new Set<string>(['argument', 'argument-optional', 'flag', 'on', 'sw
 function heldRefusal(name: string, declared: Declared): string {
     const held: string = declared.held ?? 'text';
     const listed = held === 'list' && (declared.how === 'flag' || declared.how === 'words');
-    const optional = held === 'optional' && declared.how === 'flag';
+    const optional = held === 'optional' && (declared.how === 'flag' || declared.how === 'words');
     if (held === 'text' || listed || optional) {
         return '';
     }
@@ -132,7 +133,9 @@ function inputOf(name: string, declared: Declared): Input {
         many: declared.held === 'list',
         name,
         on: declared.how === 'on',
-        optional: declared.how === 'argument-optional',
+        optional:
+            declared.how === 'argument-optional' ||
+            (declared.how === 'words' && declared.held === 'optional'),
         rest: declared.how === 'words',
         short: declared.short ?? '',
         switch: declared.how === 'switch',

@@ -3,6 +3,7 @@ import { sources as sourcesOf } from '@spwn/core/engine/engine';
 import { git as gitOf } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Store } from '@spwn/core/kernel/record/record';
 import { compose as composeJournal, store as journalStore } from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
@@ -38,6 +39,14 @@ export type Grounds = {
     readonly programs: Runner;
     readonly project: string;
     readonly store?: Carried | undefined;
+    readonly yours?: undefined | Yours;
+};
+
+// value: the folder the owner's own files of the Library are kept in when it is not his project's, and how it is made
+// when a file of his is first made there.
+export type Yours = {
+    readonly at: string;
+    readonly made: (context: Context) => Promise<void>;
 };
 
 // value: what the core's composition hands the program once its memory has a shelf, of all it gives its parts: the
@@ -82,7 +91,7 @@ export function program(grounds: Grounds): Program {
         beside: (given) => {
             journal = composeJournal(given.shelf, grounds.clock);
             const copies = grounds.data === '' ? '' : join(grounds.data, 'sources');
-            const root = grounds.project === '' ? '.' : grounds.project;
+            const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
             const locks = once(grounds.files, copies);
             const library = composeLibrary({
                 copies: { at: copies, open: opening },
@@ -100,7 +109,7 @@ export function program(grounds: Grounds): Program {
                     },
                 }),
                 open: opening,
-                project: held(once(grounds.files, root)),
+                project: held(once(grounds.files, root), grounds.yours?.made),
                 root,
                 shipped: shipped(store),
                 sources: recordOf(sourcesOf(given.shelf)),

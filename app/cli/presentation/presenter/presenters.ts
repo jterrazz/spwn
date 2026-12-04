@@ -15,8 +15,12 @@ const presenters: Readonly<Record<string, (document: unknown) => View>> = {
     'journal.show': shown,
     'machinefile.apply': applied,
     'machinefile.plan': plan,
+    'machines.create': machine,
+    'machines.edit': machine,
     'machines.list': fleet,
+    'machines.restart': machine,
     'machines.start': machine,
+    'machines.stop': machine,
 };
 
 // value: the calls a presenter of this table draws, in no order.

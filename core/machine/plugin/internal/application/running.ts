@@ -23,6 +23,7 @@ import { still } from './exact.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { lists } from './refreshed.ts';
 
 // value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, and whether
 // that failure is a guard of an admin step killed, after which nothing of the machine is read again.
@@ -220,13 +221,21 @@ async function authorized(
 // the sandbox of macOS, so a program it starts by itself, at any depth, never reaches root nor draws a password
 // dialog; with no confinement handed, a plan with such a step is refused there before anything runs. A step of a
 // manager, brew or apt, runs the program its words name and is not confined: Homebrew starts a sandbox of its own,
-// which macOS refuses inside another.
+// which macOS refuses inside another. What the plan does before its first change (the re-ask of each version it
+// shows, the records it begins) is `ready`: before root is asked, or, for a plan that refreshes a manager's lists
+// first, once that refresh ran; a refresh that fails, or a `ready` that refuses after it, refuses the call whole,
+// the rights given back, before any record is written or any other step runs.
 export async function run(
     context: Context,
     handed: Handed,
     machine: Machine,
-    acts: readonly Act[],
+    plan: { readonly acts: readonly Act[]; readonly ready: () => Promise<void> },
 ): Promise<Carried> {
+    const { acts, ready } = plan;
+    const [first, rest] = lists(acts);
+    if (first.length === 0) {
+        await ready();
+    }
     asUser(handed, acts);
     const mac = await onMac(context, handed, machine, acts);
     const rights = await authorized(context, handed, machine, acts);
@@ -237,7 +246,25 @@ export async function run(
         const done = await rights.run(ran, command(step));
         return { exit: done.exit, output: done.output };
     };
-    const did = await carry(context, { handed, mac, machine, root }, acts);
+    const given = { handed, mac, machine, root };
+    const listed = await carry(context, given, first);
+    try {
+        if (listed.failed !== undefined) {
+            throw listed.failed;
+        }
+        if (first.length > 0) {
+            await ready();
+        }
+    } catch (error) {
+        await rights?.end(context).catch(() => undefined);
+        throw error;
+    }
+    const later = await carry(context, given, rest);
+    const did: Carried = {
+        ...later,
+        changed: { ...later.changed, steps: [...listed.changed.steps, ...later.changed.steps] },
+        outputs: [...listed.outputs, ...later.outputs],
+    };
     try {
         await rights?.end(context);
     } catch (error) {
