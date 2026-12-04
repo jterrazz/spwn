@@ -17,9 +17,9 @@ use tauri::State;
 // the extension API it speaks among them, and the hypervisor its Settings and its Guide draw.
 pub const ASKED: [&str; 6] = ["engine.judge", "engine.status", "hypervisor.show", "navigation.read", "pages.list", "pages.read"];
 
-// value: the gestures of a machine's life the place of a machine offers, which no part's page declares. The engine
-// judges each one.
-pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
+// value: the gestures of a machine's life the place of a machine offers, which no part's page declares, and the two
+// switches of the extensions on its home (plan amendment 145 (a), D9). The engine judges each one.
+pub const LIFE: [&str; 5] = ["machines.start", "machines.stop", "machines.delete", "extensions.on", "extensions.off"];
 
 // value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
 // a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges

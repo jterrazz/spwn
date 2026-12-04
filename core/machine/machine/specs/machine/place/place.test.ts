@@ -86,9 +86,7 @@ describe('place', () => {
                     ? [
                           last.title,
                           last.facts.map((one) =>
-                              one.value?.kind === 'text'
-                                  ? `${one.label}:${one.value.text}`
-                                  : '',
+                              one.value?.kind === 'text' ? `${one.label}:${one.value.text}` : '',
                           ),
                       ]
                     : last,
