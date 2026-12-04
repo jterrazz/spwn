@@ -8,7 +8,8 @@ const gone =
 const unended = `${goneFile}:6: declares \`machine.gone\` and no spec ends in it: a proof raises the code, and says its sentence`;
 
 // value: the oracle's fixtures of E-03 (`e03_outcomes_test.go`), under their names, a Go `call.Declaration` one object
-// of TypeScript that lists its `errors`.
+// of TypeScript that lists its `errors`; then the port's own, a code said in a test's title, which the oracle's tests,
+// named by an identifier, never had.
 export const fixturesE03: readonly Fixture[] = [
     {
         rule: 'E-03',
@@ -23,6 +24,16 @@ export const fixturesE03: readonly Fixture[] = [
             [goneFile]: gone,
             'core/machine/machine/specs/note.test.ts':
                 "// machine.gone is raised by the call.\nexport const note = 'machine.gone';\n",
+        },
+        says: [unended],
+    },
+    {
+        rule: 'E-03',
+        breaks: "a code a spec only says in a test's title",
+        patch: {
+            [goneFile]: gone,
+            'core/machine/machine/specs/titled.test.ts':
+                "const which = 'one';\n\ndescribe('machine.gone', () => {\n    test.each([1])('machine.gone %d', () => {\n        expect(1).toBe(1);\n    });\n    it(`machine.gone ${which}`, () => {\n        expect(which).toBe('one');\n    });\n    test.skip('refused machine.gone', () => {\n        expect(2).toBe(2);\n    });\n});\n",
         },
         says: [unended],
     },
