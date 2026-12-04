@@ -10,7 +10,11 @@ import {
 } from '../../../infrastructure/outbound/terminal/seat.ts';
 
 // value: what a run at the terminal was asked: its program, its words and the variables it was handed.
-type Asked = { readonly args: readonly string[]; readonly env: readonly string[]; readonly program: string };
+type Asked = {
+    readonly args: readonly string[];
+    readonly env: readonly string[];
+    readonly program: string;
+};
 
 // value: a seat whose door records each program run at the terminal and answers 0.
 function recording(env: readonly string[]): readonly [Terminal, Asked[]] {
@@ -100,21 +104,30 @@ describe('seat', () => {
         const [seat, asked] = recording(['HOME=/home/owner']);
 
         // When - the editor is run on the file, then names a shell would read, or with no path, are read
-        await seat.edit(background(), '/usr/bin/vim  -n', '/home/owner/.config/spwn-next/preferences');
-        const refused = ['vim', '/usr/bin/vim; rm -rf ~', '$EDITOR', '/usr/bin/vim "$1"', 'code --wait', ''].map(
-            (editor) => {
-                try {
-                    editorOf(editor, 'f');
-                    return '';
-                } catch (error) {
-                    const said = error instanceof Error ? error.message : '';
-                    if (said.includes('holds words a shell reads')) {
-                        return 'shell';
-                    }
-                    return said.includes('Spwn searches no PATH for it') ? 'path' : said;
-                }
-            },
+        await seat.edit(
+            background(),
+            '/usr/bin/vim  -n',
+            '/home/owner/.config/spwn-next/preferences',
         );
+        const refused = [
+            'vim',
+            '/usr/bin/vim; rm -rf ~',
+            '$EDITOR',
+            '/usr/bin/vim "$1"',
+            'code --wait',
+            '',
+        ].map((editor) => {
+            try {
+                editorOf(editor, 'f');
+                return '';
+            } catch (error) {
+                const said = error instanceof Error ? error.message : '';
+                if (said.includes('holds words a shell reads')) {
+                    return 'shell';
+                }
+                return said.includes('Spwn searches no PATH for it') ? 'path' : said;
+            }
+        });
 
         // Then - vim itself is run with its word and the file, never /bin/sh, and each other name is refused
         expect(asked).toStrictEqual([
