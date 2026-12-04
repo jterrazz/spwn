@@ -182,9 +182,9 @@ const GUIDE: NavigationEntry = { label: 'Guide', mark: 'book', nested: false, pa
 export function headedAs(
     entry: NavigationEntry | undefined,
     page: string,
-    read: PageRead | undefined,
+    answer: PageRead | undefined,
 ): NavigationEntry | undefined {
-    const tabs = read !== undefined && 'document' in read ? read.document?.tabs : undefined;
+    const tabs = answer !== undefined && 'document' in answer ? answer.document?.tabs : undefined;
     const tab = tabs?.options.find((option) => option.id === tabs.picked);
     if (entry === undefined || spaceOf(page) !== undefined || tab === undefined) {
         return entry;

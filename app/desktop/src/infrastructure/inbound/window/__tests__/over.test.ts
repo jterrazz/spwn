@@ -1,9 +1,8 @@
 import type { PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
-import { FOOT } from '../../../../application/navigation/state.ts';
+import { FOOT, headedAs } from '../../../../application/navigation/state.ts';
 import { rooted } from '../frame.tsx';
-import { headedAs } from '../../../../application/navigation/state.ts';
 import { asideOf } from '../over.tsx';
 
 // value: Settings read under the tab picked, as the window reads it from the face of Settings.
