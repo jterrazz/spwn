@@ -6,6 +6,7 @@ import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
+import { record, recordedAnswer } from './__fixtures__/oldprogram.ts';
 import { readableKept } from './__fixtures__/readable.ts';
 import { rootKept } from './__fixtures__/root.ts';
 import { specifiedApart, specifiedKept } from './__fixtures__/specified.ts';
@@ -115,5 +116,18 @@ describe('kept', () => {
 
         // Then - the rule of the declared outcomes says nothing of them
         expect(said(rules, files, { ...none, rule: 'E-03' })).toStrictEqual([]);
+    });
+
+    test("the oracle's recorded answers that name the old program, and a prose file that quotes one whole", () => {
+        // Given - the sound tree with the differential's record and the desktop's recording each keeping such an answer, and two rows that quote them
+        const files = {
+            ...sound(),
+            ...record,
+            'app/desktop/specs/pages/engine.json': `[\n    {"call": "configuration.show", "told": ${recordedAnswer}}\n]\n`,
+            'specs/port/notes.md': `| \`${recordedAnswer}\` | the oracle's answer |\n| ${recordedAnswer} |\n`,
+        };
+
+        // Then - the rule of the old program says nothing of them
+        expect(said(rules, files, { ...none, rule: 'I-34' })).toStrictEqual([]);
     });
 });
