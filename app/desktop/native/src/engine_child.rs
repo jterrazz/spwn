@@ -234,11 +234,16 @@ impl Engine {
         }
     }
 
-    // value: how long the engine held ran, once it has ended on its own, which the app did not ask; none while it runs.
-    pub fn ended_alone(&self) -> Option<Duration> {
+    // value: how long the engine held ran, and whether it ended as asked, once it has ended without the app: status 0,
+    // value: as it ends once `quit` was asked, is an end asked; a signal or another status is one nobody asked. None
+    // value: while it runs.
+    pub fn ended_alone(&self) -> Option<(Duration, bool)> {
         let mut slot = self.held.lock().ok()?;
         let held = slot.as_mut()?;
-        matches!(held.child.try_wait(), Ok(Some(_))).then(|| held.since.elapsed())
+        match held.child.try_wait() {
+            Ok(Some(status)) => Some((held.since.elapsed(), status.success())),
+            _ => None,
+        }
     }
 
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.
@@ -252,7 +257,9 @@ impl Engine {
 // value: how long an engine runs before its end no longer counts in a row: the waits start over after it.
 pub const LASTED: Duration = Duration::from_secs(60);
 
-// invariant: the engine that ends on its own is started again after each wait of `again` in turn, its ends counted in
+// invariant: an engine that ended as asked, with status 0 as after `quit`, is never started again: the watch ends
+// (plan amendment 138 (Q3)). The engine that ends on its own, by a signal or another status, which nobody asked, is
+// started again after each wait of `again` in turn, its ends counted in
 // a row: one after a run of `lasted` or more starts the waits over. Before each start the program is placed again from
 // the bundle's resources, as at the app's start, and must be the very file the app first started, its device, inode,
 // length and time of modification; a started program found to be another file is ended at once (plan amendment 132).
@@ -277,9 +284,12 @@ pub fn watched(
         if engine.closing.load(Ordering::SeqCst) {
             return;
         }
-        let Some(ran) = engine.ended_alone() else {
+        let Some((ran, asked)) = engine.ended_alone() else {
             continue;
         };
+        if asked {
+            return;
+        }
         if ran >= lasted {
             waits = again.iter();
         }
