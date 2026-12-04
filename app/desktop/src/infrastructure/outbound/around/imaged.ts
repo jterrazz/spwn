@@ -44,12 +44,13 @@ function listing(images: ImagesRead, last: Last): ImagesRead {
         });
 }
 
-// invariant: a machine made of an image this Mac does not hold at the digest this build pins, as last listed, has it
-// invariant: fetched first, in the engine's words when it refuses; one held, or one never listed, is not fetched.
+// invariant: a machine made of an image this Mac does not hold at all, as last listed, has it fetched first, in the
+// invariant: engine's words when it refuses; one held, one held at an older digest, which only the owner's own Update
+// invariant: replaces (the REFUSE read's finding 5), and one never listed, are not fetched.
 async function fetchedFirst(engine: Engine, call: Call, last: Last): Promise<Acted | undefined> {
     const image = call.call === CREATE ? call.arguments[IMAGE] : undefined;
     const held = last.held?.find((one) => one.name === image);
-    if (image === undefined || held === undefined || held.state === 'here') {
+    if (image === undefined || held?.state !== 'absent') {
         return undefined;
     }
     const outcome = await engine.act({

@@ -644,3 +644,73 @@ fn only_the_last_lines_of_the_engines_errors_are_kept_each_cut() {
     assert_eq!(&kept[..3], &["3", "4", "5"]);
     assert_eq!(kept[3], "a".repeat(KEPT_LENGTH - 1));
 }
+
+// invariant: bytes that are no text never stop the read: the lines after them are kept (the REFUSE read's finding 3).
+#[test]
+fn a_line_that_is_no_text_is_kept_as_read_and_the_lines_after_it_too() {
+    // Given - a byte that is no UTF-8, then two lines
+    let kept = std::sync::Mutex::new(Vec::new());
+
+    // When - the stream is read to its end
+    kept_from(&b"\xff\nafter\nlast\n"[..], &kept);
+
+    // Then - the odd line as read, then the two after it
+    assert_eq!(kept.into_inner().unwrap(), ["\u{FFFD}", "after", "last"]);
+}
+
+// invariant: a line with no end is cut and passed over, and the lines after it are kept (the read's finding 4).
+#[test]
+fn a_line_far_longer_than_kept_is_cut_and_the_next_line_kept() {
+    // Given - a line a thousand times longer than a line kept, then one line
+    let text = format!("{}\nend\n", "x".repeat(KEPT_LENGTH * 1000));
+    let kept = std::sync::Mutex::new(Vec::new());
+
+    // When - the stream is read to its end
+    kept_from(text.as_bytes(), &kept);
+
+    // Then - the long line cut, then the next
+    assert_eq!(kept.into_inner().unwrap(), ["x".repeat(KEPT_LENGTH), "end".to_owned()]);
+}
+
+// invariant: an engine that writes a byte that is no text keeps its stream of errors read, so what it writes after is
+// still said when it refuses (the read's finding 3: a drain that stopped closed the pipe under the engine).
+#[test]
+fn an_engine_that_writes_bytes_that_are_no_text_is_still_said_in_its_own_words() {
+    // Given - an engine that writes a byte that is no text, then, a moment later, its refusal, then ends
+    let (program, pid) = stand_in(
+        "odd-bytes",
+        "printf '\\377\\n' >&2\nsleep 0.3\necho 'the home is not absolute' >&2\nexit 2",
+    );
+    let engine = Engine::default();
+
+    // When - the app starts it and it ends on its own
+    engine.hold(start(&program).unwrap());
+    started_pid(&pid);
+
+    // Then - its refusal is said, after the odd line
+    let said = refused_within(&engine, Duration::from_secs(5)).unwrap_or_default();
+    engine.end();
+    assert!(said.ends_with("the home is not absolute"), "said: {said:?}");
+}
+
+// invariant: while an engine started again after a refusal runs, the refusal is still said (the read's finding 6).
+#[test]
+fn the_last_refusal_is_said_while_the_engine_started_again_runs() {
+    // Given - an engine that refused its start, then one started again that runs
+    let (refusing, refused_pid) = stand_in("refused-once", "echo 'the old Spwn still stands in this home' >&2\nexit 2");
+    let (running, running_pid) = stand_in("runs-again", "cat > /dev/null");
+    let engine = Engine::default();
+    engine.hold(start(&refusing).unwrap());
+    started_pid(&refused_pid);
+    let first = refused_within(&engine, Duration::from_secs(5));
+
+    // When - the app starts the engine again, and it runs
+    engine.hold(start(&running).unwrap());
+    started_pid(&running_pid);
+    let again = engine.refused();
+    engine.end();
+
+    // Then - the same refusal, before and while the new start runs
+    assert_eq!(first.as_deref(), Some("the old Spwn still stands in this home"));
+    assert_eq!(again, first);
+}

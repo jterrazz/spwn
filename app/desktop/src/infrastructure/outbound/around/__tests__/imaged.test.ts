@@ -147,10 +147,18 @@ describe('imaged', () => {
             'ubuntu-24.04',
             ['machines.create ubuntu-24.04'],
         ],
+        [
+            'an image this Mac holds an older digest of is never fetched over it unasked',
+            'debian',
+            ['machines.create debian'],
+        ],
     ] as const)('new machine: %s (R1)', async (_case, image, made) => {
-        // Given - an engine whose images were listed for New machine
+        // Given - an engine whose images were listed for New machine, one of them older than this build pins
         const { acts, engine } = acting('done');
-        const framed = imaged(engine, listingOf(IMAGES).now);
+        const framed = imaged(
+            engine,
+            listingOf([...IMAGES, { name: 'debian', state: 'older', system: 'linux' }]).now,
+        );
         framed.choices?.('machines.create', 'image', () => undefined);
 
         // When - New machine is made of the image chosen

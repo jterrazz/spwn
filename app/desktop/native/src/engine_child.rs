@@ -125,14 +125,25 @@ pub struct Held {
 pub const KEPT_LINES: usize = 4;
 pub const KEPT_LENGTH: usize = 512;
 
-// invariant: the engine's stream of errors is read to its end and only its last `KEPT_LINES` lines are kept, each cut
-// invariant: to `KEPT_LENGTH` bytes at a character's edge, so an engine that writes much holds no memory of the app.
+// invariant: the engine's stream of errors is read as bytes to its end, whatever they hold, so the engine never writes
+// invariant: to a pipe nobody reads; only its last `KEPT_LINES` lines are kept, each read through at most
+// invariant: `KEPT_LENGTH` bytes and one more, the rest of a longer line passed over, then cut to `KEPT_LENGTH` bytes at
+// invariant: a character's edge, bytes that are no text read as U+FFFD: an engine that writes much, or a line with no
+// invariant: end, holds no memory of the app (gui-abc-results.md, the REFUSE read's findings 3 and 4).
 pub fn kept_from(stream: impl Read, said: &Mutex<Vec<String>>) {
-    for line in BufReader::new(stream).lines() {
-        let Ok(line) = line else {
+    let mut reader = BufReader::new(stream);
+    loop {
+        let mut line = Vec::new();
+        let Ok(read) = (&mut reader).take(KEPT_LENGTH as u64 + 1).read_until(b'\n', &mut line) else {
             return;
         };
-        let mut cut = line.trim_end().to_owned();
+        if read == 0 {
+            return;
+        }
+        if line.last() != Some(&b'\n') && read > KEPT_LENGTH && reader.skip_until(b'\n').is_err() {
+            return;
+        }
+        let mut cut = String::from_utf8_lossy(&line).trim_end().to_owned();
         if cut.len() > KEPT_LENGTH {
             let mut end = KEPT_LENGTH;
             while !cut.is_char_boundary(end) {
@@ -242,6 +253,14 @@ pub struct Engine {
     held: Mutex<Option<Held>>,
     closing: AtomicBool,
     own: OnceLock<Option<Placed>>,
+    last: Mutex<Option<String>>,
+}
+
+impl Held {
+    fn said(&self) -> Option<String> {
+        let said = self.said.lock().ok()?.join("\n");
+        (!said.trim().is_empty()).then_some(said)
+    }
 }
 
 // value: how long the app waits before it starts its engine again after each end it did not ask, in a row: past the
@@ -264,7 +283,12 @@ impl Engine {
                 held.end(GRACE);
                 return;
             }
-            if let Some(ended) = slot.replace(held) {
+            if let Some(mut ended) = slot.replace(held) {
+                if matches!(ended.child.try_wait(), Ok(Some(_))) {
+                    if let (Some(said), Ok(mut last)) = (ended.said(), self.last.lock()) {
+                        *last = Some(said);
+                    }
+                }
                 ended.end(GRACE);
             }
         }
@@ -278,15 +302,20 @@ impl Engine {
     }
 
     // invariant: what the engine said last on its stream of errors, once it has ended on its own: the refusal of its
-    // invariant: start, in its words; none while it runs, when it said nothing, or when the app ended it.
+    // invariant: start, in its words. While an engine started again after one that refused runs for less than
+    // invariant: `LASTED`, the last refusal is still said, so the reason never flickers out between two starts
+    // invariant: (gui-abc-results.md, the REFUSE read's finding 6); none once one ran that long, when none said
+    // invariant: anything, or when the app ended it.
     pub fn refused(&self) -> Option<String> {
         let mut slot = self.held.lock().ok()?;
         let held = slot.as_mut()?;
-        if !matches!(held.child.try_wait(), Ok(Some(_))) {
+        if matches!(held.child.try_wait(), Ok(Some(_))) {
+            return held.said().or_else(|| self.last.lock().ok()?.clone());
+        }
+        if held.since.elapsed() >= LASTED {
             return None;
         }
-        let said = held.said.lock().ok()?.join("\n");
-        (!said.trim().is_empty()).then_some(said)
+        self.last.lock().ok()?.clone()
     }
 
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.

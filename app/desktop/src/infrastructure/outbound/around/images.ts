@@ -99,9 +99,9 @@ export function imagesPage(images: 'unread' | readonly Image[] | undefined): Pag
 export function imageChoices(images: readonly Image[]): readonly Choice[] {
     return images.map((image) => ({
         label:
-            image.state === 'here'
-                ? `${image.name} · ${image.system}`
-                : `${image.name} · ${image.system} · fetched first`,
+            image.state === 'absent'
+                ? `${image.name} · ${image.system} · fetched first`
+                : `${image.name} · ${image.system}`,
         value: image.name,
     }));
 }
