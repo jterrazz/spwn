@@ -1,0 +1,252 @@
+import type { Action, PageDocument, Stage, Tone } from '@spwn/core/extension/display';
+
+import type { Mac } from '../../../application/gateway/shell.ts';
+import { AROUND, first } from '../../../application/navigation/state.ts';
+import { call, opening } from '../demo/cells.ts';
+
+// value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
+// value: Tart unpacks to about 50 GB.
+const ROOM = 50_000_000_000;
+
+const GB = 1_000_000_000;
+
+type State = readonly [tone: Tone, text: string];
+
+const UNREAD: State = ['plain', 'Not read'];
+
+// invariant: the step that checks this Mac says what the shell read: a chip that is not Apple silicon first, since no
+// invariant: machine runs there, then a disk with less than the room of a first machine, and "Not read" when nothing
+// invariant: was read, never a check passed.
+function checked(mac: Mac | undefined): State {
+    if (mac === undefined) {
+        return UNREAD;
+    }
+    const free = `${String(Math.floor(mac.free / GB))} GB free`;
+    if (mac.chip !== 'apple') {
+        return ['bad', 'Not Apple silicon'];
+    }
+    if (mac.free < ROOM) {
+        return ['warn', `${free}, ${String(ROOM / GB)} GB needed`];
+    }
+    return ['ok', `Apple silicon · ${free}`];
+}
+
+type Walk = readonly [
+    id: string,
+    label: string,
+    says: string,
+    detail: string,
+    left: Tone | undefined,
+    state: State,
+    needed: string,
+];
+
+// value: the steps of the Guide of the reference: each its name, what it says and the detail of it, the tone it is
+// value: left in once behind, its state as the reference draws it, and what is needed of it.
+const WALK: readonly Walk[] = [
+    [
+        'login',
+        'Open at login',
+        'Spwn opens when you log in, in the menu bar.',
+        'A login item of macOS. Without it you open Spwn yourself after each restart.',
+        'ok',
+        ['ok', 'Granted'],
+        'optional',
+    ],
+    [
+        'notifications',
+        'Notifications',
+        'Spwn tells you when a long act ends or needs you.',
+        'A macOS permission. Its prompt shows only after you press Ask.',
+        undefined,
+        ['plain', 'Not asked'],
+        'optional',
+    ],
+    [
+        'local-network',
+        'Local Network',
+        'Spwn reaches the VMs it runs on this Mac and your Macs nearby.',
+        'A macOS privacy permission. Without it a machine is created and never answers.',
+        'warn',
+        ['busy', 'Checking'],
+        'needed to reach your machines',
+    ],
+    [
+        'this-mac',
+        'This Mac',
+        'Spwn runs its machines on Apple silicon, on the disk of this Mac.',
+        'A first machine takes about 50 GB of that disk; each later one takes what its image and its work hold.',
+        undefined,
+        UNREAD,
+        'needed to run machines',
+    ],
+    [
+        'name',
+        "This Mac's name",
+        'How this Mac is called in your fleet.',
+        'You can change it later in Settings.',
+        'ok',
+        ['plain', 'Not set'],
+        '',
+    ],
+    [
+        'ready',
+        'Ready',
+        'Spwn runs. One permission is still missing: Local Network.',
+        'Find it in Settings, under Permissions, and in the Inbox under Needs you. Spwn reminds you once per version, never more.',
+        'warn',
+        ['warn', '1 missing'],
+        '',
+    ],
+];
+
+// value: the steps whose state is a permission of macOS, which only a read of the permissions says.
+const ASKED = new Set(['login', 'notifications', 'local-network']);
+
+/**
+ * What the Guide is drawn from: the `mac` the shell read, none when it read nothing; and whether the permissions are
+ * the reference's, as the demo draws them, or were not read, as on the engine path, where nothing reads them yet.
+ */
+export type Guided = {
+    readonly mac: Mac | undefined;
+    readonly permissions: 'reference' | 'unread';
+};
+
+function stepped(id: string): string {
+    return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;
+}
+
+// invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
+// invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
+// invariant: Machine once the walk ends, or Permissions. With the permissions not read, as on the engine path whose
+// invariant: process lets neither call through, both are drawn closed, each saying what it waits for.
+function leading(at: number, next: string, given: Guided): readonly Action[] {
+    const [id, label] = WALK[at] ?? ['', ''];
+    const skip = opening('Skip', next);
+    const closed = given.permissions === 'unread';
+    if (id === 'notifications' || id === 'local-network') {
+        return [
+            call('Ask', 'permissions.ask', {
+                target: label,
+                weight: 'primary',
+                ...(closed
+                    ? { waits: 'Asking waits until this window reads the permissions' }
+                    : {}),
+            }),
+            skip,
+        ];
+    }
+    if (id === 'name') {
+        return [
+            call('Save the name', 'setup.init', {
+                weight: 'primary',
+                ...(closed ? { waits: 'Naming this Mac waits until this window can ask it' } : {}),
+            }),
+            skip,
+        ];
+    }
+    if (id === 'ready') {
+        return [
+            opening('Open Spwn', first('machine'), 'primary'),
+            opening('Open Permissions', AROUND.settings),
+        ];
+    }
+    return [opening('Next', next, 'primary'), skip];
+}
+
+// invariant: Ready never says Spwn runs on a Mac whose chip is not Apple silicon: it says no machine runs there, in the
+// invariant: tone of that check. With the permissions not read, it says so, and claims none missing nor granted.
+function ready(walk: Walk, mac: State, given: Guided): Walk {
+    const [id, label] = walk;
+    const needed = walk[6];
+    if (mac[0] === 'bad') {
+        return [
+            id,
+            label,
+            'Spwn runs no machine on this Mac: its chip is not Apple silicon.',
+            'Machines run on Apple silicon alone. Spwn still opens here, and drives the machines of your other Macs once they are paired.',
+            'bad',
+            mac,
+            needed,
+        ];
+    }
+    if (given.permissions === 'unread') {
+        return [
+            id,
+            label,
+            'Spwn runs. What macOS lets it do is not read here yet.',
+            'Each permission is asked from its own step, and from Settings once Permissions is read there.',
+            undefined,
+            UNREAD,
+            needed,
+        ];
+    }
+    return walk;
+}
+
+// invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
+// invariant: behind; a step of a permission not read says so, and is left in no tone; Ready follows both.
+function walked(walk: Walk, given: Guided): Walk {
+    const [id, label, says, detail] = walk;
+    const needed = walk[6];
+    const mac = checked(given.mac);
+    if (id === 'this-mac') {
+        return [id, label, says, detail, mac[0], mac, needed];
+    }
+    if (id === 'ready') {
+        return ready(walk, mac, given);
+    }
+    if (given.permissions === 'unread' && ASKED.has(id)) {
+        return [id, label, says, detail, undefined, UNREAD, needed];
+    }
+    return walk;
+}
+
+/**
+ * The Guide of the first launch on the step a page names, as the reference draws it, with this Mac checked from what
+ * the shell read and the permissions as `given` says them; none for a step it has not.
+ */
+export function guided(page: string, given: Guided): PageDocument | undefined {
+    const walk = WALK.map((one) => walked(one, given));
+    const at = walk.findIndex(([id]) => stepped(id) === page);
+    const on = walk[at];
+    if (on === undefined) {
+        return undefined;
+    }
+    const [id, label, says, detail] = on;
+    const [tone, text] = on[5];
+    const needed = on[6];
+    const counted = `Step ${String(at + 1)} of ${String(WALK.length)}`;
+    return {
+        blocks: [
+            {
+                foot: 'Nothing here is forced: skip any step and Spwn still runs.',
+                kind: 'steps',
+                on: {
+                    actions: leading(at, stepped(WALK[at + 1]?.[0] ?? id), given),
+                    detail,
+                    label,
+                    needed: needed === '' ? counted : `${counted} · ${needed}`,
+                    says,
+                    ...(id === 'name'
+                        ? {
+                              field: {
+                                  argument: 'name',
+                                  label: 'The name of this Mac',
+                                  text: 'This Mac',
+                              },
+                          }
+                        : { badge: { text, tone } }),
+                },
+                steps: walk.map((one, place): Stage => ({
+                    current: place === at,
+                    label: one[1],
+                    opens: stepped(one[0]),
+                    ...(place < at && one[4] !== undefined ? { tone: one[4] } : {}),
+                })),
+                title: 'Welcome to Spwn',
+            },
+        ],
+        says: 'The first launch, one step at a time',
+    };
+}

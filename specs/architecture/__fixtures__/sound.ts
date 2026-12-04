@@ -1,3 +1,5 @@
+import { document as pluginManifest } from '../../../core/plugin/manifest.ts';
+
 export function brick(name: string, status: string, ...more: readonly string[]): string {
     return `brick: ${name}\npurpose: 'It is ${name}.'\nstatus: ${status}\nlanguage: typescript\n${more.join('')}`;
 }
@@ -136,14 +138,32 @@ const kernel = {
         "import { test } from 'bun:test';\nimport '../command.ts';\n",
 };
 
+// value: the pending list of the manifest with nothing proved yet: every proof it owes, as the oracle's
+// `Documents[0].AllPending()` writes it.
+export const allPending = pluginManifest
+    .properties()
+    .flatMap((property) =>
+        property.owes.map(
+            (obligation) =>
+                `${pluginManifest.named()} ${property.path === '' ? '.' : property.path} ${obligation}\n`,
+        ),
+    )
+    .join('');
+
 const apis = {
     'core/extension/zone.yaml': zone('core/extension', 'imports: [core/kernel]\n', 'api: true\n'),
     'core/extension/extension.ts': "import type { Call } from '../kernel/call/call.ts';\n",
     'core/extension/index.ts': "export type { Call } from './extension.ts';\n",
     'core/extension/display.ts': 'export const api = 0;\n',
     'core/extension/strict.ts': 'export const strict = 0;\n',
-    'core/plugin/zone.yaml': zone('core/plugin', 'imports: [core/kernel]\n', 'api: true\n'),
+    'core/plugin/zone.yaml': zone(
+        'core/plugin',
+        'imports: [core/kernel]\n',
+        'api: true\n',
+        'holds:\n    - specs\n',
+    ),
     'core/plugin/plugin.ts': "import type { Call } from '../kernel/call/call.ts';\n",
+    'core/plugin/specs/schema/pending.txt': allPending,
 };
 
 const engine = {
@@ -310,7 +330,8 @@ export function sound(): Record<string, string> {
         ),
         'store/plugins/README.md': '# plugins\n',
         'store/plugins/timezone.yaml':
-            "kind: plugin\nsummary: 'The clock.'\nsettings:\n    - name: timezone\n      summary: 'The zone of the clock.'\n",
+            "kind: plugin\nsummary: 'The clock.'\nsettings:\n    - name: timezone\n      summary: 'The zone of the clock.'\n      effect: true\n",
+        'store/plugins/timezone/effect.ts': "export const effect = (): string => 'timezone';\n",
         ...app,
     };
 }

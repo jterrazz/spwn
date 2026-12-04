@@ -268,6 +268,22 @@ describe('exact', () => {
         },
     );
 
+    test('a move to a manager no method of the plugin installs by is refused plugins.no-way, before root is asked', async () => {
+        // Given - tool installed, whose app installs by apt alone
+        const { dev, root } = bench();
+        await dev.command(...installing('tool'));
+        const ran = root.ran.length;
+
+        // When - it is moved to Homebrew
+        const told = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'brew');
+
+        // Then - refused by its name and the manager asked, and root ran nothing
+        expect([told, root.ran.length - ran]).toStrictEqual([
+            [2, '', 'plugins.no-way: tool by brew'],
+            0,
+        ]);
+    });
+
     test('a move asks the manager it moves to for each name first: one it does not hold as one package is refused before the old copy is removed', async () => {
         // Given - tool installed, then its data gone from the archive, where a pattern now answers for it
         const { dev, root, shelf } = bench();
