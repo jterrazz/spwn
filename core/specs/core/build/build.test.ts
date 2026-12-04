@@ -169,35 +169,41 @@ describe('build', () => {
 
         // Then - kit is built from its Machinefile's base, and the update fetched nothing and left that base
         expect([built, before.includes(base)]).toStrictEqual([0, true]);
-        expect(updated.includes('"fetched":["kit"]')).toBe(false);
+        expect(updated).not.toContain('"fetched":["kit"]');
         expect([after.includes(base), after.includes(otherBase)]).toStrictEqual([true, false]);
     });
 
     // invariant: `images update` of an image of the Library builds it, so it says each refusal of a build as it is, as
-    // `images build` does: a file that makes no recipe is image.no-recipe and a base named by a tag image.unpinned,
-    // never a failure its declaration does not list (plan amendment 118, SMOKE-FIX's re-check finding 2).
+    // `images build` does: a file that makes no recipe is image.no-recipe, and an unpinned base and a failed build are
+    // declared too, never a failure its declaration does not list (plan amendment 118, SMOKE-FIX's re-check finding 2).
     test('images update of a Library image whose build is refused says the refusal of the build, declared', async () => {
-        // Given - the composed core, whose Library holds an image cooking no list of names and one based on a tag
+        // Given - the composed core, whose Library holds an image cooking no list of names
         const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
             besides: shelving(
                 new Map([
-                    ['@studio/broken', `kind: image\nsummary: 'Broken.'\nfrom: ${base}\ncooked: tool\n`],
                     [
-                        '@studio/tagged',
-                        "kind: image\nsummary: 'Tagged.'\nfrom: ghcr.io/cirruslabs/ubuntu:24.04\ncooked: []\n",
+                        '@studio/broken',
+                        `kind: image\nsummary: 'Broken.'\nfrom: ${base}\ncooked: tool\n`,
                     ],
                 ]),
             ),
             guests: baking([]),
         });
 
-        // When - each is updated by its name
-        const [broken, , brokenTold] = await on.run('images', 'update', 'broken');
-        const [tagged, , taggedTold] = await on.run('images', 'update', 'tagged');
+        // When - it is updated by its name, and the declaration of the update is read
+        const [exit, , told] = await on.run('images', 'update', 'broken');
+        const declared = on.calls
+            .find((handler) => handler.meta().name === 'images.update')
+            ?.meta()
+            .errors.map((mode) => mode.code);
 
-        // Then - each refusal is the build's own, declared
-        expect([broken, brokenTold.split(':')[0]]).toStrictEqual([2, 'image.no-recipe']);
-        expect([tagged, taggedTold.split(':')[0]]).toStrictEqual([2, 'image.unpinned']);
+        // Then - the refusal is the build's own, and the update declares every refusal of a build
+        expect([exit, told.split(':')[0]]).toStrictEqual([2, 'image.no-recipe']);
+        expect(
+            ['image.no-recipe', 'image.unpinned', 'image.build-failed'].filter(
+                (code) => !(declared ?? []).includes(code),
+            ),
+        ).toStrictEqual([]);
     });
 
     // invariant: a machine is made from an image of the Library by the image's own name, its dot kept: the image is

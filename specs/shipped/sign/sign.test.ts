@@ -148,7 +148,16 @@ onAMac('sign on a Mac', () => {
 
         // When - make sign signs both, as make darwin does, in the HOME of the run
         const run = Bun.spawnSync(
-            ['make', '--no-print-directory', '-s', '-C', tree, 'sign', `DOOR=${door}`, `PROGRAM=${engine}`],
+            [
+                'make',
+                '--no-print-directory',
+                '-s',
+                '-C',
+                tree,
+                'sign',
+                `DOOR=${door}`,
+                `PROGRAM=${engine}`,
+            ],
             { env: { HOME: homedir(), PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
         );
         const teams = [door, engine].map((file) => {

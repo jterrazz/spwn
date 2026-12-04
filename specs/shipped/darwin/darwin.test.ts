@@ -37,18 +37,28 @@ describe('darwin', () => {
         });
         const lines = run.stdout.toString().split('\n');
         const door = lines.findIndex((line) => line.includes('--identifier sh.spwn.next.door'));
-        const engine = lines.findIndex((line) => line.includes('--outfile=.artifacts/bun/darwin-arm64/engine '));
-        const signedEngine = lines.findIndex((line) => line.includes('--identifier sh.spwn.next.engine'));
-        const copied = lines.findLastIndex((line) => / \.artifacts\/door\/darwin-arm64\.door$/u.test(line) && line.startsWith('cp '));
-        const identityOf = (at: number): string => (lines[at] ?? '').split('; if [ -n "$identity" ]')[0] ?? '';
+        const engine = lines.findIndex((line) =>
+            line.includes('--outfile=.artifacts/bun/darwin-arm64/engine '),
+        );
+        const signedEngine = lines.findIndex((line) =>
+            line.includes('--identifier sh.spwn.next.engine'),
+        );
+        const copied = lines.findLastIndex(
+            (line) => line.endsWith(' .artifacts/door/darwin-arm64.door') && line.startsWith('cp '),
+        );
+        const identityOf = (at: number): string =>
+            (lines[at] ?? '').split('; if [ -n "$identity" ]')[0] ?? '';
 
-        // Then - the door is signed after its last copy and before the engine is built, its sum written again, by the
-        // identity the engine is signed by
+        // Then - the door is signed after its copy, before the engine is built, by the engine's identity, its sum anew
         expect(run.exitCode).toBe(0);
-        expect([door > copied, door < engine, copied >= 0]).toStrictEqual([true, true, true]);
+        expect([door > copied, door < engine, copied !== -1]).toStrictEqual([true, true, true]);
         expect(lines[door]).toContain('--options runtime .artifacts/door/darwin-arm64.door && ');
         expect(lines[door]).toContain('> .artifacts/door/darwin-arm64.door.sha256');
-        expect([signedEngine > engine, identityOf(door) === identityOf(signedEngine), identityOf(door).startsWith('identity="$SPWN_SIGNING_IDENTITY"')]).toStrictEqual([true, true, true]);
+        expect([
+            signedEngine > engine,
+            identityOf(door) === identityOf(signedEngine),
+            identityOf(door).startsWith('identity="$SPWN_SIGNING_IDENTITY"'),
+        ]).toStrictEqual([true, true, true]);
     });
 
     test('builds every program from a runtime struck of its switches, reading nothing of a working folder and leaving no module out', () => {

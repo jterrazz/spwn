@@ -88,8 +88,8 @@ describe('holding', () => {
         const folder = mkdtempSync(join(tmpdir(), 'held-'));
         const pipe = join(folder, 'pipe');
         Bun.spawnSync(['mkfifo', pipe]);
-        const fd = openSync(pipe, constants.O_RDONLY | constants.O_NONBLOCK);
-        const writer = openSync(pipe, constants.O_WRONLY | constants.O_NONBLOCK);
+        const fd = openSync(pipe, constants.O_RDONLY + constants.O_NONBLOCK);
+        const writer = openSync(pipe, constants.O_WRONLY + constants.O_NONBLOCK);
         const hold = descriptor(fd);
 
         // When - the pipe stays held a while, then the proof lets go of it
