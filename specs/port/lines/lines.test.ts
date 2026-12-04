@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+import { built } from '../__setup__/built.ts';
 import {
     askedUnanswered,
     askings,
-    built,
     comparedOf,
     endingLast,
     judgedAskings,

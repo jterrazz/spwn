@@ -11,13 +11,12 @@ describe('composition', () => {
             env: { HOME: '/tmp/home', SPWN_SYSTEM: 'emulated', XDG_STATE_HOME: '/tmp/elsewhere' },
         });
 
-        // Then - the composition exports its calls, its composition, its channels and guards, the doors of a Mac, the configuration file of a project read through its door, the far Macs that report their needs, the root seam, the notice of an act that ended, the refusal of a home the old program stands in, the home read as given, the terminal a program run at it is handed, and the terminal's PATH the doctor is sent
+        // Then - the composition exports its composition, its channels and guards, the doors of a Mac, the configuration file of a project read through its door, the far Macs that report their needs, the root seam, the notice of an act that ended, the refusal of a home the old program stands in, the home read as given, the terminal a program run at it is handed, and the terminal's PATH the doctor is sent
         expect([run.exitCode, JSON.parse(run.stdout.toString())]).toStrictEqual([
             0,
             {
                 exported: [
                     'atTheTerminal',
-                    'calls',
                     'channels',
                     'compose',
                     'devicesOf',
