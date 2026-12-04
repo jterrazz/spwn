@@ -159,7 +159,7 @@ export class Plugins {
     // name at the version the plan named.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
-        const only = words(input.plugin);
+        const only = words(input.plugin ?? '');
         const refresh = refresher(this.#handed, machine);
         const acts: Act[] = [];
         for (const record of records) {

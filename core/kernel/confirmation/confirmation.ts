@@ -3,9 +3,18 @@ import { Mode } from '../failure/mode.ts';
 import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
 
-// value: what a call is about to do, as the words a person reads before saying yes, and, for a call that destroys
-// nothing, the verb its confirmation says in place of "destroys" (plan amendment 138 (Q4)).
-export type Action = { readonly consequence: string; readonly does?: string };
+// value: what a call is about to destroy, as the words a person reads before saying yes.
+export type Action = { readonly consequence: string };
+
+// value: the verb of what a call does, for an action of a call that destroys nothing, by the action `doing` made.
+const verbs = new WeakMap<Action, string>();
+
+// invariant: an action made here says the verb of what its call does in place of "destroys" when the call is asked for
+// the word (plan amendment 138 (Q4)); the action itself is the one every call hands, so no surface of the API changes.
+export function doing(does: string, action: Action): Action {
+    verbs.set(action, does);
+    return action;
+}
 
 // value: the three ways a call waits for the word, said in the verb of what it does.
 export type Asked = { readonly nameNeeded: Mode; readonly needed: Mode; readonly wordNeeded: Mode };
@@ -37,24 +46,24 @@ const destroying = askedIn('destroys', 'destroys or opens', 'what is lost');
 
 export const { nameNeeded, needed, wordNeeded } = destroying;
 
-const doing = new Map<string, Asked>();
+const doings = new Map<string, Asked>();
 
 // invariant: a call is asked for the word in the words of what it does: the same codes and types, its sentence and
 // repair saying the verb its action gives, never "destroys" for a call that destroys nothing; an action that gives
 // none destroys.
 export function asking(action: Action): Asked {
-    const { does } = action;
+    const does = verbs.get(action);
     if (does === undefined) {
         return destroying;
     }
-    const known = doing.get(does) ?? askedIn(does, does, 'what it does');
-    doing.set(does, known);
+    const known = doings.get(does) ?? askedIn(does, does, 'what it does');
+    doings.set(does, known);
     return known;
 }
 
 // invariant: a call that waits for the word, asked again for a name, keeps the verb of what it does.
 export function asName(mode: Mode): Mode {
-    for (const asked of [destroying, ...doing.values()]) {
+    for (const asked of [destroying, ...doings.values()]) {
         if (asked.needed.when === mode.when) {
             return asked.nameNeeded;
         }

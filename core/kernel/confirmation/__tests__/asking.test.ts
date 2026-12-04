@@ -1,9 +1,9 @@
-import { asking, asName, nameNeeded, needed, wordNeeded } from '../confirmation.ts';
+import { asking, asName, doing, nameNeeded, needed, wordNeeded } from '../confirmation.ts';
 
 describe('asking', () => {
     test('a call that destroys nothing is asked for the word in the verb of what it does, under the codes and types a destroying call is', () => {
         // Given - the action of a call that installs and runs
-        const said = asking({ consequence: 'x is installed', does: 'installs and runs' });
+        const said = asking(doing('installs and runs', { consequence: 'x is installed' }));
 
         // Then - each sentence and repair says what it does, never "destroys", the codes and types kept, and asked again
         // for a name it keeps its verb

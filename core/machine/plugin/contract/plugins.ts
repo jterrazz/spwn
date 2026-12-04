@@ -1,4 +1,5 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import { doing } from '../../../kernel/confirmation/confirmation.ts';
 import { carries, changed, shown } from './documents.ts';
 import type { Carries, Changed, Shown } from './documents.ts';
 import { listInput, moveInput, pluginsInput, showInput, updateInput } from './inputs.ts';
@@ -69,10 +70,10 @@ export const show: Reads<typeof showInput, Shown> = {
 
 export const installOf: Confirms<typeof pluginsInput, Changed> = {
     answers: changed,
-    confirm: (input) => ({
-        consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
-        does: 'installs and runs',
-    }),
+    confirm: (input) =>
+        doing('installs and runs', {
+            consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
+        }),
     errors: acting,
     example: 'plugins install @spwn/git --confirm @spwn/git',
     inputs: pluginsInput,

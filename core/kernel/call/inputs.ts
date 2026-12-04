@@ -5,28 +5,13 @@ import type { Written } from './json.ts';
 
 // value: how an input is typed: `argument` a positional word of the command, `argument-optional` one that may be
 // left out, after every other argument, `words` the last of them, which takes every word left, joined by one space,
-// or each kept as one word when it is held by a list, `words-optional` the words that may all be left out, `flag` a
-// `--name value`, `switch` a `--name` that holds no value, `true` when it is given, and `on` the machine the call acts
-// on, typed `--on <machine>`, one at most.
-export type How =
-    | 'argument'
-    | 'argument-optional'
-    | 'flag'
-    | 'on'
-    | 'switch'
-    | 'words'
-    | 'words-optional';
+// or each kept as one word when it is held by a list, `flag` a `--name value`, `switch` a `--name` that holds no value,
+// `true` when it is given, and `on` the machine the call acts on, typed `--on <machine>`, one at most.
+export type How = 'argument' | 'argument-optional' | 'flag' | 'on' | 'switch' | 'words';
 
-function isWords(how: How): boolean {
-    return how === 'words' || how === 'words-optional';
-}
-
-function isArgument(how: How): boolean {
-    return how === 'argument' || how === 'argument-optional' || isWords(how);
-}
-
-// value: what an input holds: a text, a text that may be absent (null when the flag is not given), or a list of
-// texts, a flag given as many times as there are values, each `--name value` adding one in the order typed.
+// value: what an input holds: a text, a text that may be absent (null when the flag is not given, or when the words
+// held so are all left out), or a list of texts, a flag given as many times as there are values, each `--name value`
+// adding one in the order typed.
 type Held = 'list' | 'optional' | 'text';
 
 // value: one input as a brick declares it, once: the value the command's options, the page's fields, the reference
@@ -71,20 +56,13 @@ export type Input = {
 // input may be written by.
 const reserved = new Set(['h', 'q', 'y']);
 
-const hows = new Set<string>([
-    'argument',
-    'argument-optional',
-    'flag',
-    'on',
-    'switch',
-    'words',
-    'words-optional',
-]);
+const hows = new Set<string>(['argument', 'argument-optional', 'flag', 'on', 'switch', 'words']);
 
 function heldRefusal(name: string, declared: Declared): string {
     const held: string = declared.held ?? 'text';
-    const listed = held === 'list' && (declared.how === 'flag' || isWords(declared.how));
-    const optional = held === 'optional' && declared.how === 'flag';
+    const listed = held === 'list' && (declared.how === 'flag' || declared.how === 'words');
+    const optional =
+        held === 'optional' && (declared.how === 'flag' || declared.how === 'words');
     if (held === 'text' || listed || optional) {
         return '';
     }
@@ -99,7 +77,11 @@ function letterRefusal(name: string, declared: Declared, before: readonly Input[
     if (declared.how === 'on') {
         return `input ${name} is a second machine the call acts on, or is written by a letter`;
     }
-    if (isArgument(declared.how)) {
+    if (
+        declared.how === 'argument' ||
+        declared.how === 'argument-optional' ||
+        declared.how === 'words'
+    ) {
         return `input ${name} is written by a letter and is no flag`;
     }
     if (!/^[a-z]$/u.test(short)) {
@@ -114,7 +96,10 @@ function letterRefusal(name: string, declared: Declared, before: readonly Input[
 }
 
 function placeRefusal(name: string, declared: Declared, before: readonly Input[]): string {
-    const argument = isArgument(declared.how);
+    const argument =
+        declared.how === 'argument' ||
+        declared.how === 'argument-optional' ||
+        declared.how === 'words';
     if (!hows.has(declared.how)) {
         return `input ${name} is none of argument, words, flag, switch and on`;
     }
@@ -141,13 +126,18 @@ function nameRefusal(name: string): string {
 
 function inputOf(name: string, declared: Declared): Input {
     return {
-        argument: isArgument(declared.how),
+        argument:
+            declared.how === 'argument' ||
+            declared.how === 'argument-optional' ||
+            declared.how === 'words',
         help: declared.help ?? '',
         many: declared.held === 'list',
         name,
         on: declared.how === 'on',
-        optional: declared.how === 'argument-optional' || declared.how === 'words-optional',
-        rest: isWords(declared.how),
+        optional:
+            declared.how === 'argument-optional' ||
+            (declared.how === 'words' && declared.held === 'optional'),
+        rest: declared.how === 'words',
         short: declared.short ?? '',
         switch: declared.how === 'switch',
     };

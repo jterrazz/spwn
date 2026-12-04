@@ -1,6 +1,8 @@
 import { settled } from '@spwn/test/double';
 
+import { asking } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installOf } from '../../../contract/plugins.ts';
 import {
     aMac,
     archived,
@@ -93,6 +95,17 @@ describe('pinned', () => {
                 'apt-get install -y -qq --only-upgrade tool-data=1.0',
                 'apt-get install -y -qq --only-upgrade git=1.0',
             ],
+        ]);
+    });
+
+    test('an install is asked for its name in the words of what it does: it installs and runs, never destroys', () => {
+        // Given - what an install of tool says before it runs
+        const said = asking(installOf.confirm({ plugin: 'tool' }));
+
+        // Then - the sentence a person reads says the install, under the code of a name typed again
+        expect([said.nameNeeded.code, said.nameNeeded.when]).toStrictEqual([
+            'confirmation.name-needed',
+            'the call installs and runs what is named above, and its name was not typed again to confirm it',
         ]);
     });
 
