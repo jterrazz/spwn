@@ -90,6 +90,63 @@ describe('zone run', () => {
         expect(code).toBe(1);
     });
 
+    test('a member is found whichever quotes its studio.config.ts writes the platform in', async () => {
+        // Given - one member on Node written in double quotes, one in backticks, and a member on Bun
+        const root = mkdtempSync(join(tmpdir(), 'port-zone-'));
+        folders.push(root);
+        lay(root, {
+            'app/desktop/studio.config.ts':
+                'export default { kind: "library", platform: "node" };\n',
+            'app/engine/studio.config.ts': "export default { kind: 'cli', platform: 'bun' };\n",
+            'app/menu/studio.config.ts': 'export default { kind: `library`, platform: `node` };\n',
+        });
+        const started: string[] = [];
+
+        // When - the zone runs green
+        await ranZone(root, 'app', [], {
+            list: async () => await Promise.resolve({ code: 0, lines: [] }),
+            run: async (command) => {
+                started.push(command.join(' '));
+                return await Promise.resolve(0);
+            },
+        });
+
+        // Then - both members on Node are left by bun test and run as pnpm runs them
+        const plain = started.find((one) => one.startsWith('bun ') && one.includes(' test '));
+        expect([
+            plain?.includes('--path-ignore-patterns=app/desktop/**'),
+            plain?.includes('--path-ignore-patterns=app/menu/**'),
+            plain?.includes('app/engine/**'),
+        ]).toStrictEqual([true, true, false]);
+        expect(started.filter((one) => one.startsWith('pnpm '))).toStrictEqual([
+            'pnpm --filter ./app/desktop run test',
+            'pnpm --filter ./app/menu run test',
+        ]);
+    });
+
+    test('a zone that is a member vitest runs is run as pnpm runs it alone, and bun test, which would find no file there, never starts', async () => {
+        // Given - the zone app/desktop, a member on Node, whose bun test would end 1 on finding no file
+        const root = mkdtempSync(join(tmpdir(), 'port-zone-'));
+        folders.push(root);
+        lay(root, {
+            'app/desktop/studio.config.ts':
+                "export default { kind: 'library', platform: 'node' };\n",
+        });
+        const started: string[] = [];
+
+        // When - the zone runs, its vitest green
+        const code = await ranZone(root, 'app/desktop', [], {
+            list: async () => await Promise.resolve({ code: 0, lines: [] }),
+            run: async (command) => {
+                started.push(command.join(' '));
+                return await Promise.resolve(command[0] === 'pnpm' ? 0 : 1);
+            },
+        });
+
+        // Then - pnpm alone ran the member's tests, and the zone is green
+        expect([started, code]).toStrictEqual([['pnpm --filter ./app/desktop run test'], 0]);
+    });
+
     test('a listing of cell suites the router refused stops the zone, and no cell is run', async () => {
         // Given - the listing ended 3
         const ran = await ranWith({ cells: 0, listing: 3, plain: 0 });

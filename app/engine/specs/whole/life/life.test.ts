@@ -17,6 +17,7 @@ import {
     unmade,
 } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
+import { inventory, moved } from '../__setup__/kept.ts';
 
 afterAll(async () => {
     await unmade();
@@ -50,6 +51,55 @@ function ownTart(place: Place, source: string): void {
         join(place.data, 'tart', 'tart.sum'),
         new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
         { mode: 0o600 },
+    );
+}
+
+// value: a `tart` that keeps its guests as folders under TART_HOME, as the oracle's replaced one does
+// (`__legacy__/go/app/specs/replaced/tart/main.go`): a clone copies the configuration, a run holds a pipe named
+// `running` in the guest's folder until a stop or a shutdown opens it, a delete of a running guest is refused, and the
+// guest's host key and address are fixed; every run is written down, word by word, in the file given.
+function guests(runs: string): string {
+    return [
+        "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",
+        "import { join } from 'node:path';",
+        "const home = process.env['TART_HOME'] ?? '';",
+        'const args = process.argv.slice(2);',
+        'const nl = String.fromCodePoint(10);',
+        `appendFileSync(${JSON.stringify(runs)}, args.join(' ') + nl);`,
+        'if (home === "" || args.length === 0) { process.exit(9); }',
+        "const at = (name) => join(home, 'vms', name);",
+        'const there = (name) => existsSync(at(name));',
+        "const running = (name) => existsSync(join(at(name), 'running'));",
+        'const refuse = (said) => { process.stderr.write(said + nl); process.exit(1); };',
+        "const halt = (name) => { const mark = join(at(name), 'running'); try { closeSync(openSync(mark, constants.O_WRONLY | constants.O_NONBLOCK)); } catch {} rmSync(mark, { force: true }); };",
+        'const last = args[args.length - 1] ?? "";',
+        'switch (args[0]) {',
+        "case 'list': { const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')) : []; process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: running(name), Disk: 50 })).join(',') + ']' + nl); break; }",
+        "case 'clone': { const [, from = '', to = ''] = args; if (!there(from)) { refuse('VM \"' + from + '\" does not exist'); } if (there(to)) { refuse('VM \"' + to + '\" already exists'); } mkdirSync(at(to), { mode: 0o700, recursive: true }); writeFileSync(join(at(to), 'config.json'), readFileSync(join(at(from), 'config.json')), { mode: 0o600 }); break; }",
+        "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } readFileSync(mark); break; }",
+        "case 'stop': { halt(last); break; }",
+        "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
+        "case 'exec': { const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); } break; }",
+        "case 'set': { break; }",
+        "case 'ip': { process.stdout.write('192.0.2.1' + nl); break; }",
+        'default: { process.exit(9); }',
+        '}',
+        '',
+    ].join('\n');
+}
+
+// value: whether a path of a home lies in the tree another program keeps there.
+function theOther(name: string): boolean {
+    return ['.local/share/other', '.config/other'].some(
+        (root) => name === root || name.startsWith(`${root}/`),
+    );
+}
+
+// value: whether a run of `tart` is a step of the machine's life: not a list, and not the placing of the device's key
+// in the guest's admin account, which a start on a host that holds a device key adds (a Mac), and one without skips.
+function lived(run: string): boolean {
+    return (
+        run !== '' && run !== 'list --format json' && !run.startsWith('exec dev sudo -n -- /bin/')
     );
 }
 
@@ -213,6 +263,81 @@ describe('life', () => {
             '{"answer":{"machines":[]}}',
             0,
             true,
+        ]);
+    }, 60_000);
+
+    // invariant: a machine's whole life, made, started, listed, stopped and deleted, runs on the engine's own `tart` in
+    // the engine's own folder of machines, and leaves the tree another program keeps in the home byte for byte as it
+    // was, nothing new written outside the engine's four folders.
+    test("testAMachinesWholeLifeLeavesTheReleasedTreeAsItWas: made, started, listed, stopped and deleted on the engine's own tart, and another program's tree is left as it was", async () => {
+        // Given - a marked home holding another program's tree, the engine's own `tart` and an image of this Mac
+        const place = placed();
+        const runs = join(homed(), 'tart-runs');
+        marked(place.home);
+        ownTart(place, guests(runs));
+        const base = join(place.machines, 'vms', 'base');
+        mkdirSync(base, { mode: 0o700, recursive: true });
+        writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
+        for (const [name, content] of [
+            ['.local/share/other/machines/lab', 'running'],
+            ['.local/share/other/tart', '#!/bin/sh\n'],
+            ['.config/other/settings.yaml', 'theme: dark\n'],
+        ] as const) {
+            mkdirSync(join(place.home, name, '..'), { mode: 0o700, recursive: true });
+            writeFileSync(join(place.home, name), content, { mode: 0o600 });
+        }
+        const before = inventory(place.home);
+        const engine = opened(place.home, {
+            PATH: '/usr/bin:/bin',
+            SPWN_MACHINES_HYPERVISOR: 'tart',
+        });
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - a machine is made from the image, started, listed, stopped, listed, deleted and listed again
+        const said = [];
+        for (const line of [
+            '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
+            '{"call":"machines.start","input":{"name":"dev"}}',
+            '{"call":"machines.list","input":{}}',
+            '{"call":"machines.stop","input":{"machine":"dev"},"confirmed":true}',
+            '{"call":"machines.list","input":{}}',
+            '{"call":"machines.delete","input":{"name":"dev"},"typed":"dev"}',
+            '{"call":"machines.list","input":{}}',
+        ]) {
+            said.push(await call(place, line));
+        }
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - each step answered, the engine ended, and nothing of the other tree moved
+        expect([opening, said, ended]).toStrictEqual([
+            true,
+            [
+                '{"answer":{"name":"dev","state":"stopped","disk":50}}',
+                '{"answer":{"name":"dev","state":"running"}}',
+                '{"answer":{"machines":[{"name":"dev","state":"running","disk":50}]}}',
+                '{"answer":{"name":"dev","state":"stopped"}}',
+                '{"answer":{"machines":[{"name":"dev","state":"stopped","disk":50}]}}',
+                '{"answer":{"name":"dev"}}',
+                '{"answer":{"machines":[]}}',
+            ],
+            0,
+        ]);
+        expect([
+            moved(before, inventory(place.home), (name) => !theOther(name)),
+            readFileSync(runs, 'utf8')
+                .split('\n')
+                .filter((run) => lived(run)),
+        ]).toStrictEqual([
+            [],
+            [
+                'clone base dev',
+                'set dev --random-mac',
+                `run --no-graphics --serial-path ${join(place.data, 'consoles', 'dev')} dev`,
+                'exec dev /bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
+                'exec dev sudo -n -- systemctl --no-block poweroff',
+                'delete dev',
+            ],
         ]);
     }, 60_000);
 

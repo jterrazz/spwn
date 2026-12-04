@@ -18,6 +18,12 @@ export function toldOf(parts: readonly Extension[]): readonly Told[] {
     );
 }
 
+// value: the calls the pages of the parts declare as acts, each once and in the order of their names.
+export function actsOf(parts: readonly Extension[]): readonly string[] {
+    const acts = parts.flatMap((part) => (part.pages ?? []).flatMap((page) => page.acts ?? []));
+    return [...new Set(acts)].toSorted();
+}
+
 // invariant: a page that says a line of a machine is read through the handle of the part that gave it, scoped by what
 // that part declared, as every other reach of a part is.
 export function briefsOf(parts: readonly Extension[], opened: Opened): readonly Briefed[] {

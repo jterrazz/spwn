@@ -14,13 +14,17 @@ export type List = (
 const unwalked = new Set(['.git', 'node_modules']);
 
 // invariant: a member of the workspace on Node is one vitest runs, never `bun test`, as `make test` leaves it to
-// `pnpm -r run test`: it is the folder of a `studio.config.ts` that declares `platform: 'node'`, found under the zone or
+// `pnpm -r run test`: it is the folder of a `studio.config.ts` that declares `platform: 'node'`, in any of the three quotes
+// of TypeScript, found under the zone or
 // as the zone itself, in the order of a walk sorted by name.
 function vitestMembers(root: string, of: string): string[] {
     const found: string[] = [];
     const walk = (folder: string): void => {
         const config = join(root, folder, 'studio.config.ts');
-        if (existsSync(config) && /platform:\s*'node'/u.test(readFileSync(config, 'utf8'))) {
+        if (
+            existsSync(config) &&
+            /platform:\s*(?<quote>['"`])node\k<quote>/u.test(readFileSync(config, 'utf8'))
+        ) {
             found.push(folder);
             return;
         }
@@ -39,7 +43,8 @@ function vitestMembers(root: string, of: string): string[] {
 }
 
 // invariant: a zone runs as `make test` runs it: its plain suites by the router's `bun test`, which names the suites of
-// another tier and starts none of them, leaving each member vitest runs by its path, then each such member by
+// another tier and starts none of them, leaving each member vitest runs by its path (a zone that is such a member
+// itself holds no plain suite, so `bun test` is not started for it), then each such member by
 // `pnpm run test` in its folder, as `pnpm -r run test` runs it; then, when it holds a suite of a cell specification,
 // `make real` runs those in cells on a marked guest, which refuses an unmarked host; the contract suites stay with
 // `make mac-real`. The report of the cells of an earlier run is removed before anything runs, so no cell passes on the
@@ -55,17 +60,18 @@ export async function ranZone(
     rmSync(join(root, plainReport), { force: true });
     rmSync(join(root, cellReport), { force: true });
     const members = vitestMembers(root, of);
-    const bun = await doing.run([
-        'bun',
-        router,
-        'test',
-        `./${of}`,
-        ...flags,
-        ...members.map((member) => `--path-ignore-patterns=${member}/**`),
-        '--reporter=junit',
-        `--reporter-outfile=${join(root, plainReport)}`,
-    ]);
-    let plain = bun;
+    let plain = members.includes(of)
+        ? 0
+        : await doing.run([
+              'bun',
+              router,
+              'test',
+              `./${of}`,
+              ...flags,
+              ...members.map((member) => `--path-ignore-patterns=${member}/**`),
+              '--reporter=junit',
+              `--reporter-outfile=${join(root, plainReport)}`,
+          ]);
     for (const member of members) {
         const code = await doing.run(['pnpm', '--filter', `./${member}`, 'run', 'test']);
         plain = plain === 0 ? code : plain;
