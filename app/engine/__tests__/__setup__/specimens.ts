@@ -76,6 +76,27 @@ export function failing(name: string, made: () => Error, errors?: readonly Mode[
     );
 }
 
+// value: a call marked `acts` that asks no word, under the whole name it is declared by, as `images.build` or
+// `engine.beat`.
+export function change(
+    name: string,
+    run: () => Promise<unknown>,
+    errors: readonly Mode[] = [leaked],
+): Handler {
+    return bind(
+        {
+            answers: anything,
+            errors,
+            example: name.replace('.', ' '),
+            inputs: {},
+            mark: 'acts',
+            name,
+            summary: `Change ${name}.`,
+        },
+        run,
+    );
+}
+
 // value: a read of the specimen brick, which asks no word, so is no act.
 export function read(name: string, run: () => Promise<unknown>): Handler {
     return bind(

@@ -43,6 +43,9 @@ importers:
       '@spwn/core':
         specifier: workspace:*
         version: link:../../core
+      '@spwn/engine':
+        specifier: workspace:*
+        version: link:../engine
     devDependencies:
       '@spwn/extensions':
         specifier: workspace:*

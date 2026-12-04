@@ -4,9 +4,10 @@ import type { Rule } from '../rule.ts';
 import { lineOf, loadedIn, nodesOf, productFiles, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
-// value: the one file that reads the environment, the engine's process adapter, and the one variable it reads.
+// value: the one file that reads the environment, the engine's process adapter, and the variables it reads: the home,
+// and the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112).
 const environmentAdapter = 'core/engine/engine/internal/infrastructure/process/environment.ts';
-const home = 'HOME';
+const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'TERM']);
 
 // value: the globals the environment hangs from, and the two names of the module of the process.
 const holders = ['Bun', 'process'];
@@ -169,7 +170,7 @@ function said(node: ts.Node): ts.Node {
 
 function homeRead(node: ts.Node): boolean {
     const whole = said(node);
-    return whole !== node && ts.isPropertyAccessExpression(whole) && whole.name.text === home;
+    return whole !== node && ts.isPropertyAccessExpression(whole) && readable.has(whole.name.text);
 }
 
 function readings(tree: Tree, file: string): readonly string[] {
@@ -181,17 +182,18 @@ function readings(tree: Tree, file: string): readonly string[] {
             return [];
         }
         return [
-            `${file}: line ${String(lineOf(read))} reads the environment, ${said(read).getText()}: only ${environmentAdapter} reads it, and the home alone; a unit declares its section of the configuration and is handed its values`,
+            `${file}: line ${String(lineOf(read))} reads the environment, ${said(read).getText()}: only ${environmentAdapter} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`,
         ];
     });
 }
 
-// invariant: how the program runs is read once, in one place: the engine's process adapter reads the home and no
-// other variable, and no file of the product reads the environment by any of its names, the process's, Bun's or the
-// bundle's, the module of the process imported whole, by its namespace, by its default, by an import equal to a
-// require or for `env` alone, under any name, nor hands it on by an export; no file, the adapter included, loads that
-// module in place by a call of `require` or `import`, whatever it then does with it; a proof hands a program the
-// variables it runs with, so it is not judged.
+// invariant: how the program runs is read once, in one place: the engine's process adapter reads the home, and the
+// terminal's kind and language a program run at the terminal is handed, and no other variable, and no file of the
+// product reads the environment by any of its names, the process's, Bun's or the bundle's, the module of the process
+// imported whole, by its namespace, by its default, by an import equal to a require or for `env` alone, under any
+// name, nor hands it on by an export; no file, the adapter included, loads that module in place by a call of
+// `require` or `import`, whatever it then does with it; a proof hands a program the variables it runs with, so it is
+// not judged.
 export const environment: Rule = {
     check: (tree) => productFiles(tree).flatMap((file) => readings(tree, file)),
     id: 'K-01',

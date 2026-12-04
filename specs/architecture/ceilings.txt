@@ -5,9 +5,9 @@ compared floor 29
 core/plugin/specs/schema/pending.txt ceiling 154
 extensions/accounts/specs/stories/pending.txt ceiling 15
 extensions/activity/specs/stories/pending.txt ceiling 7
-extensions/automations/specs/stories/pending.txt ceiling 13
+extensions/automations/specs/stories/pending.txt ceiling 12
 extensions/awake/specs/stories/pending.txt ceiling 20
-extensions/ports/specs/stories/pending.txt ceiling 32
+extensions/ports/specs/stories/pending.txt ceiling 27
 extensions/servers/specs/stories/pending.txt ceiling 16
 extensions/storage/specs/stories/pending.txt ceiling 24
 packages/test/systems/declared.txt ceiling 1

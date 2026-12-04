@@ -35,14 +35,14 @@ export const show: Reads<typeof imageInput, Image> = {
 
 export const update: Acts<typeof updateInput, Updated> = {
     answers: updated,
-    errors: [noImage, running, hostFailed],
+    errors: [noImage, noRecipe, unpinned, buildFailed, running, hostFailed],
     example: 'images update macos',
     far: true,
     inputs: updateInput,
     mark: 'acts',
     name: 'images.update',
     summary:
-        'Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already.',
+        'Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already; an image of the Library is built from its file instead, unless built from it as it reads now.',
 };
 
 // invariant: a build names a path of the Mac that answers when one of its words names no file of the Library, so a far
