@@ -100,10 +100,38 @@ function carrying(node: ts.Node): boolean {
     );
 }
 
+// value: the calls that name a test or a group of tests by their first argument.
+const naming: ReadonlySet<string> = new Set(['describe', 'it', 'test']);
+
+// value: the name a call is reached by at its root: `test` of `test`, of `test.skip` and of `test.each(cases)`.
+function rootOf(node: ts.Expression): string | undefined {
+    if (ts.isIdentifier(node)) {
+        return node.text;
+    }
+    if (ts.isPropertyAccessExpression(node)) {
+        return rootOf(node.expression);
+    }
+    return ts.isCallExpression(node) ? rootOf(node.expression) : undefined;
+}
+
+// value: whether a node is a test's title, the first argument of a call that names a test; the cases a `.each` is
+// given are a list, read as one before its call is reached.
+function titling(node: ts.Node, call: ts.Node): boolean {
+    return (
+        ts.isCallExpression(call) &&
+        call.arguments[0] === node &&
+        naming.has(rootOf(call.expression) ?? '')
+    );
+}
+
 // value: whether a node stands where an outcome is asserted, through the arithmetic that joins words: an argument, a
-// side of a comparison, an element of a list or the value of one of an object's fields.
+// side of a comparison, an element of a list or the value of one of an object's fields; a test's title asserts
+// nothing.
 function asserting(node: ts.Node): boolean {
-    for (let up = node.parent; !ts.isSourceFile(up); up = up.parent) {
+    for (let from = node, up = node.parent; !ts.isSourceFile(up); from = up, up = up.parent) {
+        if (titling(from, up)) {
+            return false;
+        }
         if (holding(up) || (ts.isBinaryExpression(up) && comparisons.has(up.operatorToken.kind))) {
             return true;
         }

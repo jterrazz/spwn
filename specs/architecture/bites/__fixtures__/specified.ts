@@ -49,16 +49,16 @@ export const specifiedApart: Readonly<Record<string, string>> = {
         "test('a gone machine', () => {\n    const said = 'x';\n    const ended = said === ('machine.gone');\n    expect(ended).toBe(false);\n});\n",
 };
 
-// value: a failure a proof ends in by its code written in an assertion, and one a proof names by its `.code`, which
-// E-03 leaves be.
+// value: a failure a proof ends in by its code written in an assertion, one a proof names by its `.code`, and one
+// written among the cases a `test.each` runs, which E-03 leaves be.
 export const specifiedKept: Readonly<Record<string, string>> = {
     [goneFile]: gone.replace(
         "errors: [gone]",
-        "errors: [gone, held]",
+        "errors: [gone, held, cased]",
     ).replace(
         '\nexport const show',
-        "\nexport const held = new Mode({ code: 'machine.held', repair: 'b', type: refused, when: 'a' });\n\nexport const show",
+        "\nexport const held = new Mode({ code: 'machine.held', repair: 'b', type: refused, when: 'a' });\n\nexport const cased = new Mode({ code: 'machine.cased', repair: 'b', type: refused, when: 'a' });\n\nexport const show",
     ),
     'core/machine/machine/specs/gone.test.ts':
-        "import { gone } from '../contract/gone.ts';\n\ntest('a gone machine', () => {\n    expect(['machine.held']).toStrictEqual(['machine.held']);\n    expect(gone.code === 'x').toBe(false);\n});\n",
+        "import { gone } from '../contract/gone.ts';\n\ntest('a gone machine', () => {\n    expect(['machine.held']).toStrictEqual(['machine.held']);\n    expect(gone.code === 'x').toBe(false);\n});\n\ntest.each(['machine.cased'])('a case', (code) => {\n    expect(code).toBe(code);\n});\n",
 };
