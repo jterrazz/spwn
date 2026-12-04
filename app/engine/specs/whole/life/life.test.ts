@@ -95,6 +95,14 @@ function theOther(name: string): boolean {
     );
 }
 
+// value: whether a run of `tart` is a step of the machine's life: not a list, and not the placing of the device's key
+// in the guest's admin account, which a start on a host that holds a device key adds (a Mac), and one without skips.
+function lived(run: string): boolean {
+    return (
+        run !== '' && run !== 'list --format json' && !run.startsWith('exec dev sudo -n -- /bin/')
+    );
+}
+
 // value: what the command line says when Spwn is not open.
 const notOpen = 'Spwn is not open. Open it: spwn-next open\n';
 
@@ -319,7 +327,7 @@ describe('life', () => {
             moved(before, inventory(place.home), (name) => !theOther(name)),
             readFileSync(runs, 'utf8')
                 .split('\n')
-                .filter((run) => run !== '' && run !== 'list --format json'),
+                .filter((run) => lived(run)),
         ]).toStrictEqual([
             [],
             [
