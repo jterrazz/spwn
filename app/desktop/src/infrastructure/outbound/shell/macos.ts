@@ -94,18 +94,25 @@ function keptUnder(home: string | undefined): string {
     return home === undefined ? KEPT : `${KEPT} ${home}`;
 }
 
+/** Where the webview keeps texts by key: its own `localStorage`, reached only when a text is kept or read. */
+export type Store = () => Pick<Storage, 'getItem' | 'setItem'>;
+
+function webview(): Pick<Storage, 'getItem' | 'setItem'> {
+    return globalThis.localStorage;
+}
+
 // invariant: a webview that refuses to keep anything keeps nothing, and the desktop opens as at first.
-function keep(key: string, text: string): void {
+function keep(store: Store, key: string, text: string): void {
     try {
-        globalThis.localStorage.setItem(key, text);
+        store().setItem(key, text);
     } catch {
         return;
     }
 }
 
-function kept(key: string): string | undefined {
+function kept(store: Store, key: string): string | undefined {
     try {
-        return globalThis.localStorage.getItem(key) ?? undefined;
+        return store().getItem(key) ?? undefined;
     } catch {
         return undefined;
     }
@@ -117,9 +124,9 @@ function kept(key: string): string | undefined {
  * the process read of this Mac at the launch, if anything, and `home` the HOME it runs with, which what it keeps is
  * kept under: the webview macOS lends keeps its store under the real user's Library whatever HOME says, so a run
  * under another HOME, a test's, reads nothing another run kept and opens as at first (QA-REAL's finding 14). What it
- * asks of the process is begun in the `work` the desktop holds.
+ * asks of the process is begun in the `work` the desktop holds; `store` is the webview's own, unless a proof hands one.
  */
-export function macosShell(work: Work, mac?: Mac, home?: string): Shell {
+export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = webview): Shell {
     const key = keptUnder(home);
     return {
         ...(mac === undefined ? {} : { mac }),
@@ -130,9 +137,9 @@ export function macosShell(work: Work, mac?: Mac, home?: string): Shell {
             work.begin(ready);
         },
         keep: (text) => {
-            keep(key, text);
+            keep(store, key, text);
         },
-        kept: () => kept(key),
+        kept: () => kept(store, key),
         system: 'macos',
     };
 }

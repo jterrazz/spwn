@@ -39,22 +39,20 @@ describe('macos', () => {
 
     test('what the window keeps is kept apart for each HOME, so a run under another HOME starts as at first', () => {
         // Given - one store of the webview, shared by every run of the same user, and a work that runs nothing
-        const store = new Map<string, string>();
+        const texts = new Map<string, string>();
         const storage = {
-            getItem: (key: string) => store.get(key) ?? null,
+            getItem: (key: string) => texts.get(key) ?? null,
             setItem: (key: string, value: string) => {
-                store.set(key, value);
+                texts.set(key, value);
             },
         };
-        const before: unknown = Reflect.get(globalThis, 'localStorage');
-        Reflect.set(globalThis, 'localStorage', storage);
+        const store = () => storage;
         const work = { begin: () => undefined, settled: async () => {} };
 
         // When - a run under one HOME keeps its page, then runs under it and under another read what is kept
-        macosShell(work, undefined, '/Users/admin').keep('{"page":"machine/overview"}');
-        const again = macosShell(work, undefined, '/Users/admin').kept();
-        const other = macosShell(work, undefined, '/private/tmp/qa/home-open').kept();
-        Reflect.set(globalThis, 'localStorage', before);
+        macosShell(work, undefined, '/Users/admin', store).keep('{"page":"machine/overview"}');
+        const again = macosShell(work, undefined, '/Users/admin', store).kept();
+        const other = macosShell(work, undefined, '/private/tmp/qa/home-open', store).kept();
 
         // Then - the same HOME reads it back, another reads nothing
         expect([again, other]).toStrictEqual(['{"page":"machine/overview"}', undefined]);
