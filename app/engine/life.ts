@@ -36,6 +36,10 @@ function runs(mode: number): boolean {
     return [0o100, 0o10, 0o1].some((bit) => Math.floor(mode / bit) % 2 === 1);
 }
 
+// value: the name of the command line in the folder of the engine's program, where its install puts it beside the
+// engine (the Makefile's PROGRAMS, `spwn:app/cli/spwn.bin.ts`).
+export const commandLine = 'spwn';
+
 // value: the end a call asked of the engine: nothing yet, a quit, or a restart.
 type Ending = 'again' | 'none' | 'quit';
 
