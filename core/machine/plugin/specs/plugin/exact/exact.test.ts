@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { exactly } from '../../../internal/application/exact.ts';
+import { source } from '../../../internal/application/source.ts';
 import {
     aMac,
     archived,
@@ -11,6 +12,7 @@ import {
     confine,
     installing,
     recordOf,
+    zed,
 } from '../__setup__/bench.ts';
 
 const context = background();
@@ -241,6 +243,30 @@ describe('exact', () => {
             exit,
             answered.includes('"does":"install the cask zed (2.0) for zed"'),
         ]).toStrictEqual([0, true]);
+    });
+
+    // invariant: Homebrew refreshes nothing of its own before a cask's update, as before its install: the upgrade runs
+    // with its auto-update off (plan amendment 109, SMOKE-FIX's re-check finding 3).
+    test('the update of a cask runs Homebrew with its auto-update off', async () => {
+        // Given - a Mac whose Homebrew holds zed, recorded as installed by its cask
+        const [mac, shelf] = aMac(confine);
+        mac.answer('zed\n', 0, 'brew', 'list', '--cask')
+            .answer('', 0, 'env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'brew', 'upgrade', '--cask', 'zed')
+            .answer('', 0, 'brew', 'upgrade', '--cask', 'zed');
+        shelf.lay(
+            'zed on mac',
+            `{"kind":"install","machine":"mac","plugin":"zed","way":"cask","names":["zed"],"added":["zed"],"source":"${source(new TextEncoder().encode(zed), [])}"}`,
+        );
+
+        // When - zed is updated
+        const [exit, , told] = await mac.command('plugins', 'update', '--on', 'mac', 'zed');
+
+        // Then - the upgrade ran with Homebrew's auto-update off, and never bare
+        expect([exit, told, mac.ran.filter((line) => line.includes('upgrade'))]).toStrictEqual([
+            0,
+            '',
+            ['env HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade --cask zed'],
+        ]);
     });
 
     test.each([

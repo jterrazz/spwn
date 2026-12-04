@@ -53,6 +53,28 @@ export const imaged: NonNullable<Options['besides']> = (): Besides => ({
     plugins: async () => await Promise.resolve(['@studio/tool']),
 });
 
+// value: a base of the same registry the Library's own `@studio/kit` image pins, another than the Machinefiles'.
+export const otherBase = `ghcr.io/cirruslabs/ubuntu@sha256:${'4'.repeat(64)}`;
+
+// value: the Library of the proofs with the images named beside its Machinefiles, each by its Library name and its
+// file's bytes.
+export function shelving(held: ReadonlyMap<string, string>): NonNullable<Options['besides']> {
+    return (): Besides => ({
+        images: async () => await Promise.resolve([...held.keys()]),
+        library: reader(new Map([...machinefiles, ...held])),
+        plugin: reader(plugins),
+        plugins: async () => await Promise.resolve([...plugins.keys()]),
+    });
+}
+
+// value: the Library of the proofs with an image `@studio/kit` of another base beside the Machinefile `kit`: the
+// image a Library source holds under the name of one the owner builds from his own Machinefile.
+export const kitted = shelving(
+    new Map([
+        ['@studio/kit', `kind: image\nsummary: 'Another kit.'\nfrom: ${otherBase}\ncooked: []\n`],
+    ]),
+);
+
 // value: the host key every guest of the proofs prints at its boot.
 const hostKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z';
 

@@ -1,4 +1,4 @@
-import { closeSync, mkdtempSync, openSync, rmSync } from 'node:fs';
+import { closeSync, constants, mkdtempSync, openSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -81,6 +81,26 @@ describe('holding', () => {
 
         // Then - its end came first
         expect(first).toBe('ended');
+    });
+
+    test('a hold on a descriptor that does not wait reads on while its pipe is held, and ends once it is let go', async () => {
+        // Given - a named pipe read by a descriptor that does not wait, and held open for writing by the proof
+        const folder = mkdtempSync(join(tmpdir(), 'held-'));
+        const pipe = join(folder, 'pipe');
+        Bun.spawnSync(['mkfifo', pipe]);
+        const fd = openSync(pipe, constants.O_RDONLY | constants.O_NONBLOCK);
+        const writer = openSync(pipe, constants.O_WRONLY | constants.O_NONBLOCK);
+        const hold = descriptor(fd);
+
+        // When - the pipe stays held a while, then the proof lets go of it
+        const held = await told(hold);
+        closeSync(writer);
+        const first = await told(hold);
+        closeSync(fd);
+        rmSync(folder, { force: true, recursive: true });
+
+        // Then - the hold outlived the reads that found nothing yet, and ended with its pipe
+        expect([held, first]).toStrictEqual(['hung', 'ended']);
     });
 
     test('letting go of a hold on a descriptor ends it, though its pipe stays held', async () => {

@@ -140,7 +140,7 @@ export function confine(argv: readonly string[]): readonly string[] {
     return ['/usr/bin/sandbox-exec', '-p', 'profile', ...argv];
 }
 
-const zed =
+export const zed =
     "kind: plugin\nsummary: 'An editor.'\napp:\n    methods:\n        - os: macos\n          cask: zed\n";
 
 // value: a Mac of the proofs, with the confinement given or none. Its script `install-it` calls osascript itself,
