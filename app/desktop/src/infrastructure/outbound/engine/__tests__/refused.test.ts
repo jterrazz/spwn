@@ -62,11 +62,11 @@ describe('refused', () => {
         const told = await Promise.all(pairs);
         expect(told).toStrictEqual([
             {
+                field: 'channels',
                 state: 'refused',
                 why: 'the channels names a channel this program does not have, or one twice: qa-mac',
             },
             {
-                field: 'name',
                 state: 'refused',
                 why: 'a device is named with small letters, digits and dashes, a letter first, 63 at most: Mini Two',
             },
@@ -78,8 +78,8 @@ describe('refused', () => {
         expect(told.some((each) => 'why' in each && /--|`/u.test(each.why))).toBe(false);
     });
 
-    test('the refusals of Add a Mac are said to a person: a sentence of its own, never the name after a colon, no word of the code', async () => {
-        // Given - the pairings the engine refuses for what the window can say better: the key, the keychain, the book
+    test('the refusals of Add a Mac name the field their flag names, and never a word of the code the window does not define', async () => {
+        // Given - the pairings the engine refuses: the key, its own key, the keychain, no key, a copy put back
         const on = held();
         const engine = nextEngine(on.transport, still);
         const refused: readonly (readonly [string, string])[] = [
@@ -115,29 +115,28 @@ describe('refused', () => {
             on.tells[index]?.(refusal(code, 'qa-mac', when));
         }
 
-        // Then - each is the window's own sentence, the field it names beside it, never the name nor "book"
+        // Then - the key's refusal names the key's field; "the book" is said as the list of trusted devices it is
         await expect(Promise.all(pairs)).resolves.toStrictEqual([
             {
                 field: 'key',
                 state: 'refused',
-                why: 'This is not a device key. Paste the line spwn-next devices key prints on that Mac',
-            },
-            {
-                field: 'key',
-                state: 'refused',
-                why: "This is this Mac's own device key. Paste the one spwn-next devices key prints on the other Mac",
+                why: 'what the key holds is not a public key line Spwn pairs by, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64: qa-mac',
             },
             {
                 state: 'refused',
-                why: "Spwn Next could not read this Mac's login keychain, so nothing was paired",
+                why: "the key is this Mac's own device key, which no list of trusted devices holds: qa-mac",
             },
             {
                 state: 'refused',
-                why: 'This build of Spwn Next holds no device key for this Mac, so it pairs nothing',
+                why: 'the login keychain could not be read, so the list of trusted devices is not checked and nothing is written to it: qa-mac',
             },
             {
                 state: 'refused',
-                why: 'What this Mac trusts was put back to an older copy, so nothing of it is trusted and nothing was paired',
+                why: 'no device key seals the list of trusted devices here, since this build reaches no Secure Enclave: qa-mac',
+            },
+            {
+                state: 'refused',
+                why: 'the list of trusted devices or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted: qa-mac',
             },
         ]);
     });

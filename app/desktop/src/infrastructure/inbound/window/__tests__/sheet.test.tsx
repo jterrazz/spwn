@@ -91,7 +91,7 @@ describe('sheet', () => {
                 return await Promise.resolve({
                     field: 'key',
                     state: 'refused' as const,
-                    why: 'This is not a device key. Paste the line spwn-next devices key prints on that Mac',
+                    why: 'what the key holds is not a public key line Spwn pairs by, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64: qa-mac',
                 });
             },
         };
@@ -110,7 +110,7 @@ describe('sheet', () => {
         await work.settled();
         const again = await drawn(held);
 
-        // Then - the sheet is still asking, the name and the key as typed, the refusal under the key and no toast
+        // Then - still asking, both as typed, no toast; under the key a sentence, never ending on the name
         expect([calls.length, held.held().asking?.call, held.held().told.state]).toStrictEqual([
             1,
             'devices.pair',
@@ -119,7 +119,7 @@ describe('sheet', () => {
         expect(again).toContain('value="qa-mac"');
         expect(again).toContain('value="not-a-key"');
         expect(again).toMatch(
-            /<span>Its device key<\/span><input [^>]*aria-invalid="true"[^>]*value="not-a-key"><span class="ui-refused" role="alert">This is not a device key\. Paste the line spwn-next devices key prints on that Mac<\/span>/u,
+            /<span>Its device key<\/span><input [^>]*aria-invalid="true"[^>]*value="not-a-key"><span class="ui-refused" role="alert">What the key holds is not a public key line Spwn pairs by, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64<\/span>/u,
         );
     });
 
@@ -130,7 +130,7 @@ describe('sheet', () => {
             act: async () =>
                 await Promise.resolve({
                     state: 'refused' as const,
-                    why: "Spwn Next could not read this Mac's login keychain, so nothing was paired",
+                    why: 'the login keychain could not be read, so the list of trusted devices is not checked and nothing is written to it: qa-mac',
                 }),
         };
         const held = desk(engine, shell, work);
@@ -152,7 +152,7 @@ describe('sheet', () => {
         expect(again).toContain('value="ssh-ed25519 AAAA"');
         expect(
             again.split(
-                "Spwn Next could not read this Mac's login keychain, so nothing was paired",
+                'The login keychain could not be read, so the list of trusted devices is not checked and nothing is written to it<',
             ),
         ).toHaveLength(2);
         expect(again).toMatch(
