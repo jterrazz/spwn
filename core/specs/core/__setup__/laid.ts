@@ -13,8 +13,10 @@ import type { Row, Shelf } from '../../../kernel/record/record.ts';
 const macho = [0xcf, 0xfa, 0xed, 0xfe];
 
 // value: a machine of the proofs: its name, whether its guest runs, whether the engine's memory holds the record
-// that Spwn made it, and whether the double holds its configuration whole, as `tart` wrote one, so it can be cloned.
+// that Spwn made it, and whether the double holds its configuration whole, as `tart` wrote one, so it can be cloned;
+// its record names the image `base` of Linux unless the proof names `macos`, the image a lockdown is declared by.
 export type Laid = {
+    readonly image?: 'base' | 'macos';
     readonly name: string;
     readonly recorded?: boolean;
     readonly running: boolean;
@@ -75,14 +77,15 @@ export function guestsOf(data: string, laid: readonly Laid[]): Machine {
 const encoder = new TextEncoder();
 
 // value: the record of a machine Spwn made, as the machine brick keeps it.
-function recordOf(name: string): Uint8Array {
+function recordOf(one: Laid): Uint8Array {
+    const image = one.image ?? 'base';
     return encoder.encode(
         JSON.stringify({
-            image: 'base',
+            image,
             kind: 'machine-record',
             made: '2026-11-30T00:00:00Z',
-            name,
-            system: 'linux',
+            name: one.name,
+            system: image === 'macos' ? 'macos' : 'linux',
         }),
     );
 }
@@ -99,7 +102,7 @@ export async function plant(
     }
     const context = background();
     for (const one of laid.filter((guest) => guest.recorded !== false)) {
-        await shelf.put(context, 'machine.machines', one.name, recordOf(one.name));
+        await shelf.put(context, 'machine.machines', one.name, recordOf(one));
     }
     for (const row of planted) {
         await shelf.put(context, row.store, row.key, row.document);

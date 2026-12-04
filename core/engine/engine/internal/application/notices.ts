@@ -61,10 +61,11 @@ function continued(byte: number): boolean {
     return byte >= 0x80 && byte < 0xc0;
 }
 
-// invariant: a need's words pass the screen of secrets and are cut to `said` bytes, on a whole character, before a
-// notice carries them.
+// invariant: a need's words carry no control character, each told as a space, so no escape, return or bell of a
+// machine's words reaches the owner's notification; they pass the screen of secrets and are cut to `said` bytes, on a
+// whole character, before a notice carries them.
 function toldNeed(need: Need): Notice {
-    let body = kept(`${need.machine}: ${need.says}`);
+    let body = kept(`${need.machine}: ${need.says}`.replaceAll(/\p{Cc}/gu, ' '));
     const bytes = encoder.encode(body);
     if (bytes.length > said) {
         let cut = said;
