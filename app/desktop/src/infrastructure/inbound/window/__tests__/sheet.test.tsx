@@ -119,7 +119,7 @@ describe('sheet', () => {
         expect(again).toContain('value="qa-mac"');
         expect(again).toContain('value="not-a-key"');
         expect(again).toMatch(
-            /<span>Its device key<\/span><input [^>]*aria-invalid="true"[^>]*value="not-a-key"\/><span class="ui-refused" role="alert">This is not a device key\. Paste the line spwn-next devices key prints on that Mac<\/span>/u,
+            /<span>Its device key<\/span><input [^>]*aria-invalid="true"[^>]*value="not-a-key"><span class="ui-refused" role="alert">This is not a device key\. Paste the line spwn-next devices key prints on that Mac<\/span>/u,
         );
     });
 
@@ -151,9 +151,9 @@ describe('sheet', () => {
         expect(held.held().asking?.call).toBe('devices.pair');
         expect(again).toContain('value="ssh-ed25519 AAAA"');
         expect(
-            again.split("Spwn Next could not read this Mac&#x27;s login keychain, so nothing was paired"),
+            again.split("Spwn Next could not read this Mac's login keychain, so nothing was paired"),
         ).toHaveLength(2);
-        expect(again).toMatch(/value="ssh-ed25519 AAAA"\/><\/label><span class="ui-refused" role="alert">/u);
+        expect(again).toMatch(/value="ssh-ed25519 AAAA"><\/label><span class="ui-refused" role="alert">/u);
     });
 
     test('a sheet open veils the whole window: the bar takes no press until it is answered or left', async () => {
