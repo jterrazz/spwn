@@ -7,7 +7,9 @@ import type {
 } from '@spwn/core/extension/display';
 import { escaped, isDocument } from '@spwn/core/extension/display';
 
-import { pages } from '../../../composition/pages.generated.ts';
+// value: the bodies in code a window draws when it is handed none: no part of the program writes a page in code, so
+// the list the retired generator wrote was empty (PLAN-TS section 2.5: no generated copy between two TypeScript files).
+const UNCODED: Readonly<Record<string, CodedPage>> = {};
 
 function isPage(value: unknown): value is Page {
     return (
@@ -109,15 +111,15 @@ function body({ ask, coded, entries, name }: Drawing, page: Page): string {
 }
 
 /**
- * The window of one machine: its pages asked of the core. A page that says code is drawn by the body the generated
- * list gives under that name, or the list it is handed. A page of blocks is read through `pages.read`, under the name
+ * The window of one machine: its pages asked of the core. A page that says code is drawn by the body the list it is
+ * handed gives under that name, none by default. A page of blocks is read through `pages.read`, under the name
  * its entry of the tree opens, and drawn as its sentence then, of each block, its kind, its title and its detail: the
  * specimen draws no more of a block. It knows no page and no body by name: what exists is what the program lists.
  */
 export function machine(
     ask: Ask,
     name: string,
-    coded: Readonly<Record<string, CodedPage>> = pages,
+    coded: Readonly<Record<string, CodedPage>> = UNCODED,
 ): string {
     const listed = pagesOf(ask(['machines', 'show', name]));
     const entries = listed.some((page) => page.code === undefined)

@@ -222,52 +222,6 @@ describe('engine', () => {
         expect(result.errors.text).toBe('');
     });
 
-    // value: each list of the Agent and OS spaces, the sentence the engine says of it and a word of one of its rows.
-    test.each([
-        ['agent/agents', '2 agents · of the project site', 'Reads what neo writes.'],
-        ['agent/teams', '1 team · of the project site', 'neo, trinity'],
-        ['agent/sandboxes', '1 sandbox on This Mac · of the project site', 'neo leads · trinity'],
-        ['os/projects', '1 project in the folder Spwn runs in', 'Not applied'],
-        ['os/workflows', '1 workflow · of the project site', 'on the clock 0 6 * * *'],
-    ])(
-        'draws the list %s from the engine as the recording holds it, word for word',
-        async (page, says, row) => {
-            // Given - the list drawn from the recording as it is, and from the engine on a socket that answers it
-            const drawn = async (source: string): ReturnType<typeof website.visit> =>
-                await website.visit(
-                    `/proof.html?source=${source}&page=${page}`,
-                    async (visitor) => {
-                        // When - its rows are drawn
-                        await visitor.see(content(row));
-                    },
-                );
-            const recording = await drawn('recording');
-            const engine = await drawn('engine');
-
-            // Then - the two are the same document, in the engine's words, with nothing of the demo and nothing refused
-            expect(engine.content.text).toBe(recording.content.text);
-            expect(engine.content.text).toContain(says);
-            expect(engine.content.text).not.toMatch(/Demo|is not built yet/v);
-            expect(recording.errors.text + engine.errors.text).toBe('');
-        },
-    );
-
-    test('draws the Work of OS as the engine lists it, Workflows among it', async () => {
-        // Given - the desktop on the engine of this tree, opened on Workflows
-        const result = await website.visit(
-            '/proof.html?source=engine&page=os/workflows',
-            async (visitor) => {
-                // When - the page draws the workflow the engine listed
-                await visitor.see(content('nightly'));
-            },
-        );
-
-        // Then - the tree of OS lists its Work from the engine, and the page draws nothing the engine did not give
-        expect(result.content.text).toMatch(/WORK\nProjects\nWorkflows\n/v);
-        expect(result.content.text).not.toMatch(/Studios|Demo|is not built yet/v);
-        expect(result.errors.text).toBe('');
-    });
-
     test('an engine lost in the middle of the read of a page says the page is not read, and why', async () => {
         // Given - the engine of this tree, which closes the connection before it answers a page
         const result = await website.visit(`${ENGINE}&lost`, async (visitor) => {

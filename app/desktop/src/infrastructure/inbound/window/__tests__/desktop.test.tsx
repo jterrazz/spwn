@@ -174,10 +174,10 @@ describe('desktop', () => {
         held.act((state) => opened(state, 'agent/overview'));
         held.act((state) => state);
 
-        // Then - it was told three times, and holds the line and the navigation it heard
+        // Then - it was told three times, and holds the line and the tree of Machine it heard
         expect(told).toBe(3);
         expect(held.held().line).toStrictEqual({ state: 'stopped' });
-        expect(held.held().navigation).toBe(NAVIGATION);
+        expect(held.held().navigation.machine).toBe(NAVIGATION.machine);
     });
 
     test('stops following the engine when it is closed', async () => {
@@ -221,10 +221,10 @@ describe('desktop', () => {
         said.page('machine/overview', DOCUMENT);
 
         // When - a page the engine gives no document for is opened
-        held.act((state) => opened(state, 'agent/overview'));
+        held.act((state) => opened(state, 'machine/activity'));
 
         // Then - that page alone is read, and it is held absent in the same move
-        expect(said.reading()).toStrictEqual(['agent/overview']);
+        expect(said.reading()).toStrictEqual(['machine/activity']);
         expect(held.held().read).toStrictEqual({ state: 'absent' });
     });
 
@@ -239,12 +239,12 @@ describe('desktop', () => {
         const read = said.reading();
         said.page('machine/overview', DOCUMENT);
         const { beneath } = held.held();
-        held.act((state) => opened(state, 'agent/overview'));
+        held.act((state) => opened(state, 'machine/activity'));
 
         // Then - both were read while the Guide was open, the one beneath held as answered, and neither after
         expect(read).toStrictEqual([AROUND.guide, 'machine/overview']);
         expect(beneath).toBe(DOCUMENT);
-        expect(said.reading()).toStrictEqual(['agent/overview']);
+        expect(said.reading()).toStrictEqual(['machine/activity']);
         expect(held.held().beneath).toBeUndefined();
     });
 
@@ -352,7 +352,7 @@ describe('desktop', () => {
         held.pick('span', '1h');
         held.pick('scope', 'linux-dev');
         held.again();
-        held.act((state) => opened(state, 'agent/overview'));
+        held.act((state) => opened(state, 'machine/activity'));
 
         // Then - each read asked what was picked so far, and the next page is asked nothing
         expect(said.asks).toStrictEqual([

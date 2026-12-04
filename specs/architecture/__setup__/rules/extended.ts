@@ -61,8 +61,10 @@ function declaredBy(statement: ts.Statement): readonly Exported[] {
         ts.isClassDeclaration(statement) ||
         ts.isInterfaceDeclaration(statement) ||
         ts.isTypeAliasDeclaration(statement) ||
-        ts.isEnumDeclaration(statement)
-            ? statement.name?.text
+        ts.isEnumDeclaration(statement) ||
+        ts.isModuleDeclaration(statement) ||
+        ts.isImportEqualsDeclaration(statement)
+            ? statement.name?.getText()
             : undefined;
     return named === undefined ? [] : [{ name: named, runs: ts.isFunctionDeclaration(statement) }];
 }
