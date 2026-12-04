@@ -75,19 +75,19 @@ function inputHelp(input: Input): string {
 
 function confirmHelp(meta: Meta): string {
     if (meta.names !== '') {
-        return `  --confirm: type <${meta.names}> again to confirm what the call destroys; without it the call lists the loss and stops\n`;
+        return `  --confirm: type <${meta.names}> again to confirm what the call changes; without it the call lists the change and stops\n`;
     }
     if (meta.when !== '') {
         return `  --confirm: with --${meta.when} ${meta.word}, type ${meta.word} again to confirm what it opens; without it the call lists what it opens and stops\n`;
     }
     if (meta.word !== '') {
-        return `  --confirm: type ${meta.word} again to confirm what the call destroys; without it the call lists the loss and stops\n`;
+        return `  --confirm: type ${meta.word} again to confirm what the call changes; without it the call lists the change and stops\n`;
     }
     if (meta.erases !== '') {
         return `  --yes: confirm what the call changes; without it the call lists the change and stops\n  --confirm: with --${meta.erases}, type <${confirmedBy(meta, true)}> again to confirm what it erases there; --yes does not\n`;
     }
     return meta.confirms
-        ? '  --yes: confirm what the call destroys; without it the call lists the loss and stops\n'
+        ? '  --yes: confirm what the call changes; without it the call lists the change and stops\n'
         : '';
 }
 

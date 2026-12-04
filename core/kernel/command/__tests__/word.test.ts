@@ -258,7 +258,7 @@ describe('word', () => {
 
         // Then - the name typed again confirms it, and nothing else does
         expect(told).toStrictEqual(wanted(byName));
-        expect(said).toContain('  --confirm: type <name> again to confirm what the call destroys');
+        expect(said).toContain('  --confirm: type <name> again to confirm what the call changes');
     });
 
     test('testACallWithNoArgumentIsConfirmedByItsWordTypedAgain', async () => {
@@ -277,7 +277,7 @@ describe('word', () => {
         expect([here, there]).toStrictEqual([wanted(wiped), wanted(wiped)]);
         expect(failed?.subject).toBe('wipe: everything');
         expect(failed?.mode.repair).toContain('--confirm and the word its usage writes');
-        expect(said).toContain('  --confirm: type wipe again to confirm what the call destroys');
+        expect(said).toContain('  --confirm: type wipe again to confirm what the call changes');
         expect([
             // @ts-expect-error -- a call that destroys nothing asks no word
             refused(() => bind({ ...base, inputs: {}, mark: 'reads', word: 'wipe' }, nothing)),

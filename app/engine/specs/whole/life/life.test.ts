@@ -106,7 +106,7 @@ describe('life', () => {
                 [
                     2,
                     '',
-                    'the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n',
+                    'the call changes what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is named above, then run it again with --yes\n',
                 ],
                 [0, '', ''],
                 [0, '{"data":{"stopped":[]},"citation":null,"machine":null}\n', ''],

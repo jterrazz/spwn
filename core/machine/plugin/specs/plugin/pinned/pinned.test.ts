@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { asking } from '../../../../../kernel/confirmation/confirmation.ts';
+import { nameNeeded } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { installOf } from '../../../contract/plugins.ts';
 import {
@@ -102,14 +102,21 @@ describe('pinned', () => {
         ]);
     });
 
-    test('an install is asked for its name in the words of what it does: it installs and runs, never destroys', () => {
-        // Given - what an install of tool says before it runs
-        const said = asking(installOf.confirm({ plugin: 'tool' }));
+    test('an install is asked for its name in the one neutral sentence, never that it destroys, its consequence saying what it installs', async () => {
+        // Given - dev
+        const { dev } = bench();
 
-        // Then - the sentence a person reads says the install, under the code of a name typed again
-        expect([said.nameNeeded.code, said.nameNeeded.when]).toStrictEqual([
-            'confirmation.name-needed',
-            'the call installs and runs what is named above, and its name was not typed again to confirm it',
+        // When - tool is installed with no name typed again
+        const told = await dev.command('plugins', 'install', '--on', 'dev', 'tool');
+
+        // Then - asked for its name over what the install does, under the one sentence a person reads, which says it changes
+        expect([told, nameNeeded.when]).toStrictEqual([
+            [
+                2,
+                '',
+                `confirmation.name-needed: ${installOf.confirm({ plugin: 'tool' }).consequence}`,
+            ],
+            'the call changes what is named above, and its name was not typed again to confirm it',
         ]);
     });
 
@@ -307,8 +314,8 @@ describe('pinned', () => {
                 atRefresh = asks(dev.ran, 'tool');
             };
             const [exit] = await dev.command(...words);
-            const carried = root.ran.filter((line) => !line.startsWith('apt-get remove '));
-            return [exit, carried[0], atRefresh, asks(dev.ran, 'tool')];
+            const carried = root.ran.find((line) => !line.startsWith('apt-get remove '));
+            return [exit, carried, atRefresh, asks(dev.ran, 'tool')];
         };
 
         // When - it is updated, then moved to apt
