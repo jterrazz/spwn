@@ -159,6 +159,18 @@ describe('keyed', () => {
         ]);
     });
 
+    test('an engine that answers no key line is refused with exit 1, and nothing is printed', async () => {
+        // Given - an engine whose answer holds an empty key
+        const saw = blank();
+        const empty = toldLine({ answer: { fingerprint: '', key: '' }, kind: 'answer' });
+
+        // When - the key is asked
+        const exit = await keyOf(background(), answering(empty, saw));
+
+        // Then - refused, nothing printed: two empty lines never pass for a key
+        expect([exit, saw.printed, saw.refused === '']).toStrictEqual([1, '', false]);
+    });
+
     test('the program inside Spwn Next answers devices key: it asks the engine of this user and prints the line', async () => {
         // Given - a fake engine of this user that answers this Mac's key
         const home = homed();

@@ -27,6 +27,31 @@ export async function answered(
     return said;
 }
 
+export function field(of: unknown, key: string): unknown {
+    return typeof of === 'object' && of !== null ? Reflect.get(of, key) : undefined;
+}
+
+// value: the data the command line printed as JSON to a pipe.
+export function dataOf(stdout: string): unknown {
+    const read: unknown = stdout === '' ? undefined : JSON.parse(stdout);
+    return field(read, 'data');
+}
+
+function listOf(of: unknown): readonly unknown[] {
+    return Array.isArray(of) ? (of as readonly unknown[]) : [];
+}
+
+// value: what `library list` printed of the source "yours": each kind, with the names of its files.
+export function yoursListed(stdout: string): unknown {
+    const yours = listOf(field(dataOf(stdout), 'sources')).find(
+        (one) => field(one, 'source') === 'yours',
+    );
+    return listOf(field(yours, 'kinds')).map((kind) => [
+        field(kind, 'kind'),
+        listOf(field(kind, 'files')).map((file) => field(file, 'name')),
+    ]);
+}
+
 export function stateOf(home: string): string {
     return join(home, '.local', 'state', 'spwn-next');
 }

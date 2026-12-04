@@ -78,14 +78,15 @@ describe('key', () => {
         const after = await recordOf(shelf, context, 'tool');
         const [again, , againFailed] = await applied(benched, '["tool"]');
 
-        // Then - three steps planned and carried, root asked once, the record written before and after, then nothing
+        // Then - the refresh of apt's lists and three steps planned and carried, root asked once, the record written before and after, then nothing
         expect([
             failed,
             prepared.steps.length,
+            prepared.steps[0]?.run(),
             carried.length,
             carried[0]?.does === prepared.steps[0]?.does(),
             root.seen.length,
-        ]).toStrictEqual([undefined, 3, 3, true, 1]);
+        ]).toStrictEqual([undefined, 4, ['apt-get', 'update', '-qq'], 4, true, 1]);
         expect([
             parsed(root.first?.get('tool on dev'))?.added,
             after?.added,
@@ -176,7 +177,7 @@ describe('key', () => {
             'apt holds no package named exactly "tool"',
         ],
     ])(
-        'a package its manager holds %s once the plan was shown refuses the carry before its first root step: nothing is recorded or run as root',
+        'a package its manager holds %s once the plan was shown refuses the carry after the refresh of the lists, before its first install: nothing is recorded or installed',
         async (_what, answer, exit, said) => {
             // Given - the plan of the key prepared for tool, apt holding tool at 1.0, then its lists refreshed
             const benched = bench();
@@ -187,28 +188,57 @@ describe('key', () => {
                 throw new Error('the brick gives no key `plugins` that carries out its own steps');
             }
             const authorized = await root.authorize(context, adminOf(prepared));
-            dev.answer(answer, exit, 'apt-cache', 'show', '--no-all-versions', 'tool');
+            root.refreshing = () => {
+                dev.answer(answer, exit, 'apt-cache', 'show', '--no-all-versions', 'tool');
+            };
 
             // When - the plan shown is carried out on the owner's word
             const [carried, failed] = await carriedWith(prepared, authorized);
             const record = await recordOf(shelf, context, 'tool');
 
-            // Then - refused by name before anything ran: no record begun, nothing run as root
+            // Then - refused by name after the refresh alone: no record begun, nothing installed
             expect([
-                prepared.steps[0]?.does(),
+                prepared.steps[1]?.does(),
                 failed?.message,
-                carried,
+                carried.length,
                 root.ran,
                 record,
             ]).toStrictEqual([
                 'install tool (1.0) with apt for tool',
                 `plugins.no-such-package: tool: ${said}`,
-                [],
-                [],
+                1,
+                ['apt-get update -qq'],
                 undefined,
             ]);
         },
     );
+
+    test('the plan of the key, as a plan or a diff reads it, refreshes nothing and asks no root: it shows the refresh as its first step and the versions as the lists stand', async () => {
+        // Given - dev and the brick's key
+        const { dev, part, root } = bench();
+        const key = (part.keys ?? []).find((one) => one.name === 'plugins');
+
+        // When - the plan of tool is read, and never carried
+        const prepared = await key?.prepare?.(context, dev, '["tool"]', []);
+
+        // Then - the refresh is shown first, as root; nothing ran as root and apt's lists were not refreshed
+        expect([
+            prepared?.steps.map((step) => [step.run().join(' '), step.root()]),
+            root.machines,
+            root.ran,
+            dev.ran.filter((line) => line.startsWith('apt-get ')),
+        ]).toStrictEqual([
+            [
+                ['apt-get update -qq', true],
+                ['apt-get install -y -qq tool=1.0', true],
+                ['apt-get install -y -qq tool-data=1.0', true],
+                ['apt-get install -y -qq git=1.0', true],
+            ],
+            [],
+            [],
+            [],
+        ]);
+    });
 
     test('a package its manager still holds at the version the plan showed is carried out as shown', async () => {
         // Given - the plan of the key prepared for tool, apt asked again and answering as before
@@ -225,13 +255,13 @@ describe('key', () => {
         // When - the plan is carried out on the owner's word
         const [carried, failed] = await carriedWith(prepared, authorized);
 
-        // Then - apt was asked again for each name before the steps ran, and the three steps ran as root
+        // Then - apt was asked again for each name after the refresh, and the refresh and the three steps ran as root
         expect([
             failed,
             dev.ran.filter((line) => line.startsWith('apt-cache show')).length - asked,
             carried.length,
             root.ran.length,
-        ]).toStrictEqual([undefined, 3, 3, 3]);
+        ]).toStrictEqual([undefined, 3, 4, 4]);
     });
 
     test('the key names the items a document lists as the plugins it names, so a removal is bounded by them alone', () => {

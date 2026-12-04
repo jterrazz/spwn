@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Method } from '../../../../plugin/manifest.ts';
+import type { App, Method } from '../../../../plugin/manifest.ts';
 import type { Carries, Changed, Install, Shown } from '../../contract/documents.ts';
 import type {
     ListInput,
@@ -11,16 +11,16 @@ import type {
 } from '../../contract/inputs.ts';
 import { notInstalled, noWay, recordUnwritten, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
-import { begin } from '../domain/record.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
 import { acted, exactly, still } from './exact.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
-import { heldOf, read, recordsOf, systemOf } from './reading.ts';
+import { read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { refreshed } from './refreshed.ts';
 import { asked, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
-import { cut, settle } from './settling.ts';
+import { cut, movedTo, settle } from './settling.ts';
 import { updated } from './updating.ts';
 
 function words(given: string): readonly string[] {
@@ -75,6 +75,30 @@ async function put(context: Context, handed: Handed, records: readonly Install[]
             throw recordUnwritten.because(record.plugin, error);
         }
     }
+}
+
+// value: the method of the manager a move names that fits the machine's system and asks it for a name; none refuses
+// the move.
+function methodTo(
+    app: App,
+    input: MoveInput,
+    system: Awaited<ReturnType<typeof systemOf>>,
+): Method {
+    const fits = (method: Method): boolean => {
+        try {
+            choose(input.plugin, { methods: [method] }, system);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+    const to = app.methods.find(
+        (method) => manager(way(method)) === input.to && names(method).length > 0 && fits(method),
+    );
+    if (to === undefined) {
+        throw noWay.of(`${input.plugin} by ${input.to}`);
+    }
+    return to;
 }
 
 export class Plugins {
@@ -140,11 +164,16 @@ export class Plugins {
             wanted,
         });
         asked(context, plan.acts);
-        await still(context, machine, plan.acts);
-        await put(context, this.#handed, plan.records);
-        const carried = await run(context, this.#handed, machine, plan.acts);
+        const acts = refreshed(plan.acts);
+        const carried = await run(context, this.#handed, machine, {
+            acts,
+            ready: async () => {
+                await still(context, machine, plan.acts);
+                await put(context, this.#handed, plan.records);
+            },
+        });
         return await settled(context, this.#handed, machine, {
-            acts: plan.acts,
+            acts,
             carried,
             records: plan.records,
             removal: false,
@@ -153,11 +182,11 @@ export class Plugins {
 
     // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it
     // is; a record whose app changed since its install, or whose script's body is no longer the one it ran, refuses
-    // the update before anything runs, and so does a manager that, asked again before root is asked, no longer holds a
-    // name at the version the plan named.
+    // the update before anything runs, and so does a manager that, asked again before its first change (before root is
+    // asked, or by apt once the plan's refresh of its lists ran), no longer holds a name at the version the plan named.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
-        const only = words(input.plugin);
+        const only = words(input.plugin ?? '');
         const acts: Act[] = [];
         for (const record of records) {
             if (
@@ -167,8 +196,12 @@ export class Plugins {
                 acts.push(...(await updated(context, this.#handed, machine, record)));
             }
         }
-        await still(context, machine, acts);
-        const carried = await run(context, this.#handed, machine, acts);
+        const carried = await run(context, this.#handed, machine, {
+            acts: refreshed(acts),
+            ready: async () => {
+                await still(context, machine, acts);
+            },
+        });
         if (carried.failed !== undefined) {
             throw carried.failed;
         }
@@ -188,7 +221,12 @@ export class Plugins {
             throw notInstalled.of(missing);
         }
         const plan = await removals(context, this.#handed, machine, { names: named, records });
-        const carried = await run(context, this.#handed, machine, plan.acts);
+        const carried = await run(context, this.#handed, machine, {
+            acts: plan.acts,
+            ready: async () => {
+                await Promise.resolve();
+            },
+        });
         return await settled(context, this.#handed, machine, {
             acts: plan.acts,
             carried,
@@ -215,22 +253,7 @@ export class Plugins {
         if (app === undefined) {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
-        const system = await systemOf(context, machine);
-        const fits = (method: Method): boolean => {
-            try {
-                choose(input.plugin, { methods: [method] }, system);
-                return true;
-            } catch {
-                return false;
-            }
-        };
-        const to = app.methods.find(
-            (method) =>
-                manager(way(method)) === input.to && names(method).length > 0 && fits(method),
-        );
-        if (to === undefined) {
-            throw noWay.of(`${input.plugin} by ${input.to}`);
-        }
+        const to = methodTo(app, input, await systemOf(context, machine));
         const by = way(to);
         const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
         const acts = acted(input.plugin, installing(input.plugin, app, to, { body: '', held }), {
@@ -240,23 +263,21 @@ export class Plugins {
             way: by,
         });
         const removed = await this.remove(context, machine, { plugin: input.plugin });
-        await still(context, machine, acts);
-        const begun = begin(input.plugin, names(to), await heldOf(context, machine, by, names(to)));
-        const record: Install = {
-            added: begun.added,
-            begun: true,
-            machine: machine.name(),
-            names: begun.names,
-            plugin: input.plugin,
-            source,
-            way: by,
-        };
-        await put(context, this.#handed, [record]);
-        const carried = await run(context, this.#handed, machine, acts);
+        const started: Install[] = [];
+        const carrying = refreshed(acts);
+        const moving = { names: names(to), plugin: input.plugin, source, way: by };
+        const carried = await run(context, this.#handed, machine, {
+            acts: carrying,
+            ready: async () => {
+                await still(context, machine, acts);
+                started.push(await movedTo(context, machine, moving));
+                await put(context, this.#handed, started);
+            },
+        });
         const changed = await settled(context, this.#handed, machine, {
-            acts,
+            acts: carrying,
             carried,
-            records: [record],
+            records: started,
             removal: false,
         });
         return { machine: changed.machine, steps: [...removed.steps, ...changed.steps] };

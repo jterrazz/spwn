@@ -63,6 +63,7 @@ describe('begun', () => {
             0,
             '',
             [
+                'apt-get update -qq',
                 'apt-get install -y -qq tool=1.0',
                 'apt-get install -y -qq tool-data=1.0',
                 'apt-get install -y -qq git=1.0',
@@ -193,6 +194,7 @@ describe('begun', () => {
             '',
             [
                 'apt-get remove -y -qq tool',
+                'apt-get update -qq',
                 'apt-get install -y -qq tool=1.0',
                 'apt-get install -y -qq tool-data=1.0',
                 'apt-get install -y -qq git=1.0',

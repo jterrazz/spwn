@@ -308,7 +308,8 @@ mod mac {
                 let app = app.clone();
                 thread::spawn(move || {
                     if let Some(path) = super::socket(std::env::var_os("HOME")) {
-                        let _ = crate::engine_child::quit(&path);
+                        let engine = tauri::Manager::state::<std::sync::Arc<crate::engine_child::Engine>>(&app);
+                        let _ = engine.quit(&path);
                     }
                     app.exit(0);
                 });

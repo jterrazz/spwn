@@ -18,11 +18,14 @@ import { dirname, join } from 'node:path';
 import { Life } from '../life.ts';
 import { anew, composing, inside, installedAt } from '../shipped.ts';
 import {
+    dataOf,
     endedWithin,
+    field,
     startedIn,
     stateOf,
     answered as statusAnswered,
     told as toldIn,
+    yoursListed,
 } from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
 
@@ -70,22 +73,19 @@ function installed(): { readonly apps: string; readonly home: string; readonly p
     return { apps, home, program };
 }
 
-// value: the command line of the engine as it ships, composed for a home with no engine open, the program run from
-// the file `executable`: what it answers an uninstall confirmed.
-async function uninstalled(
+// value: the command line of the engine as it ships, composed in the folder `cwd` for a home with no engine open, the
+// program run from the file `executable`: what it answers the words handed.
+async function answeredIn(
+    cwd: string,
     home: string,
-    executable: string,
+    words: readonly string[],
+    executable = join(home, 'spwn-next'),
 ): Promise<readonly [number, string, string]> {
-    const shipping = { cwd: home, executable, home, kernel, mac: false };
+    const shipping = { cwd, executable, home, kernel, mac: false };
     const made = anew(shipping);
     const life = new Life({
         foreign: async () => await Promise.resolve(''),
-        senses: {
-            dial: kernel.dial,
-            executable,
-            lstat: kernel.boot.lstat,
-            stat: kernel.boot.stat,
-        },
+        senses: { dial: kernel.dial, executable, lstat: kernel.boot.lstat, stat: kernel.boot.stat },
         state: join(home, '.local', 'state', 'spwn-next'),
     });
     const core = await composing(
@@ -97,17 +97,86 @@ async function uninstalled(
     if (core instanceof FailureError) {
         throw core;
     }
-    const told = new Program({ calls: core.calls, name: 'spwn' });
-    const [exit, answered, refused] = await told.told(background(), [
-        'engine',
-        'uninstall',
-        '--confirm',
-        'uninstall',
-    ]);
+    const [exit, answered, refused] = await new Program({ calls: core.calls, name: 'spwn' }).told(
+        background(),
+        words,
+    );
     return [exit, answered.trim(), refused.trim()];
 }
 
+// value: what the engine as it ships, composed in the home, answers an uninstall confirmed.
+async function uninstalled(
+    home: string,
+    executable: string,
+): Promise<readonly [number, string, string]> {
+    return await answeredIn(
+        home,
+        home,
+        ['engine', 'uninstall', '--confirm', 'uninstall'],
+        executable,
+    );
+}
+
+// value: the words that make a plugin of the owner's own, `tools`.
+const newTools = ['library', 'new', 'plugin', 'tools'];
+
 describe('shipped', () => {
+    test("an engine started in the root of the computer keeps the owner's own Library in its data folder, made when a file of his is first made there", async () => {
+        // Given - a fresh home, and the engine started in `/`, as the app starts it
+        const home = realpathSync(mkdtempSync('/tmp/y'));
+        folders.push(home);
+        const library = join(home, '.local', 'share', 'spwn-next', 'library');
+
+        // When - the engine's entry is started in `/`, his Library listed, a plugin of his made, then listed again
+        const opened = startedIn(home, '/');
+        await statusAnswered(home);
+        const listed = toldIn(home, ['library', 'list']);
+        const before = existsSync(library);
+        const wrote = toldIn(home, newTools);
+        const again = toldIn(home, ['library', 'list']);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+
+        // Then - the first list made nothing; the plugin lands in the data folder's Library, never `/`; the next lists it
+        const made = join(library, 'plugins', 'tools.yaml');
+        expect([listed.exit, yoursListed(listed.stdout), before]).toStrictEqual([0, [], false]);
+        expect([wrote.exit, field(dataOf(wrote.stdout), 'path'), existsSync(made)]).toStrictEqual([
+            0,
+            made,
+            true,
+        ]);
+        expect([
+            existsSync('/plugins/tools.yaml'),
+            again.exit,
+            yoursListed(again.stdout),
+            ended,
+        ]).toStrictEqual([false, 0, [['plugin', ['tools']]], 0]);
+    }, 20_000);
+
+    test("an engine started inside a project keeps the owner's own Library in the project, as the oracle does", async () => {
+        // Given - a fresh home and a project folder of his, the engine's entry started in the project
+        const home = realpathSync(mkdtempSync('/tmp/y'));
+        folders.push(home);
+        const project = join(home, 'project');
+        mkdirSync(project, { mode: 0o700 });
+        const opened = startedIn(home, project);
+        await statusAnswered(home);
+
+        // When - a plugin of his is made
+        const wrote = toldIn(home, newTools);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+
+        // Then - it lands in the project, and the data folder holds no Library
+        expect([
+            wrote.exit,
+            field(dataOf(wrote.stdout), 'path'),
+            existsSync(join(project, 'plugins', 'tools.yaml')),
+            existsSync(join(home, '.local', 'share', 'spwn-next', 'library')),
+            ended,
+        ]).toStrictEqual([0, join(project, 'plugins', 'tools.yaml'), true, false, 0]);
+    }, 20_000);
+
     test.each([
         [
             '/Applications/Spwn Next.app/Contents/Resources/bin/spwn-next',
