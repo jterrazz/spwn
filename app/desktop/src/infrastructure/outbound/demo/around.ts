@@ -1,7 +1,8 @@
 import type { Action, Cell, PageDocument, Stage, Tone } from '@spwn/core/extension/display';
 
+import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
-import { ago, badge, call, marked, opening, plain, pressed, quiet } from './cells.ts';
+import { ago, call, marked, opening, pressed, quiet } from './cells.ts';
 
 type Device = readonly [name: string, opens: string, seen: number];
 
@@ -39,87 +40,28 @@ export const PAIRED: PageDocument = {
     says: 'The other devices this Mac lets into its machines',
 };
 
-type Granted = readonly [
-    name: string,
-    lets: string,
-    required: boolean,
-    tone: Tone,
-    state: string,
-    asks: string,
-];
+// value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
+// value: Tart unpacks to about 50 GB.
+const ROOM = 50_000_000_000;
 
-// value: what macOS lets Spwn do in the reference: each permission, what it lets Spwn do, whether Spwn needs it,
-// value: its state, and the label of the button that asks for it, when one does.
-const GRANTS: readonly Granted[] = [
-    [
-        'Local Network',
-        'Spwn reaches the VMs it runs on this Mac and your Macs nearby.',
-        true,
-        'warn',
-        'Missing',
-        'Open System Settings',
-    ],
-    ['Open at login', 'Spwn opens when you log in, in the menu bar.', false, 'ok', 'Granted', ''],
-    [
-        'Notifications',
-        'Spwn tells you when a long act ends or needs you.',
-        false,
-        'plain',
-        'Not asked',
-        'Allow',
-    ],
-    [
-        'Touch ID',
-        'Touch ID confirms each password or key that leaves this Mac.',
-        false,
-        'ok',
-        'Granted',
-        '',
-    ],
-];
+const GB = 1_000_000_000;
 
-/** What macOS lets Spwn do, as the reference draws it: what is missing first, then every permission. */
-export const PERMITTED: PageDocument = {
-    actions: [opening('Open the Guide', AROUND.guide)],
-    blocks: [
-        {
-            action: call('Open System Settings', 'permissions.ask', {
-                target: 'Local Network',
-                weight: 'primary',
-            }),
-            detail: 'Spwn cannot reach the machines it runs. macOS no longer asks: grant it in System Settings.',
-            kind: 'notice',
-            title: 'Local Network is missing',
-            tone: 'warn',
-        },
-        {
-            columns: ['Permission', 'What it lets Spwn do', 'Needed', 'State', ''],
-            kind: 'table',
-            none: 'No permission was read.',
-            rows: GRANTS.map(([name, lets, required, tone, state, asks]): Cell[] => [
-                plain(name),
-                quiet(lets),
-                quiet(required ? 'Required' : 'Optional'),
-                badge(tone, state),
-                asks === ''
-                    ? quiet('')
-                    : pressed(
-                          call(asks, 'permissions.ask', {
-                              target: name,
-                              weight: required ? 'primary' : 'plain',
-                          }),
-                      ),
-            ]),
-            title: '',
-        },
-        {
-            kind: 'words',
-            text: 'Spwn never asks for Full Disk Access or for the Automation permission of macOS: it is built to work without them. The Guide reopens by itself once per version, and only when a required permission is lost.',
-            title: '',
-        },
-    ],
-    says: 'What macOS lets Spwn do · 1 required permission is missing',
-};
+// invariant: the step that checks this Mac says what the shell read: a chip that is not Apple silicon first, since no
+// invariant: machine runs there, then a disk with less than the room of a first machine, and "Not read" when nothing
+// invariant: was read, never a check passed.
+function checked(mac: Mac | undefined): readonly [tone: Tone, text: string] {
+    if (mac === undefined) {
+        return ['plain', 'Not read'];
+    }
+    const free = `${String(Math.floor(mac.free / GB))} GB free`;
+    if (mac.chip !== 'apple') {
+        return ['bad', 'Not Apple silicon'];
+    }
+    if (mac.free < ROOM) {
+        return ['warn', `${free}, ${String(ROOM / GB)} GB needed`];
+    }
+    return ['ok', `Apple silicon · ${free}`];
+}
 
 type Walk = readonly [
     id: string,
@@ -160,6 +102,15 @@ const WALK: readonly Walk[] = [
         'warn',
         ['busy', 'Checking'],
         'needed to reach your machines',
+    ],
+    [
+        'this-mac',
+        'This Mac',
+        'Spwn runs its machines on Apple silicon, on the disk of this Mac.',
+        'A first machine takes about 50 GB of that disk; each later one takes what its image and its work hold.',
+        undefined,
+        ['plain', 'Not read'],
+        'needed to run machines',
     ],
     [
         'name',
@@ -206,10 +157,24 @@ function leading(at: number, next: string): readonly Action[] {
     return [opening('Next', next, 'primary'), skip];
 }
 
-/** The Guide of the first launch on the step a page names, as the reference draws it; none for a step it has not. */
-export function guided(page: string): PageDocument | undefined {
-    const at = WALK.findIndex(([id]) => stepped(id) === page);
-    const on = WALK[at];
+// invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
+// invariant: behind; every other step's state is the reference's.
+function walked(walk: Walk, mac: Mac | undefined): Walk {
+    if (walk[0] !== 'this-mac') {
+        return walk;
+    }
+    const state = checked(mac);
+    return [walk[0], walk[1], walk[2], walk[3], state[0], state, walk[6]];
+}
+
+/**
+ * The Guide of the first launch on the step a page names, as the reference draws it, with this Mac checked from the
+ * `mac` the shell read; none for a step it has not.
+ */
+export function guided(page: string, mac: Mac | undefined): PageDocument | undefined {
+    const walk = WALK.map((one) => walked(one, mac));
+    const at = walk.findIndex(([id]) => stepped(id) === page);
+    const on = walk[at];
     if (on === undefined) {
         return undefined;
     }
@@ -238,11 +203,11 @@ export function guided(page: string): PageDocument | undefined {
                           }
                         : { badge: { text, tone } }),
                 },
-                steps: WALK.map((walk, place): Stage => ({
+                steps: walk.map((one, place): Stage => ({
                     current: place === at,
-                    label: walk[1],
-                    opens: stepped(walk[0]),
-                    ...(place < at && walk[4] !== undefined ? { tone: walk[4] } : {}),
+                    label: one[1],
+                    opens: stepped(one[0]),
+                    ...(place < at && one[4] !== undefined ? { tone: one[4] } : {}),
                 })),
                 title: 'Welcome to Spwn',
             },

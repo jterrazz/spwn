@@ -16,7 +16,10 @@ import { lostTransport, olderTransport, recordedTransport, recordingEngine } fro
 // invariant: API than its own with `?older`. The build of the application never holds this file. The proof holds one
 // invariant: work, as the entry does.
 const work = working(failed);
-const shell = macosShell(work);
+
+// value: the Mac a proof's shell says it read, since a browser has no process to read one: Apple silicon, with the
+// room of the reference's This Mac free.
+const shell = macosShell(work, { chip: 'apple', free: 182_000_000_000 });
 
 async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     const source = asked.get('source') ?? 'demo';

@@ -1,7 +1,20 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
-use super::{capped, measure, worded, Shown, HARD_CAP};
+use super::{capped, free_at, measure, worded, Shown, HARD_CAP};
+
+#[test]
+fn the_room_of_a_volume_is_read_and_a_path_that_is_not_there_gives_none() {
+    let here = std::env::temp_dir();
+    assert!(free_at(&here).is_some_and(|free| free > 0));
+    assert_eq!(free_at(&here.join("no-such-folder-of-the-window-test")), None);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_mac_on_apple_silicon_is_read_as_one() {
+    assert_eq!(super::arm64(), std::env::consts::ARCH == "aarch64");
+}
 
 #[test]
 fn a_release_reads_no_word_of_its_launch_and_a_development_build_reads_them_all() {

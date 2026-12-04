@@ -18,15 +18,22 @@ import {
     simulation,
     widened,
 } from '../domain/steps.ts';
-import { exactly } from './exact.ts';
+import { acted, exactly } from './exact.ts';
+import type { Exact } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { bodyOf } from './source.ts';
 
-// value: one step of a plan, with the plugin it is for, and whether its last word is the body of a script fetched
-// from its address, which is data the guard does not read as words.
-export type Act = { readonly plugin: string; readonly step: Step; readonly fetched: boolean };
+// value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
+// address, which is data the guard does not read as words, and, for a step that asks a manager for a name, that name
+// and the version the plan named it at.
+export type Act = {
+    readonly plugin: string;
+    readonly step: Step;
+    readonly fetched: boolean;
+    readonly exact?: Exact;
+};
 
 // value: the steps of a plan, the records it begins or settles, and every plugin read, the ones required included.
 export type Planned = {
@@ -153,17 +160,15 @@ async function plannedOne(
     if (at !== undefined && at.way !== way(one.method)) {
         throw sourceChanged.of(`${one.name}: it now installs by ${way(one.method)}`);
     }
-    const held = await exactly(
-        context,
-        machine,
-        { plugin: one.name, way: way(one.method) },
-        managed(one.method),
-    );
-    const acts = installing(one.name, one.app, one.method, { body, held }).map((step) => ({
+    const by = way(one.method);
+    const asking = managed(one.method);
+    const held = await exactly(context, machine, { plugin: one.name, way: by }, asking);
+    const acts = acted(one.name, installing(one.name, one.app, one.method, { body, held }), {
         fetched: body !== '',
-        plugin: one.name,
-        step,
-    }));
+        held,
+        names: asking,
+        way: by,
+    });
     return [acts, await begun(context, machine, one, { at, digest })];
 }
 
