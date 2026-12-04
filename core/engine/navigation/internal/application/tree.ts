@@ -73,8 +73,7 @@ export function openingPage(pages: readonly Shown[], trees: Trees): void {
     }
 }
 
-// value: whether a page is one of an extension of the Machine space a machine reads, which the tree lists over every
-// machine though its part wrote no page of every machine.
+// value: whether a page of the Machine space a machine reads is listed over every machine, though none was written.
 export function isAcross(shown: Shown): boolean {
     return shown.space === machineSpace && shown.read !== undefined && shown.outline !== true;
 }

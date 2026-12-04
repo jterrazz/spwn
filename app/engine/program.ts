@@ -5,18 +5,15 @@ import type { Files } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Store } from '@spwn/core/kernel/record/record';
-import {
-    compose as composeJournal,
-    journalPage,
-    store as journalStore,
-} from '@spwn/primitives/journal';
+import { compose as composeJournal, store as journalStore } from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
-import { compose as composeLibrary, libraryPage } from '@spwn/primitives/library';
+import { compose as composeLibrary } from '@spwn/primitives/library';
 import type { Folder } from '@spwn/primitives/library';
 import { carried } from '@spwn/store';
 import { join } from 'node:path';
 
 import type { Keep } from './ended.ts';
+import { journalPage, libraryPage } from './lists.ts';
 import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 

@@ -153,8 +153,7 @@ describe('extension', () => {
         // Given - the number api.txt is written with
         const number = go.find((one) => one.name === 'API');
 
-        // Then - the port says the one after it, 32, raised by the field it gives beyond the Go's, and the files loaded
-        // are the zone's
+        // Then - the port says the one after it, raised by the field beyond the Go's; the files loaded are the zone's
         expect([number?.kind === 'value' ? number.literal : undefined, api]).toStrictEqual([
             31, 32,
         ]);

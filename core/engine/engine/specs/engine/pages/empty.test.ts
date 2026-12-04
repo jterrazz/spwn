@@ -109,9 +109,7 @@ describe('empty', () => {
         expect(rests).toBe(
             '{"document":{"blocks":[],"none":"The machine sleeps and wakes with its Mac. To change it: keep its Mac awake instead.","says":"Lamp of dev"},"kept":false,"state":"read"}',
         );
-        expect(breaks).toBe(
-            '{"marked":"lamp.broken","why":"the lamp is broken","state":"unread"}',
-        );
+        expect(breaks).toBe('{"marked":"lamp.broken","why":"the lamp is broken","state":"unread"}');
     });
 
     test('a page empty says the refusal that came, never words of its own under the same code', async () => {

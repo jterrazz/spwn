@@ -21,9 +21,9 @@ import type { Document, Read, Navigation as Tree } from '../../../../kernel/page
 import { unlisted, unread, unsound } from '../../contract/navigation.ts';
 import type { Asked, Pages } from '../../contract/navigation.ts';
 import { first, fleet, fleetParsed, named, parsed } from '../domain/name.ts';
+import { across } from './across.ts';
 import { isOn, spaceOf } from './shown.ts';
 import type { Shown } from './shown.ts';
-import { across } from './across.ts';
 import {
     emptyTrees,
     everyPage,
@@ -62,6 +62,16 @@ async function readOf(name: string, reads: () => Promise<Document>): Promise<Rea
 function machinesRefused(error: unknown): Read {
     const refused = unread.because('the machines', error);
     return refusal({ marked: refused.mode.code, why: refused.mode.when });
+}
+
+async function onOf(context: Context, shown: Shown, names: readonly string[]): Promise<string[]> {
+    const on: string[] = [];
+    for (const machine of names) {
+        if (await isOn(shown, context, machine)) {
+            on.push(machine);
+        }
+    }
+    return on;
 }
 
 export class Navigation {
@@ -214,23 +224,13 @@ export class Navigation {
         if (there.refused) {
             return machinesRefused(there.error);
         }
-        const on = await this.#on(context, at, there.names);
+        const on = await onOf(context, at, there.names);
         const scoped = on.includes(input.scope) ? [input.scope] : on;
         const scope = on.includes(input.scope) ? input.scope : everywhere;
         return await readOf(
             input.page,
             async () => await every(context, scoped, scope, input.span),
         );
-    }
-
-    async #on(context: Context, shown: Shown, names: readonly string[]): Promise<string[]> {
-        const on: string[] = [];
-        for (const machine of names) {
-            if (await isOn(shown, context, machine)) {
-                on.push(machine);
-            }
-        }
-        return on;
     }
 
     // invariant: the page of every machine of a part that wrote none lists the machines where its part is on, each
@@ -240,7 +240,7 @@ export class Navigation {
         if (there.refused) {
             return machinesRefused(there.error);
         }
-        const on = await this.#on(context, shown, there.names);
+        const on = await onOf(context, shown, there.names);
         return await readOf(name, async () => await Promise.resolve(across(shown, on)));
     }
 

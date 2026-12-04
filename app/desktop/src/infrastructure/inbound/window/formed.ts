@@ -189,10 +189,8 @@ export function called(action: Action): string {
     return action.kind === 'open' ? `open:${action.page}` : `${action.call}:${action.target ?? ''}`;
 }
 
-// invariant: the arguments a call is made with are its button's, and, when it asks a name and is made on nothing
-// invariant: named, the name typed, under the input it asks, and what its sheet asked beside it, each under its
-// invariant: input: there they are values of the call, not a confirmation; a name typed again leaves its first typing
-// invariant: under the input, and the second is only the word.
+// invariant: a call's arguments are its button's, and, for a name asked on nothing named, the first typing under its
+// invariant: input with what the sheet asked beside it, as values of the call; a name typed again is only the word.
 export function given(
     action: Extract<Action, { readonly kind: 'call' }>,
     confirmed: Confirmed,

@@ -1,5 +1,4 @@
-import { journalPage } from '@spwn/primitives/journal';
-import { libraryPage } from '@spwn/primitives/library';
+import { journalPage, libraryPage } from '../lists.ts';
 
 describe('lists', () => {
     test('the Journal is a page of the Machine space that draws what Spwn did, the newest first', () => {

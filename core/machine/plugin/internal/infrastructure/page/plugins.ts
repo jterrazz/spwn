@@ -1,9 +1,6 @@
+import { ask, asks, document, named, pressed, table, text } from '../../../../../extension/page.ts';
+import type { Document } from '../../../../../extension/page.ts';
 import { strict } from '../../../../../extension/strict.ts';
-import { table } from '../../../../../kernel/page/blocks.ts';
-import { ask, asks } from '../../../../../kernel/page/button.ts';
-import { named, pressed, text } from '../../../../../kernel/page/cells.ts';
-import { document } from '../../../../../kernel/page/document.ts';
-import type { Document } from '../../../../../kernel/page/document.ts';
 import { carries } from '../../../contract/documents.ts';
 import { installOf, remove, update } from '../../../contract/plugins.ts';
 

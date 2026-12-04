@@ -11,7 +11,7 @@ function drawn(answer: string): Document {
 }
 
 describe('page', () => {
-    test('Servers is a page of each machine, read by servers.list, that offers no act', () => {
+    test('the Servers page is a page of each machine, read by servers.list, that offers no act', () => {
         // Given - the page the extension gives
         const [page] = servers().pages ?? [];
 
@@ -32,6 +32,8 @@ describe('page', () => {
         expect(server).toContain(
             '{"kind":"named","label":"web","mark":"server","nested":false},{"kind":"text","quiet":true,"text":"web:443"},{"kind":"text","quiet":true,"text":"yes"},{"kind":"badge","text":"Healthy","tone":"ok"}',
         );
-        expect(none.blocks[0]?.kind === 'table' ? none.blocks[0].rows : undefined).toStrictEqual([]);
+        expect(none.blocks[0]?.kind === 'table' ? none.blocks[0].rows : undefined).toStrictEqual(
+            [],
+        );
     });
 });

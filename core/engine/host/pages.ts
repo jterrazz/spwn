@@ -173,7 +173,9 @@ function capital(words: string): string {
 function declaredBy({ e, open, shown }: Read): readonly string[] {
     const core = new Set<string>([noMachine.code, unreachable.code]);
     const handler = calls(e, open, undefined).find((one) => one.meta().name === shown.answers);
-    return (handler?.meta().errors ?? []).map((mode) => mode.code).filter((code) => !core.has(code));
+    return (handler?.meta().errors ?? [])
+        .map((mode) => mode.code)
+        .filter((code) => !core.has(code));
 }
 
 // invariant: a refusal the page names as a state of the machine, and that its call declares among its errors, is read

@@ -1,4 +1,4 @@
-import type { Core, Fleet, Given, List, Reach, Spaces, World } from './engine/engine/composition.ts';
+import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/composition.ts';
 import { hereAlone, over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
@@ -59,14 +59,12 @@ export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {
 };
 
 // value: what only the composition root has: the kernel root is made over, the system it made, the program's data and
-// state, the program, the home, the project, the opening of a folder through the door, how `tart` waits and on which
-// system, the guests this build ships (none for a build of the sources), the program's besides and stores, and
-// whether this computer is a Mac, a machine of the fleet then as This Mac.
+// state, the program, the home, the project, a folder opened through the door, how `tart` waits and on which system,
+// the guests this build ships (none for a build of the sources), the program's besides, stores, and Machine space pages
+// (the Library and the journal: QA-REAL part 3, R6, R17), and whether this computer is a Mac, then This Mac.
 export type Grounds = {
     readonly beside?: (given: Given) => Besides;
-    // value: the pages of what the program composes beside the core, each read once for the Machine space: the Library
-    // and the journal (QA-REAL part 3, R6, R17).
-    readonly lists?: readonly List[];
+    readonly lists?: Spaces['lists'];
     readonly data: string;
     readonly folder: (root: string) => Promise<Files>;
     readonly guests?: readonly Guest[];

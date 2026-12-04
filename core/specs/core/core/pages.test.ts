@@ -38,7 +38,7 @@ const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"
 const lab = '{"label":"lab","mark":"machine","nested":false,"page":"machine/lab"}';
 
 function placeOf(name: string, entry: string): string {
-    return `{"back":{"label":"Machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/${name}/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}]}]}`;
+    return `{"back":{"label":"Machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/${name}/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Plugins","mark":"plug","nested":false,"page":"machine/${name}/plugins"},{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}]}]}`;
 }
 
 const devRow =
@@ -49,7 +49,7 @@ const paged: readonly Step[] = [
     [
         ['navigation', 'read'],
         0,
-        `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"},{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}],"os":[],"places":[${placeOf('dev', dev)},${placeOf('lab', lab)}],"waiting":{"inbox":0,"settings":0}}`,
+        `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"}]},{"entries":[${dev},${lab}],"title":"Machines"},{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}],"os":[],"places":[${placeOf('dev', dev)},${placeOf('lab', lab)}],"waiting":{"inbox":0,"settings":0}}`,
         '',
     ],
     [
@@ -61,7 +61,7 @@ const paged: readonly Step[] = [
     [
         ['pages', 'list'],
         0,
-        '{"pages":[{"page":"machine/overview","title":"Overview"},{"page":"machine/example","title":"Example"},{"page":"machine/dev","title":"dev"},{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/machinefile","title":"Machinefile"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab","title":"lab"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/machinefile","title":"Machinefile"},{"page":"machine/lab/example","title":"Example"}]}',
+        '{"pages":[{"page":"machine/overview","title":"Overview"},{"page":"machine/example","title":"Example"},{"page":"machine/dev","title":"dev"},{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/machinefile","title":"Machinefile"},{"page":"machine/dev/plugins","title":"Plugins"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab","title":"lab"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/machinefile","title":"Machinefile"},{"page":"machine/lab/plugins","title":"Plugins"},{"page":"machine/lab/example","title":"Example"}]}',
         '',
     ],
     [
@@ -106,13 +106,13 @@ const concepts: readonly Step[] = [
     [
         ['machines', 'show', 'dev'],
         0,
-        '{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}',
+        '{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},{"id":"plugins","title":"Plugins","icon":"plug","order":3,"pattern":"table","call":"plugins.list"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}',
         '',
     ],
     [
         ['extensions', 'list'],
         0,
-        '{"api":31,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}',
+        '{"api":32,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}',
         '',
     ],
     [

@@ -24,9 +24,23 @@ function owned(): Given {
     return {
         machines: these('dev', 'off'),
         pages: [
-            { every: across, icon: 'grid', id: 'overview', order: 1, read: said, title: 'Overview' },
+            {
+                every: across,
+                icon: 'grid',
+                id: 'overview',
+                order: 1,
+                read: said,
+                title: 'Overview',
+            },
             { group: '', icon: 'shapes', id: 'library', order: 2, title: 'Library', whole: said },
-            { group: '', icon: 'checklist', id: 'journal', order: 3, title: 'Journal', whole: said },
+            {
+                group: '',
+                icon: 'checklist',
+                id: 'journal',
+                order: 3,
+                title: 'Journal',
+                whole: said,
+            },
             {
                 every: across,
                 icon: 'pulse',
@@ -59,8 +73,10 @@ function owned(): Given {
 }
 
 function machineTree(answer: string): string {
-    const read = JSON.parse(answer) as { readonly machine: unknown };
-    return JSON.stringify(read.machine);
+    const read: unknown = JSON.parse(answer);
+    return JSON.stringify(
+        typeof read === 'object' && read !== null ? Reflect.get(read, 'machine') : undefined,
+    );
 }
 
 const opening =

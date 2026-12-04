@@ -33,8 +33,7 @@ export async function isOn(shown: Shown, context: Context, machine: string): Pro
     return shown.on === undefined || (await shown.on(context, machine));
 }
 
-// value: whether the page is one of its space, listed in a group of its own, or in the untitled group that opens the
-// tree, and never under a machine.
+// value: whether the page is one of its space, in a group of its own or the untitled one, never under a machine.
 export function isSpaced(shown: Shown): boolean {
     return shown.group !== undefined;
 }

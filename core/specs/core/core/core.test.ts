@@ -34,7 +34,7 @@ async function composed(
 }
 
 const shown =
-    '{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"}]}';
+    '{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},{"id":"plugins","title":"Plugins","icon":"plug","order":3,"pattern":"table","call":"plugins.list"}]}';
 
 // value: the machines as the core lists them: the guests Spwn made, and no This Mac.
 const listed: readonly [number, string, string] = [
@@ -324,7 +324,7 @@ describe('core', () => {
         expect([said, on.unanswered]).toStrictEqual([
             [
                 [['machines', 'show', 'dev'], 0, shown, ''],
-                [['extensions', 'list'], 0, '{"api":31,"extensions":[]}', ''],
+                [['extensions', 'list'], 0, '{"api":32,"extensions":[]}', ''],
                 [
                     ['overview', 'read', '--on', 'dev'],
                     0,

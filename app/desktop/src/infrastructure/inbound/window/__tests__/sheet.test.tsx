@@ -106,7 +106,10 @@ describe('sheet', () => {
         expect(asked.match(/class="ui-field"/gu)).toHaveLength(2);
         expect(asked).toContain('<span>The plugin, typed again to confirm</span>');
         expect(
-            calls.map((call) => [call.arguments, call.confirmed.kind === 'name' && call.confirmed.name]),
+            calls.map((call) => [
+                call.arguments,
+                call.confirmed.kind === 'name' && call.confirmed.name,
+            ]),
         ).toStrictEqual([[{ machine: 'dev', plugin: '@spwn/git' }, '@spwn/gti']]);
     });
 

@@ -39,6 +39,18 @@ export type Given = {
     readonly confine?: ((argv: readonly string[]) => readonly string[]) | undefined;
 };
 
+// value: the page of a machine's plugins, read by their list, offering the acts it draws (QA-REAL part 3, R6).
+const page: NonNullable<Extension['pages']>[number] = {
+    acts: [installOf.name, update.name, remove.name],
+    answers: list.name,
+    blocks: drawn,
+    icon: plugIcon,
+    id: 'plugins',
+    order: 3,
+    pattern: listing,
+    title: 'Plugins',
+};
+
 // invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
 // handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
 // plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
@@ -86,18 +98,7 @@ export function compose(given: Given): Extension {
                 run: async (context, machine, input) => await plugins.move(context, machine, input),
             }),
         ],
-        pages: [
-            {
-                acts: [installOf.name, update.name, remove.name],
-                answers: list.name,
-                blocks: drawn,
-                icon: plugIcon,
-                id: 'plugins',
-                order: 3,
-                pattern: listing,
-                title: 'Plugins',
-            },
-        ],
+        pages: [page],
         keys: [
             defineKey({
                 name: 'plugins',

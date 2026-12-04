@@ -1,4 +1,4 @@
-import { document, named as cell, table } from '../../../../kernel/page/page.ts';
+import { named as cell, document, table } from '../../../../kernel/page/page.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import { named } from '../domain/name.ts';
 import type { Shown } from './shown.ts';
