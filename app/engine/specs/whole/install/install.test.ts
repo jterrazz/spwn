@@ -2,8 +2,8 @@ import { realKernel } from '@spwn/core/engine/system';
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { commandLine, Life } from '../life.ts';
-import { cleared, short } from './__setup__/ground.ts';
+import { cleared, short } from '../../../__tests__/__setup__/ground.ts';
+import { commandLine, Life } from '../../../life.ts';
 
 afterEach(() => {
     cleared();
@@ -28,10 +28,12 @@ function running(executable: string, state: string): Life {
     });
 }
 
-describe('own', () => {
+describe('install', () => {
+    // invariant: the doctor judges as its own every program of its install, the engine and the command line its install
+    // puts beside it, each known by its device and inode; another file named like Spwn first on PATH is still named
+    // (plan amendment 124 (a)).
     test('the command line installed beside the engine is its own as the engine is, and another file of the same name first on the PATH is not', async () => {
-        // Given - an install of the engine and the command line beside it, a link to that command line, a copy of it,
-        // and an engine installed elsewhere
+        // Given - an install of the engine and its command line, a link to it, a copy of it, and another install
         const home = short();
         const install = join(home, 'install');
         const linked = join(home, 'linked');
