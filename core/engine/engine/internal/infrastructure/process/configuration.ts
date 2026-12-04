@@ -1,13 +1,24 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { quoted } from '../../../../../kernel/page/fields.ts';
 import { plain } from '../../../../../kernel/schema/schema.ts';
 import type { Plain } from '../../../../../kernel/schema/schema.ts';
 import { noFile } from '../../../../system/contract/errors.ts';
-import type { Files, Read } from '../../../../system/contract/files.ts';
+import type { Read } from '../../../../system/contract/files.ts';
 import type { Configuration, Sections } from '../../application/gateway/configuration.ts';
 
 // value: the file of the configuration, at the root of the project.
 export const file = 'configuration.yaml';
+
+// value: what the file is read through: a project's files, or any reader that says, by the descriptor it read
+// through, whose the file is.
+export type Reader = {
+    readonly read: (
+        context: Context,
+        name: string,
+        most: number,
+    ) => Promise<Pick<Read, 'bytes' | 'owner'>>;
+};
 
 // value: the most bytes the file of the configuration is read at.
 const mostFile = 1_048_576;
@@ -57,10 +68,10 @@ function sectionsOf(document: Plain): Sections {
 // invariant: the configuration as this process finds it is the file of its project, read through the door of its
 // files, and nothing of its environment: a file that is not there is no section, one that is not the user's the
 // process runs as, by the descriptor it was read through, is refused whole, and so is one that is not sections of keys.
-export function fileConfiguration(files: Files, uid: number): Configuration {
+export function fileConfiguration(files: Reader, uid: number): Configuration {
     return {
         file: async (context) => {
-            let read: Read;
+            let read: Pick<Read, 'bytes' | 'owner'>;
             try {
                 read = await files.read(context, file, mostFile);
             } catch (error) {
