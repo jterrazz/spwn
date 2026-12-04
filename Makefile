@@ -107,7 +107,7 @@ ROUTE        := bun packages/test/route/route.ts
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -267,11 +267,14 @@ define app-signed
 @$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1); else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
 endef
 
-sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, DOOR=<door> before an engine embeds it, as make darwin signs its door, and APP=<the desktop's .app> whole: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
-	@test -n "$(PROGRAM)$(DOOR)$(APP)" || { echo "refused: make sign is given PROGRAM=<the engine built>, DOOR=<the door an engine embeds>, or APP=<the desktop's .app>" >&2; exit 2; }
+sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, and DOOR=<door> before an engine embeds it, as make darwin signs its door: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
+	@test -n "$(PROGRAM)$(DOOR)" || { echo "refused: make sign is given PROGRAM=<the engine built>, or DOOR=<the door an engine embeds>" >&2; exit 2; }
 	$(if $(DOOR),$(call door-signed,$(DOOR)))
 	$(if $(PROGRAM),$(call signed,$(PROGRAM)))
-	$(if $(APP),$(call app-signed,"$(APP)"))
+
+sign-app: ## Sign APP=<the desktop's .app> whole, by the identity make darwin signs its engine with, ad hoc where the Mac holds none
+	@test -n "$(APP)" || { echo "refused: make sign-app is given APP=<the desktop's .app>" >&2; exit 2; }
+	$(call app-signed,"$(APP)")
 
 # invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
 # (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the door and
