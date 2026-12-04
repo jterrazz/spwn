@@ -53,15 +53,11 @@ machinefile.update
 machinefile.validate
 machines.cleanup
 machines.cp
-machines.create
 machines.delete
-machines.edit
 machines.exec
 machines.logs
-machines.restart
 machines.show
 machines.ssh
-machines.stop
 machines.unlock
 machines.wake
 machines.watch
