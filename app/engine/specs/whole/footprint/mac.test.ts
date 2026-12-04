@@ -115,8 +115,8 @@ describe('mac', () => {
     // four folders and nowhere else, and answers every page of This Mac. It is opened, asked every looking call of a
     // Mac, killed with no word, opened again and closed by the end of its stdin; This Mac answers each of its pages, and
     // `dev`, a machine the engine names only behind the marker, is none of its own. The engine finds every program of
-    // This Mac in the system's folders alone, by argv and never through a PATH a proof could stand in for, so what it
-    // runs is held by the proof below, its door a recorder.
+    // This Mac in its fixed folders alone, by argv and never through a PATH a proof could stand in for, so what it runs
+    // is held by the proof below, its door a recorder.
     macAlone('on a Mac', () => {
         test('testTheEngineBuiltAsAMacWritesNothingOutsideItsFolderAndRunsOnlyReads: looked at as a Mac, the engine writes in its own folders alone and This Mac answers every page', async () => {
             // Given - a seeded home, another program's socket answering
@@ -158,9 +158,11 @@ describe('mac', () => {
         }, 60_000);
     });
 
-    // invariant: looked at as a Mac, every program the engine runs, through any path of it, is a read of the pinned
-    // list: the shipped composition is handed a recorder in place of the system's door, which runs a pinned read alone,
-    // and each looking call of a Mac is told; every run is then one of the reads, the pages' own among them.
+    // invariant: looked at as a Mac, every program the engine runs through the system's door it is composed with is a
+    // read of the pinned list: the shipped composition is handed a recorder in place of that door, which runs a pinned
+    // read alone, and each looking call of a Mac is told; every run is then one of the reads, the pages' own among them.
+    // The keychain, the devices and the sheet of the real Mac are not composed (the world is made as off a Mac), so
+    // what they would run is not held here; none of them runs on a looking call.
     test('looked at as a Mac, every program the engine runs is a pinned read, and the pages of This Mac run theirs', async () => {
         // Given - a seeded home of the proof's own
         const home = homed();

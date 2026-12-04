@@ -6,9 +6,10 @@ import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import type { Ran } from '../../../contract/documents.ts';
 import { badCommand } from '../../../contract/modes.ts';
 
-// value: the folders a program of This Mac is found in: the system's own, which root owns, never a folder its user may
-// write nor a PATH read from the environment, as the git of the Library is found (plan amendment 106).
-export const systemFolders = '/usr/bin:/bin:/usr/sbin:/sbin';
+// value: the folders a program of This Mac is found in, fixed and never read from the environment (plan amendment 123
+// (b)): the owner's package managers first, Homebrew's on Apple silicon then on Intel, then the system's own. Every
+// command of This Mac runs as the owner through it, never under root; a root step keeps the system's folders alone.
+export const ownersFolders = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
 
 // value: how a program none of those folders holds ends on This Mac: as a shell on a machine says it, status 127.
 const unfound = 127;
@@ -21,8 +22,8 @@ export type Reached = {
 
 // invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not, as the oracle's
 // `replaced.Local` held it: it is always found, and a command on it is its program and its words run through the
-// system's door as they were given, never through `ssh` nor a shell, with the system's folders as its PATH and the home
-// as its HOME; a command of no words is refused before anything runs, and a program those folders do not hold ends 127
+// system's door as they were given, never through `ssh` nor a shell, with the owner's fixed folders as its PATH and
+// the home as its HOME; a command of no words is refused before anything runs, and a program those folders do not hold ends 127
 // with nothing said, as a login's shell ends it on any other machine, so a page reads it as not installed alike. Any
 // other machine is the fleet's. Off a Mac, the fleet is handed as it is.
 export function beside(
@@ -54,7 +55,7 @@ export function beside(
             try {
                 const ran = await here.system.programs.run(context, {
                     args,
-                    env: [`PATH=${systemFolders}`, `HOME=${here.home.path}`],
+                    env: [`PATH=${ownersFolders}`, `HOME=${here.home.path}`],
                     program,
                 });
                 return { exit: ran.exit, output: ran.output };

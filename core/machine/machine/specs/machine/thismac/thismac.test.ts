@@ -3,7 +3,7 @@ import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
-import { systemFolders, thisMacBeside } from '../../../composition.ts';
+import { ownersFolders, thisMacBeside } from '../../../composition.ts';
 
 // value: a fleet that knows `dev` alone and writes down what it was asked, and a door that writes down every command
 // it runs and answers each with its words.
@@ -62,7 +62,7 @@ async function ended(asked: Promise<unknown>): Promise<string> {
 }
 
 describe('this Mac', () => {
-    test('on a Mac, This Mac is found whatever the fleet holds, and a command on it is its program and its words run through the door, with the system folders as its PATH and the home as its HOME, never ssh nor a shell', async () => {
+    test('on a Mac, This Mac is found whatever the fleet holds, and a command on it is its program and its words run through the door, with the owner's fixed folders, his package managers first, as its PATH and the home as its HOME, never ssh nor a shell', async () => {
         // Given - a Mac beside a fleet that knows dev alone
         const on = laid(true);
 
@@ -83,7 +83,7 @@ describe('this Mac', () => {
             [
                 {
                     args: ['-Pk', '/'],
-                    env: [`PATH=${systemFolders}`, 'HOME=/Users/admin'],
+                    env: [`PATH=${ownersFolders}`, 'HOME=/Users/admin'],
                     program: 'df',
                 },
             ],
@@ -91,7 +91,7 @@ describe('this Mac', () => {
             { exit: 0, output: 'from the fleet' },
             ['find dev', 'find ghost', 'run dev uname -s'],
         ]);
-        expect(systemFolders).toBe('/usr/bin:/bin:/usr/sbin:/sbin');
+        expect(ownersFolders).toBe('/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin');
     });
 
     test('a command of no words on This Mac is refused before anything runs, as machine.bad-command', async () => {
@@ -111,7 +111,7 @@ describe('this Mac', () => {
         ]);
     });
 
-    test('a program the system folders do not hold ends 127 with nothing said, as a shell says it on a machine; any other refusal of the door is carried as it is', async () => {
+    test('a program the fixed folders do not hold ends 127 with nothing said, as a shell says it on a machine; any other refusal of the door is carried as it is', async () => {
         // Given - a Mac whose door finds no gh, and refuses a run of df as interrupted
         const kept = laid(true).reached;
         const refusing = thisMacBeside(
