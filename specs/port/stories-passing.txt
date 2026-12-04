@@ -18,11 +18,11 @@ app/cli/specs/stories/journal/starts-empty.spec.yaml
 app/cli/specs/stories/logs/closed.spec.yaml
 app/cli/specs/stories/logs/filters.spec.yaml
 app/cli/specs/stories/logs/follows.spec.yaml
-app/cli/specs/stories/machinefile/apply-beside-released.spec.yaml
+app/cli/specs/stories/machinefile/apply-of-no-file-followed.spec.yaml
 app/cli/specs/stories/machinefile/apply-remove-asks-the-name.spec.yaml
 app/cli/specs/stories/machinefile/apply-without-its-file.spec.yaml
 app/cli/specs/stories/machinefile/explain-a-path-below-a-key.spec.yaml
-app/cli/specs/stories/machinefile/follow-nightly-beside-released.spec.yaml
+app/cli/specs/stories/machinefile/follow-at-a-nightly-hour.spec.yaml
 app/cli/specs/stories/machinefile/plan-of-no-phase.spec.yaml
 app/cli/specs/stories/machinefile/plan-outside-its-project.spec.yaml
 app/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
