@@ -1,7 +1,12 @@
+import { guest, guestMarker } from '@spwn/test/bin';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { theirs } from '../../__setup__/homes.ts';
+
+// value: the way a proof of the engine on the real kernel is declared: it runs where the host says it is a marked
+// throwaway guest ("Machines, revised"), and nowhere else.
+export const onGuest = guest(guestMarker) ? describe : describe.skip;
 
 // value: the looking calls of the pages the desktop draws from the engine that the shipped engine composes: its
 // status, what needs the owner, and the permissions of this Mac.
