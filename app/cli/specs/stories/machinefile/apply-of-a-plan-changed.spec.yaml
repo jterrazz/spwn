@@ -1,4 +1,4 @@
-description: a machine of the engine's own follows a file, its apply with no digest shows the plan, and a digest of a plan since changed runs nothing
+description: an apply with no digest shows its plan, and the digest of a plan since changed runs nothing
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
 

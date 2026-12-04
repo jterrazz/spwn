@@ -1,4 +1,4 @@
-description: an erase or a move on a machine asks its name typed again, then is refused, as the files of a home are reached on This Mac alone
+description: an erase or a move on a machine asks its name, then is refused on This Mac alone
 
 fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/npm-home/]
 

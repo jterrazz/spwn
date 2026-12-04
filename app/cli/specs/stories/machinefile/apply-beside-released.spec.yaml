@@ -1,4 +1,4 @@
-description: an apply that names no file, on a machine of the engine's own that follows none, is refused before anything runs
+description: an apply that names no file, on a machine that follows none, is refused
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
