@@ -107,7 +107,7 @@ ROUTE        := bun packages/test/route/route.ts
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -223,6 +223,7 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 	mkdir -p .artifacts/bun/darwin-arm64
 	$(STRIKE) bun-darwin-arm64 .artifacts/bun/darwin-arm64/runtime
 	$(call door-signed,.artifacts/door/darwin-arm64.door)
+	$(call guard-signed,.artifacts/door/darwin-arm64.supervise)
 	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,engine:app/engine/engine.bin.ts,$(GUESTS))
 	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,spwn:app/cli/spwn.bin.ts)
 	$(GUARD) .artifacts/door/darwin-arm64.supervise .artifacts/bun/darwin-arm64
@@ -241,8 +242,12 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 # build stays ad hoc and says so in one line, and what it keeps answers every other build `keychain.untrusted`. With no
 # SPWN_SIGNING_IDENTITY, a Mac whose HOME holds the build VM's signing keychain, where the owner deposits the Developer
 # ID, signs by its Developer ID Application identity (`specs/shipped/__setup__/keychain.ts`).
+#
+# invariant: a Mac whose HOME holds that keychain never signs ad hoc: an identity it gives that the keychain search
+# list does not hold stops the build, so no part of a bundle is left ad hoc beside the Developer ID (plan amendment
+# 128 (b)).
 define identity
-identity="$$SPWN_SIGNING_IDENTITY"; if [ "$$(uname -s)" = Darwin ] && [ -z "$$identity" ]; then identity=$$(bun specs/shipped/__setup__/keychain.ts "$$HOME") || exit 1; fi; if [ "$$(uname -s)" != Darwin ] || [ -z "$$identity" ] || ! /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$identity\"" -e ") $$identity "; then identity=; fi
+identity="$$SPWN_SIGNING_IDENTITY"; kept=; if [ "$$(uname -s)" = Darwin ] && [ -z "$$identity" ]; then identity=$$(bun specs/shipped/__setup__/keychain.ts "$$HOME") || exit 1; kept=$$identity; fi; if [ "$$(uname -s)" != Darwin ] || [ -z "$$identity" ] || ! /usr/bin/security find-identity -p codesigning | grep -qF -e "\"$$identity\"" -e ") $$identity "; then if [ -n "$$kept" ]; then echo "refused: the signing keychain gives the identity $$kept, which the keychain search list does not hold, so nothing is signed rather than signed ad hoc" >&2; exit 1; fi; identity=; fi
 endef
 
 define signed
@@ -259,10 +264,30 @@ define door-signed
 @$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.door --options runtime $(1) && $(call door-sum,$(1)); fi
 endef
 
+# invariant: the guard the engine ships beside it, `spwn-supervise`, is signed by the same identity before the engine
+# is built, and its sum written again, since the engine carries that sum and holds the guard's bytes to it: a bundle
+# signed by the Developer ID carries no ad hoc program inside it (plan amendment 128 (b), QA-REAL's N4).
+define guard-signed
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.supervise --options runtime $(1) && $(call door-sum,$(1)); fi
+endef
+
+# invariant: the desktop's application is signed whole by the engine's identity, under the hardened runtime and the
+# identifier its Info.plist names, once the engine inside it is signed: with no `--deep`, so each program inside keeps
+# its own signature and the bundle's seals them (plan amendments 111 and 125). With no identity it stays as Tauri
+# signed it, ad hoc, and says so. Signed by an identity, the bundle, its engine and its guard are read back and each
+# must carry a TeamIdentifier, or the build stops (plan amendment 128 (b)).
+define app-signed
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1) || exit 1; for part in $(1) $(1)/Contents/Resources/bin/spwn-next $(1)/Contents/Resources/bin/spwn-supervise; do team=$$(/usr/bin/codesign -dv "$$part" 2>&1 | sed -n 's/^TeamIdentifier=//p'); if [ -z "$$team" ] || [ "$$team" = "not set" ]; then echo "refused: $$part carries no TeamIdentifier inside an application signed by $$identity" >&2; exit 1; fi; echo "TeamIdentifier=$$team $$part"; done; else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
+endef
+
 sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, and DOOR=<door> before an engine embeds it, as make darwin signs its door: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
 	@test -n "$(PROGRAM)$(DOOR)" || { echo "refused: make sign is given PROGRAM=<the engine built>, or DOOR=<the door an engine embeds>" >&2; exit 2; }
 	$(if $(DOOR),$(call door-signed,$(DOOR)))
 	$(if $(PROGRAM),$(call signed,$(PROGRAM)))
+
+sign-app: ## Sign APP=<the desktop's .app> whole, by the identity make darwin signs its engine with, ad hoc where the Mac holds none
+	@test -n "$(APP)" || { echo "refused: make sign-app is given APP=<the desktop's .app>" >&2; exit 2; }
+	$(call app-signed,"$(APP)")
 
 # invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
 # (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the door and

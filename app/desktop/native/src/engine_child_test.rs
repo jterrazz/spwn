@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{bundled, handed, quit, start, Ended, Held, GRACE, UNDER_RESOURCES};
+use super::{bundled, handed, quit, start, watch, Ended, Engine, Held, AGAIN, GRACE, LASTED, UNDER_RESOURCES};
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -212,7 +212,7 @@ fn the_engine_starts_in_the_systems_root_with_none_of_the_apps_environment() {
 fn the_engine_ends_within_two_seconds_once_the_app_lets_go_of_it() {
     // Given - a stand-in that lives until its stdin ends, started as the app starts the engine
     let (program, pid_file) = stand_in("dropped", "cat > /dev/null");
-    let Held { mut child, stdin } = start(&program).unwrap();
+    let Held { mut child, stdin, .. } = start(&program).unwrap();
     let pid = started_pid(&pid_file);
     assert!(alive(pid));
 
@@ -311,4 +311,145 @@ fn a_refused_quit_is_said_in_the_engines_words_and_nobody_is_said_so() {
     engine.join().unwrap();
     assert_eq!(refused, Err(String::from("the engine is busy")));
     assert!(absent.unwrap_err().starts_with(&format!("no engine answers at {}", nobody.display())));
+}
+
+// value: how many times a stand-in that counts its starts in a file beside it was started.
+fn starts(file: &Path) -> usize {
+    std::fs::read_to_string(file).map(|text| text.lines().count()).unwrap_or(0)
+}
+
+// value: a bundle whose engine is a stand-in that counts its starts in the file `starts` beside the bundle, then runs
+// value: the body given; `$0` is the engine itself.
+fn counted(name: &str, body: &str) -> (Laid, PathBuf, PathBuf) {
+    let laid = bundle(name);
+    let count = laid.root.join("starts");
+    let program = laid.resources.join(UNDER_RESOURCES);
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n[ \"$1 $2\" = \"internal engine\" ] || exit 7\ncount='{}'\necho $$ >> \"$count\"\n{body}\n",
+            count.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    (laid, program, count)
+}
+
+// value: a run long enough that the waits start over after it, in the proofs: far shorter than the app's `LASTED`.
+const LASTS: Duration = Duration::from_millis(400);
+
+// invariant: an engine that ends on its own is started again after each wait in turn, and no more past the last.
+#[test]
+fn an_engine_that_ends_on_its_own_is_started_again_within_its_waits() {
+    // Given - an engine that counts its start, then ends at once, held by the app
+    let (laid, program, count) = counted("again", "");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+
+    // Then - it was started three times, the first and once after each wait, and the watch then ended
+    assert_eq!(starts(&count), 3);
+    assert_eq!(AGAIN.len(), 5);
+    assert_eq!(AGAIN.iter().sum::<Duration>(), Duration::from_secs(31));
+    assert_eq!(LASTED, Duration::from_secs(60));
+}
+
+// invariant: the app's own end stops the watch: the engine it ended is never started again.
+#[test]
+fn the_engine_the_app_ends_is_never_started_again() {
+    // Given - an engine that counts its start, then waits, held and watched by the app
+    let (laid, program, count) = counted("ended", "while :; do sleep 1; done");
+    let engine = std::sync::Arc::new(Engine::default());
+    engine.hold(start(&program).unwrap());
+    let started = started_pid(&count);
+    let watched = std::sync::Arc::clone(&engine);
+    let resources = laid.resources.clone();
+    let watcher = thread::spawn(move || watch(&resources, &watched, &[Duration::from_millis(10)], LASTS));
+
+    // When - the app ends it
+    let ended = engine.end();
+
+    // Then - it ended, the watch returned, and it was started once
+    watcher.join().unwrap();
+    assert!(ended.is_some());
+    assert!(gone_within(started, Duration::from_secs(5)));
+    assert_eq!(starts(&count), 1);
+}
+
+// invariant: the app that ends while the watch waits to start its engine again starts none: the wait ends on the app's
+// end, and no engine is started after it.
+#[test]
+fn the_app_that_ends_during_a_wait_starts_no_engine_again() {
+    // Given - an engine that ends at once, and counts a start before any SIGTERM could end it, watched with one long wait
+    let (laid, program, count) = counted("during", "");
+    let script = std::fs::read_to_string(&program).unwrap().replacen("count='", "trap '' TERM\ncount='", 1);
+    std::fs::write(&program, script).unwrap();
+    let engine = std::sync::Arc::new(Engine::default());
+    engine.hold(start(&program).unwrap());
+    let watched = std::sync::Arc::clone(&engine);
+    let resources = laid.resources.clone();
+    let watcher = thread::spawn(move || watch(&resources, &watched, &[Duration::from_millis(600)], LASTS));
+
+    // When - the app ends while the watch waits
+    started_pid(&count);
+    thread::sleep(Duration::from_millis(250));
+    engine.end();
+    watcher.join().unwrap();
+
+    // Then - the engine was started once, and never again
+    thread::sleep(Duration::from_millis(100));
+    assert_eq!(starts(&count), 1);
+}
+
+// invariant: an engine handed to the app once it is ending is ended at once, never held.
+#[test]
+fn an_engine_held_once_the_app_is_ending_is_ended_at_once() {
+    // Given - an app that has ended its engine
+    let (_laid, program, count) = counted("late", "while :; do sleep 1; done");
+    let engine = Engine::default();
+    assert!(engine.end().is_none());
+
+    // When - an engine started meanwhile is held
+    let held = start(&program).unwrap();
+    let late = started_pid(&count);
+    engine.hold(held);
+
+    // Then - it is gone, and the app holds none
+    assert!(gone_within(late, Duration::from_secs(5)));
+    assert!(engine.end().is_none());
+}
+
+// invariant: the waits are counted in a row: an engine that ran for `lasted` before it ended starts them over.
+#[test]
+fn the_waits_start_over_after_an_engine_that_lasted() {
+    // Given - an engine whose second start runs longer than `lasted`, the others ending at once, watched with one wait
+    let (laid, program, count) = counted("row", "[ \"$(wc -l < \"$count\")\" -eq 2 ] && sleep 0.8\nexit 0");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it
+    watch(&laid.resources, &engine, &[Duration::from_millis(20)], LASTS);
+
+    // Then - started three times: the first, after the one wait, then, the second having lasted, after the wait again
+    assert_eq!(starts(&count), 3);
+}
+
+// invariant: the program is placed again before each start: a bundle that others can write since its first start
+// is started no more.
+#[test]
+fn an_engine_whose_bundle_others_can_write_since_is_not_started_again() {
+    // Given - an engine that makes its own folder writable by others, then ends
+    let (laid, program, count) = counted("opened", "chmod 0777 \"$(dirname \"$0\")\"");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+
+    // Then - it was started once: the program placed again was refused
+    assert_eq!(starts(&count), 1);
+    assert_eq!(bundled(Some(laid.resources.clone())), None);
 }

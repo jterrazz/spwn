@@ -187,7 +187,7 @@ describe('engine', () => {
                 await visitor.click(within(DELETING, button('Delete')));
                 await visitor.see(
                     content(
-                        'the name typed after --confirm is not the one the command acts on, so nothing ran: dev',
+                        'the name typed after the confirm is not the one the command acts on, so nothing ran: dev',
                     ),
                 );
                 await visitor.click(button('Delete'));

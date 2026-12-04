@@ -6,8 +6,10 @@ import { Button, Field, Sheet } from '../../../../../../ui/components/package/sr
 import type { Confirmed } from '../../../application/gateway/engine.ts';
 import type { Calling } from './desk.ts';
 import { called } from './formed.ts';
+import { confirmedOf, fieldsOf, filled } from './typed.ts';
 
-// invariant: the sheet collects what the call asks and nothing else: a yes, or the name typed. It does not judge
+// invariant: the sheet collects what the call asks and nothing else: a yes, or the name typed, and what its call asks
+// invariant: beside it, each field under its label, all filled before it is made. It does not judge
 // invariant: the name: the engine holds it against the one it knows, and refuses in its own sentence. Leaving the
 // invariant: sheet answers nothing, and the call is not made. Its words are the question the declaration of the
 // invariant: call writes; a call that asks with none declared is asked by its button's label alone. A call made on a
@@ -22,11 +24,11 @@ function Asked({
     readonly answer: (confirmed: Confirmed | undefined) => void;
     readonly question: Question | undefined;
 }): ReactElement | undefined {
-    const [typed, type] = useState('');
+    const [values, type] = useState<Readonly<Record<string, string>>>({});
     if (action.asks.kind === 'none') {
         return undefined;
     }
-    const named = action.asks.kind === 'name';
+    const fields = fieldsOf(action);
     const asked = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
     const detail = action.target === undefined ? asked : `On ${action.target}. ${asked}`.trim();
     const leave = (): void => {
@@ -40,9 +42,9 @@ function Asked({
                     <Button
                         filled={action.weight === 'danger'}
                         label={action.label}
-                        off={named && typed === ''}
+                        off={!filled(fields, values)}
                         press={() => {
-                            answer(named ? { kind: 'name', name: typed } : { kind: 'yes' });
+                            answer(confirmedOf(fields, values));
                         }}
                         small={false}
                         weight={action.weight === 'danger' ? 'danger' : 'primary'}
@@ -52,20 +54,20 @@ function Asked({
             detail={detail}
             leave={leave}
             title={question?.title ?? `${action.label}?`}
-            {...(named
+            {...(fields.length > 0
                 ? {
-                      field: (
+                      field: fields.map((each) => (
                           <Field
-                              hint={action.target ?? ''}
-                              label={
-                                  action.target === undefined
-                                      ? `The ${action.asks.input}`
-                                      : 'The name, typed to confirm'
-                              }
-                              text={typed}
-                              type={type}
+                              caption={each.label}
+                              hint={each.hint}
+                              key={each.input}
+                              label={each.label}
+                              text={values[each.input] ?? ''}
+                              type={(text) => {
+                                  type({ ...values, [each.input]: text });
+                              }}
                           />
-                      ),
+                      )),
                   }
                 : {})}
         />

@@ -83,7 +83,8 @@ function named(state: Navigated, dragging: boolean): string {
 }
 
 // invariant: while the open page is drawn over another, the window is drawn where that other is, from what was read
-// invariant: of it, and takes no press and no key: it is `veiled`, out of reach of a pointer and of a reader.
+// invariant: of it, and takes no press and no key: it is `veiled`, out of reach of a pointer and of a reader. So is it
+// invariant: while a sheet asks: the sheet is drawn over the whole window, and a press beside it only leaves it.
 function useBeneath(all: Held): {
     readonly covered: boolean;
     readonly read: Held['read'];
@@ -99,7 +100,7 @@ function useBeneath(all: Held): {
         covered,
         read: covered ? (all.beneath ?? all.read) : all.read,
         state,
-        veiled: covered ? { 'aria-hidden': true, inert: true } : {},
+        veiled: covered || all.asking !== undefined ? { 'aria-hidden': true, inert: true } : {},
     };
 }
 
@@ -172,8 +173,8 @@ export function Desktop({
                     state={state}
                     told={told}
                 />
-                <Confirming answer={held.answer} asking={asking} question={question} />
             </section>
+            <Confirming answer={held.answer} asking={asking} question={question} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
         </div>
     );

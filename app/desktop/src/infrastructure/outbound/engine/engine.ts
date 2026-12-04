@@ -8,6 +8,7 @@ import type {
 } from '@spwn/core/extension/display';
 
 import type { Call, Engine, EngineLine, Space } from '../../../application/gateway/engine.ts';
+import { refusedOf } from './refused.ts';
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
@@ -193,7 +194,7 @@ function wordOf(call: Call): Word {
 }
 
 // value: what a call became, as the engine told it: done, said by the call and what it was made on; refused, in the
-// value: engine's sentence and what it is about; or not made, when no engine answered it.
+// value: window's sentence and what it is about; or not made, when no engine answered it.
 function outcomeOf(call: Call, told: Told): Outcome {
     const on = call.target === undefined ? '' : ` on ${call.target}`;
     switch (told.kind) {
@@ -201,8 +202,7 @@ function outcomeOf(call: Call, told: Told): Outcome {
             return { says: `${call.call}${on}: done`, state: 'done' };
         }
         case 'failure': {
-            const { subject, when } = told.failure;
-            return { state: 'refused', why: subject === undefined ? when : `${when}: ${subject}` };
+            return { state: 'refused', why: refusedOf(told.failure) };
         }
         default: {
             return { state: 'refused', why: `${call.call}${on} was not made: ${told.said}` };

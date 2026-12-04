@@ -334,7 +334,7 @@ describe('nextEngine', () => {
             { says: 'machinefile.apply on dev: done', state: 'done' },
             {
                 state: 'refused',
-                why: 'the name typed after --confirm is not the one the command acts on, so nothing ran: dev',
+                why: 'the name typed after the confirm is not the one the command acts on, so nothing ran: dev',
             },
             { state: 'refused', why: 'this machine cannot be acted on: dev' },
             { state: 'refused', why: 'machines.start on lab was not made: no such file' },

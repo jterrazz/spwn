@@ -190,12 +190,13 @@ export function called(action: Action): string {
 }
 
 // invariant: the arguments a call is made with are its button's, and, when it asks a name and is made on nothing
-// invariant: named, the name typed, under the input it asks: there it is a value of the call, not a confirmation.
+// invariant: named, the name typed, under the input it asks, and what its sheet asked beside it, each under its
+// invariant: input: there they are values of the call, not a confirmation.
 export function given(
     action: Extract<Action, { readonly kind: 'call' }>,
     confirmed: Confirmed,
 ): Readonly<Record<string, string>> {
     return action.asks.kind === 'name' && action.target === undefined && confirmed.kind === 'name'
-        ? { ...action.arguments, [action.asks.input]: confirmed.name }
+        ? { ...action.arguments, ...confirmed.also, [action.asks.input]: confirmed.name }
         : { ...action.arguments };
 }

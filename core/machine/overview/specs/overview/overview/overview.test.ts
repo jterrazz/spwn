@@ -214,7 +214,9 @@ describe('overview', () => {
 
         // Then - each need under its machine, one row per machine, the one unread said so and counted in no need
         expect(document).toBe(
-            '{"blocks":[' +
+            '{"actions":[{"kind":"call","asks":{"kind":"name","input":"name"},"call":"machines.create","label":"New machine","weight":"primary"},' +
+                '{"kind":"call","asks":{"kind":"name","input":"name"},"call":"devices.pair","label":"Add a Mac","weight":"plain"}],' +
+                '"blocks":[' +
                 '{"kind":"notice","action":{"kind":"call","asks":{"kind":"none"},"call":"needs.fix","label":"Fix","target":"aaaa0001","weight":"plain"},"detail":"give it in System Settings","title":"dev · Local Network is refused to Spwn","tone":"bad"},' +
                 '{"kind":"table","columns":["Machine","Needs","State"],"none":"No machine is listed.","rows":[' +
                 '[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],' +
@@ -223,6 +225,22 @@ describe('overview', () => {
                 '"title":"Machines"}],' +
                 '"says":"All machines · 1 thing needs you · 1 machine not read"}',
         );
+    });
+
+    test('the Overview of every machine offers New machine and Add a Mac, each asking its name, and its page declares both', () => {
+        // Given - the scope of a fresh install, which lists no machine, and the page of the brick
+        const [page] = compose(undefined, []).pages ?? [];
+
+        // When - the page of every machine is drawn
+        const document = every('{"scope":"all","rows":[]}');
+
+        // Then - its head makes a machine and pairs a Mac by a name typed, and the page declares both
+        expect([marshal(document.actions), sound(document), page?.acts]).toStrictEqual([
+            '[{"kind":"call","asks":{"kind":"name","input":"name"},"call":"machines.create","label":"New machine","weight":"primary"},' +
+                '{"kind":"call","asks":{"kind":"name","input":"name"},"call":"devices.pair","label":"Add a Mac","weight":"plain"}]',
+            '',
+            ['needs.fix', 'machines.create', 'devices.pair'],
+        ]);
     });
 
     test('testTheBrickConformsToTheAPI: every concept of the API says nothing against the brick', async () => {

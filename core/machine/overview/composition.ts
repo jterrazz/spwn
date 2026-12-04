@@ -9,7 +9,7 @@ import { brief, read } from './contract/overview.ts';
 import type { Need } from './contract/overview.ts';
 import { Overviews } from './internal/application/overview.ts';
 import type { Needs } from './internal/application/overview.ts';
-import { every, fix, overview } from './internal/infrastructure/page/overview.ts';
+import { create, every, fix, overview, pair } from './internal/infrastructure/page/overview.ts';
 
 // value: what the needs brick read of a machine, ranked, as it answers it.
 export type Read = (context: Context, machine: string) => Promise<readonly Found[]>;
@@ -67,7 +67,7 @@ export function compose(needs: Read | undefined, briefs: readonly Page[]): Exten
                 order: 1,
                 pattern: dashboard,
                 answers: read.name,
-                acts: [fix],
+                acts: [fix, create, pair],
                 blocks: overview,
                 every,
             },
