@@ -94,10 +94,10 @@ export async function heldBy(
     return told;
 }
 
-// value: the first line an engine told on a held line, its end left out; none when it told no whole line.
+// value: the first line an engine told on a held line, its end left out; all it read when it told no whole line.
 function firstTell(read: string): string {
     const end = read.indexOf('\n');
-    return end === -1 ? '' : read.slice(0, end);
+    return end === -1 ? read : read.slice(0, end);
 }
 
 // invariant: a watch's accepted line is never compared by its whole answer, which never ends: each engine must still
