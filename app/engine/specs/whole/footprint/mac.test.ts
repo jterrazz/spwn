@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
@@ -25,8 +25,8 @@ import {
     readsPinned,
     recorded,
     seeded,
-    unfound,
 } from './__setup__/footprint.ts';
+import { lookedAtByARecorder, pinnedRead } from './__setup__/recording.ts';
 
 afterAll(async () => {
     await unmade();
@@ -40,7 +40,7 @@ describe('mac', () => {
     // Mac, killed with no word, opened again and closed by the end of its stdin; This Mac answers each of its pages, and
     // `dev`, a machine the engine names only behind the marker, is none of its own. The engine finds every program of
     // This Mac in the system's folders alone, by argv and never through a PATH a proof could stand in for, so what it
-    // runs there is held by the This Mac tests of the machine brick, not here.
+    // runs is held by the proof below, its door a recorder.
     macAlone('on a Mac', () => {
         test('testTheEngineBuiltAsAMacWritesNothingOutsideItsFolderAndRunsOnlyReads: looked at as a Mac, the engine writes in its own folders alone and This Mac answers every page', async () => {
             // Given - a seeded home, another program's socket answering
@@ -66,33 +66,40 @@ describe('mac', () => {
             const again = told(place.home, ['status']).exit;
             await second.stdin.end();
             const ended = await endedWithin(second);
-            const log = join(place.state, 'logs', 'engine.log');
-            const logged = existsSync(log) ? readFileSync(log, 'utf8') : '';
             const moves = moved(before, inventory(place.home));
             answering.stop();
 
-            // Then - This Mac answers its nine calls, dev is none, nothing moved outside its folders, no program unfound
-            expect([
-                opening,
-                said,
-                outcomes,
-                reopening,
-                again,
-                ended,
-                logged.includes(unfound),
-                moves,
-            ]).toStrictEqual([
+            // Then - This Mac answers its nine calls, dev is none, nothing moved outside its folders
+            expect([opening, said, outcomes, reopening, again, ended, moves]).toStrictEqual([
                 true,
                 [0, 0, 0],
                 [...Array.from({ length: 9 }, () => 'answer'), 'extension.no-machine'],
                 true,
                 0,
                 0,
-                false,
                 [],
             ]);
         }, 60_000);
     });
+
+    // invariant: looked at as a Mac, every program the engine runs, through any path of it, is a read of the pinned
+    // list: the shipped composition is handed a recorder in place of the system's door, which runs a pinned read alone,
+    // and each looking call of a Mac is told; every run is then one of the reads, the pages' own among them.
+    test('looked at as a Mac, every program the engine runs is a pinned read, and the pages of This Mac run theirs', async () => {
+        // Given - a seeded home of the proof's own
+        const home = homed();
+        seeded(home);
+
+        // When - the engine composed as a Mac is told every looking call, a recorder standing in for its door
+        const ran = await lookedAtByARecorder(home);
+
+        // Then - every run is a pinned read, and Storage, Sign-ins, Automations and Awake ran their programs
+        const programs = new Set(ran.map((line) => line.split(' ')[0]));
+        expect([
+            ran.filter((line) => !pinnedRead(line)),
+            ['df', 'gh', 'launchctl', 'npm', 'pmset'].filter((one) => !programs.has(one)),
+        ]).toStrictEqual([[], []]);
+    }, 60_000);
 
     // invariant: the reads a Mac story allows grow only with their line: every read, and every read of a folder, is a
     // line of the pinned list with why it changes nothing, and every line is one of them; a run of `du` is of one
