@@ -2,12 +2,12 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 func halt(folder string) {
@@ -56,10 +56,14 @@ func main() {
 		if err := syscall.Mkfifo(mark, 0o600); err != nil {
 			refuse(err.Error())
 		}
-		if held, err := os.OpenFile(mark, os.O_RDONLY, 0); err == nil {
-			_, _ = io.ReadAll(held)
-			_ = held.Close()
+		parent := os.Getppid()
+		for {
+			if _, err := os.Stat(mark); err != nil || os.Getppid() != parent {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
 		}
+		_ = os.Remove(mark)
 	case "stop":
 		halt(at(args[len(args)-1]))
 	case "delete":
