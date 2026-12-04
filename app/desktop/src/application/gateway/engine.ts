@@ -72,6 +72,39 @@ export type Engine = {
 };
 
 /**
+ * One thing a field of a sheet may be given, of those the engine listed: the `value` the call carries, and the `label`
+ * it is read by.
+ */
+export type Choice = { readonly label: string; readonly value: string };
+
+/**
+ * What a field of a sheet is chosen from, by the call and the input it fills: `heard` is told the choices the engine
+ * listed, or none when they could not be read; what it returns hangs the asking up. A field no engine lists for is
+ * typed.
+ */
+export type Choices = (
+    call: string,
+    input: string,
+    heard: (choices: readonly Choice[] | undefined) => void,
+) => () => void;
+
+/** An engine that also lists what a field of a sheet is chosen from; none lists nothing, and its fields are typed. */
+export type Chooses = { readonly choices?: Choices };
+
+/**
+ * One image the engine knows, as `images.list` answers it: its `name`, the `system` its machines run, and its `state`
+ * on this Mac, `here` at the digest this build pins, `older` at another, or `absent`.
+ */
+export type Image = {
+    readonly name: string;
+    readonly state: 'absent' | 'here' | 'older';
+    readonly system: string;
+};
+
+/** The images asked of the engine once: `heard` is told them, or none when they could not be read. */
+export type ImagesRead = (heard: (images: readonly Image[] | undefined) => void) => () => void;
+
+/**
  * The hypervisor in use, as the engine reads its own copy: its `name`; its `trust`, `trusted` when the engine would run
  * the copy, `untrusted` when it would refuse it, `not-placed` when nothing stands at its place yet, `not-read` when the
  * engine could not read it; and the `version` its copy says, only for a copy the engine would run.

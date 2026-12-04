@@ -100,6 +100,11 @@ export function unlisted(shown: Shown): readonly [title: string, detail: string]
         : ['Nothing opens this page any more', 'What it showed is not listed by the engine now.'];
 }
 
+// value: the setup step the owner makes himself when the engine's refusal names the marker of the account whose engine
+// value: runs machines of its own, a file nothing in Spwn ever writes (plan amendment 140 (a), R7).
+const MARKER = '~/.config/spwn-next/own-machines';
+const SETUP = `To set it up, make that file yourself in this account, in Terminal: mkdir -p ~/.config/spwn-next && touch ${MARKER}. Then read again.`;
+
 // value: the one button the window offers of its own: the way to what explains an empty page. It opens a page, and
 // value: calls nothing.
 const EXPLAINED: Action = {
@@ -143,6 +148,36 @@ function Unanswered({
                 title="Nothing to show"
             />
         </>
+    );
+}
+
+// invariant: a page the engine refused says why in its words; a refusal that waits on a step the owner makes says that
+// invariant: step after it, with the way to read the page again (R7).
+function Unread({
+    hands,
+    label,
+    mark,
+    shown,
+}: {
+    readonly hands: Hands;
+    readonly label: string;
+    readonly mark: ReactElement;
+    readonly shown: Extract<Shown, { readonly state: 'unread' }>;
+}): ReactElement {
+    const said = refused(shown.why, shown.marked);
+    const step =
+        shown.marked !== undefined && shown.why?.includes(MARKER) === true ? SETUP : undefined;
+    return (
+        <Blank
+            action={
+                step === undefined ? undefined : (
+                    <Button label="Read again" press={hands.again} small={false} weight="primary" />
+                )
+            }
+            detail={step === undefined ? said : `${said} ${step}`}
+            mark={mark}
+            title={`${label} could not be read`}
+        />
     );
 }
 
@@ -197,13 +232,7 @@ export function Read({
             return <Unanswered hands={hands} shown={shown} />;
         }
         case 'unread': {
-            return (
-                <Blank
-                    detail={refused(shown.why, shown.marked)}
-                    mark={mark}
-                    title={`${entry.label} could not be read`}
-                />
-            );
+            return <Unread hands={hands} label={entry.label} mark={mark} shown={shown} />;
         }
     }
 }

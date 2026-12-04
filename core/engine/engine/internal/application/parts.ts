@@ -24,6 +24,7 @@ import type { Fleet as Reached } from './handle.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
+import { namedOf } from './named.ts';
 import { briefsOf, toldOf } from './pages.ts';
 import {
     checksOf,
@@ -53,6 +54,10 @@ export type Parts = {
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
     readonly machines: (context: Context) => Promise<readonly string[]>;
+    // value: the machines as the tree lists them (`Fleet.listed`).
+    readonly listed: (context: Context) => Promise<readonly string[]>;
+    // value: the machines the tree names whatever the others answer (`Fleet.here`).
+    readonly here: readonly string[];
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'locate' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
@@ -270,7 +275,7 @@ export function composeParts(given: Holding): Parts {
         configuration,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened),
-        machines: async (context) => await (settled.fleet.names?.(context) ?? Promise.resolve([])),
+        ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, switches),
         parts,

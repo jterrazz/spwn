@@ -6,7 +6,7 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -111,12 +111,52 @@ pub fn placed(program: &Path) -> Option<Placed> {
 }
 
 // value: the engine started as a child of the app: its process, the write end of its stdin, which the app holds for
-// value: as long as it runs, and the file it was started from.
+// value: as long as it runs, the file it was started from, and the last lines it wrote on its stream of errors.
 pub struct Held {
     child: Child,
     stdin: Option<ChildStdin>,
     since: Instant,
     from: Option<Placed>,
+    said: Arc<Mutex<Vec<String>>>,
+}
+
+// value: how many of the last lines of the engine's errors are kept, and how long each may be: a refusal of its start
+// value: is told in two lines, what happened then its repair (`app/engine/opening.ts`, `told`).
+pub const KEPT_LINES: usize = 4;
+pub const KEPT_LENGTH: usize = 512;
+
+// invariant: the engine's stream of errors is read as bytes to its end, whatever they hold, so the engine never writes
+// invariant: to a pipe nobody reads; only its last `KEPT_LINES` lines are kept, each read through at most
+// invariant: `KEPT_LENGTH` bytes and one more, the rest of a longer line passed over, then cut to `KEPT_LENGTH` bytes at
+// invariant: a character's edge, bytes that are no text read as U+FFFD: an engine that writes much, or a line with no
+// invariant: end, holds no memory of the app (gui-abc-results.md, the REFUSE read's findings 3 and 4).
+pub fn kept_from(stream: impl Read, said: &Mutex<Vec<String>>) {
+    let mut reader = BufReader::new(stream);
+    loop {
+        let mut line = Vec::new();
+        let Ok(read) = (&mut reader).take(KEPT_LENGTH as u64 + 1).read_until(b'\n', &mut line) else {
+            return;
+        };
+        if read == 0 {
+            return;
+        }
+        if line.last() != Some(&b'\n') && read > KEPT_LENGTH && reader.skip_until(b'\n').is_err() {
+            return;
+        }
+        let mut cut = String::from_utf8_lossy(&line).trim_end().to_owned();
+        if cut.len() > KEPT_LENGTH {
+            let mut end = KEPT_LENGTH;
+            while !cut.is_char_boundary(end) {
+                end -= 1;
+            }
+            cut.truncate(end);
+        }
+        if let Ok(mut kept) = said.lock() {
+            kept.push(cut);
+            let over = kept.len().saturating_sub(KEPT_LINES);
+            kept.drain(..over);
+        }
+    }
 }
 
 // value: how the engine ended when the app ended it: on its own after SIGTERM, or killed once `GRACE` had passed.
@@ -154,8 +194,9 @@ where
 }
 
 // invariant: the engine runs on a pipe for stdin, whose write end only the app holds: whatever way the app ends, the
-// invariant: pipe closes and the engine ends with it. Its output goes nowhere: the engine writes its own log. It runs
-// invariant: in `FOLDER`, with the environment `handed` draws from the app's and nothing else.
+// invariant: pipe closes and the engine ends with it. Its output goes nowhere: the engine writes its own log; its last
+// invariant: lines of errors are kept, so a start it refused is said in the window in its own words (plan amendment
+// invariant: 140 (a)). It runs in `FOLDER`, with the environment `handed` draws from the app's and nothing else.
 pub fn start(program: &Path) -> io::Result<Held> {
     let from = placed(program);
     let mut child = Command::new(program)
@@ -165,14 +206,20 @@ pub fn start(program: &Path) -> io::Result<Held> {
         .current_dir(FOLDER)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()?;
     let stdin = child.stdin.take();
+    let said = Arc::new(Mutex::new(Vec::new()));
+    if let Some(errors) = child.stderr.take() {
+        let kept = Arc::clone(&said);
+        thread::spawn(move || kept_from(errors, &kept));
+    }
     Ok(Held {
         child,
         stdin,
         since: Instant::now(),
         from,
+        said,
     })
 }
 
@@ -207,6 +254,14 @@ pub struct Engine {
     closing: AtomicBool,
     quitting: AtomicBool,
     own: OnceLock<Option<Placed>>,
+    last: Mutex<Option<String>>,
+}
+
+impl Held {
+    fn said(&self) -> Option<String> {
+        let said = self.said.lock().ok()?.join("\n");
+        (!said.trim().is_empty()).then_some(said)
+    }
 }
 
 // value: how long the app waits before it starts its engine again after each end it did not ask, in a row: past the
@@ -229,7 +284,12 @@ impl Engine {
                 held.end(GRACE);
                 return;
             }
-            if let Some(ended) = slot.replace(held) {
+            if let Some(mut ended) = slot.replace(held) {
+                if matches!(ended.child.try_wait(), Ok(Some(_))) {
+                    if let (Some(said), Ok(mut last)) = (ended.said(), self.last.lock()) {
+                        *last = Some(said);
+                    }
+                }
                 ended.end(GRACE);
             }
         }
@@ -250,6 +310,23 @@ impl Engine {
     pub fn quit(&self, path: &Path) -> Result<(), String> {
         self.quitting.store(true, Ordering::SeqCst);
         quit(path)
+    }
+
+    // invariant: what the engine said last on its stream of errors, once it has ended on its own: the refusal of its
+    // invariant: start, in its words. While an engine started again after one that refused runs for less than
+    // invariant: `LASTED`, the last refusal is still said, so the reason never flickers out between two starts
+    // invariant: (gui-abc-results.md, the REFUSE read's finding 6); none once one ran that long, when none said
+    // invariant: anything, or when the app ended it.
+    pub fn refused(&self) -> Option<String> {
+        let mut slot = self.held.lock().ok()?;
+        let held = slot.as_mut()?;
+        if matches!(held.child.try_wait(), Ok(Some(_))) {
+            return held.said().or_else(|| self.last.lock().ok()?.clone());
+        }
+        if held.since.elapsed() >= LASTED {
+            return None;
+        }
+        self.last.lock().ok()?.clone()
     }
 
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.
