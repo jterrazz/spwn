@@ -1,25 +1,46 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import { launchOf, macOf, macosShell, permissionsOf } from '../macos.ts';
+import { launchOf, macOf, macosShell, permissionsOf, REACHED, reachedOf } from '../macos.ts';
 
 describe('macos', () => {
     test('the permissions are read as window_permissions names them, and any other word is not read', () => {
-        // Given - what the process read of macOS, with a word it does not know and Local Network it cannot read
+        // Given - what the process read of macOS, with a word it does not know, and Touch ID with no sensor
         const said = {
             login: 'denied',
-            notifications: 'granted',
-            'touch-id': 'maybe',
+            notifications: 'maybe',
+            'touch-id': 'unavailable',
         };
 
-        // Then - each known word is kept, and the rest says not read; an answer of no shape is none
+        // Then - each known word is kept, and the rest says not read; Local Network is no read of macOS; an answer of
+        // no shape is none
         expect(permissionsOf(said)).toStrictEqual({
-            'local-network': 'unread',
             login: 'denied',
-            notifications: 'granted',
-            'touch-id': 'unread',
+            notifications: 'unread',
+            'touch-id': 'unavailable',
         });
         expect(permissionsOf(undefined)).toBeUndefined();
         expect(permissionsOf('granted')).toBeUndefined();
+    });
+
+    test('the try of Local Network is read in the words reach.rs says it in, and any other is not read', () => {
+        // Given - the words the process says a try in, as `native/src/reach.rs` declares them
+        const native = readFileSync(
+            new URL('../../../../../native/src/reach.rs', import.meta.url),
+            'utf8',
+        );
+        const declared = Array.from(
+            (/pub const SAID: \[&str; \d+\] = \[(?<words>[^\]]*)\]/u.exec(native)?.groups?.words ?? '').matchAll(
+                /"(?<word>[^"]+)"/gu,
+            ),
+            (found) => found.groups?.word ?? '',
+        );
+
+        // Then - the window reads each as it is, and "unread" for any other answer
+        expect(declared).toStrictEqual([...REACHED, 'unread']);
+        expect([...declared, 'granted', 7, undefined].map((said) => reachedOf(said))).toStrictEqual(
+            ['allowed', 'dropped', 'no-network', 'unread', 'unread', 'unread', 'unread'],
+        );
     });
 
     test('a launch is read as window_asked names it, why its bundle starts no engine among it', () => {

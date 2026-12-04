@@ -1,10 +1,11 @@
-const SOURCES: [(&str, &str); 7] = [
+const SOURCES: [(&str, &str); 8] = [
     ("main.rs", include_str!("main.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
     ("next.rs", include_str!("next.rs")),
     ("notices.rs", include_str!("notices.rs")),
     ("link.rs", include_str!("link.rs")),
+    ("reach.rs", include_str!("reach.rs")),
     ("window.rs", include_str!("window.rs")),
 ];
 
@@ -67,7 +68,7 @@ fn the_process_writes_no_file() {
     assert_eq!(writing, []);
 }
 
-const PANEL: [(&str, &str); 8] = [
+const PANEL: [(&str, &str); 9] = [
     (
         "Notices.swift",
         include_str!("../macos/menubar/sources/panel/Notices.swift"),
@@ -100,7 +101,15 @@ const PANEL: [(&str, &str); 8] = [
         "PanelView.swift",
         include_str!("../macos/menubar/sources/panel/PanelView.swift"),
     ),
+    (
+        "Privacy.swift",
+        include_str!("../macos/menubar/sources/panel/Privacy.swift"),
+    ),
 ];
+
+// value: the one thing the panel opens: System Settings, on Privacy & Security, Local Network (plan amendment 137).
+const LOCAL_NETWORK_PANE: &str =
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork";
 
 const PANEL_DOES: [&str; 8] = [
     "Process(",
@@ -114,7 +123,7 @@ const PANEL_DOES: [&str; 8] = [
 ];
 
 #[test]
-fn the_panel_starts_writes_and_opens_nothing() {
+fn the_panel_starts_and_writes_nothing_and_opens_one_pane_of_system_settings() {
     // Given - every source of the menu bar's panel, linked into this process
     let on_disk = std::fs::read_dir(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -122,6 +131,7 @@ fn the_panel_starts_writes_and_opens_nothing() {
     ))
     .expect("the panel's sources are on disk")
     .count();
+    let privacy = include_str!("../macos/menubar/sources/panel/Privacy.swift");
 
     // When - each is read for what starts a program, writes a file or a default, or opens something
     let doing: Vec<(&str, Vec<&str>)> = PANEL
@@ -130,9 +140,43 @@ fn the_panel_starts_writes_and_opens_nothing() {
         .filter(|(_, said)| !said.is_empty())
         .collect();
 
-    // Then - none does: the panel draws and asks the engine through this process alone, and every source is read
-    assert_eq!(doing, []);
+    // Then - the panel draws and asks the engine through this process alone, and opens one thing, once: the pane of
+    // System Settings where Local Network is granted; every source is read
+    assert_eq!(doing, [("Privacy.swift", vec!["NSWorkspace"])]);
+    assert_eq!(said_times("NSWorkspace.shared.open(", privacy), 1);
+    assert_eq!(said_times("URL(string:", privacy), 1);
+    assert!(privacy.contains(&format!("URL(string: \"{LOCAL_NETWORK_PANE}\")")));
+    assert!(body(privacy, "public func spwnLocalNetworkOpen()", "").contains("NSWorkspace.shared.open("));
     assert_eq!(on_disk, PANEL.len());
+}
+
+#[test]
+fn local_network_is_tried_and_its_pane_opened_from_one_place_each() {
+    // Given - the module that tries Local Network, and every source of the process
+    let reach = include_str!("reach.rs");
+    let main = include_str!("main.rs");
+
+    // When - each is read for what connects, and for what opens the pane
+    let connecting: Vec<&str> = SOURCES
+        .iter()
+        .filter(|(_, source)| source.contains("TcpStream::connect"))
+        .map(|(name, _)| *name)
+        .collect();
+    let opening: Vec<&str> = SOURCES
+        .iter()
+        .filter(|(_, source)| source.contains("spwn_local_network_open"))
+        .map(|(name, _)| *name)
+        .collect();
+
+    // Then - one connect, with a timeout, in the try the window's Ask invokes; the pane is opened by its one command
+    assert_eq!(connecting, ["reach.rs"]);
+    assert_eq!(said_times("TcpStream::connect", reach), 1);
+    assert!(body(reach, "pub fn tried(", "").contains("TcpStream::connect_timeout("));
+    assert!(body(reach, "pub async fn window_local_network()", "").contains("reach()"));
+    assert_eq!(opening, ["reach.rs"]);
+    assert!(body(reach, "pub fn window_local_network_open()", "").contains("spwn_local_network_open()"));
+    assert!(main.contains("reach::window_local_network,"));
+    assert!(main.contains("reach::window_local_network_open"));
 }
 
 fn said_times(word: &str, source: &str) -> usize {

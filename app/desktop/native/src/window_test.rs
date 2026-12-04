@@ -43,6 +43,38 @@ fn a_mac_on_apple_silicon_is_read_as_one() {
     assert_eq!(super::arm64(), std::env::consts::ARCH == "aarch64");
 }
 
+// value: whether this Mac is a virtual one, as its kernel says by `kern.hv_vmm_present`: a Mac with no Touch ID sensor.
+#[cfg(target_os = "macos")]
+fn virtual_mac() -> bool {
+    let mut value: libc::c_int = 0;
+    let mut size = std::mem::size_of::<libc::c_int>();
+    let read = unsafe {
+        libc::sysctlbyname(
+            c"kern.hv_vmm_present".as_ptr(),
+            std::ptr::from_mut(&mut value).cast(),
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    read == 0 && value == 1
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn touch_id_on_a_mac_without_its_sensor_is_read_as_not_on_this_mac_never_denied() {
+    // Given - the permissions as the panel reads them of this Mac
+    let read = super::permissions().expect("the panel answers the permissions");
+    let touch = read.get("touch-id").and_then(serde_json::Value::as_str);
+
+    // Then - Touch ID is said in a word the window knows, and on a virtual Mac, which has no sensor, as not on it
+    assert!(matches!(touch, Some("granted" | "denied" | "not-asked" | "unavailable")), "{touch:?}");
+    if virtual_mac() {
+        assert_eq!(touch, Some("unavailable"));
+    }
+    assert_eq!(read.get("local-network"), None);
+}
+
 #[test]
 fn a_release_reads_no_word_of_its_launch_and_a_development_build_reads_them_all() {
     let started = || {
