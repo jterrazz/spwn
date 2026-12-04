@@ -1,5 +1,6 @@
 import { component } from '@jterrazz/test';
 import type { Asked, Navigation, PageRead } from '@spwn/core/extension/display';
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
@@ -384,6 +385,57 @@ describe('desktop', () => {
         expect(drawn).toContain('<div class="crumb"><span>Agent</span>');
         expect(drawn).toContain('data-engine="stopped"');
         expect(drawn.match(/class="(?:sw|nl|nf|rz|bar|page)"/gu)).toHaveLength(6);
+    });
+
+    test('what a call became is said above the Guide and its blur, never under them', async () => {
+        // Given - the Guide drawn over the window, and a call pressed on it that the engine refuses
+        const said = spoken();
+        const { shell } = shelled();
+        const held = desk(said.engine, shell, work);
+        held.act((state) => opened(state, AROUND.guide));
+        said.page(AROUND.guide, {
+            document: {
+                blocks: [
+                    {
+                        detail: 'Not granted.',
+                        kind: 'notice',
+                        title: 'Local Network',
+                        tone: 'warn',
+                    },
+                ],
+                says: 'The first launch',
+            },
+            kept: false,
+            state: 'read',
+        });
+        held.make({
+            asks: { kind: 'none' },
+            call: 'machines.delete',
+            kind: 'call',
+            label: 'Ask',
+            target: 'Local Network',
+            weight: 'primary',
+        });
+        await said.answer();
+
+        // When - the desktop is drawn
+        const drawn = await rendered(
+            createElement(Desktop, { held, question: () => undefined, shell }),
+        );
+        const veiled = drawn.slice(drawn.indexOf('<section class="main"'), drawn.indexOf('</section>'));
+        const css = readFileSync(new URL('../window.css', import.meta.url), 'utf8');
+        const veil = readFileSync(
+            new URL('../../../../../../../ui/components/package/src/components.css', import.meta.url),
+            'utf8',
+        );
+        const layer = (sheet: string, rule: string): number =>
+            Number(new RegExp(`${rule} \\{[^}]*z-index: (?<z>\\d+);`, 'u').exec(sheet)?.groups?.z ?? 0);
+
+        // Then - the refusal is drawn after the Guide, out of the veiled window, on a layer over the Guide's veil
+        expect(veiled).not.toContain('class="told"');
+        expect(drawn.indexOf('class="told"')).toBeGreaterThan(drawn.indexOf('Local Network'));
+        expect(drawn).toContain('<span class="told" data-state="refused" role="status">refused Local Network</span>');
+        expect(layer(css, String.raw`\.told`)).toBeGreaterThan(layer(veil, String.raw`\.ui-veil`));
     });
 
     test('a key moves the desktop only with Command held', async () => {
