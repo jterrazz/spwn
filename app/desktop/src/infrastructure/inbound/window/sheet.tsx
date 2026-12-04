@@ -7,9 +7,12 @@ import type { Confirmed } from '../../../application/gateway/engine.ts';
 import type { Ran } from '../../../application/gateway/shell.ts';
 import type { Calling } from './desk.ts';
 import { called } from './formed.ts';
+import { staged } from './plan.tsx';
+import type { Asking, Staged } from './plan.tsx';
+import type { Planning } from './planned.ts';
 import type { Commanding } from './reached.ts';
 import type { Retyped } from './retyped.ts';
-import { confirmedOf, fieldsOf, filled } from './typed.ts';
+import { filled } from './typed.ts';
 import type { Typed } from './typed.ts';
 
 // invariant: a sheet asked again after a refusal says the refusal under the field it names, or after its fields
@@ -50,6 +53,14 @@ function Fields({
     );
 }
 
+// value: what a sheet says under its title: what it is made on, or the plan it shows, then what the call does and
+// value: what it loses.
+function detailOf(action: Calling, question: Question | undefined, stage: Staged): string {
+    const asked = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
+    const first = stage.first ?? (action.target === undefined ? '' : `On ${action.target}.`);
+    return `${first} ${asked}`.trim();
+}
+
 // invariant: the sheet collects what the call asks and nothing else: a yes, or the name typed, and what its call asks
 // invariant: beside it, each field under its label, all filled before it is made. It does not judge
 // invariant: the name: the engine holds it against the one it knows, and refuses in its own sentence. Leaving the
@@ -57,52 +68,48 @@ function Fields({
 // invariant: call writes; a call that asks with none declared is asked by its button's label alone. A call made on a
 // invariant: thing named says that thing first, the target the call carries and the one thing it is made on, so a
 // invariant: yes is never given to a sheet that does not say what it acts on. Asked again after a refusal, it starts
-// invariant: from what was typed in it.
-function Asked({
-    action,
-    answer,
-    question,
-    retyped,
-}: {
-    readonly action: Calling;
-    readonly answer: (confirmed: Confirmed | undefined) => void;
-    readonly question: Question | undefined;
-    readonly retyped: Retyped | undefined;
-}): ReactElement | undefined {
+// invariant: from what was typed in it. A call whose plan is shown first asks by its stages (`plan.tsx`).
+function Asked(
+    props: Asking & { readonly question: Question | undefined },
+): ReactElement | undefined {
+    const { action, answer, question, retyped } = props;
     const [values, type] = useState<Readonly<Record<string, string>>>(retyped?.values ?? {});
     if (action.asks.kind === 'none') {
         return undefined;
     }
-    const fields = fieldsOf(action);
-    const asked = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
-    const detail = action.target === undefined ? asked : `On ${action.target}. ${asked}`.trim();
+    const stage = staged(props);
     const leave = (): void => {
         answer(undefined);
     };
+    const drawn = { retyped: stage.refused, type, values };
     return (
         <Sheet
             actions={
                 <>
                     <Button label="Cancel" press={leave} small={false} weight="plain" />
                     <Button
+                        busy={stage.busy}
                         filled={action.weight === 'danger'}
-                        label={action.label}
-                        off={!filled(fields, values)}
+                        label={stage.label}
+                        off={stage.busy || !filled(stage.fields, values)}
                         press={() => {
-                            answer(confirmedOf(fields, values));
+                            stage.press(values);
                         }}
                         small={false}
                         weight={action.weight === 'danger' ? 'danger' : 'primary'}
                     />
                 </>
             }
-            detail={detail}
+            detail={detailOf(action, question, stage)}
             leave={leave}
             title={question?.title ?? `${action.label}?`}
-            {...(fields.length > 0
+            {...(stage.fields.length > 0 || stage.above !== undefined
                 ? {
                       field: (
-                          <Fields fields={fields} retyped={retyped} type={type} values={values} />
+                          <>
+                              {stage.above}
+                              <Fields fields={stage.fields} {...drawn} />
+                          </>
                       ),
                   }
                 : {})}
@@ -209,16 +216,21 @@ export function Command({
 
 /**
  * The sheet of the call held `asking` to be confirmed, when one is: what is asked, what it costs, and the two
- * answers. Each call asked is a sheet of its own, so nothing typed for one is kept for the next.
+ * answers; for a call whose plan is shown first, the plan read for the name typed, then the word. Each call asked is
+ * a sheet of its own, so nothing typed for one is kept for the next.
  */
 export function Confirming({
     answer,
     asking,
+    plan,
+    planning,
     question,
     retyped,
 }: {
     readonly answer: (confirmed: Confirmed | undefined) => void;
     readonly asking: Calling | undefined;
+    readonly plan?: ((name: string) => void) | undefined;
+    readonly planning?: Planning | undefined;
     readonly question: (call: string) => Question | undefined;
     readonly retyped?: Retyped | undefined;
 }): ReactElement | undefined {
@@ -227,6 +239,8 @@ export function Confirming({
             action={asking}
             answer={answer}
             key={called(asking)}
+            plan={plan}
+            planning={planning}
             question={question(asking.call)}
             retyped={retyped}
         />

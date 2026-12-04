@@ -23,6 +23,7 @@ export function asking(): { readonly asked: string[]; readonly engine: Engine } 
             follow: () => () => undefined,
             list: () => () => undefined,
             navigate: () => () => undefined,
+            plan: async () => await Promise.resolve({ state: 'refused', why: 'no plan is read' }),
             read: (page, _asked, heard) => {
                 asked.push(page);
                 heard({ state: 'absent' });

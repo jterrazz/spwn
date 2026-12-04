@@ -23,6 +23,7 @@ const METHODS: Readonly<Record<keyof Engine, true>> = {
     follow: true,
     list: true,
     navigate: true,
+    plan: true,
     read: true,
 };
 

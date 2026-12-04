@@ -137,9 +137,12 @@ describe('sheet', () => {
 
         // Then - first the plugin alone, then its plan, every step said, and the name asked again; the plugin goes
         // Then - under its input, the name typed again is the word the engine holds against it
-        expect(named.match(/class="ui-field"/gu)).toHaveLength(1);
-        expect(named).toContain('Show the plan');
-        expect(named).not.toContain('typed again to confirm');
+        expect([
+            named.match(/class="ui-field"/gu)?.length,
+            named.includes('Show the plan'),
+            named.includes('typed again to confirm'),
+            shown.match(/class="ui-field"/gu)?.length,
+        ]).toStrictEqual([1, true, false, 1]);
         expect(plans).toStrictEqual([
             { arguments: { machine: 'dev', plugin: '@spwn/git' }, call: 'plugins.plan' },
         ]);
@@ -151,14 +154,15 @@ describe('sheet', () => {
                 '<span>The plugin, typed again to confirm</span>',
             ].filter((said) => !shown.includes(said)),
         ).toStrictEqual([]);
-        expect(shown.match(/class="ui-field"/gu)).toHaveLength(1);
         expect(
             calls.map((call) => [
                 call.call,
                 call.arguments,
                 call.confirmed.kind === 'name' && call.confirmed.name,
             ]),
-        ).toStrictEqual([['plugins.install', { machine: 'dev', plugin: '@spwn/git' }, '@spwn/gti']]);
+        ).toStrictEqual([
+            ['plugins.install', { machine: 'dev', plugin: '@spwn/git' }, '@spwn/gti'],
+        ]);
     });
 
     test('an install answered before its plan was shown is never made', async () => {
