@@ -5,7 +5,9 @@
     "description": "The process of the program on Bun, built into its own single file by `bun build --compile`.",
     "type": "module",
     "exports": {
-        "./declared": "./declared.ts"
+        "./alone": "./alone.ts",
+        "./declared": "./declared.ts",
+        "./extensions": "./extensions.ts"
     },
     "scripts": {
         "generate": "bun __tests__/__setup__/generate.ts"

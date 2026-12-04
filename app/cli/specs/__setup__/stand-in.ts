@@ -29,7 +29,9 @@ trap 'find "$runner" -mindepth 1 -delete; cp -a "$short/h/." "$runner/"; rm -rf 
 // engine alike, as the defaults of the stories say; one that holds `called/` puts its programs first on the PATH of
 // the command alone, never on the engine's, and one that holds `desktop/open` holds the program `open` asks to start
 // Spwn Next. The runner's home is closed to writes by others, as an owner's home is, whatever the umask of the bench
-// that made it: an engine refuses a folder of its state under a home others may write in.
+// that made it, and the run makes what it makes under the mask of a Mac's account, 022, so a folder a ground lays in
+// the home is closed to others too: an engine, and a reader with none, refuse a folder of its state under a home
+// others may write in.
 function homed(program: string, node: string, home: Homing): string {
     return `#!/bin/sh
 program='${program}'
@@ -56,6 +58,7 @@ refused() {
     echo "the stand-in made no short home of its own: $1" >&2
     exit 125
 }
+umask 022
 [ -e "$HOME" ] || mkdir -p "$HOME"
 chmod go-w "$HOME"
 name='[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]'
