@@ -45,7 +45,11 @@ function seeded(home: string): string {
 }
 
 // value: the folders the first run makes, under the folder of the program's data.
-const folders = ['.local/share/spwn-next', '.local/share/spwn-next/vms', '.local/share/spwn-next/sources'];
+const folders = [
+    '.local/share/spwn-next',
+    '.local/share/spwn-next/vms',
+    '.local/share/spwn-next/sources',
+];
 
 describe('init', () => {
     // invariant: the first run reads nothing of another program's tree and writes nothing of it. A home seeded with
@@ -63,10 +67,7 @@ describe('init', () => {
         const opening = await soon(async () => await answers(place.socket));
 
         // When - init is asked with a name, then again, and the preferences are read
-        const first = await asked(
-            place.socket,
-            '{"call":"setup.init","input":{"name":"macbook"}}',
-        );
+        const first = await asked(place.socket, '{"call":"setup.init","input":{"name":"macbook"}}');
         const again = await asked(place.socket, '{"call":"setup.init","input":{}}');
         const preferences = told(place.home, ['preferences', 'show', '--json'], adds);
         await engine.stdin.end();
@@ -74,7 +75,12 @@ describe('init', () => {
         chmodSync(other, 0o700);
 
         // Then - each answered, the engine ended, nothing of the other tree moved, and the folders of data were made
-        expect([opening, first, again.startsWith('{"answer":{"name":"macbook",'), preferences]).toStrictEqual([
+        expect([
+            opening,
+            first,
+            again.startsWith('{"answer":{"name":"macbook",'),
+            preferences,
+        ]).toStrictEqual([
             true,
             '{"answer":{"name":"macbook","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]}}\n',
             true,
