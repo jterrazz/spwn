@@ -55,6 +55,7 @@ import {
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
+import { fixturesV02 } from './__fixtures__/nouns.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 import { fixturesE06, readableKept } from './__fixtures__/readable.ts';
@@ -114,6 +115,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI36,
     ...fixturesI37,
     ...fixturesV01,
+    ...fixturesV02,
     ...fixturesK01,
     ...fixturesK02,
     ...fixturesK05,
