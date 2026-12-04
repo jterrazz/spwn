@@ -50,7 +50,11 @@ import { fixturesV02 } from './__fixtures__/nouns.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 import { fixturesT01, fixturesT04, fixturesT05, fixturesT06 } from './__fixtures__/proofs.ts';
-import { fixturesK01Reached, fixturesS13Reached, fixturesS14Reached } from './__fixtures__/reached.ts';
+import {
+    fixturesK01Reached,
+    fixturesS13Reached,
+    fixturesS14Reached,
+} from './__fixtures__/reached.ts';
 import { fixturesE06 } from './__fixtures__/readable.ts';
 import { fixturesW01, fixturesW04 } from './__fixtures__/root.ts';
 import {
