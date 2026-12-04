@@ -4,7 +4,7 @@ import { literal } from '../member.ts';
 import { kernel, proof, zoneScripts } from '../place.ts';
 import { resolved } from '../resolve.ts';
 import type { Rule } from '../rule.ts';
-import { nodesOf, sourceOf } from '../syntax.ts';
+import { loadedIn, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the brick that gives the retired keys, and the one file of a folder that names an old shape.
@@ -16,44 +16,73 @@ function ofSchema(tree: Tree, file: string, specifier: string): boolean {
     return target.kind === 'local' && target.path.startsWith(`${schema}/`);
 }
 
+// value: the module a node reads, by every form a file can read one by: an import or an export from it, an import
+// equal to a require, and a require or an import in place.
+function specifierOf(node: ts.Node): string | undefined {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+        return node.moduleSpecifier === undefined
+            ? undefined
+            : (literal(node.moduleSpecifier) ?? '');
+    }
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+        return literal(node.moduleReference.expression) ?? '';
+    }
+    return ts.isCallExpression(node) ? loadedIn(node) : undefined;
+}
+
 function specifiersOf(source: ts.SourceFile): readonly string[] {
-    const found = source.statements.flatMap((statement) =>
-        ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)
-            ? [literal(statement.moduleSpecifier) ?? '']
-            : [],
-    );
+    const found = nodesOf(source).flatMap((node) => {
+        const specifier = specifierOf(node);
+        return specifier === undefined ? [] : [specifier];
+    });
     return [...new Set(found)];
 }
 
-// value: the names a file calls the schema's `retired` by, under any name.
-function retiredNames(tree: Tree, file: string, source: ts.SourceFile): ReadonlySet<string> {
-    const names = new Set<string>();
+// value: the names a file calls the schema's `retired` by, under any name, and the namespaces it reaches the schema
+// through.
+function retiredNames(
+    tree: Tree,
+    file: string,
+    source: ts.SourceFile,
+): { readonly called: ReadonlySet<string>; readonly through: ReadonlySet<string> } {
+    const called = new Set<string>();
+    const through = new Set<string>();
     for (const statement of source.statements.filter(ts.isImportDeclaration)) {
         const bound = statement.importClause?.namedBindings;
         if (
             bound === undefined ||
-            !ts.isNamedImports(bound) ||
             !ofSchema(tree, file, literal(statement.moduleSpecifier) ?? '')
         ) {
             continue;
         }
+        if (ts.isNamespaceImport(bound)) {
+            through.add(bound.name.text);
+            continue;
+        }
         for (const element of bound.elements) {
             if (!element.isTypeOnly && (element.propertyName ?? element.name).text === 'retired') {
-                names.add(element.name.text);
+                called.add(element.name.text);
             }
         }
     }
-    return names;
+    return { called, through };
 }
 
 function namesRetired(tree: Tree, file: string, source: ts.SourceFile): boolean {
-    const names = retiredNames(tree, file, source);
-    return nodesOf(source).some(
-        (node) =>
-            ts.isCallExpression(node) &&
-            ts.isIdentifier(node.expression) &&
-            names.has(node.expression.text),
-    );
+    const { called, through } = retiredNames(tree, file, source);
+    return nodesOf(source).some((node) => {
+        if (!ts.isCallExpression(node)) {
+            return false;
+        }
+        const callee = node.expression;
+        return (
+            (ts.isIdentifier(callee) && called.has(callee.text)) ||
+            (ts.isPropertyAccessExpression(callee) &&
+                callee.name.text === 'retired' &&
+                ts.isIdentifier(callee.expression) &&
+                through.has(callee.expression.text))
+        );
+    });
 }
 
 function judged(tree: Tree, file: string): readonly string[] {

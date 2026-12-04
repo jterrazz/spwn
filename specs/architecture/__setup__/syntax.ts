@@ -70,6 +70,24 @@ export function unwrapped(node: ts.Expression): ts.Expression {
     return at;
 }
 
+// value: the module a call loads in place, `require('x')` or `import('x')`, awaited, in brackets or not.
+export function loadedIn(node: ts.Expression): string | undefined {
+    let at = unwrapped(node);
+    while (ts.isAwaitExpression(at)) {
+        at = unwrapped(at.expression);
+    }
+    if (!ts.isCallExpression(at)) {
+        return undefined;
+    }
+    const [module] = at.arguments;
+    const loads =
+        at.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(at.expression) && at.expression.text === 'require');
+    return loads && module !== undefined && ts.isStringLiteralLike(module)
+        ? module.text
+        : undefined;
+}
+
 // value: the name an expression is reached through: `a` of `a.b[c].d`, of `(a)` and of `a!`.
 export function rootOf(node: ts.Expression): ts.Identifier | undefined {
     let at: ts.Expression = node;

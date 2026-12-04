@@ -1,7 +1,10 @@
-import { sound } from '../__fixtures__/sound.ts';
+import { accountsMore, manifest, sound } from '../__fixtures__/sound.ts';
 import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
+import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
+import { nounsKept } from './__fixtures__/nouns.ts';
+import { readableKept } from './__fixtures__/readable.ts';
 import { rootKept } from './__fixtures__/root.ts';
 
 const none = { breaks: '', patch: {}, says: [] };
@@ -28,4 +31,68 @@ describe('kept', () => {
             expect(said(rules, files, { ...none, rule })).toStrictEqual([]);
         },
     );
+
+    test('the rule of the nouns leaves alone a call under the name of a brick of the kernel or of a brick it needs, and a noun two bricks share when one needs the other', () => {
+        // Given - the sound tree where the machine and the image give calls under `machines` and the image and the setting under `images`, each pair one needing the other, the image a call under the kernel's `call` and the setting one under `machine`, which it needs
+        const files = { ...sound(), ...nounsKept };
+
+        // Then - the rule says nothing of it
+        expect(said(rules, files, { ...none, rule: 'V-02' })).toStrictEqual([]);
+    });
+
+    test('the list of retired keys beside its description, importing the schema twice, and an extension that ships the kind it declares, are refused by no rule of the store', () => {
+        // Given - the sound tree with the plugin API's list of retired keys and the sign-ins accounts declares and ships
+        const files = {
+            ...sound(),
+            'core/plugin/retired.ts':
+                "import { retired as said } from '../kernel/schema/schema.ts';\nimport type { Hint } from '../kernel/schema/schema.ts';\nexport const retired: readonly Hint[] = [said('manifest', 'remove the line')];\n",
+            'extensions/accounts/extension.yaml': manifest(
+                'accounts',
+                accountsMore,
+                'kinds:\n    - sign-in\n',
+            ),
+            'extensions/accounts/store/sign-in/gh.yaml': 'kind: sign-in\n',
+            'extensions/accounts/store/sign-in/gh/README.md': '# gh\n',
+        };
+
+        // Then - neither the rule of the entries nor the rule of the retired keys says anything of it
+        expect(said(rules, files, { ...none, rule: 'S-01' })).toStrictEqual([]);
+        expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
+    });
+
+    test('a proof of the root child may name the guard', () => {
+        // Given - the sound tree with a test of the root child that names the guard's path
+        const files = {
+            ...sound(),
+            'core/engine/system/specs/root/host/host.test.ts':
+                "export const guard = '/opt/spwn/spwn-supervise';\n",
+        };
+
+        // Then - the rule of the guard's one name says nothing of it
+        expect(said(rules, files, { ...none, rule: 'I-35' })).toStrictEqual([]);
+    });
+
+    test('an outline extension keeps the file of its API beside its manifest', () => {
+        // Given - the sound tree with an outline extension that holds its README, its manifest and its extension.ts
+        const files = { ...sound(), ...outlinedExtension };
+
+        // Then - the rule of emptiness says nothing of it
+        expect(said(rules, files, { ...none, rule: 'D-02' })).toStrictEqual([]);
+    });
+
+    test('a face imports a display and asks the runtime by node:, and its composition imports the shell', () => {
+        // Given - the sound tree whose window imports a display and node:path, and whose composition imports the shell
+        const files = { ...sound(), ...thinFace };
+
+        // Then - the rule of the faces says nothing of it
+        expect(said(rules, files, { ...none, rule: 'D-05' })).toStrictEqual([]);
+    });
+
+    test('a failure of a contract, its copy in the specimen, and findings whose sentence is written or relayed', () => {
+        // Given - the sound tree with a failure, the specimen's copy of it, and four findings that say a text
+        const files = { ...sound(), ...readableKept };
+
+        // Then - the rule of the written sentences says nothing of them
+        expect(said(rules, files, { ...none, rule: 'E-06' })).toStrictEqual([]);
+    });
 });

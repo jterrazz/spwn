@@ -1,4 +1,4 @@
-import { brick, face, manifest } from '../../__fixtures__/sound.ts';
+import { brick, face, manifest, osZone, zone } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const outlined = 'inside an outline, which holds its README and its declaration alone';
@@ -13,7 +13,8 @@ const window = 'app/desktop/src/window.ts';
 
 const windowSays = "import { api } from '@spwn/core/extension/display';\n";
 
-// value: the oracle's fixtures of D-02 (`d02_emptiness_test.go`), under their names, a file of Go one of TypeScript.
+// value: the oracle's fixtures of D-02 (`d02_emptiness_test.go`), under their names, a file of Go one of TypeScript, then
+// the port's own; the oracle's outline units (`unit.yaml`) have no twin, since the port's tree knows no unit.
 export const fixturesD02: readonly Fixture[] = [
     {
         rule: 'D-02',
@@ -62,7 +63,26 @@ export const fixturesD02: readonly Fixture[] = [
             `app/engine/package.json: ${outlined}`,
         ],
     },
+    {
+        rule: 'D-02',
+        breaks: 'a zone declared an outline that holds code',
+        patch: {
+            'core/os/zone.yaml': zone('core/os', osZone, 'status: outline\n'),
+            'core/os/README.md': '# os\n',
+            'core/os/project/README.md': null,
+            'core/os/project/brick.yaml': null,
+            'core/os/flow.ts': 'export const flow = 0;\n',
+        },
+        says: [`core/os/flow.ts: ${outlined}`],
+    },
 ];
+
+// value: an outline extension that keeps its README, its manifest and the file of its API, which D-02 leaves be.
+export const outlinedExtension: Readonly<Record<string, string>> = {
+    'extensions/awake/extension.yaml': manifest('awake').replace('status: living', 'status: outline'),
+    'extensions/awake/README.md': '# awake\n',
+    'extensions/awake/extension.ts': 'export const awake = 0;\n',
+};
 
 // value: the oracle's fixtures of D-04 (`d04_displays_test.go`), under their names.
 export const fixturesD04: readonly Fixture[] = [
@@ -174,4 +194,27 @@ export const fixturesD05: readonly Fixture[] = [
         patch: { [window]: `${windowSays}import { render } from '@jterrazz/test';\n` },
         says: [`${window}: imports @jterrazz/test: ${holdsNoRule}`],
     },
+    {
+        rule: 'D-05',
+        breaks: 'the window that imports a module of the runtime',
+        patch: { [window]: `${windowSays}import { readFileSync } from 'fs';\n` },
+        says: [`${window}: imports fs: ${holdsNoRule}`],
+    },
+    {
+        rule: 'D-05',
+        breaks: 'the window that imports a file of no brick named like a display',
+        patch: {
+            [window]: `${windowSays}import { thread } from '../../../_display/thread.ts';\n`,
+            '_display/thread.ts': 'export const thread = 0;\n',
+        },
+        says: [`${window}: imports _display/thread.ts: ${holdsNoRule}`],
+    },
 ];
+
+// value: a desktop whose window imports a display and asks the runtime by `node:`, and whose composition imports the
+// shell, which D-05 leaves be.
+export const thinFace: Readonly<Record<string, string>> = {
+    [window]: `${windowSays}import { thread } from '../../../primitives/board/display/thread.ts';\nimport { join } from 'node:path';\n`,
+    'primitives/board/display/thread.ts': 'export const thread = 0;\n',
+    'app/desktop/src/composition/shell.ts': "import { invoke } from '@tauri-apps/api/core';\n",
+};

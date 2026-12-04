@@ -57,7 +57,9 @@ export type Judged = { readonly lines: readonly string[]; readonly missing: read
 
 const skipped = new Set(['.artifacts', '.git', 'node_modules']);
 const calledOf = /^\s*Name:\s+"(?<call>[a-z-]+\.[a-z-]+)"/gmu;
-const testOf = /^func (?<name>Test\w+)\(/gmu;
+// invariant: a Go test is a `func Test…` at the start of a line; `TestMain(m *testing.M)`, the harness `go test` runs
+// a package's tests under, is none.
+const testOf = /^func (?<name>Test\w+)\((?!\w+ \*testing\.M\))/gmu;
 const buildOf = /^\/\/go:build (?<system>darwin|linux)\s*$/mu;
 
 function systemOf(path: string, source: string): System {
