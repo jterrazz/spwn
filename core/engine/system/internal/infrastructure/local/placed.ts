@@ -183,14 +183,80 @@ export async function loaded(
         : { door: told.door };
 }
 
+async function carriedBy(kernel: Kernel): Promise<Carried | { readonly refused: string }> {
+    const carried = await kernel.boot.carried();
+    return 'errno' in carried
+        ? {
+              refused: `refused: the door this program carries cannot be read: ${kernel.named(carried.errno)}`,
+          }
+        : carried.value;
+}
+
 // value: the door this program carries, loaded from the folder `door` of the state folder it is given.
 export async function opened(kernel: Kernel, state: string): Promise<Opened> {
-    const carried = await kernel.boot.carried();
-    if ('errno' in carried) {
+    const carried = await carriedBy(kernel);
+    if ('refused' in carried) {
+        return carried;
+    }
+    const where = await placed(kernel, state, carried);
+    return 'path' in where ? await loaded(kernel, where) : where;
+}
+
+// invariant: a reader with no engine writes nothing in the home (plan amendment 123 (a)): the door it loads is written
+// into a folder it makes for that one load under the system's temporary folder, outside the home, at 0700 under a name
+// no one could guess and only where no name is, judged as the state folder is judged, and that folder is taken away by
+// the door it loaded before the door is handed. A door that does not load leaves that folder empty, outside the home,
+// as no verb but the door's takes a folder away. Its links followed once, the temporary folder is named from the root.
+export async function borrowed(kernel: Kernel, temporary: string): Promise<Opened> {
+    const carried = await carriedBy(kernel);
+    if ('refused' in carried) {
+        return carried;
+    }
+    const resolved = await kernel.boot.realpath(temporary);
+    if ('errno' in resolved) {
         return {
-            refused: `refused: the door this program carries cannot be read: ${kernel.named(carried.errno)}`,
+            refused: `refused: the temporary folder ${temporary} cannot be read: ${kernel.named(resolved.errno)}`,
         };
     }
-    const where = await placed(kernel, state, carried.value);
-    return 'path' in where ? await loaded(kernel, where) : where;
+    const root = resolved.value;
+    const name = `spwn-${hex(kernel.random(16))}`;
+    const folder = join(root, name);
+    const made = await kernel.boot.mkdir(folder, 0o700);
+    if ('errno' in made) {
+        return {
+            refused: `refused: the door's folder ${folder} could not be made: ${kernel.named(made.errno)}`,
+        };
+    }
+    const where = await placed(kernel, folder, carried);
+    const told = 'path' in where ? await loaded(kernel, where) : where;
+    if ('refused' in told) {
+        return told;
+    }
+    const gone = await cleared(kernel, told.door, root, [join(name, held), name]);
+    return gone === undefined
+        ? told
+        : { refused: `refused: the door's folder ${folder} could not be taken away: ${gone}` };
+}
+
+async function cleared(
+    kernel: Kernel,
+    door: Door,
+    root: string,
+    names: readonly string[],
+): Promise<string | undefined> {
+    const parent = await kernel.boot.openFolder(root);
+    if ('errno' in parent) {
+        return kernel.named(parent.errno);
+    }
+    try {
+        for (const each of names) {
+            const told = await door.unlinkat(parent.value, each, door.constants.AT_REMOVEDIR);
+            if ('errno' in told) {
+                return kernel.named(told.errno);
+            }
+        }
+        return undefined;
+    } finally {
+        await kernel.boot.close(parent.value);
+    }
 }
