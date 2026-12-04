@@ -20,6 +20,7 @@
         "@spwn/store": "workspace:*"
     },
     "devDependencies": {
+        "@spwn/test": "workspace:*",
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5"
     }

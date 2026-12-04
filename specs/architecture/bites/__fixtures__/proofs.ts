@@ -324,5 +324,56 @@ export const proofsKept: Readonly<Record<string, string>> = {
     [`${domain}/table.test.ts`]:
         "const cases = [1, 2];\ntest('each', () => {\n    for (const each of cases) {\n        expect(each).toBe(each);\n    }\n    let mine = 0;\n    mine += 1;\n    expect(mine).toBe(1);\n    expect(stdout).toBe('hello\\n');\n});\nafterEach(() => {\n    expect(1).toBe(1);\n});\n",
     'app/desktop/specs/website/measure/__setup__/drawn.ts':
-        "export async function drawn(page: Page): Promise<void> {\n    await page.locator('.nav').first().waitFor();\n}\n",
+        "import type { Page } from 'playwright';\nexport async function drawn(page: Page): Promise<void> {\n    await page.locator('.nav').first().waitFor();\n}\n",
+    'app/desktop/specs/website/measure/__setup__/opened.ts':
+        "import type { Browser, Page } from 'playwright';\nasync function paged(browser: Browser): Promise<Page> {\n    return await browser.newPage();\n}\nexport async function opened(browser: Browser): Promise<void> {\n    const page = await paged(browser);\n    await page.locator('.nav').waitFor();\n}\n",
 };
+
+// value: the forms the T5-RULES-2I read found the rules of the proofs let pass: a skip by a constant key, taken out of
+// the tester by its name, or of a tester imported under another name, a test run on a condition, a stream read by its
+// written key, and a browser's wait on a `page` of the file's own making.
+export const fixturesProofsRead: readonly Fixture[] = [
+    {
+        rule: 'T-05',
+        breaks: 'a suite skipped by a constant key',
+        patch: { [`${domain}/constant.test.ts`]: `const k = 'skip';\ndescribe[k]${suite}` },
+        says: [skipped(`${domain}/constant.test.ts`, 2, 'describe[k]')],
+    },
+    {
+        rule: 'T-05',
+        breaks: 'a skip taken out of the suite by its name',
+        patch: { [`${domain}/taken.test.ts`]: `const { skip } = describe;\nskip${suite}` },
+        says: [skipped(`${domain}/taken.test.ts`, 1, 'skip')],
+    },
+    {
+        rule: 'T-05',
+        breaks: 'a suite imported under another name and skipped',
+        patch: { [`${domain}/renamed.test.ts`]: `import { describe as suite } from 'vitest';\nsuite.skip${suite}` },
+        says: [skipped(`${domain}/renamed.test.ts`, 2, 'suite.skip')],
+    },
+    {
+        rule: 'T-05',
+        breaks: 'a test a condition runs, written runIf',
+        patch: { [`${domain}/runif.test.ts`]: "test.runIf(false)('when', () => {\n    expect(1).toBe(1);\n});\n" },
+        says: [skipped(`${domain}/runif.test.ts`, 1, 'test.runIf')],
+    },
+    {
+        rule: 'T-04',
+        breaks: 'a proof that reads a stream of a run by its written key, for a word',
+        patch: { [`${domain}/keyed.test.ts`]: "test('keyed', () => {\n    expect(run['stderr']).toContain('hello');\n});\n" },
+        says: [
+            tolerant(`${domain}/keyed.test.ts`, 2, 'reads `stderr` for a part of it in a proof: a stream is a golden, held whole and exact'),
+        ],
+    },
+    {
+        rule: 'T-04',
+        breaks: "a wait on a page of the file's own making in the window's proofs in a browser",
+        patch: {
+            'app/desktop/specs/website/measure/__setup__/own-page.ts':
+                "const page = { locator: () => ({ waitFor: async () => undefined }) };\nexport async function drawn(): Promise<void> {\n    await page.locator().waitFor();\n}\n",
+        },
+        says: [
+            tolerant('app/desktop/specs/website/measure/__setup__/own-page.ts', 3, 'calls waitFor in a proof: a proof does not wait for a state to come; the state is handed, or the event is'),
+        ],
+    },
+];

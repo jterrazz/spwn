@@ -13,7 +13,8 @@ type Home = {
 // invariant: the grounds of the shipped core are the composition root's alone: the kernel and the system it made, the
 // folders of the program's data and state, this very program, the home the engine opened once, the folder it runs in as
 // the project, each folder opened through the one door of the system opened for the state, the guest programs this
-// build ships, as they were handed, and what the program composes beside the core with the stores it keeps. The account
+// build ships, as they were handed, whether it runs on a Mac, This Mac a machine of the fleet then, and what the program
+// composes beside the core with the stores it keeps. The account
 // a share is held to is the home the system's list of users gives the engine's account, read through the same door
 // each time the home is opened, so a HOME set above it shares nothing of it.
 export function grounded(
@@ -24,6 +25,7 @@ export function grounded(
         readonly guests: NonNullable<Grounds['guests']>;
         readonly home: Home;
         readonly kernel: Kernel;
+        readonly mac: boolean;
         readonly project: Grounds['project'];
         readonly state: string;
         readonly stores?: NonNullable<Grounds['stores']>;
@@ -51,6 +53,7 @@ export function grounded(
             },
         },
         kernel: given.kernel,
+        mac: given.mac,
         project: given.project,
         self: given.kernel.self.executable,
         state: given.state,

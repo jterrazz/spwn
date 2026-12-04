@@ -114,6 +114,16 @@ export class Images {
         return shelved;
     }
 
+    // value: the file of the Library an image of that name is shelved as, the first that names it, none for an image
+    // this build fetches; no file of the Library is read to find it.
+    async #shelfFile(context: Context, name: string): Promise<string | undefined> {
+        if (this.library === undefined || this.known.some((one) => one.name === name)) {
+            return undefined;
+        }
+        const files = await saying('the images of the Library', this.library(context));
+        return files.find((file) => imageOf(file) === name);
+    }
+
     // invariant: the images this Mac may hold are the ones this build fetches, then the ones built here, by their names;
     // an image built here is known by its record alone.
     async #all(context: Context): Promise<readonly Known[]> {
@@ -216,9 +226,10 @@ export class Images {
     // built again by nobody, while it is held as that file, read now, builds it. A name the Library holds no image of is
     // `noImage`, and so is one an image built here from another file has: that image is the one `list` and `show` read,
     // never built over from the Library (plan amendment 118, SMOKE-FIX's re-check finding 1).
+    // A file of the Library is read for its recipe only when it is the image's own, so one that makes no recipe never
+    // refuses the update of another image.
     async #shelf(context: Context, name: string): Promise<Updated> {
-        const shelved = anImage(name) ? await this.#shelved(context, this.known) : [];
-        const file = shelved.find((one) => one.image.name === name)?.file;
+        const file = anImage(name) ? await this.#shelfFile(context, name) : undefined;
         const built = await saying('the images built here', this.store.built(context));
         const other = built.get(name)?.machinefile;
         if (file === undefined || (other !== undefined && other !== file)) {

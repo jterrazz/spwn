@@ -45,6 +45,7 @@ import { stateless } from './rules/state.ts';
 import { entriesDeclared, featured, lockdown, nestedOneWay } from './rules/store.ts';
 import { toleranceT04 } from './rules/tolerance.ts';
 import { treed } from './rules/treed.ts';
+import { unprovedF01 } from './rules/unproved.ts';
 import { unsecret } from './rules/unsecret.ts';
 import { words } from './rules/words.ts';
 import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
@@ -153,4 +154,5 @@ export const rules: readonly Rule[] = [
     toleranceT04,
     skippedT05,
     orderedT06,
+    unprovedF01,
 ];

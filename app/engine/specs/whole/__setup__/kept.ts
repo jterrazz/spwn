@@ -74,7 +74,7 @@ const own = [
     '.cache/spwn-next',
 ];
 
-function ownPath(name: string): boolean {
+export function ownPath(name: string): boolean {
     return own.some((folder) => name === folder || name.startsWith(`${folder}/`));
 }
 

@@ -1,4 +1,4 @@
-description: an apply with no digest shows its plan, and the digest of a plan since changed runs nothing
+description: a digest of a plan since changed runs nothing, the port's digest (plan amendments 38, 127)
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
 
@@ -7,17 +7,12 @@ runs:
       exit: 0
       stdout: |
           {"data":{"machine":"dev","file":"first.yaml","was":""},"citation":null,"machine":"dev"}
-    - command: machinefile apply --on dev --yes
-      exit: 2
-      stderr: |
-          nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest: e2635d325187cf00, the plan of first.yaml on dev: nothing to do
-            repair: read the plan, then apply it with `--seen` and its digest: only that plan runs
     - command: machinefile follow --on dev second.yaml
       exit: 0
       stdout: |
           {"data":{"machine":"dev","file":"second.yaml","was":"first.yaml"},"citation":null,"machine":"dev"}
-    - command: machinefile apply --on dev --seen e2635d325187cf00 --yes
+    - command: machinefile apply --on dev --seen 56f8546ff48a3ae7 --yes
       exit: 2
       stderr: |
-          the plan is no longer the one you read: the file or the machine changed since, so nothing ran: e2635d325187cf00
+          the plan is no longer the one you read: the file or the machine changed since, so nothing ran: 56f8546ff48a3ae7
             repair: read the plan again with `spwn machinefile plan`, then apply it with the digest it answers

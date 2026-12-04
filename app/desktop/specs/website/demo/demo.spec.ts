@@ -1,6 +1,6 @@
 import { content } from '@jterrazz/test';
 import type { Asked, PageDocument, PageRead } from '@spwn/core/extension/display';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import type { Engine } from '../../../src/application/gateway/engine.ts';
@@ -11,8 +11,8 @@ import { STATES } from '../__setup__/states.ts';
 import { website } from '../website.specification.ts';
 
 // invariant: every document the demo answers is written where `app/specs` hands each to the kernel's check and holds
-// invariant: it to the plugging table: the call that will answer each page, and each call its buttons make. Absent,
-// invariant: the file is written from the demo; present, it is held to it.
+// invariant: it to the plugging table: the call that will answer each page, and each call its buttons make. The file
+// invariant: is held whole to the demo; a demo that changes rewrites it in the same change.
 const WRITTEN = new URL('../../pages/demo.json', import.meta.url);
 
 // invariant: the plugging table names one call for each method of the gateway; the compiler holds it to the
@@ -104,16 +104,6 @@ function crawled(): Record<string, null | Record<string, PageDocument>> {
 }
 
 describe('demo', () => {
-    test.runIf(!existsSync(WRITTEN))('writes every document of the demo for the kernel', () => {
-        // Given - no file of the documents yet
-        // When - every page a press reaches is read, as first asked and under each option of its pickers
-        mkdirSync(new URL('.', WRITTEN), { recursive: true });
-        writeFileSync(WRITTEN, `${JSON.stringify(crawled(), undefined, 4)}\n`);
-
-        // Then - the file holds a page
-        expect(existsSync(WRITTEN)).toBe(true);
-    });
-
     test('the file of the documents is what the demo answers now', () => {
         // Given - the file of the documents, as committed
         const kept: unknown = JSON.parse(readFileSync(WRITTEN, 'utf8'));

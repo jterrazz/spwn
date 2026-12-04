@@ -6,7 +6,8 @@ import { account } from '../../application/account.ts';
 import { Files } from '../../application/files.ts';
 import { found, held, trusted } from './held.ts';
 import { housed } from './housed.ts';
-import { opened as loaded } from './placed.ts';
+import { borrowed, opened as loaded } from './placed.ts';
+import type { Opened as Loaded } from './placed.ts';
 
 // invariant: the system the engine runs on, opened once at its start over the kernel it is composed with: the folders
 // from the home to the folder of the state judged first, then the door loaded from that folder alone. Whatever
@@ -14,16 +15,21 @@ import { opened as loaded } from './placed.ts';
 export async function opened(kernel: Kernel, state: string, home: string): Promise<Opened> {
     try {
         const refused = await trusted(kernel, state, home);
-        return refused === undefined ? await composed(kernel, state) : { refused };
+        return refused === undefined
+            ? await composed(kernel, await loaded(kernel, state))
+            : { refused };
     } catch (error) {
         return { refused: `refused: the system could not be opened: ${described(error)}` };
     }
 }
 
+// value: the system's temporary folder, outside every home, the same path on both systems.
+const temporary = '/tmp';
+
 // invariant: the system a reader with no engine opens: the folders from the home to the folder of the state judged as
 // the engine's start judges them, and none made: one not there opens nothing, and loads no door. Where they all stand,
-// the door is loaded as `opened` loads it, so the folder `door` of the state is made when it is not there, and left
-// empty.
+// the door is loaded from a folder of its own under the system's temporary folder, taken away before it is handed, so
+// the reader writes nothing in the home (plan amendment 123 (a)).
 export async function standing(
     kernel: Kernel,
     state: string,
@@ -34,14 +40,15 @@ export async function standing(
         if (told === false) {
             return undefined;
         }
-        return typeof told === 'string' ? { refused: told } : await composed(kernel, state);
+        return typeof told === 'string'
+            ? { refused: told }
+            : await composed(kernel, await borrowed(kernel, temporary));
     } catch (error) {
         return { refused: `refused: the system could not be opened: ${described(error)}` };
     }
 }
 
-async function composed(kernel: Kernel, state: string): Promise<Opened> {
-    const told = await loaded(kernel, state);
+async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
     if ('refused' in told) {
         return told;
     }
