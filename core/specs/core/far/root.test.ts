@@ -61,7 +61,7 @@ async function composed(late = false): Promise<{
     const rooted: string[] = [];
     const relay: Relay = {};
     const holds = (_name: string, command: readonly string[]): boolean =>
-        late && command[0] === 'sudo' && command.includes('apt-get');
+        late && command[0] === 'sudo' && command.includes('install');
     const on = await fleet(
         [
             { name: 'dev', running: true },
@@ -130,13 +130,13 @@ describe('root', () => {
         const between = [...rooted];
         const [exit, , told] = await on.run(...install);
 
-        // Then - the far install refused by root's port with nothing run as root; the owner's ran apt as root
+        // Then - the far install refused by root's port with nothing run as root; the owner's refreshed apt's lists, then ran apt as root
         expect(relayed).toContain(refused.replace('%s', 'dev'));
         expect([between, exit, told, rooted]).toStrictEqual([
             [],
             0,
             '',
-            ['dev: apt-get install -y -qq tool=1.0'],
+            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq tool=1.0'],
         ]);
     });
 
@@ -260,13 +260,14 @@ describe('root', () => {
         );
 
         // Then - the far apply refused by root's port with nothing run as root; the owner's ran the step, on no host root
+        expect(plan).toContain('"run":"apt-get update -qq","root":true');
         expect(plan).toContain('"run":"apt-get install -y -qq tool=1.0","root":true');
         expect(applied).toContain(refused.replace('%s', 'dev'));
         expect([between, exit, told, rooted, on.spied.kernel.includes('spawn')]).toStrictEqual([
             [],
             0,
             '',
-            ['dev: apt-get install -y -qq tool=1.0'],
+            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq tool=1.0'],
             false,
         ]);
     });
@@ -333,8 +334,8 @@ describe('root', () => {
         // When - the owner applies it, and the clock passes the bound of the step
         const told = await on.run('machinefile', 'apply', '--on', 'dev', '--seen', digest, '--yes');
 
-        // Then - refused as unsupervised over too-long in the real words, nothing run as root, nothing run after it
-        const at = on.asked.findIndex((args) => args.includes('apt-get'));
+        // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
+        const at = on.asked.findIndex((args) => args.includes('install'));
         const ended = on.asked[at]?.slice(-5).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
@@ -344,7 +345,7 @@ describe('root', () => {
                 '',
                 'machinefile.root-unsupervised: dev: plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool=1.0, past 30 minutes',
             ],
-            [],
+            ['dev: apt-get update -qq'],
             [],
         ]);
     });
@@ -356,8 +357,8 @@ describe('root', () => {
         // When - the owner installs it, and the clock passes the bound of the step
         const told = await on.run('plugins', 'install', 'tool', '--on', 'dev', '--confirm', 'tool');
 
-        // Then - refused as unsupervised over too-long in the real words, nothing run as root, nothing run after it
-        const at = on.asked.findIndex((args) => args.includes('apt-get'));
+        // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
+        const at = on.asked.findIndex((args) => args.includes('install'));
         const ended = on.asked[at]?.slice(-5).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
@@ -367,7 +368,7 @@ describe('root', () => {
                 '',
                 'plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool=1.0, past 30 minutes',
             ],
-            [],
+            ['dev: apt-get update -qq'],
             [],
         ]);
     });

@@ -20,6 +20,9 @@ function said(command: Command): string {
 // install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
 // authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
 // and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a command, it answers it, once run, as a step whose guard was killed, or as one that ran past its bound in a guest.
+// A refresh of apt's lists, a step of the plan it authorizes, is said in `refreshed` with how many commands the
+// machine had run by then, calls `refreshing` as it runs, so a proof may change what apt-cache answers after it, and
+// answers `refreshExit`.
 export class Root implements RootPort {
     machine: Machine | undefined;
     readonly asked: string[][] = [];
@@ -35,7 +38,6 @@ export class Root implements RootPort {
     tooLong = '';
     authorizing: (() => void) | undefined;
     readonly refreshed: number[] = [];
-    refreshEnded = 0;
     refreshExit = 0;
     refreshing: (() => void) | undefined;
     readonly #shelf: Shelf;
@@ -51,9 +53,6 @@ export class Root implements RootPort {
     };
 
     readonly authorize = async (context: Context, admin: readonly Admin[]): Promise<Authorized> => {
-        if (admin.length === 1 && said(admin[0]?.command ?? { program: '' }) === refresh) {
-            return this.#refresh();
-        }
         this.asked.push(admin.map((step) => said(step.command)));
         this.seen.push(await this.#shelf.rows(context));
         this.authorizing?.();
@@ -65,23 +64,6 @@ export class Root implements RootPort {
             run: async (ran: Context, command: Command) => await this.#run(ran, command),
         };
     };
-
-    // invariant: a refresh of apt's lists is its own authorization of its one step, kept apart from the plans': each
-    // run of it is said in `refreshed` with how many commands the machine had run by then, and `refreshing` is called
-    // as it runs, so a proof may change what apt-cache answers after it. It answers `refreshExit`.
-    #refresh(): Authorized {
-        return {
-            end: async () => {
-                this.refreshEnded += 1;
-                await Promise.resolve();
-            },
-            run: async () => {
-                this.refreshed.push(this.machine?.ran.length ?? 0);
-                this.refreshing?.();
-                return await Promise.resolve({ errors: '', exit: this.refreshExit, output: '' });
-            },
-        };
-    }
 
     hold(name: string, held: boolean): void {
         this.held.set(name, held);
@@ -95,6 +77,11 @@ export class Root implements RootPort {
         const line = said(command);
         this.first ??= await this.#shelf.rows(context);
         this.ran.push(line);
+        if (line === refresh) {
+            this.refreshed.push(this.machine?.ran.length ?? 0);
+            this.refreshing?.();
+            return { errors: '', exit: this.refreshExit, output: '' };
+        }
         if (line === 'apt-get install -y -qq tool=1.0') {
             this.hold('tool', true);
         }
