@@ -372,4 +372,28 @@ describe('life', () => {
         // Then - the path, the socket, then open, in that order
         expect(fields(answered, 'check')).toStrictEqual(['path', 'socket', 'open']);
     });
+
+    test('a doctor sent no PATH judges none: it never says that no program of Spwn is on it, and searches nothing', async () => {
+        // Given - a process that holds no engine, and would find no program on any PATH it searched
+        const searched: (readonly string[])[] = [];
+        const process: Process = {
+            answers: () => false,
+            first: async (_name, search) => {
+                searched.push(search);
+                return await Promise.resolve({ own: false, path: '' });
+            },
+            foreign: async () => await Promise.resolve(''),
+        };
+
+        // When - the doctor is asked with no PATH, then with an empty one
+        const [, bare] = await told({ process }, {}, 'engine', 'doctor');
+        const [, empty] = await told({ process }, {}, 'engine', 'doctor', '--path', '');
+
+        // Then - only that Spwn is not open, and no PATH was searched
+        expect([fields(bare, 'check'), fields(empty, 'check'), searched]).toStrictEqual([
+            ['open'],
+            ['open'],
+            [],
+        ]);
+    });
 });
