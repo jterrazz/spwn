@@ -5,7 +5,8 @@ import { integration, marked } from '../files.specification.ts';
 import { once, raced } from './__setup__/raced.ts';
 
 const none = { sum: '', there: false };
-const later: { act: (name: string) => Promise<void> } = { act: async () => undefined };
+// value: what a race does at the step it waits for, set by each test once its folders are laid.
+type Later = { act: (name: string) => Promise<void> };
 
 describe('races', () => {
     test.each(kernels(marked))(
@@ -14,6 +15,7 @@ describe('races', () => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder, and another that swaps a folder of its own in at the name it is moved to
                 const ground = await open(kernelName, machines);
+                const later: Later = { act: async () => undefined };
                 const [files, home] = await raced(
                     ground,
                     once(
@@ -48,6 +50,7 @@ describe('races', () => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder, and another that swaps a folder of its own in as it is opened, and back as it is moved
                 const ground = await open(kernelName, machines);
+                const later: Later = { act: async () => undefined };
                 const steps = { back: false, in: false };
                 const [files, home] = await raced(ground, async (verb, name) => {
                     if (verb === 'openat' && name === 'cache' && !steps.in) {
@@ -88,6 +91,7 @@ describe('races', () => {
             const result = await integration.call(async (machines) => {
                 // Given - a file read, and another that puts a file of its own at its name as the write lands
                 const ground = await open(kernelName, machines);
+                const later: Later = { act: async () => undefined };
                 const [files, home] = await raced(
                     ground,
                     once(
@@ -127,6 +131,7 @@ describe('races', () => {
             const result = await integration.call(async (machines) => {
                 // Given - no file at the name, and another that puts one there as the write lands
                 const ground = await open(kernelName, machines);
+                const later: Later = { act: async () => undefined };
                 const [files, home] = await raced(
                     ground,
                     once(
@@ -163,6 +168,7 @@ describe('races', () => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder, and another that changes its file once its copy is summed
                 const ground = await open(kernelName, machines);
+                const later: Later = { act: async () => undefined };
                 const [files, home] = await raced(
                     ground,
                     once(
@@ -196,6 +202,7 @@ describe('races', () => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder, and another that gives its file a second name once it is walked
                 const ground = await open(kernelName, machines);
+                const later: Later = { act: async () => undefined };
                 const [files, home] = await raced(
                     ground,
                     once(
@@ -229,6 +236,7 @@ describe('races', () => {
             const result = await integration.call(async (machines) => {
                 // Given - a folder, and another that changes the copy of its file as it is read back
                 const ground = await open(kernelName, machines);
+                const later: Later = { act: async () => undefined };
                 let opened = 0;
                 const [files, home] = await raced(ground, async (verb, name, flags) => {
                     if (
@@ -270,6 +278,7 @@ describe('races', () => {
             const result = await integration.call(async (machines) => {
                 // Given - a file at 0644, a loose one at 0666, and another that links its name to the loose one as it opens
                 const ground = await open(kernelName, machines);
+                const later: Later = { act: async () => undefined };
                 const [files, home] = await raced(
                     ground,
                     once(
