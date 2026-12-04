@@ -39,6 +39,35 @@ describe('every', () => {
         expect(written).toContain('this host has no machine of that name');
     });
 
+    test('a page read over every machine hands its presenter the scope and the span picked, a scope of no machine too', async () => {
+        // Given - the specimen's page, its presenter over every machine noting what it is handed
+        const e = example();
+        const handed: string[] = [];
+        const page = pageOf();
+        const noting = {
+            ...page,
+            every: (scoped: string) => {
+                handed.push(scoped);
+                const drawn = page.every?.(scoped);
+                if (drawn === undefined) {
+                    throw new Error('the specimen draws no page over every machine');
+                }
+                return drawn;
+            },
+        };
+        const read = every(e, noting, unreached);
+
+        // When - it is read over no machine under 1 h, and over no machine with no span picked
+        await read?.(background(), [], 'all', '1h');
+        await read?.(background(), [], 'dev', '');
+
+        // Then - the presenter is handed the scope, the span and no row
+        expect(handed).toStrictEqual([
+            '{"scope":"all","span":"1h","rows":[]}',
+            '{"scope":"dev","span":"","rows":[]}',
+        ]);
+    });
+
     test('a page with no presenter over every machine has no read over them', () => {
         // Given - the specimen's page, and the same page with only a body for one machine
         const e = example();

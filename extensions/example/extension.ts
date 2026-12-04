@@ -52,7 +52,11 @@ const scopedNote = wire.document('', {
     target: wire.text(),
 });
 
-const scopedNotes = wire.document('', { rows: wire.list(scopedNote), scope: wire.text() });
+const scopedNotes = wire.document('', {
+    rows: wire.list(scopedNote),
+    scope: wire.text(),
+    span: wire.sometimes(wire.text()),
+});
 
 const section = defineConfiguration({
     fields: {

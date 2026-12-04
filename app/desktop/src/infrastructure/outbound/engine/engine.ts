@@ -158,7 +158,8 @@ function following(link: Link, heard: (line: EngineLine) => void): () => void {
 
 // value: a page, loading until the engine first answers it; then each document it answers, the last one kept while
 // value: the engine cannot be read, and unread, with why, while it was never read. A document the engine gave no
-// value: instant for is kept with the instant the window heard it, so a kept page always says when it was read.
+// value: instant for is dated with the instant the window heard it, live and kept alike, so a page always says when
+// value: it was read.
 function reading(
     link: Link,
     asked: Readonly<Record<string, unknown>>,
@@ -174,7 +175,7 @@ function reading(
                 answer.state === 'read' && answer.at === undefined && now !== undefined
                     ? { ...answer, at: now().toISOString() }
                     : answer;
-            heard(answer);
+            heard(last);
             return;
         }
         if (last?.state === 'read') {

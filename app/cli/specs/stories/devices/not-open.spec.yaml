@@ -9,6 +9,10 @@ runs:
       exit: 3
       stderr: |
           Spwn is not open. Open it: spwn-next open
+    - command: devices key
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
     - command: devices show mini
       exit: 3
       stderr: |

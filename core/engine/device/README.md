@@ -19,7 +19,7 @@ Who holds a key this Mac paired with: the book, its seal, pairing and forgetting
 
 ## Pairing
 
-A device is paired by its public key line, typed at this Mac: `spwn devices pair <name> --key '<public key line>' [--channels <list>]`. A key is `ecdsa-sha2-nistp256` (an enclave's) or `ssh-ed25519`, read whole, and refused without a word of it repeated. A channel is a family of the program's calls a device may reach, never `devices`; none named is every one. The owner is asked at this Mac, the sheet naming the device and its key's fingerprint, and the entry is sealed only once he accepts. There is no code to type on the other device: no new protocol comes before the phone.
+A device is paired by its public key line, typed at this Mac: `spwn devices pair <name> --key '<public key line>' [--channels <list>]`. A key is `ecdsa-sha2-nistp256` (an enclave's) or `ssh-ed25519`, read whole, and refused without a word of it repeated. A channel is a family of the program's calls a device may reach, never `devices`; none named is every one. The owner is asked at this Mac, the sheet naming the device and its key's fingerprint, and the entry is sealed only once he accepts. There is no code to type on the other device: no new protocol comes before the phone. A Mac's own key line is what `spwn devices key` prints there (`devices.key`): the public line of its device key and its fingerprint, never the private half, which the enclave never lets out; it is the line the other Mac's Add a Mac asks.
 
 ## Trust
 

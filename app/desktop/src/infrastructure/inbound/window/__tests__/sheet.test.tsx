@@ -70,7 +70,12 @@ describe('sheet', () => {
         expect(asked.match(/class="ui-field"/gu)).toHaveLength(2);
         expect(asked).toContain("<span>The other Mac's name</span>");
         expect(asked).toContain('<span>Its device key</span>');
-        expect(asked).toContain('placeholder="Small letters, digits and dashes, a letter first"');
+        expect(
+            [
+                'placeholder="Small letters, digits and dashes, a letter first"',
+                'placeholder="The line spwn devices key prints on that Mac, ecdsa-sha2-nistp256 then its base64"',
+            ].filter((hint) => !asked.includes(hint)),
+        ).toStrictEqual([]);
         expect(calls.map((call) => call.arguments)).toStrictEqual([
             { key: 'ssh-ed25519 AAAA', name: 'mini' },
         ]);

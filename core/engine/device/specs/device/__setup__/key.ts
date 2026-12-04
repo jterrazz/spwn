@@ -28,6 +28,20 @@ export class Key {
         return await Promise.resolve(line(this.#public));
     }
 
+    // value: the private half as a proof looks for it in what the brick answers: its scalar, in the base64 of a JWK and
+    // value: in plain base64, and the body of its PKCS #8 file.
+    secrets(): readonly string[] {
+        const { d } = this.#private.export({ format: 'jwk' });
+        const scalar = d ?? '';
+        const pem = this.#private.export({ format: 'pem', type: 'pkcs8' });
+        const body = pem.split('\n').filter((one) => one !== '' && !one.startsWith('-----'));
+        return [
+            scalar,
+            Buffer.from(scalar, 'base64url').toString('base64').replace(/[=]+$/u, ''),
+            ...body,
+        ];
+    }
+
     async sign(_context: Context, message: Uint8Array): Promise<Uint8Array> {
         if (!this.taken) {
             throw noKey.of('this Mac');

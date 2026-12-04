@@ -54,6 +54,7 @@ const rowDocument = wire.document('OverviewRow', {
 
 const scopedDocument = wire.document('OverviewScoped', {
     scope: wire.text(),
+    span: wire.sometimes(wire.text()),
     rows: wire.list(rowDocument),
 });
 

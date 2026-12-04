@@ -1,7 +1,21 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
-use super::{capped, floored, free_at, measure, worded, Shown, FLOOR, HARD_CAP};
+use super::{capped, floored, free_at, measure, size_asked, worded, Shown, FLOOR, HARD_CAP};
+
+#[test]
+fn the_size_a_launch_asks_is_floored_where_the_window_is_sized() {
+    // Given - the words of launches asking a size under the floor, a width alone, and none
+    let words = |said: &[&str]| said.iter().map(|one| one.to_string()).collect::<Vec<_>>();
+
+    // Then - the size the window is set to is floored, a width alone takes the tall default, and none sets nothing
+    assert_eq!(
+        size_asked(&words(&["--width", "800", "--height", "500"])),
+        Some((1080.0, 700.0))
+    );
+    assert_eq!(size_asked(&words(&["--width", "1200"])), Some((1200.0, 1000.0)));
+    assert_eq!(size_asked(&words(&["--height", "900"])), None);
+}
 
 #[test]
 fn a_size_a_launch_asks_is_never_under_the_floor_the_configuration_gives() {

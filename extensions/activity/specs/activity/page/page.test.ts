@@ -88,6 +88,23 @@ describe('page', () => {
         );
     });
 
+    test('the page of every machine is read under the span picked, a scope that lists no machine included', () => {
+        // Given - the page of every machine, handed a scope of no machine read under each span
+        const e = activity();
+
+        // When - it is drawn under 1 h, under 24 h, and under no span picked
+        const drawn = ['1h', '24h', ''].map((span) =>
+            shown(e).every?.(`{"scope":"all","span":"${span}","rows":[]}`),
+        );
+
+        // Then - each says and picks the span it was read under, six minutes when none was picked
+        expect(drawn.map((one) => [one?.says, one?.span?.picked])).toStrictEqual([
+            ['All machines · last 1 h', '1h'],
+            ['All machines · last 24 h', '24h'],
+            ['All machines · last 6 min', '6m'],
+        ]);
+    });
+
     test('testEveryMachineIsOneRowOfByMachine: each machine of the scope is its own row, one never sampled or never read says so, and the tiles are the figures of the first machine read', async () => {
         // Given - the page of every machine, handed what a scope of three machines answered
         const e = activity();

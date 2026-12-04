@@ -3,8 +3,16 @@ import { invoke } from '@tauri-apps/api/core';
 import type { Mac, Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 
-// value: the one key the desktop writes in what its own webview keeps.
+// value: the one key the desktop writes in what its own webview keeps, before the HOME it is kept under.
 const KEPT = 'spwn.desktop';
+
+/** What the process of the desktop says of its launch. */
+export type Launched = {
+    readonly dev: boolean;
+    readonly home?: string;
+    readonly unplaced?: string;
+    readonly words: string[];
+};
 
 // invariant: outside the process of the desktop nothing answers the shell, and the window is already on screen:
 // invariant: a refused `window_ready` is nothing to say.
@@ -29,18 +37,17 @@ async function allow(): Promise<void> {
 /**
  * What the process of the desktop says of its launch, as `window_asked` answers it: whether it is a build of
  * development, the words it was started with, after its own name, and, when its bundle starts no engine for a reason
- * the owner can mend, that reason, `unplaced`. An answer of any other shape is a release that asks for nothing.
+ * the owner can mend, that reason, `unplaced`; and the HOME it runs with, `home`, read only as a path from the root.
+ * An answer of any other shape is a release that asks for nothing.
  */
-export function launchOf(said: unknown): {
-    readonly dev: boolean;
-    readonly unplaced?: string;
-    readonly words: string[];
-} {
+export function launchOf(said: unknown): Launched {
     const launch: object = typeof said === 'object' && said !== null ? said : {};
     const words: unknown = Reflect.get(launch, 'words');
     const unplaced: unknown = Reflect.get(launch, 'unplaced');
+    const home: unknown = Reflect.get(launch, 'home');
     return {
         dev: Reflect.get(launch, 'dev') === true,
+        ...(typeof home === 'string' && home.startsWith('/') ? { home } : {}),
         ...(typeof unplaced === 'string' && unplaced !== '' ? { unplaced } : {}),
         words: Array.isArray(words)
             ? words.filter((word): word is string => typeof word === 'string')
@@ -49,11 +56,7 @@ export function launchOf(said: unknown): {
 }
 
 /** What the process of the desktop says of its launch; outside that process nothing answers, and it is `launchOf` none. */
-export async function asked(): Promise<{
-    readonly dev: boolean;
-    readonly unplaced?: string;
-    readonly words: string[];
-}> {
+export async function asked(): Promise<Launched> {
     try {
         return launchOf(await invoke('window_asked'));
     } catch {
@@ -86,18 +89,30 @@ export async function measured(): Promise<Mac | undefined> {
     }
 }
 
+// invariant: a launch that says no HOME keeps under the key alone.
+function keptUnder(home: string | undefined): string {
+    return home === undefined ? KEPT : `${KEPT} ${home}`;
+}
+
+/** Where the webview keeps texts by key: its own `localStorage`, reached only when a text is kept or read. */
+export type Store = () => Pick<Storage, 'getItem' | 'setItem'>;
+
+function webview(): Pick<Storage, 'getItem' | 'setItem'> {
+    return globalThis.localStorage;
+}
+
 // invariant: a webview that refuses to keep anything keeps nothing, and the desktop opens as at first.
-function keep(text: string): void {
+function keep(store: Store, key: string, text: string): void {
     try {
-        globalThis.localStorage.setItem(KEPT, text);
+        store().setItem(key, text);
     } catch {
         return;
     }
 }
 
-function kept(): string | undefined {
+function kept(store: Store, key: string): string | undefined {
     try {
-        return globalThis.localStorage.getItem(KEPT) ?? undefined;
+        return store().getItem(key) ?? undefined;
     } catch {
         return undefined;
     }
@@ -106,10 +121,13 @@ function kept(): string | undefined {
 /**
  * The shell of macOS: the process of the desktop shows its window once the page has drawn, and what the desktop
  * keeps is one text its own webview holds; `allow` reaches the process's one ask of the notifications; `mac` is what
- * the process read of this Mac at the launch, if anything. What it asks of the process is begun in the `work` the
- * desktop holds.
+ * the process read of this Mac at the launch, if anything, and `home` the HOME it runs with, which what it keeps is
+ * kept under: the webview macOS lends keeps its store under the real user's Library whatever HOME says, so a run
+ * under another HOME, a test's, reads nothing another run kept and opens as at first (QA-REAL's finding 14). What it
+ * asks of the process is begun in the `work` the desktop holds; `store` is the webview's own, unless a proof hands one.
  */
-export function macosShell(work: Work, mac?: Mac): Shell {
+export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = webview): Shell {
+    const key = keptUnder(home);
     return {
         ...(mac === undefined ? {} : { mac }),
         allow: () => {
@@ -118,8 +136,10 @@ export function macosShell(work: Work, mac?: Mac): Shell {
         drawn: () => {
             work.begin(ready);
         },
-        keep,
-        kept,
+        keep: (text) => {
+            keep(store, key, text);
+        },
+        kept: () => kept(store, key),
         system: 'macos',
     };
 }

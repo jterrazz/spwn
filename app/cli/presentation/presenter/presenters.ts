@@ -1,5 +1,6 @@
 import type { View } from '../ui/view.ts';
 import { blocks, isPage } from './blocks.ts';
+import { keyed } from './devices.ts';
 import { shown } from './journal.ts';
 import { applied, plan } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
@@ -9,6 +10,7 @@ import { isDocument } from './read.ts';
 // value: the presenter of each call of the core whose document is no page, by the name of the call. A call of the core
 // that is in neither this table nor `pending.txt` is refused by the rules; a page is drawn by `blocks.ts`.
 const presenters: Readonly<Record<string, (document: unknown) => View>> = {
+    'devices.key': keyed,
     'engine.notices': noticed,
     'journal.show': shown,
     'machinefile.apply': applied,

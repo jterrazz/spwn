@@ -43,6 +43,6 @@ spwn overview brief dev            # its line of the menu bar, among the others
 - One machine a page: the page of every machine at once, with the scope the desktop picks, waits for the fan-out of a call over the fleet in the core.
 - What the disk wrote and the network received each second is the move between two samples, so the first sample of a span has none.
 - The busiest processes are not read: their table holds no row.
-- The span is the call's to answer; the page is read on its first span until a page read carries what was picked.
+- The span is the call's to answer; the page over every machine is handed the span picked beside the scope, so a scope that lists no machine still says it.
 - The history of a machine that is deleted stays in the project; the core will forget it with the machine.
 - The line of the page is words alone; a drawing in the menu bar waits for that face to be written.

@@ -8,6 +8,7 @@ import type {
     Entry,
     ForgetInput,
     Forgot,
+    Keyed,
     Listing,
     PairInput,
     Row,
@@ -243,6 +244,13 @@ export class Devices {
     // value: the public line of this Mac's device key; `device.no-key` on a Mac that holds none.
     async own(context: Context): Promise<string> {
         return await this.#trust.own(context);
+    }
+
+    // invariant: this Mac's device key is answered by its public line alone, which the key's door hands and the trust
+    // reads whole, and the fingerprint of that line; nothing is signed, and the private half is never asked.
+    async key(context: Context): Promise<Keyed> {
+        const line = await this.#trust.own(context);
+        return { key: line, fingerprint: publicOf(this.#given.crypto, line)?.fingerprint ?? '' };
     }
 
     // invariant: this Mac signs with its device key alone, and answers the public line it signed with beside the

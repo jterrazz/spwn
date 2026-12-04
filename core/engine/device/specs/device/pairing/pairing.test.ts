@@ -262,6 +262,48 @@ describe('pairing', () => {
         expect([admitted, code(shown.error)]).toStrictEqual([unpaired.code, unknown.code]);
     });
 
+    test("this Mac's device key is its public line alone, which another Mac pairs it by, and nothing of its private half", async () => {
+        // Given - a Mac, its key's public line, and what its private half is written as
+        const mac = newMac();
+        const own = await mac.key.public(context);
+        const secrets = mac.key.secrets();
+
+        // When - its device key is asked, and this Mac shown
+        const { error, out } = await asked(mac, 'devices.key', {});
+        const shown = await asked(mac, 'devices.show', {});
+        const said = JSON.stringify(out);
+
+        // Then - the answer is the public line and its fingerprint, the one shown, and holds no word of the private half
+        assertShown(shown.out);
+        expect(error).toBeUndefined();
+        expect(out).toStrictEqual({ fingerprint: shown.out.fingerprint, key: own });
+        expect(own.startsWith('ecdsa-sha2-nistp256 ')).toBe(true);
+        expect([secrets.length > 2, secrets.filter((one) => said.includes(one))]).toStrictEqual([
+            true,
+            [],
+        ]);
+        expect(mac.key.signed).toBe(0);
+    });
+
+    test('a Mac with no device key answers none to devices key, in the refusal no-key', async () => {
+        // Given - a Mac whose enclave makes no key, and a brick composed with no door to this Mac
+        const mac = newMac();
+        mac.key.taken = false;
+        const doorless = compose({ clock, families: () => families, shelf: inProcess() });
+
+        // When - each is asked its device key
+        const keyless = await asked(mac, 'devices.key', {});
+        const none = await ask(doorless.calls, given(context), 'devices.key', {});
+
+        // Then - both are refused no-key, with nothing answered
+        expect([code(keyless.error), keyless.out, code(none.error), none.out]).toStrictEqual([
+            noKey.code,
+            undefined,
+            noKey.code,
+            undefined,
+        ]);
+    });
+
     test('testThisMacIsShownWithEveryChannelADeviceMayBePairedFor', async () => {
         // Given - a Mac
         const mac = newMac();
