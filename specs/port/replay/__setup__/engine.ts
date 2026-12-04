@@ -39,12 +39,15 @@ const recordedClock = stepped();
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
+// invariant: the recording's world is composed off a Mac on every system, as the oracle's engine recorded it: no This
+// invariant: Mac in its lists or its tree (the row "This Mac in the list of machines…" of `divergences.md`), which
+// invariant: `app/engine/specs/whole/life/` and `story/` prove on a Mac through the shipped engine itself.
 const shipping: Shipping = {
     cwd: process.cwd(),
     executable: kernel.self.executable,
     home: home() ?? '',
     kernel,
-    mac: process.platform === 'darwin',
+    mac: false,
 };
 const place = placesOf(shipping.home);
 const held = heldOnce(kernel.self.held);
