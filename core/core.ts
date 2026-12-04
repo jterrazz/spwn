@@ -229,8 +229,7 @@ function spaced(grounds: Grounds): Spaces {
     };
 }
 
-// value: what the fleet is composed with beside the reach of the engine: what the parts composed for a build, and the
-// guest's raw port of root.
+// value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
 type Fleeted = {
     readonly builds: Builds;
     readonly root: Parameters<typeof own>[0]['root'];
@@ -289,6 +288,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             return { exit: ran.exit, output: ran.output };
         },
         spell: marked.spell,
+        stop: async (context, name) => await said(name, fleet.stop(context, name)),
         unled: owned.unled,
     };
 }

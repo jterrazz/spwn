@@ -1,6 +1,6 @@
-import type { Laid } from '../../__setup__/laid.ts';
-import type { Fleet } from '../../__setup__/machines.ts';
-import type { Guests } from '../../__setup__/tart.ts';
+import type { Laid } from './laid.ts';
+import type { Fleet } from './machines.ts';
+import type { Guests } from './tart.ts';
 
 // value: the machines most proofs run over: `dev` running and `lab` stopped, each a guest Spwn made.
 export const devAndLab: readonly Laid[] = [

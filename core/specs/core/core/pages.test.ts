@@ -7,8 +7,8 @@ import type { Document } from '../../../extension/page.ts';
 import { writes } from '../../../extension/vocabulary.ts';
 import { Effect } from '../../../plugin/plugin.ts';
 import { fleet, released } from '../__setup__/machines.ts';
-import { devAndLab, told, welcoming } from './__setup__/steps.ts';
-import type { Step } from './__setup__/steps.ts';
+import { devAndLab, told, welcoming } from '../__setup__/steps.ts';
+import type { Step } from '../__setup__/steps.ts';
 
 // value: an effect of the proofs, as a plugin of the store gives one, under a name the core has never heard of.
 const mode = new Effect({
