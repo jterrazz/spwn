@@ -2,6 +2,7 @@ import type { Block, Document } from '../../../../../extension/page.ts';
 import {
     ask,
     asks,
+    asksName,
     asksNothing,
     bad,
     badge,
@@ -25,6 +26,18 @@ import type { Need } from '../../../contract/overview.ts';
 
 // value: the one act of the page: the call `needs fix` runs, by the id of a need.
 export const fix = 'needs.fix';
+
+// value: the two acts of the head of every machine, as the approved demo draws them: a machine made, and a Mac
+// paired, each by the name typed in its sheet; the engine asks of each what its command line asks (plan amendment 125).
+export const create = 'machines.create';
+export const pair = 'devices.pair';
+
+const byName = asks({ input: 'name', kind: asksName });
+
+const heads = [
+    ask({ asks: byName, call: create, label: 'New machine', weight: 'primary' }),
+    ask({ asks: byName, call: pair, label: 'Add a Mac', weight: 'plain' }),
+];
 
 // value: the words of the scope that holds every machine, as the page says it.
 const everyLabel = 'All machines';
@@ -134,6 +147,7 @@ export function every(scoped: string): Document {
     const needs = read.rows.reduce((sum, row) => sum + (row.answer?.needs.length ?? 0), 0);
     const unread = read.rows.filter((row) => row.answer === undefined).length;
     return document({
+        actions: heads,
         blocks: [
             ...notices,
             table({

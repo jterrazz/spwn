@@ -5,6 +5,7 @@ use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -146,19 +147,73 @@ impl Held {
 #[derive(Default)]
 pub struct Engine {
     held: Mutex<Option<Held>>,
+    closing: AtomicBool,
 }
 
+// value: how long the app waits before it starts its engine again after each end it did not ask, in a row: past the
+// last, it starts it no more, and the window says to quit and reopen Spwn Next (plan amendment 125).
+pub const AGAIN: [Duration; 5] = [
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+    Duration::from_secs(8),
+    Duration::from_secs(16),
+];
+
 impl Engine {
+    // invariant: once the app is closing, no engine is held again, so none outlives its exit.
     pub fn hold(&self, held: Held) {
         if let Ok(mut slot) = self.held.lock() {
-            *slot = Some(held);
+            if self.closing.load(Ordering::SeqCst) {
+                drop(slot);
+                held.end(GRACE);
+                return;
+            }
+            if let Some(ended) = slot.replace(held) {
+                ended.end(GRACE);
+            }
         }
+    }
+
+    // value: whether the engine held has ended on its own, which the app did not ask.
+    pub fn ended_alone(&self) -> bool {
+        self.held
+            .lock()
+            .ok()
+            .and_then(|mut slot| slot.as_mut().map(|held| matches!(held.child.try_wait(), Ok(Some(_)))))
+            .unwrap_or(false)
     }
 
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.
     pub fn end(&self) -> Option<Ended> {
+        self.closing.store(true, Ordering::SeqCst);
         let held = self.held.lock().ok()?.take()?;
         Some(held.end(GRACE))
+    }
+}
+
+// invariant: the engine that ends on its own is started again, from the same program, after each wait of `again` in
+// turn; the app's own end stops the watch, and past the last wait the engine is started no more.
+pub fn watch(program: &Path, engine: &Engine, again: &[Duration]) {
+    let mut waits = again.iter();
+    loop {
+        thread::sleep(POLL);
+        if engine.closing.load(Ordering::SeqCst) {
+            return;
+        }
+        if !engine.ended_alone() {
+            continue;
+        }
+        let Some(wait) = waits.next() else {
+            return;
+        };
+        thread::sleep(*wait);
+        if engine.closing.load(Ordering::SeqCst) {
+            return;
+        }
+        if let Ok(held) = start(program) {
+            engine.hold(held);
+        }
     }
 }
 

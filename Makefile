@@ -259,10 +259,19 @@ define door-signed
 @$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.door --options runtime $(1) && $(call door-sum,$(1)); fi
 endef
 
-sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, and DOOR=<door> before an engine embeds it, as make darwin signs its door: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
-	@test -n "$(PROGRAM)$(DOOR)" || { echo "refused: make sign is given PROGRAM=<the engine built>, or DOOR=<the door an engine embeds>" >&2; exit 2; }
+# invariant: the desktop's application is signed whole by the engine's identity, under the hardened runtime and the
+# identifier its Info.plist names, once the engine inside it is signed: with no `--deep`, so each program inside keeps
+# its own signature and the bundle's seals them (plan amendments 111 and 125). With no identity it stays as Tauri
+# signed it, ad hoc, and says so.
+define app-signed
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1); else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
+endef
+
+sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, DOOR=<door> before an engine embeds it, as make darwin signs its door, and APP=<the desktop's .app> whole: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
+	@test -n "$(PROGRAM)$(DOOR)$(APP)" || { echo "refused: make sign is given PROGRAM=<the engine built>, DOOR=<the door an engine embeds>, or APP=<the desktop's .app>" >&2; exit 2; }
 	$(if $(DOOR),$(call door-signed,$(DOOR)))
 	$(if $(PROGRAM),$(call signed,$(PROGRAM)))
+	$(if $(APP),$(call app-signed,"$(APP)"))
 
 # invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
 # (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the door and
