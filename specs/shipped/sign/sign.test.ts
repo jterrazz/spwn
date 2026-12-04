@@ -170,4 +170,24 @@ onAMac('sign on a Mac', () => {
         expect(teams[0]).not.toBe('');
         expect(teams[0]).toBe(teams[1]);
     }, 120_000);
+
+    // invariant: a Mac whose HOME holds the signing keychain signs every program make darwin ships by its Developer ID:
+    // the engine and the guard beside it carry its Team ID, never ad hoc (plan amendment 128 (b), QA-REAL's N4).
+    test('the engine and the guard make darwin ships carry the Team ID of the signing keychain, where the HOME holds it', () => {
+        // Given - the programs make darwin placed here, and whether this HOME holds the signing keychain
+        const kept = Bun.file(join(homedir(), 'Library/Keychains/spwn-signing.keychain-db')).size > 0;
+        const shipped = ['engine', 'spwn-supervise'].map((name) =>
+            join(tree, '.artifacts/bun/darwin-arm64', name),
+        );
+
+        // When - codesign reads the Team ID of each
+        const teams = shipped.map((file) => {
+            const shown = Bun.spawnSync(['/usr/bin/codesign', '-dv', file]).stderr.toString();
+            return /^TeamIdentifier=(?<team>.*)$/mu.exec(shown)?.groups?.team ?? 'not set';
+        });
+
+        // Then - with the keychain, both carry the one Team ID; without it, both are ad hoc
+        expect(teams[0]).toBe(teams[1]);
+        expect(teams[0] !== 'not set').toBe(kept);
+    });
 });

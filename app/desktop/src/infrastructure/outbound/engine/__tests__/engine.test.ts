@@ -361,6 +361,66 @@ describe('nextEngine', () => {
         await expect(moved).resolves.toStrictEqual({ says: 'shelf.move: done', state: 'done' });
     });
 
+    test('a Mac paired from the window is refused in the window words, with no flag of the command line and no backticks', async () => {
+        // Given - three pairings the engine refuses: a key that is no key, a name it does not take, and a key it holds
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer);
+        const pairs = ['qa-mac', 'Mini Two', 'mini'].map(async (name) =>
+            engine.act({
+                arguments: { key: 'ssh-ed25519 AAAA', name },
+                call: 'devices.pair',
+                confirmed: { kind: 'name', name },
+            }),
+        );
+
+        // When - the engine refuses each in its command line's sentence
+        on.asked[0]?.tell(
+            line({
+                failure: {
+                    code: 'device.bad-key',
+                    subject: 'qa-mac',
+                    when: 'what --key holds is not a public key line Spwn pairs by, `ecdsa-sha2-nistp256` or `ssh-ed25519` then its base64',
+                },
+            }),
+        );
+        on.asked[1]?.tell(
+            line({
+                failure: {
+                    code: 'device.bad-name',
+                    subject: 'Mini Two',
+                    when: 'a device is named with small letters, digits and dashes, a letter first, 63 at most',
+                },
+            }),
+        );
+        on.asked[2]?.tell(
+            line({
+                failure: {
+                    code: 'device.duplicate',
+                    subject: 'mini',
+                    when: 'a device of that name or with that key is already paired, as `devices list` says',
+                },
+            }),
+        );
+
+        // Then - each refusal says what to type again in the sheet, in words of the window
+        const told = await Promise.all(pairs);
+        expect(told).toStrictEqual([
+            {
+                state: 'refused',
+                why: 'The device key is not a public key line: paste the whole line, ssh-ed25519 or ecdsa-sha2-nistp256 then its base64.',
+            },
+            {
+                state: 'refused',
+                why: 'The name takes small letters, digits and dashes, a letter first, 63 at most: Mini Two',
+            },
+            {
+                state: 'refused',
+                why: 'a device of that name or with that key is already paired, as devices list says: mini',
+            },
+        ]);
+        expect(told.some((each) => 'why' in each && /--|`/u.test(each.why))).toBe(false);
+    });
+
     test('a watch stopped hangs up its call and asks nothing more', () => {
         // Given - the list of the pages, followed then stopped while its call is in flight
         const on = bench();

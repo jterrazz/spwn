@@ -330,6 +330,60 @@ describe('desktop', () => {
         ]);
     });
 
+    test("Add a Mac asks the other Mac's name and its device key, each labelled, and the call carries both", async () => {
+        // Given - a desk whose Overview declares Add a Mac, asking the name of its input `name`
+        const said = spoken();
+        const { shell } = shelled();
+        const held = desk(said.engine, shell, work);
+        const pair = {
+            asks: { input: 'name', kind: 'name' },
+            call: 'devices.pair',
+            kind: 'call',
+            label: 'Add a Mac',
+            weight: 'plain',
+        } as const;
+
+        // When - it is pressed, its sheet drawn, then answered with a name and a key
+        held.make(pair);
+        const drawn = await rendered(
+            createElement(Desktop, { held, question: () => undefined, shell }),
+        );
+        held.answer({ also: { key: 'ssh-ed25519 AAAA' }, kind: 'name', name: 'mini' });
+
+        // Then - two fields, each under its label and with a hint, and the call carries both values
+        expect(drawn.match(/class="ui-field"/gu)).toHaveLength(2);
+        expect(drawn).toContain('The other Mac&#x27;s name');
+        expect(drawn).toContain('Its device key');
+        expect(drawn).toContain('placeholder="Small letters, digits and dashes, a letter first"');
+        expect(said.calls.map((call) => call.arguments)).toStrictEqual([
+            { key: 'ssh-ed25519 AAAA', name: 'mini' },
+        ]);
+    });
+
+    test('a sheet open veils the whole window: the bar takes no press until it is answered or left', async () => {
+        // Given - a desk whose New machine asks a name
+        const said = spoken();
+        const { shell } = shelled();
+        const held = desk(said.engine, shell, work);
+        held.make({
+            asks: { input: 'name', kind: 'name' },
+            call: 'machines.create',
+            kind: 'call',
+            label: 'New machine',
+            weight: 'primary',
+        });
+
+        // When - the desktop is drawn with its sheet open
+        const drawn = await rendered(
+            createElement(Desktop, { held, question: () => undefined, shell }),
+        );
+
+        // Then - the bar and the page are out of reach, and the veil is drawn over the whole window, not the page alone
+        expect(drawn).toMatch(/<aside class="nav" aria-hidden="true" inert=""/u);
+        expect(drawn).toMatch(/<section class="main" aria-hidden="true" inert=""/u);
+        expect(drawn).toMatch(/<\/section><div class="ui-veil"/u);
+    });
+
     test('a button that opens a page moves the desktop there, and makes no call', async () => {
         // Given - a desk on the first page
         const said = spoken();
