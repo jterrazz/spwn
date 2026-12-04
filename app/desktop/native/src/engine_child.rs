@@ -66,6 +66,7 @@ pub fn bundled(resources: Option<PathBuf>) -> Option<PathBuf> {
 pub struct Held {
     child: Child,
     stdin: Option<ChildStdin>,
+    since: Instant,
 }
 
 // value: how the engine ended when the app ended it: on its own after SIGTERM, or killed once `GRACE` had passed.
@@ -116,7 +117,11 @@ pub fn start(program: &Path) -> io::Result<Held> {
         .stderr(Stdio::null())
         .spawn()?;
     let stdin = child.stdin.take();
-    Ok(Held { child, stdin })
+    Ok(Held {
+        child,
+        stdin,
+        since: Instant::now(),
+    })
 }
 
 impl Held {
@@ -175,13 +180,11 @@ impl Engine {
         }
     }
 
-    // value: whether the engine held has ended on its own, which the app did not ask.
-    pub fn ended_alone(&self) -> bool {
-        self.held
-            .lock()
-            .ok()
-            .and_then(|mut slot| slot.as_mut().map(|held| matches!(held.child.try_wait(), Ok(Some(_)))))
-            .unwrap_or(false)
+    // value: how long the engine held ran, once it has ended on its own, which the app did not ask; none while it runs.
+    pub fn ended_alone(&self) -> Option<Duration> {
+        let mut slot = self.held.lock().ok()?;
+        let held = slot.as_mut()?;
+        matches!(held.child.try_wait(), Ok(Some(_))).then(|| held.since.elapsed())
     }
 
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.
@@ -192,17 +195,25 @@ impl Engine {
     }
 }
 
-// invariant: the engine that ends on its own is started again, from the same program, after each wait of `again` in
-// turn; the app's own end stops the watch, and past the last wait the engine is started no more.
-pub fn watch(program: &Path, engine: &Engine, again: &[Duration]) {
+// value: how long an engine runs before its end no longer counts in a row: the waits start over after it.
+pub const LASTED: Duration = Duration::from_secs(60);
+
+// invariant: the engine that ends on its own is started again after each wait of `again` in turn, its ends counted in
+// a row: one after a run of `lasted` or more starts the waits over. Before each start the program is placed again from
+// the bundle's resources, as at the app's start: a bundle that places none, or a start that fails, ends the watch. The
+// app's own end stops the watch, and past the last wait the engine is started no more.
+pub fn watch(resources: &Path, engine: &Engine, again: &[Duration], lasted: Duration) {
     let mut waits = again.iter();
     loop {
         thread::sleep(POLL);
         if engine.closing.load(Ordering::SeqCst) {
             return;
         }
-        if !engine.ended_alone() {
+        let Some(ran) = engine.ended_alone() else {
             continue;
+        };
+        if ran >= lasted {
+            waits = again.iter();
         }
         let Some(wait) = waits.next() else {
             return;
@@ -211,9 +222,13 @@ pub fn watch(program: &Path, engine: &Engine, again: &[Duration]) {
         if engine.closing.load(Ordering::SeqCst) {
             return;
         }
-        if let Ok(held) = start(program) {
-            engine.hold(held);
-        }
+        let Some(program) = bundled(Some(resources.to_path_buf())) else {
+            return;
+        };
+        let Ok(held) = start(&program) else {
+            return;
+        };
+        engine.hold(held);
     }
 }
 

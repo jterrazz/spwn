@@ -34,14 +34,17 @@ fn on_run(app: &AppHandle, event: RunEvent) {
 }
 
 // invariant: the one program the app starts is its own engine, the program of its bundle, started at setup, and
-// started again by the watch when it ends on its own, within `AGAIN`.
+// started again by the watch when it ends on its own, within `AGAIN`, from the program its resources place again.
 fn child(app: &AppHandle) {
-    if let Some(program) = engine_child::bundled(app.path().resource_dir().ok()) {
+    let resources = app.path().resource_dir().ok();
+    if let (Some(program), Some(resources)) = (engine_child::bundled(resources.clone()), resources) {
         let engine = Arc::clone(&app.state::<Arc<engine_child::Engine>>());
         if let Ok(held) = engine_child::start(&program) {
             engine.hold(held);
         }
-        std::thread::spawn(move || engine_child::watch(&program, &engine, &engine_child::AGAIN));
+        std::thread::spawn(move || {
+            engine_child::watch(&resources, &engine, &engine_child::AGAIN, engine_child::LASTED);
+        });
     }
 }
 
