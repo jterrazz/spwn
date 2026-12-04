@@ -5,7 +5,7 @@ const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts
 const composition = 'core/machine/machine/composition.ts';
 
 const reads = (file: string, line: number, said: string): string =>
-    `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`;
+    `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind, the language and the terminal's PATH alone; a unit declares its section of the configuration and is handed its values`;
 
 // value: the forms the T5-RULES-2F read found K-01 let pass: the global object under its other names, `import.meta`
 // handed on or reached by a key no one can name, a loader reached by a written key, and the process taken out of the

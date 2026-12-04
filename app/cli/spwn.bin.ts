@@ -1,5 +1,5 @@
 import { reaches } from '@spwn/core';
-import { atTheTerminal, home } from '@spwn/core/engine/engine';
+import { atTheTerminal, home, terminalPath } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
 import { editOf } from '@spwn/core/engine/engine/contract/preferences';
@@ -107,7 +107,8 @@ const bindings: readonly Handler[] = [
 // `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
 // language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream, the folder of a terminal's choice and the desktop app are
 // adapters still to come: until then both streams are read as a pipe, `use` keeps no choice, and `open` says that it
-// could not start the app. The command line reads no PATH (K-01), so it sends the doctor none, and the doctor judges none.
+// could not start the app. The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
+// (a)), routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
 const lists = listed();
 const said = messages(lists.messages, named);
@@ -154,6 +155,7 @@ const aloneNamed = (words: readonly string[]): boolean => {
 };
 const data = new Json(out);
 const atTerminal = handed(home(), atTheTerminal());
+const searched = terminalPath();
 const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
 const sitting = seated(streams);
 const run = new Run({
@@ -185,11 +187,13 @@ const run = new Run({
         uid: kernel.self.uid,
     }),
     name: named,
+    named: (asked) => program.named(asked),
     needsTerminal: said['needs-terminal'],
     notOpen: said['not-open'],
     notOpened: said['not-opened'],
     on: (words) => program.on(words),
     opening: said.opening,
+    ...(searched === undefined ? {} : { path: searched }),
     reaches: reached,
     seat: new Terminal({
         door: terminal(kernel),

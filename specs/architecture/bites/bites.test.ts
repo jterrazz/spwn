@@ -159,12 +159,12 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD05,
     ...fixturesE06,
     ...fixturesE03,
+    ...fixturesP03,
     ...fixturesT01,
     ...fixturesT04,
     ...fixturesT05,
     ...fixturesT06,
     ...fixturesProofsReached,
-    ...fixturesP03,
 ];
 
 describe('bites', () => {

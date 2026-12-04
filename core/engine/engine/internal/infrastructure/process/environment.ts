@@ -15,3 +15,10 @@ export function atTheTerminal(): Readonly<Partial<Record<'LANG' | 'TERM', string
         ...(language === undefined ? {} : { LANG: language }),
     };
 }
+
+// invariant: beside them, this place reads the folders the terminal searches for a program, which the command line
+// hands the doctor alone to judge and never resolves a program by (plan amendment 121 (a)); none when the terminal
+// sets none.
+export function terminalPath(): string | undefined {
+    return process.env.PATH;
+}

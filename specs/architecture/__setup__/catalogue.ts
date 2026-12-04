@@ -135,9 +135,9 @@ export const rules: readonly Rule[] = [
     faces,
     specified,
     readable,
+    blocked,
     homeT01,
     toleranceT04,
     skippedT05,
     orderedT06,
-    blocked,
 ];

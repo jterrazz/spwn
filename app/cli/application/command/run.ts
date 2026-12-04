@@ -163,16 +163,17 @@ export class Run {
     }
 
     // invariant: the doctor judges the PATH of the terminal that asks it, never the one of the process that answers:
-    // the command line sends its own, unless the words already give one.
+    // the command line sends its own, unless the words already give one; a terminal that sets none sends none.
     private judged(args: readonly string[]): readonly string[] {
         const [named, found] = this.composed.named?.(args) ?? ['', false];
-        if (!found || named !== 'engine.doctor') {
+        const { path } = this.composed;
+        if (!found || named !== 'engine.doctor' || path === undefined) {
             return args;
         }
         if (args.some((word) => word === '--path' || word.startsWith('--path='))) {
             return args;
         }
-        return [...args, '--path', this.composed.path ?? ''];
+        return [...args, '--path', path];
     }
 
     // invariant: a command that acts on a machine and gives no `--on` nor `--all-machines` runs where `use` pointed
