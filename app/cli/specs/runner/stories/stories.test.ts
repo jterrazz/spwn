@@ -82,21 +82,22 @@ function sound(): Map<string, string | undefined> {
     ]);
 }
 
-// value: where the old program stands in a home, which no ground lays (plan amendment 121 (d)).
-const oldProgram = ['.local/bin/station', '.local/state/station'];
+// value: the name of the old program, written in pieces as the rule I-34 writes it, which no segment of a ground's path
+// may be (plan amendment 121 (d)).
+const oldProgram = ['sta', 'tion'].join('');
 
 function grounds(folder: string): readonly string[] {
     return readdirSync(folder, { recursive: true, withFileTypes: true })
-        .filter((entry) => !entry.isDirectory())
         .map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
         .filter((path) => path.split('/').includes('__fixtures__'));
 }
 
-// invariant: no ground of a story lays the old program in the run's home: a story that needs machines runs on the
-// engine's own, behind the owner's marker (plan amendment 121 (d), DECISIONS "no backward compatibility before a real
-// V1").
+// invariant: no ground lays the old program, at any place and under any folder of it (DECISIONS "no backward
+// compatibility before a real V1").
 function laysTheOldProgram(paths: readonly string[]): readonly string[] {
-    return paths.filter((path) => oldProgram.some((old) => path.includes(old)));
+    return paths.filter((path) =>
+        path.split('/').some((segment) => segment.toLowerCase() === oldProgram),
+    );
 }
 
 describe('stories', () => {
@@ -113,9 +114,18 @@ describe('stories', () => {
         // Then - none stands where the old program does, and the rule bites on one that would
         expect(laid.length).toBeGreaterThan(0);
         expect(laysTheOldProgram(laid)).toStrictEqual([]);
-        expect(laysTheOldProgram(['quit/__fixtures__/a/home/.local/bin/station'])).toStrictEqual([
-            'quit/__fixtures__/a/home/.local/bin/station',
-        ]);
+        const bitten = [
+            `quit/__fixtures__/a/home/.local/bin/${oldProgram}`,
+            `quit/__fixtures__/a/home/.config/${oldProgram}/settings.yaml`,
+            `quit/__fixtures__/a/bin/${oldProgram.toUpperCase()}`,
+        ];
+        expect(
+            laysTheOldProgram([
+                ...bitten,
+                `quit/__fixtures__/a/home/.local/bin/${oldProgram}s`,
+                'quit/__fixtures__/a/home/.local/bin/spwn-next',
+            ]),
+        ).toStrictEqual(bitten);
     });
 
     test('testEveryStoryRunsThroughTheOneRunner: the stories of the face and of every extension', () => {
