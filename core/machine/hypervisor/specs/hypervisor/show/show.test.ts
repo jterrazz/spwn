@@ -1,7 +1,7 @@
 import { ask, Router } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { shows } from '../../../composition.ts';
-import type { Reading } from '../../../composition.ts';
+import { showing } from '../../../composition.ts';
+import type { Shows } from '../../../composition.ts';
 import { show } from '../../../contract/show.ts';
 import type { Shown } from '../../../contract/show.ts';
 import type { Disk } from '../../__setup__/disk.ts';
@@ -24,24 +24,34 @@ async function placed(): Promise<Disk> {
     return sealed(await disk()).lay(plist, info('2.42.0'), 0o644);
 }
 
-async function shownOn(reading: (asked: unknown) => Promise<Reading>): Promise<Shown> {
+async function shownOn(given: Shows): Promise<Shown> {
     const router = new Router();
-    router.list(...shows(reading));
+    router.list(...showing(given));
     return await ask(context, router, show, {});
 }
 
-function readingOf(on: Disk, installs: HeldInstalls): () => Promise<Reading> {
-    return async () => await Promise.resolve({ data, files: on.files, installs, on: hosting.on });
+function readingOf(on: Disk, installs: HeldInstalls): Shows {
+    return { data, folder: async () => await Promise.resolve(on.files), hosting, installs };
 }
+
+// value: a reading whose folder of data fails as it is opened.
+const failing: Shows = {
+    data,
+    folder: async () => await Promise.reject(new Error('the folder of data could not be opened')),
+    hosting,
+    installs: new HeldInstalls({}),
+};
 
 describe('show', () => {
     test('hypervisor.show answers Tart, the version its own copy says and its trust, and places, sweeps and runs nothing', async () => {
         // Given - the engine's own tart placed and sealed, and a folder a placing was killed in beside it
-        const on = (await placed()).folder('tart.placing-killed');
+        const laid = await placed();
+        const on = laid.folder('tart.placing-killed');
         const before = on.names();
+        const installs = new HeldInstalls({ [binary]: ownTart() });
 
         // When - the hypervisor is shown
-        const shown = await shownOn(readingOf(on, new HeldInstalls({ [binary]: ownTart() })));
+        const shown = await shownOn(readingOf(on, installs));
 
         // Then - Tart, 2.42.0, trusted; nothing was swept or placed (a reading hands no runner, so nothing runs)
         expect(shown).toStrictEqual({ name: 'Tart', trust: 'trusted', version: '2.42.0' });
@@ -90,9 +100,10 @@ describe('show', () => {
             if (version !== undefined) {
                 on.lay(plist, info(version), 0o644);
             }
+            const installs = new HeldInstalls({ [binary]: ownTart() });
 
             // When - the hypervisor is shown
-            const shown = await shownOn(readingOf(on, new HeldInstalls({ [binary]: ownTart() })));
+            const shown = await shownOn(readingOf(on, installs));
 
             // Then - trusted, and no version
             expect(shown).toStrictEqual({ name: 'Tart', trust: 'trusted' });
@@ -101,24 +112,26 @@ describe('show', () => {
 
     test('a hypervisor whose folder of data cannot be opened is shown not read', async () => {
         // Given - a reading that fails as the folder of data is opened
-        const failing = async (): Promise<Reading> =>
-            await Promise.reject(new Error('the folder of data could not be opened'));
+        const given = failing;
 
         // When - the hypervisor is shown
-        const shown = await shownOn(failing);
+        const shown = await shownOn(given);
 
         // Then - Tart, its trust not read, no version
         expect(shown).toStrictEqual({ name: 'Tart', trust: 'not-read' });
     });
 
     test('hypervisor.show is a read of This Mac alone that takes no input', () => {
+        // Given - the call the brick publishes
+        const call = show;
+
         // Then - marked a read, no input, not asked from a paired Mac
         expect([
-            show.name,
-            show.mark,
-            Object.keys(show.inputs),
-            show.far,
-            show.errors,
+            call.name,
+            call.mark,
+            Object.keys(call.inputs),
+            call.far,
+            call.errors,
         ]).toStrictEqual(['hypervisor.show', 'reads', [], undefined, []]);
     });
 });

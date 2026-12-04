@@ -8,9 +8,6 @@ import { wire } from '../../../kernel/schema/schema.ts';
 // recorded at install covers the program alone, so a trusted copy's version is said, never proved.
 export type Shown = { readonly name: string; readonly trust: string; readonly version?: string };
 
-// value: every word `trust` may hold.
-export const trusts = ['trusted', 'untrusted', 'not-placed', 'not-read'] as const;
-
 const shown = wire.document('Shown', {
     name: wire.text(),
     trust: wire.text(),

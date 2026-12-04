@@ -1,7 +1,7 @@
 import type { Asked, PageRead } from '@spwn/core/extension/display';
 
-import type { Engine, Hypervisor } from '../../../../../application/gateway/engine.ts';
-import type { Mac } from '../../../../../application/gateway/shell.ts';
+import type { Engine, Hypervisor, HypervisorRead } from '../../../../application/gateway/engine.ts';
+import type { Mac } from '../../../../application/gateway/shell.ts';
 
 export const GB = 1000 ** 3;
 
@@ -56,6 +56,38 @@ export function unknown(heard: (shown: Hypervisor | undefined) => void): () => v
         heard(undefined);
     });
     return () => undefined;
+}
+
+// value: a hypervisor the engine shows once the microtasks queued before it ran, and how many times it was asked.
+export function showing(shown: Hypervisor): {
+    readonly asked: () => number;
+    readonly read: HypervisorRead;
+} {
+    let count = 0;
+    return {
+        asked: () => count,
+        read: (heard) => {
+            count += 1;
+            queueMicrotask(() => {
+                heard(shown);
+            });
+            return () => undefined;
+        },
+    };
+}
+
+// value: the last drawing of a page once the answer its hypervisor queued was heard.
+export async function readSettled(
+    engine: Engine,
+    page: string,
+    asked: Asked = {},
+): Promise<PageRead> {
+    let heard: PageRead = { state: 'loading' };
+    engine.read(page, asked, (answer) => {
+        heard = answer;
+    });
+    await Promise.resolve();
+    return heard;
 }
 
 // value: the pages a Guide's walk opens, read from its first step.

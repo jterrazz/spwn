@@ -47,6 +47,11 @@ function read(name: string): string {
     return readFileSync(join(port, name), 'utf8');
 }
 
+// value: a table of divergences.md of one row, whose first cell is the one handed.
+function table(first: string): string {
+    return `| a | b | c | d | e |\n| - | - | - | - | - |\n| ${first} | x | y | amendment 117 | \`specs/port/ledger/ledger.test.ts\` › z |\n`;
+}
+
 describe('ledger', () => {
     test('every divergence row is five cells, says what asked for it, and names tests their files still hold', () => {
         // Given - the divergences of the port, read as the machine reads them
@@ -201,8 +206,6 @@ describe('ledger', () => {
 
     test('a row of the calls the port adds names its call alone in backticks, and a row of another section adds none', () => {
         // Given - a row that adds `hypervisor.show`, one whose first cell is no call alone, and the first under another section
-        const table = (first: string): string =>
-            `| a | b | c | d | e |\n| - | - | - | - | - |\n| ${first} | x | y | amendment 117 | \`specs/port/ledger/ledger.test.ts\` › z |\n`;
         const adds = divergences(`## The calls the port adds\n\n${table('`hypervisor.show`')}`);
         const loose = divergences(
             `## The calls the port adds\n\n${table('`hypervisor.show` and more')}`,

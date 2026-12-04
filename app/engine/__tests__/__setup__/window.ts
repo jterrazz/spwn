@@ -92,37 +92,39 @@ export function programQuestions(kernel: Grounds['kernel']): Readonly<Record<str
     return Object.fromEntries(pairs.toSorted(([one], [other]) => (one < other ? -1 : 1)));
 }
 
-// invariant: what an extension contributes is read from the program's list, in its order: the names of the checks and
-// the histories it declares, which an engine answers; its name; whether it is an outline; the icon and the order of its
-// first page, when it lists one; the space it adds to; and the title of its entry, the first page an outline declares,
-// or its name with its first letter raised, as the oracle wrote them (`skeleton_test.go:510`).
+// value: what the extensions of the program's list contribute, in its order.
 export function programContributions(): readonly Contributed[] {
-    return extensions.flatMap((extension): Contributed[] => {
-        if (extension.space === undefined) {
-            return [];
-        }
-        const outlined = extension.outline;
-        const pages = outlined === undefined ? (extension.pages ?? []) : (outlined.pages ?? []);
-        const first = pages[0];
-        return [
-            {
-                checks:
-                    outlined === undefined
-                        ? (extension.checks ?? []).map((check) => check.name)
-                        : [...(outlined.checks ?? [])],
-                histories: (extension.histories ?? []).map((history) => history.name),
-                ...(first === undefined
-                    ? {}
-                    : { listed: { icon: first.icon, order: first.order } }),
-                name: extension.name,
-                outline: outlined !== undefined,
-                space: extension.space,
-                title:
-                    outlined?.pages?.[0]?.title ??
-                    `${extension.name.slice(0, 1).toUpperCase()}${extension.name.slice(1)}`,
-            },
-        ];
-    });
+    return extensions.flatMap((extension) =>
+        extension.space === undefined ? [] : [contributed(extension, extension.space)],
+    );
+}
+
+function checksOf(extension: Extension): readonly string[] {
+    const outlined = extension.outline;
+    return outlined === undefined
+        ? (extension.checks ?? []).map((check) => check.name)
+        : [...(outlined.checks ?? [])];
+}
+
+// invariant: an extension contributes the names of the checks and the histories it declares, which an engine answers;
+// its name; whether it is an outline; the icon and the order of its first page, when it lists one; the space it adds
+// to; and the title of its entry, the first page an outline declares, or its name with its first letter raised, as the
+// oracle wrote them (`skeleton_test.go:510`).
+function contributed(extension: Extension, space: string): Contributed {
+    const outlined = extension.outline;
+    const pages = outlined === undefined ? (extension.pages ?? []) : (outlined.pages ?? []);
+    const first = pages[0];
+    return {
+        checks: checksOf(extension),
+        histories: (extension.histories ?? []).map((history) => history.name),
+        ...(first === undefined ? {} : { listed: { icon: first.icon, order: first.order } }),
+        name: extension.name,
+        outline: outlined !== undefined,
+        space,
+        title:
+            outlined?.pages?.[0]?.title ??
+            `${extension.name.slice(0, 1).toUpperCase()}${extension.name.slice(1)}`,
+    };
 }
 
 // invariant: a text is written as the formatter writes it, in single quotes, or in double quotes when it holds one; a
@@ -159,9 +161,11 @@ export function emitQuestions(questions: Readonly<Record<string, Asking>>): stri
     ].join('\n');
 }
 
+function quotedList(list: readonly string[]): string {
+    return `[${list.map((one) => `'${one}'`).join(', ')}]`;
+}
+
 export function emitContributions(contributions: readonly Contributed[]): string {
-    const names = (list: readonly string[]): string =>
-        `[${list.map((one) => `'${one}'`).join(', ')}]`;
     return [
         "import type { Contribution } from '../application/gateway/engine.ts';",
         '',
@@ -169,8 +173,8 @@ export function emitContributions(contributions: readonly Contributed[]): string
         'export const contributions: readonly Contribution[] = [',
         ...contributions.flatMap((one) => [
             '    {',
-            `        checks: ${names(one.checks)},`,
-            `        histories: ${names(one.histories)},`,
+            `        checks: ${quotedList(one.checks)},`,
+            `        histories: ${quotedList(one.histories)},`,
             ...(one.listed === undefined
                 ? []
                 : [

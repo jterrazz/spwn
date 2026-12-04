@@ -13,7 +13,7 @@ import type { Context } from './kernel/confirmation/context.ts';
 import { from } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import type { Store } from './kernel/record/record.ts';
-import { shows, tart } from './machine/hypervisor/composition.ts';
+import { showing, tart } from './machine/hypervisor/composition.ts';
 import type { Given as Tart } from './machine/hypervisor/composition.ts';
 import type { Hypervisor } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
@@ -85,8 +85,7 @@ export const questions: readonly Question[] = [
     { call: initOf.name, input: 'name', refused: unnamed },
 ];
 
-// value: the user every machine Spwn made is reached as, and the most a command run through its sshd is kept of, on
-// each stream.
+// value: the user a machine Spwn made is reached as, and the most kept of each stream its sshd's command prints.
 const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's folder of
@@ -186,12 +185,7 @@ function spaced(grounds: Grounds): Spaces {
     const builds: Builds = {};
     return {
         calls: (given) => [
-            ...shows(async () => ({
-                data: grounds.data,
-                files: await grounds.folder(grounds.data),
-                installs: grounds.system.installs,
-                on: grounds.hosting.on,
-            })),
+            ...showing({ ...grounds, installs: grounds.system.installs }),
             ...setup({
                 data: grounds.data,
                 home: grounds.home.path,

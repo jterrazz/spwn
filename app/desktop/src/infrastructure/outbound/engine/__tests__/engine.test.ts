@@ -3,7 +3,7 @@ import type { PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
-import { hypervisorOf, nextEngine } from '../engine.ts';
+import { nextEngine } from '../engine.ts';
 import type { Heard, Timer, Transport, Word } from '../watched.ts';
 
 // value: one call asked of the engine, with its word, held until a proof tells it what to say.
@@ -59,7 +59,7 @@ function line(value: unknown): Heard {
 
 const DOCUMENT = { blocks: [], says: 'Every machine · last 6 min' };
 
-describe('engine', () => {
+describe('nextEngine', () => {
     test('its status is the line of the engine: judging until its verdict, running with no version, absent by its socket, unread in its words', () => {
         // Given - an engine followed, answering its status, then its verdict, then gone, then refusing
         const on = bench();
@@ -379,50 +379,4 @@ describe('engine', () => {
         expect(lists).toStrictEqual([[{ page: 'machine/load', title: 'Load' }]]);
         expect(on.asked.map((each) => each.hung)).toStrictEqual([true, true]);
     });
-
-    test('the hypervisor is asked once by hypervisor.show, with no input and no word, and drawn as the engine read it', () => {
-        // Given - an engine that answers Tart, 2.42.0, trusted
-        const on = bench();
-        const shown: unknown[] = [];
-        hypervisorOf(on.transport)((one) => {
-            shown.push(one);
-        });
-
-        // When - it answers, then answers again
-        on.asked[0]?.tell(line({ answer: { name: 'Tart', trust: 'trusted', version: '2.42.0' } }));
-        on.asked[0]?.tell(line({ answer: { name: 'Tart', trust: 'untrusted' } }));
-
-        // Then - asked once, a read with nothing carried, its first answer told alone
-        expect(on.asked.map(({ call, input, word }) => ({ call, input, word }))).toStrictEqual([
-            { call: 'hypervisor.show', input: {}, word: {} },
-        ]);
-        expect(shown).toStrictEqual([{ name: 'Tart', trust: 'trusted', version: '2.42.0' }]);
-    });
-
-    test.each([
-        ['nobody at the socket', { at: '/x/engine.sock', kind: 'absent', said: 'no' }],
-        ['a refusal', line({ failure: { code: 'engine.unknown-call', when: 'no such call' } })],
-        ['a trust no engine says', line({ answer: { name: 'Tart', trust: 'yes' } })],
-        [
-            'a version that is no version',
-            line({ answer: { name: 'Tart', trust: 'trusted', version: '<b>2</b>' } }),
-        ],
-        ['no name', line({ answer: { trust: 'trusted' } })],
-    ] as const)(
-        'a hypervisor the desktop cannot read is none, never a guess: %s',
-        (_case, heard) => {
-            // Given - an engine that answers as the case says
-            const on = bench();
-            const shown: unknown[] = [];
-            hypervisorOf(on.transport)((one) => {
-                shown.push(one);
-            });
-
-            // When - it answers
-            on.asked[0]?.tell(heard);
-
-            // Then - no hypervisor is drawn from it
-            expect(shown).toStrictEqual([undefined]);
-        },
-    );
 });

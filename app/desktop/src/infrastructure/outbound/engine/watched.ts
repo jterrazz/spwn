@@ -102,10 +102,7 @@ function parsed(line: string): Told | undefined {
     }
 }
 
-/**
- * A call asked once, as a call that acts is: what it became is its first answer, its failure, or the engine absent or
- * lost; a call ended before it answered is lost. It is never asked again.
- */
+/** A call asked once, as a call that acts is, by `heardOnce`; what it became is what that tells. */
 export async function once(
     transport: Transport,
     call: string,
@@ -118,8 +115,8 @@ export async function once(
 }
 
 /**
- * A call asked once, as `once` asks it, its outcome told to `told` once; what it returns hangs the call up and tells
- * nothing more.
+ * A call asked once and never again, its outcome told to `told` once: its first answer, its failure, or the engine
+ * absent or lost; a call ended before it answered is lost. What it returns hangs the call up and tells nothing more.
  */
 export function heardOnce(
     transport: Transport,

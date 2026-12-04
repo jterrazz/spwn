@@ -2,16 +2,10 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-    compare,
-    listed,
-    normalized,
-    ownHome,
-    settledAlike,
-    tree,
-} from '../__setup__/differential.ts';
+import { compare, normalized, ownHome, settledAlike, tree } from '../__setup__/differential.ts';
 import type { Side, Told } from '../__setup__/differential.ts';
 import { frozen, recorded } from '../__setup__/frozen.ts';
+import { listed } from '../__setup__/listed.ts';
 import { heldTo } from '../__setup__/sum.ts';
 
 const folders: string[] = [];
@@ -150,55 +144,16 @@ describe('harness', () => {
     test('a call dropped by a decision is held apart from one owed: not compared, named as dropped, and stale once declared', () => {
         // Given - `engine.quit` dropped by a decision, then declared while its line still drops it, then dropped and owed at once
         const oracle = ['engine.quit', 'engine.status'];
-        const apart = listed(oracle, ['engine.status'], new Set(), new Set(['engine.quit']));
-        const stale = listed(oracle, oracle, new Set(), new Set(['engine.quit']));
-        const twice = listed(
-            oracle,
-            ['engine.status'],
-            new Set(['engine.quit']),
-            new Set(['engine.quit']),
-        );
+        const dropped = new Set(['engine.quit']);
+        const apart = listed(oracle, ['engine.status'], new Set(), { dropped });
+        const stale = listed(oracle, oracle, new Set(), { dropped });
+        const twice = listed(oracle, ['engine.status'], new Set(['engine.quit']), { dropped });
 
         // Then - the dropped call is neither compared nor missing, its line is stale once declared, and one call is not both owed and dropped
         expect([apart, stale.differences, twice.differences]).toStrictEqual([
             { compared: ['engine.status'], differences: [] },
             ['untranslated.txt drops engine.quit, which the port declares: the line is stale'],
             ['untranslated.txt both owes and drops engine.quit'],
-        ]);
-    });
-
-    test('a call the port adds passes only by a row of the calls it adds, never compared, and the row is stale once the oracle composes it', () => {
-        // Given - `hypervisor.show` declared by the port alone, with its row; with none; and a row for a call the oracle composes
-        const oracle = ['engine.status'];
-        const port = ['engine.status', 'hypervisor.show'];
-        const added = listed(oracle, port, new Set(), new Set(), new Set(['hypervisor.show']));
-        const unrowed = listed(oracle, port, new Set(), new Set(), new Set());
-        const stale = listed(oracle, oracle, new Set(), new Set(), new Set(['engine.status']));
-
-        // Then - the added call is not compared and differs by nothing; with no row it differs; a row of a composed call is stale
-        expect([added, unrowed.differences, stale.differences]).toStrictEqual([
-            { compared: ['engine.status'], differences: [] },
-            ['the port declares hypervisor.show, which the oracle does not compose'],
-            ['divergences.md adds engine.status, which the oracle composes: the row is stale'],
-        ]);
-    });
-
-    test('a row of the calls the port adds is stale once the port declares its call no more, a typo included', () => {
-        // Given - a row for `hypervisor.show`, and a row misspelt, over a port that declares neither
-        const oracle = ['engine.status'];
-        const gone = listed(oracle, oracle, new Set(), new Set(), new Set(['hypervisor.show']));
-        const typo = listed(
-            oracle,
-            [...oracle, 'hypervisor.show'],
-            new Set(),
-            new Set(),
-            new Set(['hypervisor.show', 'hypervisor.shwo']),
-        );
-
-        // Then - each row the port does not declare is stale
-        expect([gone.differences, typo.differences]).toStrictEqual([
-            ['divergences.md adds hypervisor.show, which the port does not declare: the row is stale'],
-            ['divergences.md adds hypervisor.shwo, which the port does not declare: the row is stale'],
         ]);
     });
 

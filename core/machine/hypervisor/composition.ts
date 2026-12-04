@@ -23,8 +23,18 @@ export async function tart(context: Context, given: Given): Promise<Contract> {
     return over(await owned(context, given, pinned));
 }
 
-// invariant: the brick's one call reads the engine's own copy where `reading` opens it, each time it is asked, and
-// never opens the hypervisor: nothing is placed, swept or run to answer it.
-export function shows(reading: (context: Context) => Promise<Reading>): readonly Handler[] {
+// value: what the brick's one call reads the engine's own copy through: its folder of data, its system and its host.
+export type Shows = Pick<Given, 'data' | 'hosting' | 'installs'> & {
+    readonly folder: (root: string) => Promise<Reading['files']>;
+};
+
+// invariant: nothing is placed, swept or run to answer it; the copy is read again at each ask.
+export function showing(given: Shows): readonly Handler[] {
+    const reading = async (): Promise<Reading> => ({
+        data: given.data,
+        files: await given.folder(given.data),
+        installs: given.installs,
+        on: given.hosting.on,
+    });
     return [bind(show, async (context) => await shown(context, reading))];
 }

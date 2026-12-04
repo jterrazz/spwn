@@ -4,7 +4,8 @@ import type { Work } from '../application/gateway/work.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
-import { hypervisorOf, nextEngine } from '../infrastructure/outbound/engine/engine.ts';
+import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
+import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 
 /**
