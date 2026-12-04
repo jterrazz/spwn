@@ -453,3 +453,35 @@ fn an_engine_whose_bundle_others_can_write_since_is_not_started_again() {
     assert_eq!(starts(&count), 1);
     assert_eq!(bundled(Some(laid.resources.clone())), None);
 }
+
+// invariant: the watch starts again only the program the app started: a program moved over it since, the same bytes
+// at the same path, is another file, and is started no more.
+#[test]
+fn an_engine_whose_program_was_replaced_since_its_start_is_not_started_again() {
+    // Given - an engine that lays a copy of itself over its own path, then ends
+    let (laid, program, count) = counted("swapped", "cp \"$0\" \"$0.laid\" && mv -f \"$0.laid\" \"$0\"");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+
+    // Then - it was started once, though the bundle still places a program there
+    assert_eq!(starts(&count), 1);
+    assert_eq!(bundled(Some(laid.resources.clone())), Some(program));
+}
+
+// invariant: a program changed in place since its start, its length or its time of change, is started no more.
+#[test]
+fn an_engine_whose_program_was_rewritten_since_its_start_is_not_started_again() {
+    // Given - an engine that adds a line to its own file, then ends
+    let (laid, program, count) = counted("rewritten", "echo ': rewritten' >> \"$0\"");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+
+    // Then - it was started once
+    assert_eq!(starts(&count), 1);
+}

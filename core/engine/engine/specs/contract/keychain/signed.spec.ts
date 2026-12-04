@@ -135,7 +135,8 @@ function identities(chain: Chain, names: readonly string[]): string {
 }
 
 // value: a program of the proof built by Bun from its source, then signed by `make sign` of this tree under the
-// identity named, or with none in the environment; what make printed.
+// identity named, or with none in the environment, in a HOME of the chain that holds no signing keychain, as a VM
+// holding the owner's Developer ID stops any build that would sign ad hoc; what make printed.
 function built(
     chain: Chain,
     outfile: string,
@@ -171,6 +172,7 @@ function built(
     const signed = chain.run([
         '/usr/bin/env',
         ...named,
+        `HOME=${chain.folder('unkept')}`,
         'make',
         '--no-print-directory',
         '-s',
