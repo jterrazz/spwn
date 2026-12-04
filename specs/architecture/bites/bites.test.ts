@@ -69,7 +69,7 @@ import {
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
-import { fixturesE03, specifiedKept } from './__fixtures__/specified.ts';
+import { fixturesE03 } from './__fixtures__/specified.ts';
 import {
     fixturesS01,
     fixturesS02,
@@ -419,16 +419,6 @@ describe('bites', () => {
 
         // Then - the rule of the written sentences says nothing of them
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'E-06', says: [] })).toStrictEqual(
-            [],
-        );
-    });
-
-    test('a failure a proof asserts by its code, and one a proof names by its .code', () => {
-        // Given - the sound tree with a call that lists two failures, each ended in by a proof
-        const files = { ...sound(), ...specifiedKept };
-
-        // Then - the rule of the declared outcomes says nothing of them
-        expect(said(rules, files, { breaks: '', patch: {}, rule: 'E-03', says: [] })).toStrictEqual(
             [],
         );
     });

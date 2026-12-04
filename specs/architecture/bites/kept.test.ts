@@ -3,6 +3,7 @@ import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { rootKept } from './__fixtures__/root.ts';
+import { specifiedApart, specifiedKept } from './__fixtures__/specified.ts';
 
 const none = { breaks: '', patch: {}, says: [] };
 
@@ -28,4 +29,20 @@ describe('kept', () => {
             expect(said(rules, files, { ...none, rule })).toStrictEqual([]);
         },
     );
+
+    test('E-03 leaves alone a failure an extension declares by the API, and one a proof compares in parentheses', () => {
+        // Given - the sound tree with an extension's call that lists its own failure, and the kernel's compared
+        const files = { ...sound(), ...specifiedApart };
+
+        // Then - the rule of the declared outcomes says nothing of them
+        expect(said(rules, files, { ...none, rule: 'E-03' })).toStrictEqual([]);
+    });
+
+    test('E-03 leaves alone a failure a proof asserts by its code, and one a proof names by its .code', () => {
+        // Given - the sound tree with a call that lists two failures, each ended in by a proof
+        const files = { ...sound(), ...specifiedKept };
+
+        // Then - the rule of the declared outcomes says nothing of them
+        expect(said(rules, files, { ...none, rule: 'E-03' })).toStrictEqual([]);
+    });
 });

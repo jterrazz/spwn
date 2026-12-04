@@ -28,6 +28,16 @@ export const fixturesE03: readonly Fixture[] = [
     },
 ];
 
+// value: a failure an extension declares by the API's `Mode`, which no proof ends in and E-03 leaves to its stories, as
+// the oracle read the kernel's `failure.Mode` alone; and a failure of the kernel's a proof compares in parentheses.
+export const specifiedApart: Readonly<Record<string, string>> = {
+    'extensions/storage/contract/gone.ts':
+        "import { Mode, refused } from '@spwn/core/extension';\n\nexport const gone = new Mode({ code: 'storage.gone', repair: 'b', type: refused, when: 'a' });\n\nexport const show = { errors: [gone], name: 'storage.show' };\n",
+    [goneFile]: gone,
+    'core/machine/machine/specs/gone.test.ts':
+        "test('a gone machine', () => {\n    const said = 'x';\n    const ended = said === ('machine.gone');\n    expect(ended).toBe(false);\n});\n",
+};
+
 // value: a failure a proof ends in by its code written in an assertion, and one a proof names by its `.code`, which
 // E-03 leaves be.
 export const specifiedKept: Readonly<Record<string, string>> = {
