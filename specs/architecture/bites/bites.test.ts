@@ -26,6 +26,7 @@ import {
     fixturesI13,
     fixturesI14,
 } from './__fixtures__/declarations.ts';
+import { fixturesD01, fixturesP01 } from './__fixtures__/described.ts';
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesS09, fixturesS10, fixturesS11, fixturesS12 } from './__fixtures__/documents.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
@@ -153,6 +154,8 @@ const fixtures: readonly Fixture[] = [
     ...fixturesOwners,
     ...fixturesP04,
     ...fixturesP06,
+    ...fixturesP01,
+    ...fixturesD01,
 ];
 
 describe('bites', () => {

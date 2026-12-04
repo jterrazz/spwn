@@ -4,6 +4,7 @@ import { accountsMore, manifest, sound } from '../__fixtures__/sound.ts';
 import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
+import { describedKept, pagedKept } from './__fixtures__/described.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
 import { ownersKept } from './__fixtures__/failures.ts';
 import { heldKept } from './__fixtures__/held.ts';
@@ -161,5 +162,21 @@ describe('kept', () => {
 
         // Then - the rule of a page's icon and place says nothing of them
         expect(said(rules, files, { ...none, rule: 'P-06' })).toStrictEqual([]);
+    });
+
+    test('a coded page with its body, and the contract generated beside it', () => {
+        // Given - the sound tree with a page of accounts drawn by the code of display/signins.ts
+        const files = { ...sound(), ...pagedKept };
+
+        // Then - the rule of a page's one author says nothing of it
+        expect(said(rules, files, { ...none, rule: 'P-01' })).toStrictEqual([]);
+    });
+
+    test('a part of the product drafted under the drafts', () => {
+        // Given - the sound tree with a part whose home left the zones for __drafts__/
+        const files = { ...sound(), ...describedKept };
+
+        // Then - the rule of a unit's README and declaration says nothing of it
+        expect(said(rules, files, { ...none, rule: 'D-01' })).toStrictEqual([]);
     });
 });
