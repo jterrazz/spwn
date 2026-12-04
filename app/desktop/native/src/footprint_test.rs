@@ -50,7 +50,12 @@ fn the_process_starts_its_bundled_engine_and_what_the_owner_asks_of_a_machine() 
     // and starts once; and, only when the owner asks it of a machine from the window, macOS's own `open` at its
     // absolute path on the one opener, and the bundle's program for one command (plan amendment 140 (c)); no
     // installer, no helper, nothing found on the PATH
-    assert_eq!(starting, [("engine_child.rs", vec!["Command::new"]), ("reach.rs", vec!["Command::new"])]);
+    assert_eq!(
+        starting,
+        [("engine_child.rs", vec!["Command::new"]), ("reach.rs", vec!["process::Command", "Command::new"])]
+    );
+    assert_eq!(said_times("process::Command", reach), 1);
+    assert!(reach.contains("use std::os::unix::process::CommandExt;"));
     assert_eq!(said_times("Command::new", child), 1);
     assert!(body(child, "pub fn start(program: &Path)", "").contains("Command::new(program)"));
     assert_eq!(said_times("engine_child::start(", main), 1);
