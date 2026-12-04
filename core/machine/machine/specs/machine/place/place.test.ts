@@ -40,8 +40,7 @@ describe('place', () => {
         // When - its place is folded from what was read
         const document = place(detail);
 
-        // Then - a machine that runs offers a terminal and one command on it, each asking nothing, in its body, and
-        // its head keeps two next steps at most; any other offers neither
+        // Then - a running machine offers a terminal and a command in its body, its head two steps at most
         const offered = document.blocks.flatMap((block) =>
             block.kind === 'table'
                 ? block.rows.flatMap((row) =>

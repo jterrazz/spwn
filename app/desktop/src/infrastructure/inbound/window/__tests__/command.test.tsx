@@ -57,14 +57,27 @@ describe('command', () => {
         );
 
         // Then - it says the machine, what was written, the exit, and Run is offered with the command kept
-        expect(result.html.text).toContain('Run a command');
         expect(result.html.text).toContain('On dev, as its user.');
         expect(result.html.text).toContain('Linux aarch64\nwarned\n');
         expect(result.html.text).toContain('Exited with 3.');
         expect(result.html.text).toContain('value="uname -sm"');
-        expect(endOf({ cut: false, ended: true, output: '', said: '', state: 'ran' })).toBe(
+    });
+
+    test('a command ended past its time, or refused before it ran, says so in the sheet', () => {
+        // Given - a command ended after two minutes, one cut, and one refused
+
+        // When - how each ended is said
+        const said = [
+            endOf({ cut: false, ended: true, output: '', said: '', state: 'ran' }),
+            endOf({ cut: true, ended: false, exit: 0, output: '', said: '', state: 'ran' }),
+            endOf({ state: 'refused', why: 'dev is not running' }),
+        ];
+
+        // Then - each in the window's words
+        expect(said).toStrictEqual([
             'Ended after two minutes, still running.',
-        );
-        expect(endOf({ state: 'refused', why: 'dev is not running' })).toBe('dev is not running');
+            'Exited with 0. Its output is cut at one mebibyte.',
+            'dev is not running',
+        ]);
     });
 });

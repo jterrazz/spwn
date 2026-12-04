@@ -40,8 +40,9 @@ export type { Guest } from './internal/application/shipped.ts';
 export { shipped } from './internal/application/shipped.ts';
 export type { Reaching } from './internal/application/reaching.ts';
 
-// value: the page of a machine's place, folded from what `machines.show` answered.
-export { place } from './internal/application/place.ts';
+// value: the page of a machine's place, folded from what `machines.show` answered; and both reads of a machine the
+// engine makes through that call, its place and whether it is stopped.
+export { place, shownBy } from './internal/application/place.ts';
 
 // value: the words the command line runs a login to a machine reached by, the system's own ssh first.
 export { login } from './internal/domain/login.ts';

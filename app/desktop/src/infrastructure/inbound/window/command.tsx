@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 
 import { Button, Field, Sheet } from '../../../../../../ui/components/package/src/index.ts';
 import type { Ran } from '../../../application/gateway/shell.ts';
-import type { Commanding } from './desk.ts';
+import type { Commanding } from './reached.ts';
 
 // value: what the sheet says of what a command became: its exit, or that it was ended, cut, or refused before it ran.
 export function endOf(ran: Ran): string {

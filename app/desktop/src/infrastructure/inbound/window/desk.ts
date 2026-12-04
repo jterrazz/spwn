@@ -7,44 +7,21 @@ import type {
     EngineLine,
     Space,
 } from '../../../application/gateway/engine.ts';
-import type { Ran, Shell } from '../../../application/gateway/shell.ts';
-import type { Begin, Work } from '../../../application/gateway/work.ts';
+import type { Shell } from '../../../application/gateway/shell.ts';
+import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
-import { commanded } from './commanded.ts';
 import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
 import type { Act } from './moves.ts';
+import { commanding, dismissing, reaching, SILENT, telling } from './reached.ts';
+import type { Calling, Commanding, Holding as Holds, Later, Told } from './reached.ts';
 import { reader, under, UNREAD } from './reader.ts';
 import type { Reader } from './reader.ts';
 import { retypedOf } from './retyped.ts';
 import type { Retyped } from './retyped.ts';
 
-/**
- * What the window says of the last declared button pressed: nothing yet; or what its call became, `done` or
- * `refused`, in the engine's sentence.
- */
-export type Told = {
-    readonly says: string;
-    readonly state: 'done' | 'none' | 'refused';
-};
-
-/** A declared button that makes a call. */
-export type Calling = Extract<Action, { readonly kind: 'call' }>;
-
-/**
- * One command asked on a machine in its own sheet: the `machine`, what was `typed` last, whether it is `running`, and
- * what the last one run became, `ran`, or why it was refused before it ran.
- */
-export type Commanding = {
-    readonly machine: string;
-    readonly ran: Ran | undefined;
-    readonly running: boolean;
-    readonly typed: string;
-};
-
-/** What waits `ms` milliseconds, then does `then`. */
-export type Later = (ms: number, then: () => void) => void;
+export type { Calling, Told } from './reached.ts';
 
 /**
  * What the desktop draws: the line of the engine, its navigation, where the desktop is, the open page as read and
@@ -87,109 +64,12 @@ export type Desk = {
 /** The line held until the engine says its first: nothing was heard yet. */
 export const WAITING: EngineLine = { state: 'connecting' };
 
-// value: what is said of a declared button before any is pressed.
-const SILENT: Told = { says: '', state: 'none' };
-
-// value: how long what a call became is said once it is done, before it leaves; a refusal stays until the next act or
-// value: until it is dismissed (QA-REAL part 3, R13).
-export const DONE_FOR = 6000;
-
-// value: the calls of a machine the window makes through the process's own command line, never through the engine:
-// value: a terminal on it and one command there (plan amendment 140 (c)).
-export const TERMINAL = 'machines.ssh';
-export const EXEC = 'machines.exec';
+type Holding = Holds<Held>;
 
 function settled(outcome: Acted): Told {
     return outcome.state === 'done'
         ? { says: outcome.says, state: 'done' }
         : { says: outcome.why, state: 'refused' };
-}
-
-type Holding = {
-    readonly begin: Begin;
-    readonly hold: (next: Held) => void;
-    readonly later: Later;
-    readonly now: () => Held;
-};
-
-// invariant: what a call became is held; once done, it leaves after `DONE_FOR`, unless something else was said since.
-function telling({ hold, later, now }: Holding, told: Told): void {
-    hold({ ...now(), told });
-    if (told.state === 'done') {
-        later(DONE_FOR, () => {
-            if (now().told === told) {
-                hold({ ...now(), told: SILENT });
-            }
-        });
-    }
-}
-
-// invariant: a machine is reached through the shell only on an engine, never in the demo, and only by a call made on
-// invariant: a machine the shell can reach; any other call is the engine's.
-function reachOf(
-    action: Calling,
-    line: EngineLine,
-    shell: Shell,
-): 'command' | 'terminal' | undefined {
-    if (action.target === undefined || line.state === 'demo') {
-        return undefined;
-    }
-    if (action.call === TERMINAL && shell.terminal !== undefined) {
-        return 'terminal';
-    }
-    return action.call === EXEC && shell.exec !== undefined ? 'command' : undefined;
-}
-
-// invariant: a terminal is pending from its press to the process's answer, then said in the window's words.
-async function opening(
-    terminal: NonNullable<Shell['terminal']>,
-    action: Calling,
-    holding: Holding,
-): Promise<void> {
-    const name = called(action);
-    const machine = action.target ?? '';
-    holding.hold({ ...holding.now(), pending: [...holding.now().pending, name], told: SILENT });
-    const reached = await terminal(machine);
-    const pending = holding.now().pending.filter((each) => each !== name);
-    holding.hold({ ...holding.now(), pending });
-    telling(
-        holding,
-        reached.state === 'done'
-            ? { says: `A terminal opens on ${machine}.`, state: 'done' }
-            : { says: `No terminal opened on ${machine}: ${reached.why}`, state: 'refused' },
-    );
-}
-
-// invariant: a command is run only as the words it is cut into, one at a time per sheet; a command that cannot be cut
-// invariant: is refused in the sheet before anything runs; leaving the sheet runs nothing, and what is running is let
-// invariant: run to its end, unseen.
-function commanding(exec: Shell['exec'], holding: Holding): Desk['run'] {
-    return (typed) => {
-        const command = holding.now().command;
-        if (command === undefined || command.running) {
-            if (typed === undefined) {
-                holding.hold({ ...holding.now(), command: undefined });
-            }
-            return;
-        }
-        if (typed === undefined || exec === undefined) {
-            holding.hold({ ...holding.now(), command: undefined });
-            return;
-        }
-        const cut = commanded(typed);
-        if (cut.state === 'refused') {
-            holding.hold({ ...holding.now(), command: { ...command, ran: cut, typed } });
-            return;
-        }
-        holding.hold({ ...holding.now(), command: { ...command, running: true, typed } });
-        holding.begin(async () => {
-            const ran = await exec(command.machine, cut.words);
-            const now = holding.now().command;
-            if (now?.machine === command.machine && now.running) {
-                holding.hold({ ...holding.now(), command: { ...now, ran, running: false } });
-            }
-        });
-    };
 }
 
 type Made = { readonly action: Calling; readonly confirmed: Confirmed };
@@ -240,20 +120,7 @@ function making(engine: Engine, act: Act, holding: Holding, shell: Shell): Desk[
             act((state) => opened(state, action.page));
             return;
         }
-        const reach = reachOf(action, holding.now().line, shell);
-        const { terminal } = shell;
-        if (reach === 'terminal' && terminal !== undefined) {
-            holding.begin(async () => {
-                await opening(terminal, action, holding);
-            });
-            return;
-        }
-        if (reach === 'command') {
-            holding.hold({
-                ...holding.now(),
-                command: { machine: action.target ?? '', ran: undefined, running: false, typed: '' },
-                told: SILENT,
-            });
+        if (reaching(action, holding, shell)) {
             return;
         }
         if (action.asks.kind === 'none') {
@@ -396,11 +263,7 @@ export function desk(engine: Engine, shell: Shell, work: Work, later: Later = wa
             below.close();
             watching.clear();
         },
-        dismiss: () => {
-            if (held.told.state !== 'none') {
-                hold({ ...held, told: SILENT });
-            }
-        },
+        dismiss: dismissing(holding),
         held: () => held,
         make: making(engine, act, holding, shell),
         pick: (which, id) => {

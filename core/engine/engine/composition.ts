@@ -45,7 +45,7 @@ import { reachOf, ready } from './internal/application/reach.ts';
 import type { Late } from './internal/application/reach.ts';
 import { reporting } from './internal/application/reporting.ts';
 import { followed } from './internal/application/sources.ts';
-import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
+import type { Reach, Spaces } from './internal/application/spaces.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { linked } from './internal/infrastructure/link/linked.ts';
@@ -172,13 +172,12 @@ export function over(
     const keychain = keychainOf(world);
     const peers = new Router();
     const forgetting = forgettingOf(keychain, () => secrets);
-    const deliver: Deliver = async (...asked) => await secrets.deliver(...asked);
     const late: Late = {};
     const { held, remembered } = holding(world, spaces, extensions, {
         forgetting,
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
-        reach: reachOf(world.home, clock, deliver, late),
+        reach: reachOf(world.home, clock, async (...asked) => await secrets.deliver(...asked), late),
     });
     let families: readonly string[] = [];
     const devices = composeDevice({
