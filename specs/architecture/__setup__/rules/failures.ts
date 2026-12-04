@@ -1,0 +1,237 @@
+import ts from 'typescript';
+
+import { fieldOf, listOf, parsed } from '../fields.ts';
+import { brickOf } from '../place.ts';
+import type { Rule } from '../rule.ts';
+import { lineOf, nodesOf, productFiles, sourceOf, unwrapped } from '../syntax.ts';
+import type { Tree } from '../tree.ts';
+import { refusalsOf } from './refusals.ts';
+
+// value: one `new Mode({...})` as the code declares it: its file and line, and the literals of its code, its sentence
+// and its repair, with the node its code is written in.
+type DeclaredMode = {
+    readonly code: string;
+    readonly file: string;
+    readonly line: number;
+    readonly literal: ts.Node | undefined;
+    readonly repair: string;
+    readonly when: string;
+};
+
+function textOfNode(node: ts.Node | undefined): string {
+    return node !== undefined &&
+        (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+        ? node.text
+        : '';
+}
+
+function isMode(node: ts.Node): node is ts.NewExpression {
+    if (!ts.isNewExpression(node)) {
+        return false;
+    }
+    const made = node.expression;
+    return (
+        (ts.isIdentifier(made) && made.text === 'Mode') ||
+        (ts.isPropertyAccessExpression(made) && made.name.text === 'Mode')
+    );
+}
+
+function fieldNamed(fields: ts.ObjectLiteralExpression, key: string): ts.Expression | undefined {
+    for (const property of fields.properties) {
+        if (
+            ts.isPropertyAssignment(property) &&
+            (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+            property.name.text === key
+        ) {
+            return property.initializer;
+        }
+    }
+    return undefined;
+}
+
+// value: the modes a file declares, in its order.
+export function modesOf(tree: Tree, file: string): readonly DeclaredMode[] {
+    return nodesOf(sourceOf(tree, file))
+        .filter(isMode)
+        .flatMap((node) => {
+            const fields = node.arguments?.[0];
+            if (fields === undefined || !ts.isObjectLiteralExpression(fields)) {
+                return [];
+            }
+            const literal = fieldNamed(fields, 'code');
+            return [
+                {
+                    code: textOfNode(literal),
+                    file,
+                    line: lineOf(node),
+                    literal,
+                    repair: textOfNode(fieldNamed(fields, 'repair')),
+                    when: textOfNode(fieldNamed(fields, 'when')),
+                },
+            ];
+        });
+}
+
+// value: the nouns a code of a brick may open with: its own name, and the noun of each call it publishes.
+function nounsOf(tree: Tree, brick: string): readonly string[] {
+    const declaration = tree.bricks.get(brick)?.declaration ?? '';
+    const fields = parsed(tree.files.read(`${brick}/${declaration}`));
+    const calls = listOf(fieldOf(fields?.publishes, 'calls'));
+    const nouns = [`${tree.bricks.get(brick)?.name ?? ''}.`];
+    for (const call of calls) {
+        const at = call.indexOf('.');
+        if (at !== -1 && !nouns.includes(`${call.slice(0, at)}.`)) {
+            nouns.push(`${call.slice(0, at)}.`);
+        }
+    }
+    return nouns;
+}
+
+// value: the kernel's owner list, `core/kernel/failure/owners.ts`: the nouns of the codes the wire carried before
+// the port, each with the folder of the unit that says them (PLAN-TS amendment 119 (b)), as `{ <noun>: '<folder>' }`.
+export const ownersFile = 'core/kernel/failure/owners.ts';
+
+// invariant: the owner list holds the nouns of the wire's codes amendment 119 (b) names, and no other: a noun it would
+// add owns another unit's codes, a baseline that only rises.
+const wireNouns: ReadonlySet<string> = new Set(['engine.', 'keychain.']);
+
+type Owner = { readonly folder: string; readonly line: number; readonly noun: string };
+
+function ownersOf(tree: Tree): readonly Owner[] {
+    const owners: Owner[] = [];
+    for (const node of nodesOf(sourceOf(tree, ownersFile))) {
+        if (
+            ts.isVariableDeclaration(node) &&
+            ts.isIdentifier(node.name) &&
+            node.name.text === 'owners' &&
+            node.initializer !== undefined
+        ) {
+            const list = unwrapped(node.initializer);
+            if (!ts.isObjectLiteralExpression(list)) {
+                continue;
+            }
+            for (const property of list.properties) {
+                if (
+                    ts.isPropertyAssignment(property) &&
+                    (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+                ) {
+                    owners.push({
+                        folder: textOfNode(unwrapped(property.initializer)),
+                        line: lineOf(property),
+                        noun: `${property.name.text}.`,
+                    });
+                }
+            }
+        }
+    }
+    return owners;
+}
+
+function widened(owners: readonly Owner[]): readonly string[] {
+    return owners
+        .filter((owner) => !wireNouns.has(owner.noun))
+        .map(
+            (owner) =>
+                `${ownersFile}:${String(owner.line)}: the owner list gives the noun \`${owner.noun}\` to ${owner.folder}: it holds the wire's \`engine.\` and \`keychain.\` alone`,
+        );
+}
+
+// value: the nouns the kernel's owner list gives the folders a file is in, of the wire's alone.
+function listedFor(owners: readonly Owner[], file: string): readonly string[] {
+    return owners
+        .filter(
+            (owner) =>
+                wireNouns.has(owner.noun) &&
+                owner.folder !== '' &&
+                file.startsWith(`${owner.folder}/`),
+        )
+        .map((owner) => owner.noun);
+}
+
+function ownedMode(mode: DeclaredMode, nouns: readonly string[]): string | undefined {
+    if (mode.code !== '' && !nouns.some((noun) => mode.code.startsWith(noun))) {
+        return `${mode.file}:${String(mode.line)}: the code \`${mode.code}\` does not open with \`${nouns[0] ?? ''}\`: a failure is the unit's own, and its code says whose`;
+    }
+    if (mode.when === '') {
+        return `${mode.file}:${String(mode.line)}: the failure \`${mode.code}\` says no \`When\`: it is written where it is declared`;
+    }
+    return mode.repair === ''
+        ? `${mode.file}:${String(mode.line)}: the failure \`${mode.code}\` says no \`Repair\`: it tells what to do`
+        : undefined;
+}
+
+// invariant: a code opens with the name of the unit that declares it, with the noun of a call it publishes, or with
+// a noun of the wire's the kernel's owner list gives the folder it is declared in, and its sentence and its repair are
+// written; the owner list names no other noun.
+export const owned: Rule = {
+    check(tree) {
+        const owners = ownersOf(tree);
+        const modes = productFiles(tree).flatMap((file) => {
+            const brick = brickOf(tree, file);
+            if ((tree.bricks.get(brick)?.name ?? '') === '') {
+                return [];
+            }
+            const nouns = [...nounsOf(tree, brick), ...listedFor(owners, file)];
+            return modesOf(tree, file).flatMap((mode) => {
+                const wrong = ownedMode(mode, nouns);
+                return wrong === undefined ? [] : [wrong];
+            });
+        });
+        return [...widened(owners), ...modes];
+    },
+    id: 'E-01',
+    name: "a failure is its unit's own and says its repair",
+    protects:
+        "a code opens with the name of the unit that declares it, or with the noun of the calls it publishes, which the API holds a part's codes to, and its sentence and its repair are written: a person who meets the failure knows whose it is and what to do",
+};
+
+// invariant: a code names one failure: two modes never share one, and no text of the code that ships spells it
+// outside its declaration and the `refuses` of a call, which declares the call's refusals.
+export const coded: Rule = {
+    check(tree) {
+        const files = productFiles(tree);
+        const declared = new Map<string, string>();
+        const said: string[] = [];
+        const declarations = new Set<ts.Node>();
+        for (const file of files) {
+            for (const mode of modesOf(tree, file)) {
+                if (mode.literal !== undefined) {
+                    declarations.add(mode.literal);
+                }
+                if (mode.code === '') {
+                    continue;
+                }
+                const first = declared.get(mode.code);
+                if (first === undefined) {
+                    declared.set(mode.code, `${mode.file}:${String(mode.line)}`);
+                } else {
+                    said.push(
+                        `${mode.file}:${String(mode.line)}: the code \`${mode.code}\` is declared again: ${first} declares it first`,
+                    );
+                }
+            }
+        }
+        for (const file of files) {
+            const source = sourceOf(tree, file);
+            const refused = refusalsOf(file, source);
+            for (const node of nodesOf(source)) {
+                const text = textOfNode(node);
+                if (
+                    text !== '' &&
+                    !declarations.has(node) &&
+                    !refused(node) &&
+                    declared.has(text)
+                ) {
+                    said.push(
+                        `${file}:${String(lineOf(node))}: spells the code \`${text}\` outside its declaration: the mode is named, never its code`,
+                    );
+                }
+            }
+        }
+        return said;
+    },
+    id: 'E-02',
+    name: 'a code is declared once',
+    protects:
+        'a code names one failure: two modes never share one, and no text of the code that ships spells it outside its declaration',
+};

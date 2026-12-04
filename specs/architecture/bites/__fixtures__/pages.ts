@@ -60,6 +60,27 @@ export const fixturesP03: readonly Fixture[] = [
             'app/desktop/src/application/gateway/engine.ts: declares a `PageRead` of its own: a face imports it from the API, and what it needs is added to core/kernel/page first',
         ],
     },
+    {
+        rule: 'P-03',
+        breaks: 'a face of the engine that declares a read of a page of its own',
+        patch: {
+            'app/engine/paged.ts': "export type PageRead =\n    | { readonly state: 'absent' };\n",
+        },
+        says: [
+            'app/engine/paged.ts: declares a `PageRead` of its own: a face imports it from the API, and what it needs is added to core/kernel/page first',
+        ],
+    },
+    {
+        rule: 'P-03',
+        breaks: "the command line that declares a document of a page beside its terminal's cells",
+        patch: {
+            'app/cli/presentation/ui/view.ts':
+                "export type Cell = { readonly text: string };\n\nexport type PageDocument = { readonly title: string };\n",
+        },
+        says: [
+            'app/cli/presentation/ui/view.ts: declares a `PageDocument` of its own: a face imports it from the API, and what it needs is added to core/kernel/page first',
+        ],
+    },
 ];
 
 // value: the kernel and the API that say the same blocks, and the command line's terminal, whose own `Block` and

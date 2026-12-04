@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-import { api, brickPaths, isScript, kernel, walk } from '../place.ts';
+import { api, isScript, kernel, walk } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
@@ -62,9 +62,19 @@ function read(tree: Tree): readonly string[] {
 const ownShape =
     /^export type (?<own>Block|PageDocument|Cell|Action|PageRead|Navigation|NavigationEntry|NavigationGroup|NavigationPlace|NavigationInbox|NavigationNote|NavigationUnread|NavigationBack|NavigationWaiting) =/gmu;
 
-// value: the files of the faces that draw a page: the desktop's.
+// value: the files of the program's faces, every script under its folder as the oracle walked `app`.
 function drawing(tree: Tree): readonly string[] {
-    return brickPaths(tree).flatMap((brick) => walk(tree, `${brick}/desktop`, isScript));
+    return [...tree.bricks.values()]
+        .filter((brick) => brick.declaration === 'program.yaml')
+        .flatMap((brick) => walk(tree, brick.path, isScript));
+}
+
+// value: the command line's terminal, whose own `Block` and `Cell` are cells of a table drawn in a terminal and no
+// page's (the P-03 row of `specs/port/divergences.md`).
+const terminal = 'app/cli/presentation/ui/view.ts';
+
+function terminals(file: string, own: string): boolean {
+    return file === terminal && (own === 'Block' || own === 'Cell');
 }
 
 function distinct(words: readonly string[]): readonly string[] {
@@ -92,10 +102,13 @@ export const blocked: Rule = {
                         `${readFile}: reads the block \`${kind}\`, which ${pageBrick} does not write: the blocks are one list in the kernel and the API`,
                 ),
             ...drawing(tree).flatMap((file) =>
-                [...(tree.files.read(file) ?? '').matchAll(ownShape)].map(
-                    ({ groups }) =>
-                        `${file}: declares a \`${groups?.own ?? ''}\` of its own: a face imports it from the API, and what it needs is added to ${pageBrick} first`,
-                ),
+                [...(tree.files.read(file) ?? '').matchAll(ownShape)]
+                    .map(({ groups }) => groups?.own ?? '')
+                    .filter((own) => !terminals(file, own))
+                    .map(
+                        (own) =>
+                            `${file}: declares a \`${own}\` of its own: a face imports it from the API, and what it needs is added to ${pageBrick} first`,
+                    ),
             ),
         ];
     },

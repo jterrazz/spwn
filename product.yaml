@@ -11,7 +11,7 @@ zones:
     - ui
     - store
     - app
-laws: specs/architecture/skeleton
+laws: __legacy__/go/specs/architecture/skeleton
 leaf: spwn-next
 beside:
     - specs
