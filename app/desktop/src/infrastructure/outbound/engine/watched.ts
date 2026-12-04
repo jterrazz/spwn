@@ -47,6 +47,7 @@ export type Told =
 /** The clock of a watch: what waits, and what stops a wait. */
 export type Timer = {
     readonly after: (ms: number, then: () => void) => () => void;
+    readonly now?: () => Date;
 };
 
 // value: how long a watch waits before it asks again what it answered.

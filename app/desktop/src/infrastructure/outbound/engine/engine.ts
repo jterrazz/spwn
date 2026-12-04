@@ -157,7 +157,8 @@ function following(link: Link, heard: (line: EngineLine) => void): () => void {
 }
 
 // value: a page, loading until the engine first answers it; then each document it answers, the last one kept while
-// value: the engine cannot be read, and unread, with why, while it was never read.
+// value: the engine cannot be read, and unread, with why, while it was never read. A document the engine gave no
+// value: instant for is kept with the instant the window heard it, so a kept page always says when it was read.
 function reading(
     link: Link,
     asked: Readonly<Record<string, unknown>>,
@@ -167,8 +168,13 @@ function reading(
     heard({ state: 'loading' });
     return watched(link, 'pages.read', asked, (told) => {
         if (told.kind === 'answer' && isRead(told.answer)) {
-            last = told.answer;
-            heard(last);
+            const answer = told.answer;
+            const now = link.timer.now;
+            last =
+                answer.state === 'read' && answer.at === undefined && now !== undefined
+                    ? { ...answer, at: now().toISOString() }
+                    : answer;
+            heard(answer);
             return;
         }
         if (last?.state === 'read') {

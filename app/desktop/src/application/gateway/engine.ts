@@ -13,14 +13,15 @@ export type Space = 'agent' | 'machine' | 'os';
 
 /**
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
- * engine gave. `absent` carries where nobody answered, when the app knows it; `judging` is an engine that answers
+ * engine gave. `absent` carries where nobody answered, when the app knows it, and `unplaced`, why the app started no
+ * engine, when it says so; `judging` is an engine that answers
  * and has not said yet whether the app can read it; `incompatible` is the engine's verdict that the app cannot,
  * `said` in the engine's own sentence, which names the older side and what to update; `running` carries the version
  * the engine answered, absent from an engine that answers none; `demo` is no engine at all, pages
  * written for a demonstration, which the window says so nothing of it is taken for a real Mac.
  */
 export type EngineLine =
-    | { readonly at: string | undefined; readonly state: 'absent' }
+    | { readonly at: string | undefined; readonly state: 'absent'; readonly unplaced?: string }
     | { readonly said: string; readonly state: 'incompatible' }
     | { readonly said: string; readonly state: 'unread' }
     | { readonly state: 'connecting' }

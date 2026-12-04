@@ -1,8 +1,26 @@
 import { describe, expect, test } from 'vitest';
 
-import { macOf } from '../macos.ts';
+import { launchOf, macOf } from '../macos.ts';
 
 describe('macos', () => {
+    test("a launch is read as window_asked names it, why its bundle starts no engine among it", () => {
+        // Given - a build of development started with words, a release whose bundle lies under an open folder, and none
+        const answers = [
+            { dev: true, words: ['--page', 'machine/overview'] },
+            { dev: false, unplaced: 'Move it.', words: [] },
+            { dev: false, unplaced: '', words: [3] },
+            undefined,
+        ];
+
+        // Then - each is read as the process said it, and nothing else
+        expect(answers.map((said) => launchOf(said))).toStrictEqual([
+            { dev: true, words: ['--page', 'machine/overview'] },
+            { dev: false, unplaced: 'Move it.', words: [] },
+            { dev: false, words: [] },
+            { dev: false, words: [] },
+        ]);
+    });
+
     test('this Mac is read from the chip and the bytes free, as window_mac names them', () => {
         // Given - the process answers an Apple silicon Mac, then an Intel Mac with a full disk
         const answers = [

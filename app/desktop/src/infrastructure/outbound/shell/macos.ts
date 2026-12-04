@@ -27,23 +27,37 @@ async function allow(): Promise<void> {
 }
 
 /**
- * What the process of the desktop says of its launch: whether it is a build of development, and the words it was
- * started with, after its own name. Outside that process nothing answers, and a launch that cannot be read is a
- * release that asks for nothing.
+ * What the process of the desktop says of its launch, as `window_asked` answers it: whether it is a build of
+ * development, the words it was started with, after its own name, and, when its bundle starts no engine for a reason
+ * the owner can mend, that reason, `unplaced`. An answer of any other shape is a release that asks for nothing.
  */
-export async function asked(): Promise<{ readonly dev: boolean; readonly words: string[] }> {
+export function launchOf(said: unknown): {
+    readonly dev: boolean;
+    readonly unplaced?: string;
+    readonly words: string[];
+} {
+    const launch: object = typeof said === 'object' && said !== null ? said : {};
+    const words: unknown = Reflect.get(launch, 'words');
+    const unplaced: unknown = Reflect.get(launch, 'unplaced');
+    return {
+        dev: Reflect.get(launch, 'dev') === true,
+        ...(typeof unplaced === 'string' && unplaced !== '' ? { unplaced } : {}),
+        words: Array.isArray(words)
+            ? words.filter((word): word is string => typeof word === 'string')
+            : [],
+    };
+}
+
+/** What the process of the desktop says of its launch; outside that process nothing answers, and it is `launchOf` none. */
+export async function asked(): Promise<{
+    readonly dev: boolean;
+    readonly unplaced?: string;
+    readonly words: string[];
+}> {
     try {
-        const said: unknown = await invoke('window_asked');
-        const launch: object = typeof said === 'object' && said !== null ? said : {};
-        const words: unknown = Reflect.get(launch, 'words');
-        return {
-            dev: Reflect.get(launch, 'dev') === true,
-            words: Array.isArray(words)
-                ? words.filter((word): word is string => typeof word === 'string')
-                : [],
-        };
+        return launchOf(await invoke('window_asked'));
     } catch {
-        return { dev: false, words: [] };
+        return launchOf(undefined);
     }
 }
 

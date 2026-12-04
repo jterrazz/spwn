@@ -16,7 +16,7 @@ export function said(line: EngineLine): string {
         case 'absent': {
             return line.at === undefined
                 ? 'No engine is installed on this Mac. Open Spwn to install it.'
-                : `No engine answers at ${line.at}. ${REOPEN}`;
+                : `No engine answers at ${line.at}. ${line.unplaced ?? REOPEN}`;
         }
         case 'connecting': {
             return 'Looking for the engine.';

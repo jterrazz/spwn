@@ -1,7 +1,7 @@
 import { working } from '../application/gateway/work.ts';
 import { asked, macosShell, measured } from '../infrastructure/outbound/shell/macos.ts';
 import { compose, failed } from './compose.ts';
-import { chosen, launched, starting } from './launch.ts';
+import { chosen, firstOpened, launched, starting } from './launch.ts';
 import type { Demo } from './launch.ts';
 
 /**
@@ -10,14 +10,14 @@ import type { Demo } from './launch.ts';
  * for every work begun.
  */
 export async function desktop(demo: Demo | undefined): Promise<() => Promise<void>> {
-    const { dev, words } = await asked();
-    const launch = launched(dev ? 'dev' : 'release', words);
+    const { dev, unplaced, words } = await asked();
     const work = working(failed);
     const shell = macosShell(work, await measured());
+    const launch = firstOpened(launched(dev ? 'dev' : 'release', words), shell.kept());
     const close = compose(
         starting(shell, launch),
         work,
-        chosen(launch, demo, { shell, work }),
+        chosen(launch, demo, { shell, work, ...(unplaced === undefined ? {} : { unplaced }) }),
     ).open(globalThis.document);
     return async () => {
         close();
