@@ -1,64 +1,40 @@
-import type { Action, PageRead } from '@spwn/core/extension/display';
+import type { PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
-import type { Granting, Permission, Permissions } from '../../../../application/gateway/shell.ts';
+import type {
+    Granted,
+    Granting,
+    Permission,
+    Reached,
+} from '../../../../application/gateway/shell.ts';
+import { REACHED } from '../../shell/macos.ts';
 import { framed } from '../framed.ts';
-import type { Permitted } from '../framed.ts';
-import { apple, asking, badge, readSettled, unknown } from './framed.fixtures.ts';
+import {
+    actions,
+    apple,
+    askedOf,
+    asking,
+    badge,
+    NONE,
+    permitting,
+    readSettled,
+    says,
+    TRY,
+    unknown,
+} from './framed.fixtures.ts';
 
-// value: every permission read as not asked, which a case changes one at a time.
-const NONE: Permissions = {
-    'local-network': 'not-asked',
-    login: 'not-asked',
-    notifications: 'not-asked',
-    'touch-id': 'not-asked',
-};
-
-function only(permission: Permission, state: Granting): Permissions {
+function only(permission: Permission, state: Granting): Granted {
     return { ...NONE, [permission]: state };
 }
 
-// value: a shell whose read answers `read` once the microtasks queued before it ran, and counts each Allow pressed.
-function permitting(read: Permissions | undefined): {
-    readonly allowed: () => number;
-    readonly permitted: Permitted;
-} {
-    let count = 0;
-    return {
-        allowed: () => count,
-        permitted: {
-            allow: () => {
-                count += 1;
-            },
-            read: (heard) => {
-                queueMicrotask(() => {
-                    heard(read);
-                });
-                return () => undefined;
-            },
-        },
-    };
-}
+// value: what the try of Local Network answers, as the process says it (`native/src/reach.rs`), and what the window
+// value: reads when nothing it knows came back.
+const TRIES: readonly Reached[] = [...REACHED, 'unread'];
 
-function actions(answer: PageRead): readonly Action[] {
-    const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
-    return walk?.kind === 'steps' ? walk.on.actions : [];
-}
-
-// value: what a step's Ask is: absent, open, or closed with what it waits for.
-function asked(answer: PageRead): string {
-    const ask = actions(answer).find((action) => action.label === 'Ask');
-    if (ask === undefined) {
-        return 'none';
-    }
-    return ask.kind === 'call' && ask.waits !== undefined ? ask.waits : 'open';
-}
-
-// value: the steps of the Guide that ask macOS for a permission, by the permission each reads.
+// value: the steps of the Guide whose permission macOS gives a read of, by the permission each reads.
 const STEPS: readonly (readonly [step: string, permission: Permission])[] = [
     ['around/guide', 'login'],
     ['around/guide/notifications', 'notifications'],
-    ['around/guide/local-network', 'local-network'],
 ];
 
 async function step(page: string, permission: Permission, state: Granting): Promise<PageRead> {
@@ -71,9 +47,18 @@ async function step(page: string, permission: Permission, state: Granting): Prom
     return await readSettled(engine, page);
 }
 
-async function row(permission: string, read: Permissions): Promise<unknown[]> {
-    const engine = framed(asking().engine, apple, unknown, permitting(read).permitted);
-    const answer = await readSettled(engine, 'around/settings');
+// value: a page drawn once Local Network was tried, when a try is given, over a shell that read `read`.
+async function afterTry(page: string, read: Granted, tried?: Reached): Promise<PageRead> {
+    const shell = permitting(read, tried === undefined ? [] : [tried]);
+    const engine = framed(asking().engine, apple, unknown, shell.permitted);
+    if (tried !== undefined) {
+        await engine.act(TRY);
+    }
+    return await readSettled(engine, page);
+}
+
+async function row(permission: string, read: Granted, tried?: Reached): Promise<unknown[]> {
+    const answer = await afterTry('around/settings', read, tried);
     const table =
         answer.state === 'read'
             ? answer.document.blocks.find((block) => block.kind === 'table')
@@ -91,7 +76,7 @@ describe('granted', () => {
 
             // Then - it says granted, in the tone of a step done, with no Ask, only the way on
             expect(badge(answer)).toStrictEqual({ text: 'Granted', tone: 'ok' });
-            expect(asked(answer)).toBe('none');
+            expect(askedOf(answer)).toBe('none');
             expect(actions(answer)[0]).toMatchObject({ kind: 'open', weight: 'primary' });
         },
     );
@@ -104,7 +89,7 @@ describe('granted', () => {
 
             // Then - it says denied, and where to grant it, with no Ask
             expect(badge(answer)).toStrictEqual({ text: 'Denied', tone: 'bad' });
-            expect(asked(answer)).toBe('none');
+            expect(askedOf(answer)).toBe('none');
             expect(JSON.stringify(answer)).toContain('System Settings');
         },
     );
@@ -112,20 +97,15 @@ describe('granted', () => {
     test.each([
         ['around/guide', 'login', 'none'],
         ['around/guide/notifications', 'notifications', 'open'],
-        [
-            'around/guide/local-network',
-            'local-network',
-            'macOS asks it the first time Spwn reaches a machine',
-        ],
     ] as const)(
         'the step %s read as not asked says so, and its Ask is open only where this window can ask',
         async (page, permission, ask) => {
             // Given - the permission of the step never asked
             const answer = await step(page, permission, 'not-asked');
 
-            // Then - it says not asked; its Ask is open, says what asks it, or is not drawn
+            // Then - it says not asked; its Ask is open, or is not drawn
             expect(badge(answer)).toStrictEqual({ text: 'Not asked', tone: 'plain' });
-            expect(asked(answer)).toBe(ask);
+            expect(askedOf(answer)).toBe(ask);
         },
     );
 
@@ -146,32 +126,28 @@ describe('granted', () => {
         ]);
     });
 
-    test('ready says every permission granted once each was, and names what is missing otherwise', async () => {
-        // Given - every permission granted, then Local Network denied
-        const granted: Permissions = {
-            'local-network': 'granted',
+    test('ready follows what the try of Local Network found, and says Spwn ready only once it is allowed', async () => {
+        // Given - every permission granted, then Ready read before any try and after each outcome of one
+        const granted: Granted = {
             login: 'granted',
             notifications: 'granted',
             'touch-id': 'granted',
         };
-        const all = await readSettled(
-            framed(asking().engine, apple, unknown, permitting(granted).permitted),
-            'around/guide/ready',
-        );
-        const missing = await readSettled(
-            framed(
-                asking().engine,
-                apple,
-                unknown,
-                permitting({ ...granted, 'local-network': 'denied' }).permitted,
+        const drawn = await Promise.all(
+            [undefined, ...TRIES].map(
+                async (tried) => await afterTry('around/guide/ready', granted, tried),
             ),
-            'around/guide/ready',
         );
 
-        // Then - Ready is done in the first, and names Local Network in the second
-        expect(badge(all)).toStrictEqual({ text: 'All granted', tone: 'ok' });
-        expect(badge(missing)).toStrictEqual({ text: '1 missing', tone: 'warn' });
-        expect(JSON.stringify(missing)).toContain(
+        // Then - not tried, all granted, one missing, not tried, not read
+        expect(drawn.map((one) => badge(one))).toStrictEqual([
+            { text: 'Not tried', tone: 'plain' },
+            { text: 'All granted', tone: 'ok' },
+            { text: '1 missing', tone: 'warn' },
+            { text: 'Not tried yet', tone: 'plain' },
+            { text: 'Not read', tone: 'plain' },
+        ]);
+        expect(says(drawn[2] ?? { state: 'loading' })).toBe(
             'Spwn runs. One permission is still missing: Local Network.',
         );
     });
@@ -183,12 +159,7 @@ describe('granted', () => {
         const engine = framed(said.engine, apple, unknown, shell.permitted);
 
         // When - Allow for Notifications is pressed
-        const outcome = await engine.act({
-            arguments: {},
-            call: 'permissions.ask',
-            confirmed: { kind: 'none' },
-            target: 'Notifications',
-        });
+        const outcome = await engine.act({ ...TRY, target: 'Notifications' });
 
         // Then - the shell asked once, and the call is done in the window's words
         expect(shell.allowed()).toBe(1);
@@ -199,7 +170,6 @@ describe('granted', () => {
     });
 
     test.each([
-        ['Local Network', 'local-network'],
         ['Open at login', 'login'],
         ['Notifications', 'notifications'],
         ['Touch ID', 'touch-id'],
@@ -217,6 +187,36 @@ describe('granted', () => {
             { kind: 'badge', text: 'Denied', tone: 'bad' },
             { kind: 'badge', text: 'Not asked', tone: 'plain' },
             { kind: 'badge', text: 'Not read', tone: 'plain' },
+        ]);
+    });
+
+    test('settings says Touch ID is not on this Mac where it has no sensor, never denied', async () => {
+        // Given - Touch ID read on a Mac without its sensor
+        const cells = await row('Touch ID', only('touch-id', 'unavailable'));
+
+        // Then - its row says so, in no tone of a fault
+        expect(cells[3]).toStrictEqual({ kind: 'badge', text: 'Not on this Mac', tone: 'plain' });
+    });
+
+    test('settings draws Local Network as each try found it, with the pane only where macOS dropped it', async () => {
+        // Given - Settings before any try, then after each outcome
+        const drawn = await Promise.all(
+            [undefined, ...TRIES].map(async (tried) => await row('Local Network', NONE, tried)),
+        );
+
+        // Then - each says what the try found; Ask where it can try, the pane where macOS dropped it, nothing once allowed
+        expect(drawn.map((cells) => [cells[3], JSON.stringify(cells[4])])).toStrictEqual([
+            [{ kind: 'badge', text: 'Not tried', tone: 'plain' }, expect.stringContaining('"Ask"')],
+            [{ kind: 'badge', text: 'Allowed', tone: 'ok' }, expect.not.stringContaining('call')],
+            [
+                { kind: 'badge', text: 'Not allowed', tone: 'bad' },
+                expect.stringContaining('"Open System Settings"'),
+            ],
+            [
+                { kind: 'badge', text: 'Not tried yet', tone: 'plain' },
+                expect.stringContaining('"Ask"'),
+            ],
+            [{ kind: 'badge', text: 'Not read', tone: 'plain' }, expect.stringContaining('"Ask"')],
         ]);
     });
 

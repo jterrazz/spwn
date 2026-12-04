@@ -1,10 +1,11 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type {
+    Granted,
     Granting,
     Mac,
     Permission,
-    Permissions,
+    Reached,
     Shell,
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
@@ -96,14 +97,14 @@ export async function measured(): Promise<Mac | undefined> {
 }
 
 // value: the permissions the process reads, by the name it answers each under, and the words it says a state in.
-const PERMISSIONS = ['local-network', 'login', 'notifications', 'touch-id'] as const;
-const GRANTINGS = ['denied', 'granted', 'not-asked'] as const;
+const PERMISSIONS = ['login', 'notifications', 'touch-id'] as const;
+const GRANTINGS = ['denied', 'granted', 'not-asked', 'unavailable'] as const;
 
 /**
  * The permissions as `window_permissions` answers them, an object of a state by name: each word the window knows is
  * kept, any other, and a permission it does not name, is not read. An answer that is no object is none.
  */
-export function permissionsOf(said: unknown): Permissions | undefined {
+export function permissionsOf(said: unknown): Granted | undefined {
     if (typeof said !== 'object' || said === null) {
         return undefined;
     }
@@ -112,21 +113,55 @@ export function permissionsOf(said: unknown): Permissions | undefined {
         return GRANTINGS.find((known) => known === word) ?? 'unread';
     };
     return {
-        'local-network': read(PERMISSIONS[0]),
-        login: read(PERMISSIONS[1]),
-        notifications: read(PERMISSIONS[2]),
-        'touch-id': read(PERMISSIONS[3]),
+        login: read(PERMISSIONS[0]),
+        notifications: read(PERMISSIONS[1]),
+        'touch-id': read(PERMISSIONS[2]),
     };
 }
 
 // invariant: macOS is read again at each call, so a grant given since, in System Settings or by its prompt, is seen;
 // invariant: outside the process of the desktop nothing answers, and nothing is read.
-async function permitted(): Promise<Permissions | undefined> {
+async function permitted(): Promise<Granted | undefined> {
     try {
         return permissionsOf(await invoke('window_permissions'));
     } catch {
         return undefined;
     }
+}
+
+/** The words the process says a try of Local Network in (`native/src/reach.rs`), but the one for an answer unread. */
+export const REACHED = ['allowed', 'dropped', 'no-machine'] as const;
+
+/** A try of Local Network as `window_local_network` answers it: a word the window knows, any other not read. */
+export function reachedOf(said: unknown): Reached {
+    return REACHED.find((known) => known === said) ?? 'unread';
+}
+
+// invariant: each call tries once, from the process of the app, which macOS holds the grant of; outside that process
+// invariant: nothing answers, and nothing was read.
+async function reached(): Promise<Reached> {
+    try {
+        return reachedOf(await invoke('window_local_network'));
+    } catch {
+        return 'unread';
+    }
+}
+
+// invariant: outside the process of the desktop nothing opens System Settings.
+async function paned(): Promise<void> {
+    try {
+        await invoke('window_local_network_open');
+    } catch {
+        return;
+    }
+}
+
+// invariant: the window comes back to the front by the webview's own focus; a stop leaves it heard no more.
+function focusing(heard: () => void): () => void {
+    globalThis.addEventListener('focus', heard);
+    return () => {
+        globalThis.removeEventListener('focus', heard);
+    };
 }
 
 // invariant: a launch that says no HOME keeps under the key alone.
@@ -165,6 +200,7 @@ function kept(store: Store, key: string): string | undefined {
  * kept under: the webview macOS lends keeps its store under the real user's Library whatever HOME says, so a run
  * under another HOME, a test's, reads nothing another run kept and opens as at first (QA-REAL's finding 14). What it
  * asks of the process is begun in the `work` the desktop holds; `store` is the webview's own, unless a proof hands one.
+ * Local Network is tried and its pane opened by the process, and the window's returns to the front are its focus.
  */
 export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = webview): Shell {
     const key = keptUnder(home);
@@ -176,10 +212,17 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
         drawn: () => {
             work.begin(ready);
         },
+        focused: focusing,
         keep: (text) => {
             keep(store, key, text);
         },
         kept: () => kept(store, key),
+        network: {
+            open: () => {
+                work.begin(paned);
+            },
+            reach: reached,
+        },
         permissions: permitted,
         system: 'macos',
     };

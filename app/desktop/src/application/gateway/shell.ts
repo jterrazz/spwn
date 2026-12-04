@@ -7,14 +7,36 @@ export type Mac = {
     readonly free: number;
 };
 
-/** A permission of macOS the Guide and Settings say: Local Network, Open at login, Notifications and Touch ID. */
-export type Permission = 'local-network' | 'login' | 'notifications' | 'touch-id';
+/** A permission macOS gives a read of, which the Guide and Settings say: Open at login, Notifications and Touch ID. */
+export type Permission = 'login' | 'notifications' | 'touch-id';
 
-/** What macOS said of a permission: granted, denied, never asked, or nothing it could be read from. */
-export type Granting = 'denied' | 'granted' | 'not-asked' | 'unread';
+/**
+ * What macOS said of a permission: granted, denied, never asked, not on this Mac at all (Touch ID where it has no
+ * sensor), or nothing it could be read from.
+ */
+export type Granting = 'denied' | 'granted' | 'not-asked' | 'unavailable' | 'unread';
 
 /** Each permission as the process read it of macOS, for the bundle id of the app: a grant to an earlier build counts. */
-export type Permissions = Readonly<Record<Permission, Granting>>;
+export type Granted = Readonly<Record<Permission, Granting>>;
+
+/**
+ * Local Network, of which macOS gives no read, as the last try of the app found it: the connection to a running
+ * machine went through, `allowed`; macOS dropped it, `dropped`; no machine runs to try, `no-machine`; no try yet,
+ * `untried`; or an answer nothing can be read from, `unread`.
+ */
+export type Reached = 'allowed' | 'dropped' | 'no-machine' | 'unread' | 'untried';
+
+/** The permissions the Guide and Settings say: each read of macOS, and Local Network as the last try found it. */
+export type Permissions = Granted & { readonly 'local-network': Reached };
+
+/**
+ * Local Network as the process reaches it: `reach` tries one connection from the app to the hypervisor's gateway, which
+ * has macOS ask the owner the first time, and answers what it found; `open` opens System Settings on its pane.
+ */
+export type Network = {
+    readonly open: () => void;
+    readonly reach: () => Promise<Reached>;
+};
 
 /**
  * The system the desktop app runs on, as the app needs it: its name, which the window says; `drawn`, which tells
@@ -23,15 +45,18 @@ export type Permissions = Readonly<Record<Permission, Granting>>;
  * Find is opened on at the start, `sought`, when the launch asks for it; `allow`, which has the system ask the
  * owner whether the app may post notifications, called only when the owner presses Allow for them; and the `mac`
  * the process read at the launch, none when it read nothing; and `permissions`, which reads macOS again each time it
- * is called, none where nothing can be read.
+ * is called, none where nothing can be read; `network`, which tries Local Network; and `focused`, which hears each
+ * time the window comes back to the front, until it is stopped.
  */
 export type Shell = {
     readonly allow: () => void;
     readonly drawn: () => void;
+    readonly focused?: (heard: () => void) => () => void;
     readonly keep: (text: string) => void;
     readonly kept: () => string | undefined;
     readonly mac?: Mac;
-    readonly permissions?: () => Promise<Permissions | undefined>;
+    readonly network?: Network;
+    readonly permissions?: () => Promise<Granted | undefined>;
     readonly sought?: string;
     readonly system: 'linux' | 'macos';
 };
