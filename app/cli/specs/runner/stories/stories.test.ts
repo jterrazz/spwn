@@ -82,7 +82,36 @@ function sound(): Map<string, string | undefined> {
     ]);
 }
 
+// value: where the old program stands in a home, which no ground lays (plan amendment 121 (d)).
+const oldProgram = ['.local/bin/station', '.local/state/station'];
+
+function grounds(folder: string): readonly string[] {
+    return readdirSync(folder, { recursive: true, withFileTypes: true })
+        .filter((entry) => !entry.isDirectory())
+        .map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
+        .filter((path) => path.split('/').includes('__fixtures__'));
+}
+
+// invariant: no ground of a story lays the old program in the run's home: a story that needs machines runs on the
+// engine's own, behind the owner's marker (plan amendment 121 (d), DECISIONS "no backward compatibility before a real
+// V1").
+function laysTheOldProgram(paths: readonly string[]): readonly string[] {
+    return paths.filter((path) => oldProgram.some((old) => path.includes(old)));
+}
+
 describe('stories', () => {
+    test('no ground of a story lays the old program', () => {
+        // Given - every file of every ground of the stories
+        const laid = grounds(stories);
+
+        // Then - none stands where the old program does, and the rule bites on one that would
+        expect(laid.length).toBeGreaterThan(0);
+        expect(laysTheOldProgram(laid)).toStrictEqual([]);
+        expect(laysTheOldProgram(['quit/__fixtures__/a/home/.local/bin/station'])).toStrictEqual([
+            'quit/__fixtures__/a/home/.local/bin/station',
+        ]);
+    });
+
     test('testEveryStoryRunsThroughTheOneRunner: the stories of the face and of every extension', () => {
         // Given - the stories of the command line, and those of each extension that has some
         const folders = readdirSync(extensions)
