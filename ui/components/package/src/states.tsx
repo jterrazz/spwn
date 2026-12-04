@@ -4,7 +4,10 @@ import type { ReactElement, ReactNode } from 'react';
 const TILES = ['first', 'second', 'third', 'fourth'] as const;
 const ROWS = ['first', 'second', 'third', 'fourth', 'fifth'] as const;
 
-/** A page being read: the shapes of its head and its body with nothing in them, said to a reader of the screen by `label`. */
+/**
+ * A page being read: the shapes of its head and its body with nothing in them, and `label`, said in words over them
+ * and to a reader of the screen, so a page being read is never taken for an empty one.
+ */
 export function Loading({ label }: { readonly label: string }): ReactElement {
     return (
         <div aria-busy="true" aria-label={label} className="ui-loading" role="status">
@@ -25,6 +28,7 @@ export function Loading({ label }: { readonly label: string }): ReactElement {
                     <span className="ui-bone ui-bone-row" key={row} />
                 ))}
             </div>
+            <p className="ui-loading-said">{`${label}…`}</p>
         </div>
     );
 }

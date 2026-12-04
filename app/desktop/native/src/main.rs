@@ -89,7 +89,8 @@ fn main() {
             window::window_ready,
             window::window_asked,
             window::window_mac,
-            window::window_permissions
+            window::window_permissions,
+            window::window_refused
         ])
         .on_window_event(on_window)
         .setup(|app| {

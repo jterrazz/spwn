@@ -125,25 +125,19 @@ function stepped(id: string): string {
 
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
 // invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
-// invariant: Machine once the walk ends, or Permissions. With the permissions not read, as on the engine path whose
-// invariant: process lets neither call through, both are drawn closed, each saying what it waits for; a permission read
-// invariant: granted or denied offers Next in place of its Ask (`granted.ts`).
+// invariant: Machine once the walk ends, or Permissions. With the permissions not read, an Ask is drawn closed, saying
+// invariant: what it waits for; a permission read granted or denied offers Next in place of its Ask (`granted.ts`).
+// invariant: The name is saved on either path, the process letting `setup.init` through, and on the engine path its
+// invariant: field starts empty, since the engine refuses "This Mac" as a name (plan amendment 140 (a), R9).
 function leading(at: number, next: string, given: Guided): readonly Action[] {
     const [id, label] = WALK[at] ?? ['', ''];
     const skip = opening('Skip', next);
-    const closed = given.permissions !== 'reference';
     if (id === 'notifications' || id === 'local-network') {
         const ask = asking(id, label, given);
         return ask === undefined ? [opening('Next', next, 'primary'), skip] : [ask, skip];
     }
     if (id === 'name') {
-        return [
-            call('Save the name', 'setup.init', {
-                weight: 'primary',
-                ...(closed ? { waits: 'Naming this Mac waits until this window can ask it' } : {}),
-            }),
-            skip,
-        ];
+        return [call('Save the name', 'setup.init', { weight: 'primary' }), skip];
     }
     if (id === 'ready') {
         return [
@@ -245,7 +239,7 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
                               field: {
                                   argument: 'name',
                                   label: 'The name of this Mac',
-                                  text: 'This Mac',
+                                  text: given.permissions === 'reference' ? 'This Mac' : '',
                               },
                           }
                         : { badge: { text, tone } }),

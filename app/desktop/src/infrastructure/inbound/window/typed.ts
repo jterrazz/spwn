@@ -1,8 +1,12 @@
 import type { Confirmed } from '../../../application/gateway/engine.ts';
 import type { Calling } from './desk.ts';
 
-/** One field a sheet asks to type: the input of the call it fills, its label, and the hint drawn while it is empty. */
+/**
+ * One field a sheet asks to type: the input of the call it fills, its label, and the hint drawn while it is empty; a
+ * field that is `chosen` is picked of what the engine lists for it, and never typed.
+ */
 export type Typed = {
+    readonly chosen?: true;
     readonly hint: string;
     readonly input: string;
     readonly label: string;
@@ -19,8 +23,17 @@ const NAMES: Readonly<Record<string, Omit<Typed, 'input'>>> = {
 
 // value: what a sheet asks to type beside the name, by call: Add a Mac pairs by the other Mac's device key, the
 // value: public key line the program inside Spwn Next prints there when asked its devices key, of either form the
-// value: engine pairs by, never a private key (plan amendments 128 (a), 134 and 135).
+// value: engine pairs by, never a private key (plan amendments 128 (a), 134 and 135). New machine is made of an image
+// value: chosen of those the engine knows, as `machines create --image` asks (plan amendment 140 (a)).
 const ALSO: Readonly<Record<string, readonly Typed[]>> = {
+    'machines.create': [
+        {
+            chosen: true,
+            hint: 'The images the engine knows, fetched first when this Mac does not hold one',
+            input: 'image',
+            label: 'Its image',
+        },
+    ],
     'devices.pair': [
         {
             hint: 'The line spwn-next devices key prints on that Mac, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64',

@@ -23,7 +23,8 @@ export type Permissions = Readonly<Record<Permission, Granting>>;
  * Find is opened on at the start, `sought`, when the launch asks for it; `allow`, which has the system ask the
  * owner whether the app may post notifications, called only when the owner presses Allow for them; and the `mac`
  * the process read at the launch, none when it read nothing; and `permissions`, which reads macOS again each time it
- * is called, none where nothing can be read.
+ * is called, none where nothing can be read; and `refused`, what the engine the app started said last before it
+ * ended on its own, the refusal of its start, none while it runs or where nothing is read.
  */
 export type Shell = {
     readonly allow: () => void;
@@ -32,6 +33,7 @@ export type Shell = {
     readonly kept: () => string | undefined;
     readonly mac?: Mac;
     readonly permissions?: () => Promise<Permissions | undefined>;
+    readonly refused?: () => Promise<string | undefined>;
     readonly sought?: string;
     readonly system: 'linux' | 'macos';
 };

@@ -2,6 +2,7 @@ import type { Action, Asked, Navigation, PageRead } from '@spwn/core/extension/d
 
 import type {
     Acted,
+    Choices,
     Confirmed,
     Engine,
     EngineLine,
@@ -9,7 +10,14 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Begin, Work } from '../../../application/gateway/work.ts';
-import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
+import {
+    beneath,
+    first,
+    kept,
+    opened,
+    over,
+    restored,
+} from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
@@ -59,6 +67,7 @@ export type Desk = {
     readonly act: Act;
     readonly again: () => void;
     readonly answer: (confirmed: Confirmed | undefined) => void;
+    readonly choices: Choices | undefined;
     readonly close: () => void;
     readonly held: () => Held;
     readonly make: (action: Action) => void;
@@ -85,6 +94,10 @@ type Holding = {
 };
 
 type Made = { readonly action: Calling; readonly confirmed: Confirmed };
+
+// value: the calls whose thing is gone once done, so the page that showed it has nothing left to open: a machine
+// value: deleted takes the window back to the Overview of Machine (plan amendment 140 (a), QA-REAL part 3's R12).
+const LEAVES: ReadonlySet<string> = new Set(['machines.delete']);
 
 // invariant: a call is pending from the moment it is made to the engine's answer, and what it became is held once
 // invariant: it answers. It carries what the owner confirmed. A call that made something to look at opens its page,
@@ -119,7 +132,10 @@ async function calling(
         return;
     }
     hold({ ...now(), pending, told: settled(outcome) });
-    const to = outcome.state === 'done' ? outcome.opens : undefined;
+    const to =
+        outcome.state === 'done'
+            ? (outcome.opens ?? (LEAVES.has(made.action.call) ? first('machine') : undefined))
+            : undefined;
     if (to !== undefined) {
         act((state) => opened(state, to));
     }
@@ -258,6 +274,7 @@ export function desk(engine: Engine, shell: Shell, work: Work): Desk {
             asking(held.asked);
         },
         answer: answering(engine, act, holding),
+        choices: engine.choices,
         close: () => {
             unfollow();
             unnavigate();

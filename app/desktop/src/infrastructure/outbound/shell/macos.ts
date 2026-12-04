@@ -129,6 +129,17 @@ async function permitted(): Promise<Permissions | undefined> {
     }
 }
 
+// invariant: the refusal is read again each time no engine answers; an answer that is no text, or a process that
+// invariant: does not answer, is none.
+async function refused(): Promise<string | undefined> {
+    try {
+        const said: unknown = await invoke('window_refused');
+        return typeof said === 'string' && said.trim() !== '' ? said : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 // invariant: a launch that says no HOME keeps under the key alone.
 function keptUnder(home: string | undefined): string {
     return home === undefined ? KEPT : `${KEPT} ${home}`;
@@ -181,6 +192,7 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
         },
         kept: () => kept(store, key),
         permissions: permitted,
+        refused,
         system: 'macos',
     };
 }

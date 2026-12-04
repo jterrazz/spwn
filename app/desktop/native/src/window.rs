@@ -81,6 +81,13 @@ pub fn window_asked(app: AppHandle) -> Launch {
     }
 }
 
+// invariant: the page reads why its engine is not running each time no engine answers: the last lines the engine the
+// invariant: app started wrote on its stream of errors before it ended on its own, none while it runs.
+#[tauri::command]
+pub fn window_refused(engine: State<'_, std::sync::Arc<crate::engine_child::Engine>>) -> Option<String> {
+    engine.refused()
+}
+
 // value: what the Guide checks of this Mac, as the page is handed it: whether its chip is Apple silicon, and the bytes
 // value: free on the volume of its home, where the machines are kept.
 #[derive(serde::Serialize, Debug, PartialEq)]

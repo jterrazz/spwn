@@ -6,7 +6,7 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -111,12 +111,41 @@ pub fn placed(program: &Path) -> Option<Placed> {
 }
 
 // value: the engine started as a child of the app: its process, the write end of its stdin, which the app holds for
-// value: as long as it runs, and the file it was started from.
+// value: as long as it runs, the file it was started from, and the last lines it wrote on its stream of errors.
 pub struct Held {
     child: Child,
     stdin: Option<ChildStdin>,
     since: Instant,
     from: Option<Placed>,
+    said: Arc<Mutex<Vec<String>>>,
+}
+
+// value: how many of the last lines of the engine's errors are kept, and how long each may be: a refusal of its start
+// value: is told in two lines, what happened then its repair (`app/engine/opening.ts`, `told`).
+pub const KEPT_LINES: usize = 4;
+pub const KEPT_LENGTH: usize = 512;
+
+// invariant: the engine's stream of errors is read to its end and only its last `KEPT_LINES` lines are kept, each cut
+// invariant: to `KEPT_LENGTH` bytes at a character's edge, so an engine that writes much holds no memory of the app.
+pub fn kept_from(stream: impl Read, said: &Mutex<Vec<String>>) {
+    for line in BufReader::new(stream).lines() {
+        let Ok(line) = line else {
+            return;
+        };
+        let mut cut = line.trim_end().to_owned();
+        if cut.len() > KEPT_LENGTH {
+            let mut end = KEPT_LENGTH;
+            while !cut.is_char_boundary(end) {
+                end -= 1;
+            }
+            cut.truncate(end);
+        }
+        if let Ok(mut kept) = said.lock() {
+            kept.push(cut);
+            let over = kept.len().saturating_sub(KEPT_LINES);
+            kept.drain(..over);
+        }
+    }
 }
 
 // value: how the engine ended when the app ended it: on its own after SIGTERM, or killed once `GRACE` had passed.
@@ -154,8 +183,9 @@ where
 }
 
 // invariant: the engine runs on a pipe for stdin, whose write end only the app holds: whatever way the app ends, the
-// invariant: pipe closes and the engine ends with it. Its output goes nowhere: the engine writes its own log. It runs
-// invariant: in `FOLDER`, with the environment `handed` draws from the app's and nothing else.
+// invariant: pipe closes and the engine ends with it. Its output goes nowhere: the engine writes its own log; its last
+// invariant: lines of errors are kept, so a start it refused is said in the window in its own words (plan amendment
+// invariant: 140 (a)). It runs in `FOLDER`, with the environment `handed` draws from the app's and nothing else.
 pub fn start(program: &Path) -> io::Result<Held> {
     let from = placed(program);
     let mut child = Command::new(program)
@@ -165,14 +195,20 @@ pub fn start(program: &Path) -> io::Result<Held> {
         .current_dir(FOLDER)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()?;
     let stdin = child.stdin.take();
+    let said = Arc::new(Mutex::new(Vec::new()));
+    if let Some(errors) = child.stderr.take() {
+        let kept = Arc::clone(&said);
+        thread::spawn(move || kept_from(errors, &kept));
+    }
     Ok(Held {
         child,
         stdin,
         since: Instant::now(),
         from,
+        said,
     })
 }
 
@@ -239,6 +275,18 @@ impl Engine {
         let mut slot = self.held.lock().ok()?;
         let held = slot.as_mut()?;
         matches!(held.child.try_wait(), Ok(Some(_))).then(|| held.since.elapsed())
+    }
+
+    // invariant: what the engine said last on its stream of errors, once it has ended on its own: the refusal of its
+    // invariant: start, in its words; none while it runs, when it said nothing, or when the app ended it.
+    pub fn refused(&self) -> Option<String> {
+        let mut slot = self.held.lock().ok()?;
+        let held = slot.as_mut()?;
+        if !matches!(held.child.try_wait(), Ok(Some(_))) {
+            return None;
+        }
+        let said = held.said.lock().ok()?.join("\n");
+        (!said.trim().is_empty()).then_some(said)
     }
 
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.
