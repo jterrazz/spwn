@@ -1,5 +1,6 @@
 #!/bin/sh
 case "$*" in
+"-b com.jterrazz.spwn.next" | "-g -j -b com.jterrazz.spwn.next") ;;
 "-a Spwn Next" | "-g -j -a Spwn Next") ;;
 *)
 	echo "the open of a Mac that holds Spwn Next: unexpected invocation: $*" >&2

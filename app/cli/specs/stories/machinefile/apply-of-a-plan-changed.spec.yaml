@@ -1,4 +1,4 @@
-description: a machine of the released Spwn follows a file, and its apply, with a digest or none, is refused
+description: an apply with no digest shows its plan, and the digest of a plan since changed runs nothing
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
 
@@ -10,8 +10,8 @@ runs:
     - command: machinefile apply --on dev --yes
       exit: 2
       stderr: |
-          the machine is still run by the released Spwn, so nothing acts on it before the swap: machinefile.apply
-            repair: do it from the released Spwn; --plan still says what it would do
+          nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest: e2635d325187cf00, the plan of first.yaml on dev: nothing to do
+            repair: read the plan, then apply it with `--seen` and its digest: only that plan runs
     - command: machinefile follow --on dev second.yaml
       exit: 0
       stdout: |
@@ -19,5 +19,5 @@ runs:
     - command: machinefile apply --on dev --seen e2635d325187cf00 --yes
       exit: 2
       stderr: |
-          the machine is still run by the released Spwn, so nothing acts on it before the swap: machinefile.apply
-            repair: do it from the released Spwn; --plan still says what it would do
+          the plan is no longer the one you read: the file or the machine changed since, so nothing ran: e2635d325187cf00
+            repair: read the plan again with `spwn machinefile plan`, then apply it with the digest it answers

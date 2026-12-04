@@ -82,7 +82,52 @@ function sound(): Map<string, string | undefined> {
     ]);
 }
 
+// value: the name of the old program, written in pieces as the rule I-34 writes it, which no segment of a ground's path
+// may be (plan amendment 121 (d)).
+const oldProgram = ['sta', 'tion'].join('');
+
+function grounds(folder: string): readonly string[] {
+    return readdirSync(folder, { recursive: true, withFileTypes: true })
+        .map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1))
+        .filter((path) => path.split('/').includes('__fixtures__'));
+}
+
+// invariant: no ground lays the old program, at any place and under any folder of it (DECISIONS "no backward
+// compatibility before a real V1").
+function laysTheOldProgram(paths: readonly string[]): readonly string[] {
+    return paths.filter((path) =>
+        path.split('/').some((segment) => segment.toLowerCase() === oldProgram),
+    );
+}
+
 describe('stories', () => {
+    test('no ground of a story lays the old program', () => {
+        // Given - every file of every ground of the stories, the face's and each extension's
+        const laid = [
+            ...grounds(stories),
+            ...readdirSync(extensions)
+                .map((name) => join(extensions, name, 'specs', 'stories'))
+                .filter((folder) => existsSync(folder))
+                .flatMap((folder) => grounds(folder).map((path) => `${folder}/${path}`)),
+        ];
+
+        // Then - none stands where the old program does, and the rule bites on one that would
+        expect(laid.length).toBeGreaterThan(0);
+        expect(laysTheOldProgram(laid)).toStrictEqual([]);
+        const bitten = [
+            `quit/__fixtures__/a/home/.local/bin/${oldProgram}`,
+            `quit/__fixtures__/a/home/.config/${oldProgram}/settings.yaml`,
+            `quit/__fixtures__/a/bin/${oldProgram.toUpperCase()}`,
+        ];
+        expect(
+            laysTheOldProgram([
+                ...bitten,
+                `quit/__fixtures__/a/home/.local/bin/${oldProgram}s`,
+                'quit/__fixtures__/a/home/.local/bin/spwn-next',
+            ]),
+        ).toStrictEqual(bitten);
+    });
+
     test('testEveryStoryRunsThroughTheOneRunner: the stories of the face and of every extension', () => {
         // Given - the stories of the command line, and those of each extension that has some
         const folders = readdirSync(extensions)
