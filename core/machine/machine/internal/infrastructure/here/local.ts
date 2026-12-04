@@ -36,7 +36,7 @@ export function beside(
     if (here.mac !== true) {
         return fleet;
     }
-    const { find: located, run: ran } = fleet;
+    const { find: located, run: running } = fleet;
     return {
         find: async (context, name) => {
             if (name !== thisMac) {
@@ -45,7 +45,7 @@ export function beside(
         },
         run: async (context, name, command) => {
             if (name !== thisMac) {
-                return await ran(context, name, command);
+                return await running(context, name, command);
             }
             const [program, ...args] = command;
             if (program === undefined || program === '') {
