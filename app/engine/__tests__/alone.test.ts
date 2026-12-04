@@ -15,11 +15,16 @@ const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
 
-// value: the calls the command line answers alone over a home of the proof's own, and what they answered to words.
+// value: the calls the command line answers alone over a home of the proof's own.
+async function aloneIn(home: string): ReturnType<typeof alone> {
+    return await alone({ cwd: home, executable: '/nowhere/spwn-next', home, kernel, mac: false });
+}
+
+// value: what the calls the command line answers alone answered to words, over a home of the proof's own.
 async function answered(home: string, words: readonly string[]): Promise<readonly unknown[]> {
-    const calls = await alone({ cwd: home, executable: '/nowhere/spwn-next', home, kernel, mac: false });
+    const program = new Program({ calls: await aloneIn(home), excepted: {}, name: 'spwn-next' });
     const answers: unknown[] = [];
-    await new Program({ calls, excepted: {}, name: 'spwn-next' }).answer(background(), words, (one) => {
+    await program.answer(background(), words, (one) => {
         answers.push(one.document);
     });
     return answers;
@@ -31,7 +36,7 @@ describe('alone', () => {
         const home = short();
 
         // When - the calls answered with no engine are composed
-        const calls = await alone({ cwd: home, executable: '/nowhere/spwn-next', home, kernel, mac: false });
+        const calls = await aloneIn(home);
 
         // Then - they are the three the oracle's command line answers unheld
         expect([unheld, calls.map((call) => call.meta().name)]).toStrictEqual([
@@ -56,7 +61,8 @@ describe('alone', () => {
         const home = short();
         const logs = join(home, '.local', 'state', 'spwn-next', 'logs');
         mkdirSync(logs, { mode: 0o700, recursive: true });
-        writeFileSync(join(logs, 'engine.log'), '2026-12-04T10:00:00Z\tengine\topened, pid 7\n', { mode: 0o600 });
+        const line = '2026-12-04T10:00:00Z\tengine\topened, pid 7\n';
+        writeFileSync(join(logs, 'engine.log'), line, { mode: 0o600 });
 
         // When - the log is read
         const answers = await answered(home, ['engine', 'logs']);

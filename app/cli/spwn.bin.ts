@@ -118,28 +118,36 @@ const engineProgram = new Program({ calls: declared, excepted, name: named });
 const program = new Program({ calls: [...declared, ...bindings], excepted, name: named });
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 
-// invariant: with the engine not there, a command declared `closed` whose words reach the doctor, the log or the
-// uninstall is answered by those calls composed here, over the real system, once and only when one is asked; the
-// words are routed by every call the program declares first, so any other command stays closed and composes nothing.
-let answeredAlone: Promise<Alone> | undefined;
-const aloneOf = async (): Promise<Alone> =>
-    await (answeredAlone ??= alone({
+// value: what a maker makes, made the first time it is asked and handed again after.
+function once<Made>(make: () => Made): () => Made {
+    let made: Made | undefined;
+    return () => (made ??= make());
+}
+
+// value: the calls answered alone, composed over the real system, beside every other call the program declares.
+async function answeringAlone(): Promise<Alone> {
+    const calls = await alone({
         cwd: process.cwd(),
         executable: kernel.self.executable,
         home: home() ?? '',
         kernel,
         mac: process.platform === 'darwin',
-    }).then((calls) => {
-        const own = new Set(calls.map((call) => call.meta().name));
-        return new Alone({
-            calls: [...declared.filter((call) => !own.has(call.meta().name)), ...calls],
-            excepted,
-            name: named,
-            recall: async () => await Promise.reject(closed),
-            recalled: [],
-            unheld,
-        });
-    }));
+    });
+    const own = new Set(calls.map((call) => call.meta().name));
+    return new Alone({
+        calls: [...declared.filter((call) => !own.has(call.meta().name)), ...calls],
+        excepted,
+        name: named,
+        recall: async () => await Promise.reject(closed),
+        recalled: [],
+        unheld,
+    });
+}
+
+// invariant: with the engine not there, a command declared `closed` whose words reach the doctor, the log or the
+// uninstall is answered by those calls composed here, over the real system, once and only when one is asked; the
+// words are routed by every call the program declares first, so any other command stays closed and composes nothing.
+const aloneOf = once(answeringAlone);
 const aloneNamed = (words: readonly string[]): boolean => {
     const [call, found] = program.named(words);
     return found && unheld.includes(call);
