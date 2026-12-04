@@ -13,7 +13,12 @@ export const onGuest = guest(guestMarker) ? describe : describe.skip;
 // included, by their whole path in the home (plan amendments 126 and 129): `gh`'s device id and its folder, and npm's
 // empty `.npm` folder. Only these, never a folder's whole content: any other file of that program, or of another, is
 // still a write.
-export const programsOwn: readonly string[] = ['.local/state/gh', '.local/state/gh/device-id', '.npm'];
+export const programsOwn: readonly string[] = [
+    '.local/state/gh',
+    '.local/state/gh/device-id',
+    '.npm',
+];
+
 
 // value: whether a new path of the home is the engine's own, or one of `programsOwn`.
 export function ownOrProgramsOwn(name: string): boolean {

@@ -233,10 +233,7 @@ function spaced(grounds: Grounds): Spaces {
 }
 
 // value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
-type Fleeted = {
-    readonly builds: Builds;
-    readonly root: Parameters<typeof own>[0]['root'];
-};
+type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
 // invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker; the images
 // are built on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac
