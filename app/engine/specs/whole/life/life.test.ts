@@ -1,14 +1,11 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked } from '../../../__tests__/__setup__/ground.ts';
 import {
-    alive,
     answers,
     endedWithin,
     following,
     homed,
-    inTree,
     opened,
     pidOf,
     placed,
@@ -16,117 +13,25 @@ import {
     told,
     unmade,
 } from '../__setup__/homes.ts';
-import type { Place } from '../__setup__/homes.ts';
 import { inventory, moved } from '../__setup__/kept.ts';
+import {
+    call,
+    goneAndFree,
+    guests,
+    keyless,
+    keyPlaced,
+    lived,
+    madeByTheLife,
+    marked,
+    notOpen,
+    ownTart,
+    placesTheKey,
+    recording,
+} from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
 });
-
-// value: the marker the owner makes in the one account whose engine may run machines of its own, laid in a home of the
-// proofs.
-function marked(home: string): void {
-    const folder = join(home, '.config', 'spwn-next');
-    mkdirSync(folder, { mode: 0o700, recursive: true });
-    writeFileSync(join(folder, 'own-machines'), '', { mode: 0o600 });
-}
-
-// invariant: the engine's own `tart` of a proof is a program of the system the proof runs on, built by the Bun that
-// runs it from the source handed, laid where the engine finds its own copy, closed to others, with the sum its place
-// records beside it, so the engine runs it as it runs the one it placed.
-function ownTart(place: Place, source: string): void {
-    const work = homed();
-    const script = join(work, 'tart.ts');
-    const built = join(work, 'tart');
-    writeFileSync(script, source);
-    const build = inTree(['bun', 'build', '--compile', script, '--outfile', built]);
-    if (build.exit !== 0) {
-        throw new Error(`the engine's own tart of the proof was not built: ${build.stderr}`);
-    }
-    const bytes = readFileSync(built);
-    const folder = join(place.data, 'tart', 'tart.app', 'Contents', 'MacOS');
-    mkdirSync(folder, { mode: 0o700, recursive: true });
-    writeFileSync(join(folder, 'tart'), bytes, { mode: 0o700 });
-    writeFileSync(
-        join(place.data, 'tart', 'tart.sum'),
-        new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
-        { mode: 0o600 },
-    );
-}
-
-// value: a `tart` that keeps its guests as folders under TART_HOME, as the oracle's replaced one does
-// (`__legacy__/go/app/specs/replaced/tart/main.go`): a clone copies the configuration, a run holds a pipe named
-// `running` in the guest's folder until a stop or a shutdown opens it, a delete of a running guest is refused, and the
-// guest's host key and address are fixed; every run is written down, word by word, in the file given.
-function guests(runs: string): string {
-    return [
-        "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",
-        "import { join } from 'node:path';",
-        "const home = process.env['TART_HOME'] ?? '';",
-        'const args = process.argv.slice(2);',
-        'const nl = String.fromCodePoint(10);',
-        `appendFileSync(${JSON.stringify(runs)}, args.join(' ') + nl);`,
-        'if (home === "" || args.length === 0) { process.exit(9); }',
-        "const at = (name) => join(home, 'vms', name);",
-        'const there = (name) => existsSync(at(name));',
-        "const running = (name) => existsSync(join(at(name), 'running'));",
-        'const refuse = (said) => { process.stderr.write(said + nl); process.exit(1); };',
-        "const halt = (name) => { const mark = join(at(name), 'running'); try { closeSync(openSync(mark, constants.O_WRONLY | constants.O_NONBLOCK)); } catch {} rmSync(mark, { force: true }); };",
-        'const last = args[args.length - 1] ?? "";',
-        'switch (args[0]) {',
-        "case 'list': { const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')) : []; process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: running(name), Disk: 50 })).join(',') + ']' + nl); break; }",
-        "case 'clone': { const [, from = '', to = ''] = args; if (!there(from)) { refuse('VM \"' + from + '\" does not exist'); } if (there(to)) { refuse('VM \"' + to + '\" already exists'); } mkdirSync(at(to), { mode: 0o700, recursive: true }); writeFileSync(join(at(to), 'config.json'), readFileSync(join(at(from), 'config.json')), { mode: 0o600 }); break; }",
-        "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } readFileSync(mark); break; }",
-        "case 'stop': { halt(last); break; }",
-        "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
-        "case 'exec': { const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); } break; }",
-        "case 'set': { break; }",
-        "case 'ip': { process.stdout.write('192.0.2.1' + nl); break; }",
-        'default: { process.exit(9); }',
-        '}',
-        '',
-    ].join('\n');
-}
-
-// value: whether a path of a home lies in the tree another program keeps there.
-function theOther(name: string): boolean {
-    return ['.local/share/other', '.config/other'].some(
-        (root) => name === root || name.startsWith(`${root}/`),
-    );
-}
-
-// value: whether a run of `tart` is a step of the machine's life: not a list, and not the placing of the device's key
-// in the guest's admin account, which a start on a host that holds a device key adds (a Mac), and one without skips.
-function lived(run: string): boolean {
-    return (
-        run !== '' && run !== 'list --format json' && !run.startsWith('exec dev sudo -n -- /bin/')
-    );
-}
-
-// value: what the command line says when Spwn is not open.
-const notOpen = 'Spwn is not open. Open it: spwn-next open\n';
-
-// value: a `tart` that writes down every run of it, word by word, in the file given, and answers nothing.
-function recording(runs: string): string {
-    return `#!/bin/sh\necho "$*" >> '${runs}'\n`;
-}
-
-// value: whether the engine of that pid is gone and its socket with it, and a second engine takes its place at once,
-// its lock left free; the second is ended by the end of its stdin.
-async function goneAndFree(place: Place, pid: number): Promise<boolean> {
-    const gone = await soon(() => !alive(pid) && !existsSync(place.socket));
-    const again = opened(place.home);
-    const taken = await soon(async () => await answers(place.socket));
-    await again.stdin.end();
-    return gone && taken && (await endedWithin(again)) === 0;
-}
-
-// value: the one line of a call asked of the engine on a connection of its own, read as the document it answers.
-async function call(place: Place, line: string): Promise<string> {
-    const answered = await asked(place.socket, line);
-    const [said = ''] = answered.split('\n');
-    return said;
-}
 
 describe('life', () => {
     // invariant: logs --follow answers the lines the engine wrote, then each line it writes after, as it comes, read
@@ -268,7 +173,8 @@ describe('life', () => {
 
     // invariant: a machine's whole life, made, started, listed, stopped and deleted, runs on the engine's own `tart` in
     // the engine's own folder of machines, and leaves the tree another program keeps in the home byte for byte as it
-    // was, nothing new written outside the engine's four folders.
+    // was, nothing new written outside the engine's four folders but the owner's ssh folder, its file of logins and the
+    // root of state; the device key is placed in the guest by exactly its four runs on a Mac, and by none elsewhere.
     test("testAMachinesWholeLifeLeavesTheReleasedTreeAsItWas: made, started, listed, stopped and deleted on the engine's own tart, and another program's tree is left as it was", async () => {
         // Given - a marked home holding another program's tree, the engine's own `tart` and an image of this Mac
         const place = placed();
@@ -323,13 +229,14 @@ describe('life', () => {
             ],
             0,
         ]);
+        const ran = readFileSync(runs, 'utf8').split('\n');
         expect([
-            moved(before, inventory(place.home), (name) => !theOther(name)),
-            readFileSync(runs, 'utf8')
-                .split('\n')
-                .filter((run) => lived(run)),
+            moved(before, inventory(place.home), madeByTheLife),
+            ran.filter((run) => placesTheKey(run)).map((run) => keyless(run)),
+            ran.filter((run) => lived(run)),
         ]).toStrictEqual([
             [],
+            keyPlaced,
             [
                 'clone base dev',
                 'set dev --random-mac',

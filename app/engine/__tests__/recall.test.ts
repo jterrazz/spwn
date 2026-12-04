@@ -120,7 +120,7 @@ describe('recall', () => {
         ]).toStrictEqual([state, before, true, 0o600, 0o600, before, true]);
     });
 
-    test('a recall where the folder of state stands makes in it only the folder its door is loaded from, left empty', async () => {
+    test('a recall where the folder of state stands makes nothing in it, its door loaded outside the home', async () => {
         // Given - a folder of state with its lock and nothing else, no engine and no door ever loaded from it
         const { home, state } = stated(true);
         const before = readdirSync(state).toSorted();
@@ -133,14 +133,12 @@ describe('recall', () => {
         );
         await done();
 
-        // Then - the lock, and the door's folder at 0700 with no door left in it; nothing else in the home
-        expect([
-            before,
-            readdirSync(state).toSorted(),
-            readdirSync(join(state, 'door')),
-            statSync(join(state, 'door')).mode % 0o1000,
-            readdirSync(home),
-        ]).toStrictEqual([['engine.lock'], ['door', 'engine.lock'], [], 0o700, ['.local']]);
+        // Then - the lock alone, as before; nothing else in the home
+        expect([before, readdirSync(state).toSorted(), readdirSync(home)]).toStrictEqual([
+            ['engine.lock'],
+            ['engine.lock'],
+            ['.local'],
+        ]);
     });
 
     test('a recall whose read throws lets go of the lock and the folder, and says what the read said', async () => {

@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { settled } from '@spwn/test/double';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
@@ -11,41 +12,17 @@ import {
     pidOf,
     placed,
     soon,
-    theirs,
     told,
     unmade,
 } from '../__setup__/homes.ts';
 import { identityOf, inventory, listening, moved } from '../__setup__/kept.ts';
+import { looking, overviewOfEvery, seeded, unfound } from './__setup__/footprint.ts';
+
+afterEach(settled);
 
 afterAll(async () => {
     await unmade();
 });
-
-// value: the looking calls of the pages the desktop draws from the engine that the shipped engine composes: its
-// status, what needs the owner, and the permissions of this Mac.
-const looking = [['status'], ['needs', 'list'], ['permissions', 'list']] as const;
-
-// value: the one line the desktop asks to draw the Overview of every machine, on a connection of its own.
-const overviewOfEvery = '{"call":"pages.read","input":{"page":"machine/overview"}}';
-
-// value: what the door says of a program it was handed by a name no folder of its PATH holds.
-const unfound = 'nor a name on the path';
-
-// value: a home seeded with what another program and the owner keep in it: another program's state with its socket,
-// a command of its own in `~/.local/bin`, its data and settings, the owner's ssh configuration and shell file.
-function seeded(home: string): void {
-    theirs(join(home, '.local', 'state', 'other'));
-    for (const [name, content, mode] of [
-        ['.local/share/other/machines.json', '[]\n', 0o600],
-        ['.local/bin/other', '#!/bin/sh\nexit 0\n', 0o755],
-        ['.config/other/settings.yaml', 'theme: dark\n', 0o600],
-        ['.ssh/config', 'Host dev\n  HostName 10.0.0.2\n', 0o600],
-        ['.zshrc', 'export EDITOR=vi\n', 0o644],
-    ] as const) {
-        mkdirSync(join(home, name, '..'), { mode: 0o700, recursive: true });
-        writeFileSync(join(home, name), content, { mode });
-    }
-}
 
 describe('footprint', () => {
     test('testTheEngineWritesNothingOutsideItsFolder: opened beside what others keep, looked at, killed with no word and opened again, the engine writes in its own four folders alone and runs no hypervisor', async () => {

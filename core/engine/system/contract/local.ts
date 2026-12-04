@@ -182,7 +182,8 @@ export type Installs = {
 // that stand are the engine's own: nothing when they are, a folder not made yet included, else the sentence that
 // refuses. `standing` opens it for a reader with no engine: the folders from the home to the folder of the state judged
 // as `opened` judges them and none made, nothing when one is not there, else the system opened as `opened` opens it,
-// its door loaded from the folder `door` of the state, made when it is not there.
+// its door loaded from a folder of its own outside the home, taken away before it answers: it writes nothing in the
+// home.
 export type System = {
     readonly installs: Installs;
     readonly looked: (where: Housed) => Promise<string | undefined>;
