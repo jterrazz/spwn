@@ -1,16 +1,16 @@
 import type { Navigation } from '@spwn/core/extension/display';
 
 import type {
-    Acted,
-    Call,
     Chooses,
     Engine,
-    Image,
     ImagesRead,
     Space,
+    Stages,
 } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { CREATE, DELETE, FETCH, IMAGE, imageChoices, imagesPage } from './images.ts';
+import { fetching } from './fetched.ts';
+import type { Last, Later } from './fetched.ts';
+import { CREATE, IMAGE, imageChoices, imagesPage } from './images.ts';
 
 // value: the entry of the page Images, which the tree of Machine lists beside the pages over every machine.
 const ENTRY = { label: 'Images', mark: 'image', nested: false, page: AROUND.images } as const;
@@ -33,9 +33,6 @@ function listedIn(navigation: Navigation<Space>): Navigation<Space> {
     return { ...navigation, machine };
 }
 
-// value: the images held by what was listed last, read again each time any asking answers.
-type Last = { held: readonly Image[] | undefined };
-
 function listing(images: ImagesRead, last: Last): ImagesRead {
     return (heard) =>
         images((read) => {
@@ -44,79 +41,60 @@ function listing(images: ImagesRead, last: Last): ImagesRead {
         });
 }
 
-// invariant: a machine made of an image this Mac does not hold at all, as last listed, has it fetched first, in the
-// invariant: engine's words when it refuses; one held, one held at an older digest, which only the owner's own Update
-// invariant: replaces (the REFUSE read's finding 5), and one never listed, are not fetched.
-async function fetchedFirst(engine: Engine, call: Call, last: Last): Promise<Acted | undefined> {
-    const image = call.call === CREATE ? call.arguments[IMAGE] : undefined;
-    const held = last.held?.find((one) => one.name === image);
-    if (image === undefined || held?.state !== 'absent') {
-        return undefined;
-    }
-    const outcome = await engine.act({
-        arguments: { image },
-        call: FETCH,
-        confirmed: { kind: 'none' },
-    });
-    return outcome.state === 'done' ? undefined : outcome;
+// invariant: the page Images is drawn at once, then once the images are listed, and again each time it is told to;
+// invariant: it is told no more once it is left.
+function imagesRead(listed: ImagesRead, open: Set<() => void>): Engine['read'] {
+    return (_page, _asked, heard) => {
+        heard({ document: imagesPage(undefined), kept: false, state: 'read' });
+        let hang: (() => void) | undefined;
+        const again = (): void => {
+            hang?.();
+            hang = listed((read) => {
+                heard({ document: imagesPage(read ?? 'unread'), kept: false, state: 'read' });
+            });
+        };
+        again();
+        open.add(again);
+        return () => {
+            open.delete(again);
+            hang?.();
+        };
+    };
 }
 
 /**
  * The engine framed by the page Images, the desktop's own, drawn at once then once `images` answered the images the
- * engine knows, and again after each Fetch or Delete, and listed in the tree of Machine; New machine chooses its image
- * of the same list, and an image this Mac does not hold is fetched before the machine is made of it, in one press
- * (plan amendment 140 (a)). Every other page, call and line is the engine's.
+ * engine knows, again after each Fetch or Delete and at each turn of `later` while a fetch runs, and listed in the
+ * tree of Machine; New machine chooses its image of the same list, and an image this Mac does not hold is fetched
+ * before the machine is made of it, in one press, its stages said as they pass (plan amendments 140 (a), 146). Every
+ * other page, call and line is the engine's.
  */
-export function imaged(engine: Engine, images: ImagesRead): Chooses & Engine {
+export function imaged(
+    engine: Engine,
+    images: ImagesRead,
+    later: Later,
+): Chooses & Engine & Stages {
     const open = new Set<() => void>();
     const last: Last = { held: undefined };
     const listed = listing(images, last);
+    const read = imagesRead(listed, open);
     return {
         ...engine,
-        act: async (call) => {
-            const refused = await fetchedFirst(engine, call, last);
-            if (refused !== undefined) {
-                return refused;
-            }
-            const outcome = await engine.act(call);
-            if (call.call === FETCH || call.call === DELETE) {
-                for (const again of open) {
-                    again();
-                }
-            }
-            return outcome;
-        },
+        ...fetching(engine, { last, later, open }),
         choices: (call, input, heard) => {
             if (call !== CREATE || input !== IMAGE) {
                 heard(undefined);
                 return () => undefined;
             }
-            return listed((read) => {
-                heard(read === undefined ? undefined : imageChoices(read));
+            return listed((known) => {
+                heard(known === undefined ? undefined : imageChoices(known));
             });
         },
         navigate: (heard) =>
             engine.navigate((navigation) => {
                 heard(listedIn(navigation));
             }),
-        read: (page, asked, heard) => {
-            if (page !== AROUND.images) {
-                return engine.read(page, asked, heard);
-            }
-            heard({ document: imagesPage(undefined), kept: false, state: 'read' });
-            let hang: (() => void) | undefined;
-            const again = (): void => {
-                hang?.();
-                hang = listed((read) => {
-                    heard({ document: imagesPage(read ?? 'unread'), kept: false, state: 'read' });
-                });
-            };
-            again();
-            open.add(again);
-            return () => {
-                open.delete(again);
-                hang?.();
-            };
-        },
+        read: (page, asked, heard) =>
+            page === AROUND.images ? read(page, asked, heard) : engine.read(page, asked, heard),
     };
 }

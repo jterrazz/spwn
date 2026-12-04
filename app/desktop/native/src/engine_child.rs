@@ -275,7 +275,9 @@ pub const AGAIN: [Duration; 5] = [
 ];
 
 impl Engine {
-    // invariant: once the app is closing, no engine is held again, so none outlives its exit.
+    // invariant: once the app is closing, no engine is held again, so none outlives its exit. Each start clears the
+    // invariant: refusal kept before it: the one kept is the words of the engine it replaces, when that one ended on
+    // invariant: its own and said any, and none otherwise (plan amendment 146, the REFUSE read's LOW 3).
     pub fn hold(&self, held: Held) {
         let _ = self.own.set(held.from);
         if let Ok(mut slot) = self.held.lock() {
@@ -284,7 +286,11 @@ impl Engine {
                 held.end(GRACE);
                 return;
             }
-            if let Some(mut ended) = slot.replace(held) {
+            let replaced = slot.replace(held);
+            if let Ok(mut last) = self.last.lock() {
+                *last = None;
+            }
+            if let Some(mut ended) = replaced {
                 if matches!(ended.child.try_wait(), Ok(Some(_))) {
                     if let (Some(said), Ok(mut last)) = (ended.said(), self.last.lock()) {
                         *last = Some(said);

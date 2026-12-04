@@ -82,6 +82,31 @@ describe('images', () => {
         ]);
     });
 
+    test('an image the engine is fetching is read as fetching (plan amendment 146, GUI-A3)', () => {
+        // Given - an engine fetching an image
+        const on = holding();
+        const heard = heardBy(on.transport);
+
+        // When - it answers
+        on.asked[0]?.tell(
+            line({
+                answer: {
+                    images: [
+                        {
+                            name: 'macos',
+                            source: 'ghcr.io/z@sha256:3',
+                            state: 'fetching',
+                            system: 'darwin',
+                        },
+                    ],
+                },
+            }),
+        );
+
+        // Then - the image, fetching
+        expect(heard).toStrictEqual([[{ name: 'macos', state: 'fetching', system: 'darwin' }]]);
+    });
+
     test.each([
         ['nobody at the socket', { at: '/x/engine.sock', kind: 'absent', said: 'no' }],
         ['a refusal', line({ failure: { code: 'machine.unmarked', when: 'no marker' } })],

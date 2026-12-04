@@ -8,6 +8,7 @@ import type {
     Engine,
     EngineLine,
     Space,
+    Stages,
 } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
@@ -62,6 +63,7 @@ export type Desk = {
     readonly make: (action: Action) => void;
     readonly pick: (which: keyof Asked, id: string) => void;
     readonly run: (typed: string | undefined) => void;
+    readonly stages: Stages['stages'];
     readonly watch: (told: () => void) => () => void;
 };
 
@@ -70,7 +72,7 @@ export const WAITING: EngineLine = { state: 'connecting' };
 
 type Holding = Holds<Held>;
 
-type Choosing = Chooses & Engine;
+type Choosing = Chooses & Engine & Stages;
 
 function settled(outcome: Acted): Told {
     return outcome.state === 'done'
@@ -277,6 +279,7 @@ export function desk(engine: Choosing, shell: Shell, work: Work, later: Later = 
             asking({ ...held.asked, [which]: id });
         },
         run: commanding(shell.exec, holding),
+        stages: engine.stages,
         watch: (told) => {
             watching.add(told);
             return () => {

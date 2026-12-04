@@ -15,25 +15,29 @@ export const IMAGE = 'image';
 // value: how each state of an image on this Mac is said, in its tone.
 const SAID: Readonly<Record<Image['state'], readonly [tone: Tone, text: string]>> = {
     absent: ['plain', 'Not on this Mac'],
+    fetching: ['busy', 'Being fetched'],
     here: ['ok', 'On this Mac'],
     older: ['warn', 'An older one on this Mac'],
 };
 
 // value: what Fetch is called on an image, by its state: fetched, or brought to the digest this build pins.
-const FETCHED: Readonly<Record<Image['state'], string>> = {
+const FETCHED: Readonly<Record<Exclude<Image['state'], 'fetching'>, string>> = {
     absent: 'Fetch',
     here: 'Fetch again',
     older: 'Update',
 };
 
 // invariant: each image has its Fetch, which asks nothing, since `images update` asks nothing; one on this Mac has its
-// invariant: Delete too, which asks its name typed, as `images delete --confirm <name>` does, and is made on it.
+// invariant: Delete too, which asks its name typed, as `images delete --confirm <name>` does, and is made on it. One the
+// invariant: engine is fetching offers neither until its fetch ended (plan amendment 146).
 function row(image: Image): Cell[] {
     const [tone, text] = SAID[image.state];
+    const cells = [plain(image.name), quiet(image.system), badge(tone, text)];
+    if (image.state === 'fetching') {
+        return [...cells, quiet(''), quiet('')];
+    }
     return [
-        plain(image.name),
-        quiet(image.system),
-        badge(tone, text),
+        ...cells,
         pressed(call(FETCHED[image.state], FETCH, { arguments: { image: image.name } })),
         image.state === 'absent'
             ? quiet('')
@@ -48,7 +52,7 @@ function row(image: Image): Cell[] {
 }
 
 function counted(images: readonly Image[]): string {
-    const here = images.filter((one) => one.state !== 'absent').length;
+    const here = images.filter((one) => one.state === 'here' || one.state === 'older').length;
     return `${String(here)} of ${String(images.length)} on this Mac`;
 }
 
@@ -92,16 +96,21 @@ export function imagesPage(images: 'unread' | readonly Image[] | undefined): Pag
     };
 }
 
+// value: what New machine says of an image chosen, by its state: fetched first, being fetched, or nothing more.
+const CHOSEN: Readonly<Record<Image['state'], string>> = {
+    absent: ' · fetched first',
+    fetching: ' · being fetched',
+    here: '',
+    older: '',
+};
+
 /**
  * The images New machine offers, every one the engine knows, each read with its system, and whether choosing it
  * fetches it first.
  */
 export function imageChoices(images: readonly Image[]): readonly Choice[] {
     return images.map((image) => ({
-        label:
-            image.state === 'absent'
-                ? `${image.name} · ${image.system} · fetched first`
-                : `${image.name} · ${image.system}`,
+        label: `${image.name} · ${image.system}${CHOSEN[image.state]}`,
         value: image.name,
     }));
 }
