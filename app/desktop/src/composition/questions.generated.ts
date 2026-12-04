@@ -1,21 +1,11 @@
 import type { Question } from '@spwn/core/extension/display';
 
-/** The question each call that asks says before it runs, by the name of the call; written by `make skeleton-generate` from the declarations. */
+/** The question each call that asks says before it runs, by the name of the call; written by `make generate` from the declarations. */
 export const questions: Readonly<Record<string, Question>> = {
     'accounts.sign-out': {
         detail: 'The machine is signed out of the service, by the sign-out the service gives.',
         loses: 'The sign-in on the machine, until it is signed in again.',
         title: 'Sign out of this service?',
-    },
-    'agents.delete': {
-        detail: 'The agent stops and is removed from its machine.',
-        loses: 'Its conversation, and the work it had not saved.',
-        title: 'Delete this agent?',
-    },
-    'agents.stop': {
-        detail: 'The agent stops where it is.',
-        loses: 'The turn it is in the middle of.',
-        title: 'Stop this agent?',
     },
     'automations.remove': {
         detail: 'The automation no longer runs on the machine.',
@@ -97,16 +87,6 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.',
         title: 'Share this port with the internet?',
     },
-    'projects.apply': {
-        detail: 'The steps of the plan are run for the project.',
-        loses: 'What the steps replace.',
-        title: 'Apply this project?',
-    },
-    'sandboxes.delete': {
-        detail: 'The sandbox is removed from the project; its agents and their memory stay.',
-        loses: 'The place: which agents share it, and the folders it shares with them.',
-        title: 'Delete this sandbox?',
-    },
     'servers.disable': {
         detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.',
         loses: 'Being started again and watched; its check is kept for the next enable.',
@@ -121,16 +101,6 @@ export const questions: Readonly<Record<string, Question>> = {
         detail: 'What Spwn wrote for the setting is taken back from the machine, as far as it is still as Spwn wrote it.',
         loses: 'The setting on the machine, until it is set again; a file you edited keeps your edit.',
         title: 'Take this setting back?',
-    },
-    'skills.delete': {
-        detail: 'The skill is removed from the project.',
-        loses: 'The skill, for every agent that used it.',
-        title: 'Delete this skill?',
-    },
-    'sources.remove': {
-        detail: 'This Mac no longer follows the source; nothing is deleted, and every file of yours that names it is said.',
-        loses: 'The files the source alone gives.',
-        title: 'Stop following this source?',
     },
     'storage.erase': {
         detail: 'What the plugin keeps in the home of This Mac is deleted.',
@@ -156,10 +126,5 @@ export const questions: Readonly<Record<string, Question>> = {
         detail: 'What was allowed to read the secret no longer is.',
         loses: 'The access, until it is given again.',
         title: 'Revoke this access?',
-    },
-    'workflows.stop': {
-        detail: 'The run of the workflow is stopped where it is.',
-        loses: 'The step it is in the middle of, and the steps after it.',
-        title: 'Stop this workflow?',
     },
 };

@@ -1,3 +1,13 @@
 #!/bin/sh
-echo "Unable to find application named 'Spwn Next', asked: $*" >&2
+case "$*" in
+"-b com.jterrazz.spwn.next" | "-a Spwn Next")
+	echo "Unable to find application Spwn Next, asked in front" >&2
+	;;
+"-g -j -b com.jterrazz.spwn.next" | "-g -j -a Spwn Next")
+	echo "Unable to find application Spwn Next, asked in the background" >&2
+	;;
+*)
+	echo "the open of a Mac without Spwn Next: unexpected invocation: $*" >&2
+	;;
+esac
 exit 1

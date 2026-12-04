@@ -1,0 +1,10 @@
+description: an apply that names no file, on a machine that follows none, is refused
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machinefile apply --on dev --yes
+      exit: 2
+      stderr: |
+          no file was named, and the machine follows none: dev
+            repair: make it follow one with `spwn machinefile follow <file>`, or name the file

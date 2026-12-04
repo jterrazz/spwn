@@ -1,11 +1,12 @@
 import type { Asked, Cell, PageDocument, Pick, Tone } from '@spwn/core/extension/display';
 
+import type { Hypervisor } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { badge, call, opening, plain, pressed, quiet } from '../demo/cells.ts';
 
 // value: the hypervisor in use and the programs its copy is placed with, as the hypervisor brick's `tart/place.ts`
-// value: runs them; a face reaches no brick of a space (rules I-04 and I-15), so they are said here until an engine
-// value: call says them (T5-DESKTOP-3).
+// value: runs them; a face reaches no brick of a space (rules I-04 and I-15): the name is the one `hypervisor.show`
+// value: answers, said here while nothing answered, and the programs are not on the wire.
 const technology = 'Tart';
 const fetcher = '/usr/bin/curl';
 const unpacker = '/usr/bin/tar';
@@ -104,18 +105,29 @@ const PERMITTED: PageDocument = {
 
 type Hypervised = readonly [name: string, runs: string, version: string, state: Cell];
 
-// value: the hypervisors of Settings: the one in use, named as its brick names it, whose version and trust no read of
-// value: the window reaches yet (only the engine reads its own copy), then the ones to come, listed with no button (the
-// value: owner, 2026-12-03).
-const HYPERVISORS: readonly Hypervised[] = [
-    [
-        technology,
-        'macOS and Linux machines, on Apple silicon',
-        'Not read',
-        badge('plain', 'In use · trust not read'),
-    ],
-    ['KVM', 'Linux machines, on a Linux computer', '', badge('plain', 'After the beta')],
-];
+// value: what the state of the hypervisor in use says, by the trust the engine read in its own copy, and while nothing
+// value: answered.
+const TRUSTED: Readonly<Record<Hypervisor['trust'], readonly [tone: Tone, text: string]>> = {
+    'not-placed': ['plain', 'In use · not placed yet'],
+    'not-read': ['plain', 'In use · trust not read'],
+    trusted: ['ok', 'In use · trusted'],
+    untrusted: ['bad', 'In use · untrusted'],
+};
+
+// value: the hypervisors of Settings: the one in use, as the engine read its own copy, its version and trust "Not read"
+// value: while nothing answered, then the ones to come, listed with no button (the owner, 2026-12-03).
+function hypervisors(shown: Hypervisor | undefined): readonly Hypervised[] {
+    const [tone, text] = TRUSTED[shown?.trust ?? 'not-read'];
+    return [
+        [
+            shown?.name ?? technology,
+            'macOS and Linux machines, on Apple silicon',
+            shown?.version ?? 'Not read',
+            badge(tone, text),
+        ],
+        ['KVM', 'Linux machines, on a Linux computer', '', badge('plain', 'After the beta')],
+    ];
+}
 
 // value: what the hypervisor in use rests on: each part, and what it does for it; the programs its copy is placed with
 // value: are the ones its brick runs.
@@ -132,36 +144,38 @@ const RESTS: readonly (readonly [part: string, does: string])[] = [
     [unpacker, 'Unpacks it.'],
 ];
 
-const HYPERVISOR: PageDocument = {
-    blocks: [
-        {
-            columns: ['Hypervisor', 'Runs', 'Version', 'State'],
-            kind: 'table',
-            none: 'No hypervisor was read.',
-            rows: HYPERVISORS.map(([name, runs, version, state]): Cell[] => [
-                plain(name),
-                quiet(runs),
-                quiet(version),
-                state,
-            ]),
-            title: '',
-        },
-        {
-            columns: ['Part', 'What it does'],
-            kind: 'table',
-            none: `${technology} rests on nothing that was read.`,
-            rows: RESTS.map(([part, does]): Cell[] => [plain(part), quiet(does)]),
-            title: `What ${technology} rests on`,
-        },
-        {
-            kind: 'words',
-            text: 'Spwn runs its machines with one hypervisor. The others are listed as they come, and cannot be chosen yet.',
-            title: '',
-        },
-    ],
-    says: `What runs the machines of this Mac · ${technology}`,
-    tabs: tabbed('hypervisor'),
-};
+function hypervisorPage(shown: Hypervisor | undefined): PageDocument {
+    return {
+        blocks: [
+            {
+                columns: ['Hypervisor', 'Runs', 'Version', 'State'],
+                kind: 'table',
+                none: 'No hypervisor was read.',
+                rows: hypervisors(shown).map(([name, runs, version, state]): Cell[] => [
+                    plain(name),
+                    quiet(runs),
+                    quiet(version),
+                    state,
+                ]),
+                title: '',
+            },
+            {
+                columns: ['Part', 'What it does'],
+                kind: 'table',
+                none: `${technology} rests on nothing that was read.`,
+                rows: RESTS.map(([part, does]): Cell[] => [plain(part), quiet(does)]),
+                title: `What ${technology} rests on`,
+            },
+            {
+                kind: 'words',
+                text: 'Spwn runs its machines with one hypervisor. The others are listed as they come, and cannot be chosen yet.',
+                title: '',
+            },
+        ],
+        says: `What runs the machines of this Mac · ${technology}`,
+        tabs: tabbed('hypervisor'),
+    };
+}
 
 // value: Permissions where nothing read them: no row is claimed, and the page says where they are read.
 const UNPERMITTED: PageDocument = {
@@ -179,11 +193,15 @@ const UNPERMITTED: PageDocument = {
 
 /**
  * Settings under the tab asked: Permissions as first asked, the reference's or not read, as `permissions` says, or the
- * hypervisor.
+ * hypervisor, as the engine read it when it answered `shown`.
  */
-export function settings(asked: Asked, permissions: 'reference' | 'unread'): PageDocument {
+export function settings(
+    asked: Asked,
+    permissions: 'reference' | 'unread',
+    shown?: Hypervisor,
+): PageDocument {
     if (asked.tabs === 'hypervisor') {
-        return HYPERVISOR;
+        return hypervisorPage(shown);
     }
     return permissions === 'reference' ? PERMITTED : UNPERMITTED;
 }

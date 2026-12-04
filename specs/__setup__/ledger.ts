@@ -33,6 +33,15 @@ export const recordedRows = 'The recordings';
 // programs and verbs that only read it (`tart list`), which the settled world compares by presence, never by count.
 export const settledReads = 'The settled world';
 
+// value: the section whose rows the differential reads as calls the port declares and the oracle never composed: each
+// writes the call it adds in backticks, alone in its cell.
+export const addedCalls = 'The calls the port adds';
+
+// value: the calls the rows of the calls the port adds name.
+export function addedOf(rows: readonly Divergence[]): readonly string[] {
+    return rows.filter((one) => one.section === addedCalls).map((one) => one.subject.slice(1, -1));
+}
+
 // value: the reads of the hypervisor a row of the settled world names, each a span in backticks of its first cell.
 export function readsOf(rows: readonly Divergence[]): readonly string[] {
     return rows
@@ -131,6 +140,9 @@ function divergence(section: string, text: string, line: number): Divergence | s
     const row = { by, line, section, subject: said[0] ?? '', tests: found };
     if (section === engines || section === recordedRows) {
         return ofEngines(row, said, where);
+    }
+    if (section === addedCalls && !/^`[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*`$/u.test(row.subject)) {
+        return `${where}: a row of ${addedCalls} writes the call it adds in backticks, alone in its cell`;
     }
     return section === filesLeft ? ofFiles(row, where) : { ...blank, ...row };
 }

@@ -5,7 +5,9 @@ import { framed } from '../infrastructure/outbound/around/framed.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
+import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
+import type { Transport } from '../infrastructure/outbound/engine/watched.ts';
 
 /**
  * What a launch asks of the desktop: the `source` it draws; the `variant` the demo answers in; the `page` it
@@ -71,16 +73,19 @@ export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => En
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
  * through the process, framed by the Guide and Settings, which the desktop draws itself from what the shell read.
+ * The process is reached by the `transport` handed, the window's own over `work` when none is.
  */
 export function chosen(
     launch: Launch,
     demo: Demo | undefined,
-    { shell, work }: { readonly shell: Shell; readonly work: Work },
+    reached: { readonly shell: Shell; readonly transport?: Transport; readonly work: Work },
 ): Engine {
+    const { shell } = reached;
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell);
     }
-    return framed(nextEngine(tauriTransport(work), windowTimer), shell.mac);
+    const transport = reached.transport ?? tauriTransport(reached.work);
+    return framed(nextEngine(transport, windowTimer), shell.mac, hypervisorOf(transport));
 }
 
 function read(text: string | undefined): Record<string, unknown> {

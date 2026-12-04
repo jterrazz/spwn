@@ -15,3 +15,7 @@ export const BINARY = resolve(MEMBER, '.artifacts/go/spwn');
 export const OPENED = resolve(MEMBER, '.artifacts/go/spwn-opened');
 export const ENGINE = resolve(MEMBER, '.artifacts/go/spwn-engine');
 export const LOST = resolve(MEMBER, '.artifacts/go/spwn-lost.mjs');
+
+// value: the engine's own `tart` a ground of machines lays at its place, built once a run, and the file of its sum.
+export const TART = resolve(MEMBER, '.artifacts/go/spwn-tart');
+export const TART_SUM = `${TART}.sum`;

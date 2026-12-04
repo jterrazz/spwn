@@ -31,9 +31,18 @@ function ran(mktemp: (cwd: string) => string) {
     writeFileSync(join(home, 'kept'), '');
     mkdirSync(join(home, '.local'));
     writeFileSync(join(bin, 'mktemp'), `#!/bin/sh\n${mktemp(cwd)}\n`, { mode: 0o755 });
-    writeFileSync(script, standIn('/bin/true', process.execPath, '/nonexistent', internalEngine), {
-        mode: 0o755,
-    });
+    writeFileSync(
+        script,
+        standIn({
+            engine: '/nonexistent',
+            node: process.execPath,
+            opening: internalEngine,
+            program: '/bin/true',
+        }),
+        {
+            mode: 0o755,
+        },
+    );
     const run = spawnSync('/bin/sh', [script, 'status'], {
         cwd,
         encoding: 'utf8',

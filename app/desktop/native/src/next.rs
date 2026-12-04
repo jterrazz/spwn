@@ -14,8 +14,8 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 // value: the calls the desktop may read of the engine of this tree: the reads of its gateway, the engine's verdict on
-// the extension API it speaks among them.
-pub const ASKED: [&str; 5] = ["engine.judge", "engine.status", "navigation.read", "pages.list", "pages.read"];
+// the extension API it speaks among them, and the hypervisor its Settings and its Guide draw.
+pub const ASKED: [&str; 6] = ["engine.judge", "engine.status", "hypervisor.show", "navigation.read", "pages.list", "pages.read"];
 
 // value: the gestures of a machine's life the place of a machine offers, which no part's page declares. The engine
 // judges each one.

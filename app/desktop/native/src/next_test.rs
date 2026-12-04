@@ -71,7 +71,7 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the five reads of the gateway, the gestures of a machine and the acts the pages of the program
+// invariant: only the six reads of the gateway, the gestures of a machine and the acts the pages of the program
 // declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
@@ -89,6 +89,15 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("extensions.list", &json!({}), &none), Some(String::from("extensions.list is no call this desktop asks the engine")));
     assert_eq!(refusal("machines.create", &json!({}), &yes), Some(String::from("machines.create is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
+}
+
+// invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.
+#[test]
+fn the_hypervisor_is_asked_as_a_read() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    assert_eq!(refusal("hypervisor.show", &json!({}), &none), None);
+    assert_eq!(refusal("hypervisor.show", &json!({}), &yes), Some(String::from("hypervisor.show is a read, and a read carries no word")));
 }
 
 // invariant: a call that acts writes its target, its yes and the name typed on its one line, for the engine to judge.
