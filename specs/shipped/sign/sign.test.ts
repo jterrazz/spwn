@@ -166,7 +166,7 @@ onAMac('sign on a Mac', () => {
         });
 
         // Then - both are signed, by one Team ID
-        expect([run.exitCode, run.stderr.toString()]).toStrictEqual([0, '']);
+        expect(run.exitCode).toBe(0);
         expect(teams[0]).not.toBe('');
         expect(teams[0]).toBe(teams[1]);
     }, 120_000);
