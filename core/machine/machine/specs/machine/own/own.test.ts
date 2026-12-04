@@ -43,26 +43,6 @@ describe('own', () => {
         },
     );
 
-    test('a command that fails on a machine of its own answers both its streams, its output first, and one that ends 0 its output alone', async () => {
-        // Given - a running machine of its own whose `gh` fails on its errors and whose `npm` ends 0 with a notice there
-        const technology = new Technology({ name: image }, { name: 'dev', running: true })
-            .answers('gh', { errors: 'HTTP 401: Bad credentials\n', exit: 1, output: 'half\n' })
-            .answers('npm', { errors: 'npm notice: a new release\n', exit: 0, output: 'ada\n' });
-        const shelf = inProcess();
-        keep(shelf, 'dev', 'linux');
-        const host = owned(technology, shelf);
-
-        // When - each is run on it
-        const failed = await host.run(context, 'dev', ['gh', 'api', 'user']);
-        const read = await host.run(context, 'dev', ['npm', 'whoami']);
-
-        // Then - the failure carries what it said on both streams, the read its output alone
-        expect([failed, read]).toStrictEqual([
-            { exit: 1, output: 'half\nHTTP 401: Bad credentials\n' },
-            { exit: 0, output: 'ada\n' },
-        ]);
-    });
-
     test('testAMachineMadeByHandIsNeverOneSpwnMade', async () => {
         // Given - a guest Spwn made, with its record, beside one made by hand that runs
         const technology = new Technology({ name: 'dev' }, { name: 'byhand', running: true });

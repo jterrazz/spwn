@@ -7,20 +7,6 @@ import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 // value: one guest of the hypervisor opened: its name, and the hypervisor that runs it.
 export type At = { readonly name: string; readonly opened: Hypervisor };
 
-// invariant: a command that ended 0 answers what it printed on its output; a command that failed answers what it
-// printed on both streams, its output first, as the old program's login answered every command
-// (`replaced/host.go:377`), so a part reads a failure by its words wherever the program said them.
-export function answered(ran: {
-    readonly errors?: string;
-    readonly exit: number;
-    readonly output: string;
-}): { readonly exit: number; readonly output: string } {
-    return {
-        exit: ran.exit,
-        output: ran.exit === 0 ? ran.output : ran.output + (ran.errors ?? ''),
-    };
-}
-
 // value: the words of an error, as its message says them.
 export function words(error: unknown): string {
     return error instanceof Error ? error.message : String(error);

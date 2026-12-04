@@ -35,9 +35,8 @@ export type Lockdown = {
     readonly lock: (context: Context, guest: string, address: string) => Promise<Marker>;
 };
 
-// value: what a command run in a guest printed on its output, the status it ended with, and what it printed on its
-// errors when the technology carries them.
-export type Ran = { readonly exit: number; readonly output: string; readonly errors?: string };
+// value: what a command run in a guest printed, and the status it ended with.
+export type Ran = { readonly exit: number; readonly output: string };
 
 // value: the system a guest runs: macOS or Linux.
 export type System = 'linux' | 'macos';

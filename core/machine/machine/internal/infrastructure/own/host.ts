@@ -22,7 +22,7 @@ import type { Keys, Reach } from './lockdown.ts';
 import { document, store, unread } from './record.ts';
 import type { Record } from './record.ts';
 import { putBack, renamed } from './rename.ts';
-import { answered, is, watched, withoutCancel } from './said.ts';
+import { is, watched, withoutCancel } from './said.ts';
 import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
@@ -222,7 +222,8 @@ export class Host {
 
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
         const opened = await this.open(context);
-        return answered(await opened.exec(context, name, command));
+        const ran = await opened.exec(context, name, command);
+        return { exit: ran.exit, output: ran.output };
     }
 
     // invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.

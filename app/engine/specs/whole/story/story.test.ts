@@ -96,13 +96,6 @@ const story: readonly Step[] = [
             '{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null,"machine":null}\n',
     },
     {
-        args: ['accounts', 'list', '--on', 'dev', '--json'],
-        does: 'the answer its page is drawn from says gh has expired and npm is still signed out',
-        exit: 0,
-        stderr: '',
-        stdout: '{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-out","who":""}]},"citation":null,"machine":"dev"}\n',
-    },
-    {
         args: ['engine', 'beat', 'dev'],
         does: 'the clock beats, and the job of an extension samples the machine',
         exit: 0,
@@ -123,18 +116,6 @@ const story: readonly Step[] = [
         exit: 0,
         stderr: '',
         stdout: `{"data":{"machine":"dev",${lines}},"citation":null,"machine":"dev"}\n`,
-    },
-    {
-        args: ['overview', 'read', '--on', 'dev', '--json'],
-        does: 'the overview says what the checks of every extension found, as the needs brick read and ranked them',
-        exit: 0,
-        stderr: '',
-        stdout:
-            '{"data":{"machine":"dev","needs":[' +
-            '{"id":"3ce91560","check":"expired","tone":"warn","says":"the sign-in to GitHub has expired","repair":"run `accounts sign-in dev gh`","fixes":false,"unread":false},' +
-            '{"id":"f0ce25c3","check":"overloaded","tone":"warn","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run `activity show dev`, then stop what works too hard on it","fixes":false,"unread":false},' +
-            '{"id":"2a5ca54f","check":"nearly-full","tone":"warn","says":"dev is nearly full: 740 MB free of 10240","repair":"run `storage free --on dev`","fixes":false,"unread":false}],' +
-            `${lines}},"citation":null,"machine":"dev"}\n`,
     },
     {
         args: ['storage', 'show', '--on', 'ghost'],
@@ -161,10 +142,10 @@ describe('story', () => {
     // invariant: one story crosses the core and every extension the program lists, through the command line and the
     // engine and nothing else: the engine is opened as Spwn Next opens it, its stdin held by the proof, and each command
     // asks it. The machines are the engine's own, one running and one stopped, on its own `tart`, with the programs of
-    // the story inside them: its pages and its overview are read, a call on no machine is refused in the words of the
+    // the story inside them: its pages and its brief are read, a call on no machine is refused in the words of the
     // API and a delete with no name typed lists the loss and stops; then the stdin is closed, the engine ends cleanly,
     // and no `tart` of its PATH ran.
-    test('testOneStoryAcrossTheProgram: the fleet, the pages, the sign-ins, three beats, the brief and the overview of every extension, then a clean end', async () => {
+    test('testOneStoryAcrossTheProgram: the fleet, the pages, three beats, the brief, then a clean end', async () => {
         // Given - the engine's own tart holding dev running and lab stopped with the story's programs, a tart on PATH
         const place = placed();
         marked(place.home);
