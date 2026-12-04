@@ -62,7 +62,6 @@ describe('refused', () => {
         const told = await Promise.all(pairs);
         expect(told).toStrictEqual([
             {
-                field: 'channels',
                 state: 'refused',
                 why: 'the channels names a channel this program does not have, or one twice: qa-mac',
             },

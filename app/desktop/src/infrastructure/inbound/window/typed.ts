@@ -18,8 +18,8 @@ const NAMES: Readonly<Record<string, Omit<Typed, 'input'>>> = {
 };
 
 // value: what a sheet asks to type beside the name, by call: Add a Mac pairs by the other Mac's device key, the
-// value: public key line `spwn-next devices key` prints there, the program inside Spwn Next answering it, of either
-// value: form the engine pairs by, never a private key (plan amendments 128 (a), 134 and 135).
+// value: public key line the program inside Spwn Next prints there when asked its devices key, of either form the
+// value: engine pairs by, never a private key (plan amendments 128 (a), 134 and 135).
 const ALSO: Readonly<Record<string, readonly Typed[]>> = {
     'devices.pair': [
         {

@@ -196,7 +196,10 @@ function outcomeOf(call: Call, told: Told): Acted {
             return { says: `${call.call}${on}: done`, state: 'done' };
         }
         case 'failure': {
-            return { ...refusedOf(told.failure), state: 'refused' };
+            const { field, why: said } = refusedOf(told.failure);
+            return field !== undefined && Object.hasOwn(call.arguments, field)
+                ? { field, state: 'refused', why: said }
+                : { state: 'refused', why: said };
         }
         default: {
             return { state: 'refused', why: `${call.call}${on} was not made: ${told.said}` };

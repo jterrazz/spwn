@@ -1,4 +1,4 @@
-import { keyAsked } from '@spwn/core/engine/device';
+import { keyAsked } from '@spwn/core/engine/engine';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
 import { remote } from '@spwn/core/kernel/command/wire';
