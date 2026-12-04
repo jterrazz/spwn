@@ -6,9 +6,10 @@ import type { Tree } from '../tree.ts';
 import { keyOf, loadsAny, makersOf, reachedInto, valueUse } from './loaders.ts';
 
 // value: the one file that reads the environment, the engine's process adapter, and the variables it reads: the home,
-// and the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112).
+// the kind of the terminal and the language a program run at the person's terminal is handed (plan amendment 112),
+// and the terminal's PATH, which the doctor alone is handed to judge (plan amendment 121 (a)).
 const environmentAdapter = 'core/engine/engine/internal/infrastructure/process/environment.ts';
-const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'TERM']);
+const readable: ReadonlySet<string> = new Set(['HOME', 'LANG', 'PATH', 'TERM']);
 
 // value: the globals the environment hangs from, the global object they hang from, and the two names of the module of
 // the process.
@@ -256,7 +257,7 @@ function readings(tree: Tree, file: string): readonly string[] {
             return [];
         }
         return [
-            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`,
+            `${file}: line ${String(lineOf(node))} reads the environment, ${said(node, held).getText()}: only ${environmentAdapter} reads it, and the home, the terminal's kind, the language and the terminal's PATH alone; a unit declares its section of the configuration and is handed its values`,
         ];
     });
 }

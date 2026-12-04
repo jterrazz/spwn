@@ -5,7 +5,7 @@ import { stood } from '../../__setup__/rules/oldprogram.ts';
 const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
 
 const reads = (file: string, line: number, said: string): string =>
-    `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`;
+    `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind, the language and the terminal's PATH alone; a unit declares its section of the configuration and is handed its values`;
 
 const signins = 'extensions/accounts/internal/application/signins.ts';
 const composition = 'core/machine/machine/composition.ts';
@@ -268,8 +268,14 @@ export const fixturesK01: readonly Fixture[] = [
     {
         rule: 'K-01',
         breaks: 'the one adapter of the environment that reads a variable other than the home',
-        patch: { [owner]: 'export function path(): string | undefined {\n    return process.env.PATH;\n}\n' },
-        says: [reads(owner, 2, 'process.env.PATH')],
+        patch: { [owner]: 'export function shell(): string | undefined {\n    return process.env.SHELL;\n}\n' },
+        says: [reads(owner, 2, 'process.env.SHELL')],
+    },
+    {
+        rule: 'K-01',
+        breaks: "a face that reads the terminal's PATH itself, not through the adapter",
+        patch: { 'app/cli/path.ts': 'export const searched = process.env.PATH;\n' },
+        says: [reads('app/cli/path.ts', 1, 'process.env.PATH')],
     },
     {
         rule: 'K-01',

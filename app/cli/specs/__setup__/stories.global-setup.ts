@@ -39,7 +39,7 @@ export default function setup(): void {
             );
         }
         renameSync(`${ENGINE}.${process.pid}`, ENGINE);
-        opening = { home: 'copied', opens: `'${ENGINE}'` };
+        opening = { engine: ENGINE, home: 'copied', opens: `'${ENGINE}'` };
     } else {
         execFileSync('make', ['-s', 'oracle-shared'], { cwd: ROOT, stdio: 'inherit' });
         execFileSync(
