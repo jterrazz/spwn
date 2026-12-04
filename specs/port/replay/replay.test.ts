@@ -1,6 +1,6 @@
 import { realKernel } from '@spwn/core/engine/system';
-import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync, rmSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
@@ -10,10 +10,11 @@ import { callBy } from '../__setup__/owing.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
+import { recordedWorld } from './__setup__/world.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
-const entry = join(root, 'app/engine/engine.bin.ts');
+const entry = join(import.meta.dir, '__setup__/engine.ts');
 const homes: string[] = [];
 
 // value: the home of the proof as the recording writes it in an answer, its angle brackets escaped as Go's encoder
@@ -118,19 +119,38 @@ const stop: Recorded = {
     told: '{"failure":{"code":"confirmation.needed"}}',
 };
 
-// value: what the port's engine of this tree, run from its entry by the Bun of the proof in a home of its own, answers
-// to each line, each asked on a connection of its own once its socket answers; the engine ends with its stdin.
+// value: what the oracle's recording makes before the desktop asks (`recorded_test.go`): `dev` and `lab` made from the
+// image `base`, `dev` started, then three beats of the clock on `dev`, each sampling it once.
+const madeFirst = [
+    '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
+    '{"call":"machines.create","input":{"name":"lab","image":"base"}}',
+    '{"call":"machines.start","input":{"name":"dev"}}',
+    '{"call":"engine.beat","input":{"machine":"dev"}}',
+    '{"call":"engine.beat","input":{"machine":"dev"}}',
+    '{"call":"engine.beat","input":{"machine":"dev"}}',
+];
+
+// value: the last line an engine wrote back on a connection, as the recording keeps it.
+function lastLine(told: string): string {
+    return told.trim().split('\n').at(-1) ?? '';
+}
+
+// invariant: the port's engine is asked in the recording's world: the shipped program composed with the recording's
+// clock (`__setup__/engine.ts`), run by the Bun of the proof in that world's home and its project's folder, the
+// machines made and `dev` sampled as the recording made them, each refusal of that making failing the proof; then each
+// line is asked on a connection of its own, in the recording's order, and its last line kept. The engine ends with its
+// stdin.
 async function engineAnswers(lines: readonly string[]): Promise<ReadonlyMap<string, string>> {
-    const home = realpathSync(mkdtempSync('/tmp/r'));
-    homes.push(home);
-    chmodSync(home, 0o700);
+    const world = recordedWorld();
+    homes.push(dirname(world.home));
     const engine = Bun.spawn([process.execPath, entry], {
-        env: { HOME: home },
+        cwd: world.project,
+        env: { HOME: world.home },
         stderr: 'pipe',
         stdin: 'pipe',
         stdout: 'ignore',
     });
-    const socket = join(home, socketIn);
+    const socket = join(world.home, socketIn);
     let open = false;
     for (let tries = 0; tries < 200 && !open && engine.exitCode === null; tries += 1) {
         open = (await answerOn(socket, opening)) !== '';
@@ -140,9 +160,16 @@ async function engineAnswers(lines: readonly string[]): Promise<ReadonlyMap<stri
         engine.kill();
         throw new Error(`the engine never answered: ${await new Response(engine.stderr).text()}`);
     }
+    for (const line of madeFirst) {
+        const told = lastLine(await answerOn(socket, line));
+        if (!told.startsWith('{"answer":')) {
+            engine.kill();
+            throw new Error(`the recording's world was not made: ${line} told ${told}`);
+        }
+    }
     const answers = new Map<string, string>();
     for (const line of lines) {
-        answers.set(line, placed(line, await answerOn(socket, line), home));
+        answers.set(line, placed(line, lastLine(await answerOn(socket, line)), world.home));
     }
     await engine.stdin.end();
     await engine.exited;

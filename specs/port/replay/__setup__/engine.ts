@@ -1,0 +1,89 @@
+import { home } from '@spwn/core/engine/engine';
+import { realKernel } from '@spwn/core/engine/system';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
+
+import { Process } from '../../../../app/engine/engine.ts';
+import { shipped } from '../../../../app/engine/guests.ts';
+import { heldOnce, Life, lived } from '../../../../app/engine/life.ts';
+import { handed, told } from '../../../../app/engine/opening.ts';
+import { anew, composing, placesOf } from '../../../../app/engine/shipped.ts';
+import type { Shipping } from '../../../../app/engine/shipped.ts';
+
+// value: the clock of the recording, as the oracle's `fake.Clock` of `app/specs/recorded_test.go` runs it: from the
+// epoch, one minute later at each reading.
+const step = 60_000;
+
+function stepped(): { readonly now: () => Date } {
+    let moment = 0;
+    return {
+        now: (): Date => {
+            const at = new Date(moment);
+            moment += step;
+            return at;
+        },
+    };
+}
+
+const recordedClock = stepped();
+
+// invariant: the engine of the recording's world is the shipped program composed as `app/engine/engine.bin.ts` composes
+// it, in the home and the folder it is started in, its one difference the clock of its world, which is the recording's
+// (`fake.Clock` of `app/specs/recorded_test.go`); it runs until its stdin ends, and is never shipped.
+const kernel = realKernel((code) => process.exit(code));
+const shipping: Shipping = {
+    cwd: process.cwd(),
+    executable: kernel.self.executable,
+    home: home() ?? '',
+    kernel,
+    mac: process.platform === 'darwin',
+};
+const place = placesOf(shipping.home);
+const held = heldOnce(kernel.self.held);
+
+async function served(): Promise<FailureError | undefined> {
+    const shippedOnce = shipped();
+    const made = anew(shipping);
+    const life = new Life({
+        foreign: async () => {
+            const opened = await made.system.opened(place.state, shipping.home);
+            return 'refused' in opened ? opened.refused : '';
+        },
+        senses: {
+            dial: kernel.dial,
+            executable: kernel.self.executable,
+            lstat: kernel.boot.lstat,
+            stat: kernel.boot.stat,
+        },
+        state: place.state,
+    });
+    return await lived(life, async () => {
+        const core = await composing(
+            shipping,
+            made,
+            { ...made.world, clock: recordedClock, log: life.log(), process: life },
+            shippedOnce,
+        );
+        return core instanceof FailureError
+            ? core
+            : await new Process({
+                  ...handed(core),
+                  data: place.data,
+                  forget: async () => {
+                      await Promise.resolve();
+                  },
+                  held,
+                  home: shipping.home,
+                  keep: made.keep,
+                  life,
+                  state: place.state,
+                  system: made.system,
+              }).run(background());
+    });
+}
+
+const refused = await served();
+if (refused !== undefined) {
+    process.stderr.write(told(refused));
+}
+kernel.self.exit(refused === undefined ? 0 : exit(refused.mode.type));
