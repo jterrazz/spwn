@@ -6,11 +6,13 @@ import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
 import { ownersKept } from './__fixtures__/failures.ts';
+import { iconedKept } from './__fixtures__/iconed.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
 import { blockedKept } from './__fixtures__/pages.ts';
 import { readableKept } from './__fixtures__/readable.ts';
 import { rootKept } from './__fixtures__/root.ts';
 import { specifiedApart, specifiedKept } from './__fixtures__/specified.ts';
+import { treedKept } from './__fixtures__/treed.ts';
 
 const none = { breaks: '', patch: {}, says: [] };
 
@@ -134,5 +136,21 @@ describe('kept', () => {
         // Then - neither the rule of a failure's owner nor the rule of one code says anything of them
         expect(said(rules, files, { ...none, rule: 'E-01' })).toStrictEqual([]);
         expect(said(rules, files, { ...none, rule: 'E-02' })).toStrictEqual([]);
+    });
+
+    test("the kernel and the API that say one tree, each in its own words, and the API's record of the spaces", () => {
+        // Given - the sound tree with a kernel and an API that say an entry, a group and the navigation alike
+        const files = { ...sound(), ...treedKept };
+
+        // Then - the rule of the tree's one shape says nothing of them
+        expect(said(rules, files, { ...none, rule: 'P-04' })).toStrictEqual([]);
+    });
+
+    test('the kernel and the API that say the same icons, and an extension and an outline that each place a page', () => {
+        // Given - the sound tree with one list of icons and two pages of the machine space at two places
+        const files = { ...sound(), ...iconedKept };
+
+        // Then - the rule of a page's icon and place says nothing of them
+        expect(said(rules, files, { ...none, rule: 'P-06' })).toStrictEqual([]);
     });
 });
