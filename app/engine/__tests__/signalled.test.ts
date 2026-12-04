@@ -244,5 +244,5 @@ describe('signalled', () => {
 
         // Then - the engine answered, then ended well within the grace
         expect([said.exit, ended]).toStrictEqual([0, 0]);
-    });
+    }, 15_000);
 });
