@@ -17,10 +17,11 @@ export type Page = Shown;
 // value: the names of the machines that are there.
 export type Machines = (context: Context) => Promise<readonly string[]>;
 
-// value: what the engine collected: every page a part gave, the names of the machines that are there, and how many
-// things one machine needs from its owner; and the page of the place of one machine, the one its entry opens, none
-// when no space gives one.
+// value: what the engine collected: every page a part gave, the names of the machines that are there, the ones `here`
+// whatever those names answer, and how many things one machine needs from its owner; and the page of the place of one
+// machine, the one its entry opens, none when no space gives one.
 export type Given = {
+    readonly here?: readonly string[];
     readonly machines?: Machines | undefined;
     readonly needs?: (context: Context, machine: string) => Promise<number>;
     readonly pages: readonly Page[];
@@ -32,6 +33,7 @@ export type Given = {
 export function compose(given: Given): readonly Handler[] {
     const navigation = new Navigation({
         pages: given.pages,
+        ...(given.here === undefined ? {} : { here: given.here }),
         ...(given.machines === undefined ? {} : { machines: given.machines }),
         ...(given.needs === undefined ? {} : { needs: given.needs }),
         ...(given.place === undefined ? {} : { place: given.place }),

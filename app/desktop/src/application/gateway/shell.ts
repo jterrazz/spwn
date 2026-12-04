@@ -66,10 +66,12 @@ export type Ran =
  * Find is opened on at the start, `sought`, when the launch asks for it; `allow`, which has the system ask the
  * owner whether the app may post notifications, called only when the owner presses Allow for them; and the `mac`
  * the process read at the launch, none when it read nothing; and `permissions`, which reads macOS again each time it
- * is called, none where nothing can be read; `network`, which tries Local Network; and `focused`, which hears each
- * time the window comes back to the front, until it is stopped. A machine is reached through the bundle's own command
- * line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs one command there by its words, `machines
- * exec`; neither is there where no process can reach a machine (plan amendment 140 (c)).
+ * is called, none where nothing can be read; `network`, which tries Local Network; `focused`, which hears each
+ * time the window comes back to the front, until it is stopped; and `refused`, what the engine the app started said
+ * last before it ended on its own, the refusal of its start, none while it runs or where nothing is read. A machine
+ * is reached through the bundle's own command line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs
+ * one command there by its words, `machines exec`; neither is there where no process can reach a machine (plan
+ * amendment 140 (c)).
  */
 export type Shell = {
     readonly allow: () => void;
@@ -81,6 +83,7 @@ export type Shell = {
     readonly mac?: Mac;
     readonly network?: Network;
     readonly permissions?: () => Promise<Granted | undefined>;
+    readonly refused?: () => Promise<string | undefined>;
     readonly sought?: string;
     readonly system: 'linux' | 'macos';
     readonly terminal?: (machine: string) => Promise<Opened>;

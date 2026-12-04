@@ -2,6 +2,8 @@ import type { Action, Asked, Navigation, PageRead } from '@spwn/core/extension/d
 
 import type {
     Acted,
+    Choices,
+    Chooses,
     Confirmed,
     Engine,
     EngineLine,
@@ -13,6 +15,7 @@ import { beneath, kept, opened, over, restored } from '../../../application/navi
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
+import { openedBy } from './left.ts';
 import type { Act } from './moves.ts';
 import { commanding, dismissing, reaching, SILENT, telling } from './reached.ts';
 import type { Calling, Commanding, Holding as Holds, Later, Told } from './reached.ts';
@@ -52,6 +55,7 @@ export type Desk = {
     readonly act: Act;
     readonly again: () => void;
     readonly answer: (confirmed: Confirmed | undefined) => void;
+    readonly choices: Choices | undefined;
     readonly close: () => void;
     readonly dismiss: () => void;
     readonly held: () => Held;
@@ -65,6 +69,8 @@ export type Desk = {
 export const WAITING: EngineLine = { state: 'connecting' };
 
 type Holding = Holds<Held>;
+
+type Choosing = Chooses & Engine;
 
 function settled(outcome: Acted): Told {
     return outcome.state === 'done'
@@ -104,7 +110,7 @@ async function calling(engine: Engine, act: Act, made: Made, holding: Holding): 
     }
     hold({ ...now(), pending });
     telling(holding, settled(outcome));
-    const to = outcome.state === 'done' ? outcome.opens : undefined;
+    const to = openedBy(made.action, outcome);
     if (to !== undefined) {
         act((state) => opened(state, to));
     }
@@ -220,7 +226,7 @@ function started(shell: Shell): Held {
  * with it. What it begins with no code to await it is begun in the `work` the composition holds, and what it says of a
  * call done leaves `later`.
  */
-export function desk(engine: Engine, shell: Shell, work: Work, later: Later = waited): Desk {
+export function desk(engine: Choosing, shell: Shell, work: Work, later: Later = waited): Desk {
     const watching = new Set<() => void>();
     let held = started(shell);
     const hold = (next: Held): void => {
@@ -256,6 +262,7 @@ export function desk(engine: Engine, shell: Shell, work: Work, later: Later = wa
             asking(held.asked);
         },
         answer: answering(engine, act, holding),
+        choices: engine.choices,
         close: () => {
             unfollow();
             unnavigate();

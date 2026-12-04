@@ -131,6 +131,17 @@ async function permitted(): Promise<Granted | undefined> {
     }
 }
 
+// invariant: the refusal is read again each time no engine answers; an answer that is no text, or a process that
+// invariant: does not answer, is none.
+async function refused(): Promise<string | undefined> {
+    try {
+        const said: unknown = await invoke('window_refused');
+        return typeof said === 'string' && said.trim() !== '' ? said : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 function refusedOf(error: unknown): string {
     return typeof error === 'string' && error !== ''
         ? error
@@ -282,6 +293,7 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
             reach: reached,
         },
         permissions: permitted,
+        refused,
         system: 'macos',
         terminal,
     };

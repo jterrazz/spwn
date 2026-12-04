@@ -65,6 +65,21 @@ describe('guide', () => {
         expect(named?.tone).toBeUndefined();
     });
 
+    test('the name step saves on the engine path: Save the name calls setup.init, open, its field empty (R9)', () => {
+        // Given - the engine path
+        const engine = framed(asking().engine, undefined, unknown);
+
+        // When - the step This Mac's name is read
+        const text = JSON.stringify(read(engine, 'around/guide/name'));
+
+        // Then - Save the name calls setup.init and waits for nothing, and the field starts empty
+        expect([
+            text.includes('"call":"setup.init","kind":"call","label":"Save the name"'),
+            text.includes('waits'),
+            text.includes('"field":{"argument":"name","label":"The name of this Mac","text":""}'),
+        ]).toStrictEqual([true, false, true]);
+    });
+
     test('the step Local Network before any try says it was not tried, never granted, its Ask open', async () => {
         // Given - the permissions read, Local Network never tried
         const answer = await readSettled(

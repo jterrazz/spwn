@@ -1,10 +1,12 @@
 import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: a machine as every reader sees it: its name, its state, the size of its disk in gigabytes, left out when the
-// host said none, and whether it is a throwaway, left out for a machine that is kept.
+// host said none, whether it is a throwaway, left out for a machine that is kept, and its kind, left out for a machine
+// of the fleet and `this-mac` for the Mac the engine runs on.
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
+    readonly kind?: string;
     readonly name: string;
     readonly state: string;
 };
@@ -14,6 +16,7 @@ export const machine = wire.document('Machine', {
     state: wire.text(),
     disk: wire.sometimes(wire.integer()),
     ephemeral: wire.sometimes(wire.bool()),
+    kind: wire.sometimes(wire.text()),
 });
 
 // value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.
