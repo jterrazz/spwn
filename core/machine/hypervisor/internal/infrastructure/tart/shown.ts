@@ -38,8 +38,9 @@ async function versionOf(context: Context, files: Files): Promise<string | undef
 }
 
 // invariant: the copy is held to what a run holds it to, its place and its sum, and nothing is swept, placed or run:
-// a copy the engine would run is `trusted`, one it would refuse `untrusted`, none at its place `not-placed`, and a
-// folder of data that could not be opened, or a refusal of any other kind, `not-read`.
+// a copy the engine would run is `trusted`; one it would refuse is `untrusted`, a copy whose place, sum or bytes could
+// not be read included, since a run refuses it too; none at its place is `not-placed`; and a folder of data that could
+// not be opened, or a failure that is none of those refusals, is `not-read`.
 export async function shown(
     context: Context,
     reading: (context: Context) => Promise<Reading>,

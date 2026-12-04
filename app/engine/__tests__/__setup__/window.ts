@@ -125,8 +125,12 @@ export function programContributions(): readonly Contributed[] {
     });
 }
 
-// value: a text as the formatter writes it: in single quotes, or in double quotes when it holds one.
+// invariant: a text is written as the formatter writes it, in single quotes, or in double quotes when it holds one; a
+// text holding a backslash or a line's end is refused, since its written string would say another text than it.
 function quoted(text: string): string {
+    if (/[\\\n\r  ]/u.test(text)) {
+        throw new Error(`a text the window is handed holds an escape: ${JSON.stringify(text)}`);
+    }
     return text.includes("'") ? `"${text.replaceAll('"', String.raw`\"`)}"` : `'${text}'`;
 }
 
