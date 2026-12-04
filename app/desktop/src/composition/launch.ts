@@ -1,9 +1,10 @@
-import type { Engine } from '../application/gateway/engine.ts';
+import type { Chooses, Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
 import type { Permitted } from '../infrastructure/outbound/around/framed.ts';
+import { imaged } from '../infrastructure/outbound/around/imaged.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
@@ -82,9 +83,10 @@ export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => En
 
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
- * through the process, framed by the Guide and Settings, which the desktop draws itself from what the shell read.
- * The process is reached by the `transport` handed, the window's own over `work` when none is; when the process says
- * why it started no engine, `unplaced`, each line that says nobody answers carries it.
+ * through the process, framed by the Guide, Settings and Images, which the desktop draws itself from what the shell
+ * and the engine read. The process is reached by the `transport` handed, the window's own over `work` when none is;
+ * when the process says why it started no engine, `unplaced`, or the shell reads why the engine refused to open, each
+ * line that says nobody answers carries it.
  */
 export function chosen(
     launch: Launch,
@@ -95,26 +97,20 @@ export function chosen(
         readonly unplaced?: string;
         readonly work: Work;
     },
-): Engine {
+): Chooses & Engine {
     const { shell } = reached;
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell);
     }
     const transport = reached.transport ?? tauriTransport(reached.work);
-    return refusedIn(
-        unplacedIn(
-            framed(
-                nextEngine(transport, windowTimer),
-                shell.mac,
-                hypervisorOf(transport),
-                permittedBy(shell, reached.work),
-                imagesOf(transport),
-            ),
-            reached.unplaced,
-        ),
-        shell,
-        reached.work,
+    const around = framed(
+        nextEngine(transport, windowTimer),
+        shell.mac,
+        hypervisorOf(transport),
+        permittedBy(shell, reached.work),
     );
+    const placed = unplacedIn(imaged(around, imagesOf(transport)), reached.unplaced);
+    return refusedIn(placed, shell, reached.work);
 }
 
 /**
@@ -126,8 +122,11 @@ export function refusalSaid(lines: string): string | undefined {
         .split('\n')
         .map((line) => line.trim())
         .filter((line) => line !== '');
-    const repair = said.find((line) => line.startsWith('repair:'))?.slice('repair:'.length).trim();
-    const why = said.filter((line) => !line.startsWith('repair:')).at(-1);
+    const repair = said
+        .find((line) => line.startsWith('repair:'))
+        ?.slice('repair:'.length)
+        .trim();
+    const why = said.findLast((line) => !line.startsWith('repair:'));
     if (why === undefined) {
         return undefined;
     }
@@ -139,7 +138,11 @@ export function refusalSaid(lines: string): string | undefined {
 // invariant: the refusal of the engine's start once the shell read it, in the engine's own words, so a refused start
 // invariant: never only says to reopen (plan amendment 140 (a), QA-REAL part 3's R3). A shell that reads none, and a
 // invariant: refusal read after another line came, change nothing.
-export function refusedIn(engine: Engine, shell: Pick<Shell, 'refused'>, work: Work): Engine {
+export function refusedIn<Followed extends Engine>(
+    engine: Followed,
+    shell: Pick<Shell, 'refused'>,
+    work: Work,
+): Followed {
     const { refused } = shell;
     if (refused === undefined) {
         return engine;
@@ -192,7 +195,10 @@ function permittedBy(shell: Shell, work: Work): Permitted | undefined {
 }
 
 /** The engine followed with why the app started none, `unplaced`, beside each line that says nobody answers. */
-export function unplacedIn(engine: Engine, unplaced: string | undefined): Engine {
+export function unplacedIn<Followed extends Engine>(
+    engine: Followed,
+    unplaced: string | undefined,
+): Followed {
     if (unplaced === undefined) {
         return engine;
     }

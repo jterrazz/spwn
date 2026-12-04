@@ -593,7 +593,7 @@ fn an_engine_that_refuses_its_start_is_said_in_its_own_words() {
     // Given - an engine that refuses as the old install refuses, in two lines, then ends with status 2
     let (program, pid) = stand_in(
         "refuses",
-        "echo 'the old Spwn, station, still stands in this home: /h/.local/bin/station' >&2\necho '  repair: remove the old Spwn first, then open Spwn again' >&2\nexit 2",
+        "echo 'the old Spwn still stands in this home: /h/.local/bin/old' >&2\necho '  repair: remove the old Spwn first, then open Spwn again' >&2\nexit 2",
     );
     let engine = Engine::default();
 
@@ -604,7 +604,7 @@ fn an_engine_that_refuses_its_start_is_said_in_its_own_words() {
     // Then - the window is handed its two lines, as it wrote them
     assert_eq!(
         refused_within(&engine, Duration::from_secs(5)).as_deref(),
-        Some("the old Spwn, station, still stands in this home: /h/.local/bin/station\n  repair: remove the old Spwn first, then open Spwn again")
+        Some("the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again")
     );
     engine.end();
 }

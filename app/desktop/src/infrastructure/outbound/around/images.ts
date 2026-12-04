@@ -3,9 +3,8 @@ import type { Cell, PageDocument, Tone } from '@spwn/core/extension/display';
 import type { Choice, Image } from '../../../application/gateway/engine.ts';
 import { badge, call, plain, pressed, quiet } from '../demo/cells.ts';
 
-// value: the calls the page Images and New machine make of the engine: the images it lists, an image fetched by the
-// value: digest this build pins, one deleted from this Mac, and a machine made of one (plan amendment 140 (a)).
-export const LISTED = 'images.list';
+// value: the calls the page Images and New machine make of the engine: an image fetched by the digest this build pins,
+// value: one deleted from this Mac, and a machine made of one (plan amendment 140 (a)).
 export const FETCH = 'images.update';
 export const DELETE = 'images.delete';
 export const CREATE = 'machines.create';
@@ -58,7 +57,7 @@ function counted(images: readonly Image[]): string {
  * store's included, its state on this Mac, Fetch on each and Delete on one this Mac holds; while nothing answered, it
  * says the images are not read, and when they could not be read, says so, never that there are none.
  */
-export function imagesPage(images: readonly Image[] | 'unread' | undefined): PageDocument {
+export function imagesPage(images: 'unread' | readonly Image[] | undefined): PageDocument {
     if (images === undefined || images === 'unread') {
         return {
             blocks: [

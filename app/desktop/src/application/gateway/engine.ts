@@ -65,7 +65,6 @@ export type Call = CallLine & { readonly confirmed: Confirmed };
  */
 export type Engine = {
     readonly act: (call: Call) => Promise<Acted>;
-    readonly choices?: Choices;
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
     readonly list: (heard: (pages: readonly ListedPage[]) => void) => () => void;
     readonly navigate: (heard: (navigation: Navigation<Space>) => void) => () => void;
@@ -88,6 +87,9 @@ export type Choices = (
     input: string,
     heard: (choices: readonly Choice[] | undefined) => void,
 ) => () => void;
+
+/** An engine that also lists what a field of a sheet is chosen from; none lists nothing, and its fields are typed. */
+export type Chooses = { readonly choices?: Choices };
 
 /**
  * One image the engine knows, as `images.list` answers it: its `name`, the `system` its machines run, and its `state`

@@ -16,7 +16,12 @@ function imageIn(value: unknown): Image | undefined {
     const name = fieldOf(value, 'name');
     const system = fieldOf(value, 'system');
     const state = STATES.find((known) => known === fieldOf(value, 'state'));
-    if (typeof name !== 'string' || !NAME.test(name) || typeof system !== 'string' || state === undefined) {
+    if (
+        typeof name !== 'string' ||
+        !NAME.test(name) ||
+        typeof system !== 'string' ||
+        state === undefined
+    ) {
         return undefined;
     }
     return { name, state, system };
@@ -36,11 +41,7 @@ function imagesIn(told: Told): readonly Image[] | undefined {
     return images.every((one) => one !== undefined) ? images : undefined;
 }
 
-/**
- * The images the engine of this tree knows, asked once each time they are read, by `images.list`, a read with no input
- * and no word: the store's, absent from this Mac included; none while the engine is absent, refuses, or answers what
- * this desktop cannot read.
- */
+/** The images the engine knows, the store's included, asked once per read by `images.list`, a read with no word. */
 export function imagesOf(transport: Transport): ImagesRead {
     return (heard) =>
         heardOnce(transport, { call: 'images.list', input: {}, word: {} }, (told) => {

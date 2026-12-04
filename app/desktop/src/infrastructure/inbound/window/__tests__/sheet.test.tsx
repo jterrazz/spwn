@@ -2,7 +2,7 @@ import { component } from '@jterrazz/test';
 import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { Call, Engine } from '../../../../application/gateway/engine.ts';
+import type { Call, Chooses, Engine } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { opened } from '../../../../application/navigation/state.ts';
@@ -189,11 +189,11 @@ describe('sheet', () => {
         weight: 'primary' as const,
     };
 
-    test('New machine asks a name and an image chosen of those the engine lists, and the call carries both (R1)', async () => {
+    test('new machine asks a name and an image chosen of those the engine lists, and the call carries both (R1)', async () => {
         // Given - an engine that lists two images for New machine, one this Mac does not hold
         const calls: Call[] = [];
         const asked: string[] = [];
-        const engine: Engine = {
+        const engine: Chooses & Engine = {
             ...quiet(calls),
             choices: (call, input, heard) => {
                 asked.push(`${call} ${input}`);
@@ -213,19 +213,23 @@ describe('sheet', () => {
         await work.settled();
 
         // Then - a name typed and an image picked of the two listed, asked once; the call carries both
-        expect(sheet).toContain("<span>The new machine's name</span>");
-        expect(sheet).toMatch(/<span>Its image<\/span><select aria-label="Its image" class="ui-field">/u);
-        expect(sheet).toContain('<option value="ubuntu-24.04">ubuntu-24.04 · linux</option>');
-        expect(sheet).toContain('<option value="macos">macos · darwin · fetched first</option>');
+        expect(
+            [
+                "<span>The new machine's name</span>",
+                '<span>Its image</span><select aria-label="Its image" class="ui-field">',
+                '<option value="ubuntu-24.04">ubuntu-24.04 · linux</option>',
+                '<option value="macos">macos · darwin · fetched first</option>',
+            ].filter((one) => !sheet.includes(one)),
+        ).toStrictEqual([]);
         expect(asked).toStrictEqual(['machines.create image']);
         expect(calls.map((call) => [call.call, call.arguments])).toStrictEqual([
             ['machines.create', { image: 'ubuntu-24.04', name: 'dev' }],
         ]);
     });
 
-    test('New machine whose images the engine cannot list says so, and cannot be made (R1)', async () => {
+    test('new machine whose images the engine cannot list says so, and cannot be made (R1)', async () => {
         // Given - an engine whose images could not be read, and one that lists none for any field
-        const unread: Engine = {
+        const unread: Chooses & Engine = {
             ...quiet([]),
             choices: (_call, _input, heard) => {
                 heard(undefined);

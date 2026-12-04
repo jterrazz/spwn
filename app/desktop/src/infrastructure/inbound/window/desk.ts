@@ -3,6 +3,7 @@ import type { Action, Asked, Navigation, PageRead } from '@spwn/core/extension/d
 import type {
     Acted,
     Choices,
+    Chooses,
     Confirmed,
     Engine,
     EngineLine,
@@ -238,7 +239,7 @@ function started(shell: Shell): Held {
  * nowhere tells nobody, an answer for a page that was left is never held, and what was picked on a page is left
  * with it. What it begins with no code to await it is begun in the `work` the composition holds.
  */
-export function desk(engine: Engine, shell: Shell, work: Work): Desk {
+export function desk(engine: Chooses & Engine, shell: Shell, work: Work): Desk {
     const watching = new Set<() => void>();
     let held = started(shell);
     const hold = (next: Held): void => {

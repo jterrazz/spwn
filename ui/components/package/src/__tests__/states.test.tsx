@@ -21,9 +21,9 @@ describe('states', () => {
         );
         expect(drawn.match(/ui-bone-tile/gu)).toHaveLength(4);
         expect(drawn.match(/ui-bone-row/gu)).toHaveLength(5);
-        expect(Array.from(drawn.matchAll(/>(?<said>[^<]+)</gu), (found) => found.groups?.said)).toStrictEqual([
-            'Reading it…',
-        ]);
+        expect(
+            Array.from(drawn.matchAll(/>(?<said>[^<]+)</gu), (found) => found.groups?.said),
+        ).toStrictEqual(['Reading it…']);
     });
 
     test('a page being read says so in words a sighted owner reads, after its shapes, never as an empty page (R16)', async () => {
@@ -31,7 +31,9 @@ describe('states', () => {
         const drawn = await rendered(createElement(Loading, { label: 'Reading Machinefile' }));
 
         // Then - its words close it, after the last shape
-        expect(drawn).toMatch(/ui-bone-row"><\/span><\/div><p class="ui-loading-said">Reading Machinefile…<\/p><\/div>$/u);
+        expect(drawn).toMatch(
+            /ui-bone-row"><\/span><\/div><p class="ui-loading-said">Reading Machinefile…<\/p><\/div>$/u,
+        );
     });
 
     test('a page being read holds the shapes of its head above those of its body', async () => {

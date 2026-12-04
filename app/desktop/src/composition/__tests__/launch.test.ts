@@ -7,6 +7,13 @@ import { demoEngine } from '../../infrastructure/outbound/demo/demo.ts';
 import { chosen, firstOpened, launched, refusalSaid, refusedIn, starting } from '../launch.ts';
 import type { Demo } from '../launch.ts';
 
+// value: what an engine that refused its start because the old Spwn stands in its home wrote on its stream of errors.
+async function refused(): Promise<string> {
+    return await Promise.resolve(
+        'the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again\n',
+    );
+}
+
 describe('launch', () => {
     test('a release draws the engine and reads no word of its launch', () => {
         // Given - a release started with every word a build of development reads
@@ -188,10 +195,6 @@ describe('launch', () => {
             navigate: () => () => undefined,
             read: () => () => undefined,
         };
-        const refused = async (): Promise<string> =>
-            await Promise.resolve(
-                'the old Spwn, station, still stands in this home: /h/.local/bin/station\n  repair: remove the old Spwn first, then open Spwn again\n',
-            );
 
         // When - the line of the engine is followed, and the shell has read the refusal
         refusedIn(absent, { refused }, work).follow((line) => {
@@ -206,17 +209,28 @@ describe('launch', () => {
                 at: '/h/.local/state/spwn-next/engine.sock',
                 state: 'absent',
                 unplaced:
-                    "Spwn Next's engine refused to open: the old Spwn, station, still stands in this home: /h/.local/bin/station. To repair it: remove the old Spwn first, then open Spwn again.",
+                    "Spwn Next's engine refused to open: the old Spwn still stands in this home: /h/.local/bin/old. To repair it: remove the old Spwn first, then open Spwn again.",
             },
         ]);
     });
 
     test.each([
         ['nothing said', '', undefined],
-        ['a refusal with no repair', 'the home is not absolute\n', "Spwn Next's engine refused to open: the home is not absolute."],
-    ] as const)('a refusal of the start is said from what the engine wrote: %s (R3)', (_case, said, sentence) => {
-        expect(refusalSaid(said)).toBe(sentence);
-    });
+        [
+            'a refusal with no repair',
+            'the home is not absolute\n',
+            "Spwn Next's engine refused to open: the home is not absolute.",
+        ],
+    ] as const)(
+        'a refusal of the start is said from what the engine wrote: %s (R3)',
+        (_case, said, sentence) => {
+            // Given - what the engine wrote on its stream of errors
+            const written = said;
+
+            // Then - the window's sentence, or none
+            expect(refusalSaid(written)).toBe(sentence);
+        },
+    );
 
     test('a line that says nobody answers and already says why keeps that reason, and the shell is not asked (R3)', async () => {
         // Given - a line that carries why the app started no engine, and a shell that counts its reads

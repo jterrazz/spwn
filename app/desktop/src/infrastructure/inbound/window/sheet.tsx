@@ -32,15 +32,15 @@ function Chosen({
     readonly picked: string;
     readonly refused: string | undefined;
 }): ReactElement {
-    const [listed, list] = useState<readonly Choice[] | 'listing' | 'unlisted'>('listing');
+    const [listed, list] = useState<'listing' | 'unlisted' | readonly Choice[]>('listing');
     useEffect(() => {
-        if (choices === undefined) {
-            list('unlisted');
-            return undefined;
-        }
-        return choices(call, field.input, (heard) => {
+        const hang = choices?.(call, field.input, (heard) => {
             list(heard ?? 'unlisted');
         });
+        if (hang === undefined) {
+            list('unlisted');
+        }
+        return hang;
     }, [call, choices, field.input]);
     const options = typeof listed === 'string' ? [] : listed;
     const empty = listed === 'listing' ? LISTING : UNLISTED;
@@ -91,17 +91,17 @@ function Fields({
                         refused={retyped?.field === each.input ? retyped.why : undefined}
                     />
                 ) : (
-                <Field
-                    caption={each.label}
-                    hint={each.hint}
-                    key={each.input}
-                    label={each.label}
-                    {...(retyped?.field === each.input ? { refused: retyped.why } : {})}
-                    text={values[each.input] ?? ''}
-                    type={(text) => {
-                        type({ ...values, [each.input]: text });
-                    }}
-                />
+                    <Field
+                        caption={each.label}
+                        hint={each.hint}
+                        key={each.input}
+                        label={each.label}
+                        {...(retyped?.field === each.input ? { refused: retyped.why } : {})}
+                        text={values[each.input] ?? ''}
+                        type={(text) => {
+                            type({ ...values, [each.input]: text });
+                        }}
+                    />
                 ),
             )}
             {retyped === undefined || named ? undefined : (

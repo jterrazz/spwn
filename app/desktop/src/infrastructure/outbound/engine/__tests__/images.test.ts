@@ -45,9 +45,25 @@ describe('images', () => {
             line({
                 answer: {
                     images: [
-                        { name: 'ubuntu-24.04', source: 'ghcr.io/x@sha256:1', state: 'here', system: 'linux', fetched: '2026-12-04T13:47:00Z' },
-                        { name: 'base-ubuntu', source: 'ghcr.io/y@sha256:2', state: 'older', system: 'linux' },
-                        { name: 'macos', source: 'ghcr.io/z@sha256:3', state: 'absent', system: 'darwin' },
+                        {
+                            name: 'ubuntu-24.04',
+                            source: 'ghcr.io/x@sha256:1',
+                            state: 'here',
+                            system: 'linux',
+                            fetched: '2026-12-04T13:47:00Z',
+                        },
+                        {
+                            name: 'base-ubuntu',
+                            source: 'ghcr.io/y@sha256:2',
+                            state: 'older',
+                            system: 'linux',
+                        },
+                        {
+                            name: 'macos',
+                            source: 'ghcr.io/z@sha256:3',
+                            state: 'absent',
+                            system: 'darwin',
+                        },
                     ],
                 },
             }),
@@ -69,18 +85,27 @@ describe('images', () => {
     test.each([
         ['nobody at the socket', { at: '/x/engine.sock', kind: 'absent', said: 'no' }],
         ['a refusal', line({ failure: { code: 'machine.unmarked', when: 'no marker' } })],
-        ['a state no engine says', line({ answer: { images: [{ name: 'a', state: 'gone', system: 'linux' }] } })],
-        ['a name with a space', line({ answer: { images: [{ name: 'a b', state: 'here', system: 'linux' }] } })],
+        [
+            'a state no engine says',
+            line({ answer: { images: [{ name: 'a', state: 'gone', system: 'linux' }] } }),
+        ],
+        [
+            'a name with a space',
+            line({ answer: { images: [{ name: 'a b', state: 'here', system: 'linux' }] } }),
+        ],
         ['no list', line({ answer: { images: 'ubuntu' } })],
-    ] as const)('images the desktop cannot read are none, never a list with a gap: %s', (_case, told) => {
-        // Given - an engine that answers as the case says
-        const on = holding();
-        const heard = heardBy(on.transport);
+    ] as const)(
+        'images the desktop cannot read are none, never a list with a gap: %s',
+        (_case, told) => {
+            // Given - an engine that answers as the case says
+            const on = holding();
+            const heard = heardBy(on.transport);
 
-        // When - it answers
-        on.asked[0]?.tell(told);
+            // When - it answers
+            on.asked[0]?.tell(told);
 
-        // Then - nothing is listed from it
-        expect(heard).toStrictEqual([undefined]);
-    });
+            // Then - nothing is listed from it
+            expect(heard).toStrictEqual([undefined]);
+        },
+    );
 });

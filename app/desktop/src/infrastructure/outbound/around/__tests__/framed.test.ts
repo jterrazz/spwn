@@ -2,16 +2,18 @@ import type { PageRead } from '@spwn/core/extension/display';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import type { Image, ImagesRead } from '../../../../application/gateway/engine.ts';
 import type { Mac } from '../../../../application/gateway/shell.ts';
 import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
+import { imaged } from '../imaged.ts';
 import {
     apple,
     asking,
     badge,
     detail,
     GB,
+    IMAGES,
+    listingOf,
     read,
     readSettled,
     says,
@@ -209,8 +211,8 @@ describe('framed', () => {
             ];
         });
 
-        const imaged = framed(asking().engine, apple, unknown, undefined, listingOf(IMAGES).read);
-        pages.push(await readSettled(imaged, 'around/images'));
+        const listed = imaged(asking().engine, listingOf(IMAGES).read);
+        pages.push(await readSettled(listed, 'around/images'));
 
         // Then - six steps each were drawn, and Images, and every call a press reaches is one the process lets through
         expect(pages.filter((page) => page.state === 'read')).toHaveLength(25);
@@ -384,230 +386,4 @@ describe('framed', () => {
         expect(pages).toStrictEqual([{ state: 'absent' }, { state: 'absent' }]);
         expect(engine.asked).toStrictEqual(['machine/overview', 'around/devices']);
     });
-
-    test('Images lists every image the engine knows, its state on this Mac, Fetch on each and Delete on one held (R2)', async () => {
-        // Given - the engine path over an engine that knows an image held and one absent
-        const engine = framed(asking().engine, apple, unknown, undefined, listingOf(IMAGES).read);
-
-        // When - Images is read once the engine answered
-        const drawn = await readSettled(engine, 'around/images');
-
-        // Then - both rows, their states, a Fetch each, a Delete on the one held, made on it and asking its name
-        const text = JSON.stringify(drawn);
-        expect(
-            ['ubuntu-24.04', 'On this Mac', 'macos', 'Not on this Mac', '1 of 2 on this Mac'].filter(
-                (one) => !text.includes(one),
-            ),
-        ).toStrictEqual([]);
-        expect(
-            pressedCalls(drawn).map(({ arguments: given, asks, call, target }) => [
-                call,
-                given ?? target,
-                asks?.kind,
-            ]),
-        ).toStrictEqual([
-            ['images.update', { image: 'ubuntu-24.04' }, 'none'],
-            ['images.delete', 'ubuntu-24.04', 'name'],
-            ['images.update', { image: 'macos' }, 'none'],
-        ]);
-    });
-
-    test('Images says the images are not read while nothing answered or the engine refused, never that there are none (R2)', async () => {
-        // Given - the engine path over an engine that cannot list its images
-        const engine = framed(asking().engine, apple, unknown, undefined, listingOf(undefined).read);
-
-        // When - Images is read at once, then once the engine answered
-        const first = JSON.stringify(read(engine, 'around/images'));
-        const settled = JSON.stringify(await readSettled(engine, 'around/images'));
-
-        // Then - first not read yet, then not read with the command that reads them, never "no image"
-        expect(first).toContain('Not read yet');
-        expect(settled).toContain('Not read: the engine did not list its images.');
-        expect([first, settled].some((one) => one.includes('knows no image'))).toBe(false);
-    });
-
-    test('a Fetch or a Delete made from Images has the page read the images again (R2)', async () => {
-        // Given - Images open on the engine path
-        const listing = listingOf(IMAGES);
-        const engine = framed(asking().engine, apple, unknown, undefined, listing.read);
-        await readSettled(engine, 'around/images');
-        const before = listing.asked();
-
-        // When - an image is fetched
-        await engine.act({
-            arguments: { image: 'macos' },
-            call: 'images.update',
-            confirmed: { kind: 'none' },
-        });
-
-        // Then - the images were asked once more
-        expect([before, listing.asked()]).toStrictEqual([1, 2]);
-    });
-
-    test('New machine is offered every image the engine knows, saying which is fetched first (R1)', () => {
-        // Given - the engine path over an engine that knows an image held and one absent
-        const engine = framed(asking().engine, apple, unknown, undefined, listingOf(IMAGES).now);
-        const heard: unknown[] = [];
-
-        // When - the sheet of New machine asks the choices of its image, and of another field
-        engine.choices?.('machines.create', 'image', (choices) => {
-            heard.push(choices);
-        });
-        engine.choices?.('devices.pair', 'key', (choices) => {
-            heard.push(choices);
-        });
-
-        // Then - both images, the absent one fetched first; no choice for any other field
-        expect(heard).toStrictEqual([
-            [
-                { label: 'ubuntu-24.04 · linux', value: 'ubuntu-24.04' },
-                { label: 'macos · darwin · fetched first', value: 'macos' },
-            ],
-            undefined,
-        ]);
-    });
-
-    test.each([
-        ['an image this Mac does not hold is fetched, then the machine is made of it', 'macos', ['images.update macos', 'machines.create macos']],
-        ['an image this Mac holds is not fetched again', 'ubuntu-24.04', ['machines.create ubuntu-24.04']],
-    ] as const)('New machine: %s (R1)', async (_case, image, made) => {
-        // Given - the engine path, its images listed for New machine
-        const acts: string[] = [];
-        const engine = framed(
-            {
-                ...asking().engine,
-                act: async (call) => {
-                    acts.push(`${call.call} ${call.arguments.image ?? ''}`);
-                    return await Promise.resolve({ says: 'done', state: 'done' as const });
-                },
-            },
-            apple,
-            unknown,
-            undefined,
-            listingOf(IMAGES).now,
-        );
-        engine.choices?.('machines.create', 'image', () => undefined);
-
-        // When - New machine is made of the image chosen
-        const outcome = await engine.act({
-            arguments: { image, name: 'dev' },
-            call: 'machines.create',
-            confirmed: { kind: 'name', name: 'dev' },
-        });
-
-        // Then - the calls the engine was asked, in their order, and the machine made
-        expect([acts, outcome.state]).toStrictEqual([made, 'done']);
-    });
-
-    test('New machine whose image the engine refuses to fetch is refused in the engine’s words, and nothing is made (R1)', async () => {
-        // Given - an engine that refuses every fetch
-        const acts: string[] = [];
-        const engine = framed(
-            {
-                ...asking().engine,
-                act: async (call) => {
-                    acts.push(call.call);
-                    return await Promise.resolve({ state: 'refused' as const, why: 'the store did not answer' });
-                },
-            },
-            apple,
-            unknown,
-            undefined,
-            listingOf(IMAGES).now,
-        );
-        engine.choices?.('machines.create', 'image', () => undefined);
-
-        // When - New machine is made of the absent image
-        const outcome = await engine.act({
-            arguments: { image: 'macos', name: 'dev' },
-            call: 'machines.create',
-            confirmed: { kind: 'name', name: 'dev' },
-        });
-
-        // Then - the refusal of the fetch, and no machine asked for
-        expect([acts, outcome]).toStrictEqual([
-            ['images.update'],
-            { state: 'refused', why: 'the store did not answer' },
-        ]);
-    });
-
-    test('the Guide’s name step saves on the engine path: Save the name calls setup.init, open, its field empty (R9)', () => {
-        // Given - the engine path
-        const engine = framed(asking().engine, apple, unknown);
-
-        // When - the step This Mac's name is read
-        const step = read(engine, 'around/guide/name');
-
-        // Then - Save the name is pressable, calls setup.init, and the field starts empty, waiting for nothing
-        expect(pressable(step)).toContain('setup.init');
-        const text = JSON.stringify(step);
-        expect(text).not.toContain('waits');
-        expect(text).toContain('"field":{"argument":"name","label":"The name of this Mac","text":""}');
-    });
-
-    test('the tree of Machine lists Images once, after the pages over every machine (R2)', () => {
-        // Given - an engine whose tree holds the Overview and Activity over every machine
-        const engine = framed(
-            {
-                ...asking().engine,
-                navigate: (heard) => {
-                    heard({
-                        agent: [],
-                        machine: [
-                            { entries: [], title: 'Machines' },
-                            {
-                                entries: [
-                                    { label: 'Overview', mark: 'grid', nested: false, page: 'machine/overview' },
-                                    { label: 'Activity', mark: 'pulse', nested: false, page: 'machine/activity' },
-                                ],
-                            },
-                        ],
-                        os: [],
-                    });
-                    return () => undefined;
-                },
-            },
-            apple,
-            unknown,
-        );
-        const trees: unknown[] = [];
-
-        // When - its navigation is followed
-        engine.navigate((navigation) => {
-            trees.push(navigation.machine.flatMap((group) => group.entries.map((entry) => entry.page)));
-        });
-
-        // Then - Images after Activity, once
-        expect(trees).toStrictEqual([['machine/overview', 'machine/activity', 'around/images']]);
-    });
 });
-
-// value: two images the engine knows: one this Mac holds, one it does not.
-const IMAGES: readonly Image[] = [
-    { name: 'ubuntu-24.04', state: 'here', system: 'linux' },
-    { name: 'macos', state: 'absent', system: 'darwin' },
-];
-
-// value: an engine's images, answered after a turn (`read`) or at once (`now`), each ask counted.
-function listingOf(images: readonly Image[] | undefined): {
-    readonly asked: () => number;
-    readonly now: ImagesRead;
-    readonly read: ImagesRead;
-} {
-    let asked = 0;
-    return {
-        asked: () => asked,
-        now: (heard) => {
-            asked += 1;
-            heard(images);
-            return () => undefined;
-        },
-        read: (heard) => {
-            asked += 1;
-            queueMicrotask(() => {
-                heard(images);
-            });
-            return () => undefined;
-        },
-    };
-}
