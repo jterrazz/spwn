@@ -30,24 +30,15 @@ enum Permissions {
         }
     }
 
-    // invariant: Touch ID is granted where it can confirm, not asked where no finger is enrolled, unavailable on a Mac
-    // invariant: without its sensor, and denied where it is there and refused, as when it is locked out.
-    static func touchID(_ refused: Int?) -> String {
-        guard let code = refused else { return "granted" }
-        switch code {
-        case LAError.Code.biometryNotEnrolled.rawValue: return "not-asked"
-        case LAError.Code.biometryNotAvailable.rawValue: return "unavailable"
-        default: return "denied"
-        }
-    }
-
+    // invariant: Touch ID is said by the code LocalAuthentication answers, 0 where it can confirm; the process says it
+    // invariant: in a word (`window.rs`, `touch_id`).
     static func touchID() -> String {
         let context = LAContext()
         var error: NSError?
         if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-            return touchID(nil)
+            return "0"
         }
-        return touchID(error?.code ?? LAError.Code.biometryNotAvailable.rawValue)
+        return String(error?.code ?? LAError.Code.biometryNotAvailable.rawValue)
     }
 
     // invariant: each read asks macOS nothing it would show: the settings of the notifications, the state of the login

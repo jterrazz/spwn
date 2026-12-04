@@ -133,19 +133,45 @@ extern "C" {
     fn spwn_permissions_free(text: *mut std::ffi::c_char);
 }
 
-// invariant: the permissions as the panel's `Permissions.swift` reads them of macOS, one object of a state by name;
-// invariant: an answer that is no JSON is none, and off macOS there is nothing to read.
+// value: the codes of LocalAuthentication's `LAError` a read of Touch ID answers: none where it can confirm, then no
+// value: finger enrolled, and no sensor on this Mac.
+const CONFIRMS: i64 = 0;
+const NOT_ENROLLED: i64 = -7;
+const NOT_AVAILABLE: i64 = -6;
+
+// invariant: Touch ID is granted where it can confirm, not asked where no finger is enrolled, unavailable on a Mac
+// invariant: without its sensor, and denied where it is there and refused, as when it is locked out; a code that is
+// invariant: no number is not read.
+pub fn touch_id(code: &str) -> &'static str {
+    match code.parse::<i64>() {
+        Ok(CONFIRMS) => "granted",
+        Ok(NOT_ENROLLED) => "not-asked",
+        Ok(NOT_AVAILABLE) => "unavailable",
+        Ok(_) => "denied",
+        Err(_) => "unread",
+    }
+}
+
+// invariant: the permissions as the panel's `Permissions.swift` reads them of macOS, one object of a state by name,
+// invariant: Touch ID said in a word from its code; an answer that is no JSON is none, and off macOS there is nothing
+// invariant: to read.
 #[cfg(target_os = "macos")]
 fn permissions() -> Option<serde_json::Value> {
     let text = unsafe { spwn_permissions_read() };
     if text.is_null() {
         return None;
     }
-    let read = unsafe { std::ffi::CStr::from_ptr(text) }
+    let mut read: Option<serde_json::Value> = unsafe { std::ffi::CStr::from_ptr(text) }
         .to_str()
         .ok()
         .and_then(|said| serde_json::from_str(said).ok());
     unsafe { spwn_permissions_free(text) };
+    if let Some(serde_json::Value::Object(named)) = read.as_mut() {
+        if let Some(code) = named.get("touch-id").and_then(serde_json::Value::as_str) {
+            let word = touch_id(code);
+            named.insert(String::from("touch-id"), serde_json::Value::from(word));
+        }
+    }
     read
 }
 

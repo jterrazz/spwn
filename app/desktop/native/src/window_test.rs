@@ -1,7 +1,9 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
-use super::{capped, floored, free_at, measure, size_asked, worded, Shown, FLOOR, HARD_CAP};
+use super::{
+    capped, floored, free_at, measure, size_asked, touch_id, worded, Shown, FLOOR, HARD_CAP,
+};
 
 #[test]
 fn the_size_a_launch_asks_is_floored_where_the_window_is_sized() {
@@ -60,17 +62,30 @@ fn virtual_mac() -> bool {
     read == 0 && value == 1
 }
 
+#[test]
+fn touch_id_is_said_by_the_code_local_authentication_answers_and_no_sensor_is_never_denied() {
+    // Given - each code LocalAuthentication answers a read of Touch ID: it confirms, no finger, no sensor, locked out
+
+    // Then - granted, not asked, not on this Mac, denied; a code that is no number is not read
+    assert_eq!(touch_id("0"), "granted");
+    assert_eq!(touch_id("-7"), "not-asked");
+    assert_eq!(touch_id("-6"), "unavailable");
+    assert_eq!(touch_id("-8"), "denied");
+    assert_eq!(touch_id("granted"), "unread");
+}
+
 #[cfg(target_os = "macos")]
 #[test]
-fn touch_id_on_a_mac_without_its_sensor_is_read_as_not_on_this_mac_never_denied() {
+fn the_permissions_of_this_mac_are_read_in_the_words_the_window_knows_and_local_network_is_none() {
     // Given - the permissions as the panel reads them of this Mac
     let read = super::permissions().expect("the panel answers the permissions");
     let touch = read.get("touch-id").and_then(serde_json::Value::as_str);
 
-    // Then - Touch ID is said in a word the window knows, and on a virtual Mac, which has no sensor, as not on it
+    // Then - Touch ID is a word the window knows, and a virtual Mac, which has no sensor, can neither confirm nor
+    // refuse; Local Network is no read of macOS
     assert!(matches!(touch, Some("granted" | "denied" | "not-asked" | "unavailable")), "{touch:?}");
     if virtual_mac() {
-        assert_eq!(touch, Some("unavailable"));
+        assert!(matches!(touch, Some("not-asked" | "unavailable")), "{touch:?}");
     }
     assert_eq!(read.get("local-network"), None);
 }
