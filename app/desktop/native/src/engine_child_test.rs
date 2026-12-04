@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{bundled, handed, quit, start, Ended, Held, GRACE, UNDER_RESOURCES};
+use super::{bundled, handed, quit, start, watch, Ended, Engine, Held, AGAIN, GRACE, UNDER_RESOURCES};
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -311,4 +311,51 @@ fn a_refused_quit_is_said_in_the_engines_words_and_nobody_is_said_so() {
     engine.join().unwrap();
     assert_eq!(refused, Err(String::from("the engine is busy")));
     assert!(absent.unwrap_err().starts_with(&format!("no engine answers at {}", nobody.display())));
+}
+
+// value: how many times a stand-in that counts its starts in a file beside it was started.
+fn starts(file: &Path) -> usize {
+    std::fs::read_to_string(file).map(|text| text.lines().count()).unwrap_or(0)
+}
+
+// invariant: an engine that ends on its own is started again after each wait in turn, and no more past the last.
+#[test]
+fn an_engine_that_ends_on_its_own_is_started_again_within_its_waits() {
+    // Given - an engine that counts its start, then ends at once, held by the app
+    let at = folder("again");
+    let count = at.join("starts");
+    let (program, _) = stand_in("again", &format!("echo started >> '{}'", count.display()));
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    watch(&program, &engine, &[Duration::from_millis(20), Duration::from_millis(20)]);
+
+    // Then - it was started three times, the first and once after each wait, and the watch then ended
+    assert_eq!(starts(&count), 3);
+    assert_eq!(AGAIN.len(), 5);
+    assert_eq!(AGAIN.iter().sum::<Duration>(), Duration::from_secs(31));
+}
+
+// invariant: the app's own end stops the watch: the engine it ended is never started again.
+#[test]
+fn the_engine_the_app_ends_is_never_started_again() {
+    // Given - an engine that counts its start, then waits, held and watched by the app
+    let at = folder("ended");
+    let count = at.join("starts");
+    let (program, pid) = stand_in("ended", &format!("echo started >> '{}'\nwhile :; do sleep 1; done", count.display()));
+    let engine = std::sync::Arc::new(Engine::default());
+    engine.hold(start(&program).unwrap());
+    let started = started_pid(&pid);
+    let watched = std::sync::Arc::clone(&engine);
+    let watcher = thread::spawn(move || watch(&program, &watched, &[Duration::from_millis(10)]));
+
+    // When - the app ends it
+    let ended = engine.end();
+
+    // Then - it ended, the watch returned, and it was started once
+    watcher.join().unwrap();
+    assert!(ended.is_some());
+    assert!(gone_within(started, Duration::from_secs(5)));
+    assert_eq!(starts(&count), 1);
 }
