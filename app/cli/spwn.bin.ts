@@ -10,14 +10,17 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import { program as named, socket, state, version } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { alone, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
+import { extensions } from '@spwn/engine/extensions';
 import { join } from 'node:path';
 
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
+import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
-import { commands, typed } from './infrastructure/outbound/terminal/commands.ts';
+import { bare, commands, typed } from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
@@ -97,27 +100,72 @@ const bindings: readonly Handler[] = [
 // Library's, the journal's and the extensions' beside the engine's own, read from the program's declarations-only
 // composition and never from a second list (plan amendment 107 (a)), is asked of the engine through its socket, placed
 // by the home alone, dialled only once the real kernel, reading with no link followed, finds it a socket of the user
-// this process runs as in a folder of his closed to others; none is answered here; the command line's own lists are
-// the files of the face. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
+// this process runs as in a folder of his closed to others; none is answered here but the doctor, the log and the
+// uninstall while no engine answers (`aloneOf`); the command line's own lists are the files of the face, its bare
+// nouns the ones the program's extensions declare. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
 // this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
 // `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
 // language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream, the folder of a terminal's choice and the desktop app are
 // adapters still to come: until then both streams are read as a pipe, `use` keeps no choice, and `open` says that it
-// could not start the app. The doctor judges the PATH of the engine.
+// could not start the app. The command line reads no PATH (K-01), so it sends the doctor none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
 const lists = listed();
 const said = messages(lists.messages, named);
 const declared = composed(kernel);
 const reached = reaches();
-const [excepted, closedCommands] = commands(lists.commands, {});
+const [excepted, closedCommands] = commands(lists.commands, bare(extensions));
 const engineProgram = new Program({ calls: declared, excepted, name: named });
 const program = new Program({ calls: [...declared, ...bindings], excepted, name: named });
 const place = state((name) => (name === 'HOME' ? home() : undefined));
+
+// value: what a maker makes, made the first time it is asked and handed again after.
+function once<Made>(make: () => Made): () => Made {
+    let made: Made | undefined;
+    return () => (made ??= make());
+}
+
+// value: the calls answered alone, composed over the real system, beside every other call the program declares.
+async function answeringAlone(): Promise<Alone> {
+    const calls = await alone({
+        cwd: process.cwd(),
+        executable: kernel.self.executable,
+        home: home() ?? '',
+        kernel,
+        mac: process.platform === 'darwin',
+    });
+    const own = new Set(calls.map((call) => call.meta().name));
+    return new Alone({
+        calls: [...declared.filter((call) => !own.has(call.meta().name)), ...calls],
+        excepted,
+        name: named,
+        recall: async () => await Promise.reject(closed),
+        recalled: [],
+        unheld,
+    });
+}
+
+// invariant: with the engine not there, a command declared `closed` whose words reach the doctor, the log or the
+// uninstall is answered by those calls composed here, over the real system, once and only when one is asked; the
+// words are routed by every call the program declares first, so any other command stays closed and composes nothing.
+const aloneOf = once(answeringAlone);
+const aloneNamed = (words: readonly string[]): boolean => {
+    const [call, found] = program.named(words);
+    return found && unheld.includes(call);
+};
 const data = new Json(out);
 const atTerminal = handed(home(), atTheTerminal());
 const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
 const sitting = seated(streams);
 const run = new Run({
+    alone: {
+        ask: async (context, words, each) => {
+            if (!aloneNamed(words)) {
+                await Promise.reject(closed);
+            }
+            const answering = await aloneOf();
+            await answering.ask(context, words, each);
+        },
+    },
     closed: closedCommands,
     data,
     drawn: new Drawn({ answers: pipe, data, err, out, present, refusals: pipe, said }),
