@@ -29,6 +29,22 @@ function addressOf(document: unknown): string {
     return typeof held === 'string' ? held : '';
 }
 
+// invariant: a guest is never this Mac: an address that is no host, or that names the loopback (`127.0.0.0/8`, `::1`,
+// `localhost`), is no address of a guest, so the session is never carried to a port 22 of this Mac.
+function guest(address: string): boolean {
+    const host = address.replace(/^\[(?<inner>.*)\]$/u, '$<inner>').toLowerCase();
+    if (host === '' || /\s/u.test(host)) {
+        return false;
+    }
+    return !(
+        host === 'localhost' ||
+        host.endsWith('.localhost') ||
+        host === '::1' ||
+        host === '0:0:0:0:0:0:0:1' ||
+        /^127\./u.test(host)
+    );
+}
+
 function said(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
@@ -56,6 +72,9 @@ export async function pipe(context: Context, machine: string, piping: Piping): P
                 address = addressOf(answer.document) || address;
             },
         );
+        if (!guest(address)) {
+            throw unreached.of(`${machine} at ${JSON.stringify(address)}: not the address of a guest`);
+        }
         try {
             await piping.carry(context, address);
         } catch (error) {
