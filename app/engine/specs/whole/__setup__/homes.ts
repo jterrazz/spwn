@@ -237,6 +237,11 @@ export async function answers(path: string): Promise<boolean> {
     }
 }
 
+// invariant: an engine that answered a call is past its start; a bound socket is not.
+export async function served(home: string): Promise<boolean> {
+    return await soon(() => told(home, ['status']).exit === 0);
+}
+
 // value: whether the condition holds within ten seconds, asked again every 50 milliseconds.
 export async function soon(holds: () => boolean | Promise<boolean>): Promise<boolean> {
     for (let tries = 0; tries < 200; tries += 1) {

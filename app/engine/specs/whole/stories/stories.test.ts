@@ -11,6 +11,7 @@ import {
     pidOf,
     placed,
     refusedIn,
+    served,
     soon,
     theirs,
     unmade,
@@ -171,7 +172,7 @@ describe('stories', () => {
         // Given - the engine opened in a home, its stdin held, answering, and the pid it wrote in its lock
         const place = placed();
         const engine = opened(place.home);
-        const answering = await soon(async () => await answers(place.socket));
+        const answering = await served(place.home);
         const pid = pidOf(place);
 
         // When - its stdin is closed while the proof, its parent, lives on
@@ -181,7 +182,7 @@ describe('stories', () => {
 
         // Then - it ended well within two seconds, gone with its socket, and a second engine takes its place at once
         const again = opened(place.home);
-        const reopened = await soon(async () => await answers(place.socket));
+        const reopened = await served(place.home);
         await again.stdin.end();
         expect([answering, pid, ended, gone, reopened, await endedWithin(again)]).toStrictEqual([
             true,

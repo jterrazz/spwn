@@ -25,11 +25,12 @@ import { manifests } from './rules/manifests.ts';
 import { nouns } from './rules/nouns.ts';
 import { unnamed } from './rules/oldprogram.ts';
 import { rooted } from './rules/oracle.ts';
+import { orderedT06 } from './rules/ordered.ts';
 import { paged } from './rules/paged.ts';
 import { blocked } from './rules/pages.ts';
 import { kernelAlone } from './rules/policy.ts';
 import { awaited } from './rules/promises.ts';
-import { homeT01, orderedT06, skippedT05 } from './rules/proofs.ts';
+import { homeT01, skippedT05 } from './rules/proofs.ts';
 import { readable } from './rules/readable.ts';
 import { declaresOnly, foldersFromTheBox, namedOnce } from './rules/realtests.ts';
 import { retiredApart } from './rules/retired.ts';
@@ -140,7 +141,6 @@ export const rules: readonly Rule[] = [
     faces,
     specified,
     readable,
-    blocked,
     owned,
     coded,
     treed,
@@ -151,4 +151,5 @@ export const rules: readonly Rule[] = [
     toleranceT04,
     skippedT05,
     orderedT06,
+    blocked,
 ];

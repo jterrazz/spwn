@@ -80,6 +80,20 @@ describe('declared', () => {
         ).toStrictEqual([]);
     });
 
+    test('every call a brick of the Machine space publishes is one the composed core answers, hypervisor.show among them', async () => {
+        // Given - the composed core, and each brick's declaration
+        const on = await fleet([]);
+        const names = new Set(on.calls.map((one) => one.meta().name));
+
+        // When - each brick's published calls are looked up among the composed ones
+        const unanswered = declarations().flatMap(([brick, calls]) =>
+            calls.filter((call) => !names.has(call)).map((call) => `${brick}: ${call}`),
+        );
+
+        // Then - none is missing, and the hypervisor's read is composed
+        expect([unanswered, names.has('hypervisor.show')]).toStrictEqual([[], true]);
+    });
+
     test('the plugin brick declares no far call: every call of the plugins is answered to This Mac alone', () => {
         // Given - the plugin brick's declaration
         const plugin = declarations().find(([brick]) => brick === 'plugin');
