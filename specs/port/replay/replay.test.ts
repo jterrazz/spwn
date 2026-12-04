@@ -185,6 +185,30 @@ describe('replay', () => {
         ]);
     });
 
+    test('a recorded line of a call the port declares and still owes is counted owed and never asked, as the differential keeps it owed', () => {
+        // Given - a line of machines.stop, which the port declares, its call owed; then the same, owed by no line
+        const given = {
+            answers: new Map([[stop.asked, '{"failure":{"code":"machine.no-machine"}}']]),
+            declared: new Set(['engine.status', 'machines.stop']),
+            lines: [stop],
+            owed: new Set(['machines.stop']),
+            rows: new Map<string, Told>(),
+        };
+
+        // Then - owed, it is counted owed and its answer is never judged; owed by no line, it differs
+        expect([replayed(given), replayed({ ...given, owed: new Set() })]).toStrictEqual([
+            { differences: [], dropped: 0, owed: 1, replayed: 0 },
+            {
+                differences: [
+                    `${stop.asked}: the recording holds {"failure":{"code":"confirmation.needed"}}, the port's engine told {"failure":{"code":"machine.no-machine"}}`,
+                ],
+                dropped: 0,
+                owed: 0,
+                replayed: 1,
+            },
+        ]);
+    });
+
     test('a row of the recordings lets through only the answers it writes, and is stale once they agree or its line goes unasked', () => {
         // Given - a row writing the port's other answer, then the same row with the answers alike, then a row of a line never asked
         const other = '{"answer":{"open":false}}';
