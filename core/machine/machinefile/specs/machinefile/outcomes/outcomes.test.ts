@@ -20,18 +20,7 @@ import {
     unreadables,
 } from '../__setup__/outcomes.ts';
 import type { Outcome } from '../__setup__/outcomes.ts';
-import {
-    admin,
-    digest,
-    greeting,
-    machineOf,
-    named,
-    projectOf,
-    refusedOf,
-    rooted,
-    shownDigest,
-} from '../__setup__/proofs.ts';
-import { Held } from '../__setup__/root.adapter.ts';
+import { digest, greeting, machineOf, named, projectOf, rooted } from '../__setup__/proofs.ts';
 
 const rootRefused = 'machinefile.root-refused: dev: system.root-refused: the owner';
 const rootKept = 'machinefile.root-kept: dev: system.root-kept: /usr/bin/sudo';

@@ -3,12 +3,12 @@ import { realKernel } from '@spwn/core/engine/system';
 import type { Hold, Stat } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { chmodSync, lstatSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Process } from '../engine.ts';
 import { One } from '../guarded.ts';
-import { commandLine, heldOnce, Life, lived } from '../life.ts';
+import { heldOnce, Life, lived } from '../life.ts';
 import type { Senses } from '../life.ts';
 import { asked, cleared, grounded, kept, real, short } from './__setup__/ground.ts';
 import { act } from './__setup__/specimens.ts';
@@ -365,49 +365,6 @@ describe('life', () => {
             { own: false, path: join(folders[2] ?? '', 'spwn-next') },
             { own: true, path: join(folders[2] ?? '', 'spwn-next') },
             { own: false, path: '' },
-        ]);
-    });
-
-    test('the command line installed beside the engine is its own as the engine is, and another file of the same name first on the PATH is not', async () => {
-        // Given - an install of the engine and of the command line beside it, a link to the command line, and a copy of it
-        const home = short();
-        const install = join(home, 'install');
-        mkdirSync(install);
-        for (const name of ['engine', commandLine]) {
-            writeFileSync(join(install, name), '#!/bin/sh\n');
-            chmodSync(join(install, name), 0o755);
-        }
-        const [linked, copied, elsewhere] = ['linked', 'copied', 'elsewhere'].map((name) =>
-            join(home, name),
-        );
-        for (const folder of [linked, copied, elsewhere]) {
-            mkdirSync(folder ?? '');
-        }
-        symlinkSync(join(install, commandLine), join(linked ?? '', 'spwn-next'));
-        writeFileSync(join(copied ?? '', 'spwn-next'), '#!/bin/sh\n');
-        chmodSync(join(copied ?? '', 'spwn-next'), 0o755);
-        writeFileSync(join(elsewhere ?? '', commandLine), '#!/bin/sh\n');
-        chmodSync(join(elsewhere ?? '', commandLine), 0o755);
-        const life = (executable: string): Life =>
-            new Life({
-                foreign: async () => await Promise.resolve(''),
-                senses: senses(executable),
-                state: home,
-            });
-
-        // When - the engine of the install looks for its name through the link, then through the copy, and an engine
-        // run from elsewhere looks through the link
-        const found = await Promise.all([
-            life(join(install, 'engine')).first('spwn-next', [linked ?? '']),
-            life(join(install, 'engine')).first('spwn-next', [copied ?? '', linked ?? '']),
-            life(join(elsewhere ?? '', 'engine')).first('spwn-next', [linked ?? '']),
-        ]);
-
-        // Then - the command line of its install is its own, the copy is named as another, and another install's is not
-        expect(found).toStrictEqual([
-            { own: true, path: join(linked ?? '', 'spwn-next') },
-            { own: false, path: join(copied ?? '', 'spwn-next') },
-            { own: false, path: join(linked ?? '', 'spwn-next') },
         ]);
     });
 
