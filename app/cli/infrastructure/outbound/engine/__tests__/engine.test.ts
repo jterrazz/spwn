@@ -4,11 +4,12 @@ import { Program } from '@spwn/core/kernel/command/command';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
+import { trusted } from '@spwn/engine/dialled';
+import type { Looked } from '@spwn/engine/dialled';
 import { describe, expect, test } from 'vitest';
 
 import { closed as notOpen } from '../../../../application/gateway/engine.ts';
-import { reached, Socket, trusted } from '../engine.ts';
-import type { Looked } from '../engine.ts';
+import { reached, Socket } from '../engine.ts';
 
 // value: the user the command line runs as in these proofs, and another.
 const self = 501;
