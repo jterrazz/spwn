@@ -242,7 +242,7 @@ async function beat(
     if (failed !== undefined) {
         throw failed;
     }
-    return { jobs, machine: input.machine };
+    return { machine: input.machine, jobs };
 }
 
 // value: the calls of the engine's own life: the beat of the jobs, the quit and the restart, which ask the process to

@@ -23,6 +23,7 @@ describe('grounded', () => {
             kernel: realKernel((code) => {
                 throw new Error('the process was asked to end', { cause: code });
             }),
+            mac: false,
             project: { files: await opened.files(home), path: home },
             state,
             system: real,
@@ -35,8 +36,8 @@ describe('grounded', () => {
         expect([homed?.account, homed?.path]).toStrictEqual([userInfo().homedir, home]);
     });
 
-    test('the grounds hand the core the guest programs this build ships, as they were handed', async () => {
-        // Given - the grounds of a core handed one guest program
+    test('the grounds hand the core the guest programs this build ships, and whether it runs on a Mac, as they were handed', async () => {
+        // Given - the grounds of a core handed one guest program, on a Mac
         const home = short();
         const state = join(home, '.local', 'state', 'spwn-next');
         const opened = await local(home, state);
@@ -48,12 +49,13 @@ describe('grounded', () => {
             kernel: realKernel((code) => {
                 throw new Error('the process was asked to end', { cause: code });
             }),
+            mac: true,
             project: { files: await opened.files(home), path: home },
             state,
             system: real,
         });
 
-        // Then - the core is handed that program, and no other
-        expect(grounds.guests).toStrictEqual([guest]);
+        // Then - the core is handed that program, and no other, and This Mac
+        expect([grounds.guests, grounds.mac]).toStrictEqual([[guest], true]);
     });
 });

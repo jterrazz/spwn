@@ -26,6 +26,7 @@ import {
     pairedMacs,
     place,
     shipped,
+    thisMacBeside,
 } from './machine/machine/composition.ts';
 import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { read } from './machine/machine/contract/machines.ts';
@@ -60,7 +61,8 @@ export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {
 
 // value: what only the composition root has: the kernel root is made over, the system it made, the program's data and
 // state, the program, the home, the project, the opening of a folder through the door, how `tart` waits and on which
-// system, the guests this build ships (none for a build of the sources), and the program's besides and stores.
+// system, the guests this build ships (none for a build of the sources), the program's besides and stores, and
+// whether this computer is a Mac, a machine of the fleet then as This Mac.
 export type Grounds = {
     readonly beside?: (given: Given) => Besides;
     readonly data: string;
@@ -69,6 +71,7 @@ export type Grounds = {
     readonly home: { readonly homed?: (context: Context) => Promise<Home>; readonly path: string };
     readonly hosting: Tart['hosting'];
     readonly kernel: Kernel;
+    readonly mac?: boolean;
     readonly project: { readonly files: Files; readonly path: string };
     readonly self: string;
     readonly state: string;
@@ -230,10 +233,7 @@ function spaced(grounds: Grounds): Spaces {
 }
 
 // value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
-type Fleeted = {
-    readonly builds: Builds;
-    readonly root: Parameters<typeof own>[0]['root'];
-};
+type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
 // invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker; the images
 // are built on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac
@@ -273,7 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const shows = new Router();
     shows.list(...fleet.calls);
     const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
-    const { find: located } = marked;
+    const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
     return {
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => {
@@ -284,7 +284,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         pinned: owned.pinnedKey,
         place: async (context, name) => place(await ask(context, shows, read, { name })),
         run: async (context, name, command) => {
-            const ran = await said(name, fleet.run(context, name, command));
+            const ran = await said(name, ranOn(context, name, command));
             return { exit: ran.exit, output: ran.output };
         },
         spell: marked.spell,

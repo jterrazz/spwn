@@ -101,6 +101,9 @@ export async function allowed(
     }
 }
 
+// value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
+export { ownersFolders, beside as thisMacBeside } from './internal/infrastructure/here/local.ts';
+
 // value: what a fleet of the engine's own is composed with beside its host, and the fleet as the engine holds it.
 export type { Fleet, Given } from './internal/application/fleet.ts';
 
