@@ -47,13 +47,17 @@ const documents: Readonly<Record<string, unknown>> = {
         machine: 'dev',
         steps: [{ does: 'greets', key: 'greeting', run: 'hello' }],
     },
+    'machines.create': { name: 'dev', state: 'stopped' },
+    'machines.edit': { name: 'dev', state: 'stopped' },
     'machines.list': {
         machines: [
             { name: 'dev', state: 'running' },
             { name: 'lab', state: 'stopped' },
         ],
     },
+    'machines.restart': { name: 'dev', state: 'running' },
     'machines.start': { name: 'dev', state: 'running' },
+    'machines.stop': { name: 'dev', state: 'stopped' },
 };
 
 // value: a page of blocks, which the generic presenter draws whoever answers it.

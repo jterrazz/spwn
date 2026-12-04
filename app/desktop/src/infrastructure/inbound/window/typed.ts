@@ -19,8 +19,8 @@ const NAMES: Readonly<Record<string, Omit<Typed, 'input'>>> = {
 
 // value: what a sheet asks to type beside the name, by call: Add a Mac pairs by the other Mac's device key, the
 // value: public key line the program inside Spwn Next prints there when asked its devices key, named by its path in
-// value: the app, since no `spwn-next` stands on a PATH and the app's own is the window, of either form the engine
-// value: pairs by, never a private key (plan amendments 128 (a), 134, 135 and QA-FIX-5's read finding 1).
+// value: the app, since no program of that name stands on a PATH and the app's own is the window, of either form
+// value: the engine pairs by, never a private key (plan amendments 128 (a), 134, 135 and QA-FIX-5's read finding 1).
 const ALSO: Readonly<Record<string, readonly Typed[]>> = {
     'devices.pair': [
         {

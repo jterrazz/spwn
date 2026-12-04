@@ -18,11 +18,14 @@ import { dirname, join } from 'node:path';
 import { Life } from '../life.ts';
 import { anew, composing, inside, installedAt } from '../shipped.ts';
 import {
+    dataOf,
     endedWithin,
+    field,
     startedIn,
     stateOf,
     answered as statusAnswered,
     told as toldIn,
+    yoursListed,
 } from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
 
@@ -135,19 +138,19 @@ describe('shipped', () => {
         const ended = await endedWithin(opened);
 
         // Then - the first list made nothing; the plugin lands in the data folder's Library, never `/`; the next lists it
+        const made = join(library, 'plugins', 'tools.yaml');
+        expect([listed.exit, yoursListed(listed.stdout), before]).toStrictEqual([0, [], false]);
+        expect([wrote.exit, field(dataOf(wrote.stdout), 'path'), existsSync(made)]).toStrictEqual([
+            0,
+            made,
+            true,
+        ]);
         expect([
-            listed.exit,
-            listed.stderr,
-            before,
-            wrote.exit,
-            wrote.stderr,
-            wrote.stdout.includes(join(library, 'plugins', 'tools.yaml')),
-            existsSync(join(library, 'plugins', 'tools.yaml')),
             existsSync('/plugins/tools.yaml'),
             again.exit,
-            again.stdout.includes('tools'),
+            yoursListed(again.stdout),
             ended,
-        ]).toStrictEqual([0, '', false, 0, '', true, true, false, 0, true, 0]);
+        ]).toStrictEqual([false, 0, [['plugin', ['tools']]], 0]);
     }, 20_000);
 
     test("an engine started inside a project keeps the owner's own Library in the project, as the oracle does", async () => {
@@ -167,11 +170,11 @@ describe('shipped', () => {
         // Then - it lands in the project, and the data folder holds no Library
         expect([
             wrote.exit,
-            wrote.stdout.includes(join(project, 'plugins', 'tools.yaml')),
+            field(dataOf(wrote.stdout), 'path'),
             existsSync(join(project, 'plugins', 'tools.yaml')),
             existsSync(join(home, '.local', 'share', 'spwn-next', 'library')),
             ended,
-        ]).toStrictEqual([0, true, true, false, 0]);
+        ]).toStrictEqual([0, join(project, 'plugins', 'tools.yaml'), true, false, 0]);
     }, 20_000);
 
     test.each([
