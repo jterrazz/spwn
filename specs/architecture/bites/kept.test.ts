@@ -30,7 +30,7 @@ describe('kept', () => {
     );
 
     test.each(['T-01', 'T-04', 'T-05', 'T-06'])(
-        "%s leaves alone a fake system's path, a suite a marked guest chooses, a table, a stream held whole, a test's own variable, a hook after each test and the window's tests",
+        "%s leaves alone a fake system's path, a suite a marked guest chooses, a table, a stream held whole, a test's own variable, a hook after each test and a browser's wait for an element it draws",
         (rule) => {
             // Given - the sound tree with each form the rules of the proofs let a proof write
             const files = { ...sound(), ...proofsKept };

@@ -1,18 +1,14 @@
 import ts from 'typescript';
 
-import { proof, within, zoneScripts } from '../place.ts';
+import { proof, zoneScripts } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { lineOf, nodesOf, rootOf, shadowed, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 import { keyOf } from './loaders.ts';
 
-// value: the window, whose tests were TypeScript before the port and which the oracle's rules of the proofs, written
-// on Go, never read; its own toolchain judges them.
-const window = 'app/desktop';
-
-// value: the proofs the rules of the proofs read: every proof of the zones, the window's aside.
+// value: the proofs the rules of the proofs read: every proof of the zones, the window's included.
 export function judgedProofs(tree: Tree): readonly string[] {
-    return zoneScripts(tree).filter((file) => proof(tree, file) && !within(file, window));
+    return zoneScripts(tree).filter((file) => proof(tree, file));
 }
 
 // value: what a crossing of a rule of the proofs is said by: its file, its line and its words.
@@ -70,15 +66,41 @@ function asksOs(node: ts.Node, imported: ReadonlyMap<string, string>, name: stri
         return imported.get(callee.text) === name && !shadowed(callee);
     }
     return (
-        ts.isPropertyAccessExpression(callee) &&
-        callee.name.text === name &&
+        (ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) &&
+        keyOf(callee) === name &&
         ts.isIdentifier(callee.expression) &&
         imported.get(callee.expression.text) === '*'
     );
 }
 
+// value: whether a node is an environment, a key `env` of anything: `process.env`, `Bun.env`, `import.meta['env']`.
+function anEnvironment(node: ts.Expression): boolean {
+    const held = unwrapped(node);
+    return (
+        (ts.isPropertyAccessExpression(held) || ts.isElementAccessExpression(held)) &&
+        keyOf(held) === 'env'
+    );
+}
+
+// value: whether a binding takes `HOME` out of an environment by its name: `const { HOME } = process.env`, under any
+// name it is given.
+function takesHome(node: ts.Node): boolean {
+    if (
+        !ts.isVariableDeclaration(node) ||
+        !ts.isObjectBindingPattern(node.name) ||
+        node.initializer === undefined ||
+        !anEnvironment(node.initializer)
+    ) {
+        return false;
+    }
+    return node.name.elements.some((element) => {
+        const key = element.propertyName ?? element.name;
+        return (ts.isIdentifier(key) || ts.isStringLiteral(key)) && key.text === 'HOME';
+    });
+}
+
 function readsHome(node: ts.Node, imported: ReadonlyMap<string, string>): boolean {
-    if (asksOs(node, imported, 'homedir')) {
+    if (asksOs(node, imported, 'homedir') || takesHome(node)) {
         return true;
     }
     if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) {
@@ -131,9 +153,55 @@ export const homeT01: Rule = {
 const testers = new Set(['describe', 'it', 'test']);
 const skips = new Set(['if', 'skip', 'skipIf', 'todo', 'todoIf']);
 
-// value: whether a skip is the other branch of the choice of a marked guest: `onGuest` or what a guest chooses,
-// `guest(marker) ? describe : describe.skip` bound to `onGuest` ("Machines, revised", PLAN-TS amendment 119 (c)).
-function guestChoice(node: ts.Node): boolean {
+const guestModule = '@spwn/test/bin';
+
+// value: the names a file imports, each by the name it is given, read back to its own name and its module.
+export function importedNames(
+    source: ts.SourceFile,
+): ReadonlyMap<string, { module: string; name: string }> {
+    const names = new Map<string, { module: string; name: string }>();
+    for (const statement of source.statements.filter(ts.isImportDeclaration)) {
+        const bound = statement.importClause?.namedBindings;
+        if (
+            !ts.isStringLiteral(statement.moduleSpecifier) ||
+            bound === undefined ||
+            !ts.isNamedImports(bound)
+        ) {
+            continue;
+        }
+        for (const element of bound.elements) {
+            names.set(element.name.text, {
+                module: statement.moduleSpecifier.text,
+                name: (element.propertyName ?? element.name).text,
+            });
+        }
+    }
+    return names;
+}
+
+// value: whether a condition is the guest marker asked: `guest(guestMarker)`, both imported from the test package.
+function asksTheGuest(node: ts.Expression, imported: ReturnType<typeof importedNames>): boolean {
+    const asking = unwrapped(node);
+    const [first] = ts.isCallExpression(asking) ? asking.arguments : [];
+    if (!ts.isCallExpression(asking) || asking.arguments.length !== 1 || first === undefined) {
+        return false;
+    }
+    const callee = unwrapped(asking.expression);
+    const argument = unwrapped(first);
+    const asked = ts.isIdentifier(callee) ? imported.get(callee.text) : undefined;
+    const marker = ts.isIdentifier(argument) ? imported.get(argument.text) : undefined;
+    return (
+        asked?.module === guestModule &&
+        asked.name === 'guest' &&
+        marker?.module === guestModule &&
+        marker.name === 'guestMarker'
+    );
+}
+
+// value: whether a skip is the other branch of the choice of a marked guest: what the guest marker chooses,
+// `guest(guestMarker) ? describe : describe.skip`, or a choice whose other branch is the `onGuest` a file imports
+// ("Machines, revised", PLAN-TS amendment 119 (c)).
+function guestChoice(node: ts.Node, imported: ReturnType<typeof importedNames>): boolean {
     const choice = node.parent;
     if (
         !ts.isConditionalExpression(choice) ||
@@ -142,22 +210,21 @@ function guestChoice(node: ts.Node): boolean {
         return false;
     }
     const other = unwrapped(choice.whenTrue === node ? choice.whenFalse : choice.whenTrue);
-    const bound = choice.parent;
     return (
-        (ts.isIdentifier(other) && other.text === 'onGuest') ||
-        (ts.isVariableDeclaration(bound) &&
-            ts.isIdentifier(bound.name) &&
-            bound.name.text === 'onGuest')
+        (choice.whenFalse === node && asksTheGuest(choice.condition, imported)) ||
+        (ts.isIdentifier(other) && imported.get(other.text)?.name === 'onGuest' && !shadowed(other))
     );
 }
 
 function skipped(tree: Tree): readonly string[] {
-    return judgedProofs(tree).flatMap((file) =>
-        nodesOf(sourceOf(tree, file)).flatMap((node) =>
+    return judgedProofs(tree).flatMap((file) => {
+        const source = sourceOf(tree, file);
+        const imported = importedNames(source);
+        return nodesOf(source).flatMap((node) =>
             ts.isPropertyAccessExpression(node) &&
             skips.has(node.name.text) &&
             testers.has(rootOf(node.expression)?.text ?? '') &&
-            !guestChoice(node)
+            !guestChoice(node, imported)
                 ? [
                       at(
                           file,
@@ -166,8 +233,8 @@ function skipped(tree: Tree): readonly string[] {
                       ),
                   ]
                 : [],
-        ),
-    );
+        );
+    });
 }
 
 // invariant: no test is skipped: no `skip`, `skipIf`, `if`, `todo` or `todoIf` of a test or a suite, but the one
@@ -178,109 +245,4 @@ export const skippedT05: Rule = {
     name: 'no test is skipped',
     protects:
         'a test runs or is deleted: no skip, and no condition that hides a test, but the choice of a marked guest',
-};
-
-const hooks = new Set(['beforeAll', 'beforeEach']);
-const writing = new Set([
-    ts.SyntaxKind.EqualsToken,
-    ts.SyntaxKind.PlusEqualsToken,
-    ts.SyntaxKind.MinusEqualsToken,
-    ts.SyntaxKind.AsteriskEqualsToken,
-    ts.SyntaxKind.SlashEqualsToken,
-    ts.SyntaxKind.BarBarEqualsToken,
-    ts.SyntaxKind.AmpersandAmpersandEqualsToken,
-    ts.SyntaxKind.QuestionQuestionEqualsToken,
-]);
-
-function moduleNames(source: ts.SourceFile): ReadonlySet<string> {
-    return new Set(
-        source.statements
-            .filter(ts.isVariableStatement)
-            .flatMap((statement) => statement.declarationList.declarations)
-            .flatMap((each) => (ts.isIdentifier(each.name) ? [each.name.text] : [])),
-    );
-}
-
-function written(node: ts.Node): ts.Expression | undefined {
-    if (ts.isBinaryExpression(node) && writing.has(node.operatorToken.kind)) {
-        return node.left;
-    }
-    const counted =
-        (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
-        (node.operator === ts.SyntaxKind.PlusPlusToken ||
-            node.operator === ts.SyntaxKind.MinusMinusToken);
-    return counted ? node.operand : undefined;
-}
-
-// value: the bodies of the tests a file declares: the functions handed to `test` or `it`, or to what their `each` makes.
-function testBodies(source: ts.SourceFile): readonly ts.Node[] {
-    return nodesOf(source).flatMap((node) => {
-        if (!ts.isCallExpression(node)) {
-            return [];
-        }
-        const callee = unwrapped(node.expression);
-        const named = rootOf(ts.isCallExpression(callee) ? callee.expression : callee);
-        return named !== undefined && (named.text === 'test' || named.text === 'it')
-            ? node.arguments.filter((argument) => ts.isFunctionLike(argument))
-            : [];
-    });
-}
-
-// value: every node under a node, each before its children.
-function inside(node: ts.Node): readonly ts.Node[] {
-    const found: ts.Node[] = [];
-    const visit = (child: ts.Node): void => {
-        found.push(child);
-        ts.forEachChild(child, visit);
-    };
-    ts.forEachChild(node, visit);
-    return found;
-}
-
-function ordered(tree: Tree): readonly string[] {
-    return judgedProofs(tree)
-        .filter((file) => /\.(?:test|spec)\.[cm]?tsx?$/u.test(file))
-        .flatMap((file) => {
-            const source = sourceOf(tree, file);
-            const shared = moduleNames(source);
-            const writes = testBodies(source).flatMap((body) =>
-                inside(body).flatMap((node) => {
-                    const left = written(node);
-                    const root = left === undefined ? undefined : rootOf(left);
-                    return root !== undefined && shared.has(root.text) && !shadowed(root)
-                        ? [
-                              at(
-                                  file,
-                                  node,
-                                  `writes \`${root.text}\`, a variable of the module, in a test: a test that leaves a state behind orders the tests; the state is built in the test`,
-                              ),
-                          ]
-                        : [];
-                }),
-            );
-            const prepared = nodesOf(source).flatMap((node) =>
-                ts.isCallExpression(node) &&
-                ts.isIdentifier(node.expression) &&
-                hooks.has(node.expression.text)
-                    ? [
-                          at(
-                              file,
-                              node,
-                              `prepares a state with ${node.expression.text} before the tests: a test that leaves a state behind orders the tests; the state is built in the test`,
-                          ),
-                      ]
-                    : [],
-            );
-            return [...prepared, ...writes];
-        });
-}
-
-// invariant: no test depends on another: a test writes no variable of its module, and no hook prepares a state
-// before the tests; a hook after each test, which cleans, is no order between them.
-export const orderedT06: Rule = {
-    check: ordered,
-    id: 'T-06',
-    name: 'no test depends on another',
-    protects:
-        'a test builds its own state: it writes no variable of its module, and no hook prepares one before the tests',
 };

@@ -1,5 +1,6 @@
 import ts from 'typescript';
 
+import { within } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { nodesOf, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
@@ -47,7 +48,27 @@ function streamRead(node: ts.CallExpression): string | undefined {
     return ts.isIdentifier(of) && streams.has(of.text) ? of.text : undefined;
 }
 
-function said(node: ts.Node): string | undefined {
+// value: the window's proofs in a browser, which draw a page the browser lays out on its own schedule.
+const drawnInABrowser = 'app/desktop/specs/website';
+
+// value: whether a wait is a browser's wait for an element of the page it draws: a `waitFor` of a locator,
+// `page.locator(…).first().waitFor()`, in the window's proofs in a browser; the page is drawn by the browser's own
+// schedule, which no proof can hand (PLAN-TS amendment 119 (c), the window judged by the T5-RULES-2G read's finding 1).
+function awaitsAnElement(file: string, node: ts.CallExpression): boolean {
+    if (!within(file, drawnInABrowser)) {
+        return false;
+    }
+    let held = unwrapped(node.expression);
+    while (ts.isPropertyAccessExpression(held) || ts.isCallExpression(held)) {
+        if (ts.isCallExpression(held) && calleeName(held) === 'locator') {
+            return true;
+        }
+        held = unwrapped(held.expression);
+    }
+    return false;
+}
+
+function said(file: string, node: ts.Node): string | undefined {
     if (
         (ts.isForStatement(node) || ts.isWhileStatement(node) || ts.isDoStatement(node)) &&
         asserts(node.statement)
@@ -58,7 +79,7 @@ function said(node: ts.Node): string | undefined {
         return undefined;
     }
     const name = calleeName(node);
-    if (waiting.has(name)) {
+    if (waiting.has(name) && !(name === 'waitFor' && awaitsAnElement(file, node))) {
         return `calls ${name} in a proof: a proof does not wait for a state to come; the state is handed, or the event is`;
     }
     if (approximate.has(name)) {
@@ -73,7 +94,7 @@ function said(node: ts.Node): string | undefined {
 function tolerant(tree: Tree): readonly string[] {
     return judgedProofs(tree).flatMap((file) =>
         nodesOf(sourceOf(tree, file)).flatMap((node) => {
-            const words = said(node);
+            const words = said(file, node);
             return words === undefined ? [] : [at(file, node, `${words}: ${exact}`)];
         }),
     );

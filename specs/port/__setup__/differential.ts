@@ -163,54 +163,6 @@ export async function compare(
     return { differences: [...answers, ...files], told };
 }
 
-function staleOf(
-    verb: string,
-    lines: ReadonlySet<string>,
-    composed: ReadonlySet<string>,
-    declared: ReadonlySet<string>,
-): readonly string[] {
-    return [...lines]
-        .filter((call) => declared.has(call) || !composed.has(call))
-        .map((call) =>
-            declared.has(call)
-                ? `untranslated.txt ${verb} ${call}, which the port declares: the line is stale`
-                : `untranslated.txt ${verb} ${call}, which the oracle does not compose`,
-        );
-}
-
-// invariant: the calls compared are those the oracle composes and the port declares; a call the port declares that
-// the oracle does not compose differs, a call the oracle composes that the port does not declare passes only by a line
-// `call::<name>` the port owes or drops by a decision, held apart, never both; such a line for a call the port
-// declares, or the oracle does not compose, is stale.
-export function listed(
-    oracle: readonly string[],
-    port: readonly string[],
-    owed: ReadonlySet<string>,
-    dropped: ReadonlySet<string> = new Set(),
-): { readonly compared: readonly string[]; readonly differences: readonly string[] } {
-    const composed = new Set(oracle);
-    const declared = new Set(port);
-    return {
-        compared: oracle.filter((call) => declared.has(call)),
-        differences: [
-            ...port
-                .filter((call) => !composed.has(call))
-                .map((call) => `the port declares ${call}, which the oracle does not compose`),
-            ...oracle
-                .filter((call) => !declared.has(call) && !owed.has(call) && !dropped.has(call))
-                .map(
-                    (call) =>
-                        `the port does not declare ${call}, and no line of untranslated.txt owes it`,
-                ),
-            ...[...owed]
-                .filter((call) => dropped.has(call))
-                .map((call) => `untranslated.txt both owes and drops ${call}`),
-            ...staleOf('owes', owed, composed, declared),
-            ...staleOf('drops', dropped, composed, declared),
-        ],
-    };
-}
-
 function sha(text: string): string {
     return createHash('sha256').update(text, 'latin1').digest('hex');
 }
