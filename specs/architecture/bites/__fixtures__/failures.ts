@@ -169,6 +169,16 @@ export const fixturesOwners: readonly Fixture[] = [
     },
     {
         rule: 'E-02',
+        breaks: "a code in a refuses handed to a defineCall imported from a file that is not the API's",
+        patch: {
+            [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = defineCall({ command: { refuses: ['machine.one'] } });\nimport { defineCall } from './calls.ts';\n`,
+        },
+        says: [
+            `${contract}/spelled.ts:3: spells the code \`machine.one\` outside its declaration: the mode is named, never its code`,
+        ],
+    },
+    {
+        rule: 'E-02',
         breaks: "a code spelled in a list that is no call's refuses",
         patch: {
             [`${contract}/spelled.ts`]: `${imported}${mode('one', "code: 'machine.one', when: 'a', repair: 'b'")}export const call = { refused: ['machine.one'] };\n`,
