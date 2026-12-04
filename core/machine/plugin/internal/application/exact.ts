@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { named, quoted } from '../domain/places.ts';
+import type { Refresh } from './refreshed.ts';
 
 // value: a version as a manager prints one: letters, digits and `.+~:_-`, which a sentence of a plan may hold.
 const version = /^[\w.+~:-]+$/u;
@@ -105,17 +106,21 @@ const managers = new Map<string, Manager>([
 // one package of that very name, and at which version: the plan then names the package it installs. A name the
 // manager would read otherwise (a pattern, another package, a removal), one it does not hold, one it answers with
 // no version or a version no manager prints, or a name that is none for its way refuses the plan, before any record
-// is written and any step runs. A way with no manager confirms nothing.
+// is written and any step runs. A way with no manager confirms nothing. Handed a refresh, the manager's lists are
+// refreshed by it before the first name is asked.
 export async function exactly(
     context: Context,
     machine: Machine,
-    of: { readonly plugin: string; readonly way: string },
+    of: { readonly plugin: string; readonly way: string; readonly refresh?: Refresh },
     names: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
     const confirmed = new Map<string, string>();
     const manager = managers.get(of.way);
     if (manager === undefined) {
         return confirmed;
+    }
+    if (names.length > 0) {
+        await of.refresh?.(context, of);
     }
     for (const name of new Set(names)) {
         const ran = named(of.way, name)

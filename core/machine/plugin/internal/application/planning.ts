@@ -23,6 +23,7 @@ import type { Exact } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
+import type { Refresh } from './refreshed.ts';
 import { bodyOf } from './source.ts';
 
 // value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
@@ -94,7 +95,11 @@ type Apped = {
     readonly source: string;
 };
 
-type Against = { readonly records: readonly Install[]; readonly named: readonly string[] };
+type Against = {
+    readonly records: readonly Install[];
+    readonly named: readonly string[];
+    readonly refresh: Refresh;
+};
 
 // value: the body a script fetched from its address, and its digest; none for every other way.
 async function bodyFor(
@@ -162,7 +167,12 @@ async function plannedOne(
     }
     const by = way(one.method);
     const asking = managed(one.method);
-    const held = await exactly(context, machine, { plugin: one.name, way: by }, asking);
+    const held = await exactly(
+        context,
+        machine,
+        { plugin: one.name, refresh: against.refresh, way: by },
+        asking,
+    );
     const acts = acted(one.name, installing(one.name, one.app, one.method, { body, held }), {
         fetched: body !== '',
         held,

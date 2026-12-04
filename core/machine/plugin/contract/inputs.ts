@@ -13,7 +13,7 @@ export const pluginsInput = {
 } as const;
 
 export const updateInput = {
-    plugin: { help: 'only these', how: 'words' },
+    plugin: { help: 'only these', how: 'words-optional' },
     manager: { help: 'update everything one installer holds; not with names', how: 'flag' },
 } as const;
 

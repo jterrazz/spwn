@@ -18,6 +18,7 @@ import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { heldOf, read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { refresher } from './refreshed.ts';
 import { asked, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
@@ -137,6 +138,7 @@ export class Plugins {
         const plan = await installs(context, this.#handed, machine, {
             named: wanted,
             records,
+            refresh: refresher(this.#handed, machine),
             wanted,
         });
         asked(context, plan.acts);
@@ -158,13 +160,14 @@ export class Plugins {
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const only = words(input.plugin);
+        const refresh = refresher(this.#handed, machine);
         const acts: Act[] = [];
         for (const record of records) {
             if (
                 (only.length === 0 || only.includes(record.plugin)) &&
                 (input.manager === '' || manager(record.way) === input.manager)
             ) {
-                acts.push(...(await updated(context, this.#handed, machine, record)));
+                acts.push(...(await updated(context, this.#handed, machine, record, refresh)));
             }
         }
         await still(context, machine, acts);
@@ -232,7 +235,12 @@ export class Plugins {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
         const by = way(to);
-        const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
+        const held = await exactly(
+            context,
+            machine,
+            { plugin: input.plugin, refresh: refresher(this.#handed, machine), way: by },
+            names(to),
+        );
         const acts = acted(input.plugin, installing(input.plugin, app, to, { body: '', held }), {
             fetched: false,
             held,

@@ -71,6 +71,7 @@ export const installOf: Confirms<typeof pluginsInput, Changed> = {
     answers: changed,
     confirm: (input) => ({
         consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
+        does: 'installs and runs',
     }),
     errors: acting,
     example: 'plugins install @spwn/git --confirm @spwn/git',
