@@ -50,6 +50,7 @@ export const contributions: readonly Contribution[] = [
     {
         checks: [],
         histories: ['check'],
+        listed: { icon: 'server', order: 7 },
         name: 'servers',
         outline: false,
         space: 'machine',

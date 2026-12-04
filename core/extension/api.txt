@@ -1,4 +1,4 @@
-api: 31
+api: 32
 
 face core/extension/index.ts
     Action  core/kernel/confirmation/confirmation.ts
@@ -672,8 +672,8 @@ export type Kind = {
 };
 
 file core/extension/display.ts
-export declare const api = 31;
-    = 31
+export declare const api = 32;
+    = 32
 export declare function definePage<Document>(code: string, is: (document: unknown) => document is Document, draw: (document: Document) => string): CodedPage;
 export declare function escaped(text: string): string;
 export declare function isDocument(value: unknown): value is object;
@@ -1052,6 +1052,7 @@ export type Page = {
     readonly every?: (scoped: string) => Document;
     readonly code?: string;
     readonly brief?: (context: Context, machine: Machine) => Promise<string>;
+    readonly emptyWhen?: readonly Mode[];
 };
 
 file core/extension/scoped.ts

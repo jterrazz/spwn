@@ -96,6 +96,10 @@ const beyond = new Set([
     'strict',
     'defineExtension',
 ]);
+// value: the fields a type of the port gives beyond its Go struct, each raising the API's number by one:
+// `Page.emptyWhen`, the refusals of its call a page reads as its empty state (divergences.md, "The two APIs", plan
+// amendment 143 (a)).
+const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([['Page', ['emptyWhen']]]);
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));
@@ -148,9 +152,10 @@ describe('extension', () => {
         // Given - the number api.txt is written with
         const number = go.find((one) => one.name === 'API');
 
-        // Then - the port says the same, 31, and the files loaded are the zone's
+        // Then - the port says the one after it, 32, raised by the field it gives beyond the Go's, and the files loaded
+        // are the zone's
         expect([number?.kind === 'value' ? number.literal : undefined, api]).toStrictEqual([
-            31, 31,
+            31, 32,
         ]);
         expect(files).toStrictEqual([
             'bind.ts',
@@ -207,7 +212,9 @@ describe('extension', () => {
 
         // Then - each struct and interface has its fields and methods in the port, by their names in camelCase
         const fieldsOf = (name: string): readonly string[] =>
-            [...(port.find((one) => one.name === name)?.members ?? [])].toSorted();
+            [...(port.find((one) => one.name === name)?.members ?? [])]
+                .filter((member) => !(fieldsBeyond.get(name) ?? []).includes(member))
+                .toSorted();
         expect(opened.map((one) => [one.name, fieldsOf(one.name)])).toStrictEqual(
             opened.map((one) => [one.name, one.members.map(camel).toSorted()]),
         );
