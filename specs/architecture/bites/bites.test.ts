@@ -34,6 +34,7 @@ import {
 } from './__fixtures__/declarations.ts';
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
+import { fixturesS09, fixturesS10, fixturesS11, fixturesS12 } from './__fixtures__/documents.ts';
 import { fixturesI32 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
 import {
@@ -119,6 +120,10 @@ const fixtures: readonly Fixture[] = [
     ...fixturesS01,
     ...fixturesS02,
     ...fixturesS14,
+    ...fixturesS09,
+    ...fixturesS10,
+    ...fixturesS11,
+    ...fixturesS12,
     ...fixturesR01,
     ...fixturesR02,
     ...fixturesR03,
