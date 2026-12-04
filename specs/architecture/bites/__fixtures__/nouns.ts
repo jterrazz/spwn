@@ -88,6 +88,6 @@ export const nounsKept: Readonly<Record<string, string>> = {
         'setting',
         'living',
         'needs: [core/kernel/call, core/machine/machine, core/machine/image]\n',
-        'publishes:\n    calls: [images.set, machine.pin]\n',
+        'publishes:\n    calls: [images.set, machine.pin, setting.reset]\n',
     ),
 };

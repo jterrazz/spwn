@@ -85,13 +85,13 @@ export const fixturesK01: readonly Fixture[] = [
         rule: 'K-01',
         breaks: 'a brick that holds the module of the process by a call of require',
         patch: { [composition]: "const own = require('node:process');\nexport const tart = own.env.TART;\n" },
-        says: [reads(composition, 2, 'own.env.TART')],
+        says: [reads(composition, 1, "require('node:process')")],
     },
     {
         rule: 'K-01',
         breaks: 'a brick that reads the environment of the module of the process it requires in place',
         patch: { [composition]: "export const tart = require('process').env.TART;\n" },
-        says: [reads(composition, 1, "require('process').env.TART")],
+        says: [reads(composition, 1, "require('process')")],
     },
     {
         rule: 'K-01',
@@ -111,19 +111,55 @@ export const fixturesK01: readonly Fixture[] = [
         patch: {
             [composition]: "const own = await import('node:process');\nexport const tart = own.env.TART;\n",
         },
-        says: [reads(composition, 2, 'own.env.TART')],
+        says: [reads(composition, 1, "import('node:process')")],
     },
     {
         rule: 'K-01',
         breaks: 'a brick that takes the environment out of the module of the process it imports in place',
         patch: { [composition]: "const { env } = await import('process');\nexport const tart = env.TART;\n" },
-        says: [reads(composition, 1, "{ env } = await import('process')")],
+        says: [reads(composition, 1, "import('process')")],
     },
     {
         rule: 'K-01',
         breaks: 'a brick that reads the environment of the module of the process it imports in place',
         patch: { [composition]: "export const tart = (await import('node:process')).env.TART;\n" },
-        says: [reads(composition, 1, "(await import('node:process')).env.TART")],
+        says: [reads(composition, 1, "import('node:process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that takes the default out of the module of the process it imports in place',
+        patch: {
+            [composition]:
+                "const { default: own } = await import('node:process');\nexport const tart = own.env.TART;\n",
+        },
+        says: [reads(composition, 1, "import('node:process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that reads the environment of the module of the process once its import in place is done',
+        patch: {
+            [composition]:
+                "export const tart = import('node:process').then((own) => own.env.TART);\n",
+        },
+        says: [reads(composition, 1, "import('node:process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that holds the import in place of the module of the process before it awaits it',
+        patch: {
+            [composition]:
+                "const pending = import('node:process');\nexport const tart = (await pending).env.TART;\n",
+        },
+        says: [reads(composition, 1, "import('node:process')")],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'a brick that sets a name to the module of the process it imports in place after declaring it',
+        patch: {
+            [composition]:
+                "let own;\nown = await import('node:process');\nexport const tart = own.env.TART;\n",
+        },
+        says: [reads(composition, 2, "import('node:process')")],
     },
     {
         rule: 'K-01',
@@ -138,6 +174,15 @@ export const fixturesK01: readonly Fixture[] = [
         breaks: 'the one adapter of the environment that reads a variable other than the home',
         patch: { [owner]: 'export function path(): string | undefined {\n    return process.env.PATH;\n}\n' },
         says: [reads(owner, 2, 'process.env.PATH')],
+    },
+    {
+        rule: 'K-01',
+        breaks: 'the one adapter of the environment that reaches the home through the module of the process it imports in place',
+        patch: {
+            [owner]:
+                "export async function home(): Promise<string | undefined> {\n    return (await import('node:process')).env.HOME;\n}\n",
+        },
+        says: [reads(owner, 2, "import('node:process')")],
     },
 ];
 

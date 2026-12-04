@@ -30,8 +30,8 @@ describe('kept', () => {
         },
     );
 
-    test('the rule of the nouns leaves alone a call under the name of a brick of the kernel or of a brick it needs, and a noun two bricks share when one needs the other', () => {
-        // Given - the sound tree where the machine and the image give calls under `machines` and the image and the setting under `images`, each pair one needing the other, the image a call under the kernel's `call` and the setting one under `machine`, which it needs
+    test('the rule of the nouns leaves alone a call under the name of a brick of the kernel, of a brick it needs or of the brick itself, and a noun two bricks share when one needs the other', () => {
+        // Given - the sound tree where the machine and the image give calls under `machines` and the image and the setting under `images`, each pair one needing the other, the image a call under the kernel's `call`, the setting one under `machine`, which it needs, and one under its own name
         const files = { ...sound(), ...nounsKept };
 
         // Then - the rule says nothing of it
