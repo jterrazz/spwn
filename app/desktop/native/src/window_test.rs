@@ -1,7 +1,20 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
-use super::{capped, free_at, measure, worded, Shown, HARD_CAP};
+use super::{capped, floored, free_at, measure, worded, Shown, FLOOR, HARD_CAP};
+
+#[test]
+fn a_size_a_launch_asks_is_never_under_the_floor_the_configuration_gives() {
+    // Given - the floor of the configuration, and sizes under it, across it and over it
+    let config = include_str!("../tauri.conf.json");
+
+    // Then - each side under the floor is raised to it, the others kept, and the floor is the configuration's
+    assert_eq!(floored(800.0, 500.0), (1080.0, 700.0));
+    assert_eq!(floored(1400.0, 500.0), (1400.0, 700.0));
+    assert_eq!(floored(1180.0, 900.0), (1180.0, 900.0));
+    assert!(config.contains(&format!("\"minWidth\": {}", FLOOR.0)));
+    assert!(config.contains(&format!("\"minHeight\": {}", FLOOR.1)));
+}
 
 #[test]
 fn the_room_of_a_volume_is_read_and_a_path_that_is_not_there_gives_none() {

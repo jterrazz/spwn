@@ -68,7 +68,8 @@ function holds(document: PageDocument): boolean {
 
 /**
  * The state a page is shown in, from the line of the engine and what it answered for the page. A document is shown
- * whatever the line says: whether it is the one read last is said with it, by who read it.
+ * whatever the line says: whether it is the one read last is said with it, by who read it. A document that holds
+ * nothing is shown empty, read now or kept, so a kept page never draws its nothing otherwise than the live one did.
  */
 export function showing(line: EngineLine, read: PageRead): Shown {
     if (read.state === 'absent') {
@@ -83,12 +84,12 @@ export function showing(line: EngineLine, read: PageRead): Shown {
         };
     }
     if (read.state === 'read') {
-        if (read.kept) {
-            return { at: read.at, document: read.document, state: 'kept' };
+        if (!holds(read.document)) {
+            return { document: read.document, state: 'empty' };
         }
-        return holds(read.document)
-            ? { at: read.at, document: read.document, state: 'drawn' }
-            : { document: read.document, state: 'empty' };
+        return read.kept
+            ? { at: read.at, document: read.document, state: 'kept' }
+            : { at: read.at, document: read.document, state: 'drawn' };
     }
     const answering = answers(line);
     if (answering === 'no') {

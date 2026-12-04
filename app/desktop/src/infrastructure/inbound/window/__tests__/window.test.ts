@@ -243,6 +243,20 @@ describe('machine', () => {
         expect(fallbacks.filter((token) => !/^t\d$/u.test(token))).toStrictEqual([]);
     });
 
+    test("a group's line of why it lists nothing wraps, and is never cut at the bar's edge", () => {
+        // Given - the rule that draws the line a group says when it lists nothing
+        const nil = RULES.find((rule) => rule.selector === '.nil')?.body ?? '';
+
+        // When - what it declares of its height and its wrapping is read
+        const declared = nil.replaceAll(/\s+/gu, ' ');
+
+        // Then - it grows from a row's height, and its words wrap, a long one broken anywhere
+        expect(declared).toContain('min-height: var(--row);');
+        expect(declared).toContain('overflow-wrap: anywhere;');
+        expect(declared).not.toContain('nowrap');
+        expect(declared).not.toMatch(/(?:^|[ ;])height:/u);
+    });
+
     test('the focus ring stands off its element by 2px, in the accent, and no ring stands elsewhere', () => {
         // Given - a declaration that draws an outline
         const outlined = /outline(?:-offset)?:\s*[^0\s]/u;

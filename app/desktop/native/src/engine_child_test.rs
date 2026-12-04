@@ -3,13 +3,13 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{bundled, handed, quit, start, watch, Ended, Engine, Held, AGAIN, GRACE, LASTED, UNDER_RESOURCES};
+use super::{bundled, handed, quit, start, unplaced, watch, watched, Ended, OPEN_FOLDER, Engine, Held, AGAIN, GRACE, LASTED, UNDER_RESOURCES};
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -140,6 +140,34 @@ fn a_bundle_reached_through_a_link_or_that_others_can_write_places_no_engine() {
 
     // Then - none places one
     assert_eq!(placed, vec![None; 6]);
+}
+
+// invariant: a bundle under a folder others can write says why it starts no engine, in words that tell the owner what
+// to do; a bundle that places its engine, or refuses it otherwise, says nothing.
+#[test]
+fn a_bundle_under_a_folder_others_can_write_says_why_it_starts_no_engine() {
+    // Given - a bundle whose folder others can write, one whose engine others can write, a whole one, and an empty one
+    let open_folder = bundle("said-open-folder");
+    std::fs::set_permissions(open_folder.resources.join("bin"), std::fs::Permissions::from_mode(0o777)).unwrap();
+    let open_engine = bundle("said-open-engine");
+    std::fs::set_permissions(open_engine.resources.join(UNDER_RESOURCES), std::fs::Permissions::from_mode(0o757)).unwrap();
+    let whole = bundle("said-whole");
+    let empty = bundle("said-empty");
+    std::fs::remove_file(empty.resources.join(UNDER_RESOURCES)).unwrap();
+
+    // When - each is asked why it places no engine
+    let said: Vec<Option<&str>> = [&open_folder, &open_engine, &whole, &empty]
+        .into_iter()
+        .map(|laid| unplaced(Some(laid.resources.clone())))
+        .collect();
+
+    // Then - the two open ones say to move the app, the others nothing
+    assert_eq!(said, vec![Some(OPEN_FOLDER), Some(OPEN_FOLDER), None, None]);
+    assert_eq!(
+        OPEN_FOLDER,
+        "Spwn Next starts its engine only from a folder others cannot write: move it to /Applications."
+    );
+    assert_eq!(unplaced(None), None);
 }
 
 #[test]
@@ -389,9 +417,16 @@ fn the_app_that_ends_during_a_wait_starts_no_engine_again() {
     std::fs::write(&program, script).unwrap();
     let engine = std::sync::Arc::new(Engine::default());
     engine.hold(start(&program).unwrap());
-    let watched = std::sync::Arc::clone(&engine);
+    let held = std::sync::Arc::clone(&engine);
     let resources = laid.resources.clone();
-    let watcher = thread::spawn(move || watch(&resources, &watched, &[Duration::from_millis(600)], LASTS));
+    let asked = std::sync::Arc::new(AtomicUsize::new(0));
+    let counted = std::sync::Arc::clone(&asked);
+    let watcher = thread::spawn(move || {
+        watched(&resources, &held, &[Duration::from_millis(600)], LASTS, |program: &Path| {
+            counted.fetch_add(1, Ordering::SeqCst);
+            start(program)
+        });
+    });
 
     // When - the app ends while the watch waits
     started_pid(&count);
@@ -399,9 +434,27 @@ fn the_app_that_ends_during_a_wait_starts_no_engine_again() {
     engine.end();
     watcher.join().unwrap();
 
-    // Then - the engine was started once, and never again
+    // Then - the watch asked no start after the wait, and the engine was started once
     thread::sleep(Duration::from_millis(100));
+    assert_eq!(asked.load(Ordering::SeqCst), 0);
     assert_eq!(starts(&count), 1);
+}
+
+// value: the watch of a held engine with two short waits, handed a start that counts its calls: how many starts it
+// value: asked.
+fn starts_asked(resources: &Path, engine: &Engine) -> usize {
+    let asked = AtomicUsize::new(0);
+    watched(
+        resources,
+        engine,
+        &[Duration::from_millis(20), Duration::from_millis(20)],
+        LASTS,
+        |program: &Path| {
+            asked.fetch_add(1, Ordering::SeqCst);
+            start(program)
+        },
+    );
+    asked.load(Ordering::SeqCst)
 }
 
 // invariant: an engine handed to the app once it is ending is ended at once, never held.
@@ -452,4 +505,72 @@ fn an_engine_whose_bundle_others_can_write_since_is_not_started_again() {
     // Then - it was started once: the program placed again was refused
     assert_eq!(starts(&count), 1);
     assert_eq!(bundled(Some(laid.resources.clone())), None);
+}
+
+// invariant: the watch starts again only the program the app started: a program moved over it since, the same bytes
+// at the same path, is another file, and is started no more.
+#[test]
+fn an_engine_whose_program_was_replaced_since_its_start_is_not_started_again() {
+    // Given - an engine that lays a copy of itself over its own path, then ends
+    let (laid, program, count) = counted("swapped", "cp \"$0\" \"$0.laid\" && mv -f \"$0.laid\" \"$0\"");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    let asked = starts_asked(&laid.resources, &engine);
+
+    // Then - no start was asked, though the bundle still places a program there, and it was started once
+    assert_eq!(asked, 0);
+    assert_eq!(starts(&count), 1);
+    assert_eq!(bundled(Some(laid.resources.clone())), Some(program));
+}
+
+// invariant: a program changed in place since its start, its length or its time of modification, is started no more.
+#[test]
+fn an_engine_whose_program_was_rewritten_since_its_start_is_not_started_again() {
+    // Given - an engine that adds a line to its own file, then ends
+    let (laid, program, count) = counted("rewritten", "echo ': rewritten' >> \"$0\"");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    let asked = starts_asked(&laid.resources, &engine);
+
+    // Then - no start was asked, and it was started once
+    assert_eq!(asked, 0);
+    assert_eq!(starts(&count), 1);
+}
+
+// invariant: a program laid over the engine's path between the check and the start is ended at once, never held: the
+// watch ends with it.
+#[test]
+fn a_program_laid_between_the_check_and_the_start_is_ended_never_held() {
+    // Given - an engine that ends at once, and a start that lays a program that runs on over its path first
+    let (laid, program, count) = counted("raced", "");
+    let engine = std::sync::Arc::new(Engine::default());
+    engine.hold(start(&program).unwrap());
+    let held = std::sync::Arc::clone(&engine);
+    let resources = laid.resources.clone();
+    let watcher = thread::spawn(move || {
+        watched(&resources, &held, &[Duration::from_millis(20)], LASTS, |program: &Path| {
+            let other = program.with_extension("laid");
+            std::fs::write(&other, "#!/bin/sh\nwhile :; do sleep 1; done\n").unwrap();
+            std::fs::set_permissions(&other, std::fs::Permissions::from_mode(0o755)).unwrap();
+            std::fs::rename(&other, program).unwrap();
+            start(program)
+        });
+    });
+
+    // When - the watch has had time to start it and to look again
+    started_pid(&count);
+    let until = Instant::now() + Duration::from_secs(3);
+    while !watcher.is_finished() && Instant::now() < until {
+        thread::sleep(Duration::from_millis(50));
+    }
+
+    // Then - the watch ended on its own, holding none of what it started
+    let ended_on_its_own = watcher.is_finished();
+    engine.end();
+    watcher.join().unwrap();
+    assert!(ended_on_its_own);
 }

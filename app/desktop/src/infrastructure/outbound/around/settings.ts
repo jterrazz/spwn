@@ -183,7 +183,7 @@ const UNPERMITTED: PageDocument = {
     blocks: [
         {
             kind: 'words',
-            text: 'Not read: this window does not read the permissions of this Mac yet. `spwn permissions list` reads them.',
+            text: 'Not read: this window does not read the permissions of this Mac yet. The command spwn permissions list reads them.',
             title: 'What macOS lets Spwn do',
         },
     ],

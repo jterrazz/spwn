@@ -288,11 +288,11 @@ svg {
 .nil {
     display: flex;
     align-items: center;
-    height: var(--row);
+    min-height: var(--row);
     padding: 0 8px;
     color: var(--t4);
     font-size: 12px;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .ni {

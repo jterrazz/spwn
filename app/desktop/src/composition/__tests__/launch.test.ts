@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Mac, Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
 import { demoEngine } from '../../infrastructure/outbound/demo/demo.ts';
-import { chosen, launched, starting } from '../launch.ts';
+import { chosen, firstOpened, launched, starting } from '../launch.ts';
 import type { Demo } from '../launch.ts';
 
 describe('launch', () => {
@@ -29,6 +29,24 @@ describe('launch', () => {
             variant: 'drawn',
             source: 'engine',
         });
+    });
+
+    test('a launch on a shell that kept nothing opens the Guide, unless it asks for a page; a kept desktop opens where it was', () => {
+        // Given - a release and a demo, each on a shell that kept nothing, one asking for a page, and one that kept the desktop
+        const release = launched('release', []);
+        const demo = launched('dev', []);
+        const paged = launched('dev', ['--page', 'os/overview']);
+
+        // When - each is opened on what its shell kept
+        const opened = [
+            firstOpened(release, undefined),
+            firstOpened(demo, undefined),
+            firstOpened(paged, undefined),
+            firstOpened(release, '{"page":"machine/overview"}'),
+        ].map((launch) => launch.page);
+
+        // Then - the two first launches open the Guide, the page asked is kept, and a kept desktop asks for none
+        expect(opened).toStrictEqual(['around/guide', 'around/guide', 'os/overview', undefined]);
     });
 
     test('a build of development with no word draws the demo as drawn', () => {

@@ -42,6 +42,7 @@ function bench(): {
                     wait.stopped = true;
                 };
             },
+            now: () => new Date(Date.UTC(2026, 11, 4, 9, 0, 0) + now),
         },
         transport: (call, input, tell, word) => {
             const held = { call, hung: false, input, tell, word };
@@ -159,7 +160,7 @@ describe('nextEngine', () => {
         on.move(1);
         on.asked[2]?.tell(line({ answer: { document: DOCUMENT, kept: false, state: 'read' } }));
 
-        // Then - it is asked again after 1 s, under the same input, and the page is kept meanwhile
+        // Then - it is asked again after 1 s, under the same input, and the page is kept meanwhile, read when last heard
         expect(before).toBe(2);
         expect(on.asked[2]?.input).toStrictEqual({
             page: 'machine/load',
@@ -169,7 +170,7 @@ describe('nextEngine', () => {
         expect(reads).toStrictEqual([
             { state: 'loading' },
             { document: DOCUMENT, kept: false, state: 'read' },
-            { document: DOCUMENT, kept: true, state: 'read' },
+            { at: '2026-12-04T09:00:00.000Z', document: DOCUMENT, kept: true, state: 'read' },
             { document: DOCUMENT, kept: false, state: 'read' },
         ]);
     });

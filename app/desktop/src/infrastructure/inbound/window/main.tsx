@@ -9,7 +9,14 @@ import type { ReactElement } from 'react';
 
 import { Badge } from '../../../../../../ui/components/package/src/index.ts';
 import type { EngineLine, Space } from '../../../application/gateway/engine.ts';
-import { back, entered, forward, opened, placed } from '../../../application/navigation/state.ts';
+import {
+    back,
+    entered,
+    forward,
+    headedAs,
+    opened,
+    placed,
+} from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { showing } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
@@ -53,10 +60,12 @@ function Step({
 function Crumb({
     act,
     navigation,
+    picked,
     state,
 }: {
     readonly act: Act;
     readonly navigation: Navigation<Space>;
+    readonly picked: PageRead | undefined;
     readonly state: Navigated;
 }): ReactElement {
     const place = placed(navigation, state.page);
@@ -76,7 +85,10 @@ function Crumb({
                 </button>
             )}
             {home === undefined ? undefined : <Icon name="forward" />}
-            <b>{entered(navigation, state.page)?.label ?? 'Not found'}</b>
+            <b>
+                {headedAs(entered(navigation, state.page), state.page, picked)?.label ??
+                    'Not found'}
+            </b>
         </div>
     );
 }
@@ -88,11 +100,13 @@ function Crumb({
 export function Top({
     act,
     navigation,
+    picked,
     sought,
     state,
 }: {
     readonly act: Act;
     readonly navigation: Navigation<Space>;
+    readonly picked?: PageRead | undefined;
     readonly sought?: string | undefined;
     readonly state: Navigated;
 }): ReactElement {
@@ -114,7 +128,7 @@ export function Top({
                 }}
                 way="forward"
             />
-            <Crumb act={act} navigation={navigation} state={state} />
+            <Crumb act={act} navigation={navigation} picked={picked} state={state} />
             <Finding act={act} navigation={navigation} seeking={sought} />
             <Waiting act={act} navigation={navigation} />
         </div>
@@ -244,7 +258,7 @@ export function Page({
     readonly state: Navigated;
     readonly told: Told;
 }): ReactElement {
-    const entry = entered(navigation, state.page);
+    const entry = headedAs(entered(navigation, state.page), state.page, read);
     const page = useMemo(() => showing(line, read), [line, read]);
     const document = 'document' in page ? page.document : undefined;
     return (

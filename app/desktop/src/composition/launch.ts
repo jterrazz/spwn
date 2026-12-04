@@ -1,6 +1,7 @@
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
+import { AROUND } from '../application/navigation/state.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
@@ -64,6 +65,13 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
     };
 }
 
+/** A first launch, on a shell that kept nothing, opens the Guide unless it asks for a page (QA-REAL's finding 4). */
+export function firstOpened(launch: Launch, kept: string | undefined): Launch {
+    return kept === undefined && launch.page === undefined
+        ? { ...launch, page: AROUND.guide }
+        : launch;
+}
+
 /**
  * The demo, as an entry that holds it hands it to the desktop: an engine, in the variant a launch asks for, which
  * reaches `allow` when the owner presses Allow for the notifications, and whose Guide says the `mac` the shell read.
@@ -73,19 +81,42 @@ export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => En
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
  * through the process, framed by the Guide and Settings, which the desktop draws itself from what the shell read.
- * The process is reached by the `transport` handed, the window's own over `work` when none is.
+ * The process is reached by the `transport` handed, the window's own over `work` when none is; when the process says
+ * why it started no engine, `unplaced`, each line that says nobody answers carries it.
  */
 export function chosen(
     launch: Launch,
     demo: Demo | undefined,
-    reached: { readonly shell: Shell; readonly transport?: Transport; readonly work: Work },
+    reached: {
+        readonly shell: Shell;
+        readonly transport?: Transport;
+        readonly unplaced?: string;
+        readonly work: Work;
+    },
 ): Engine {
     const { shell } = reached;
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell);
     }
     const transport = reached.transport ?? tauriTransport(reached.work);
-    return framed(nextEngine(transport, windowTimer), shell.mac, hypervisorOf(transport));
+    return unplacedIn(
+        framed(nextEngine(transport, windowTimer), shell.mac, hypervisorOf(transport)),
+        reached.unplaced,
+    );
+}
+
+/** The engine followed with why the app started none, `unplaced`, beside each line that says nobody answers. */
+export function unplacedIn(engine: Engine, unplaced: string | undefined): Engine {
+    if (unplaced === undefined) {
+        return engine;
+    }
+    return {
+        ...engine,
+        follow: (heard) =>
+            engine.follow((line) => {
+                heard(line.state === 'absent' ? { ...line, unplaced } : line);
+            }),
+    };
 }
 
 function read(text: string | undefined): Record<string, unknown> {

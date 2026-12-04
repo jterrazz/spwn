@@ -90,19 +90,19 @@ describe('state', () => {
         expect(empty).toStrictEqual(Array.from({ length: 8 }, () => 'empty'));
     });
 
-    test('a document said kept is shown as the one read last, with the instant it was read, empty or not', () => {
+    test('a document said kept is shown as the one read last, with the instant it was read, and one that holds nothing as empty, as it was drawn live', () => {
         // Given - the two documents, said kept by who read them, the first with its instant
 
         // When - each is shown under an engine that runs
         const states = [
             showing(RUNNING, { at: READ, document: DOCUMENT, kept: true, state: 'read' }),
-            showing(RUNNING, { document: NOTHING, kept: true, state: 'read' }),
+            showing(RUNNING, { at: READ, document: NOTHING, kept: true, state: 'read' }),
         ];
 
-        // Then - both are kept, the first with its instant and the second with none
+        // Then - the first is kept with its instant, and the second is the empty state the live read drew (QA-REAL's finding 9)
         expect(states).toStrictEqual([
             { at: READ, document: DOCUMENT, state: 'kept' },
-            { at: undefined, document: NOTHING, state: 'kept' },
+            { document: NOTHING, state: 'empty' },
         ]);
     });
 

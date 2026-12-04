@@ -25,6 +25,24 @@ function signed(program: string): {
     return { exitCode: run.exitCode, said: run.stderr.toString(), told: run.stdout.toString() };
 }
 
+// value: what `make sign` answers for a program, run in the HOME given with no identity named; `after` runs however
+// it ended.
+function signedIn(
+    home: string,
+    program: string,
+    after: () => unknown,
+): { readonly exitCode: number; readonly said: string; readonly told: string } {
+    try {
+        const run = Bun.spawnSync(
+            ['make', '--no-print-directory', '-s', '-C', tree, 'sign', `PROGRAM=${program}`],
+            { env: { HOME: home, PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
+        );
+        return { exitCode: run.exitCode, said: run.stderr.toString(), told: run.stdout.toString() };
+    } finally {
+        after();
+    }
+}
+
 // invariant: the identity signs what runs no code but its own, and nothing else: a keychain item trusts the signature,
 // so a program that still reads a switch of Bun, signed, is one any program of the user drives to read it.
 describe('sign', () => {
@@ -190,5 +208,72 @@ onAMac('sign on a Mac', () => {
         // Then - with the keychain, both carry the one Team ID; without it, both are ad hoc
         expect(teams[0]).toBe(teams[1]);
         expect(teams[0] !== 'not set').toBe(kept);
+    });
+
+    // invariant: a Mac whose HOME holds the signing keychain stops the build whenever the identity resolves to none the
+    // keychain search list holds, whatever SPWN_SIGNING_IDENTITY says: a stale name in the environment never leaves a
+    // program ad hoc beside the Developer ID (plan amendment 132, QA-FIX-2's read 1 and 2).
+    test('a HOME that holds the signing keychain stops make sign when the identity named is none the search list holds', () => {
+        // Given - a HOME whose signing keychain is there, and a name no keychain of the search list holds
+        const home = mkdtempSync(join(scratch, 'held-'));
+        const chain = join(home, 'Library/Keychains/spwn-signing.keychain-db');
+        mkdirSync(dirname(chain), { recursive: true });
+        writeFileSync(chain, 'a keychain');
+        const program = join(scratch, 'named');
+        writeFileSync(program, 'a runtime struck of its switches');
+
+        // When - make sign is asked to sign a program there, under that name
+        const run = Bun.spawnSync(
+            ['make', '--no-print-directory', '-s', '-C', tree, 'sign', `PROGRAM=${program}`],
+            {
+                env: {
+                    HOME: home,
+                    PATH: `${dirname(process.execPath)}:/usr/bin:/bin`,
+                    SPWN_SIGNING_IDENTITY: 'Spwn Nobody proof',
+                },
+            },
+        );
+
+        // Then - it stops, says why, and says nothing of an ad hoc signature
+        expect({ exitCode: run.exitCode, told: run.stdout.toString() }).toStrictEqual({
+            exitCode: 2,
+            told: '',
+        });
+        expect(run.stderr.toString()).toContain(
+            `refused: ${chain} is held, and the identity resolves to none the keychain search list holds, whatever SPWN_SIGNING_IDENTITY says, so nothing is signed rather than signed ad hoc\n`,
+        );
+    });
+
+    test('a HOME whose signing keychain opens and holds no Developer ID stops make sign', () => {
+        // Given - a HOME whose signing keychain is a real one, opened by the password kept beside it, holding no identity
+        const home = mkdtempSync(join(scratch, 'empty-'));
+        const chain = join(home, 'Library/Keychains/spwn-signing.keychain-db');
+        const secret = join(home, '.config/spwn-signing/keychain-password');
+        mkdirSync(dirname(chain), { recursive: true });
+        mkdirSync(dirname(secret), { recursive: true });
+        writeFileSync(secret, 'throwaway\n', { mode: 0o600 });
+        const program = join(scratch, 'emptied');
+        writeFileSync(program, 'a runtime struck of its switches');
+        const made = Bun.spawnSync([
+            '/usr/bin/security',
+            'create-keychain',
+            '-p',
+            'throwaway',
+            chain,
+        ]);
+        // When - make sign is asked to sign a program there, with no identity named
+        const run = signedIn(home, program, () =>
+            Bun.spawnSync(['/usr/bin/security', 'delete-keychain', chain]),
+        );
+
+        // Then - it stops by the keychain's refusal, and says nothing of an ad hoc signature
+        expect(made.exitCode).toBe(0);
+        expect({ exitCode: run.exitCode, told: run.told }).toStrictEqual({
+            exitCode: 2,
+            told: '',
+        });
+        expect(run.said).toContain(
+            `refused: ${chain} opens and holds no Developer ID Application identity, so nothing is signed rather than signed ad hoc; the owner's import writes it again\n`,
+        );
     });
 });

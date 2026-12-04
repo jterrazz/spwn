@@ -70,4 +70,5 @@ export const windowTimer: Timer = {
             clearTimeout(waiting);
         };
     },
+    now: () => new Date(),
 };

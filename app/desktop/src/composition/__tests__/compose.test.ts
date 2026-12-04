@@ -4,6 +4,7 @@ import type { Engine, EngineLine } from '../../application/gateway/engine.ts';
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
 import { compose, failed } from '../compose.ts';
+import { unplacedIn } from '../launch.ts';
 
 const work = working(failed);
 
@@ -79,6 +80,26 @@ describe('compose', () => {
         expect(desktop.said().at(-1)).toBe(
             'No engine answers at /Users/you/engine.sock. Quit and reopen Spwn Next to start it.',
         );
+    });
+
+    test('says why the app started no engine, when its process says so, in place of reopening it', () => {
+        // Given - an app whose bundle lies under a folder others can write, followed through the launch's engine
+        const unplaced =
+            'Spwn Next starts its engine only from a folder others cannot write: move it to /Applications.';
+        const engine = unplacedIn(
+            saying({ at: '/Users/you/engine.sock', state: 'absent' }, { state: 'running' }),
+            unplaced,
+        );
+
+        // When - the desktop follows it
+        const desktop = followed(engine);
+
+        // Then - nobody answers, and the line says what to do, never to reopen the app; a line that runs is left as it is
+        expect(desktop.said()).toStrictEqual([
+            `No engine answers at /Users/you/engine.sock. ${unplaced}`,
+            'Engine running',
+        ]);
+        expect(unplacedIn(engine, undefined)).toBe(engine);
     });
 
     test('says the verdict of an engine that judges the desktop does not fit, in the engine words', () => {

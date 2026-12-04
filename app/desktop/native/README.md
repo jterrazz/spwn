@@ -2,7 +2,7 @@
 
 The process the system runs for the desktop app: it holds the window, the menu bar and their links to the engine, and starts one program, its own engine.
 
-It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, the menu bar of macOS, and the engine of this tree, started as its child. It installs and updates nothing, and its own code writes no file. Closing the window hides it: the process, its menu bar item, its links and its engine live until Quit.
+It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, the menu bar of macOS, and the engine of this tree, started as its child. It installs and updates nothing, and its own code writes no file. The webview macOS lends it writes for it all the same, under the real user's Library whatever `HOME` the app is handed: what the window keeps between launches in `~/Library/WebKit/com.jterrazz.spwn.next`, its caches in `~/Library/Caches/com.jterrazz.spwn.next`, `~/Library/Preferences/com.jterrazz.spwn.next.plist`, and entries named after the app under the user's temporary folder (`/private/var/folders/…`). A run in a throwaway `HOME` therefore shares what the window kept with every other run of the same user; remove those to start as at first. Closing the window hides it: the process, its menu bar item, its links and its engine live until Quit.
 
 ## The engine, a child of the app
 
