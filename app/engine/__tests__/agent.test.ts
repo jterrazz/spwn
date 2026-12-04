@@ -9,7 +9,7 @@ import { unanswered } from '../serve.ts';
 import { asked, cleared, grounded, kept } from './__setup__/ground.ts';
 
 const user = process.getuid?.() ?? -1;
-const came = import.meta.dir;
+const came = process.cwd();
 const encoder = new TextEncoder();
 
 afterEach(() => {

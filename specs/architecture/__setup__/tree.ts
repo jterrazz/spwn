@@ -1,5 +1,5 @@
 import type { Files } from '../../__setup__/files.ts';
-import { listOf, parsed, textOf } from './fields.ts';
+import { fieldOf, listOf, parsed, textOf } from './fields.ts';
 import type { Fields } from './fields.ts';
 import { membersOf } from './members.ts';
 import type { Member } from './members.ts';
@@ -28,8 +28,13 @@ export type Brick = {
     readonly faces: readonly string[];
     // value: what an extension's `extension.yaml` says it reaches, the owner's word on it; a brick says none.
     readonly grants: readonly string[];
+    // value: the name a call is said under, `<name>.<verb>`: a brick's `brick`, an extension's `extension`, the
+    // program's `program`.
+    readonly name: string;
     readonly needs: readonly string[];
     readonly path: string;
+    // value: the calls a brick gives and owes, by their `<noun>.<verb>`; an extension and the program give none here.
+    readonly publishes: readonly string[];
     readonly ring: string;
     readonly status: string;
     readonly zone: string;
@@ -68,15 +73,24 @@ function zoneOf(path: string, fields: Fields, program: boolean): Zone {
     };
 }
 
+const namedBy: Readonly<Record<string, string>> = {
+    'brick.yaml': 'brick',
+    'extension.yaml': 'extension',
+    'program.yaml': 'program',
+};
+
 function brickOf(path: string, zone: string, fields: Fields, declaration: string): Brick {
+    const published = declaration === 'brick.yaml' ? fieldOf(fields, 'publishes') : undefined;
     return {
         composes: fields.composes === true,
         declaration,
         extension: declaration === 'extension.yaml',
         faces: listOf(fields.faces),
         grants: listOf(fields.grants),
+        name: textOf(fields[namedBy[declaration] ?? '']),
         needs: listOf(fields.needs),
         path,
+        publishes: [...listOf(fieldOf(published, 'calls')), ...listOf(fieldOf(published, 'owed'))],
         ring: textOf(fields.ring),
         status: textOf(fields.status),
         zone,

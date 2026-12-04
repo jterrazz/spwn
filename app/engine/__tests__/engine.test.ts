@@ -11,7 +11,7 @@ import { unbound } from '../unbound.ts';
 import { asked, cleared, grounded, real as opened, short, swapped } from './__setup__/ground.ts';
 import type { Ground } from './__setup__/ground.ts';
 
-const came = import.meta.dir;
+const came = process.cwd();
 
 afterEach(() => {
     process.chdir(came);

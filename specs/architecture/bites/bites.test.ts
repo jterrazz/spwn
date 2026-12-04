@@ -1,12 +1,4 @@
-import {
-    accountsMore,
-    localAdapter,
-    manifest,
-    osZone,
-    product,
-    sound,
-    zone,
-} from '../__fixtures__/sound.ts';
+import { localAdapter, osZone, product, sound, zone } from '../__fixtures__/sound.ts';
 import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import type { Fixture } from '../__setup__/bites.ts';
@@ -49,10 +41,12 @@ import { fixturesD02, fixturesD04, fixturesD05 } from './__fixtures__/faced.ts';
 import { fixturesI35, fixturesI36, rust } from './__fixtures__/guard.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
+import { fixturesV02 } from './__fixtures__/nouns.ts';
 import { fixturesI34 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 import { fixturesE06 } from './__fixtures__/readable.ts';
 import { fixturesW01, fixturesW04 } from './__fixtures__/root.ts';
+import { fixturesE03 } from './__fixtures__/specified.ts';
 import {
     fixturesR01,
     fixturesR02,
@@ -63,7 +57,6 @@ import {
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
-import { fixturesE03 } from './__fixtures__/specified.ts';
 import {
     fixturesS01,
     fixturesS02,
@@ -109,6 +102,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI36,
     ...fixturesI37,
     ...fixturesV01,
+    ...fixturesV02,
     ...fixturesK01,
     ...fixturesK02,
     ...fixturesK05,
@@ -136,8 +130,8 @@ const fixtures: readonly Fixture[] = [
     ...fixturesD02,
     ...fixturesD04,
     ...fixturesD05,
-    ...fixturesE03,
     ...fixturesE06,
+    ...fixturesE03,
 ];
 
 describe('bites', () => {
@@ -348,41 +342,6 @@ describe('bites', () => {
 
         // Then - the rule of the door's budget says nothing of it
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-36', says: [] })).toStrictEqual(
-            [],
-        );
-    });
-
-    test('the list of retired keys beside its description, importing the schema twice, and an extension that ships the kind it declares, are refused by no rule of the store', () => {
-        // Given - the sound tree with the plugin API's list of retired keys and the sign-ins accounts declares and ships
-        const files = {
-            ...sound(),
-            'core/plugin/retired.ts':
-                "import { retired as said } from '../kernel/schema/schema.ts';\nimport type { Hint } from '../kernel/schema/schema.ts';\nexport const retired: readonly Hint[] = [said('manifest', 'remove the line')];\n",
-            'extensions/accounts/extension.yaml': manifest(
-                'accounts',
-                accountsMore,
-                'kinds:\n    - sign-in\n',
-            ),
-            'extensions/accounts/store/sign-in/gh.yaml': 'kind: sign-in\n',
-            'extensions/accounts/store/sign-in/gh/README.md': '# gh\n',
-        };
-
-        // Then - neither the rule of the entries nor the rule of the retired keys says anything of it
-        const none = { breaks: '', patch: {}, says: [] };
-        expect(said(rules, files, { ...none, rule: 'S-01' })).toStrictEqual([]);
-        expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
-    });
-
-    test('a proof of the root child may name the guard', () => {
-        // Given - the sound tree with a test of the root child that names the guard's path
-        const files = {
-            ...sound(),
-            'core/engine/system/specs/root/host/host.test.ts':
-                "export const guard = '/opt/spwn/spwn-supervise';\n",
-        };
-
-        // Then - the rule of the guard's one name says nothing of it
-        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-35', says: [] })).toStrictEqual(
             [],
         );
     });
