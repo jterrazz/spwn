@@ -205,6 +205,7 @@ impl Held {
 pub struct Engine {
     held: Mutex<Option<Held>>,
     closing: AtomicBool,
+    quitting: AtomicBool,
     own: OnceLock<Option<Placed>>,
 }
 
@@ -234,16 +235,21 @@ impl Engine {
         }
     }
 
-    // value: how long the engine held ran, and whether it ended as asked, once it has ended without the app: status 0,
-    // value: as it ends once `quit` was asked, is an end asked; a signal or another status is one nobody asked. None
-    // value: while it runs.
-    pub fn ended_alone(&self) -> Option<(Duration, bool)> {
+    // value: how long the engine held ran, once it has ended without the app ending it; none while it runs.
+    pub fn ended_alone(&self) -> Option<Duration> {
         let mut slot = self.held.lock().ok()?;
         let held = slot.as_mut()?;
         match held.child.try_wait() {
-            Ok(Some(status)) => Some((held.since.elapsed(), status.success())),
+            Ok(Some(_)) => Some(held.since.elapsed()),
             _ => None,
         }
+    }
+
+    // invariant: the app records each quit it asks before it asks it, so the end that follows is the one end the
+    // invariant: watch never answers with a start (plan amendment 139 (Q3)).
+    pub fn quit(&self, path: &Path) -> Result<(), String> {
+        self.quitting.store(true, Ordering::SeqCst);
+        quit(path)
     }
 
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.
@@ -257,8 +263,8 @@ impl Engine {
 // value: how long an engine runs before its end no longer counts in a row: the waits start over after it.
 pub const LASTED: Duration = Duration::from_secs(60);
 
-// invariant: an engine that ended as asked, with status 0 as after `quit`, is never started again: the watch ends
-// (plan amendment 138 (Q3)). The engine that ends on its own, by a signal or another status, which nobody asked, is
+// invariant: an engine that ended after the app asked it to quit is never started again: the watch ends. Every other
+// end, by a signal or any status, 0 included, is one the app never asked (plan amendment 139 (Q3)), and the engine is
 // started again after each wait of `again` in turn, its ends counted in
 // a row: one after a run of `lasted` or more starts the waits over. Before each start the program is placed again from
 // the bundle's resources, as at the app's start, and must be the very file the app first started, its device, inode,
@@ -284,10 +290,10 @@ pub fn watched(
         if engine.closing.load(Ordering::SeqCst) {
             return;
         }
-        let Some((ran, asked)) = engine.ended_alone() else {
+        let Some(ran) = engine.ended_alone() else {
             continue;
         };
-        if asked {
+        if engine.quitting.load(Ordering::SeqCst) {
             return;
         }
         if ran >= lasted {

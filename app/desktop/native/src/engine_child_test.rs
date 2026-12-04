@@ -386,21 +386,64 @@ fn an_engine_that_ends_on_its_own_is_started_again_within_its_waits() {
     assert_eq!(LASTED, Duration::from_secs(60));
 }
 
-// invariant: an engine that ended with status 0, as it ends once `quit` was asked, is never started again, and the
-// invariant: watch ends (plan amendment 138 (Q3)).
+// invariant: an engine the app asked to quit is never started again once it ended, and the watch ends (plan amendment
+// invariant: 139 (Q3)).
 #[test]
-fn an_engine_that_quit_is_never_started_again() {
-    // Given - an engine that counts its start, then ends with status 0, as after `quit`, held by the app
-    let (laid, program, count) = counted("quit", "exit 0");
+fn an_engine_the_app_asked_to_quit_is_never_started_again() {
+    // Given - an engine that answers the quit, then ends with status 0, held by the app
+    let (laid, program, count) = counted("quit", "sleep 1\nexit 0");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+    let path = folder("asked").join("engine.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let answering = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut asked = String::new();
+        BufReader::new(stream.try_clone().unwrap()).read_line(&mut asked).unwrap();
+        stream.write_all(b"{\"answer\":{\"stopped\":[]}}\n").unwrap();
+    });
+
+    // When - the app asks it to quit, then watches it with two short waits
+    let quitted = engine.quit(&path);
+    answering.join().unwrap();
+    let asked = starts_asked(&laid.resources, &engine);
+
+    // Then - the quit answered, no start was asked, and it was started once
+    assert_eq!(quitted, Ok(()));
+    assert_eq!(asked, 0);
+    assert_eq!(starts(&count), 1);
+}
+
+// invariant: an engine that ends with status 0 though the app asked no quit, as after a quit asked by someone else, is
+// invariant: an end nobody asked through the app, and it is started again within its waits.
+#[test]
+fn an_engine_that_ended_with_status_0_unasked_is_started_again() {
+    // Given - an engine that counts its start, then ends with status 0, held by the app, which asked no quit
+    let (laid, program, count) = counted("zero", "exit 0");
     let engine = Engine::default();
     engine.hold(start(&program).unwrap());
 
     // When - the app watches it with two short waits
-    let asked = starts_asked(&laid.resources, &engine);
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
 
-    // Then - no start was asked, and it was started once
-    assert_eq!(asked, 0);
-    assert_eq!(starts(&count), 1);
+    // Then - it was started three times
+    assert_eq!(starts(&count), 3);
+}
+
+// invariant: an engine that heeds a SIGTERM nobody sent through the app by ending with status 0, as the engine does,
+// invariant: is started again within its waits.
+#[test]
+fn an_engine_ended_by_a_sigterm_with_status_0_is_started_again() {
+    // Given - an engine that counts its start, then ends with status 0 on a SIGTERM it is sent, held by the app
+    let (laid, program, count) = counted("termed", "trap 'exit 0' TERM\nkill -TERM $$\nsleep 1");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+
+    // Then - it was started three times
+    assert_eq!(starts(&count), 3);
 }
 
 // invariant: an engine ended by a signal nobody sent through the app is started again within its waits.
