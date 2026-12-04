@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { launchOf, macOf } from '../macos.ts';
 
 describe('macos', () => {
-    test("a launch is read as window_asked names it, why its bundle starts no engine among it", () => {
+    test('a launch is read as window_asked names it, why its bundle starts no engine among it', () => {
         // Given - a build of development started with words, a release whose bundle lies under an open folder, and none
         const answers = [
             { dev: true, words: ['--page', 'machine/overview'] },

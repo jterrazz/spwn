@@ -31,7 +31,7 @@ describe('launch', () => {
         });
     });
 
-    test("a launch on a shell that kept nothing opens the Guide, unless it asks for a page; a kept desktop opens where it was", () => {
+    test('a launch on a shell that kept nothing opens the Guide, unless it asks for a page; a kept desktop opens where it was', () => {
         // Given - a release and a demo, each on a shell that kept nothing, one asking for a page, and one that kept the desktop
         const release = launched('release', []);
         const demo = launched('dev', []);
