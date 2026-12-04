@@ -40,6 +40,9 @@ export type Fleet = Partial<Reached> & {
     readonly spell?: (context: Context) => Promise<void>;
     // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
     readonly stop?: (context: Context, machine: string) => Promise<boolean>;
+    // value: whether a machine is stopped now, so nothing is read on it while it is (plan amendment 140 (c)); none
+    // says no machine is.
+    readonly stopped?: (context: Context, machine: string) => Promise<boolean>;
     // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
     readonly unled?: (context: Context) => Promise<void>;
 };
@@ -58,6 +61,7 @@ export type Given = {
     readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
     readonly open: (part: Extension) => (context: Context, machine: string) => Promise<Machine>;
     readonly shelf: Shelf;
+    readonly stopped: (context: Context, machine: string) => Promise<boolean>;
 };
 
 // value: what the machines of a space are composed on: the shelf of the memory, which refuses every read and write until

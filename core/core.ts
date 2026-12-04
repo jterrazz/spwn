@@ -225,7 +225,7 @@ function spaced(grounds: Grounds): Spaces {
             ];
             const files = machinefile(project, keys, ported);
             builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
-            return [overview(given.needs, given.briefs), settings, files, plugins];
+            return [overview(given.needs, given.briefs, given.stopped), settings, files, plugins];
         },
         root: port,
         stores: [machines, images, installs, setups, ...(grounds.stores ?? [])],
@@ -289,6 +289,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         },
         spell: marked.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
+        stopped: async (context, name) =>
+            (await ask(context, shows, read, { name })).state === 'stopped',
         unled: owned.unled,
     };
 }

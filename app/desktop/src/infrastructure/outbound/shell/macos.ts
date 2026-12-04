@@ -5,6 +5,8 @@ import type {
     Mac,
     Permission,
     Permissions,
+    Ran,
+    Reached,
     Shell,
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
@@ -129,6 +131,61 @@ async function permitted(): Promise<Permissions | undefined> {
     }
 }
 
+function refusedOf(error: unknown): string {
+    return typeof error === 'string' && error !== ''
+        ? error
+        : 'Spwn Next did not answer: it may be closing';
+}
+
+/**
+ * One command as `reach_exec` answers it, `{ exit, output, said, cut, ended }`: an exit that is no whole number is
+ * none, and an answer of any other shape is refused, saying it could not be read.
+ */
+export function ranOf(said: unknown): Ran {
+    const ran: object = typeof said === 'object' && said !== null ? said : {};
+    const exit: unknown = Reflect.get(ran, 'exit');
+    const output: unknown = Reflect.get(ran, 'output');
+    const told: unknown = Reflect.get(ran, 'said');
+    const cut: unknown = Reflect.get(ran, 'cut');
+    const ended: unknown = Reflect.get(ran, 'ended');
+    if (
+        typeof output !== 'string' ||
+        typeof told !== 'string' ||
+        typeof cut !== 'boolean' ||
+        typeof ended !== 'boolean'
+    ) {
+        return { state: 'refused', why: 'what the command became could not be read' };
+    }
+    return {
+        cut,
+        ended,
+        ...(typeof exit === 'number' && Number.isInteger(exit) ? { exit } : {}),
+        output,
+        said: told,
+        state: 'ran',
+    };
+}
+
+// invariant: a terminal is opened by the process alone, on the machine by its name; what refuses it is said in the
+// invariant: process's words, and outside that process nothing answers.
+async function terminal(machine: string): Promise<Reached> {
+    try {
+        await invoke('reach_terminal', { machine });
+        return { state: 'done' };
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error) };
+    }
+}
+
+// invariant: one command is run by the process alone, as its words, never as a line a shell reads.
+async function exec(machine: string, command: readonly string[]): Promise<Ran> {
+    try {
+        return ranOf(await invoke('reach_exec', { command, machine }));
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error) };
+    }
+}
+
 // invariant: a launch that says no HOME keeps under the key alone.
 function keptUnder(home: string | undefined): string {
     return home === undefined ? KEPT : `${KEPT} ${home}`;
@@ -176,11 +233,13 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
         drawn: () => {
             work.begin(ready);
         },
+        exec,
         keep: (text) => {
             keep(store, key, text);
         },
         kept: () => kept(store, key),
         permissions: permitted,
         system: 'macos',
+        terminal,
     };
 }

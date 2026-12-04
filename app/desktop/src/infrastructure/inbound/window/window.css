@@ -803,6 +803,38 @@ svg {
     color: var(--bad);
 }
 
+.told-x {
+    margin-left: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--t2);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ran {
+    max-height: 280px;
+    margin: 12px 0 0;
+    padding: 8px 10px;
+    overflow: auto;
+    border-radius: var(--radius);
+    background: var(--s2);
+    color: var(--t1);
+    font-size: 12px;
+    font-family: var(--mono);
+    line-height: 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ran-said {
+    margin-top: 8px;
+    color: var(--t3);
+    font-size: 12px;
+    line-height: 16px;
+}
+
 .n {
     flex: none;
     color: var(--t3);

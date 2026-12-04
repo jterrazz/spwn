@@ -5,6 +5,7 @@ mod link;
 mod menubar;
 mod next;
 mod notices;
+mod reach;
 mod window;
 
 use std::sync::Arc;
@@ -75,8 +76,9 @@ fn panel(app: &AppHandle) {
 fn panel(_app: &AppHandle) {}
 
 // invariant: this process holds a window, the menu bar of macOS, their links to the engine, and its own engine as a
-// invariant: child. It starts no other program, installs nothing, updates nothing and writes no file;
-// invariant: `footprint_test.rs` holds it to that.
+// invariant: child. Beside it, it starts only what the owner asks of a machine from the window (plan amendment 140
+// invariant: (c)): Terminal by macOS's `open`, on the one opener it writes, and one command by the bundle's program. It
+// invariant: installs nothing, updates nothing and writes no other file; `footprint_test.rs` holds it to that.
 fn main() {
     tauri::Builder::default()
         .manage(Arc::new(engine_child::Engine::default()))
@@ -86,6 +88,8 @@ fn main() {
             next::next_ask,
             next::next_hang,
             notices::notices_allow,
+            reach::reach_exec,
+            reach::reach_terminal,
             window::window_ready,
             window::window_asked,
             window::window_mac,

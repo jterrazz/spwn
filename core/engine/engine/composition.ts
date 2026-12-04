@@ -201,6 +201,7 @@ export function over(
         peers,
         reporters: () => reporting(last),
         shelf: () => remembered.shelf,
+        stopped: held.stopped,
     });
     const notices = composeNotices(peers);
     Object.assign(late, { devices, needs, notices });

@@ -1,6 +1,7 @@
-import type { Ask, Document } from '../../../../extension/page.ts';
+import type { Ask, Block, Document } from '../../../../extension/page.ts';
+import { ask, asks, asksNothing, pressed, table, text } from '../../../../extension/page.ts';
 import type { Detail } from '../../contract/documents.ts';
-import { remove, start, stop } from '../../contract/machines.ts';
+import { exec, remove, ssh, start, stop } from '../../contract/machines.ts';
 
 // value: the two states of a machine a gesture of its place is offered in, as `machines.show` answers them.
 const running = 'running';
@@ -25,11 +26,35 @@ function gesture(
     };
 }
 
+// value: what a machine that runs is reached by from its place, as the approved demo offers it: a terminal on it, and
+// one command run there with its output shown, each asking nothing; the window makes both through its own command
+// line, `machines ssh` and `machines exec`, which the engine judges as it judges the terminal's (plan amendment 140 (c)).
+function reached(machine: string): Block {
+    const reach = (call: string, label: string, weight: string): Ask =>
+        ask({ asks: asks({ kind: asksNothing }), call, label, target: machine, weight });
+    return table({
+        columns: ['Reach it', ''],
+        none: 'Nothing reaches this machine.',
+        rows: [
+            [
+                text({ quiet: true, text: 'A terminal on it, as its user' }),
+                pressed({ action: reach(ssh.name, 'Open terminal', 'primary') }),
+            ],
+            [
+                text({ quiet: true, text: 'One command, its output shown here' }),
+                pressed({ action: reach(exec.name, 'Run a command', 'plain') }),
+            ],
+        ],
+        title: 'Reach it',
+    });
+}
+
 // invariant: the presenter is pure: it folds what `machines.show` answered into the page of the machine's place, and
 // says nothing the answer did not give. Its head offers the gestures of the machine's life the command line has, each
 // made on the machine it was read for and asking what its declaration asks: Start on a machine that is stopped,
 // asking nothing; Stop on one that runs, asking a yes; Delete on any, asking its name typed again. The engine judges
-// each when it is made, and what it refuses is said in its words.
+// each when it is made, and what it refuses is said in its words. A machine that runs is reached from its body, by a
+// terminal and by one command.
 export function place(detail: Detail): Document {
     const actions: Ask[] = [];
     if (detail.state === stopped) {
@@ -63,6 +88,7 @@ export function place(detail: Detail): Document {
     return {
         actions,
         blocks: [
+            ...(detail.state === running ? [reached(detail.name)] : []),
             {
                 kind: 'facts',
                 facts: [

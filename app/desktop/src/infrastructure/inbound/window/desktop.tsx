@@ -10,6 +10,7 @@ import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { Blocks } from './body.tsx';
+import { Command } from './command.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
 import { Foot, Switch, Tree } from './frame.tsx';
@@ -101,7 +102,10 @@ function useBeneath(all: Held): {
         covered,
         read: covered ? (all.beneath ?? all.read) : all.read,
         state,
-        veiled: covered || all.asking !== undefined ? { 'aria-hidden': true, inert: true } : {},
+        veiled:
+            covered || all.asking !== undefined || all.command !== undefined
+                ? { 'aria-hidden': true, inert: true }
+                : {},
     };
 }
 
@@ -171,8 +175,9 @@ export function Desktop({
                 <Page hands={hands} line={line} navigation={navigation} read={read} state={state} />
             </section>
             <Confirming {...sheet} />
+            <Command command={all.command} run={held.run} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
-            <Told told={told} />
+            <Told dismiss={held.dismiss} told={told} />
         </div>
     );
 }

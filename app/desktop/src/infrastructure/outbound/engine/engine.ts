@@ -187,13 +187,34 @@ function wordOf(call: Call): Word {
     };
 }
 
-// value: what a call became, as the engine told it: done, said by the call and what it was made on; refused, in the
-// value: window's sentence and what it is about; or not made, when no engine answered it.
+// value: what the window says of a call of the core the engine did, in its own words, never the call's name: what it
+// value: became on what it was made on, the name typed for a call made on nothing named; a call of an extension, which
+// value: the desktop never names, is said done on what it was made on (QA-REAL part 3, R13).
+const DONE: Readonly<Record<string, (on: string) => string>> = {
+    'devices.pair': (on) => `${on} is paired.`,
+    'machinefile.apply': (on) => `${on} follows its Machinefile.`,
+    'machines.create': (on) => `${on} is made, and stopped.`,
+    'machines.delete': (on) => `${on} is deleted.`,
+    'machines.start': (on) => `${on} is running.`,
+    'machines.stop': (on) => `${on} is stopped.`,
+};
+
+// value: what a call was made on, as the window says it: its target, or the name typed for a call made on nothing
+// value: named, or This Mac.
+function madeOn(call: Call): string {
+    if (call.target !== undefined) {
+        return call.target;
+    }
+    return call.confirmed.kind === 'name' ? call.confirmed.name : 'This Mac';
+}
+
+// value: what a call became, as the engine told it: done, in the window's words; refused, in the window's sentence
+// value: and what it is about; or not made, when no engine answered it.
 function outcomeOf(call: Call, told: Told): Acted {
-    const on = call.target === undefined ? '' : ` on ${call.target}`;
+    const on = madeOn(call);
     switch (told.kind) {
         case 'answer': {
-            return { says: `${call.call}${on}: done`, state: 'done' };
+            return { says: (DONE[call.call] ?? (() => `Done on ${on}.`))(on), state: 'done' };
         }
         case 'failure': {
             const { field, why: said } = refusedOf(told.failure);
@@ -202,7 +223,10 @@ function outcomeOf(call: Call, told: Told): Acted {
                 : { state: 'refused', why: said };
         }
         default: {
-            return { state: 'refused', why: `${call.call}${on} was not made: ${told.said}` };
+            return {
+                state: 'refused',
+                why: `Nothing was done on ${on}: the engine did not answer (${told.said}).`,
+            };
         }
     }
 }

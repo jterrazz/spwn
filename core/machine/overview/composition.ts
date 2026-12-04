@@ -28,8 +28,13 @@ const notRead: Need = {
 
 // invariant: the core takes its own place on a machine the way an extension does: this page is a `Page` like any
 // other, drawn from blocks, and the brick is handed what the needs brick read of a machine and every page that says
-// a line. A need it is handed carries its call only as whether `needs fix` runs one: the overview runs nothing.
-export function compose(needs: Read | undefined, briefs: readonly Page[]): Extension {
+// a line, and whether a machine is stopped, none saying none is. A need it is handed carries its call only as whether
+// `needs fix` runs one: the overview runs nothing.
+export function compose(
+    needs: Read | undefined,
+    briefs: readonly Page[],
+    stopped?: (context: Context, machine: string) => Promise<boolean>,
+): Extension {
     const shown: Needs =
         needs === undefined
             ? async () => await Promise.resolve([notRead])
@@ -45,7 +50,7 @@ export function compose(needs: Read | undefined, briefs: readonly Page[]): Exten
                       unread: need.unread,
                   }));
               };
-    const overviews = new Overviews(shown, briefs);
+    const overviews = new Overviews(shown, briefs, stopped);
     return {
         name: 'overview',
         summary: 'One read of everything a machine needs from its owner.',
