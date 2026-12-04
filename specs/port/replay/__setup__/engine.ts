@@ -33,7 +33,9 @@ const recordedClock = stepped();
 // invariant: on a restart, forgets no right of a plan, reads no old install and no words, which the replay never asks;
 // invariant: so a change to those parts of `engine.bin.ts` is proved by its own tests, never by the replay. It runs
 // invariant: until its stdin ends; then its kernel lets go of its socket and its lock, and the process, which only a
-// invariant: command's entry may end by exit, kills itself with nothing left pending. It is never shipped.
+// invariant: command's entry may end by exit, kills itself with nothing left pending: its end is that signal whatever
+// invariant: its code, and the replay never reads it, so a refused end is told on stderr alone and proves nothing the
+// invariant: replay compares. It is never shipped.
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
@@ -96,6 +98,5 @@ const code = refused === undefined ? 0 : exit(refused.mode.type);
 try {
     kernel.self.exit(code);
 } catch {
-    process.exitCode = code;
     process.kill(process.pid, 'SIGKILL');
 }
