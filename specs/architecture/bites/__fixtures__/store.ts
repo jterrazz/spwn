@@ -239,6 +239,46 @@ export const fixturesS14: readonly Fixture[] = [
     },
     {
         rule: 'S-14',
+        breaks: 'a retired key written among the live ones through the schema held by an import equal to a require',
+        patch: {
+            'core/plugin/plugin.ts': `${plugin}import schema = require('../kernel/schema/schema.ts');\nexport const gone = schema.retired('colour', 'it is gone');\n`,
+        },
+        says: [
+            'core/plugin/plugin.ts: names a retired key: the keys a document no longer has are one list, in the `retired.ts` beside its description',
+        ],
+    },
+    {
+        rule: 'S-14',
+        breaks: 'a retired key written among the live ones through the schema it requires after declaring its name',
+        patch: {
+            'core/plugin/plugin.ts': `${plugin}let schema;\nschema = require('../kernel/schema/schema.ts');\nexport const gone = schema.retired('colour', 'it is gone');\n`,
+        },
+        says: [
+            'core/plugin/plugin.ts: names a retired key: the keys a document no longer has are one list, in the `retired.ts` beside its description',
+        ],
+    },
+    {
+        rule: 'S-14',
+        breaks: 'a retired key written among the live ones through the default of the schema it imports in place',
+        patch: {
+            'core/plugin/plugin.ts': `${plugin}const schema = (await import('../kernel/schema/schema.ts')).default;\nexport const gone = schema.retired('colour', 'it is gone');\n`,
+        },
+        says: [
+            'core/plugin/plugin.ts: names a retired key: the keys a document no longer has are one list, in the `retired.ts` beside its description',
+        ],
+    },
+    {
+        rule: 'S-14',
+        breaks: 'a retired key written among the live ones on the schema it imports in place, with no name',
+        patch: {
+            'core/plugin/plugin.ts': `${plugin}export const gone = (await import('../kernel/schema/schema.ts')).retired('colour', 'it is gone');\n`,
+        },
+        says: [
+            'core/plugin/plugin.ts: names a retired key: the keys a document no longer has are one list, in the `retired.ts` beside its description',
+        ],
+    },
+    {
+        rule: 'S-14',
         breaks: 'a list of retired keys that loads a module it does not name',
         patch: {
             'core/plugin/retired.ts':

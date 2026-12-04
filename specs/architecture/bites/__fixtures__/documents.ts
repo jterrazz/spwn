@@ -56,6 +56,12 @@ export const fixturesS10: readonly Fixture[] = [
     },
     {
         rule: 'S-10',
+        breaks: 'a case that proves of a key of the manifest a proof that key does not owe',
+        patch: { [cases]: noKind.replace("'. no-kind'", "'app.installs no-kind'") },
+        says: [`${casesOwedBy} "no kind" proves \`app.installs no-kind\`, which the document does not owe`],
+    },
+    {
+        rule: 'S-10',
         breaks: 'a case that proves a key the manifest does not have',
         patch: {
             [cases]:
@@ -115,6 +121,18 @@ export const fixturesS12: readonly Fixture[] = [
         says: [
             `${casesOwedBy} "no kind" says ["1:1: it has no \`kind\`: a plugin opens with \`kind: plugin\`" "2:1: a second"], and its document is read with ["1:1: it has no \`kind\`: a plugin opens with \`kind: plugin\`"]`,
         ],
+    },
+    {
+        rule: 'S-12',
+        breaks: 'a case that proves nothing',
+        patch: { [cases]: noKind.replace("['. no-kind']", '[]') },
+        says: [`${casesOwedBy} "no kind" proves nothing`],
+    },
+    {
+        rule: 'S-12',
+        breaks: 'a case with a field no case has',
+        patch: { [cases]: `${noKind}  colour: 'blue'\n` },
+        says: [`${cases}: case 1: field colour not found in type Case`],
     },
     {
         rule: 'S-12',

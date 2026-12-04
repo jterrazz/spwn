@@ -14,6 +14,7 @@ import { custody, oneValue, recorded, spaced, surfaces } from './rules/extended.
 import { extensionImports, handed } from './rules/extensions.ts';
 import { displays, emptiness, faces } from './rules/faced.ts';
 import { doorBudget, guardNamed } from './rules/guard.ts';
+import { held } from './rules/held.ts';
 import { hostAwaited } from './rules/hosted.ts';
 import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
@@ -52,8 +53,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // and the ssh agent, ported from the oracle's text rules (T5-RULES-2), V-04 and S-07 the extensions and the images
 // beside the store (T5-RULES-2B), S-01, S-02 and S-14 the entries of the store, its nesting and its retired keys
 // (T5-RULES-2C), V-02 the nouns calls are said under (T5-RULES-2D), S-09 to S-12 the ledger of a document's proofs
-// (T5-RULES-2E), S-08 the document of a plugin (T5-RULES-2E). A-03, A-07, A-08, D-07, D-08 and E-07 hold an
-// extension's one value, the API's surface, what an extension keeps, its space, a record's one owner and a fixture's
+// (T5-RULES-2E), S-08 the document of a plugin (T5-RULES-2E), S-13 a described document held (T5-RULES-2F).
+// A-03, A-07, A-08, D-07, D-08 and E-07 hold an extension's one value, the API's surface, what an extension keeps, its space, a record's one owner and a fixture's
 // stand-ins, read from the tree (T5-RULES-1B); A-04 is I-09's. D-02, D-04 and D-05 hold a unit's emptiness, a display
 // that never fetches and the program's three thin faces (T5-RULES-1D); E-06 a failure and a finding written where
 // they are declared (T5-RULES-1E); E-03 a failure a call lists that a proof ends in (T5-RULES-1F); P-03 the blocks of
@@ -123,6 +124,7 @@ export const rules: readonly Rule[] = [
     owedAlone,
     shrinking,
     truthful,
+    held,
     retiredApart,
     emptiness,
     displays,
