@@ -17,6 +17,7 @@ import { hostAwaited } from './rules/hosted.ts';
 import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
 import { nouns } from './rules/nouns.ts';
+import { owedAlone, shrinking, supported, truthful } from './rules/documents.ts';
 import { unnamed } from './rules/oldprogram.ts';
 import { rooted } from './rules/oracle.ts';
 import { kernelAlone } from './rules/policy.ts';
@@ -46,7 +47,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // specification (TEST-PACKAGE rule 7). K-01, K-02 and K-05 hold the configuration and the leaf, W-01 and W-04 root
 // and the ssh agent, ported from the oracle's text rules (T5-RULES-2), V-04 and S-07 the extensions and the images
 // beside the store (T5-RULES-2B), S-01, S-02 and S-14 the entries of the store, its nesting and its retired keys
-// (T5-RULES-2C), V-02 the nouns calls are said under (T5-RULES-2D). A-03, A-07, A-08, D-07, D-08 and E-07 hold an
+// (T5-RULES-2C), V-02 the nouns calls are said under (T5-RULES-2D), S-09 to S-12 the ledger of a document's proofs
+// (T5-RULES-2E). A-03, A-07, A-08, D-07, D-08 and E-07 hold an
 // extension's one value, the API's surface, what an extension keeps, its space, a record's one owner and a fixture's
 // stand-ins, read from the tree (T5-RULES-1B); A-04 is I-09's. D-02, D-04 and D-05 hold a unit's emptiness, a display
 // that never fetches and the program's three thin faces (T5-RULES-1D). The family R holds the borders of the cell's harness and of the suites of a
@@ -110,6 +112,10 @@ export const rules: readonly Rule[] = [
     lockdown,
     entriesDeclared,
     nestedOneWay,
+    supported,
+    owedAlone,
+    shrinking,
+    truthful,
     retiredApart,
     emptiness,
     displays,
