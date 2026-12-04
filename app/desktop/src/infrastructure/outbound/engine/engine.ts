@@ -8,6 +8,7 @@ import type {
 } from '@spwn/core/extension/display';
 
 import type { Call, Engine, EngineLine, Space } from '../../../application/gateway/engine.ts';
+import { refusedOf } from './refused.ts';
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
@@ -190,37 +191,6 @@ function wordOf(call: Call): Word {
         ...(call.confirmed.kind === 'yes' ? { confirmed: true } : {}),
         ...(call.confirmed.kind === 'name' ? { typed: call.confirmed.name } : {}),
     };
-}
-
-// value: the refusals a sheet of the window can meet whose engine sentence speaks the command line, said in the words
-// value: of the sheet: what to type again, by the code of the refusal; `subject` false when what was typed is not
-// value: worth repeating, as a key line too long for the window (plan amendment 128 (a)).
-const SHEET_WORDS: Readonly<Record<string, { readonly subject: boolean; readonly why: string }>> = {
-    'device.bad-channels': {
-        subject: false,
-        why: 'The channels named are not ones this Mac has: leave them out for every channel.',
-    },
-    'device.bad-key': {
-        subject: false,
-        why: 'The device key is not a public key line: paste the whole line, ssh-ed25519 or ecdsa-sha2-nistp256 then its base64.',
-    },
-    'device.bad-name': {
-        subject: true,
-        why: 'The name takes small letters, digits and dashes, a letter first, 63 at most',
-    },
-};
-
-// invariant: a refusal reaches the window as a sentence of the window: the sheet's words where the engine's speak the
-// invariant: command line, and never a backtick drawn raw.
-function refusedOf(failure: {
-    readonly code: string;
-    readonly subject?: string;
-    readonly when: string;
-}): string {
-    const worded = SHEET_WORDS[failure.code];
-    const why = (worded?.why ?? failure.when).replaceAll('`', '');
-    const subject = worded?.subject === false ? undefined : failure.subject;
-    return subject === undefined ? why : `${why}: ${subject}`;
 }
 
 // value: what a call became, as the engine told it: done, said by the call and what it was made on; refused, in the

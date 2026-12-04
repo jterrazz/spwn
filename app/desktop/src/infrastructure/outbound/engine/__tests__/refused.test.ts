@@ -58,16 +58,16 @@ describe('refused', () => {
             ),
         );
 
-        // Then - each refusal says what to type again in the sheet, in words of the window
+        // Then - each refusal says the flag as the value it holds, with no backtick, then what it is about
         const told = await Promise.all(pairs);
         expect(told).toStrictEqual([
             {
                 state: 'refused',
-                why: 'The device key is not a public key line: paste the whole line, ssh-ed25519 or ecdsa-sha2-nistp256 then its base64.',
+                why: 'what the key holds is not a public key line Spwn pairs by, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64: qa-mac',
             },
             {
                 state: 'refused',
-                why: 'The name takes small letters, digits and dashes, a letter first, 63 at most: Mini Two',
+                why: 'a device is named with small letters, digits and dashes, a letter first, 63 at most: Mini Two',
             },
             {
                 state: 'refused',
