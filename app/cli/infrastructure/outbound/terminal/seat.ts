@@ -4,6 +4,49 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Seat } from '../../../application/gateway/terminal.ts';
 
+// value: what a shell reads in a word beyond the word: a quote, an escape, a variable, a command run inside it, a
+// pattern, a redirection, a pipe, a list, a group, a comment, a home's tilde, a history's mark or a new line.
+const shellish = /[\n\r`$\\'"|&;<>()*?[\]{}~#!]/u;
+
+// invariant: an editor is run with no shell, its name split into words at its spaces and tabs as the oracle's `sh -c`
+// split a plain one; a name a shell would read otherwise is refused, and so is one whose program is not named by its
+// path from the root, since no PATH is searched for it (plan amendment 112, the SMOKE-FIX re-check's finding 8).
+export function editorOf(
+    editor: string,
+    file: string,
+): { readonly args: readonly string[]; readonly program: string } {
+    if (shellish.test(editor)) {
+        throw new Error(
+            `the editor ${JSON.stringify(editor)} holds words a shell reads, and Spwn runs it with no shell: name it by its path and plain words`,
+        );
+    }
+    const [program, ...words] = editor.split(/[ \t]+/u).filter((word) => word !== '');
+    if (program?.startsWith('/') !== true) {
+        throw new Error(
+            `the editor ${JSON.stringify(editor)} is not named by its path from the root, and Spwn searches no PATH for it`,
+        );
+    }
+    return { args: [...words, file], program };
+}
+
+// invariant: a person sits at this terminal when its three streams, input, output and errors, are each a terminal.
+export function seated(answers: readonly object[]): boolean {
+    return answers.length === 3 && answers.every((one) => 'value' in one && one.value === true);
+}
+
+// invariant: a program run at this terminal is handed the owner's home, the kind of his terminal and his language, as
+// each is set, and no other variable (K-01, plan amendment 112, the SMOKE-FIX re-check's findings 5 and 6).
+export function handed(
+    home: string | undefined,
+    terminal: Readonly<Partial<Record<'LANG' | 'TERM', string>>>,
+): readonly string[] {
+    return [
+        ...(home === undefined ? [] : [`HOME=${home}`]),
+        ...(terminal.TERM === undefined ? [] : [`TERM=${terminal.TERM}`]),
+        ...(terminal.LANG === undefined ? [] : [`LANG=${terminal.LANG}`]),
+    ];
+}
+
 // value: the seat of the person at this terminal: whether one is there, read once as the command line starts, its
 // standard input, read as a person types it, its stream of refusals, where a question is asked, and the door a program
 // is run at the terminal through, with the environment it is handed.
@@ -40,14 +83,10 @@ export class Terminal implements Seat {
         return typed.trim();
     }
 
-    // invariant: the editor is run by the shell, since it may carry its own words, with the file as its one argument
-    // and never inside the words of the shell, at this terminal through the door; Spwn writes nothing of the file.
+    // invariant: the editor is run with no shell, as the words `editorOf` reads, the file its last argument, at this
+    // terminal through the door; Spwn writes nothing of the file.
     async edit(context: Context, editor: string, file: string): Promise<number> {
-        return await this.#door.attend(context, {
-            args: ['-c', `${editor} "$1"`, 'sh', file],
-            env: this.#env,
-            program: '/bin/sh',
-        });
+        return await this.#door.attend(context, { ...editorOf(editor, file), env: this.#env });
     }
 
     // invariant: a session is the program run by its path and its words, never through a shell, exiting as it does.

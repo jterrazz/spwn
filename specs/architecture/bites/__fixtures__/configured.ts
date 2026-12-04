@@ -5,7 +5,7 @@ import { stood } from '../../__setup__/rules/oldprogram.ts';
 const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
 
 const reads = (file: string, line: number, said: string): string =>
-    `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home alone; a unit declares its section of the configuration and is handed its values`;
+    `${file}: line ${String(line)} reads the environment, ${said}: only ${owner} reads it, and the home, the terminal's kind and the language alone; a unit declares its section of the configuration and is handed its values`;
 
 const signins = 'extensions/accounts/internal/application/signins.ts';
 const composition = 'core/machine/machine/composition.ts';

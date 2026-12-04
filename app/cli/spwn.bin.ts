@@ -1,5 +1,5 @@
 import { reaches } from '@spwn/core';
-import { home } from '@spwn/core/engine/engine';
+import { atTheTerminal, home } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
 import { editOf } from '@spwn/core/engine/engine/contract/preferences';
@@ -21,7 +21,7 @@ import { commands, typed } from './infrastructure/outbound/terminal/commands.ts'
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
-import { Terminal } from './infrastructure/outbound/terminal/seat.ts';
+import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
 import { Drawn, pipe } from './infrastructure/outbound/terminal/terminal.ts';
 import { present } from './presentation/presenter/presenters.ts';
 
@@ -100,8 +100,8 @@ const bindings: readonly Handler[] = [
 // this process runs as in a folder of his closed to others; none is answered here; the command line's own lists are
 // the files of the face. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
 // this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
-// `exec` runs a command and needs none. A program run at the terminal is handed the home alone, since no variable but
-// the home reaches the program (K-01). Who reads a stream, the folder of a terminal's choice and the desktop app are
+// `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
+// language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream, the folder of a terminal's choice and the desktop app are
 // adapters still to come: until then both streams are read as a pipe, `use` keeps no choice, and `open` says that it
 // could not start the app. The doctor judges the PATH of the engine.
 const kernel = realKernel((code) => process.exit(code));
@@ -111,8 +111,6 @@ const declared = composed(kernel);
 const reached = reaches();
 const [excepted, closedCommands] = commands(lists.commands, {});
 const engineProgram = new Program({ calls: declared, excepted, name: named });
-const seated = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
-const owner = home();
 const program = new Program({ calls: [...declared, ...bindings], excepted, name: named });
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 const data = new Json(out);
@@ -144,9 +142,9 @@ const run = new Run({
     reaches: reached,
     seat: new Terminal({
         door: terminal(kernel),
-        env: owner === undefined ? [] : [`HOME=${owner}`],
+        env: handed(home(), atTheTerminal()),
         err,
-        here: seated.every((answer) => 'value' in answer && answer.value),
+        here: seated(await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)))),
         line: lined(() => kernel.self.standard()),
     }),
     shells: new Completion({
