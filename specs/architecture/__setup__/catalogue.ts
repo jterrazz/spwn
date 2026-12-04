@@ -6,6 +6,7 @@ import { composed } from './rules/composed.ts';
 import { beside, keyed } from './rules/configured.ts';
 import { throughContracts } from './rules/contracts.ts';
 import { owedAlone, shrinking, supported, truthful } from './rules/documents.ts';
+import { described } from './rules/described.ts';
 import { doors, homed } from './rules/doors.ts';
 import { unread } from './rules/drafts.ts';
 import { loadedOnce, proved, standsAlone, throughItsApi } from './rules/emulator.ts';
@@ -24,6 +25,7 @@ import { manifests } from './rules/manifests.ts';
 import { nouns } from './rules/nouns.ts';
 import { unnamed } from './rules/oldprogram.ts';
 import { rooted } from './rules/oracle.ts';
+import { paged } from './rules/paged.ts';
 import { blocked } from './rules/pages.ts';
 import { kernelAlone } from './rules/policy.ts';
 import { awaited } from './rules/promises.ts';
@@ -140,4 +142,6 @@ export const rules: readonly Rule[] = [
     coded,
     treed,
     iconed,
+    paged,
+    described,
 ];
