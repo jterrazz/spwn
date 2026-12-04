@@ -21,6 +21,11 @@ pub const ASKED: [&str; 6] = ["engine.judge", "engine.status", "hypervisor.show"
 // judges each one.
 pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
 
+// value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
+// a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges
+// each as the command line asks it.
+pub const REACHED: [&str; 2] = ["machines.exec", "machines.ssh"];
+
 #[path = "acts.generated.rs"]
 mod acts;
 pub use acts::ACTS;

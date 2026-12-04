@@ -72,6 +72,8 @@ export class Findings {
     readonly #book: Book | undefined;
     // value: what draws the id of a need from what it says.
     readonly #identify: Identify;
+    // value: whether a machine is stopped now; none says none is.
+    readonly #stopped: ((context: Context, machine: string) => Promise<boolean>) | undefined;
 
     constructor(given: {
         readonly book?: Book;
@@ -82,6 +84,7 @@ export class Findings {
         readonly machines?: ((context: Context) => Promise<readonly string[]>) | undefined;
         readonly reporters?: (() => readonly Reporter[]) | undefined;
         readonly shelf?: (() => Shelf | undefined) | undefined;
+        readonly stopped?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     }) {
         this.#checks = given.checks;
         this.#machines = given.machines;
@@ -91,6 +94,7 @@ export class Findings {
         this.#shelf = given.shelf;
         this.#book = given.book;
         this.#identify = identifier(given.digest);
+        this.#stopped = given.stopped;
     }
 
     // invariant: a need cleared at this Mac leaves the list and every count, and is listed again, marked, only when
@@ -187,7 +191,12 @@ export class Findings {
         });
     }
 
+    // invariant: a machine stopped needs nothing of its owner: no check is read on it while it is (plan amendment 140
+    // (c)), so a fresh machine never says that its disk or a check could not be read. This Mac is never stopped.
     async #of(context: Context, machine: string): Promise<readonly Need[]> {
+        if (machine !== thisMac && (await this.#stopped?.(context, machine)) === true) {
+            return [];
+        }
         const drafts: Draft[] = [];
         for (const check of this.#checks) {
             try {

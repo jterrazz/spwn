@@ -28,17 +28,20 @@ export type Line = { readonly page: string; readonly title: string; readonly say
 
 const line = wire.document('Line', { page: wire.text(), title: wire.text(), says: wire.text() });
 
-// value: everything a machine needs from its owner, ranked, then the line each page says of it.
+// value: everything a machine needs from its owner, ranked, then the line each page says of it, and, for a machine
+// stopped now, that it is.
 export type Overview = {
     readonly machine: string;
     readonly needs: readonly Need[];
     readonly lines: readonly Line[];
+    readonly stopped?: boolean;
 };
 
 export const overviewDocument = wire.document('Overview', {
     machine: wire.text(),
     needs: wire.list(need),
     lines: wire.list(line),
+    stopped: wire.sometimes(wire.bool()),
 });
 
 export type Briefs = { readonly machine: string; readonly lines: readonly Line[] };

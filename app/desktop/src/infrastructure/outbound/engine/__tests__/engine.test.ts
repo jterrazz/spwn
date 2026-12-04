@@ -332,13 +332,16 @@ describe('nextEngine', () => {
             { call: 'machines.start', input: {}, word: { target: 'lab' } },
         ]);
         await expect(Promise.all([applied, deleted, stopped, started])).resolves.toStrictEqual([
-            { says: 'machinefile.apply on dev: done', state: 'done' },
+            { says: 'dev follows its Machinefile.', state: 'done' },
             {
                 state: 'refused',
                 why: 'the name typed after the confirm is not the one the command acts on, so nothing ran: dev',
             },
             { state: 'refused', why: 'this machine cannot be acted on: dev' },
-            { state: 'refused', why: 'machines.start on lab was not made: no such file' },
+            {
+                state: 'refused',
+                why: 'Nothing was done on lab: the engine did not answer (no such file).',
+            },
         ]);
         expect(on.asked.every((each) => each.hung)).toBe(true);
     });
@@ -359,7 +362,7 @@ describe('nextEngine', () => {
         expect(on.asked.map(({ call, word }) => ({ call, word }))).toStrictEqual([
             { call: 'shelf.move', word: { typed: 'npm' } },
         ]);
-        await expect(moved).resolves.toStrictEqual({ says: 'shelf.move: done', state: 'done' });
+        await expect(moved).resolves.toStrictEqual({ says: 'Done on npm.', state: 'done' });
     });
 
     test('a watch stopped hangs up its call and asks nothing more', () => {

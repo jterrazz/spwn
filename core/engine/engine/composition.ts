@@ -149,6 +149,11 @@ export type Core = {
 // Library a program lists beside it.
 const stores = [deviceStore, vaultStore, findingsStore, clearedStore, switchesStore, followed];
 
+// value: what the needs read on the machines: every check, the machines there, and whether one is stopped.
+function readOn(held: Parts): Pick<Parts, 'checks' | 'machines' | 'stopped'> {
+    return { checks: held.checks, machines: held.machines, stopped: held.stopped };
+}
+
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with
 // the one clock; the needs, the permissions of this Mac, and the switches of the parts it holds. The families of its
@@ -196,8 +201,7 @@ export function over(
     });
     let last: Link | undefined;
     const needs = composeFindings({
-        checks: held.checks,
-        machines: held.machines,
+        ...readOn(held),
         peers,
         reporters: () => reporting(last),
         shelf: () => remembered.shelf,

@@ -8,39 +8,32 @@ import type {
     Space,
 } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
-import type { Begin, Work } from '../../../application/gateway/work.ts';
+import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
 import type { Act } from './moves.ts';
+import { commanding, dismissing, reaching, SILENT, telling } from './reached.ts';
+import type { Calling, Commanding, Holding as Holds, Later, Told } from './reached.ts';
 import { reader, under, UNREAD } from './reader.ts';
 import type { Reader } from './reader.ts';
 import { retypedOf } from './retyped.ts';
 import type { Retyped } from './retyped.ts';
 
-/**
- * What the window says of the last declared button pressed: nothing yet; or what its call became, `done` or
- * `refused`, in the engine's sentence.
- */
-export type Told = {
-    readonly says: string;
-    readonly state: 'done' | 'none' | 'refused';
-};
-
-/** A declared button that makes a call. */
-export type Calling = Extract<Action, { readonly kind: 'call' }>;
+export type { Calling, Told } from './reached.ts';
 
 /**
  * What the desktop draws: the line of the engine, its navigation, where the desktop is, the open page as read and
  * what was `asked` of it, the page `beneath` it as read while the open one is drawn over another, the call that is
  * `asking` to be confirmed, what its sheet was answered and `retyped` when it is asked again, the calls still
- * `pending`, and what the last one became.
+ * `pending`, what the last one became, and the `command` a machine is asked in its sheet.
  */
 export type Held = {
     readonly asked: Asked;
     readonly asking: Calling | undefined;
     readonly beneath: PageRead | undefined;
+    readonly command: Commanding | undefined;
     readonly line: EngineLine;
     readonly navigation: Navigation<Space>;
     readonly pending: readonly string[];
@@ -60,29 +53,24 @@ export type Desk = {
     readonly again: () => void;
     readonly answer: (confirmed: Confirmed | undefined) => void;
     readonly close: () => void;
+    readonly dismiss: () => void;
     readonly held: () => Held;
     readonly make: (action: Action) => void;
     readonly pick: (which: keyof Asked, id: string) => void;
+    readonly run: (typed: string | undefined) => void;
     readonly watch: (told: () => void) => () => void;
 };
 
 /** The line held until the engine says its first: nothing was heard yet. */
 export const WAITING: EngineLine = { state: 'connecting' };
 
-// value: what is said of a declared button before any is pressed.
-const SILENT: Told = { says: '', state: 'none' };
+type Holding = Holds<Held>;
 
 function settled(outcome: Acted): Told {
     return outcome.state === 'done'
         ? { says: outcome.says, state: 'done' }
         : { says: outcome.why, state: 'refused' };
 }
-
-type Holding = {
-    readonly begin: Begin;
-    readonly hold: (next: Held) => void;
-    readonly now: () => Held;
-};
 
 type Made = { readonly action: Calling; readonly confirmed: Confirmed };
 
@@ -91,12 +79,8 @@ type Made = { readonly action: Calling; readonly confirmed: Confirmed };
 // invariant: which says what was made in place of the window. A call whose sheet typed what it is made with, refused
 // invariant: while the desktop stayed on its page and no other sheet asks, is asked again in its sheet, what was
 // invariant: typed kept and the refusal drawn there, so nothing is typed twice (plan amendment 135, N6).
-async function calling(
-    engine: Engine,
-    act: Act,
-    made: Made,
-    { hold, now }: Holding,
-): Promise<void> {
+async function calling(engine: Engine, act: Act, made: Made, holding: Holding): Promise<void> {
+    const { hold, now } = holding;
     const name = called(made.action);
     const { page } = now().state;
     hold({
@@ -118,19 +102,25 @@ async function calling(
         hold({ ...now(), asking: made.action, pending, retyped, told: SILENT });
         return;
     }
-    hold({ ...now(), pending, told: settled(outcome) });
+    hold({ ...now(), pending });
+    telling(holding, settled(outcome));
     const to = outcome.state === 'done' ? outcome.opens : undefined;
     if (to !== undefined) {
         act((state) => opened(state, to));
     }
 }
 
-// invariant: a button that opens a page moves the desktop there and calls nothing. A call that asks nothing is made
-// invariant: at once; one that asks is held as the question of a sheet, and is not made until the owner answers it.
-function making(engine: Engine, act: Act, holding: Holding): Desk['make'] {
+// invariant: a button that opens a page moves the desktop there and calls nothing. A terminal on a machine is opened
+// invariant: through the shell at once, and a command on one is asked in its own sheet. Any other call that asks
+// invariant: nothing is made at once; one that asks is held as the question of a sheet, and is not made until the
+// invariant: owner answers it.
+function making(engine: Engine, act: Act, holding: Holding, shell: Shell): Desk['make'] {
     return (action) => {
         if (action.kind === 'open') {
             act((state) => opened(state, action.page));
+            return;
+        }
+        if (reaching(action, holding, shell)) {
             return;
         }
         if (action.asks.kind === 'none') {
@@ -173,6 +163,7 @@ function moved(held: Held, next: Navigated, reading: Reader, below: Reader): Hel
         asked: {},
         asking: undefined,
         beneath: under(next, below),
+        command: undefined,
         read,
         retyped: undefined,
         state: next,
@@ -200,11 +191,17 @@ function readers(
     };
 }
 
+// value: the wait of the window itself, the timer of its page.
+function waited(ms: number, then: () => void): void {
+    globalThis.setTimeout(then, ms);
+}
+
 function started(shell: Shell): Held {
     return {
         asked: {},
         asking: undefined,
         beneath: undefined,
+        command: undefined,
         line: WAITING,
         navigation: drafted({ agent: [], machine: [], os: [] }),
         pending: [],
@@ -220,9 +217,10 @@ function started(shell: Shell): Held {
  * navigation of the engine, reads the open page, under the span and the scope picked on it, and with it the one
  * beneath when the open page is drawn over another, and hands the shell what to keep at each move. A move that goes
  * nowhere tells nobody, an answer for a page that was left is never held, and what was picked on a page is left
- * with it. What it begins with no code to await it is begun in the `work` the composition holds.
+ * with it. What it begins with no code to await it is begun in the `work` the composition holds, and what it says of a
+ * call done leaves `later`.
  */
-export function desk(engine: Engine, shell: Shell, work: Work): Desk {
+export function desk(engine: Engine, shell: Shell, work: Work, later: Later = waited): Desk {
     const watching = new Set<() => void>();
     let held = started(shell);
     const hold = (next: Held): void => {
@@ -231,7 +229,7 @@ export function desk(engine: Engine, shell: Shell, work: Work): Desk {
             told();
         }
     };
-    const holding = { begin: work.begin, hold, now: () => held };
+    const holding = { begin: work.begin, hold, later, now: () => held };
     const { below, reading } = readers(engine, holding);
     held = { ...held, beneath: under(held.state, below) };
     held = { ...held, read: reading.turn(held.state.page, held.asked) };
@@ -265,11 +263,13 @@ export function desk(engine: Engine, shell: Shell, work: Work): Desk {
             below.close();
             watching.clear();
         },
+        dismiss: dismissing(holding),
         held: () => held,
-        make: making(engine, act, holding),
+        make: making(engine, act, holding, shell),
         pick: (which, id) => {
             asking({ ...held.asked, [which]: id });
         },
+        run: commanding(shell.exec, holding),
         watch: (told) => {
             watching.add(told);
             return () => {
