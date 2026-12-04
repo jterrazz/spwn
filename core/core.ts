@@ -7,7 +7,7 @@ import type { Files } from './engine/system/contract/files.ts';
 import type { Kernel } from './engine/system/contract/kernel.ts';
 import type { System } from './engine/system/contract/local.ts';
 import type { Extension } from './extension/extension.ts';
-import { ask, Router } from './kernel/call/call.ts';
+import { Router } from './kernel/call/call.ts';
 import type { Handler } from './kernel/call/call.ts';
 import type { Context } from './kernel/confirmation/context.ts';
 import { from } from './kernel/failure/mode.ts';
@@ -24,12 +24,11 @@ import {
     markedAlone,
     own,
     pairedMacs,
-    place,
     shipped,
+    shownBy,
     thisMacBeside,
 } from './machine/machine/composition.ts';
 import type { Guest, Home, SSH } from './machine/machine/composition.ts';
-import { read } from './machine/machine/contract/machines.ts';
 import { badMount, badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     baked,
@@ -228,7 +227,7 @@ function spaced(grounds: Grounds): Spaces {
             ];
             const files = machinefile(project, keys, ported);
             builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
-            return [overview(given.needs, given.briefs), settings, files, plugins];
+            return [overview(given.needs, given.briefs, given.stopped), settings, files, plugins];
         },
         root: port,
         stores: [machines, images, installs, setups, ...(grounds.stores ?? [])],
@@ -285,7 +284,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         made: fleet.made,
         names: marked.names,
         pinned: owned.pinnedKey,
-        place: async (context, name) => place(await ask(context, shows, read, { name })),
+        ...shownBy(shows),
         run: async (context, name, command) => {
             const ran = await said(name, ranOn(context, name, command));
             return { exit: ran.exit, output: ran.output };

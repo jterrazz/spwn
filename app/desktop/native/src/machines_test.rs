@@ -1,0 +1,116 @@
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::time::Duration;
+
+use super::{exec_words, named, open_words, opener, run, ssh_words, OPENER, OPENERS, PROGRAM};
+use crate::next::REACHED;
+
+fn folder(name: &str) -> PathBuf {
+    let folder = std::env::temp_dir().join(format!("reach-{}-{}", name, std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+fn words(said: &[&str]) -> Vec<String> {
+    said.iter().map(|word| (*word).to_owned()).collect()
+}
+
+// invariant: a machine is reached by a name a machine holds and no other, so a name is never an option, a path or code.
+#[test]
+fn a_machine_is_reached_by_a_name_a_machine_holds() {
+    assert!(named("qa3-linux"));
+    assert!(named("0dev"));
+    for refused in ["", "-rf", "Dev", "dev name", "dev;rm", "../dev", "dev\n", "$(dev)", &"a".repeat(64)] {
+        assert!(!named(refused), "{refused:?}");
+    }
+}
+
+// invariant: a terminal opens on the bundle's program as `machines ssh <machine>`, and one command is its words after
+// `--`, each one word, none read by a shell; a command with no word, or a name that is no machine's, runs nothing.
+#[test]
+fn a_session_and_a_command_are_the_words_of_the_command_line() {
+    assert_eq!(ssh_words("dev"), words(&["machines", "ssh", "dev"]));
+    assert_eq!(
+        exec_words("dev", &words(&["sh", "-c", "echo $HOME; rm -rf /"])),
+        Ok(words(&["machines", "exec", "dev", "--", "sh", "-c", "echo $HOME; rm -rf /"]))
+    );
+    assert_eq!(exec_words("dev", &[]), Err(String::from("a command to run was not typed")));
+    assert_eq!(exec_words("dev", &words(&[""])), Err(String::from("a command to run was not typed")));
+    assert_eq!(exec_words("-o", &words(&["uname"])), Err(String::from("-o is no name of a machine of this Mac")));
+    assert_eq!(
+        exec_words("dev", &words(&["a\0b"])),
+        Err(String::from("the command holds a word Spwn cannot pass on"))
+    );
+}
+
+// invariant: the window reaches a machine by the two calls `REACHED` names, the ones a terminal and a command make.
+#[test]
+fn the_window_reaches_a_machine_by_a_session_and_a_command() {
+    assert_eq!(REACHED, ["machines.exec", "machines.ssh"]);
+    assert_eq!(format!("machines.{}", ssh_words("dev")[1]), REACHED[1]);
+    assert_eq!(format!("machines.{}", exec_words("dev", &words(&["ls"])).unwrap()[1]), REACHED[0]);
+}
+
+// invariant: the opener of a terminal is the same text whatever the machine, holds no word the window gave, and is
+// written with the program and the HOME beside it, in a folder of the app's own at 0700, as a program only its owner
+// runs.
+#[test]
+fn the_opener_of_a_terminal_holds_no_value_the_window_gave() {
+    let under = folder("opener");
+    let one = opener(&under, &PathBuf::from("/Applications/Spwn Next.app/Contents/Resources/bin/spwn-next"), "/Users/me", "qa3-linux").unwrap();
+    let other = opener(&under, &PathBuf::from("/x/spwn-next"), "/h", "dev").unwrap();
+    assert_eq!(one, under.join(OPENERS).join("qa3-linux.command"));
+    assert_eq!(std::fs::read_to_string(&one).unwrap(), OPENER);
+    assert_eq!(std::fs::read_to_string(&other).unwrap(), OPENER);
+    assert!(!OPENER.contains("qa3") && !OPENER.contains("/Users") && !OPENER.contains("dev"));
+    assert_eq!(std::fs::read_to_string(under.join(OPENERS).join(PROGRAM)).unwrap(), "/x/spwn-next\n/h\n");
+    assert_eq!(std::fs::metadata(&one).unwrap().permissions().mode() & 0o777, 0o700);
+    assert_eq!(std::fs::metadata(under.join(OPENERS)).unwrap().permissions().mode() & 0o777, 0o700);
+    assert_eq!(open_words(&one), words(&["-b", "com.apple.Terminal", &one.display().to_string()]));
+}
+
+// invariant: a name that is no machine's, a program that is not absolute, or a line break in the program or the HOME
+// writes no opener; nor does a folder of openers others can reach.
+#[test]
+fn an_opener_is_refused_before_anything_is_written() {
+    let under = folder("refused");
+    let program = PathBuf::from("/x/spwn-next");
+    assert!(opener(&under, &program, "/h", "dev;open -a Calculator").is_err());
+    assert!(opener(&under, &PathBuf::from("spwn-next"), "/h", "dev").is_err());
+    assert!(opener(&under, &program, "/h\nexport X=1", "dev").is_err());
+    assert!(!under.join(OPENERS).exists());
+    std::fs::create_dir(under.join(OPENERS)).unwrap();
+    std::fs::set_permissions(under.join(OPENERS), std::fs::Permissions::from_mode(0o777)).unwrap();
+    assert!(opener(&under, &program, "/h", "dev").is_err());
+}
+
+// invariant: the opener, run as Terminal runs it, runs the program it names with `machines ssh` and the machine of its
+// own name as whole words, under the HOME beside it.
+#[test]
+fn the_opener_runs_the_program_on_the_machine_of_its_name() {
+    let under = folder("ran");
+    let program = under.join("said.sh");
+    std::fs::write(&program, "#!/bin/sh\nprintf '%s|' \"$HOME\" \"$@\"\n").unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let path = opener(&under, &program, "/home of me", "qa3-linux").unwrap();
+    let ran = std::process::Command::new(&path).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "/home of me|machines|ssh|qa3-linux|");
+}
+
+// invariant: a command runs as its words with no shell, its exit, its output and what it said kept apart, and one that
+// outlasts its time is ended and said so.
+#[test]
+fn a_command_runs_as_its_words_and_is_ended_past_its_time() {
+    let under = folder("run");
+    let program = under.join("program.sh");
+    std::fs::write(&program, "#!/bin/sh\nprintf '%s|' \"$@\"\necho said >&2\n[ \"$1\" = slow ] && sleep 5\nexit 3\n").unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let ran = run(&program, &words(&["a b", "$HOME", ";ls"]), Duration::from_secs(5)).unwrap();
+    assert_eq!(ran.exit, Some(3));
+    assert_eq!(ran.output, "a b|$HOME|;ls|");
+    assert_eq!(ran.said, "said\n");
+    assert!(!ran.ended && !ran.cut);
+    let slow = run(&program, &words(&["slow"]), Duration::from_millis(300)).unwrap();
+    assert_eq!((slow.exit, slow.ended), (None, true));
+}

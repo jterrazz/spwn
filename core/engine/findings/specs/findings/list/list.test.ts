@@ -27,6 +27,30 @@ describe('list', () => {
         });
     });
 
+    test('a machine stopped needs nothing of its owner: no check is read on it while it is', async () => {
+        // Given - the same checks and machines, lab stopped now
+        const given: Given = {
+            checks: checks(),
+            machines: fleet('lab', 'dev', 'idle'),
+            stopped: async (_context, machine) => await Promise.resolve(machine === 'lab'),
+        };
+
+        // When - what needs the owner is listed, and the count the tree reads
+        const [got, error] = await invoke(given, 'needs.list', '');
+        const count = await compose(given).count(context, 'lab');
+
+        // Then - lab is counted as needing nothing, and its check that could not be read is no need
+        expect({ count, error, got }).toStrictEqual({
+            count: 0,
+            error: undefined,
+            got:
+                '{"needs":[' +
+                '{"id":"7442bed6","from":"This Mac","machine":"dev","check":"disk","tone":"warn","says":"dev is full","repair":"free some space","unread":false,"cleared":false},' +
+                '{"id":"018e2d47","from":"This Mac","machine":"idle","check":"disk","tone":"warn","says":"idle is full","repair":"free some space","unread":false,"cleared":false}],' +
+                '"counts":[{"machine":"lab","needs":0},{"machine":"dev","needs":1},{"machine":"idle","needs":1}]}',
+        });
+    });
+
     test('testANeedKeepsItsIDWhileItSaysTheSame', async () => {
         // Given - the same check on one machine, twice, then on another
 

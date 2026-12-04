@@ -8,6 +8,7 @@ import { working } from '../../../../application/gateway/work.ts';
 import { desk } from '../desk.ts';
 import type { Desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
+import { Command, endOf } from '../sheet.tsx';
 import { confirmedOf, fieldsOf } from '../typed.ts';
 
 // value: the work the proofs begin in: a work that fails fails the proof that began it.
@@ -206,5 +207,49 @@ describe('sheet', () => {
         expect(asked).toMatch(/<aside class="nav" aria-hidden="true" inert=""/u);
         expect(asked).toMatch(/<section class="main" aria-hidden="true" inert=""/u);
         expect(asked).toMatch(/<\/section><div class="ui-veil"/u);
+    });
+
+    test('the sheet of a command says its machine, what the command wrote and how it ended', async () => {
+        // Given - a command run on dev that wrote a line and ended with 3
+        const ran = {
+            cut: false,
+            ended: false,
+            exit: 3,
+            output: 'Linux aarch64\n',
+            said: 'warned\n',
+            state: 'ran',
+        } as const;
+
+        // When - the sheet is drawn
+        const result = await component.render(
+            createElement(Command, {
+                command: { machine: 'dev', ran, running: false, typed: 'uname -sm' },
+                run: () => undefined,
+            }),
+        );
+
+        // Then - it says the machine, what was written, the exit, and Run is offered with the command kept
+        expect(result.html.text).toContain('On dev, as its user.');
+        expect(result.html.text).toContain('Linux aarch64\nwarned\n');
+        expect(result.html.text).toContain('Exited with 3.');
+        expect(result.html.text).toContain('value="uname -sm"');
+    });
+
+    test('a command ended past its time, or refused before it ran, says so in the sheet', () => {
+        // Given - a command ended after two minutes, one cut, and one refused
+
+        // When - how each ended is said
+        const said = [
+            endOf({ cut: false, ended: true, output: '', said: '', state: 'ran' }),
+            endOf({ cut: true, ended: false, exit: 0, output: '', said: '', state: 'ran' }),
+            endOf({ state: 'refused', why: 'dev is not running' }),
+        ];
+
+        // Then - each in the window's words
+        expect(said).toStrictEqual([
+            'Ended after two minutes, still running.',
+            'Exited with 0. Its output is cut at one mebibyte.',
+            'dev is not running',
+        ]);
     });
 });

@@ -121,8 +121,9 @@ export function overview(answer: string): Document {
 // invariant: the Overview of every machine folds each row of the scope, in its order: each need of a machine read is
 // a notice under its machine's name, in its tone and rank, with the one button `needs fix` of a need this Mac fixes;
 // then the table "Machines", one row per machine: its count of needs, or, for a machine that could not be read, why,
-// marked "Not read" and never counted as needing nothing, its why screened. The head counts the needs of the machines
-// read, then how many could not be read.
+// marked "Not read" and never counted as needing nothing, its why screened; a machine stopped that needs nothing is
+// "Stopped", not read while it is (plan amendment 140 (c)). The head counts the needs of the machines read, then how
+// many could not be read.
 export function every(scoped: string): Document {
     const read = strict(scoped, scopedDocument);
     const notices: Block[] = [];
@@ -137,6 +138,13 @@ export function every(scoped: string): Document {
         }
         const { needs } = row.answer;
         notices.push(...noticed(needs, `${row.target} · `));
+        if (row.answer.stopped === true && needs.length === 0) {
+            return [
+                machine,
+                text({ quiet: true, text: 'not read while stopped' }),
+                badge({ text: 'Stopped', tone: ok }),
+            ];
+        }
         return [
             machine,
             text({ text: counted(needs.length) }),

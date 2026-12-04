@@ -9,6 +9,7 @@ import type {
     Space,
 } from '../../../application/gateway/engine.ts';
 import { refusedOf } from './refused.ts';
+import { done, unmade } from './said.ts';
 import { unreadTree, why } from './unread.ts';
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
@@ -187,13 +188,12 @@ function wordOf(call: Call): Word {
     };
 }
 
-// value: what a call became, as the engine told it: done, said by the call and what it was made on; refused, in the
-// value: window's sentence and what it is about; or not made, when no engine answered it.
+// value: what a call became, as the engine told it: done, in the window's words; refused, in the window's sentence
+// value: and what it is about; or not made, when no engine answered it.
 function outcomeOf(call: Call, told: Told): Acted {
-    const on = call.target === undefined ? '' : ` on ${call.target}`;
     switch (told.kind) {
         case 'answer': {
-            return { says: `${call.call}${on}: done`, state: 'done' };
+            return { says: done(call), state: 'done' };
         }
         case 'failure': {
             const { field, why: said } = refusedOf(told.failure);
@@ -202,7 +202,7 @@ function outcomeOf(call: Call, told: Told): Acted {
                 : { state: 'refused', why: said };
         }
         default: {
-            return { state: 'refused', why: `${call.call}${on} was not made: ${told.said}` };
+            return { state: 'refused', why: unmade(call, told.said) };
         }
     }
 }
