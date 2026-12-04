@@ -65,7 +65,10 @@ describe('told', () => {
             createElement(Desktop, { held, question: () => undefined, shell }),
         );
         const drawn = result.html.text;
-        const veiled = drawn.slice(drawn.indexOf('<section class="main"'), drawn.indexOf('</section>'));
+        const veiled = drawn.slice(
+            drawn.indexOf('<section class="main"'),
+            drawn.indexOf('</section>'),
+        );
 
         // Then - the refusal is drawn after the Guide, out of the veiled window (its layer: window.test.ts)
         expect(veiled).toContain('inert');

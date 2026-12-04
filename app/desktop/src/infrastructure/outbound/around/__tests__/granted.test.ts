@@ -1,11 +1,7 @@
 import type { Action, PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
-import type {
-    Granting,
-    Permission,
-    Permissions,
-} from '../../../../application/gateway/shell.ts';
+import type { Granting, Permission, Permissions } from '../../../../application/gateway/shell.ts';
 import { framed } from '../framed.ts';
 import type { Permitted } from '../framed.ts';
 import { apple, asking, badge, readSettled, unknown } from './framed.fixtures.ts';
@@ -66,7 +62,12 @@ const STEPS: readonly (readonly [step: string, permission: Permission])[] = [
 ];
 
 async function step(page: string, permission: Permission, state: Granting): Promise<PageRead> {
-    const engine = framed(asking().engine, apple, unknown, permitting(only(permission, state)).permitted);
+    const engine = framed(
+        asking().engine,
+        apple,
+        unknown,
+        permitting(only(permission, state)).permitted,
+    );
     return await readSettled(engine, page);
 }
 

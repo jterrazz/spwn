@@ -167,13 +167,7 @@ export function Desktop({
             </aside>
             <section className="main" {...veiled}>
                 <Top {...top} />
-                <Page
-                    hands={hands}
-                    line={line}
-                    navigation={navigation}
-                    read={read}
-                    state={state}
-                />
+                <Page hands={hands} line={line} navigation={navigation} read={read} state={state} />
             </section>
             <Confirming answer={held.answer} asking={asking} question={question} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}

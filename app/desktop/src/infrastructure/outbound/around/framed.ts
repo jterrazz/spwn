@@ -31,7 +31,12 @@ type Known = {
 };
 
 // value: the page of the desktop's own a name opens, drawn from what was read so far, "not read" while none answered.
-function own(page: string, asked: Asked, mac: Mac | undefined, known: Known): PageDocument | undefined {
+function own(
+    page: string,
+    asked: Asked,
+    mac: Mac | undefined,
+    known: Known,
+): PageDocument | undefined {
     const permissions = known.permissions ?? 'unread';
     return (
         guided(page, { hypervisor: known.shown ?? 'unread', mac, permissions }) ??

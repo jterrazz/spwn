@@ -1,12 +1,7 @@
 import type { Action, Tone } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
-import type {
-    Granting,
-    Mac,
-    Permission,
-    Permissions,
-} from '../../../application/gateway/shell.ts';
+import type { Granting, Mac, Permission, Permissions } from '../../../application/gateway/shell.ts';
 import { call } from '../demo/cells.ts';
 
 /** What a step of the Guide says it is in: a tone, and the words of its badge. */
@@ -76,7 +71,7 @@ export function granting(id: string, given: Guided): Granting | undefined {
 }
 
 /** A step of a permission read granted, denied or not asked, as macOS said it; none for any other step. */
-export function granted(walk: Walk, given: Guided): Walk | undefined {
+export function granted(walk: Walk, given: Guided): undefined | Walk {
     const [id, label, says, detail] = walk;
     const state = granting(id, given);
     if (state === undefined || state === 'unread') {
@@ -89,7 +84,15 @@ export function granted(walk: Walk, given: Guided): Walk | undefined {
             : state === 'not-asked' && id === 'local-network'
               ? `${ASKS_ITSELF}.`
               : undefined;
-    return [id, label, says, after === undefined ? detail : `${detail} ${after}`, left, read, walk[6]];
+    return [
+        id,
+        label,
+        says,
+        after === undefined ? detail : `${detail} ${after}`,
+        left,
+        read,
+        walk[6],
+    ];
 }
 
 /**
