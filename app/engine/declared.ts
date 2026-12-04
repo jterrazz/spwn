@@ -43,6 +43,16 @@ function closedBy(door: Door): Files {
 // doors refuse and never opened: the one list the differential, the replay, the ledger and the gate of a layer read as
 // the calls the port declares.
 export function declared(kernel: Grounds['kernel'], door: Door = refused): readonly Handler[] {
+    return declaring(kernel, door).calls;
+}
+
+// value: the acts the pages of the program declare, its core parts' and its extensions', as the same declaration
+// composes them: what `make generate` writes for the desktop's process to let through.
+export function declaredActs(kernel: Grounds['kernel'], door: Door = refused): readonly string[] {
+    return declaring(kernel, door).acts;
+}
+
+function declaring(kernel: Grounds['kernel'], door: Door): ReturnType<typeof compose> {
     const system = createSystem(kernel);
     const composed = program({
         clock: () => new Date(0),
@@ -68,5 +78,5 @@ export function declared(kernel: Grounds['kernel'], door: Door = refused): reado
         stores: composed.stores,
         system,
     };
-    return compose({ started: { pid: 0, since: '', socket: '' } }, grounds, ...extensions).calls;
+    return compose({ started: { pid: 0, since: '', socket: '' } }, grounds, ...extensions);
 }

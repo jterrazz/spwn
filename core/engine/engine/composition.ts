@@ -119,6 +119,9 @@ export type World = {
 // answers nothing before the link is joined. `open` is what
 // the parts set right on This Mac as the engine opens, before it takes a call.
 export type Core = {
+    // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
+    // each once and in the order of their names: the acts a face may let through to the engine.
+    readonly acts: readonly string[];
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
     // value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
@@ -208,6 +211,11 @@ export function over(
             },
             pinned: held.pinned,
         }),
+        acts: [
+            ...new Set(
+                held.parts.flatMap((part) => (part.pages ?? []).flatMap((shown) => shown.acts ?? [])),
+            ),
+        ].toSorted(),
         calls: program,
         end: held.ends,
         ended: notices.ended,
