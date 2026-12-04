@@ -143,19 +143,22 @@ describe('this Mac', () => {
     test.each([
         ['a computer that is no Mac', false],
         ['grounds that say nothing of a Mac', undefined],
-    ])('on %s, This Mac is the fleet’s to find, as any name, and nothing runs through the door', async (_case, mac) => {
-        // Given - no Mac beside a fleet that knows dev alone
-        const on = laid(mac);
+    ])(
+        'on %s, This Mac is the fleet’s to find, as any name, and nothing runs through the door',
+        async (_case, mac) => {
+            // Given - no Mac beside a fleet that knows dev alone
+            const on = laid(mac);
 
-        // When - This Mac is found
-        const { find: located } = on.reached;
-        const found = await ended(located(background(), thisMac));
+            // When - This Mac is found
+            const { find: located } = on.reached;
+            const found = await ended(located(background(), thisMac));
 
-        // Then - the fleet answered it, the door never ran
-        expect([found, on.asked, on.ran]).toStrictEqual([
-            `no machine ${thisMac}`,
-            [`find ${thisMac}`],
-            [],
-        ]);
-    });
+            // Then - the fleet answered it, the door never ran
+            expect([found, on.asked, on.ran]).toStrictEqual([
+                `no machine ${thisMac}`,
+                [`find ${thisMac}`],
+                [],
+            ]);
+        },
+    );
 });
