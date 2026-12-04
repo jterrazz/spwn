@@ -1,0 +1,37 @@
+import type { Document } from '@spwn/core/extension';
+
+import { servers } from '../../../extension.ts';
+
+function drawn(answer: string): Document {
+    const [page] = servers().pages ?? [];
+    if (page?.blocks === undefined) {
+        throw new Error('the extension draws no page of blocks');
+    }
+    return page.blocks(answer);
+}
+
+describe('page', () => {
+    test('Servers is a page of each machine, read by servers.list, that offers no act', () => {
+        // Given - the page the extension gives
+        const [page] = servers().pages ?? [];
+
+        // When - it is read for a machine that is a server, then for one that is none
+        const server = JSON.stringify(
+            drawn(
+                '{"servers":[{"machine":"web","server":true,"check":"web:443","up":true,"health":"answers"}]}',
+            ),
+        );
+        const none = drawn('{"servers":[]}');
+
+        // Then - it is listed under each machine, answers by the list, and draws the server or says it is none
+        expect([page?.id, page?.answers, page?.acts ?? []]).toStrictEqual([
+            'servers',
+            'servers.list',
+            [],
+        ]);
+        expect(server).toContain(
+            '{"kind":"named","label":"web","mark":"server","nested":false},{"kind":"text","quiet":true,"text":"web:443"},{"kind":"text","quiet":true,"text":"yes"},{"kind":"badge","text":"Healthy","tone":"ok"}',
+        );
+        expect(none.blocks[0]?.kind === 'table' ? none.blocks[0].rows : undefined).toStrictEqual([]);
+    });
+});

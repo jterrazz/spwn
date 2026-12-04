@@ -1,5 +1,6 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
-import { settled } from '@spwn/test/double';
+import { systemOf } from '@spwn/core/engine/extensiontest/systems';
+import { defineSystem, settled, ubuntu } from '@spwn/test/double';
 
 import { automations } from '../../../extension.ts';
 import { cleared, mac, runs } from '../__setup__/ground.ts';
@@ -49,5 +50,19 @@ describe('list', () => {
 
         // Then - it has no job manager of a Mac
         expect([exit, refused]).toStrictEqual([2, 'automations.no-job-manager: box']);
+    });
+
+    test('a Linux machine has no job manager of a Mac, never a list that could not be read', async () => {
+        // Given - a Linux machine, which holds no `launchctl`
+        const machine = newMachine('lin', automations()).on(systemOf(defineSystem(ubuntu)));
+
+        // When - its automations are listed
+        const [exit, , refused] = await machine.command('automations', 'list', '--on', 'lin');
+
+        // Then - it has no job manager of a Mac, which its page draws as its empty state
+        expect([exit, refused.split(':')[0]]).toStrictEqual([2, 'automations.no-job-manager']);
+        expect(automations().pages?.[0]?.emptyWhen?.map((one) => one.code)).toStrictEqual([
+            'automations.no-job-manager',
+        ]);
     });
 });

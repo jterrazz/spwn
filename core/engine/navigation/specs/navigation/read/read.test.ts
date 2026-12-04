@@ -7,6 +7,8 @@ const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"
 const lab =
     '{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}';
 const back = '{"label":"Machines","page":"machine/overview"}';
+const disk =
+    '{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/disk"}],"title":"Extensions"}';
 
 function code(error: unknown): string {
     return error === undefined ? '' : from(error).mode.code;
@@ -45,7 +47,7 @@ describe('read', () => {
         expect(error).toBeUndefined();
         expect(code(unsound)).toBe('navigation.unlisted');
         expect(tree).toBe(
-            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"}],"os":[],` +
+            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"},${disk}],"os":[],` +
                 `"places":[{"back":${back},"entry":${dev},"groups":[` +
                 '{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/dev/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]}]}],"waiting":{"inbox":0,"settings":0}}',
         );
@@ -66,7 +68,7 @@ describe('read', () => {
         // Then - the one that needs says how many, urgent, is an entry of the inbox, and what waits is the sum
         expect(error).toBeUndefined();
         expect(tree).toBe(
-            `{"agent":[],"inbox":{"needs":[${lab}],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"}],"os":[],"places":[` +
+            `{"agent":[],"inbox":{"needs":[${lab}],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"},${disk}],"os":[],"places":[` +
                 `{"back":${back},"entry":${dev},"groups":[{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]}]},` +
                 `{"back":${back},"entry":${lab},"groups":[{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/lab/disk"}]}]}],` +
                 '"waiting":{"inbox":2,"settings":0}}',
@@ -84,12 +86,12 @@ describe('read', () => {
 
         // Then - the group says why and lists nothing, the list fails by its code, and no machine lists none
         expect([tree, treeError]).toStrictEqual([
-            '{"agent":[],"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}}],"os":[]}',
+            `{"agent":[],"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}},${disk}],"os":[]}`,
             undefined,
         ]);
         expect(code(listError)).toBe('navigation.fleet-unread');
         expect([none, noneError]).toStrictEqual([
-            '{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[],"title":"Machines"}],"os":[],"waiting":{"inbox":0,"settings":0}}',
+            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[],"title":"Machines"},${disk}],"os":[],"waiting":{"inbox":0,"settings":0}}`,
             undefined,
         ]);
     });

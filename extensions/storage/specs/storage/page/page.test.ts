@@ -60,6 +60,20 @@ describe('page', () => {
         ).toStrictEqual(['storage.move']);
     });
 
+    test('a machine with no cache is offered no free: the one free figure the page says is its disk', () => {
+        // Given - what storage show answered for a fresh machine with nothing rebuildable
+        const answer =
+            '{"machine":"dev","used":4403,"free":13004,"images":2,"rebuilt":[],"unread":[]}';
+
+        // When - the page is drawn
+        const { actions } = drawn(answer);
+
+        // Then - it offers the move alone, never a "Free 0 GB" beside the free share
+        expect(
+            (actions ?? []).map((one) => (one.kind === 'call' ? one.label : one.kind)),
+        ).toStrictEqual(['Move a folder']);
+    });
+
     test('testAnEraseIsNeverOfferedAsSomethingRebuilt: an erase is offered under words that say nothing rebuilds it', () => {
         // Given - what storage show answered for a machine with an npm cache
         const answer =
