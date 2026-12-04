@@ -4,7 +4,7 @@ import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { settled } from '@spwn/test/double';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
@@ -28,6 +28,7 @@ import {
     onGuest,
     outcome,
     overviewOfEvery,
+    ownOrProgramsOwn,
     readsOfAFolder,
     readsOnAMac,
     readsPinned,
@@ -148,7 +149,7 @@ describe('mac', () => {
             const again = told(place.home, ['status']).exit;
             await second.stdin.end();
             const ended = await endedWithin(second);
-            const moves = moved(before, inventory(place.home));
+            const moves = moved(before, inventory(place.home), ownOrProgramsOwn);
             answering.stop();
 
             // Then - This Mac answers its nine calls, dev is none, nothing moved outside its folders
@@ -184,6 +185,36 @@ describe('mac', () => {
             ['df', 'gh', 'launchctl', 'npm', 'pmset'].filter((one) => !programs.has(one)),
         ]).toStrictEqual([[], []]);
     }, 60_000);
+
+    // invariant: the one named list of a program's own files excuses those paths and no other: `gh`'s device id and its
+    // folder are not a write, while any other file `gh` keeps beside them, npm's stamp, and a file of the owner's are
+    // each still one.
+    test('the named list of a program of the owner excuses gh device id alone, and any other write is still red', () => {
+        // Given - a home inventoried, then written by gh's first run and by three other writes
+        const home = homed();
+        seeded(home);
+        const before = inventory(home);
+        for (const [name, content] of [
+            ['.local/state/gh/device-id', 'a1b2\n'],
+            ['.local/state/gh/hosts.yml', 'github.com: {}\n'],
+            ['.npm/_update-notifier-last-checked', ''],
+            ['.config/other/new.yaml', 'x: 1\n'],
+        ] as const) {
+            mkdirSync(join(home, name, '..'), { mode: 0o700, recursive: true });
+            writeFileSync(join(home, name), content, { mode: 0o600 });
+        }
+
+        // When - what moved is judged with the named list
+        const moves = moved(before, inventory(home), ownOrProgramsOwn);
+
+        // Then - every write but gh's device id and its folder is named
+        expect(moves).toStrictEqual([
+            '.config/other/new.yaml: written',
+            '.local/state/gh/hosts.yml: written',
+            '.npm/_update-notifier-last-checked: written',
+            '.npm: written',
+        ]);
+    });
 
     // invariant: the reads a Mac story allows grow only with their line: every read, and every read of a folder, is a
     // line of the pinned list with why it changes nothing, and every line is one of them; a run of `du` is of one

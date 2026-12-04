@@ -96,6 +96,21 @@ describe('this Mac', () => {
         );
     });
 
+    test("the owner's npm on This Mac runs with its update notifier off, and no other program is handed it", async () => {
+        // Given - a Mac beside a fleet
+        const on = laid(true);
+
+        // When - npm and gh are asked who is signed in on This Mac
+        await on.reached.run(background(), thisMac, ['npm', 'whoami']);
+        await on.reached.run(background(), thisMac, ['gh', 'api', 'user']);
+
+        // Then - npm alone is handed NPM_CONFIG_UPDATE_NOTIFIER=false beside the fixed PATH and the HOME
+        expect(on.ran.map((command) => command.env)).toStrictEqual([
+            [`PATH=${ownersFolders}`, 'HOME=/Users/admin', 'NPM_CONFIG_UPDATE_NOTIFIER=false'],
+            [`PATH=${ownersFolders}`, 'HOME=/Users/admin'],
+        ]);
+    });
+
     test('a command of no words on This Mac is refused before anything runs, as machine.bad-command', async () => {
         // Given - a Mac beside a fleet
         const on = laid(true);

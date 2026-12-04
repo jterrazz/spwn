@@ -11,6 +11,10 @@ import { badCommand } from '../../../contract/modes.ts';
 // command of This Mac runs as the owner through it, never under root; a root step keeps the system's folders alone.
 export const ownersFolders = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
 
+// value: what a run of the owner's `npm` is handed beside its PATH and HOME (plan amendment 126): its update notifier
+// off, so that a read of Spwn never writes npm's own stamp in the home.
+const npmQuiet = 'NPM_CONFIG_UPDATE_NOTIFIER=false';
+
 // value: how a program none of those folders holds ends on This Mac: as a shell on a machine says it, status 127.
 const unfound = 127;
 
@@ -23,7 +27,7 @@ export type Reached = {
 // invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not, as the oracle's
 // `replaced.Local` held it: it is always found, and a command on it is its program and its words run through the
 // system's door as they were given, never through `ssh` nor a shell, with the owner's fixed folders as its PATH and
-// the home as its HOME; a command of no words is refused before anything runs, and a program those folders do not hold ends 127
+// the home as its HOME, `npm` its notifier off; a command of no words is refused before anything runs, and a program those folders do not hold ends 127
 // with nothing said, as a login's shell ends it on any other machine, so a page reads it as not installed alike. Any
 // other machine is the fleet's. Off a Mac, the fleet is handed as it is.
 export function beside(
@@ -55,7 +59,11 @@ export function beside(
             try {
                 const ran = await here.system.programs.run(context, {
                     args,
-                    env: [`PATH=${ownersFolders}`, `HOME=${here.home.path}`],
+                    env: [
+                        `PATH=${ownersFolders}`,
+                        `HOME=${here.home.path}`,
+                        ...(program === 'npm' ? [npmQuiet] : []),
+                    ],
                     program,
                 });
                 return { exit: ran.exit, output: ran.output };
