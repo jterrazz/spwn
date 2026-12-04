@@ -39,7 +39,8 @@ export function ownTart(place: Place, source: string): void {
 
 // value: a `tart` that keeps its guests as folders under TART_HOME, as the oracle's replaced one does
 // (`__legacy__/go/app/specs/replaced/tart/main.go`): a clone copies the configuration, a run holds a pipe named
-// `running` in the guest's folder until a stop or a shutdown opens it, a delete of a running guest is refused, the
+// `running` in the guest's folder until a stop or a shutdown removes it, or the process that ran it ends, which ends
+// the run too, so none outlives the engine that started it; a delete of a running guest is refused, the
 // guest's host key and address are fixed, and a program asked inside a running guest is the script of its name in
 // `programs` under TART_HOME, when there is one; every run is written down, word by word, in the file given.
 export function guests(runs: string): string {
@@ -60,7 +61,7 @@ export function guests(runs: string): string {
         'switch (args[0]) {',
         "case 'list': { const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')) : []; process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: running(name), Disk: 50 })).join(',') + ']' + nl); break; }",
         "case 'clone': { const [, from = '', to = ''] = args; if (!there(from)) { refuse('VM \"' + from + '\" does not exist'); } if (there(to)) { refuse('VM \"' + to + '\" already exists'); } mkdirSync(at(to), { mode: 0o700, recursive: true }); writeFileSync(join(at(to), 'config.json'), readFileSync(join(at(from), 'config.json')), { mode: 0o600 }); break; }",
-        "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } readFileSync(mark); break; }",
+        "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } const parent = process.ppid; setInterval(() => { if (!existsSync(mark) || process.ppid !== parent) { rmSync(mark, { force: true }); process.exit(0); } }, 50); break; }",
         "case 'stop': { halt(last); break; }",
         "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
         "case 'exec': { const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); break; } const script = join(home, 'programs', basename(args[2] ?? '.')); if (args.length > 2 && existsSync(script)) { const ran = Bun.spawnSync(['/bin/sh', script, ...args.slice(3)], { stdio: ['inherit', 'inherit', 'inherit'] }); process.exit(ran.exitCode ?? 1); } break; }",
