@@ -2,8 +2,17 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
-import { answers, endedWithin, homed, opened, placed, soon, told, unmade } from '../__setup__/homes.ts';
-import { guests, marked, ownTart } from '../life/__setup__/life.ts';
+import {
+    answers,
+    endedWithin,
+    homed,
+    opened,
+    placed,
+    soon,
+    told,
+    unmade,
+} from '../__setup__/homes.ts';
+import { guests, marked, ownTart } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
@@ -17,9 +26,9 @@ const inside: Readonly<Record<string, string>> = {
     cat: [
         'case "$1" in',
         "/proc/loadavg) echo '8.00 4.00 2.00 3/200 4242' ;;",
-        "/proc/meminfo) printf 'MemTotal: 8192 kB\\nMemAvailable: 4096 kB\\n' ;;",
+        String.raw`/proc/meminfo) printf 'MemTotal: 8192 kB\nMemAvailable: 4096 kB\n' ;;`,
         "/proc/diskstats) echo '   8       0 vda 1 0 1 1 1 0 2048 1 0 1 1 0 0 0 0 0 0' ;;",
-        "/proc/net/dev) printf 'Inter-|\\n face |\\n  eth0: 4096 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0\\n' ;;",
+        String.raw`/proc/net/dev) printf 'Inter-|\n face |\n  eth0: 4096 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n' ;;`,
         'esac',
         '',
     ].join('\n'),
@@ -31,7 +40,7 @@ const inside: Readonly<Record<string, string>> = {
     npm: [
         'signed="$(dirname "$0")/signed"',
         'case "$1" in',
-        "whoami) [ -e \"$signed\" ] && echo ada@example.com || { echo 'npm error code ENEEDAUTH' >&2; exit 1; } ;;",
+        'whoami) [ -e "$signed" ] && echo ada@example.com || { echo \'npm error code ENEEDAUTH\' >&2; exit 1; } ;;',
         'login) touch "$signed"; echo 1A2B-3C4D ;;',
         'esac',
         '',
@@ -43,13 +52,7 @@ const inside: Readonly<Record<string, string>> = {
 
 // value: the configuration of the project the engine is opened in: a sample at every beat, and a disk nearly full under
 // 8% free, as the oracle's story set them by `SPWN_ACTIVITY_EVERY` and `SPWN_STORAGE_NEARLY_FULL`.
-const configured = [
-    'activity:',
-    '    every: 0',
-    'storage:',
-    '    nearly-full: 8',
-    '',
-].join('\n');
+const configured = ['activity:', '    every: 0', 'storage:', '    nearly-full: 8', ''].join('\n');
 
 // value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
 const beat =
@@ -158,14 +161,15 @@ describe('story', () => {
     // invariant: one story crosses the core and every extension the program lists, through the command line and the
     // engine and nothing else: the engine is opened as Spwn Next opens it, its stdin held by the proof, and each command
     // asks it. The machines are the engine's own, one running and one stopped, on its own `tart`, with the programs of
-    // the story inside them: its pages and its overview are read, a call on no machine is refused in the words of the API and a delete with no name typed lists the loss and stops;
-    // then the stdin is closed, the engine ends cleanly, and no `tart` of its PATH ran.
+    // the story inside them: its pages and its overview are read, a call on no machine is refused in the words of the
+    // API and a delete with no name typed lists the loss and stops; then the stdin is closed, the engine ends cleanly,
+    // and no `tart` of its PATH ran.
     test('testOneStoryAcrossTheProgram: the fleet, the pages, the sign-ins, three beats, the brief and the overview of every extension, then a clean end', async () => {
-        // Given - a marked home whose engine's own `tart` holds `dev` running and `lab` stopped, the story's programs
-        // inside them, and a `tart` first on the PATH that notes any run of it
+        // Given - the engine's own tart holding dev running and lab stopped with the story's programs, a tart on PATH
         const place = placed();
         marked(place.home);
-        ownTart(place, guests(join(homed(), 'tart-runs')));
+        const runs = join(homed(), 'tart-runs');
+        ownTart(place, guests(runs));
         const base = join(place.machines, 'vms', 'base');
         mkdirSync(base, { mode: 0o700, recursive: true });
         writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
@@ -188,8 +192,8 @@ describe('story', () => {
             '{"call":"machines.create","input":{"name":"lab","image":"base"}}',
             '{"call":"machines.start","input":{"name":"dev"}}',
         ]) {
-            const [first = ''] = (await asked(place.socket, line)).split('\n');
-            made.push(first.startsWith('{"answer"'));
+            const reply = await asked(place.socket, line);
+            made.push(reply.startsWith('{"answer"'));
         }
 
         // When - the story is told, each step by the command line

@@ -27,7 +27,7 @@ import {
     ownTart,
     placesTheKey,
     recording,
-} from './__setup__/life.ts';
+} from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();

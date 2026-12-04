@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked } from '../../../../__tests__/__setup__/ground.ts';
-import { alive, answers, endedWithin, homed, inTree, opened, soon } from '../../__setup__/homes.ts';
-import type { Place } from '../../__setup__/homes.ts';
-import { ownPath } from '../../__setup__/kept.ts';
+import { asked } from '../../../__tests__/__setup__/ground.ts';
+import { alive, answers, endedWithin, homed, inTree, opened, soon } from './homes.ts';
+import type { Place } from './homes.ts';
+import { ownPath } from './kept.ts';
 
 // value: the marker the owner makes in the one account whose engine may run machines of its own, laid in a home of the
 // proofs.
