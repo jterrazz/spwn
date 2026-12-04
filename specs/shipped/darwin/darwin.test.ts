@@ -52,6 +52,10 @@ describe('darwin', () => {
         // Then - the door is signed after its copy, before the engine is built, by the engine's identity, its sum anew
         expect(run.exitCode).toBe(0);
         expect([door > copied, door < engine, copied !== -1]).toStrictEqual([true, true, true]);
+        expect([lines[door], lines[signedEngine]].map((line) => line?.match(/-s \S+ --identifier \S+/u)?.[0])).toStrictEqual([
+            '-s "$identity" --identifier sh.spwn.next.door',
+            '-s "$identity" --identifier sh.spwn.next.engine',
+        ]);
         expect(lines[door]).toContain('--options runtime .artifacts/door/darwin-arm64.door && ');
         expect(lines[door]).toContain('> .artifacts/door/darwin-arm64.door.sha256');
         expect([
