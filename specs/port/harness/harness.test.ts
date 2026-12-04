@@ -105,17 +105,17 @@ describe('harness', () => {
 
     test('a call declared stays owed while it is compared on refusals alone, and its line is stale once an answer of the oracle is compared', () => {
         // Given - the reader's attack (T2-CORE-2D-2 read, finding 3): a call owed while compared on its refusal, then one owed while the oracle answered its built input, a line written for it, or a line recorded of it
-        const refusal = '{"call":"ports.list","input":{}}';
+        const listing = '{"call":"ports.list","input":{}}';
         const answer = '{"call":"engine.status","input":{}}';
         const asked = new Map<string, readonly Asking[]>([
             [
                 'ports.list',
                 [
-                    { kind: 'refusal', line: refusal },
-                    { kind: 'unaccepted', line: refusal },
-                    { kind: 'refused', line: refusal },
-                    { kind: 'recorded-refusal', line: refusal },
-                    { kind: 'held', line: refusal },
+                    { kind: 'refusal', line: listing },
+                    { kind: 'unaccepted', line: listing },
+                    { kind: 'refused', line: listing },
+                    { kind: 'recorded-refusal', line: listing },
+                    { kind: 'held', line: listing },
                 ],
             ],
             ['engine.status', [{ kind: 'accepted', line: answer }]],
@@ -176,12 +176,12 @@ describe('harness', () => {
 
     test('the kernel the readers of the declarations are handed throws where a process would end, and the run that asked goes on', () => {
         // Given - the readers' kernel asked to end the process with a refusal's code
-        const ended = (): void => {
-            readersKernel.self.exit(2);
-        };
+        const code = 2;
 
         // Then - it throws, carrying the code, and this proof is still running to judge it
-        expect(ended).toThrow('the process was asked to end');
+        expect(() => {
+            readersKernel.self.exit(code);
+        }).toThrow('the process was asked to end');
         expect(declaredCalls().has('engine.status')).toBe(true);
     });
 });

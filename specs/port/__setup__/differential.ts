@@ -130,6 +130,10 @@ function judged(
     ];
 }
 
+function both(one: string, other: readonly string[]): boolean {
+    return other.some((entry) => pathOf(entry) === pathOf(one));
+}
+
 // invariant: every line is asked of both engines in the same order, then both end and their homes are read; a line
 // told otherwise is a difference unless a row of the divergences writes that very line with both answers as told,
 // and the files left differ only where the port owes them, as `left` names, or where both engines leave a path the
@@ -152,8 +156,6 @@ export async function compare(
     const owed = (one: string, other: readonly string[]): boolean =>
         allowed.left.has(pathOf(one)) && !other.some((entry) => pathOf(entry) === pathOf(one));
     const pin = (one: string): string | undefined => allowed.pinned?.get(pathOf(one));
-    const both = (one: string, other: readonly string[]): boolean =>
-        other.some((entry) => pathOf(entry) === pathOf(one));
     const onlyTheirs = theirs.filter(
         (one) =>
             !ours.includes(one) &&

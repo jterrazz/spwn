@@ -73,7 +73,8 @@ function toldOf(entry: unknown): unknown {
 // told answers of the differential's record as written, and those of the recording as one line of JSON.
 function answersOf(files: Files): readonly string[] {
     const told = toldOf(parsed(files.read(recorded[1] ?? '')));
-    const record = typeof told === 'object' && told !== null ? Object.values(told) : [];
+    const record: readonly unknown[] =
+        typeof told === 'object' && told !== null ? Object.values(told) : [];
     const recording = parsed(files.read(recorded[0] ?? ''));
     const replayed = Array.isArray(recording)
         ? recording.map((entry) => JSON.stringify(toldOf(entry)) ?? '')
@@ -87,8 +88,13 @@ function answersOf(files: Files): readonly string[] {
 
 function naming(files: Files, path: string, answers: readonly string[]): boolean {
     const text = files.read(path);
-    const own = (written: string): string =>
-        answers.reduce((left, answer) => left.replaceAll(answer, ''), written.replaceAll(listName, ''));
+    const own = (written: string): string => {
+        let left = written.replaceAll(listName, '');
+        for (const answer of answers) {
+            left = left.replaceAll(answer, '');
+        }
+        return left;
+    };
     return (
         words.test(path.replaceAll(listName, '')) ||
         (text !== undefined && !text.includes('\u0000') && words.test(text) && words.test(own(text)))

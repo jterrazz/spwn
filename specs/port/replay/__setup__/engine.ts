@@ -27,10 +27,15 @@ function stepped(): { readonly now: () => Date } {
 
 const recordedClock = stepped();
 
-// invariant: the engine of the recording's world is the shipped program composed as `app/engine/engine.bin.ts` composes
-// it, in the home and the folder it is started in, its one difference the clock of its world, which is the recording's
-// (`fake.Clock` of `app/specs/recorded_test.go`); it runs until its stdin ends, and is never shipped.
-const kernel = realKernel((code) => process.exit(code));
+// invariant: the engine of the recording's world composes the shipped program's core and process as
+// invariant: `app/engine/engine.bin.ts` does, in the home and the folder it is started in, with the clock of the
+// invariant: recording (`fake.Clock` of `app/specs/recorded_test.go`). It is one run and no more: it is never made anew
+// invariant: on a restart, forgets no right of a plan, reads no old install and no words, which the replay never asks;
+// invariant: so a change to those parts of `engine.bin.ts` is proved by its own tests, never by the replay. It runs
+// invariant: until its stdin ends, ends with the code its run decided, and is never shipped.
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
 const shipping: Shipping = {
     cwd: process.cwd(),
     executable: kernel.self.executable,
@@ -86,4 +91,9 @@ const refused = await served();
 if (refused !== undefined) {
     process.stderr.write(told(refused));
 }
-kernel.self.exit(refused === undefined ? 0 : exit(refused.mode.type));
+const code = refused === undefined ? 0 : exit(refused.mode.type);
+try {
+    kernel.self.exit(code);
+} catch {
+    process.exitCode = code;
+}

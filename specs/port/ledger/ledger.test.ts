@@ -57,6 +57,10 @@ function read(name: string): string {
     return readFileSync(join(port, name), 'utf8');
 }
 
+function settledRow(first: string): string {
+    return `| ${first} | x | y | amendment 108 | \`core/kernel/schema/__tests__/composer.test.ts\` › z |\n`;
+}
+
 describe('ledger', () => {
     test('every divergence row is five cells, says what asked for it, and names tests their files still hold', () => {
         // Given - the divergences of the port, read as the machine reads them
@@ -212,16 +216,14 @@ describe('ledger', () => {
     test('a row of the settled world that names a program alone, a verb that acts, or no read at all is refused', () => {
         // Given - the reader's attack: rows of the settled world naming `tart`, `tart delete` beside a read, and nothing in backticks
         const head = '## The settled world\n\n| a | b | c | d | e |\n| - | - | - | - | - |\n';
-        const row = (first: string): string =>
-            `| ${first} | x | y | amendment 108 | \`core/kernel/schema/__tests__/composer.test.ts\` › z |\n`;
-        const read = divergences(
-            `${head}${row('`tart`')}${row('`tart list`, `tart delete`')}${row('the reads')}${row('`tart ip`')}`,
+        const parsed = divergences(
+            `${head}${settledRow('`tart`')}${settledRow('`tart list`, `tart delete`')}${settledRow('the reads')}${settledRow('`tart ip`')}`,
         );
 
         // Then - the three rows are refused and name what they may name; the row of a read alone is read
         const only =
             'names in backticks only reads of the hypervisor that change nothing, `tart list`, `tart ip`, `tart get`';
-        expect([read.refused, readsOf(read.rows)]).toStrictEqual([
+        expect([parsed.refused, readsOf(parsed.rows)]).toStrictEqual([
             [
                 `divergences.md:5: a row of The settled world ${only}, never \`tart\``,
                 `divergences.md:6: a row of The settled world ${only}, never \`tart delete\``,
@@ -236,7 +238,7 @@ describe('ledger', () => {
         const path = '.local/state/spwn-next/ssh/config';
         const row = (now: string): string =>
             `| \`${path}\` | x | ${now} | z | \`core/kernel/schema/__tests__/composer.test.ts\` › z |`;
-        const read = divergences(
+        const parsed = divergences(
             [
                 `## ${filesLeft}`,
                 '',
@@ -248,7 +250,7 @@ describe('ledger', () => {
         );
 
         // Then - the first pins the entry, the second nothing
-        expect([read.refused, read.rows.map((one) => one.now)]).toStrictEqual([
+        expect([parsed.refused, parsed.rows.map((one) => one.now)]).toStrictEqual([
             [],
             [`${path} file 600 bbbb`, ''],
         ]);

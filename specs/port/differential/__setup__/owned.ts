@@ -5,7 +5,7 @@ import { join } from 'node:path';
 // on, which answers each run by the bin's own `tart` (`packages/test/specs/oracle/engine/__setup__/own-tart.ts`).
 const standIn = join(
     import.meta.dir,
-    '../../../packages/test/specs/oracle/engine/__setup__/own-tart.ts',
+    '../../../../packages/test/specs/oracle/engine/__setup__/own-tart.ts',
 );
 
 // value: the places in a home an engine reads its own fleet from, and the marker its owner makes.

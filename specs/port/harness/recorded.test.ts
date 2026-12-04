@@ -13,7 +13,7 @@ function said(pid: string, since: string): string {
     return `{"answer":{"open":true,"pid":${pid},"since":${since},"socket":"/tmp/h/s"}}\n`;
 }
 
-describe('harness', () => {
+describe('recorded', () => {
     test('an answer names its home as the recording does, and the status what no two engines share as it does', () => {
         // Given - a status told by an engine in its own home
         const told = normalized(

@@ -10,7 +10,7 @@ const made = folders();
 
 afterAll(made.clean);
 
-describe('harness', () => {
+describe('left', () => {
     test('a path both engines leave otherwise passes only as its row pins the very entry of the port, its mode and its sum', async () => {
         // Given - both engines leaving the configuration of ssh with other bytes, the row pinning the port's, then another
         const path = '.local/state/spwn-next/ssh/config';

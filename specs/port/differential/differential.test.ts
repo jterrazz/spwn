@@ -21,7 +21,6 @@ import {
 } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy } from '../__setup__/owing.ts';
-import { ownHypervisor, owned } from '../__setup__/owned.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { settledAlike, settledWorld } from '../__setup__/settled.ts';
 import { heldAlike, heldBy, opening, socketIn } from '../__setup__/socket.ts';
@@ -32,7 +31,6 @@ import {
     allowed,
     compared,
     expectedCodes,
-    fixture,
     goOracle,
     kept,
     mode,
@@ -46,6 +44,9 @@ import {
     started,
     sumFile,
 } from './__setup__/engines.ts';
+import { owned, ownHypervisor } from './__setup__/owned.ts';
+
+const fixture = join(import.meta.dir, '__fixtures__/oracle.json');
 
 // value: the calls the port declares, read from the program's composition its shipped engine serves in a project, never
 // asked of its socket, each with the document it declares it reads.
@@ -61,7 +62,7 @@ const declared = handlers.map((meta) => meta.name);
 // written for a call the differential does not compare is stale.
 function askedOf(
     known: readonly string[],
-    kept: ReturnType<typeof recordings>,
+    recording: ReturnType<typeof recordings>,
 ): {
     readonly asked: ReadonlyMap<string, readonly Asking[]>;
     readonly refused: readonly string[];
@@ -70,7 +71,7 @@ function askedOf(
     const byRefusal = refusedCalls(readFileSync(join(root, refusedFile), 'utf8'));
     const asked = new Map<string, readonly Asking[]>();
     const refused: string[] = [
-        ...kept.refused,
+        ...recording.refused,
         ...written.refused,
         ...byRefusal.refused,
         ...[...written.lines.keys(), ...byRefusal.calls.keys()]
@@ -84,7 +85,7 @@ function askedOf(
         const meta = handlers.find((one) => one.name === call);
         if (meta !== undefined) {
             const made = askings(call, meta.reads, {
-                lines: kept.lines,
+                lines: recording.lines,
                 refusals: (byRefusal.calls.get(call) ?? []).map((one) => one.line),
                 written: written.lines.get(call) ?? [],
             });
@@ -125,7 +126,7 @@ describe('differential', () => {
         // Given - the oracle and the port each in a world of macOS whose engine runs machines of its own (amendment 71: the oracle runs in its tart mode for the differential; amendment 104: a Linux host is after the beta, so no world of Ubuntu is a host either engine serves), the port asked every call the oracle composes
         const oracle = mode === 'frozen' ? '' : goOracle();
         const fixtureSum = heldTo(kept, mode === 'frozen' ? { fixture: fileSum(fixture) } : {});
-        const composed = oracleCalls();
+        const composed = oracleCalls(fixture);
         const held = { data: packageData() };
         const ours = await bin(macos, held);
         const theirs = await bin(macos, held);

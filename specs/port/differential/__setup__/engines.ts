@@ -25,7 +25,6 @@ export const program = join(root, '.artifacts/port/engine');
 export const mode = existsSync(join(root, '.artifacts/port/oracle'))
     ? readFileSync(join(root, '.artifacts/port/oracle'), 'utf8').trim()
     : 'built';
-export const fixture = join(port, 'differential/__fixtures__/oracle.json');
 export const compared = join(port, 'compared.txt');
 
 // value: what the kept sums say of this run: the oracle's files at the frozen commit while the Go is built, the fixture
@@ -58,7 +57,7 @@ export function owedStores(): ReadonlySet<string> {
 
 // value: the calls the oracle composes: printed by its own driver while it is built, read back from the fixture once
 // it is frozen.
-export function oracleCalls(): readonly string[] {
+export function oracleCalls(fixture: string): readonly string[] {
     if (mode === 'frozen') {
         return frozenCalls(fixture);
     }

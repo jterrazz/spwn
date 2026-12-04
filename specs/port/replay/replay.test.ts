@@ -168,7 +168,8 @@ async function engineAnswers(lines: readonly string[]): Promise<ReadonlyMap<stri
     }
     const answers = new Map<string, string>();
     for (const line of lines) {
-        answers.set(line, placed(line, lastLine(await answerOn(socket, line)), world.home));
+        const told = lastLine(await answerOn(socket, line));
+        answers.set(line, placed(line, told, world.home));
     }
     await engine.stdin.end();
     await engine.exited;

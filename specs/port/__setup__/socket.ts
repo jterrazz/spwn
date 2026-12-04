@@ -63,7 +63,7 @@ export async function heldOn(
         });
         socket.write(`${asking}\n`);
         await Bun.sleep(bound);
-        const closed = state.closed;
+        const { closed } = state;
         for (
             let waited = 0;
             !state.read.includes('\n') && !state.closed && waited < tellBound;
