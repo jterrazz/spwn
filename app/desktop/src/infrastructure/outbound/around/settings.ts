@@ -1,6 +1,7 @@
 import type { Asked, Cell, PageDocument, Pick, Tone } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
+import type { Granting, Permission, Permissions } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { badge, call, opening, plain, pressed, quiet } from '../demo/cells.ts';
 
@@ -191,17 +192,78 @@ const UNPERMITTED: PageDocument = {
     tabs: tabbed('permissions'),
 };
 
+// value: each permission of the table by its name, and how its state is said, by what macOS said of it.
+const NAMED: Readonly<Record<string, Permission>> = {
+    'Local Network': 'local-network',
+    Notifications: 'notifications',
+    'Open at login': 'login',
+    'Touch ID': 'touch-id',
+};
+
+const SAID: Readonly<Record<Granting, readonly [tone: Tone, text: string]>> = {
+    denied: ['bad', 'Denied'],
+    granted: ['ok', 'Granted'],
+    'not-asked': ['plain', 'Not asked'],
+    unread: ['plain', 'Not read'],
+};
+
+// invariant: a permission is said as macOS said it; the one button left is Allow for Notifications never asked, which
+// invariant: this window asks itself; Local Network says where it is granted while it is not, since macOS asks it alone.
+function readPage(permissions: Permissions): PageDocument {
+    const network = permissions['local-network'];
+    const missing = network === 'denied' || network === 'not-asked';
+    return {
+        actions: [opening('Open the Guide', AROUND.guide)],
+        blocks: [
+            ...(missing
+                ? [
+                      {
+                          detail: 'Spwn cannot reach the machines it runs. Grant it in System Settings, under Privacy & Security, or let macOS ask the first time Spwn reaches a machine.',
+                          kind: 'notice' as const,
+                          title: 'Local Network is not granted',
+                          tone: 'warn' as const,
+                      },
+                  ]
+                : []),
+            {
+                columns: ['Permission', 'What it lets Spwn do', 'Needed', 'State', ''],
+                kind: 'table',
+                none: 'No permission was read.',
+                rows: GRANTS.map(([name, lets, required]): Cell[] => {
+                    const state = permissions[NAMED[name] ?? 'touch-id'];
+                    const [tone, text] = SAID[state];
+                    return [
+                        plain(name),
+                        quiet(lets),
+                        quiet(required ? 'Required' : 'Optional'),
+                        badge(tone, text),
+                        name === 'Notifications' && state === 'not-asked'
+                            ? pressed(call('Allow', 'permissions.ask', { target: name }))
+                            : quiet(''),
+                    ];
+                }),
+                title: '',
+            },
+        ],
+        says: `What macOS lets Spwn do · ${missing ? '1 required permission is missing' : SAID[network][1]}`,
+        tabs: tabbed('permissions'),
+    };
+}
+
 /**
- * Settings under the tab asked: Permissions as first asked, the reference's or not read, as `permissions` says, or the
- * hypervisor, as the engine read it when it answered `shown`.
+ * Settings under the tab asked: Permissions as first asked, the reference's, not read, or as the shell read them, as
+ * `permissions` says, or the hypervisor, as the engine read it when it answered `shown`.
  */
 export function settings(
     asked: Asked,
-    permissions: 'reference' | 'unread',
+    permissions: 'reference' | 'unread' | Permissions,
     shown?: Hypervisor,
 ): PageDocument {
     if (asked.tabs === 'hypervisor') {
         return hypervisorPage(shown);
     }
-    return permissions === 'reference' ? PERMITTED : UNPERMITTED;
+    if (permissions === 'reference') {
+        return PERMITTED;
+    }
+    return permissions === 'unread' ? UNPERMITTED : readPage(permissions);
 }

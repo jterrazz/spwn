@@ -3,6 +3,7 @@ import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
+import type { Permitted } from '../infrastructure/outbound/around/framed.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
@@ -100,9 +101,38 @@ export function chosen(
     }
     const transport = reached.transport ?? tauriTransport(reached.work);
     return unplacedIn(
-        framed(nextEngine(transport, windowTimer), shell.mac, hypervisorOf(transport)),
+        framed(
+            nextEngine(transport, windowTimer),
+            shell.mac,
+            hypervisorOf(transport),
+            permittedBy(shell, reached.work),
+        ),
         reached.unplaced,
     );
+}
+
+// invariant: the permissions are read by the shell, begun in the work the desktop holds; a page closed before the read
+// invariant: answered hears nothing of it, and a shell that reads none leaves every permission not read.
+function permittedBy(shell: Shell, work: Work): Permitted | undefined {
+    const { permissions } = shell;
+    if (permissions === undefined) {
+        return undefined;
+    }
+    return {
+        allow: shell.allow,
+        read: (heard) => {
+            let open = true;
+            work.begin(async () => {
+                const read = await permissions();
+                if (open) {
+                    heard(read);
+                }
+            });
+            return () => {
+                open = false;
+            };
+        },
+    };
 }
 
 /** The engine followed with why the app started none, `unplaced`, beside each line that says nobody answers. */

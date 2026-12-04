@@ -22,7 +22,6 @@ import { showing } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Acts, Scope, Tabbed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
-import type { Told } from './desk.ts';
 import { said } from './engine-line.ts';
 import { rooted, SHORT } from './frame.tsx';
 import { Icon } from './icons.tsx';
@@ -249,14 +248,12 @@ export function Page({
     navigation,
     read,
     state,
-    told,
 }: {
     readonly hands: Hands;
     readonly line: EngineLine;
     readonly navigation: Navigation<Space>;
     readonly read: PageRead;
     readonly state: Navigated;
-    readonly told: Told;
 }): ReactElement {
     const entry = headedAs(entered(navigation, state.page), state.page, read);
     const page = useMemo(() => showing(line, read), [line, read]);
@@ -280,9 +277,6 @@ export function Page({
                 <Notice line={line} />
             )}
             <Body entry={entry} hands={hands} key={state.page} shown={page} />
-            <span className="told" data-state={told.state} role="status">
-                {told.says}
-            </span>
         </div>
     );
 }

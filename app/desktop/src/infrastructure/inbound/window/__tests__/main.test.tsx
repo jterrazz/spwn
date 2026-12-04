@@ -48,7 +48,6 @@ async function page(
             navigation: NAVIGATION,
             read,
             state,
-            told: { says: '', state: 'none' },
         }),
     );
 }

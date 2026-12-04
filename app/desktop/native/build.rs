@@ -84,7 +84,13 @@ fn panel(dir: &Path) {
         println!("cargo:rustc-link-search=native={path}");
         println!("cargo:rustc-link-arg=-Wl,-rpath,{path}");
     }
-    for framework in ["AppKit", "SwiftUI", "UserNotifications"] {
+    for framework in [
+        "AppKit",
+        "SwiftUI",
+        "UserNotifications",
+        "ServiceManagement",
+        "LocalAuthentication",
+    ] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }
 }

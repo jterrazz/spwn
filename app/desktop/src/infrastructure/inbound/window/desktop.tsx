@@ -172,11 +172,13 @@ export function Desktop({
                     navigation={navigation}
                     read={read}
                     state={state}
-                    told={told}
                 />
             </section>
             <Confirming answer={held.answer} asking={asking} question={question} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
+            <span className="told" data-state={told.state} role="status">
+                {told.says}
+            </span>
         </div>
     );
 }

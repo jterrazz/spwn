@@ -7,14 +7,17 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 serde_json = "1"
 
+# value: Tauri's defaults but `compression`: the page the program serves is held in it as written, so a test of the
+# built bundle reads that no demo is in it (plan amendment 136 (a)).
 [dependencies]
-tauri = { version = "2.12.1", features = [] }
+tauri = { version = "2.12.1", default-features = false, features = ["wry", "common-controls-v6", "dynamic-acl", "x11", "dbus"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libc = "0.2"
 
-# value: `dev` makes a build of development: it reads the words of its launch, and draws the demo unless they
-# ask for the engine. A build without it is a release, which reads no word and draws the engine alone.
+# value: `dev` makes a build of development, `specs/bench/build-dev.sh`'s: it reads the words of its launch, and draws
+# the demo unless they ask for the engine. A build without it is a release, which reads no word and draws the engine
+# alone: `build-next.sh` builds Spwn Next so, the app installed on a Mac.
 [features]
 dev = []
 
