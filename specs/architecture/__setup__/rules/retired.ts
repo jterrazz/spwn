@@ -16,8 +16,15 @@ function ofSchema(tree: Tree, file: string, specifier: string): boolean {
     return target.kind === 'local' && target.path.startsWith(`${schema}/`);
 }
 
+function loadsInPlace(node: ts.CallExpression): boolean {
+    return (
+        node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) && node.expression.text === 'require')
+    );
+}
+
 // value: the module a node reads, by every form a file can read one by: an import or an export from it, an import
-// equal to a require, and a require or an import in place.
+// equal to a require, and a require or an import in place; a module named by anything but its words is read as none.
 function specifierOf(node: ts.Node): string | undefined {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
         return node.moduleSpecifier === undefined
@@ -27,7 +34,35 @@ function specifierOf(node: ts.Node): string | undefined {
     if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
         return literal(node.moduleReference.expression) ?? '';
     }
-    return ts.isCallExpression(node) ? loadedIn(node) : undefined;
+    return ts.isCallExpression(node) && loadsInPlace(node) ? (loadedIn(node) ?? '') : undefined;
+}
+
+type Bound = { readonly called: readonly string[]; readonly through: readonly string[] };
+
+// value: the names a declaration binds the schema by, when it loads it in place: the module whole, or its `retired`
+// taken out by its name, under any name.
+function boundInPlace(tree: Tree, file: string, node: ts.Node): Bound {
+    if (
+        !ts.isVariableDeclaration(node) ||
+        node.initializer === undefined ||
+        !ofSchema(tree, file, loadedIn(node.initializer) ?? '')
+    ) {
+        return { called: [], through: [] };
+    }
+    if (ts.isIdentifier(node.name)) {
+        return { called: [], through: [node.name.text] };
+    }
+    const called = ts.isObjectBindingPattern(node.name)
+        ? node.name.elements.flatMap((element) => {
+              const key = element.propertyName ?? element.name;
+              return ts.isIdentifier(element.name) &&
+                  (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) &&
+                  key.text === 'retired'
+                  ? [element.name.text]
+                  : [];
+          })
+        : [];
+    return { called, through: [] };
 }
 
 function specifiersOf(source: ts.SourceFile): readonly string[] {
@@ -38,34 +73,42 @@ function specifiersOf(source: ts.SourceFile): readonly string[] {
     return [...new Set(found)];
 }
 
-// value: the names a file calls the schema's `retired` by, under any name, and the namespaces it reaches the schema
-// through.
+function boundByImport(tree: Tree, file: string, node: ts.Node): Bound {
+    const bound = ts.isImportDeclaration(node) ? node.importClause?.namedBindings : undefined;
+    if (
+        bound === undefined ||
+        !ts.isImportDeclaration(node) ||
+        !ofSchema(tree, file, literal(node.moduleSpecifier) ?? '')
+    ) {
+        return { called: [], through: [] };
+    }
+    if (ts.isNamespaceImport(bound)) {
+        return { called: [], through: [bound.name.text] };
+    }
+    const called = bound.elements
+        .filter(
+            (element) =>
+                !element.isTypeOnly && (element.propertyName ?? element.name).text === 'retired',
+        )
+        .map((element) => element.name.text);
+    return { called, through: [] };
+}
+
+// value: the names a file calls the schema's `retired` by, under any name, and the names it reaches the schema
+// through, by an import of its namespace, a require or an import in place.
 function retiredNames(
     tree: Tree,
     file: string,
     source: ts.SourceFile,
 ): { readonly called: ReadonlySet<string>; readonly through: ReadonlySet<string> } {
-    const called = new Set<string>();
-    const through = new Set<string>();
-    for (const statement of source.statements.filter(ts.isImportDeclaration)) {
-        const bound = statement.importClause?.namedBindings;
-        if (
-            bound === undefined ||
-            !ofSchema(tree, file, literal(statement.moduleSpecifier) ?? '')
-        ) {
-            continue;
-        }
-        if (ts.isNamespaceImport(bound)) {
-            through.add(bound.name.text);
-            continue;
-        }
-        for (const element of bound.elements) {
-            if (!element.isTypeOnly && (element.propertyName ?? element.name).text === 'retired') {
-                called.add(element.name.text);
-            }
-        }
-    }
-    return { called, through };
+    const found = nodesOf(source).flatMap((node) => [
+        boundByImport(tree, file, node),
+        boundInPlace(tree, file, node),
+    ]);
+    return {
+        called: new Set(found.flatMap((each) => each.called)),
+        through: new Set(found.flatMap((each) => each.through)),
+    };
 }
 
 function namesRetired(tree: Tree, file: string, source: ts.SourceFile): boolean {
