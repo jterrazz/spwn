@@ -1,3 +1,5 @@
+import type { Extension } from '../../../../../extension/extension.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
 import type { Document } from '../../../../../extension/page.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { refused } from '../../../../../kernel/failure/failure.ts';
@@ -211,6 +213,43 @@ describe('placed', () => {
             'tiles',
             'table:Health',
             'facts:Facts',
+        ]);
+    });
+
+    test('an extension that runs on This Mac alone is a card on This Mac and on no machine of the fleet', async () => {
+        // Given - the extensions of the program, one of them declaring it runs on This Mac
+        const awake: Extension = {
+            name: 'awake',
+            pages: [
+                {
+                    answers: 'awake.show',
+                    icon: 'sun',
+                    id: 'awake',
+                    order: 5,
+                    pattern: 'dashboard',
+                    title: 'Awake',
+                },
+            ],
+            runsOn: ['this-mac'],
+            space: 'machine',
+            summary: 'Keep a machine from sleeping.',
+        };
+        const home = homeOf(given({ extensions: [...given().extensions, awake] }));
+
+        // When - the home of This Mac and the home of a machine of the fleet are read
+        const [mac, dev] = await Promise.all([
+            home?.(background(), thisMac),
+            home?.(background(), 'dev'),
+        ]);
+
+        // Then - Awake is a card on This Mac and none on dev
+        const labels = (document?: Document): string[] => {
+            const block = document?.blocks.find((one) => one.kind === 'cards');
+            return block?.kind === 'cards' ? block.cards.map((one) => one.label) : [];
+        };
+        expect([labels(mac), labels(dev)]).toStrictEqual([
+            ['Accounts', 'Awake', 'Storage'],
+            ['Accounts', 'Storage'],
         ]);
     });
 });

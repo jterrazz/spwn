@@ -8,7 +8,10 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { ask, asks } from '../../../../../kernel/page/button.ts';
 import { document } from '../../../../../kernel/page/document.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
 import { over } from '../../../composition.ts';
+import { shownOf } from '../../../internal/application/lists.ts';
+import { Switches } from '../../../internal/application/switches.ts';
 import type { Spaces } from '../../../composition.ts';
 
 const started = { started: { pid: 0, since: '', socket: '' } };
@@ -159,5 +162,51 @@ describe('lists', () => {
         expect(told[1]).toContain(
             'tally: the page tally offers the act "needs.burn", which no brick of the program answers',
         );
+    });
+
+    test('a page of an extension that runs on one kind of machine is listed on a machine of that kind alone', async () => {
+        // Given - one extension that declares it runs on This Mac, one that declares nothing, no switch turning either
+        const unused = (): never => {
+            throw new Error('unused');
+        };
+        const switches = new Switches({
+            book: unused,
+            declared: unused,
+            locate: unused,
+            names: [],
+            opted: [],
+        });
+        const page = {
+            answers: 'tally.show',
+            icon: 'sun',
+            id: 'tally',
+            order: 1,
+            pattern: 'dashboard',
+            title: 'Tally',
+        } as const;
+        const bound: Extension = {
+            name: 'bound',
+            pages: [page],
+            runsOn: ['this-mac'],
+            space: machineSpace,
+            summary: 'Runs on the Mac.',
+        };
+        const free: Extension = {
+            name: 'free',
+            pages: [page],
+            space: machineSpace,
+            summary: 'Runs anywhere.',
+        };
+
+        // When - the page of each is asked whether it is listed on This Mac and on a machine of the fleet
+        const [tied] = shownOf(bound, unused, switches);
+        const [loose] = shownOf(free, unused, switches);
+
+        // Then - the bound one is listed on This Mac alone, the free one carries no condition at all
+        expect([
+            await tied?.on?.(background(), thisMac),
+            await tied?.on?.(background(), 'dev'),
+        ]).toStrictEqual([true, false]);
+        expect(loose?.on).toBeUndefined();
     });
 });
