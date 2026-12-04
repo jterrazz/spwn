@@ -365,6 +365,93 @@ describe('nextEngine', () => {
         await expect(moved).resolves.toStrictEqual({ says: 'Done on npm.', state: 'done' });
     });
 
+    test('a plan is asked once as a read with no word, and answers its steps, or the refusal in the window words', async () => {
+        // Given - the plans of two installs on dev, one of a plugin no source holds
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer);
+        const shown = engine.plan({
+            arguments: { machine: 'dev', plugin: '@spwn/git' },
+            call: 'plugins.plan',
+        });
+        const refused = engine.plan({
+            arguments: { machine: 'dev', plugin: 'nowhere' },
+            call: 'plugins.plan',
+        });
+
+        // When - the engine answers the first with its steps, and refuses the second
+        on.asked[0]?.tell(
+            line({
+                answer: {
+                    machine: 'dev',
+                    steps: [
+                        {
+                            does: 'refresh the lists of apt',
+                            plugin: '@spwn/git',
+                            root: true,
+                            writes: ['/var/lib/apt/lists'],
+                        },
+                        {
+                            does: 'run a script for tool',
+                            plugin: 'tool',
+                            unknown: 'it runs a script, whose writes are not declared',
+                            writes: [],
+                        },
+                    ],
+                },
+            }),
+        );
+        on.asked[1]?.tell(
+            line({
+                failure: {
+                    code: 'plugins.unknown',
+                    subject: 'nowhere',
+                    when: 'no source of the Library holds this plugin',
+                },
+            }),
+        );
+
+        // Then - each asked once, as a read: no target, no yes, no name; the steps as the engine said them
+        expect(on.asked.map(({ call, input, word }) => ({ call, input, word }))).toStrictEqual([
+            { call: 'plugins.plan', input: { machine: 'dev', plugin: '@spwn/git' }, word: {} },
+            { call: 'plugins.plan', input: { machine: 'dev', plugin: 'nowhere' }, word: {} },
+        ]);
+        await expect(shown).resolves.toStrictEqual({
+            state: 'planned',
+            steps: [
+                { does: 'refresh the lists of apt', root: true, writes: ['/var/lib/apt/lists'] },
+                {
+                    does: 'run a script for tool',
+                    root: false,
+                    unknown: 'it runs a script, whose writes are not declared',
+                    writes: [],
+                },
+            ],
+        });
+        await expect(refused).resolves.toStrictEqual({
+            state: 'refused',
+            why: 'no source of the Library holds this plugin: nowhere',
+        });
+    });
+
+    test('a plan the engine answers in a shape this desktop cannot read, or never answers, is refused', async () => {
+        // Given - two plans
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer);
+        const odd = engine.plan({ arguments: { machine: 'dev', plugin: 'a' }, call: 'plugins.plan' });
+        const gone = engine.plan({ arguments: { machine: 'dev', plugin: 'b' }, call: 'plugins.plan' });
+
+        // When - the first is answered with steps that say nothing, and no engine answers the second
+        on.asked[0]?.tell(line({ answer: { machine: 'dev', steps: [{ root: true }] } }));
+        on.asked[1]?.tell({ at: '/sock', kind: 'absent', said: 'no such file' });
+
+        // Then - neither is a plan to show, so no word can follow it
+        await expect(odd).resolves.toStrictEqual({
+            state: 'refused',
+            why: 'the engine answered a plan this desktop cannot read',
+        });
+        await expect(gone).resolves.toStrictEqual({ state: 'refused', why: 'no engine answers' });
+    });
+
     test('a watch stopped hangs up its call and asks nothing more', () => {
         // Given - the list of the pages, followed then stopped while its call is in flight
         const on = bench();
