@@ -1,3 +1,0 @@
-#!/bin/sh
-echo "the released Spwn does not answer" >&2
-exit 1
