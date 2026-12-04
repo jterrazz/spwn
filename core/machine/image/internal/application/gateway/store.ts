@@ -26,3 +26,6 @@ export type Store = {
 // value: the Machinefiles of the project, read as the Machinefile's own brick reads them: each key a file declares,
 // its chain resolved, with the document under it as JSON.
 export type Recipes = (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
+
+// value: the images of the Library, by their Library names, each a file recipes reads as a build of that image.
+export type Library = (context: Context) => Promise<readonly string[]>;

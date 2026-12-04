@@ -26,7 +26,9 @@ export type ImageRecord = {
     readonly system?: 'linux' | 'macos';
 };
 
-const nameType = string(pattern('^[a-z0-9][a-z0-9-]{0,62}$', 'small letters, digits and dashes'));
+const nameType = string(
+    pattern('^[a-z0-9][a-z0-9.-]{0,62}$', 'small letters, digits, dots and dashes'),
+);
 const recipeType = string(pattern('^sha256:[0-9a-f]{64}$', 'sha256: then sixty-four small hex'));
 const systemType = enumOf({ says: 'macOS', value: 'macos' }, { says: 'Linux', value: 'linux' });
 

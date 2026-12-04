@@ -9,7 +9,7 @@ import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import { build, list, remove, show, update } from './contract/images.ts';
 import { noRecipe } from './contract/modes.ts';
-import type { Recipes, Store } from './internal/application/gateway/store.ts';
+import type { Library, Recipes, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
 import { fetched, key, read } from './internal/domain/image.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
@@ -21,10 +21,15 @@ export type { Builds } from './internal/infrastructure/own/store.ts';
 // value: the store of the images the engine fetched or built, kept in its memory.
 export const store = kept;
 
-export function over(images: Store, recipes: Recipes | undefined): readonly Handler[] {
+export function over(
+    images: Store,
+    recipes: Recipes | undefined,
+    library?: Library,
+): readonly Handler[] {
     const known = new Images({
         known: fetched,
         store: images,
+        ...(library === undefined ? {} : { library }),
         ...(recipes === undefined ? {} : { recipes }),
     });
     return [
@@ -37,10 +42,12 @@ export function over(images: Store, recipes: Recipes | undefined): readonly Hand
 }
 
 // value: the images the engine fetches and builds itself, as guests of the hypervisor open answers, each known by its
-// record kept on shelf. An image is built in a guest the builds make Spwn's, from the Machinefiles recipes reads.
+// record kept on shelf. An image is built in a guest the builds make Spwn's, from the Machinefiles recipes reads; the
+// images of the Library are the ones library names, each built from its file as recipes reads it.
 export function own(given: {
     readonly builds: Builds;
     readonly clock: () => Date;
+    readonly library: Library | undefined;
     readonly open: (context: Context) => Promise<Hypervisor>;
     readonly recipes: Recipes | undefined;
     readonly shelf: Shelf;
@@ -51,7 +58,7 @@ export function own(given: {
         clock: given.clock,
         open: given.open,
     });
-    return over(images, given.recipes);
+    return over(images, given.recipes, given.library);
 }
 
 // invariant: what an image bakes is installed by the plugins key alone, handed exactly the list `vm.image.bake` says:

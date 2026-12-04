@@ -77,11 +77,44 @@ function confined(path: string): boolean {
     );
 }
 
+// value: a word of a file of the Library as text, its JSON read: none when the file does not say it.
+function textOf(name: string, word: string, json: string | undefined): string | undefined {
+    if (json === undefined) {
+        return undefined;
+    }
+    const value: unknown = JSON.parse(json);
+    if (typeof value !== 'string') {
+        throw new TypeError(`${name}: its ${word} is no text`);
+    }
+    return value;
+}
+
+// invariant: an image of the Library is read as a Machinefile whose one key is `vm`, a sealed build: `vm.image.from` is
+// the base it says it starts from, and `vm.image.bake` the plugins it says are cooked in it, each named in the source
+// the image is named in (`@spwn/ubuntu-24.04` cooking `git` bakes `@spwn/git`); its other words, its system among them,
+// describe it and declare nothing (plan amendment 112).
+function imaged(name: string, keys: ReadonlyMap<string, string>): ReadonlyMap<string, string> {
+    const from = textOf(name, 'from', keys.get('from'));
+    const cooked: unknown = JSON.parse(keys.get('cooked') ?? 'null');
+    if (cooked !== null && !Array.isArray(cooked)) {
+        throw new TypeError(`${name}: what it cooks is no list of names`);
+    }
+    const words: readonly unknown[] = cooked ?? [];
+    if (!words.every((one) => typeof one === 'string')) {
+        throw new TypeError(`${name}: what it cooks is no list of names`);
+    }
+    const source = name.startsWith('@') ? name.slice(0, name.indexOf('/') + 1) : '';
+    const bake = words.map((one) => `${source}${String(one)}`);
+    const image = from === undefined ? { bake } : { bake, from };
+    return new Map([['vm', JSON.stringify({ image })]]);
+}
+
 // invariant: a Library name is read from the Library alone, never from the project, and a path from the project alone,
 // `./` before it said and left: `./machines/dev.yaml` is the project's `machines/dev.yaml`. A path is read only below
 // the project's folder `machines/`, and any other is refused before the project is read. A file of the Library says its
-// kind and its summary, the Library's own words, which no key owns: one of another kind than `machinefile` is refused,
-// and the two are left out of what it declares. With no Library, a Library name is a file nobody gives.
+// kind and its summary, the Library's own words, which no key owns: one of kind `image` is read as its build, one of
+// another kind than `machinefile` is refused, and the two are left out of what it declares. With no Library, a Library
+// name is a file nobody gives.
 export function sourced(project: Files, library: Library | undefined): Files {
     return {
         read: async (context, name) => {
@@ -103,6 +136,9 @@ export function sourced(project: Files, library: Library | undefined): Files {
             }
             const keys = new Map(keyed(raw));
             const kind = keys.get('kind') ?? '';
+            if (kind === '"image"') {
+                return [imaged(name, keys), true];
+            }
             if (kind !== '"machinefile"') {
                 throw new Error(
                     `${name}: a file of the Library whose kind is ${kind === '' ? 'none' : kind}, where a Machinefile says \`kind: machinefile\``,

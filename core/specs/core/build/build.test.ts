@@ -129,12 +129,12 @@ describe('build', () => {
         expect(updated).toBe('{"current":[],"fetched":["ubuntu-24.04"]}');
         expect(
             rooted.some(
-                (line) => line.startsWith('build-ubuntu-24.04: ') && line.includes('apt-get'),
+                (line) => line.startsWith('build-ubuntu-24-04: ') && line.includes('apt-get'),
             ),
         ).toBe(true);
-        expect(after).toContain('"name":"ubuntu-24.04"');
-        expect(after).toContain('"state":"here"');
-        expect(after).not.toContain('"state":"absent"');
+        expect(after).toContain(
+            `{"name":"ubuntu-24.04","source":"${base}","system":"linux","fetched":"2026-11-30T00:00:00Z","state":"here"}`,
+        );
         expect(again).toBe('{"current":["ubuntu-24.04"],"fetched":[]}');
     });
 
@@ -153,6 +153,6 @@ describe('build', () => {
 
         // Then - the image built is ubuntu-24.04
         expect([built, told, said.includes('ubuntu-24.04')]).toStrictEqual([0, '', true]);
-        expect(rooted.some((line) => line.startsWith('build-ubuntu-24.04: '))).toBe(true);
+        expect(rooted.some((line) => line.startsWith('build-ubuntu-24-04: '))).toBe(true);
     });
 });

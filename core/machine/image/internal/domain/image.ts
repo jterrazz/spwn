@@ -36,10 +36,11 @@ export type Held = {
     readonly system: string;
 };
 
-// invariant: an image is named as a guest of the hypervisor may be: small letters, digits and dashes, a letter or a
-// digit first, at most 63; a name outside it is no image's, wherever it comes from, the memory's keys included, so it
-// never reaches the hypervisor.
-const imageName = /^[a-z0-9][a-z0-9-]{0,62}$/u;
+// invariant: an image is named as a guest of the hypervisor may be: small letters, digits, dots and dashes, a letter or
+// a digit first, at most 63; a name outside it is no image's, wherever it comes from, the memory's keys included, so it
+// never reaches the hypervisor. The dot is a version's, as the Library's image `ubuntu-24.04` holds one (plan amendment
+// 112).
+const imageName = /^[a-z0-9][a-z0-9.-]{0,62}$/u;
 
 export function named(name: string): boolean {
     return imageName.test(name);
@@ -195,12 +196,14 @@ export class Recipe {
         this.digest = given.digest;
     }
 
+    // invariant: the build guest is a machine of the engine's making, so it is named as a machine is, small letters,
+    // digits and dashes: a version's dot of the image's name is a dash there (`build-ubuntu-24-04`).
     guest(): string {
-        return `build-${this.name}`;
+        return `build-${this.name.replaceAll('.', '-')}`;
     }
 }
 
-const recipeName = /^[a-z0-9][a-z0-9-]{0,56}$/u;
+const recipeName = /^[a-z0-9][a-z0-9.-]{0,56}$/u;
 
 // value: the last element of a slash-separated path, as Go's `path.Base` reads it.
 function baseOf(file: string): string {
@@ -217,20 +220,29 @@ function extensionOf(file: string): string {
     return dot === -1 || dot < file.lastIndexOf('/') ? '' : file.slice(dot);
 }
 
-// invariant: an image built from a Machinefile is named after the file, without its extension; a file whose name is no
-// image's, or is the name of an image this build fetches, makes none. A file that says no `vm.image.from` makes none
-// either; the base it names is pinned by the hypervisor's own rule, never here.
+// value: the name of the image a file makes: a file of the project, named by its path below `machines/`, after its
+// file without its extension; a file of the Library, named `@<source>/<name>` or by its bare name, after that whole last
+// word, a version's dot kept (`@spwn/ubuntu-24.04` makes `ubuntu-24.04`, plan amendment 112).
+export function imageOf(file: string): string {
+    const base = baseOf(file);
+    if (file.startsWith('@') || !file.includes('/')) {
+        return base;
+    }
+    const extension = extensionOf(file);
+    return extension !== '' && base.endsWith(extension) ? base.slice(0, -extension.length) : base;
+}
+
+// invariant: an image built from a Machinefile is named as `imageOf` names it; a file whose name is no image's, or is
+// the name of an image this build fetches, makes none. A file that says no `vm.image.from` makes none either; the base
+// it names is pinned by the hypervisor's own rule, never here.
 export function recipeOf(file: string, vm: string | undefined, digest: string): Recipe {
     if (file.includes('\u0000')) {
         throw noRecipe.of(`${file.replaceAll('\u0000', '')}: its path holds a NUL`);
     }
-    const base = baseOf(file);
-    const extension = extensionOf(file);
-    const name =
-        extension !== '' && base.endsWith(extension) ? base.slice(0, -extension.length) : base;
+    const name = imageOf(file);
     if (!recipeName.test(name)) {
         throw noRecipe.of(
-            `${file}: ${name} is no image's name, small letters, digits and dashes, at most 57`,
+            `${file}: ${name} is no image's name, small letters, digits, dots and dashes, at most 57`,
         );
     }
     if (fetched.some((one) => one.name === name)) {

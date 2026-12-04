@@ -51,9 +51,11 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 export { type Guest, login, reaches } from './machine/machine/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
-// journal, and the readers of the plugins, the store's files and the Library's Machinefiles (PLAN-TS amendment 88).
+// journal, and the readers of the plugins, the store's files, the Library's Machinefiles and images, and the names of
+// its images (PLAN-TS amendment 88, amendment 112).
 export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
+    readonly images?: Parameters<typeof ownImages>[0]['library'];
     readonly library?: Parameters<typeof resolved>[1];
 };
 
@@ -160,9 +162,11 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
     }
 }
 
-// value: what the parts compose once for the fleet composed after them: an image's bake, and its recipes.
+// value: what the parts compose once for the fleet composed after them: an image's bake, its recipes, and the names of
+// the Library's images.
 type Builds = {
     bake?: (context: Context, machine: string, file: string) => Promise<void>;
+    images?: Besides['images'];
     recipes?: ReturnType<typeof resolved>;
 };
 
@@ -200,8 +204,9 @@ function spaced(grounds: Grounds): Spaces {
         lists: [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
-            const { file, library, plugin: reader, plugins: names } = besides(given);
+            const { file, images: shelved, library, plugin: reader, plugins: names } = besides(given);
             builds.recipes = resolved(project, library);
+            builds.images = shelved;
             const settings = setting(project, given.effects);
             const plugins = plugin({
                 confine: confined,
@@ -267,6 +272,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             unmark: owned.unmark,
         },
         clock: reach.now,
+        library: fleeted.builds.images,
         open,
         recipes: fleeted.builds.recipes,
         shelf: reach.shelf,
