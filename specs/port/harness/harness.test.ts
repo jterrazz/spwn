@@ -12,6 +12,8 @@ import {
 } from '../__setup__/differential.ts';
 import type { Side, Told } from '../__setup__/differential.ts';
 import { frozen, recorded } from '../__setup__/frozen.ts';
+import { owedAnswered } from '../__setup__/lines.ts';
+import type { Asking } from '../__setup__/lines.ts';
 import { heldTo } from '../__setup__/sum.ts';
 
 const folders: string[] = [];
@@ -122,16 +124,16 @@ describe('harness', () => {
         ]);
     });
 
-    test('a call the port stops declaring fails unless a line owes it, and a line owed for a call declared is stale', () => {
-        // Given - the reader's attack: the port drops `engine.quit` from what it declares; then a debt paid but kept
+    test('a call the port stops declaring fails unless a line owes it, and a line owed for a call the oracle does not compose is stale', () => {
+        // Given - the reader's attack: the port drops `engine.quit` from what it declares; then a call declared and still owed, and a debt for a call no engine has
         const oracle = ['engine.quit', 'engine.status'];
         const dropped = listed(oracle, ['engine.status'], new Set());
         const owed = listed(oracle, ['engine.status'], new Set(['engine.quit']));
-        const paid = listed(oracle, oracle, new Set(['engine.quit', 'no.such']));
+        const declaredOwed = listed(oracle, oracle, new Set(['engine.quit', 'no.such']));
         const added = listed(['engine.status'], ['engine.status', 'engine.extra'], new Set());
 
-        // Then - the dropped call fails, an owed one is not compared, and each stale line or stray call is named
-        expect([dropped, owed, paid.differences, added.differences]).toStrictEqual([
+        // Then - the dropped call fails, an owed one is not compared, a declared one is compared while owed, and each stale line or stray call is named
+        expect([dropped, owed, declaredOwed, added.differences]).toStrictEqual([
             {
                 compared: ['engine.status'],
                 differences: [
@@ -139,11 +141,45 @@ describe('harness', () => {
                 ],
             },
             { compared: ['engine.status'], differences: [] },
-            [
-                'untranslated.txt owes engine.quit, which the port declares: the line is stale',
-                'untranslated.txt owes no.such, which the oracle does not compose',
-            ],
+            {
+                compared: ['engine.quit', 'engine.status'],
+                differences: ['untranslated.txt owes no.such, which the oracle does not compose'],
+            },
             ['the port declares engine.extra, which the oracle does not compose'],
+        ]);
+    });
+
+    test('a call declared stays owed while it is compared on refusals alone, and its line is stale once an answer of the oracle is compared', () => {
+        // Given - the reader's attack (T2-CORE-2D-2 read, finding 3): a call owed while compared on its refusal, then one owed while the oracle answered its built input, a line written for it, or a line recorded of it
+        const refusal = '{"call":"ports.list","input":{}}';
+        const answer = '{"call":"engine.status","input":{}}';
+        const asked = new Map<string, readonly Asking[]>([
+            [
+                'ports.list',
+                [
+                    { kind: 'refusal', line: refusal },
+                    { kind: 'unaccepted', line: refusal },
+                    { kind: 'refused', line: refusal },
+                    { kind: 'recorded-refusal', line: refusal },
+                    { kind: 'held', line: refusal },
+                ],
+            ],
+            ['engine.status', [{ kind: 'accepted', line: answer }]],
+            ['engine.logs', [{ kind: 'written', line: answer }]],
+            ['engine.quit', [{ kind: 'recorded', line: answer }]],
+        ]);
+
+        // Then - the call compared on refusals alone stays owed, and each call compared on an answer names its line stale
+        expect([
+            owedAnswered(new Set(['ports.list', 'no.such']), asked),
+            owedAnswered(new Set(['engine.status', 'engine.logs', 'engine.quit']), asked),
+        ]).toStrictEqual([
+            [],
+            [
+                'untranslated.txt owes engine.status, which the differential compares on an answer of the oracle: the line is stale',
+                'untranslated.txt owes engine.logs, which the differential compares on an answer of the oracle: the line is stale',
+                'untranslated.txt owes engine.quit, which the differential compares on an answer of the oracle: the line is stale',
+            ],
         ]);
     });
 
