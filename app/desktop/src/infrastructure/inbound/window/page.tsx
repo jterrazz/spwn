@@ -100,12 +100,10 @@ export function unlisted(shown: Shown): readonly [title: string, detail: string]
         : ['Nothing opens this page any more', 'What it showed is not listed by the engine now.'];
 }
 
-// value: the setup step a refusal of the engine waits on, by its mark, which the owner makes himself: the marker of the
-// value: account whose engine runs machines of its own, which nothing in Spwn ever writes (plan amendment 140 (a), R7).
-const SETUP: Readonly<Record<string, string>> = {
-    'machine.unmarked':
-        'To set it up, make that file yourself in this account, in Terminal: mkdir -p ~/.config/spwn-next && touch ~/.config/spwn-next/own-machines. Then read again.',
-};
+// value: the setup step the owner makes himself when the engine's refusal names the marker of the account whose engine
+// value: runs machines of its own, a file nothing in Spwn ever writes (plan amendment 140 (a), R7).
+const MARKER = '~/.config/spwn-next/own-machines';
+const SETUP = `To set it up, make that file yourself in this account, in Terminal: mkdir -p ~/.config/spwn-next && touch ${MARKER}. Then read again.`;
 
 // value: the one button the window offers of its own: the way to what explains an empty page. It opens a page, and
 // value: calls nothing.
@@ -167,7 +165,7 @@ function Unread({
     readonly shown: Extract<Shown, { readonly state: 'unread' }>;
 }): ReactElement {
     const said = refused(shown.why, shown.marked);
-    const step = SETUP[shown.marked ?? ''];
+    const step = shown.marked !== undefined && shown.why?.includes(MARKER) === true ? SETUP : undefined;
     return (
         <Blank
             action={
