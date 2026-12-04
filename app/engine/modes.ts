@@ -22,6 +22,20 @@ export const unplaced = new Mode({
     when: 'the engine has no place to answer on',
 });
 
+export const closed = new Mode({
+    code: 'engine.closed',
+    repair: 'open Spwn Next, then reach the machine again',
+    type: failed,
+    when: 'Spwn is not open: no engine of yours answers on its socket',
+});
+
+export const unreached = new Mode({
+    code: 'engine.unreached',
+    repair: 'start the machine, or wait for it to finish starting, then reach it again',
+    type: failed,
+    when: "the machine's port 22 could not be reached",
+});
+
 // value: the bytes a socket's path may not reach on every system the engine runs on: macOS's 104, its end included,
 // the smallest. The engine binds on a bare name, but whoever asks it dials the whole path.
 export const socketBytes = 104;

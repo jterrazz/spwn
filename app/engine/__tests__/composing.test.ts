@@ -137,6 +137,8 @@ describe('composing', () => {
         [['internal', 'engine', 'more']],
         [['serve']],
         [['internal']],
+        [['internal', 'pipe']],
+        [['internal', 'pipe', 'dev', 'more']],
     ])(
         'the entry run as %j is refused, said on its stream of errors, and opens no engine',
         (args) => {
@@ -153,7 +155,7 @@ describe('composing', () => {
             ]).toStrictEqual([
                 2,
                 '',
-                `error: ${args.join(' ')} is no way this engine runs: it runs as internal engine, or as internal root-plan\n`,
+                `error: ${args.join(' ')} is no way this engine runs: it runs as internal engine, internal root-plan, or internal pipe <machine>\n`,
                 false,
             ]);
         },
