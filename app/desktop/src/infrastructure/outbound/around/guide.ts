@@ -1,24 +1,17 @@
-import type { Action, PageDocument, Stage, Tone } from '@spwn/core/extension/display';
+import type { Action, PageDocument, Stage } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
-import type {
-    Granting,
-    Mac,
-    Permission,
-    Permissions,
-} from '../../../application/gateway/shell.ts';
+import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
+import { asking, granted, granting, summed, UNREAD, WAITS } from './granted.ts';
+import type { Guided, State, Walk } from './granted.ts';
 
 // value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
 // value: Tart unpacks to about 50 GB.
 const ROOM = 50_000_000_000;
 
 const GB = 1_000_000_000;
-
-type State = readonly [tone: Tone, text: string];
-
-const UNREAD: State = ['plain', 'Not read'];
 
 // invariant: the step that checks this Mac says what the shell read: a chip that is not Apple silicon first, since no
 // invariant: machine runs there, then a disk with less than the room of a first machine, and "Not read" when nothing
@@ -36,16 +29,6 @@ function checked(mac: Mac | undefined): State {
     }
     return ['ok', `Apple silicon · ${free}`];
 }
-
-type Walk = readonly [
-    id: string,
-    label: string,
-    says: string,
-    detail: string,
-    left: Tone | undefined,
-    state: State,
-    needed: string,
-];
 
 // value: the steps of the Guide of the reference: each its name, what it says and the detail of it, the tone it is
 // value: left in once behind, its state as the reference draws it, and what is needed of it.
@@ -106,61 +89,11 @@ const WALK: readonly Walk[] = [
     ],
 ];
 
-// value: the steps whose state is a permission of macOS, which only a read of the permissions says, by that permission.
-const ASKED: ReadonlyMap<string, Permission> = new Map([
-    ['login', 'login'],
-    ['notifications', 'notifications'],
-    ['local-network', 'local-network'],
-]);
-
-// value: the one permission Spwn needs, which Ready says missing while it is not granted.
-const REQUIRED: Permission = 'local-network';
-
-// value: what asks Local Network: macOS itself, the first time Spwn reaches a machine; no read of it asks anything.
-const ASKS_ITSELF = 'macOS asks it the first time Spwn reaches a machine';
-
-// value: what a step says of its permission, by the state macOS said of it: its state, the tone it is left in once
-// value: behind, and what is said after its detail.
-const GRANTED: Readonly<
-    Record<Exclude<Granting, 'unread'>, readonly [state: State, left: Tone | undefined]>
-> = {
-    denied: [['bad', 'Denied'], 'warn'],
-    granted: [['ok', 'Granted'], 'ok'],
-    'not-asked': [['plain', 'Not asked'], undefined],
-};
-
-// value: what a step adds to its detail, by the state of its permission, when there is something to add.
-const AFTER: Readonly<Partial<Record<Granting, string>>> = {
-    denied: 'Turned off: grant it in System Settings, under Privacy & Security.',
-};
-
-// value: what a step that asks macOS says while the window does not read the permissions, its Ask drawn closed.
-const WAITS = 'Asking waits until this window reads the permissions';
-
 // value: what each step that asks says of its prompt while its Ask is closed, in place of the reference's detail.
 const CLOSED: Readonly<Record<string, string>> = {
     'local-network': `A macOS privacy permission. Without it a machine is created and never answers. ${WAITS}.`,
     notifications: `A macOS permission. Its prompt shows once you press Ask. ${WAITS}.`,
 };
-
-/**
- * What the Guide is drawn from: the `mac` the shell read, none when it read nothing; and the permissions: the
- * reference's, as the demo draws them, not read, as while the shell has not answered, or as the shell read them.
- */
-export type Guided = {
-    readonly hypervisor?: 'unread' | Hypervisor;
-    readonly mac: Mac | undefined;
-    readonly permissions: 'reference' | 'unread' | Permissions;
-};
-
-// value: the state macOS said of the permission a step asks for, none for a step that asks for none or the reference.
-function granting(id: string, given: Guided): Granting | undefined {
-    const permission = ASKED.get(id);
-    if (permission === undefined || given.permissions === 'reference') {
-        return undefined;
-    }
-    return given.permissions === 'unread' ? 'unread' : given.permissions[permission];
-}
 
 // value: what the step This Mac says of the hypervisor's copy, by the trust the engine read in it.
 const HELD: Readonly<Record<Hypervisor['trust'], string>> = {
@@ -193,27 +126,8 @@ function stepped(id: string): string {
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
 // invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
 // invariant: Machine once the walk ends, or Permissions. With the permissions not read, as on the engine path whose
-// invariant: process lets neither call through, both are drawn closed, each saying what it waits for.
-// invariant: a permission read granted or denied offers no Ask: macOS shows no prompt for either, so the step moves on;
-// invariant: one not asked is asked by its Ask, open where this window asks it (Notifications), else saying what does.
-function asking(id: string, label: string, given: Guided): Action | undefined {
-    const state = granting(id, given);
-    if (state === 'granted' || state === 'denied') {
-        return undefined;
-    }
-    const waits =
-        state === 'unread'
-            ? WAITS
-            : state === 'not-asked' && id === 'local-network'
-              ? ASKS_ITSELF
-              : undefined;
-    return call('Ask', 'permissions.ask', {
-        target: label,
-        weight: 'primary',
-        ...(waits === undefined ? {} : { waits }),
-    });
-}
-
+// invariant: process lets neither call through, both are drawn closed, each saying what it waits for; a permission read
+// invariant: granted or denied offers Next in place of its Ask (`granted.ts`).
 function leading(at: number, next: string, given: Guided): readonly Action[] {
     const [id, label] = WALK[at] ?? ['', ''];
     const skip = opening('Skip', next);
@@ -273,38 +187,6 @@ function ready(walk: Walk, mac: State, given: Guided): Walk {
     return summed(walk, given.permissions);
 }
 
-// invariant: Ready over the permissions read says the one Spwn needs missing while it is not granted, and not read
-// invariant: while it is; every permission granted is All granted, the one needed granted is Ready.
-function summed(walk: Walk, permissions: Permissions): Walk {
-    const [id, label, , detail] = walk;
-    const needed = walk[6];
-    const required = permissions[REQUIRED];
-    if (required === 'denied' || required === 'not-asked') {
-        return walk;
-    }
-    if (required === 'unread') {
-        return [
-            id,
-            label,
-            `Spwn runs. Local Network is not read here: ${ASKS_ITSELF}.`,
-            detail,
-            undefined,
-            UNREAD,
-            needed,
-        ];
-    }
-    const all = [...ASKED.values()].every((permission) => permissions[permission] === 'granted');
-    return [
-        id,
-        label,
-        all ? 'Spwn runs. Every permission is granted.' : 'Spwn runs. Every permission it needs is granted.',
-        'Each permission stays in Settings, under Permissions.',
-        'ok',
-        ['ok', all ? 'All granted' : 'Ready'],
-        needed,
-    ];
-}
-
 // invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
 // invariant: behind; a step of a permission not read says so, says why its Ask is closed, and is left in no tone; the
 // invariant: name, which the window cannot save there, is left in no tone either; Ready follows both (QA-REAL's
@@ -319,14 +201,12 @@ function walked(walk: Walk, given: Guided): Walk {
     if (id === 'ready') {
         return ready(walk, mac, given);
     }
-    const state = granting(id, given);
-    if (state === 'unread') {
+    if (granting(id, given) === 'unread') {
         return [id, label, says, CLOSED[id] ?? detail, undefined, UNREAD, needed];
     }
-    if (state !== undefined) {
-        const [read, left] = GRANTED[state];
-        const after = state === 'not-asked' && id === 'local-network' ? `${ASKS_ITSELF}.` : AFTER[state];
-        return [id, label, says, after === undefined ? detail : `${detail} ${after}`, left, read, needed];
+    const read = granted(walk, given);
+    if (read !== undefined) {
+        return read;
     }
     if (given.permissions !== 'reference' && id === 'name') {
         return [id, label, says, detail, undefined, walk[5], needed];

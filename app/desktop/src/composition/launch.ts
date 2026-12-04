@@ -123,9 +123,9 @@ function permittedBy(shell: Shell, work: Work): Permitted | undefined {
         read: (heard) => {
             let open = true;
             work.begin(async () => {
-                const read = await permissions();
+                const said = await permissions();
                 if (open) {
-                    heard(read);
+                    heard(said);
                 }
             });
             return () => {

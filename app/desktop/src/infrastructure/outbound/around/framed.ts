@@ -48,8 +48,7 @@ function drawsHypervisor(page: string, asked: Asked): boolean {
     );
 }
 
-// invariant: the permissions are read by every step of the Guide, whose Ready sums them, and by the tab Permissions
-// invariant: of Settings; reading them asks macOS nothing it would show.
+// invariant: every step of the Guide reads the permissions, its Ready sums them, and so does the tab Permissions.
 function drawsPermissions(page: string, asked: Asked): boolean {
     return page !== AROUND.settings || asked.tabs !== 'hypervisor';
 }

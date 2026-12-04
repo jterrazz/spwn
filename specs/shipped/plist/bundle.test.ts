@@ -17,8 +17,7 @@ describe('bundle', () => {
         expect(existsSync(program)).toBe(true);
         const held = readFileSync(program).toString('latin1');
 
-        // Then - it holds the window every build draws, and not one sentence of the demo (the owner's first try,
-        // 2026-12-04: the installed app drew the demo on both Macs)
+        // Then - it holds the window every build draws, and not one sentence of the demo (amendment 136 (a))
         expect(held).toContain(everySaid);
         expect(held).not.toContain(demoSaid);
     });

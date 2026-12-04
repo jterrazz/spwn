@@ -18,6 +18,10 @@ const NONE: Permissions = {
     'touch-id': 'not-asked',
 };
 
+function only(permission: Permission, state: Granting): Permissions {
+    return { ...NONE, [permission]: state };
+}
+
 // value: a shell whose read answers `read` once the microtasks queued before it ran, and counts each Allow pressed.
 function permitting(read: Permissions | undefined): {
     readonly allowed: () => number;
@@ -45,8 +49,13 @@ function actions(answer: PageRead): readonly Action[] {
     return walk?.kind === 'steps' ? walk.on.actions : [];
 }
 
-function asked(answer: PageRead): Action | undefined {
-    return actions(answer).find((action) => action.label === 'Ask');
+// value: what a step's Ask is: absent, open, or closed with what it waits for.
+function asked(answer: PageRead): string {
+    const ask = actions(answer).find((action) => action.label === 'Ask');
+    if (ask === undefined) {
+        return 'none';
+    }
+    return ask.kind === 'call' && ask.waits !== undefined ? ask.waits : 'open';
 }
 
 // value: the steps of the Guide that ask macOS for a permission, by the permission each reads.
@@ -57,12 +66,7 @@ const STEPS: readonly (readonly [step: string, permission: Permission])[] = [
 ];
 
 async function step(page: string, permission: Permission, state: Granting): Promise<PageRead> {
-    const engine = framed(
-        asking().engine,
-        apple,
-        unknown,
-        permitting({ ...NONE, [permission]: state }).permitted,
-    );
+    const engine = framed(asking().engine, apple, unknown, permitting(only(permission, state)).permitted);
     return await readSettled(engine, page);
 }
 
@@ -77,19 +81,17 @@ async function row(permission: string, read: Permissions): Promise<unknown[]> {
     return [...(rows.find((cells) => JSON.stringify(cells[0]).includes(permission)) ?? [])];
 }
 
-describe('permissions', () => {
+describe('granted', () => {
     test.each(STEPS)(
         'the step %s reads its permission first, and one already granted is drawn done with no Ask',
         async (page, permission) => {
-            // Given - the permission of the step read as granted, as macOS keeps a grant given to an earlier build of
-            // the same bundle id
+            // Given - the permission granted, as macOS keeps a grant to an earlier build of the bundle id
             const answer = await step(page, permission, 'granted');
 
-            // Then - the step says it granted, in the tone of a step done, and offers no Ask, only the way on
+            // Then - it says granted, in the tone of a step done, with no Ask, only the way on
             expect(badge(answer)).toStrictEqual({ text: 'Granted', tone: 'ok' });
-            expect(asked(answer)).toBeUndefined();
-            expect(actions(answer)[0]?.weight).toBe('primary');
-            expect(actions(answer)[0]?.kind).toBe('open');
+            expect(asked(answer)).toBe('none');
+            expect(actions(answer)[0]).toMatchObject({ kind: 'open', weight: 'primary' });
         },
     );
 
@@ -101,42 +103,35 @@ describe('permissions', () => {
 
             // Then - it says denied, and where to grant it, with no Ask
             expect(badge(answer)).toStrictEqual({ text: 'Denied', tone: 'bad' });
-            expect(asked(answer)).toBeUndefined();
+            expect(asked(answer)).toBe('none');
             expect(JSON.stringify(answer)).toContain('System Settings');
         },
     );
 
-    test.each(STEPS)(
+    test.each([
+        ['around/guide', 'login', 'none'],
+        ['around/guide/notifications', 'notifications', 'open'],
+        [
+            'around/guide/local-network',
+            'local-network',
+            'macOS asks it the first time Spwn reaches a machine',
+        ],
+    ] as const)(
         'the step %s read as not asked says so, and its Ask is open only where this window can ask',
-        async (page, permission) => {
+        async (page, permission, ask) => {
             // Given - the permission of the step never asked
             const answer = await step(page, permission, 'not-asked');
 
-            // Then - it says not asked; Notifications offers its Ask, Local Network says what asks it, Open at
-            // login moves on
+            // Then - it says not asked; its Ask is open, says what asks it, or is not drawn
             expect(badge(answer)).toStrictEqual({ text: 'Not asked', tone: 'plain' });
-            const ask = asked(answer);
-            if (permission === 'notifications') {
-                expect(ask).toBeDefined();
-                expect(ask?.kind === 'call' ? ask.waits : 'none').toBeUndefined();
-            } else if (permission === 'local-network') {
-                expect(ask?.kind === 'call' ? ask.waits : undefined).toBe(
-                    'macOS asks it the first time Spwn reaches a machine',
-                );
-            } else {
-                expect(ask).toBeUndefined();
-            }
+            expect(asked(answer)).toBe(ask);
         },
     );
 
     test('a step whose read has not answered says Not read, then is drawn again once it answered', async () => {
         // Given - Notifications read as granted, the step drawn before the read answered
-        const engine = framed(
-            asking().engine,
-            apple,
-            unknown,
-            permitting({ ...NONE, notifications: 'granted' }).permitted,
-        );
+        const shell = permitting(only('notifications', 'granted'));
+        const engine = framed(asking().engine, apple, unknown, shell.permitted);
         const drawings: PageRead[] = [];
         engine.read('around/guide/notifications', {}, (answer) => {
             drawings.push(answer);
@@ -150,7 +145,7 @@ describe('permissions', () => {
         ]);
     });
 
-    test('Ready says every permission granted once each was read granted, and names what is missing otherwise', async () => {
+    test('ready says every permission granted once each was, and names what is missing otherwise', async () => {
         // Given - every permission granted, then Local Network denied
         const granted: Permissions = {
             'local-network': 'granted',
@@ -180,7 +175,7 @@ describe('permissions', () => {
         );
     });
 
-    test('Allow for Notifications on the engine path has macOS ask through the shell, and never the engine', async () => {
+    test('allow for Notifications on the engine path has macOS ask through the shell, never the engine', async () => {
         // Given - the engine path, its notifications not asked
         const said = asking();
         const shell = permitting(NONE);
@@ -188,6 +183,7 @@ describe('permissions', () => {
 
         // When - Allow for Notifications is pressed
         const outcome = await engine.act({
+            arguments: {},
             call: 'permissions.ask',
             confirmed: { kind: 'none' },
             target: 'Notifications',
@@ -206,27 +202,24 @@ describe('permissions', () => {
         ['Open at login', 'login'],
         ['Notifications', 'notifications'],
         ['Touch ID', 'touch-id'],
-    ] as const)(
-        'Settings draws %s as it was read, in each state',
-        async (name, permission) => {
-            // Given - Settings, the permission read in each state
-            const states = await Promise.all(
-                (['granted', 'denied', 'not-asked', 'unread'] as const).map(
-                    async (state) => await row(name, { ...NONE, [permission]: state }),
-                ),
-            );
+    ] as const)('settings draws %s as it was read, in each state', async (name, permission) => {
+        // Given - Settings, the permission read in each state
+        const states = await Promise.all(
+            (['granted', 'denied', 'not-asked', 'unread'] as const).map(
+                async (state) => await row(name, only(permission, state)),
+            ),
+        );
 
-            // Then - each row says its state in its tone
-            expect(states.map((cells) => cells[3])).toStrictEqual([
-                { kind: 'badge', text: 'Granted', tone: 'ok' },
-                { kind: 'badge', text: 'Denied', tone: 'bad' },
-                { kind: 'badge', text: 'Not asked', tone: 'plain' },
-                { kind: 'badge', text: 'Not read', tone: 'plain' },
-            ]);
-        },
-    );
+        // Then - each row says its state in its tone
+        expect(states.map((cells) => cells[3])).toStrictEqual([
+            { kind: 'badge', text: 'Granted', tone: 'ok' },
+            { kind: 'badge', text: 'Denied', tone: 'bad' },
+            { kind: 'badge', text: 'Not asked', tone: 'plain' },
+            { kind: 'badge', text: 'Not read', tone: 'plain' },
+        ]);
+    });
 
-    test('Settings on a shell that reads no permission still says they are not read', async () => {
+    test('settings on a shell that reads no permission still says they are not read', async () => {
         // Given - a shell whose read answers nothing
         const engine = framed(asking().engine, apple, unknown, permitting(undefined).permitted);
 

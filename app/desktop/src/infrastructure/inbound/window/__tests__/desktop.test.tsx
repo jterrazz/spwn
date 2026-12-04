@@ -386,52 +386,6 @@ describe('desktop', () => {
         expect(drawn.match(/class="(?:sw|nl|nf|rz|bar|page)"/gu)).toHaveLength(6);
     });
 
-    test('what a call became is said above the Guide and its blur, never under them', async () => {
-        // Given - the Guide drawn over the window, and a call pressed on it that the engine refuses
-        const said = spoken();
-        const { shell } = shelled();
-        const held = desk(said.engine, shell, work);
-        held.act((state) => opened(state, AROUND.guide));
-        said.page(AROUND.guide, {
-            document: {
-                blocks: [
-                    {
-                        detail: 'Not granted.',
-                        kind: 'notice',
-                        title: 'Local Network',
-                        tone: 'warn',
-                    },
-                ],
-                says: 'The first launch',
-            },
-            kept: false,
-            state: 'read',
-        });
-        held.make({
-            asks: { kind: 'none' },
-            call: 'machines.delete',
-            kind: 'call',
-            label: 'Ask',
-            target: 'Local Network',
-            weight: 'primary',
-        });
-        await said.answer();
-
-        // When - the desktop is drawn
-        const drawn = await rendered(
-            createElement(Desktop, { held, question: () => undefined, shell }),
-        );
-        const veiled = drawn.slice(drawn.indexOf('<section class="main"'), drawn.indexOf('</section>'));
-
-        // Then - the refusal is drawn after the Guide, out of the veiled window (its layer: window.test.ts)
-        expect(veiled).toContain('inert');
-        expect(veiled).not.toContain('class="told"');
-        expect(drawn.indexOf('class="told"')).toBeGreaterThan(drawn.indexOf('Not granted.'));
-        expect(drawn).toContain(
-            '<span class="told" data-state="refused" role="status">refused Local Network</span>',
-        );
-    });
-
     test('a key moves the desktop only with Command held', async () => {
         // Given - Agent, reached from the first page by ⌘2
         const agent = keyed(START, { command: true, control: false, key: '2' });

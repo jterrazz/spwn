@@ -25,6 +25,12 @@ function rules(sheet: string): Rule[] {
 
 const RULES = SHEETS.flatMap(rules);
 
+// value: the layer a rule draws on, by its selector: its z-index, 0 when it sets none.
+function layer(selector: string): number {
+    const body = RULES.find((rule) => rule.selector === selector)?.body ?? '';
+    return Number(/z-index: (?<z>\d+);/u.exec(body)?.groups?.z ?? 0);
+}
+
 function luminance(name: string): number {
     const hex = new RegExp(`--${name}: #(?<hex>[0-9a-f]{6});`, 'u').exec(TOKENS)?.groups?.hex;
     if (hex === undefined) {
@@ -118,14 +124,8 @@ function core(read: unknown): { ask: (words: string[]) => unknown; asked: string
 describe('machine', () => {
     test('what a call became is drawn on a layer above the veil of the Guide and of a sheet, and its blur', () => {
         // Given - the layer of what a call became and the one of the veil drawn under the Guide and each sheet
-        const layer = (selector: string): number =>
-            Number(
-                /z-index: (?<z>\d+);/u.exec(
-                    RULES.find((rule) => rule.selector === selector)?.body ?? '',
-                )?.groups?.z ?? 0,
-            );
 
-        // Then - the first is above the second (the owner's first try, 2026-12-04: a refusal hid under the blur)
+        // Then - the first is above the second (amendment 136 (c): a refusal hid under the blur)
         expect(layer('.ui-veil')).toBeGreaterThan(0);
         expect(layer('.told')).toBeGreaterThan(layer('.ui-veil'));
     });
