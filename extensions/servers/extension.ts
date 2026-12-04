@@ -3,9 +3,11 @@ import {
     defineCall,
     defineExtension,
     freeGrammar,
+    listing,
     machineSpace,
     onMachine,
     runOnMachine,
+    serverIcon,
     takesText,
 } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
@@ -17,6 +19,7 @@ import {
     enable as enabling,
     list as listing,
 } from './internal/application/servers.ts';
+import { servers as drawn } from './internal/application/page.ts';
 
 export function servers(): Extension {
     return defineExtension({
@@ -72,6 +75,17 @@ export function servers(): Extension {
         ],
         name: 'servers',
         opt: true,
+        pages: [
+            {
+                answers: list.name,
+                blocks: drawn,
+                icon: serverIcon,
+                id: 'servers',
+                order: 7,
+                pattern: listing,
+                title: 'Servers',
+            },
+        ],
         space: machineSpace,
         summary:
             'Make a machine a server: one that is kept, reached from outside and brought back when it stops.',

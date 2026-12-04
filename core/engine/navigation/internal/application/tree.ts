@@ -51,12 +51,45 @@ export function machineEntry(machine: string, count: number): Entry {
     });
 }
 
-// invariant: a page read over every machine, and the page of an outline, is an entry of the Machine tree, once, by its
-// order, under its own group after the machines; it opens the page of the space, never a machine's.
+// value: whether a page is one of the core's read over every machine: the opening of the Machine tree, never an
+// extension.
+function isOpening(shown: Shown): boolean {
+    return (
+        ((shown.every !== undefined && (shown.space ?? '') === '') || shown.group === '') &&
+        shown.outline !== true
+    );
+}
+
+// invariant: a page of the core read over every machine, and a list of the space its brick lists under no title, is an
+// entry of the untitled group that opens the Machine tree, before the machines, by its order (QA-REAL part 3, R5).
+export function openingPage(pages: readonly Shown[], trees: Trees): void {
+    const entries = ordered(pages)
+        .filter((shown) => isOpening(shown))
+        .map((shown) =>
+            entry({ label: shown.title, mark: shown.icon, page: fleet(machineSpace, shown.id) }),
+        );
+    if (entries.length > 0) {
+        trees.machine.push(group({ entries, title: '' }));
+    }
+}
+
+// value: whether a page is one of an extension of the Machine space a machine reads, which the tree lists over every
+// machine though its part wrote no page of every machine.
+export function isAcross(shown: Shown): boolean {
+    return shown.space === machineSpace && shown.read !== undefined && shown.outline !== true;
+}
+
+// invariant: every living extension of the Machine space is an entry of the group Extensions, once, by its order, after
+// the machines: its page read over every machine, or, for a page read one machine at a time, the page of every machine
+// the core writes for it (QA-REAL part 3, R5); the page of an outline too. It opens the page of the space, never a
+// machine's.
 export function everyPage(pages: readonly Shown[], trees: Trees): void {
     const entries = ordered(pages)
         .filter(
-            (shown) => (shown.every !== undefined || shown.outline === true) && !isSpaced(shown),
+            (shown) =>
+                (shown.every !== undefined || shown.outline === true || isAcross(shown)) &&
+                !isSpaced(shown) &&
+                !isOpening(shown),
         )
         .map((shown) =>
             entry({ label: shown.title, mark: shown.icon, page: fleet(machineSpace, shown.id) }),
@@ -68,11 +101,11 @@ export function everyPage(pages: readonly Shown[], trees: Trees): void {
 
 // invariant: a page of the space is an entry of the Machine tree, once, under the group its brick named, before the
 // group Extensions; the groups come in the order of their first page, and the pages of a group by their order. It
-// opens the page of the space, never a machine's.
+// opens the page of the space, never a machine's. A list named under no title opens the tree instead.
 export function spacedPage(pages: readonly Shown[], trees: Trees): void {
     const titled = new Map<string, Entry[]>();
     for (const shown of ordered(pages)) {
-        if (!isSpaced(shown)) {
+        if (!isSpaced(shown) || isOpening(shown)) {
             continue;
         }
         const title = shown.group ?? '';
@@ -92,6 +125,7 @@ export function spacedPage(pages: readonly Shown[], trees: Trees): void {
 export function fleetUnread(pages: readonly Shown[], error: unknown): Tree {
     const trees = emptyTrees();
     const unread = unreadGroup({ why: from(error).mode.when });
+    openingPage(pages, trees);
     trees.machine.push(group({ title: fleetTitle, unread }));
     spacedPage(pages, trees);
     everyPage(pages, trees);

@@ -4,7 +4,7 @@ import type { Missed } from '../../extension/scoped.ts';
 import { marshal, quote } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held } from '../../kernel/failure/failure.ts';
-import { fits, sound } from '../../kernel/page/document.ts';
+import { document, fits, sound } from '../../kernel/page/document.ts';
 import type { Document } from '../../kernel/page/document.ts';
 import { calls } from './calls.ts';
 import type { Open } from './calls.ts';
@@ -148,8 +148,37 @@ export function reads(
     if (blocks === undefined) {
         return undefined;
     }
-    return async (context, machine, span) =>
-        presented(shown, blocks, await answered(context, { e, open, shown }, machine, span));
+    return async (context, machine, span) => {
+        let written: string;
+        try {
+            written = await answered(context, { e, open, shown }, machine, span);
+        } catch (error) {
+            const rest = restOf(shown, error, machine);
+            if (rest === undefined) {
+                throw error;
+            }
+            return rest;
+        }
+        return presented(shown, blocks, written);
+    };
+}
+
+function capital(words: string): string {
+    return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+// invariant: a refusal the page names as a state of the machine is read as the page empty, its head the page's title
+// and the machine, its words for none the refusal's own sentence and repair; any other refusal stays one.
+function restOf(shown: Page, error: unknown, machine: string): Document | undefined {
+    const refused = held(error);
+    const rest = shown.emptyWhen?.find((one) => one.code === refused?.mode.code);
+    if (refused === undefined || rest === undefined) {
+        return undefined;
+    }
+    return document({
+        none: `${capital(rest.when)}. To change it: ${rest.repair}.`,
+        says: `${shown.title} of ${machine}`,
+    });
 }
 
 // value: one row of a scope as Go writes its `Row`: the machine, then what it answered or why it answered nothing.

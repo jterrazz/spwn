@@ -91,7 +91,8 @@ function aside(read: Usage): string {
 // rebuilt, by plugin. The images the host keeps are on the host's disk, not this one, so they are no share of it. It
 // says nothing the answer did not give: what no read sorted is said so, never named as anyone's, and a folder that
 // could not be read or was too slow to size is named under the table, by why, never sized. Whether a disk is nearly
-// full is the check's to say, never a share's. Free asks a yes, and is not offered on This Mac, whose `.cache` a free
+// full is the check's to say, never a share's. The free figure is the disk's alone: a free of no cache is not offered,
+// so no "Free 0 GB" stands beside it (QA-REAL part 3, R14). Free asks a yes, and is not offered on This Mac, whose `.cache` a free
 // empties only once the owner types its name, which a page does not ask; a move takes what nothing rebuilds, so it asks the
 // plugin's name typed, which the engine holds against the plugin it moves, as `--confirm` does. A page offers two
 // next steps at most, so an erase is the act of a row: since it takes what nothing rebuilds, it is offered in a table
@@ -102,7 +103,7 @@ function actions(read: Usage, caches: number): readonly Button[] {
     const yes = asks({ kind: asksYes });
     const name = asks({ input: 'plugin', kind: asksName });
     const freeing =
-        read.machine === thisMac
+        read.machine === thisMac || caches === 0
             ? []
             : [
                   ask({

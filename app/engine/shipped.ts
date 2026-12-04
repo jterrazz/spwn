@@ -222,6 +222,7 @@ function groundsOf(
         guests: run.guests,
         home: made.homed,
         kernel,
+        lists: composed.lists,
         mac: given.mac,
         project,
         state: place.state,

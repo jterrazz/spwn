@@ -23,13 +23,16 @@ import type { Asked, Pages } from '../../contract/navigation.ts';
 import { first, fleet, fleetParsed, named, parsed } from '../domain/name.ts';
 import { isOn, spaceOf } from './shown.ts';
 import type { Shown } from './shown.ts';
+import { across } from './across.ts';
 import {
     emptyTrees,
     everyPage,
     fleetTitle,
     fleetUnread,
     groupsOf,
+    isAcross,
     machineEntry,
+    openingPage,
     spacedPage,
 } from './tree.ts';
 
@@ -94,6 +97,7 @@ export class Navigation {
             return fleetUnread(this.#pages, there.error);
         }
         const trees = emptyTrees();
+        openingPage(this.#pages, trees);
         const entries: Entry[] = [];
         const needs: Entry[] = [];
         const places: Place[] = [];
@@ -198,25 +202,46 @@ export class Navigation {
             (shown) => shown.id === id && spaceOf(shown) === space && shown.every !== undefined,
         );
         const every = at?.every;
+        const read = this.#pages.find(
+            (shown) => shown.id === id && spaceOf(shown) === space && isAcross(shown),
+        );
         if (at === undefined || every === undefined) {
-            return await this.#placeOf(context, space, id, input.page);
+            return read === undefined
+                ? await this.#placeOf(context, space, id, input.page)
+                : await this.#across(context, read, input.page);
         }
         const there = await this.#listed(context);
         if (there.refused) {
             return machinesRefused(there.error);
         }
-        const on: string[] = [];
-        for (const machine of there.names) {
-            if (await isOn(at, context, machine)) {
-                on.push(machine);
-            }
-        }
+        const on = await this.#on(context, at, there.names);
         const scoped = on.includes(input.scope) ? [input.scope] : on;
         const scope = on.includes(input.scope) ? input.scope : everywhere;
         return await readOf(
             input.page,
             async () => await every(context, scoped, scope, input.span),
         );
+    }
+
+    async #on(context: Context, shown: Shown, names: readonly string[]): Promise<string[]> {
+        const on: string[] = [];
+        for (const machine of names) {
+            if (await isOn(shown, context, machine)) {
+                on.push(machine);
+            }
+        }
+        return on;
+    }
+
+    // invariant: the page of every machine of a part that wrote none lists the machines where its part is on, each
+    // opening its own page of the part; machines that could not be listed are the answer `unread`.
+    async #across(context: Context, shown: Shown, name: string): Promise<Read> {
+        const there = await this.#listed(context);
+        if (there.refused) {
+            return machinesRefused(there.error);
+        }
+        const on = await this.#on(context, shown, there.names);
+        return await readOf(name, async () => await Promise.resolve(across(shown, on)));
     }
 
     // invariant: the place of a machine is read under the name its entry opens, for a machine that is there alone; a

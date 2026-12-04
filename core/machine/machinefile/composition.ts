@@ -20,6 +20,7 @@ import {
     update,
     validate,
 } from './contract/machinefile.ts';
+import { followsNone } from './contract/modes.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
@@ -122,6 +123,7 @@ export function compose(project: Door, keys: readonly Key[], root: Root | undefi
                 answers: planOf.name,
                 acts: [apply.name],
                 blocks: plan,
+                emptyWhen: [followsNone],
             },
         ],
         jobs: [

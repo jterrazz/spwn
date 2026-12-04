@@ -4,9 +4,13 @@ import { git as gitOf } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import type { Store } from '@spwn/core/kernel/record/record';
-import { compose as composeJournal, store as journalStore } from '@spwn/primitives/journal';
+import {
+    compose as composeJournal,
+    journalPage,
+    store as journalStore,
+} from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
-import { compose as composeLibrary } from '@spwn/primitives/library';
+import { compose as composeLibrary, libraryPage } from '@spwn/primitives/library';
 import type { Folder } from '@spwn/primitives/library';
 import { carried } from '@spwn/store';
 import { join } from 'node:path';
@@ -55,6 +59,7 @@ export type Beside = { readonly [Each in keyof Besides]-?: NonNullable<Besides[E
 export type Program = {
     readonly beside: (given: Given) => Beside;
     readonly keep: Keep;
+    readonly lists: NonNullable<Grounded['lists']>;
     readonly stores: readonly Store[];
 };
 
@@ -117,6 +122,7 @@ export function program(grounds: Grounds): Program {
         keep: async (context, name, ended) => {
             await journal?.keep(context, name, ended);
         },
+        lists: [libraryPage, journalPage],
         stores: [journalStore],
     };
 }

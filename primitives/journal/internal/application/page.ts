@@ -1,0 +1,50 @@
+import type { Router } from '@spwn/core/kernel/call/call';
+import { ask } from '@spwn/core/kernel/call/call';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { badge, document, strict, table, text } from '@spwn/core/extension';
+import type { Badge, Document } from '@spwn/core/extension';
+
+import { done, refusedThen, show, shown } from '../../contract/journal.ts';
+
+// value: the most lines the page draws, the newest.
+const most = 200;
+
+// value: what a row says of how an act ended.
+const ends: Readonly<Record<string, Badge>> = {
+    [done]: badge({ text: 'Done', tone: 'ok' }),
+    [refusedThen]: badge({ text: 'Refused', tone: 'warn' }),
+};
+
+// value: the page the journal is read as, once for the whole Machine space (QA-REAL part 3, R17): what the program
+// did, one row per act, the newest first; the page asks the journal as any brick asks another, and offers no act.
+export const journalPage = {
+    answer: async (context: Context, peers: Router) =>
+        await ask(context, peers, show, { since: '' }),
+    blocks: (answer: string): Document => {
+        const read = strict(answer, shown);
+        const lines = read.lines.toReversed().slice(0, most);
+        return document({
+            blocks: [
+                table({
+                    columns: ['When', 'Act', 'Ended', 'Why'],
+                    none: 'Nothing was done yet.',
+                    rows: lines.map((line) => [
+                        text({ quiet: true, text: line.at }),
+                        text({ text: line.call }),
+                        ends[line.outcome] ?? badge({ text: 'Failed', tone: 'bad' }),
+                        text({ quiet: true, text: line.failure ?? '' }),
+                    ]),
+                    title: 'Journal',
+                }),
+            ],
+            says: `What Spwn did, the newest first: ${String(read.lines.length)} acts kept`,
+        });
+    },
+    group: '',
+    id: 'journal',
+    mark: 'checklist',
+    order: 3,
+    pattern: 'table',
+    space: 'machine',
+    title: 'Journal',
+};

@@ -1,4 +1,4 @@
-import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/composition.ts';
+import type { Core, Fleet, Given, List, Reach, Spaces, World } from './engine/engine/composition.ts';
 import { hereAlone, over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
@@ -65,6 +65,9 @@ export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {
 // whether this computer is a Mac, a machine of the fleet then as This Mac.
 export type Grounds = {
     readonly beside?: (given: Given) => Besides;
+    // value: the pages of what the program composes beside the core, each read once for the Machine space: the Library
+    // and the journal (QA-REAL part 3, R6, R17).
+    readonly lists?: readonly List[];
     readonly data: string;
     readonly folder: (root: string) => Promise<Files>;
     readonly guests?: readonly Guest[];
@@ -200,7 +203,7 @@ function spaced(grounds: Grounds): Spaces {
         declared: (given) => declared(project, given.open(machinefile(project, [], undefined))),
         fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
         here: (shelf) => here(shelf),
-        lists: [],
+        lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
             const { file, library, plugin: reader, plugins: names } = besides(given);
