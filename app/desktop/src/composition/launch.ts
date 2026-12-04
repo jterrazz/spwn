@@ -65,10 +65,7 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
     };
 }
 
-/**
- * A launch on a shell that kept nothing yet, the app's first on this Mac: it opens on the Guide, unless it asks for a
- * page itself (QA-REAL's finding 4); a shell that kept the desktop opens where it was kept.
- */
+/** A first launch, on a shell that kept nothing, opens the Guide unless it asks for a page (QA-REAL's finding 4). */
 export function firstOpened(launch: Launch, kept: string | undefined): Launch {
     return kept === undefined && launch.page === undefined
         ? { ...launch, page: AROUND.guide }

@@ -168,8 +168,8 @@ function reading(
     heard({ state: 'loading' });
     return watched(link, 'pages.read', asked, (told) => {
         if (told.kind === 'answer' && isRead(told.answer)) {
-            const answer = told.answer;
-            const now = link.timer.now;
+            const { answer } = told;
+            const { now } = link.timer;
             last =
                 answer.state === 'read' && answer.at === undefined && now !== undefined
                     ? { ...answer, at: now().toISOString() }

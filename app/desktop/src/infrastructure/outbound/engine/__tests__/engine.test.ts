@@ -160,8 +160,7 @@ describe('nextEngine', () => {
         on.move(1);
         on.asked[2]?.tell(line({ answer: { document: DOCUMENT, kept: false, state: 'read' } }));
 
-        // Then - it is asked again after 1 s, under the same input, and the page is kept meanwhile, said read when the
-        // window last heard it, the engine having given no instant
+        // Then - it is asked again after 1 s, under the same input, and the page is kept meanwhile, read when last heard
         expect(before).toBe(2);
         expect(on.asked[2]?.input).toStrictEqual({
             page: 'machine/load',
