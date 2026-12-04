@@ -307,4 +307,18 @@ describe('notices', () => {
         expect(cut.body).toBe(`This Mac: ${'é'.repeat(115)}…`);
         expect(whole.body).toBe(`This Mac: a${'é'.repeat(114)}…`);
     });
+
+    test('a notice of a need carries no control character of its words: an escape, a return, a bell or a C1 control is told as a space', async () => {
+        // Given - a watch of the notices
+        const s = sayer(1);
+        const [core, told] = await watched(s);
+
+        // When - a need says words that hold an escape sequence, a return, a line, a bell, a delete and a C1 control
+        s.says = ['the disk\u001B[2J is\r full\n\u0007now\u007F\u009B'];
+        core.ended('machines.start', second, undefined);
+        const notice = await told.next();
+
+        // Then - each control character is told as a space, the words kept
+        expect(notice.body).toBe('This Mac: the disk [2J is  full  now  ');
+    });
 });

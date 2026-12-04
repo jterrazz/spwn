@@ -9,10 +9,12 @@ import { keyed } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
-import { calls, hold, noMachine, refused, scoped, section, validate } from '../../../host/host.ts';
+import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
+import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
 import { off, on } from '../../contract/switches.ts';
+import { build, shownExtension } from './build.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
 import type { Sections } from './gateway/configuration.ts';
@@ -60,30 +62,6 @@ export type Parts = {
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
-
-// value: a history a part declares, as the memory keeps it: the name of its store and the one line it says.
-export type Kept = { readonly name: string; readonly says: string };
-
-// invariant: the histories every part declares, each kept in a store named `<part>.<history>`; a name the memory
-// already keeps refuses the engine.
-export function historiesOf(
-    parts: readonly Extension[],
-    taken: readonly string[],
-): readonly Kept[] {
-    const kept: Kept[] = [];
-    for (const part of parts) {
-        for (const history of part.histories ?? []) {
-            const name = `${part.name}.${history.name}`;
-            if ([...taken, ...kept.map((one) => one.name)].includes(name)) {
-                throw refused.of(
-                    `the history ${history.name} of ${part.name}: the memory already keeps a store ${name}`,
-                );
-            }
-            kept.push({ name, says: history.description });
-        }
-    }
-    return kept;
-}
 
 // value: what a machine follows when no space reads a file: no file.
 const undeclared: Declared = async () => await Promise.resolve(['', '', false] as const);
@@ -269,6 +247,12 @@ export function composeParts(given: Holding): Parts {
             ...(settled.fleet.calls ?? []),
             bind(on, switches.turn(true)),
             bind(off, switches.turn(false)),
+            bind(extensionsOf, async () => await Promise.resolve(build(held))),
+            bind(
+                extensionOf,
+                async (_context, input) =>
+                    await Promise.resolve(shownExtension(held, input.extension)),
+            ),
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],

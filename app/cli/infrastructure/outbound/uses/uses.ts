@@ -1,5 +1,6 @@
 import { renames, unkept, useFolder } from '@spwn/core/engine/engine/contract/use';
 import type { Choice } from '@spwn/core/engine/engine/contract/use';
+import { noFile, noFolder } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
@@ -16,7 +17,7 @@ const most = 4096;
 const mostRenames = 65_536;
 
 // value: the codes of a name with nothing at it, which reads as nothing kept.
-const absentCodes: ReadonlySet<string> = new Set(['system.no-file', 'system.no-folder']);
+const absentCodes: ReadonlySet<string> = new Set([noFile.code, noFolder.code]);
 
 function absent(error: unknown): boolean {
     return absentCodes.has(from(error).mode.code);

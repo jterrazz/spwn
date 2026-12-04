@@ -4,14 +4,19 @@ import { accountsMore, manifest, sound } from '../__fixtures__/sound.ts';
 import { said } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { configuredKept } from './__fixtures__/configured.ts';
+import { describedKept, pagedKept } from './__fixtures__/described.ts';
 import { outlinedExtension, thinFace } from './__fixtures__/faced.ts';
+import { ownersKept } from './__fixtures__/failures.ts';
 import { heldKept } from './__fixtures__/held.ts';
+import { iconedKept } from './__fixtures__/iconed.ts';
 import { nounsKept } from './__fixtures__/nouns.ts';
+import { record, recordedAnswer } from './__fixtures__/oldprogram.ts';
 import { blockedKept } from './__fixtures__/pages.ts';
 import { proofsKept } from './__fixtures__/proofs.ts';
 import { readableKept } from './__fixtures__/readable.ts';
 import { rootKept } from './__fixtures__/root.ts';
 import { specifiedApart, specifiedKept } from './__fixtures__/specified.ts';
+import { treedKept } from './__fixtures__/treed.ts';
 
 const none = { breaks: '', patch: {}, says: [] };
 
@@ -139,11 +144,66 @@ describe('kept', () => {
         expect(said(rules, files, { ...none, rule: 'E-03' })).toStrictEqual([]);
     });
 
+    test("the oracle's recorded answers that name the old program, and a prose file that quotes one whole", () => {
+        // Given - the sound tree with the differential's record and the desktop's recording each keeping such an answer, and two rows that quote them
+        const replayed = recordedAnswer.replace('read only', 'as replayed');
+        const files = {
+            ...sound(),
+            ...record,
+            'app/desktop/specs/pages/engine.json': `[\n    {"call": "configuration.show", "told": ${replayed}}\n]\n`,
+            'specs/port/notes.md': `| \`${recordedAnswer}\` | the oracle's answer |\n| ${replayed} |\n`,
+        };
+
+        // Then - the rule of the old program says nothing of them
+        expect(said(rules, files, { ...none, rule: 'I-34' })).toStrictEqual([]);
+    });
+
     test("the kernel and the API that say the same blocks, and the command line's own terminal blocks", () => {
         // Given - the sound tree with a kernel and an API that list one another's blocks, and the terminal's view
         const files = { ...sound(), ...blockedKept };
 
         // Then - the rule of the blocks of a page says nothing of them
         expect(said(rules, files, { ...none, rule: 'P-03' })).toStrictEqual([]);
+    });
+
+    test("a code of a noun the kernel's owner list gives its folder, and the codes a call's refuses names", () => {
+        // Given - the sound tree with a keychain code in the folder the owner list names, and two calls that refuse it
+        const files = { ...sound(), ...ownersKept };
+
+        // Then - neither the rule of a failure's owner nor the rule of one code says anything of them
+        expect(said(rules, files, { ...none, rule: 'E-01' })).toStrictEqual([]);
+        expect(said(rules, files, { ...none, rule: 'E-02' })).toStrictEqual([]);
+    });
+
+    test("the kernel and the API that say one tree, each in its own words, and the API's record of the spaces", () => {
+        // Given - the sound tree with a kernel and an API that say an entry, a group and the navigation alike
+        const files = { ...sound(), ...treedKept };
+
+        // Then - the rule of the tree's one shape says nothing of them
+        expect(said(rules, files, { ...none, rule: 'P-04' })).toStrictEqual([]);
+    });
+
+    test('the kernel and the API that say the same icons, and an extension and an outline that each place a page', () => {
+        // Given - the sound tree with one list of icons and two pages of the machine space at two places
+        const files = { ...sound(), ...iconedKept };
+
+        // Then - the rule of a page's icon and place says nothing of them
+        expect(said(rules, files, { ...none, rule: 'P-06' })).toStrictEqual([]);
+    });
+
+    test('a coded page with its body, and the contract generated beside it', () => {
+        // Given - the sound tree with a page of accounts drawn by the code of display/signins.ts
+        const files = { ...sound(), ...pagedKept };
+
+        // Then - the rule of a page's one author says nothing of it
+        expect(said(rules, files, { ...none, rule: 'P-01' })).toStrictEqual([]);
+    });
+
+    test('a part of the product drafted under the drafts', () => {
+        // Given - the sound tree with a part whose home left the zones for __drafts__/
+        const files = { ...sound(), ...describedKept };
+
+        // Then - the rule of a unit's README and declaration says nothing of it
+        expect(said(rules, files, { ...none, rule: 'D-01' })).toStrictEqual([]);
     });
 });

@@ -257,6 +257,59 @@ export const fixturesProofsReached: readonly Fixture[] = [
     },
 ];
 
+const marked =
+    "import { guest, guestMarker } from '@spwn/test/bin';\nexport const onGuest = guest(guestMarker) ? describe : describe.skip;\n";
+const suite = "('one', () => {\n    test('one', () => {\n        expect(1).toBe(1);\n    });\n});\n";
+
+// value: the forms the T5-RULES-2H read found the rules of the proofs let pass: a skip beside an imported onGuest
+// chosen by no platform, an onGuest imported from a file that binds it to no guest, a skip by its written key, a
+// stream read as a member for a part of it, and a browser's wait on a locator the page does not hand.
+export const fixturesProofsProbed: readonly Fixture[] = [
+    {
+        rule: 'T-05',
+        breaks: 'a suite skipped off CI beside the onGuest of the guest marker',
+        patch: {
+            [`${kit}/guest.ts`]: marked,
+            [`${domain}/ci.test.ts`]: `import { onGuest } from '../../../specs/fake/guest.ts';\nconst onCi = process.env['CI'] === undefined ? onGuest : describe.skip;\nonCi${suite}`,
+        },
+        says: [skipped(`${domain}/ci.test.ts`, 2, 'describe.skip')],
+    },
+    {
+        rule: 'T-05',
+        breaks: 'a suite skipped beside an onGuest imported from a file that binds it to no guest',
+        patch: {
+            [`${kit}/bound.ts`]: 'export const onGuest = describe;\n',
+            [`${domain}/bound.test.ts`]: `import { onGuest } from '../../../specs/fake/bound.ts';\nconst onAMac = process.platform === 'darwin' ? onGuest : describe.skip;\nonAMac${suite}`,
+        },
+        says: [skipped(`${domain}/bound.test.ts`, 2, 'describe.skip')],
+    },
+    {
+        rule: 'T-05',
+        breaks: 'a suite skipped by its written key',
+        patch: { [`${domain}/keyed.test.ts`]: `describe['skip']${suite}` },
+        says: [skipped(`${domain}/keyed.test.ts`, 1, "describe['skip']")],
+    },
+    {
+        rule: 'T-04',
+        breaks: 'a proof that reads a stream of a run, a member, for a word',
+        patch: { [`${domain}/member.test.ts`]: "test('member', () => {\n    expect(result.stdout).toContain('hello');\n});\n" },
+        says: [
+            tolerant(`${domain}/member.test.ts`, 2, 'reads `stdout` for a part of it in a proof: a stream is a golden, held whole and exact'),
+        ],
+    },
+    {
+        rule: 'T-04',
+        breaks: "a wait on a locator of its own in the window's proofs in a browser",
+        patch: {
+            'app/desktop/specs/website/measure/__setup__/homemade.ts':
+                "const locator = () => ({ waitFor: async () => undefined });\nexport async function drawn(): Promise<void> {\n    await locator().waitFor();\n}\n",
+        },
+        says: [
+            tolerant('app/desktop/specs/website/measure/__setup__/homemade.ts', 3, 'calls waitFor in a proof: a proof does not wait for a state to come; the state is handed, or the event is'),
+        ],
+    },
+];
+
 // value: what the rules of the proofs leave alone: a path written as the data of a fake system (the oracle's two
 // fixtures of T-01 that name one, PLAN-TS amendment 119 (c)), a suite the guest marker chooses to run, a table looped
 // over its cases, a stream held whole, a variable a test declares, a hook that cleans after each test, and a browser's
@@ -264,8 +317,8 @@ export const fixturesProofsReached: readonly Fixture[] = [
 export const proofsKept: Readonly<Record<string, string>> = {
     [`${domain}/keys.test.ts`]: "export const keys = '/Users/someone/.ssh';\n",
     [`${kit}/tilde.ts`]: "export const dir = '~/work';\n",
-    [`${kit}/guest.ts`]:
-        "import { guest, guestMarker } from '@spwn/test/bin';\nexport const onGuest = guest(guestMarker) ? describe : describe.skip;\n",
+    [`${kit}/guest.ts`]: marked,
+    [`${domain}/linux.test.ts`]: `import { onGuest } from '../../../specs/fake/guest.ts';\nconst mac = process.platform === 'darwin';\nconst onLinux = mac ? describe.skip : onGuest;\nonLinux${suite}`,
     [`${domain}/mac.test.ts`]:
         "import { onGuest } from '../../../specs/fake/guest.ts';\nconst onAMac = process.platform === 'darwin' ? onGuest : describe.skip;\nonAMac('mac', () => {\n    test('one', () => {\n        expect(1).toBe(1);\n    });\n});\n",
     [`${domain}/table.test.ts`]:

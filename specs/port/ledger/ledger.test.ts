@@ -1,21 +1,24 @@
-import { calls } from '@spwn/core/engine/engine';
+import { realKernel } from '@spwn/core/engine/system';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import {
-    addedOf,
-    divergences,
-    engines,
-    lots,
-    readsOf,
-    untranslated,
-} from '../../__setup__/ledger.ts';
+import { declared as declaredBy } from '../../../app/engine/declared.ts';
+import { divergences, engines, lots, untranslated } from '../../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
 import { commandBy, held, owed } from '../__setup__/owing.ts';
 import { sumsOf, unmoved } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
+
+// value: the names of the calls the program declares, its composition read as the shipped engine serves it in a project.
+function programCalls(): readonly string[] {
+    return declaredBy(
+        realKernel((code) => {
+            throw new Error('the process was asked to end', { cause: code });
+        }),
+    ).map((handler) => handler.meta().name);
+}
 
 // value: a file as the base branch of the port keeps it, or nothing while the base does not have that file yet; a
 // base branch the clone lacks is a failure of the proof, never a skip.
@@ -45,11 +48,6 @@ function droppedAndDeclared(
 
 function read(name: string): string {
     return readFileSync(join(port, name), 'utf8');
-}
-
-// value: a table of divergences.md of one row, whose first cell is the one handed.
-function table(first: string): string {
-    return `| a | b | c | d | e |\n| - | - | - | - | - |\n| ${first} | x | y | amendment 117 | \`specs/port/ledger/ledger.test.ts\` › z |\n`;
 }
 
 describe('ledger', () => {
@@ -190,38 +188,6 @@ describe('ledger', () => {
         ]);
     });
 
-    test('a row of the settled world names the reads of the hypervisor the differential compares by presence, and a row of another section none', () => {
-        // Given - a row of the settled world that names three reads, and the same row under another section
-        const row =
-            '| a | b | c | d | e |\n| - | - | - | - | - |\n| `tart list`, `tart ip`, `tart get` | x | y | amendment 108 | `specs/port/ledger/ledger.test.ts` › z |\n';
-        const settled = divergences(`## The settled world\n\n${row}`).rows;
-        const other = divergences(`## The runner\n\n${row}`).rows;
-
-        // Then - the three reads of the hypervisor, and none of another section
-        expect([readsOf(settled), readsOf(other)]).toStrictEqual([
-            ['tart list', 'tart ip', 'tart get'],
-            [],
-        ]);
-    });
-
-    test('a row of the calls the port adds names its call alone in backticks, and a row of another section adds none', () => {
-        // Given - a row that adds `hypervisor.show`, one whose first cell is no call alone, and the first under another section
-        const adds = divergences(`## The calls the port adds\n\n${table('`hypervisor.show`')}`);
-        const loose = divergences(
-            `## The calls the port adds\n\n${table('`hypervisor.show` and more')}`,
-        );
-        const other = divergences(`## The runner\n\n${table('`hypervisor.show`')}`);
-
-        // Then - the call added, a row that names no call alone refused, and none from another section
-        expect([addedOf(adds.rows), loose.refused, addedOf(other.rows)]).toStrictEqual([
-            ['hypervisor.show'],
-            [
-                'divergences.md:5: a row of The calls the port adds writes the call it adds in backticks, alone in its cell',
-            ],
-            [],
-        ]);
-    });
-
     test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
         // Given - the reader's attack: the status let through by cells that are no answer and a test that is the ledger itself; then a test named by its words alone, in a file that declares no test of that name
         const rows = divergences(
@@ -253,9 +219,7 @@ describe('ledger', () => {
 
     test('no call a line drops by a decision is declared by the engine the port serves', () => {
         // Given - the calls the shipped engine declares, the calls the ledger drops, and a declaration that would bring one back
-        const declared = calls({ pid: 0, since: '', socket: '' }).map(
-            (handler) => handler.meta().name,
-        );
+        const declared = programCalls();
         const dropped = untranslated(read('untranslated.txt'))
             .lines.filter((one) => one.path === 'call' && one.dropped !== '')
             .map((one) => one.name);
@@ -280,9 +244,7 @@ describe('ledger', () => {
         const dropped = untranslated(read('untranslated.txt'))
             .lines.filter((one) => one.path === commandBy && one.dropped !== '')
             .map((one) => one.name);
-        const declared = calls({ pid: 0, since: '', socket: '' }).map(
-            (handler) => handler.meta().name,
-        );
+        const declared = programCalls();
         const first = dropped[0] ?? '';
 
         // Then - the two lists are one, no dropped command is declared, and the same check names one that is

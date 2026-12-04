@@ -5,6 +5,7 @@ import { unpatched } from './rules/builtins.ts';
 import { composed } from './rules/composed.ts';
 import { beside, keyed } from './rules/configured.ts';
 import { throughContracts } from './rules/contracts.ts';
+import { described } from './rules/described.ts';
 import { owedAlone, shrinking, supported, truthful } from './rules/documents.ts';
 import { doors, homed } from './rules/doors.ts';
 import { unread } from './rules/drafts.ts';
@@ -13,9 +14,11 @@ import { environment } from './rules/environment.ts';
 import { custody, oneValue, recorded, spaced, surfaces } from './rules/extended.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
 import { displays, emptiness, faces } from './rules/faced.ts';
+import { coded, owned } from './rules/failures.ts';
 import { doorBudget, guardNamed } from './rules/guard.ts';
 import { held } from './rules/held.ts';
 import { hostAwaited } from './rules/hosted.ts';
+import { iconed } from './rules/iconed.ts';
 import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
 import { manifests } from './rules/manifests.ts';
@@ -23,22 +26,25 @@ import { nouns } from './rules/nouns.ts';
 import { unnamed } from './rules/oldprogram.ts';
 import { rooted } from './rules/oracle.ts';
 import { orderedT06 } from './rules/ordered.ts';
+import { paged } from './rules/paged.ts';
 import { blocked } from './rules/pages.ts';
 import { kernelAlone } from './rules/policy.ts';
 import { awaited } from './rules/promises.ts';
-import { homeT01, skippedT05 } from './rules/proofs.ts';
+import { homeT01 } from './rules/proofs.ts';
 import { readable } from './rules/readable.ts';
 import { declaresOnly, foldersFromTheBox, namedOnce } from './rules/realtests.ts';
 import { retiredApart } from './rules/retired.ts';
 import { agentless, unprivileged } from './rules/root.ts';
 import { boxRead, harnessAlone, harnessApart, markedOnce } from './rules/sandbox.ts';
 import { kernelOnly, unscheduled } from './rules/schedule.ts';
+import { skippedT05 } from './rules/skipped.ts';
 import { spaces } from './rules/spaces.ts';
 import { declaredInSpecifications } from './rules/specifications.ts';
 import { specified } from './rules/specified.ts';
 import { stateless } from './rules/state.ts';
 import { entriesDeclared, featured, lockdown, nestedOneWay } from './rules/store.ts';
 import { toleranceT04 } from './rules/tolerance.ts';
+import { treed } from './rules/treed.ts';
 import { unsecret } from './rules/unsecret.ts';
 import { words } from './rules/words.ts';
 import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
@@ -62,7 +68,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // stand-ins, read from the tree (T5-RULES-1B); A-04 is I-09's. D-02, D-04 and D-05 hold a unit's emptiness, a display
 // that never fetches and the program's three thin faces (T5-RULES-1D); E-06 a failure and a finding written where
 // they are declared (T5-RULES-1E); E-03 a failure a call lists that a proof ends in (T5-RULES-1F); P-03 the blocks of
-// a page, one list in the kernel and the API (T5-RULES-1G). The family R holds the borders of the cell's harness and of the suites of a
+// a page, one list in the kernel and the API (T5-RULES-1G); E-01 and E-02 a failure's owner and its one code, P-04
+// the tree one shape and P-06 a page's icon and place (T5-RULES-1H). The family R holds the borders of the cell's harness and of the suites of a
 // cell specification (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
 export const rules: readonly Rule[] = [
     zoneOrder,
@@ -135,9 +142,15 @@ export const rules: readonly Rule[] = [
     faces,
     specified,
     readable,
+    owned,
+    coded,
+    treed,
+    iconed,
+    paged,
+    described,
+    blocked,
     homeT01,
     toleranceT04,
     skippedT05,
     orderedT06,
-    blocked,
 ];

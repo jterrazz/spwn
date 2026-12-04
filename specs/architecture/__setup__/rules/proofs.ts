@@ -2,7 +2,7 @@ import ts from 'typescript';
 
 import { proof, zoneScripts } from '../place.ts';
 import type { Rule } from '../rule.ts';
-import { lineOf, nodesOf, rootOf, shadowed, sourceOf, unwrapped } from '../syntax.ts';
+import { lineOf, nodesOf, shadowed, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 import { keyOf } from './loaders.ts';
 
@@ -150,11 +150,6 @@ export const homeT01: Rule = {
         'a proof runs in a folder made for it and is handed that home: the home of the person who runs it is never read',
 };
 
-const testers = new Set(['describe', 'it', 'test']);
-const skips = new Set(['if', 'skip', 'skipIf', 'todo', 'todoIf']);
-
-const guestModule = '@spwn/test/bin';
-
 // value: the names a file imports, each by the name it is given, read back to its own name and its module.
 export function importedNames(
     source: ts.SourceFile,
@@ -178,71 +173,3 @@ export function importedNames(
     }
     return names;
 }
-
-// value: whether a condition is the guest marker asked: `guest(guestMarker)`, both imported from the test package.
-function asksTheGuest(node: ts.Expression, imported: ReturnType<typeof importedNames>): boolean {
-    const asking = unwrapped(node);
-    const [first] = ts.isCallExpression(asking) ? asking.arguments : [];
-    if (!ts.isCallExpression(asking) || asking.arguments.length !== 1 || first === undefined) {
-        return false;
-    }
-    const callee = unwrapped(asking.expression);
-    const argument = unwrapped(first);
-    const asked = ts.isIdentifier(callee) ? imported.get(callee.text) : undefined;
-    const marker = ts.isIdentifier(argument) ? imported.get(argument.text) : undefined;
-    return (
-        asked?.module === guestModule &&
-        asked.name === 'guest' &&
-        marker?.module === guestModule &&
-        marker.name === 'guestMarker'
-    );
-}
-
-// value: whether a skip is the other branch of the choice of a marked guest: what the guest marker chooses,
-// `guest(guestMarker) ? describe : describe.skip`, or a choice whose other branch is the `onGuest` a file imports
-// ("Machines, revised", PLAN-TS amendment 119 (c)).
-function guestChoice(node: ts.Node, imported: ReturnType<typeof importedNames>): boolean {
-    const choice = node.parent;
-    if (
-        !ts.isConditionalExpression(choice) ||
-        (choice.whenTrue !== node && choice.whenFalse !== node)
-    ) {
-        return false;
-    }
-    const other = unwrapped(choice.whenTrue === node ? choice.whenFalse : choice.whenTrue);
-    return (
-        (choice.whenFalse === node && asksTheGuest(choice.condition, imported)) ||
-        (ts.isIdentifier(other) && imported.get(other.text)?.name === 'onGuest' && !shadowed(other))
-    );
-}
-
-function skipped(tree: Tree): readonly string[] {
-    return judgedProofs(tree).flatMap((file) => {
-        const source = sourceOf(tree, file);
-        const imported = importedNames(source);
-        return nodesOf(source).flatMap((node) =>
-            ts.isPropertyAccessExpression(node) &&
-            skips.has(node.name.text) &&
-            testers.has(rootOf(node.expression)?.text ?? '') &&
-            !guestChoice(node, imported)
-                ? [
-                      at(
-                          file,
-                          node,
-                          `skips a test, ${node.getText()}: a test that does not run proves nothing; it runs, or it is deleted`,
-                      ),
-                  ]
-                : [],
-        );
-    });
-}
-
-// invariant: no test is skipped: no `skip`, `skipIf`, `if`, `todo` or `todoIf` of a test or a suite, but the one
-// choice a suite of the real kernel makes, to run on a marked guest alone and be skipped elsewhere.
-export const skippedT05: Rule = {
-    check: skipped,
-    id: 'T-05',
-    name: 'no test is skipped',
-    protects:
-        'a test runs or is deleted: no skip, and no condition that hides a test, but the choice of a marked guest',
-};
