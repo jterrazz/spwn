@@ -14,6 +14,7 @@ import type { Side, Told } from '../__setup__/differential.ts';
 import { frozen, recorded } from '../__setup__/frozen.ts';
 import { owedAnswered } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
+import { declaredCalls, readersKernel } from '../__setup__/readers.ts';
 import { heldTo } from '../__setup__/sum.ts';
 
 const folders: string[] = [];
@@ -218,6 +219,17 @@ describe('harness', () => {
             ['the oracle left memory.db file 600', 'the port left engine.lock file 600'],
             [],
         ]);
+    });
+
+    test('the kernel the readers of the declarations are handed throws where a process would end, and the run that asked goes on', () => {
+        // Given - the readers' kernel asked to end the process with a refusal's code
+        const ended = (): void => {
+            readersKernel.self.exit(2);
+        };
+
+        // Then - it throws, carrying the code, and this proof is still running to judge it
+        expect(ended).toThrow('the process was asked to end');
+        expect(declaredCalls().has('engine.status')).toBe(true);
     });
 
     test('a path both engines leave otherwise passes only as its row pins the very entry of the port, its mode and its sum', async () => {
@@ -431,6 +443,32 @@ describe('harness', () => {
                 'the oracle ran [/w/bin/tart create dev], the port ran [/w/bin/tart create dev; /w/bin/tart create dev]',
             ],
             1,
+        ]);
+    });
+
+    test('a row of the settled world is stale once the port asks its reads as often as the oracle, or more often', () => {
+        // Given - the oracle asking its list twice; the port asking it once, then twice as the oracle does, then three times
+        const reads = ['tart list'];
+        const list = '/w/bin/tart list --format json';
+        const oracle = { ran: [list, list], state: '{}' };
+        const asked = (count: number): { ran: readonly string[]; state: string } => ({
+            ran: Array.from({ length: count }, () => list),
+            state: '{}',
+        });
+
+        // Then - fewer passes; as often or more often, the row lets through a difference no engine makes, and is named
+        expect([
+            settledAlike(oracle, asked(1), reads),
+            settledAlike(oracle, asked(2), reads),
+            settledAlike(oracle, asked(3), reads),
+        ]).toStrictEqual([
+            [],
+            [
+                'a row of the settled world lets the reads [tart list] be asked fewer times by the port, which asked them 2 times where the oracle asked 2: the row is stale',
+            ],
+            [
+                'a row of the settled world lets the reads [tart list] be asked fewer times by the port, which asked them 3 times where the oracle asked 2: the row is stale',
+            ],
         ]);
     });
 
