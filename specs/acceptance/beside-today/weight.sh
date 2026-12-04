@@ -11,6 +11,7 @@
 # read, the port none, since it refuses a home where `station` stands (plan amendment 71). A process this script
 # starts is ended by the trap, however the run ends.
 set -u
+umask 077
 case "$(uname -s)" in
 Darwin) [ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 ] || { echo "weight.sh runs in a virtual Mac alone" >&2; exit 2; };;
 Linux) [ -f /var/tmp/spwn-proof-guest ] || { echo "weight.sh runs in a marked throwaway guest alone" >&2; exit 2; };;
@@ -52,6 +53,7 @@ const at = (part: number): string => (taken[Math.floor((taken.length - 1) * part
 console.log(`runs=${taken.length} exit=${exit} median_ms=${at(0.5)} least_ms=${at(0)} p90_ms=${at(0.9)}`);
 EOF
 cat > "$W/load.ts" << 'EOF'
+import { existsSync } from 'node:fs';
 const [at = '', pace = '100', seconds = '30', until = ''] = process.argv.slice(2);
 const line = '{"call":"engine.status","input":{}}\n';
 let answered = 0;
@@ -86,7 +88,7 @@ async function ask(): Promise<boolean> {
 }
 if (until !== '') {
     const from = performance.now();
-    while (!(await Bun.file(at).exists()) || !(await ask())) {
+    while (!existsSync(at) || !(await ask())) {
         if (performance.now() - from > Number(until)) {
             console.log('answered=0 waited_ms=never');
             process.exit(1);
