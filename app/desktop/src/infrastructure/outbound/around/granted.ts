@@ -82,7 +82,11 @@ const UNTRIED: State = ['plain', 'Not tried'];
 const TRIED: Readonly<
     Record<Reached, readonly [state: State, left: Tone | undefined, after: string]>
 > = {
-    allowed: [['ok', 'Allowed'], 'ok', 'Spwn reached a machine that runs on this Mac: macOS lets it.'],
+    allowed: [
+        ['ok', 'Allowed'],
+        'ok',
+        'Spwn reached a machine that runs on this Mac: macOS lets it.',
+    ],
     dropped: [
         ['bad', 'Not allowed'],
         'warn',

@@ -212,7 +212,10 @@ describe('granted', () => {
                 { kind: 'badge', text: 'Not allowed', tone: 'bad' },
                 expect.stringContaining('"Open System Settings"'),
             ],
-            [{ kind: 'badge', text: 'Not tried yet', tone: 'plain' }, expect.stringContaining('"Ask"')],
+            [
+                { kind: 'badge', text: 'Not tried yet', tone: 'plain' },
+                expect.stringContaining('"Ask"'),
+            ],
             [{ kind: 'badge', text: 'Not read', tone: 'plain' }, expect.stringContaining('"Ask"')],
         ]);
     });
