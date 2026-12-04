@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { tree } from '../__setup__/differential.ts';
+import { tree } from '../__setup__/settled.ts';
 import { unclocked } from '../__setup__/stores.ts';
 
 function logIn(text: string): string {

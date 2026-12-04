@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 import { document, field } from './differential.ts';
-import type { Settled, Side } from './differential.ts';
+import type { Side } from './differential.ts';
+import type { Settled } from './settled.ts';
 import type { Held } from './socket.ts';
 import { unclocked } from './stores.ts';
 
