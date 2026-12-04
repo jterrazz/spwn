@@ -75,13 +75,13 @@ export class Root implements RootPort {
         command: Command,
     ): Promise<{ errors: string; exit: number; output: string }> {
         const line = said(command);
-        this.first ??= await this.#shelf.rows(context);
         this.ran.push(line);
         if (line === refresh) {
             this.refreshed.push(this.machine?.ran.length ?? 0);
             this.refreshing?.();
             return { errors: '', exit: this.refreshExit, output: '' };
         }
+        this.first ??= await this.#shelf.rows(context);
         if (line === 'apt-get install -y -qq tool=1.0') {
             this.hold('tool', true);
         }

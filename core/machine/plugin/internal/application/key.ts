@@ -8,7 +8,7 @@ import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { errorOf, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { refresher } from './refreshed.ts';
+import { lists, refreshed } from './refreshed.ts';
 import { asked, asUser, carry, finished, onMac } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
@@ -32,8 +32,9 @@ type Plan = {
     readonly removing: readonly Install[];
 };
 
-// invariant: the plan carried as an install and a removal carry theirs: the guards first, then each manager asked
-// again for every package the plan named, at the version it named, before the first step; every record begun written
+// invariant: the plan carried as an install and a removal carry theirs: the guards first, then the refresh of apt's
+// lists that a plan asking apt shows first, then each manager asked again for every package the plan named, at the
+// version it named, before any other step; a refresh or a re-ask refused ends the carry there; every record begun written
 // before a manager runs, each read again after, then the removals, which a failure of the installs never reaches; a
 // guard of an admin step killed stops it whole, leaves every record it began begun, and every removal's as it was.
 async function carriedOut(
@@ -43,38 +44,47 @@ async function carriedOut(
     plan: Plan & { readonly root: AsRoot },
 ): Promise<readonly [readonly Done[], Error | undefined]> {
     const { root } = plan;
-    asked(context, plan.installs);
+    const [first, installs] = lists(plan.installs);
+    asked(context, installs);
     const acts = [...plan.installs, ...plan.removes];
     asUser(handed, acts);
     const mac = await onMac(context, handed, machine, acts);
-    await still(context, machine, plan.installs);
-    for (const record of plan.begun) {
-        try {
-            await handed.records.put(context, record);
-        } catch (error) {
-            throw recordUnwritten.because(record.plugin, error);
-        }
-    }
     const given = { handed, mac, machine, root };
-    const installed = await carry(context, given, plan.installs);
+    const listed = await carry(context, given, first);
+    if (listed.failed !== undefined) {
+        return [done(listed), listed.failed];
+    }
+    try {
+        await still(context, machine, installs);
+        for (const record of plan.begun) {
+            try {
+                await handed.records.put(context, record);
+            } catch (error) {
+                throw recordUnwritten.because(record.plugin, error);
+            }
+        }
+    } catch (error) {
+        return [done(listed), errorOf(error)];
+    }
+    const installed = await carry(context, given, installs);
     if (installed.unsupervised) {
         await cut(context, handed, {
-            acts: plan.installs,
+            acts: installs,
             ran: installed.changed.steps.length,
             records: plan.begun,
         });
-        return [done(installed), installed.failed];
+        return [[...done(listed), ...done(installed)], installed.failed];
     }
     let { failed } = installed;
     await settle(context, handed, machine, {
-        finished: finished(plan.installs, installed.changed),
+        finished: finished(installs, installed.changed),
         records: plan.begun,
         removal: false,
     }).catch((error: unknown) => {
         failed ??= errorOf(error);
     });
     if (failed !== undefined) {
-        return [done(installed), failed];
+        return [[...done(listed), ...done(installed)], failed];
     }
     const took = await carry(context, given, plan.removes);
     if (!took.unsupervised) {
@@ -86,7 +96,7 @@ async function carriedOut(
             failed ??= errorOf(error);
         });
     }
-    return [[...done(installed), ...done(took)], took.failed ?? failed];
+    return [[...done(listed), ...done(installed), ...done(took)], took.failed ?? failed];
 }
 
 // invariant: the key `plugins` of a Machinefile installs through the path of `plugins install` alone, and names no
@@ -107,18 +117,13 @@ export async function prepare(
     const records = await recordsOf(context, handed, machine);
     const planned =
         wanted !== undefined && wanted.length > 0
-            ? await installs(context, handed, machine, {
-                  named: [],
-                  records,
-                  refresh: refresher(handed, machine),
-                  wanted,
-              })
+            ? await installs(context, handed, machine, { named: [], records, wanted })
             : { acts: [], needed: [], records: [] };
     const left = gone.filter((name) => !planned.needed.includes(name));
     const taking = await removals(context, handed, machine, { names: left, records });
     const plan: Plan = {
         begun: planned.records,
-        installs: planned.acts,
+        installs: refreshed(planned.acts),
         removes: taking.acts,
         removing: taking.records,
     };
@@ -136,6 +141,6 @@ export async function prepare(
                 steps: taking.acts.filter((act) => act.plugin === item).map((act) => act.step),
             }))
             .filter((removal) => removal.steps.length > 0),
-        steps: planned.acts.map((act) => act.step),
+        steps: plan.installs.map((act) => act.step),
     };
 }

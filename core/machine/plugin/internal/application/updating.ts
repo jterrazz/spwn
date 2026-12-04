@@ -8,7 +8,6 @@ import { fetched } from './planning.ts';
 import type { Act } from './planning.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
-import type { Refresh } from './refreshed.ts';
 
 // invariant: the steps that update one record by the manager it was installed by, for the names it holds, each at the
 // version its manager holds it at; a plugin changed since its install (a byte of its file, or of a file it takes from
@@ -18,9 +17,8 @@ export async function updated(
     context: Context,
     handed: Handed,
     machine: Machine,
-    given: { readonly record: Install; readonly refresh: Refresh },
+    record: Install,
 ): Promise<readonly Act[]> {
-    const { record, refresh } = given;
     const chosen = await read(context, handed, machine, {
         requiring: false,
         wanted: [record.plugin],
@@ -43,7 +41,7 @@ export async function updated(
     const held = await exactly(
         context,
         machine,
-        { plugin: record.plugin, refresh, way: record.way },
+        { plugin: record.plugin, way: record.way },
         record.names,
     );
     return acted(one.name, updates(one.name, app, one.method, { held, names: record.names }), {

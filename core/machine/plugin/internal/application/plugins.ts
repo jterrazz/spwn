@@ -18,7 +18,7 @@ import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { heldOf, read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { refresher } from './refreshed.ts';
+import { refreshed } from './refreshed.ts';
 import { asked, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
@@ -138,15 +138,19 @@ export class Plugins {
         const plan = await installs(context, this.#handed, machine, {
             named: wanted,
             records,
-            refresh: refresher(this.#handed, machine),
             wanted,
         });
         asked(context, plan.acts);
-        await still(context, machine, plan.acts);
-        await put(context, this.#handed, plan.records);
-        const carried = await run(context, this.#handed, machine, plan.acts);
+        const acts = refreshed(plan.acts);
+        const carried = await run(context, this.#handed, machine, {
+            acts,
+            ready: async () => {
+                await still(context, machine, plan.acts);
+                await put(context, this.#handed, plan.records);
+            },
+        });
         return await settled(context, this.#handed, machine, {
-            acts: plan.acts,
+            acts,
             carried,
             records: plan.records,
             removal: false,
@@ -155,23 +159,26 @@ export class Plugins {
 
     // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it
     // is; a record whose app changed since its install, or whose script's body is no longer the one it ran, refuses
-    // the update before anything runs, and so does a manager that, asked again before root is asked, no longer holds a
-    // name at the version the plan named.
+    // the update before anything runs, and so does a manager that, asked again before its first change (before root is
+    // asked, or by apt once the plan's refresh of its lists ran), no longer holds a name at the version the plan named.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const only = words(input.plugin ?? '');
-        const refresh = refresher(this.#handed, machine);
         const acts: Act[] = [];
         for (const record of records) {
             if (
                 (only.length === 0 || only.includes(record.plugin)) &&
                 (input.manager === '' || manager(record.way) === input.manager)
             ) {
-                acts.push(...(await updated(context, this.#handed, machine, { record, refresh })));
+                acts.push(...(await updated(context, this.#handed, machine, record)));
             }
         }
-        await still(context, machine, acts);
-        const carried = await run(context, this.#handed, machine, acts);
+        const carried = await run(context, this.#handed, machine, {
+            acts: refreshed(acts),
+            ready: async () => {
+                await still(context, machine, acts);
+            },
+        });
         if (carried.failed !== undefined) {
             throw carried.failed;
         }
@@ -191,7 +198,12 @@ export class Plugins {
             throw notInstalled.of(missing);
         }
         const plan = await removals(context, this.#handed, machine, { names: named, records });
-        const carried = await run(context, this.#handed, machine, plan.acts);
+        const carried = await run(context, this.#handed, machine, {
+            acts: plan.acts,
+            ready: async () => {
+                await Promise.resolve();
+            },
+        });
         return await settled(context, this.#handed, machine, {
             acts: plan.acts,
             carried,
@@ -235,8 +247,7 @@ export class Plugins {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
         const by = way(to);
-        const of = { plugin: input.plugin, refresh: refresher(this.#handed, machine), way: by };
-        const held = await exactly(context, machine, of, names(to));
+        const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
         const acts = acted(input.plugin, installing(input.plugin, app, to, { body: '', held }), {
             fetched: false,
             held,
@@ -244,23 +255,30 @@ export class Plugins {
             way: by,
         });
         const removed = await this.remove(context, machine, { plugin: input.plugin });
-        await still(context, machine, acts);
-        const begun = begin(input.plugin, names(to), await heldOf(context, machine, by, names(to)));
-        const record: Install = {
-            added: begun.added,
-            begun: true,
-            machine: machine.name(),
-            names: begun.names,
-            plugin: input.plugin,
-            source,
-            way: by,
-        };
-        await put(context, this.#handed, [record]);
-        const carried = await run(context, this.#handed, machine, acts);
+        const started: Install[] = [];
+        const carrying = refreshed(acts);
+        const carried = await run(context, this.#handed, machine, {
+            acts: carrying,
+            ready: async () => {
+                await still(context, machine, acts);
+                const holds = await heldOf(context, machine, by, names(to));
+                const begun = begin(input.plugin, names(to), holds);
+                started.push({
+                    added: begun.added,
+                    begun: true,
+                    machine: machine.name(),
+                    names: begun.names,
+                    plugin: input.plugin,
+                    source,
+                    way: by,
+                });
+                await put(context, this.#handed, started);
+            },
+        });
         const changed = await settled(context, this.#handed, machine, {
-            acts,
+            acts: carrying,
             carried,
-            records: [record],
+            records: started,
             removal: false,
         });
         return { machine: changed.machine, steps: [...removed.steps, ...changed.steps] };

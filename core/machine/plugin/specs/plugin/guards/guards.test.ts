@@ -150,7 +150,7 @@ describe('guards', () => {
         // Then - unsupervised, nothing ran after it, the rights went back, and the record stays begun with tool
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get'],
-            ['apt-get install -y -qq tool=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
             1,
             ['tool'],
             true,
@@ -169,7 +169,7 @@ describe('guards', () => {
         // Then - the owner told it may still run, nothing ran after it, the rights went back, the record stays begun
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.too-long: apt-get'],
-            ['apt-get install -y -qq tool=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
             1,
             ['tool'],
             true,
@@ -197,7 +197,7 @@ describe('guards', () => {
         // Then - unsupervised over too-long, the removal of tool never ran, and other's record stays as begun
         expect([failed?.message, root.ran, record?.added, record?.begun]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.too-long: apt-get',
-            ['apt-get install -y -qq other=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq other=1.0'],
             ['other'],
             true,
         ]);
@@ -244,7 +244,7 @@ describe('guards', () => {
         expect([failed?.message, unsupervised(failed), root.ran, record?.added]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
             true,
-            ['apt-get install -y -qq other=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq other=1.0'],
             ['other'],
         ]);
     });
@@ -287,12 +287,12 @@ describe('guards', () => {
         await dev.command(...installing('tool'));
         await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
 
-        // Then - root was asked of dev alone, for apt's refresh then the plan, and no file of a home was reached
+        // Then - root was asked of dev alone, and no file of a home was reached
         expect([
             root.machines,
             dev.ran.includes('apt-get remove -y -qq plain'),
             dev.ran.filter((line) => line.startsWith('read: ') || line.startsWith('remove: ')),
-        ]).toStrictEqual([['dev', 'dev'], true, []]);
+        ]).toStrictEqual([['dev'], true, []]);
     });
 
     test('on This Mac a plugin whose step writes the home runs only once the owner typed its name: neither bare nor --yes runs it', async () => {

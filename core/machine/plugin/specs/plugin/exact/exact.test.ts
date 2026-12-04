@@ -96,10 +96,12 @@ describe('exact', () => {
         // When - tool is installed on the owner's word
         const [exit, answered] = await dev.command(...installing('tool'));
 
-        // Then - each step says the package and its version
+        // Then - each step after the refresh of apt's lists says the package and its version
         expect([
             exit,
-            [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map((one) => one.groups?.does),
+            [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)]
+                .map((one) => one.groups?.does)
+                .slice(1),
         ]).toStrictEqual([
             0,
             [
