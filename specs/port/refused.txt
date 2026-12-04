@@ -37,7 +37,7 @@ machinefile.update {"machinefile":"spwn","seen":"spwn"} | extension.no-machine |
 machinefile.validate {"machinefile":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
 machines.cleanup {"machine":"spwn"} confirmed | machine.no-machine | no machine stands on an empty home; past the yes
 machines.cp {"destination":"/tmp/spwn","source":"spwn:/tmp/spwn"} | machine.no-machine | a sound copy from the machine `spwn` to This Mac, refused because no machine stands on an empty home
-machines.create {"image":"spwn","name":"spwn"} | machine.no-image | a sound name and an image name of its grammar, refused because no image of that name stands on an empty home, before anything is made
+machines.create {"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn"} | machine.bad-size | its reading of the sizes alone: a sound create clones its image through the hypervisor, which the fake world proves no answer of (`tart clone`), so `call::machines.create` stays owed
 machines.delete {"name":"spwn"} typed=spwn | machine.no-machine | no machine stands on an empty home; past the name typed again
 machines.edit {"cpus":"spwn","disk":"spwn","machine":"spwn","memory":"spwn","name":"spwn"} | machine.no-machine | no machine stands on an empty home
 machines.exec {"command":["spwn"],"machine":"spwn"} | machine.no-machine | no machine stands on an empty home
