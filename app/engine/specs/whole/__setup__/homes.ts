@@ -87,6 +87,7 @@ function spawned<Out extends 'ignore' | 'pipe'>(
     home: string,
     adds: Readonly<Record<string, string>>,
     stdout: Out,
+    cwd = '/',
 ): Bun.Subprocess<'pipe', Out, 'pipe'> {
     const env = apart(home, adds);
     const refused = homeless(env);
@@ -94,7 +95,7 @@ function spawned<Out extends 'ignore' | 'pipe'>(
         throw new Error(`${argv.join(' ')}: ${refused}`);
     }
     const run = Bun.spawn([...argv], {
-        cwd: '/',
+        cwd,
         env: variables(env),
         stderr: 'pipe',
         stdin: 'pipe',
@@ -132,12 +133,14 @@ export function refusedIn(
     return toldBy([process.execPath, entry], home, adds);
 }
 
-// value: the engine's entry started in a home, its stdin held.
+// value: the engine's entry started in a home, its stdin held, in the folder given, `/` when none is: the folder whose
+// configuration.yaml it reads.
 export function opened(
     home: string,
     adds: Readonly<Record<string, string>> = {},
+    project = '/',
 ): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
-    return spawned([process.execPath, entry], home, adds, 'ignore');
+    return spawned([process.execPath, entry], home, adds, 'ignore', project);
 }
 
 // value: what the command line said when asked in a home.
