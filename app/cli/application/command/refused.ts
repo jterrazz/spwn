@@ -1,6 +1,6 @@
 import { exit } from '@spwn/core/kernel/failure/failure';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
-import { from } from '@spwn/core/kernel/failure/mode';
+import { from, unexpected } from '@spwn/core/kernel/failure/mode';
 import { kept } from '@spwn/core/kernel/secret/screen';
 
 import type { Message, Output, Refusal } from '../gateway/output.ts';
@@ -18,7 +18,7 @@ function refusalOf(failure: FailureError): Refusal {
         type: failure.mode.type,
         when: failure.mode.when,
     };
-    return cause === undefined || from(cause).mode.code === 'failure.unexpected'
+    return cause === undefined || from(cause).mode.code === unexpected.code
         ? told
         : { ...told, because: refusalOf(from(cause)) };
 }
