@@ -17,6 +17,7 @@ export const BAR = { collapse: 200, initial: 256, max: 360, min: 248, snap: 4 } 
 export const AROUND = {
     devices: 'around/devices',
     guide: 'around/guide',
+    images: 'around/images',
     settings: 'around/settings',
 } as const;
 

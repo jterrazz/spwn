@@ -123,7 +123,7 @@ describe('demo', () => {
         // When - the pages with a document are counted
         const drawn = Object.values(pages).filter((given) => given !== null);
 
-        // Then - the demo draws 56 of the 82 pages it lets be pressed, and every measured state is among them
+        // Then - the demo draws 56 of the 82 pages it lets be pressed, Images the engine path's alone, and every measured state is among them
         expect([drawn.length, Object.keys(pages).length]).toStrictEqual([56, 82]);
         expect(
             STATES.map(

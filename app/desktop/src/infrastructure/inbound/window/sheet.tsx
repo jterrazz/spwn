@@ -1,11 +1,11 @@
 import type { Question } from '@spwn/core/extension/display';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
-import { Button, Field, Sheet } from '../../../../../../ui/components/package/src/index.ts';
-import type { Confirmed } from '../../../application/gateway/engine.ts';
-import type { Ran } from '../../../application/gateway/shell.ts';
+import { Button, Choose, Field, Sheet } from '../../../../../../ui/components/package/src/index.ts';
+import type { Choice, Choices, Confirmed } from '../../../application/gateway/engine.ts';
 import type { Calling } from './desk.ts';
+import { Output } from './ended.tsx';
 import { called } from './formed.ts';
 import { staged } from './plan.tsx';
 import type { Asking, Staged } from './plan.tsx';
@@ -15,14 +15,65 @@ import type { Retyped } from './retyped.ts';
 import { filled } from './typed.ts';
 import type { Typed } from './typed.ts';
 
+// value: what a field that is chosen says while the engine has not listed its choices, and once it could not.
+const LISTING = 'Reading what the engine lists…';
+const UNLISTED = 'Not read: the engine did not list them.';
+
+// invariant: a field that is chosen is picked of what the engine lists for its call and input, asked once as the
+// invariant: sheet opens and hung up as it closes; while nothing is listed, or nothing could be, it is closed and says
+// invariant: so, and the sheet cannot be made (plan amendment 140 (a), QA-REAL part 3's R1).
+function Chosen({
+    call,
+    choices,
+    field,
+    picked,
+    pick,
+    refused,
+}: {
+    readonly call: string;
+    readonly choices: Choices | undefined;
+    readonly field: Typed;
+    readonly pick: (value: string) => void;
+    readonly picked: string;
+    readonly refused: string | undefined;
+}): ReactElement {
+    const [listed, list] = useState<'listing' | 'unlisted' | readonly Choice[]>('listing');
+    useEffect(() => {
+        const hang = choices?.(call, field.input, (heard) => {
+            list(heard ?? 'unlisted');
+        });
+        if (hang === undefined) {
+            list('unlisted');
+        }
+        return hang;
+    }, [call, choices, field.input]);
+    const options = typeof listed === 'string' ? [] : listed;
+    const empty = listed === 'listing' ? LISTING : UNLISTED;
+    return (
+        <Choose
+            caption={field.label}
+            hint={options.length === 0 ? empty : field.hint}
+            label={field.label}
+            options={options}
+            pick={pick}
+            picked={picked}
+            {...(refused === undefined ? {} : { refused })}
+        />
+    );
+}
+
 // invariant: a sheet asked again after a refusal says the refusal under the field it names, or after its fields
 // invariant: when it names none of them; nothing else is drawn red (plan amendment 135, N6).
 function Fields({
+    call,
+    choices,
     fields,
     retyped,
     type,
     values,
 }: {
+    readonly call: string;
+    readonly choices: Choices | undefined;
     readonly fields: readonly Typed[];
     readonly retyped: Retyped | undefined;
     readonly type: (values: Readonly<Record<string, string>>) => void;
@@ -31,19 +82,33 @@ function Fields({
     const named = fields.some((each) => each.input === retyped?.field);
     return (
         <>
-            {fields.map((each) => (
-                <Field
-                    caption={each.label}
-                    hint={each.hint}
-                    key={each.input}
-                    label={each.label}
-                    {...(retyped?.field === each.input ? { refused: retyped.why } : {})}
-                    text={values[each.input] ?? ''}
-                    type={(text) => {
-                        type({ ...values, [each.input]: text });
-                    }}
-                />
-            ))}
+            {fields.map((each) =>
+                each.chosen === true ? (
+                    <Chosen
+                        call={call}
+                        choices={choices}
+                        field={each}
+                        key={each.input}
+                        pick={(value) => {
+                            type({ ...values, [each.input]: value });
+                        }}
+                        picked={values[each.input] ?? ''}
+                        refused={retyped?.field === each.input ? retyped.why : undefined}
+                    />
+                ) : (
+                    <Field
+                        caption={each.label}
+                        hint={each.hint}
+                        key={each.input}
+                        label={each.label}
+                        {...(retyped?.field === each.input ? { refused: retyped.why } : {})}
+                        text={values[each.input] ?? ''}
+                        type={(text) => {
+                            type({ ...values, [each.input]: text });
+                        }}
+                    />
+                ),
+            )}
             {retyped === undefined || named ? undefined : (
                 <span className="ui-refused" role="alert">
                     {retyped.why}
@@ -70,9 +135,12 @@ function detailOf(action: Calling, question: Question | undefined, stage: Staged
 // invariant: yes is never given to a sheet that does not say what it acts on. Asked again after a refusal, it starts
 // invariant: from what was typed in it. A call whose plan is shown first asks by its stages (`plan.tsx`).
 function Asked(
-    props: Asking & { readonly question: Question | undefined },
+    props: Asking & {
+        readonly choices: Choices | undefined;
+        readonly question: Question | undefined;
+    },
 ): ReactElement | undefined {
-    const { action, answer, question, retyped } = props;
+    const { action, answer, choices, question, retyped } = props;
     const [values, type] = useState<Readonly<Record<string, string>>>(retyped?.values ?? {});
     if (action.asks.kind === 'none') {
         return undefined;
@@ -108,46 +176,17 @@ function Asked(
                       field: (
                           <>
                               {stage.above}
-                              <Fields fields={stage.fields} {...drawn} />
+                              <Fields
+                                  call={action.call}
+                                  choices={choices}
+                                  fields={stage.fields}
+                                  {...drawn}
+                              />
                           </>
                       ),
                   }
                 : {})}
         />
-    );
-}
-
-// value: what the sheet of a command says of what it became: its exit, or that it was ended, cut, or refused before it
-// value: ran.
-export function endOf(ran: Ran): string {
-    if (ran.state === 'refused') {
-        return ran.why;
-    }
-    const cut = ran.cut ? ' Its output is cut at one mebibyte.' : '';
-    if (ran.ended) {
-        return `Ended after two minutes, still running.${cut}`;
-    }
-    return ran.exit === undefined
-        ? `Ended by a signal, with no exit code.${cut}`
-        : `Exited with ${String(ran.exit)}.${cut}`;
-}
-
-function Output({ ran }: { readonly ran: Ran | undefined }): ReactElement | undefined {
-    if (ran === undefined) {
-        return undefined;
-    }
-    const written = ran.state === 'ran' ? `${ran.output}${ran.said}` : '';
-    return (
-        <>
-            {written === '' ? undefined : (
-                <pre aria-label="What the command wrote" className="ran">
-                    {written}
-                </pre>
-            )}
-            <p className="ran-said" role="status">
-                {endOf(ran)}
-            </p>
-        </>
     );
 }
 
@@ -222,6 +261,7 @@ export function Command({
 export function Confirming({
     answer,
     asking,
+    choices,
     plan,
     planning,
     question,
@@ -229,6 +269,7 @@ export function Confirming({
 }: {
     readonly answer: (confirmed: Confirmed | undefined) => void;
     readonly asking: Calling | undefined;
+    readonly choices?: Choices | undefined;
     readonly plan?: ((name: string) => void) | undefined;
     readonly planning?: Planning | undefined;
     readonly question: (call: string) => Question | undefined;
@@ -238,6 +279,7 @@ export function Confirming({
         <Asked
             action={asking}
             answer={answer}
+            choices={choices}
             key={called(asking)}
             plan={plan}
             planning={planning}

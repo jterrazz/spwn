@@ -183,6 +183,12 @@ export const ACCEPTED: readonly Accepted[] = [
         words: [[' | Engine running', ' | Demo']],
     },
     {
+        parts: [],
+        states: ['25'],
+        why: 'A page being read says so in words under its shapes, where the reference draws its shapes alone: the owner took a page drawn bare for 2 s for one that shows nothing (PLAN-TS amendment 140 (a), QA-REAL part 3 R16). The words lie outside the flow, so every shape keeps its place.',
+        words: [[' | Demo', 'Reading Activity… | Demo']],
+    },
+    {
         parts: ['tree-note'],
         why: 'The notes beside the entries of the tree are what the demo says of the extensions the program lists: the reference notes rows the demo leaves bare, and draws one of its notes wider.',
         words: [],

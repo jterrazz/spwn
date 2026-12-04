@@ -44,7 +44,7 @@ export function rooted(open: string): string {
     if (space !== undefined) {
         return NAMES[space];
     }
-    return open === AROUND.devices ? 'This Mac' : 'Settings';
+    return open === AROUND.devices || open === AROUND.images ? 'This Mac' : 'Settings';
 }
 
 /** The switch of the three spaces: three tabs in their order, the space shown pressed, over its dot ground. */

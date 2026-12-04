@@ -59,4 +59,38 @@ describe('place', () => {
             expect((document.actions ?? []).length).toBeLessThanOrEqual(2);
         },
     );
+
+    test.each([
+        ['running', 'Running'],
+        ['stopped', 'Stopped'],
+        ['starting', 'Starting'],
+    ])(
+        'a machine home opens on its tiles and closes on its facts, as the demo draws it: %s',
+        (state, figure) => {
+            // Given - a machine read in that state
+            const detail = { name: 'lab', pages: [], state };
+
+            // When - its place is folded from what was read
+            const document = place(detail);
+
+            // Then - its first block is the tiles, the first its state, and its last the facts it was read with
+            const [first] = document.blocks;
+            const last = document.blocks.at(-1);
+            expect(first?.kind === 'tiles' ? first.tiles[0] : first).toStrictEqual({
+                line: '',
+                reads: { figure, kind: 'said', words: '' },
+                title: 'State',
+            });
+            expect(
+                last?.kind === 'facts'
+                    ? [
+                          last.title,
+                          last.facts.map((one) =>
+                              one.value?.kind === 'text' ? `${one.label}:${one.value.text}` : '',
+                          ),
+                      ]
+                    : last,
+            ).toStrictEqual(['Facts', ['Name:lab', `State:${state}`]]);
+        },
+    );
 });

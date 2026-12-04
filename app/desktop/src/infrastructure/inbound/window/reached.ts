@@ -32,6 +32,11 @@ export type Commanding = {
 /** What waits `ms` milliseconds, then does `then`. */
 export type Later = (ms: number, then: () => void) => void;
 
+/** The wait of the window itself, the timer of its page. */
+export function waited(ms: number, then: () => void): void {
+    globalThis.setTimeout(then, ms);
+}
+
 // value: what of the desk a machine reached reads and changes: the line, the calls pending, what was said, the
 // value: command asked.
 type Reachable = {

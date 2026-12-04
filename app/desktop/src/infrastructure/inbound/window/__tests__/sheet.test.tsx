@@ -3,13 +3,15 @@ import type { CallLine } from '@spwn/core/extension/display';
 import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { Call, Engine, Planned } from '../../../../application/gateway/engine.ts';
+import type { Call, Chooses, Engine, Planned } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import { working } from '../../../../application/gateway/work.ts';
+import { opened } from '../../../../application/navigation/state.ts';
 import { desk } from '../desk.ts';
 import type { Desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
-import { Command, endOf } from '../sheet.tsx';
+import { endOf } from '../ended.tsx';
+import { Command } from '../sheet.tsx';
 import { confirmedOf, fieldsOf } from '../typed.ts';
 
 // value: the work the proofs begin in: a work that fails fails the proof that began it.
@@ -352,6 +354,95 @@ describe('sheet', () => {
         expect(asked).toMatch(/<aside class="nav" aria-hidden="true" inert=""/u);
         expect(asked).toMatch(/<section class="main" aria-hidden="true" inert=""/u);
         expect(asked).toMatch(/<\/section><div class="ui-veil"/u);
+    });
+
+    const create = {
+        asks: { input: 'name', kind: 'name' as const },
+        call: 'machines.create',
+        kind: 'call' as const,
+        label: 'New machine',
+        weight: 'primary' as const,
+    };
+
+    test('new machine asks a name and an image chosen of those the engine lists, and the call carries both (R1)', async () => {
+        // Given - an engine that lists two images for New machine, one this Mac does not hold
+        const calls: Call[] = [];
+        const asked: string[] = [];
+        const engine: Chooses & Engine = {
+            ...quiet(calls),
+            choices: (call, input, heard) => {
+                asked.push(`${call} ${input}`);
+                heard([
+                    { label: 'ubuntu-24.04 · linux', value: 'ubuntu-24.04' },
+                    { label: 'macos · darwin · fetched first', value: 'macos' },
+                ]);
+                return () => undefined;
+            },
+        };
+        const held = desk(engine, shell, work);
+
+        // When - New machine is pressed, its sheet drawn, then answered with a name and an image
+        held.make(create);
+        const sheet = await drawn(held);
+        held.answer({ also: { image: 'ubuntu-24.04' }, kind: 'name', name: 'dev' });
+        await work.settled();
+
+        // Then - a name typed and an image picked of the two listed, asked once; the call carries both
+        expect(
+            [
+                "<span>The new machine's name</span>",
+                '<span>Its image</span><select aria-label="Its image" class="ui-field">',
+                '<option value="ubuntu-24.04">ubuntu-24.04 · linux</option>',
+                '<option value="macos">macos · darwin · fetched first</option>',
+            ].filter((one) => !sheet.includes(one)),
+        ).toStrictEqual([]);
+        expect(asked).toStrictEqual(['machines.create image']);
+        expect(calls.map((call) => [call.call, call.arguments])).toStrictEqual([
+            ['machines.create', { image: 'ubuntu-24.04', name: 'dev' }],
+        ]);
+    });
+
+    test('new machine whose images the engine cannot list says so, and cannot be made (R1)', async () => {
+        // Given - an engine whose images could not be read, and one that lists none for any field
+        const unread: Chooses & Engine = {
+            ...quiet([]),
+            choices: (_call, _input, heard) => {
+                heard(undefined);
+                return () => undefined;
+            },
+        };
+        const held = desk(unread, shell, work);
+
+        // When - New machine is pressed
+        held.make(create);
+        const sheet = await drawn(held);
+
+        // Then - the image field is closed and says it was not read; the button that makes it is closed too
+        expect(sheet).toMatch(/<select aria-label="Its image" class="ui-field" disabled="">/u);
+        expect(sheet).toContain('Not read: the engine did not list them.');
+        expect(sheet).toMatch(/<button[^>]*disabled=""[^>]*>New machine<\/button>/u);
+    });
+
+    test('a machine deleted takes the window back to the Overview of Machine, never to a page of nothing (R12)', async () => {
+        // Given - the window on the page of the machine lab, which the engine deletes when asked
+        const held = desk(quiet([]), shell, work);
+        held.act((state) => opened(state, 'machine/lab'));
+        const before = held.held().state.page;
+
+        // When - Delete is answered with the name typed, and the engine says done
+        held.make({
+            asks: { input: 'machine', kind: 'name' },
+            call: 'machines.delete',
+            kind: 'call',
+            label: 'Delete',
+            target: 'lab',
+            weight: 'danger',
+        });
+        held.answer({ kind: 'name', name: 'lab' });
+        await work.settled();
+
+        // Then - the window is on the Overview of Machine
+        expect([before, held.held().state.page]).toStrictEqual(['machine/lab', 'machine/overview']);
     });
 
     test('the sheet of a command says its machine, what the command wrote and how it ended', async () => {

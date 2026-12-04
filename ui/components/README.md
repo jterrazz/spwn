@@ -18,7 +18,7 @@ A page of the desktop has a frame only Spwn draws, and a body made of these. The
 | `Table`   | rows under a title, and one sentence in their place when there is none            |
 | `Badge`   | a few words under a tone, as a pill                                               |
 | `Named`   | a thing by its name, behind the mark its host hands                               |
-| `Loading` | the body of a page being read: its shapes, empty                                  |
+| `Loading` | the body of a page being read: its shapes, empty, and words that say it is read   |
 | `Blank`   | a body with nothing to draw: a mark, what is the case, and why or what comes next |
 
 A tone is one of `ok`, `warn`, `bad`, `new`, `busy` and `plain`, carried as `data-tone`, and `components.css` gives each its colour.

@@ -112,6 +112,21 @@ export function keyless(run: string): string {
     return run.replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>');
 }
 
+// value: This Mac as `machines.list` answers it first on a Mac, its kind said, and on no other system (plan
+// value: amendments 140 (a) and 143 (c), QA-REAL part 3's R4).
+const thisMacListed =
+    process.platform === 'darwin'
+        ? ['{"kind":"this-mac","name":"This Mac","state":"running"}']
+        : [];
+
+// value: the answer of `machines.list` that holds the machines given, This Mac first on a Mac.
+export function listedHere(...machines: readonly string[]): string {
+    return `{"answer":{"machines":[${[...thisMacListed, ...machines].join(',')}]}}`;
+}
+
+// value: the line `machines list` prints first for This Mac on a Mac, and nothing on any other system.
+export const thisMacRow = process.platform === 'darwin' ? 'This Mac\trunning\n' : '';
+
 // value: what the command line says when Spwn is not open.
 export const notOpen = 'Spwn is not open. Open it: spwn-next open\n';
 

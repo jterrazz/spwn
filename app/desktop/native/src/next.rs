@@ -14,13 +14,28 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 // value: the calls the desktop may read of the engine of this tree: the reads of its gateway, the engine's verdict on
-// the extension API it speaks among them, the hypervisor its Settings and its Guide draw, and the plan an install's
-// sheet shows before its word (plan amendments 143 (b) and 146).
-pub const ASKED: [&str; 7] = ["engine.judge", "engine.status", "hypervisor.show", "navigation.read", "pages.list", "pages.read", "plugins.plan"];
+// the extension API it speaks among them, the hypervisor its Settings and its Guide draw, the images its page
+// Images lists and its sheet New machine offers (plan amendment 140 (a)), and the plan an install's sheet shows before
+// its word (plan amendments 143 (b) and 146).
+pub const ASKED: [&str; 8] = [
+    "engine.judge",
+    "engine.status",
+    "hypervisor.show",
+    "images.list",
+    "navigation.read",
+    "pages.list",
+    "pages.read",
+    "plugins.plan",
+];
 
-// value: the gestures of a machine's life the place of a machine offers, which no part's page declares. The engine
-// judges each one.
-pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
+// value: the gestures of a machine's life the place of a machine offers, which no part's page declares, and the two
+// switches of the extensions on its home (plan amendment 145 (a), D9). The engine judges each one.
+pub const LIFE: [&str; 5] = ["machines.start", "machines.stop", "machines.delete", "extensions.on", "extensions.off"];
+
+// value: the acts of the desktop's own pages, which no part's page declares: an image fetched and one deleted, from
+// the page Images and from New machine, and this Mac named, from the Guide (plan amendment 140 (a)). The engine judges
+// each one, and asks of each the word its command line asks.
+pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 
 // value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
 // a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges
@@ -77,10 +92,10 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED`, `LIFE` or `ACTS`, the acts the pages of the program
-// declare, with an input that is an object; a read carries no word, so nothing read is ever confirmed.
+// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN` or `ACTS`, the acts the pages of the
+// program declare, with an input that is an object; a read carries no word, so nothing read is ever confirmed.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
-    if !ASKED.contains(&call) && !LIFE.contains(&call) && !ACTS.contains(&call) {
+    if !ASKED.contains(&call) && !LIFE.contains(&call) && !OWN.contains(&call) && !ACTS.contains(&call) {
         return Some(format!("{call} is no call this desktop asks the engine"));
     }
     if ASKED.contains(&call) && word.carried() {
