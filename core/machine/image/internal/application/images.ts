@@ -6,8 +6,8 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
-import type { BuildInput, ImageInput, NoInput, UpdateInput } from '../../contract/inputs.ts';
 import { fetching } from '../../contract/images.ts';
+import type { BuildInput, ImageInput, NoInput, UpdateInput } from '../../contract/inputs.ts';
 import {
     buildFailed,
     hostFailed,

@@ -56,7 +56,10 @@ function waited(ms: number, then: () => void): void {
 }
 
 // value: who follows the stage of New machine, and the stage now.
-type Staging = { readonly heard: Set<(stage: Staged | undefined) => void>; now: Staged | undefined };
+type Staging = {
+    readonly heard: Set<(stage: Staged | undefined) => void>;
+    now: Staged | undefined;
+};
 
 function staged(staging: Staging, stage: Staged | undefined): void {
     staging.now = stage;

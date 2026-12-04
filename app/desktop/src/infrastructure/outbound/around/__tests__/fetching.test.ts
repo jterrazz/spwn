@@ -1,7 +1,7 @@
 import type { PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
-import type { Acted, Call, Engine, Staged } from '../../../../application/gateway/engine.ts';
+import type { Acted, Call, Engine, Image, Staged } from '../../../../application/gateway/engine.ts';
 import { imaged } from '../imaged.ts';
 import { asking, IMAGES, listingOf, read } from './framed.fixtures.ts';
 
@@ -115,6 +115,9 @@ describe('fetching', () => {
             call: 'images.update',
             confirmed: { kind: 'none' },
         });
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
         timer.turn();
         timer.turn();
         const during = listing.asked();
@@ -131,7 +134,10 @@ describe('fetching', () => {
 
     test('an image the engine is fetching is said so on Images with no Fetch nor Delete, and New machine says it too', () => {
         // Given - an engine fetching macos
-        const fetching = [IMAGES[0], { name: 'macos', state: 'fetching', system: 'darwin' }] as const;
+        const fetching: readonly Image[] = [
+            { name: 'ubuntu-24.04', state: 'here', system: 'linux' },
+            { name: 'macos', state: 'fetching', system: 'darwin' },
+        ];
         const framed = imaged(asking().engine, listingOf(fetching).now, turning().later);
         const choices: unknown[] = [];
 

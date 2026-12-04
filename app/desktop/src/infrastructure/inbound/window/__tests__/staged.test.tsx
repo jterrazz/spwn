@@ -75,9 +75,9 @@ describe('staged', () => {
                 'Make dev of macos · running',
             ].filter((one) => !making.includes(one)),
         ).toStrictEqual([]);
-        expect([fetching.includes('role="progressbar"'), none.includes('New machine')]).toStrictEqual([
-            false,
-            false,
-        ]);
+        expect([
+            fetching.includes('role="progressbar"'),
+            none.includes('New machine'),
+        ]).toStrictEqual([false, false]);
     });
 });

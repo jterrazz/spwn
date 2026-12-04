@@ -106,7 +106,11 @@ export type Image = {
  * The stage of New machine made of an image this Mac does not hold: its `image` fetched first, then its `machine` made
  * of it; `step` says which of the two runs now.
  */
-export type Staged = { readonly image: string; readonly machine: string; readonly step: 'fetch' | 'make' };
+export type Staged = {
+    readonly image: string;
+    readonly machine: string;
+    readonly step: 'fetch' | 'make';
+};
 
 /**
  * An engine that says the stage of a call made in stages: `heard` is told the one now at once, then each time it

@@ -48,7 +48,11 @@ function Stage({
  * The sheet of New machine while it is made in stages, as the engine framed says them: drawn while a stage runs,
  * until it is hidden; a stage that changes is drawn again, and none closes it.
  */
-export function Staging({ stages }: { readonly stages: Stages['stages'] }): ReactElement | undefined {
+export function Staging({
+    stages,
+}: {
+    readonly stages: Stages['stages'];
+}): ReactElement | undefined {
     const [stage, stand] = useState<Staged | undefined>(undefined);
     const [hidden, hide] = useState<Staged | undefined>(undefined);
     useEffect(() => stages?.(stand), [stages]);
