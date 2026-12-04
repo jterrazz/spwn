@@ -6,70 +6,26 @@ import type { Context } from './context.ts';
 // value: what a call is about to destroy, as the words a person reads before saying yes.
 export type Action = { readonly consequence: string };
 
-// value: the verb of what a call does, for an action of a call that destroys nothing, by the action `doing` made.
-const verbs = new WeakMap<Action, string>();
+export const needed = new Mode({
+    code: 'confirmation.needed',
+    repair: 'read what is lost, then run it again with --yes',
+    type: needsConfirmation,
+    when: 'the call destroys what is named above, and nothing confirmed it',
+});
 
-// invariant: an action made here says the verb of what its call does in place of "destroys" when the call is asked for
-// the word (plan amendment 138 (Q4)); the action itself is the one every call hands, so no surface of the API changes.
-export function doing(does: string, action: Action): Action {
-    verbs.set(action, does);
-    return action;
-}
+export const nameNeeded = new Mode({
+    code: 'confirmation.name-needed',
+    repair: 'read what is lost, then run it again with --confirm and that name',
+    type: needsConfirmation,
+    when: 'the call destroys what is named above, and its name was not typed again to confirm it',
+});
 
-// value: the three ways a call waits for the word, said in the verb of what it does.
-export type Asked = { readonly nameNeeded: Mode; readonly needed: Mode; readonly wordNeeded: Mode };
-
-function askedIn(does: string, worded: string, read: string): Asked {
-    return {
-        nameNeeded: new Mode({
-            code: 'confirmation.name-needed',
-            repair: `read ${read}, then run it again with --confirm and that name`,
-            type: needsConfirmation,
-            when: `the call ${does} what is named above, and its name was not typed again to confirm it`,
-        }),
-        needed: new Mode({
-            code: 'confirmation.needed',
-            repair: `read ${read}, then run it again with --yes`,
-            type: needsConfirmation,
-            when: `the call ${does} what is named above, and nothing confirmed it`,
-        }),
-        wordNeeded: new Mode({
-            code: 'confirmation.word-needed',
-            repair: `read ${read}, then run it again with --confirm and the word its usage writes after it`,
-            type: needsConfirmation,
-            when: `the call ${worded} what is named above, and its word was not typed after --confirm`,
-        }),
-    };
-}
-
-const destroying = askedIn('destroys', 'destroys or opens', 'what is lost');
-
-export const { nameNeeded, needed, wordNeeded } = destroying;
-
-const doings = new Map<string, Asked>();
-
-// invariant: a call is asked for the word in the words of what it does: the same codes and types, its sentence and
-// repair saying the verb its action gives, never "destroys" for a call that destroys nothing; an action that gives
-// none destroys.
-export function asking(action: Action): Asked {
-    const does = verbs.get(action);
-    if (does === undefined) {
-        return destroying;
-    }
-    const known = doings.get(does) ?? askedIn(does, does, 'what it does');
-    doings.set(does, known);
-    return known;
-}
-
-// invariant: a call that waits for the word, asked again for a name, keeps the verb of what it does.
-export function asName(mode: Mode): Mode {
-    for (const asked of [destroying, ...doings.values()]) {
-        if (asked.needed.when === mode.when) {
-            return asked.nameNeeded;
-        }
-    }
-    return nameNeeded;
-}
+export const wordNeeded = new Mode({
+    code: 'confirmation.word-needed',
+    repair: 'read what is lost, then run it again with --confirm and the word its usage writes after it',
+    type: needsConfirmation,
+    when: 'the call destroys or opens what is named above, and its word was not typed after --confirm',
+});
 
 export const mismatch = new Mode({
     code: 'confirmation.mismatch',

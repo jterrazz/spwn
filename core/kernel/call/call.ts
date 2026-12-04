@@ -1,4 +1,4 @@
-import { asking as askingOf, isGiven, isNamed } from '../confirmation/confirmation.ts';
+import { isGiven, isNamed, nameNeeded, needed, wordNeeded } from '../confirmation/confirmation.ts';
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { held as heldFailure } from '../failure/failure.ts';
@@ -82,16 +82,14 @@ function asked(bound: Bound, context: Context, raw: string, document: Document):
     if (confirm === undefined || (meta.when !== '' && !word)) {
         return;
     }
-    const action = confirm(document);
-    const said = askingOf(action);
     if (word && !isNamed(context)) {
-        throw said.wordNeeded.of(`${meta.word}: ${action.consequence}`);
+        throw wordNeeded.of(`${meta.word}: ${confirm(document).consequence}`);
     }
     if ((meta.names !== '' || erases(meta, raw)) && !isNamed(context)) {
-        throw said.nameNeeded.of(action.consequence);
+        throw nameNeeded.of(confirm(document).consequence);
     }
     if (!isGiven(context)) {
-        throw said.needed.of(action.consequence);
+        throw needed.of(confirm(document).consequence);
     }
 }
 

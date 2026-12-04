@@ -7,9 +7,9 @@ import type { Handler, Meta } from '../../kernel/call/call.ts';
 import { fold, keys, marshalMap } from '../../kernel/call/json.ts';
 import { held as heldOf } from '../../kernel/call/meta.ts';
 import {
-    asName,
     mismatch,
     named,
+    nameNeeded,
     needed,
     typedOf,
 } from '../../kernel/confirmation/confirmation.ts';
@@ -224,7 +224,7 @@ function onMachine(
                     failure.mode.code === needed.code &&
                     namesMachine(e, own)
                 ) {
-                    throw asName(failure.mode).of(failure.subject);
+                    throw nameNeeded.of(failure.subject);
                 }
                 throw reached(error);
             }

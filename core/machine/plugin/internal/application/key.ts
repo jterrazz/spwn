@@ -32,30 +32,16 @@ type Plan = {
     readonly removing: readonly Install[];
 };
 
-// invariant: the plan carried as an install and a removal carry theirs: the guards first, then the refresh of apt's
-// lists that a plan asking apt shows first, then each manager asked again for every package the plan named, at the
-// version it named, before any other step; a refresh or a re-ask refused ends the carry there; every record begun written
-// before a manager runs, each read again after, then the removals, which a failure of the installs never reaches; a
-// guard of an admin step killed stops it whole, leaves every record it began begun, and every removal's as it was.
-async function carriedOut(
+// value: each manager asked again for every package the plan named, at the version it named, then every record the
+// plan begins written: the failure that refuses the carry before any other step, or none.
+async function begin(
     context: Context,
     handed: Handed,
     machine: Machine,
-    plan: Plan & { readonly root: AsRoot },
-): Promise<readonly [readonly Done[], Error | undefined]> {
-    const { root } = plan;
-    const [first, installs] = lists(plan.installs);
-    asked(context, installs);
-    const acts = [...plan.installs, ...plan.removes];
-    asUser(handed, acts);
-    const mac = await onMac(context, handed, machine, acts);
-    const given = { handed, mac, machine, root };
-    const listed = await carry(context, given, first);
-    if (listed.failed !== undefined) {
-        return [done(listed), listed.failed];
-    }
+    plan: { readonly acts: readonly Act[]; readonly begun: readonly Install[] },
+): Promise<Error | undefined> {
     try {
-        await still(context, machine, installs);
+        await still(context, machine, plan.acts);
         for (const record of plan.begun) {
             try {
                 await handed.records.put(context, record);
@@ -63,28 +49,57 @@ async function carriedOut(
                 throw recordUnwritten.because(record.plugin, error);
             }
         }
+        return undefined;
     } catch (error) {
-        return [done(listed), errorOf(error)];
+        return errorOf(error);
     }
-    const installed = await carry(context, given, installs);
+}
+
+// invariant: the plan carried as an install and a removal carry theirs: the guards first, then the refresh of apt's
+// lists that a plan asking apt shows first, then each manager asked again for every package the plan named, at the
+// version it named, before any other step; a refresh or a re-ask refused ends the carry there; every record begun
+// written before a manager runs, each read again after, then the removals, which a failure of the installs never
+// reaches; a guard of an admin step killed stops it whole, leaves every record it began begun, and every removal's as
+// it was.
+async function carriedOut(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    plan: Plan & { readonly root: AsRoot },
+): Promise<readonly [readonly Done[], Error | undefined]> {
+    const [refresh, rest] = lists(plan.installs);
+    asked(context, rest);
+    const acts = [...plan.installs, ...plan.removes];
+    asUser(handed, acts);
+    const mac = await onMac(context, handed, machine, acts);
+    const given = { handed, mac, machine, root: plan.root };
+    const refreshing = await carry(context, given, refresh);
+    const refused =
+        refreshing.failed ??
+        (await begin(context, handed, machine, { acts: rest, begun: plan.begun }));
+    if (refused !== undefined) {
+        return [done(refreshing), refused];
+    }
+    const installed = await carry(context, given, rest);
+    const ran = [...done(refreshing), ...done(installed)];
     if (installed.unsupervised) {
         await cut(context, handed, {
-            acts: installs,
+            acts: rest,
             ran: installed.changed.steps.length,
             records: plan.begun,
         });
-        return [[...done(listed), ...done(installed)], installed.failed];
+        return [ran, installed.failed];
     }
     let { failed } = installed;
     await settle(context, handed, machine, {
-        finished: finished(installs, installed.changed),
+        finished: finished(rest, installed.changed),
         records: plan.begun,
         removal: false,
     }).catch((error: unknown) => {
         failed ??= errorOf(error);
     });
     if (failed !== undefined) {
-        return [[...done(listed), ...done(installed)], failed];
+        return [ran, failed];
     }
     const took = await carry(context, given, plan.removes);
     if (!took.unsupervised) {
@@ -96,7 +111,7 @@ async function carriedOut(
             failed ??= errorOf(error);
         });
     }
-    return [[...done(listed), ...done(installed), ...done(took)], took.failed ?? failed];
+    return [[...ran, ...done(took)], took.failed ?? failed];
 }
 
 // invariant: the key `plugins` of a Machinefile installs through the path of `plugins install` alone, and names no

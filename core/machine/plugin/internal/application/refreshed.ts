@@ -18,5 +18,8 @@ export function refreshed(acts: readonly Act[]): readonly Act[] {
 
 // value: the acts of a plan that refresh a manager's lists, and the others, in their order.
 export function lists(acts: readonly Act[]): readonly [readonly Act[], readonly Act[]] {
-    return [acts.filter((act) => act.refreshes === true), acts.filter((act) => act.refreshes !== true)];
+    return [
+        acts.filter((act) => act.refreshes === true),
+        acts.filter((act) => act.refreshes !== true),
+    ];
 }

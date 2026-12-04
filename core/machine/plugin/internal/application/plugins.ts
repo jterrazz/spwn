@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Method } from '../../../../plugin/manifest.ts';
+import type { App, Method } from '../../../../plugin/manifest.ts';
 import type { Carries, Changed, Install, Shown } from '../../contract/documents.ts';
 import type {
     ListInput,
@@ -11,17 +11,16 @@ import type {
 } from '../../contract/inputs.ts';
 import { notInstalled, noWay, recordUnwritten, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
-import { begin } from '../domain/record.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
 import { acted, exactly, still } from './exact.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
-import { heldOf, read, recordsOf, systemOf } from './reading.ts';
+import { read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
-import { cut, settle } from './settling.ts';
+import { cut, movedTo, settle } from './settling.ts';
 import { updated } from './updating.ts';
 
 function words(given: string): readonly string[] {
@@ -76,6 +75,30 @@ async function put(context: Context, handed: Handed, records: readonly Install[]
             throw recordUnwritten.because(record.plugin, error);
         }
     }
+}
+
+// value: the method of the manager a move names that fits the machine's system and asks it for a name; none refuses
+// the move.
+function methodTo(
+    app: App,
+    input: MoveInput,
+    system: Awaited<ReturnType<typeof systemOf>>,
+): Method {
+    const fits = (method: Method): boolean => {
+        try {
+            choose(input.plugin, { methods: [method] }, system);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+    const to = app.methods.find(
+        (method) => manager(way(method)) === input.to && names(method).length > 0 && fits(method),
+    );
+    if (to === undefined) {
+        throw noWay.of(`${input.plugin} by ${input.to}`);
+    }
+    return to;
 }
 
 export class Plugins {
@@ -230,22 +253,7 @@ export class Plugins {
         if (app === undefined) {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
-        const system = await systemOf(context, machine);
-        const fits = (method: Method): boolean => {
-            try {
-                choose(input.plugin, { methods: [method] }, system);
-                return true;
-            } catch {
-                return false;
-            }
-        };
-        const to = app.methods.find(
-            (method) =>
-                manager(way(method)) === input.to && names(method).length > 0 && fits(method),
-        );
-        if (to === undefined) {
-            throw noWay.of(`${input.plugin} by ${input.to}`);
-        }
+        const to = methodTo(app, input, await systemOf(context, machine));
         const by = way(to);
         const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
         const acts = acted(input.plugin, installing(input.plugin, app, to, { body: '', held }), {
@@ -257,21 +265,12 @@ export class Plugins {
         const removed = await this.remove(context, machine, { plugin: input.plugin });
         const started: Install[] = [];
         const carrying = refreshed(acts);
+        const moving = { names: names(to), plugin: input.plugin, source, way: by };
         const carried = await run(context, this.#handed, machine, {
             acts: carrying,
             ready: async () => {
                 await still(context, machine, acts);
-                const holds = await heldOf(context, machine, by, names(to));
-                const begun = begin(input.plugin, names(to), holds);
-                started.push({
-                    added: begun.added,
-                    begun: true,
-                    machine: machine.name(),
-                    names: begun.names,
-                    plugin: input.plugin,
-                    source,
-                    way: by,
-                });
+                started.push(await movedTo(context, machine, moving));
                 await put(context, this.#handed, started);
             },
         });
