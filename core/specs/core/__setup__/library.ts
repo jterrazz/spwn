@@ -44,13 +44,13 @@ export const library: NonNullable<Options['besides']> = (): Besides => ({
 // from, pinned, and what is cooked in it, by the names of that source's plugins.
 const image = `kind: image\nsummary: 'Ubuntu 24.04.'\nsystem:\n    os: ubuntu\n    version: '24.04'\n    arch: arm64\nfrom: ${base}\ncooked: [tool]\n`;
 
-// value: the Library of the proofs with the image `@studio/ubuntu-24.04` beside its Machinefiles, the plugin `tool` of
-// its source held as `@studio/tool`, and the names of the images it holds, as `app/engine/program.ts` hands them.
+// value: the Library of the proofs with the image `@studio/ubuntu-24.04` beside its Machinefiles, the plugin `tool` held
+// in its source alone, as `@studio/tool`, and the names of the images it holds, as `app/engine/program.ts` hands them.
 export const imaged: NonNullable<Options['besides']> = (): Besides => ({
     images: async () => await Promise.resolve(['@studio/ubuntu-24.04']),
     library: reader(new Map([...machinefiles, ['@studio/ubuntu-24.04', image]])),
-    plugin: reader(new Map([...plugins, ['@studio/tool', plugins.get('tool') ?? '']])),
-    plugins: async () => await Promise.resolve([...plugins.keys(), '@studio/tool']),
+    plugin: reader(new Map([['@studio/tool', plugins.get('tool') ?? '']])),
+    plugins: async () => await Promise.resolve(['@studio/tool']),
 });
 
 // value: the host key every guest of the proofs prints at its boot.
