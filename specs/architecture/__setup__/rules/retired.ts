@@ -4,8 +4,9 @@ import { literal } from '../member.ts';
 import { kernel, proof, zoneScripts } from '../place.ts';
 import { resolved } from '../resolve.ts';
 import type { Rule } from '../rule.ts';
-import { loadedIn, nodesOf, sourceOf } from '../syntax.ts';
+import { loadedIn, nodesOf, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
+import { keyOf, loads, makersOf } from './loaders.ts';
 
 // value: the brick that gives the retired keys, and the one file of a folder that names an old shape.
 const schema = `${kernel}/schema`;
@@ -16,16 +17,10 @@ function ofSchema(tree: Tree, file: string, specifier: string): boolean {
     return target.kind === 'local' && target.path.startsWith(`${schema}/`);
 }
 
-function loadsInPlace(node: ts.CallExpression): boolean {
-    return (
-        node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-        (ts.isIdentifier(node.expression) && node.expression.text === 'require')
-    );
-}
-
 // value: the module a node reads, by every form a file can read one by: an import or an export from it, an import
-// equal to a require, and a require or an import in place; a module named by anything but its words is read as none.
-function specifierOf(node: ts.Node): string | undefined {
+// equal to a require, and a load in place by any loader K-01 knows; a module named by anything but its words, or
+// loaded by any loader but `import()` and `require` by its name, is read as none.
+function specifierOf(node: ts.Node, makers: ReadonlySet<string>): string | undefined {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
         return node.moduleSpecifier === undefined
             ? undefined
@@ -34,7 +29,7 @@ function specifierOf(node: ts.Node): string | undefined {
     if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
         return literal(node.moduleReference.expression) ?? '';
     }
-    return ts.isCallExpression(node) && loadsInPlace(node) ? (loadedIn(node) ?? '') : undefined;
+    return ts.isCallExpression(node) && loads(node, makers) ? (loadedIn(node) ?? '') : undefined;
 }
 
 type Bound = { readonly called: readonly string[]; readonly through: readonly string[] };
@@ -105,8 +100,9 @@ function boundInPlace(tree: Tree, file: string, node: ts.Node): Bound {
 }
 
 function specifiersOf(source: ts.SourceFile): readonly string[] {
+    const makers = makersOf(source);
     const found = nodesOf(source).flatMap((node) => {
-        const specifier = specifierOf(node);
+        const specifier = specifierOf(node, makers);
         return specifier === undefined ? [] : [specifier];
     });
     return [...new Set(found)];
@@ -144,10 +140,16 @@ function retiredNames(
         boundByImport(tree, file, node),
         boundInPlace(tree, file, node),
     ]);
-    return {
-        called: new Set(found.flatMap((each) => each.called)),
-        through: new Set(found.flatMap((each) => each.through)),
-    };
+    const through = new Set(found.flatMap((each) => each.through));
+    const apart = nodesOf(source).flatMap((node) =>
+        ts.isVariableDeclaration(node) &&
+        node.initializer !== undefined &&
+        ts.isIdentifier(node.initializer) &&
+        through.has(node.initializer.text)
+            ? boundTo(node.name).called
+            : [],
+    );
+    return { called: new Set([...found.flatMap((each) => each.called), ...apart]), through };
 }
 
 function namesRetired(tree: Tree, file: string, source: ts.SourceFile): boolean {
@@ -156,11 +158,11 @@ function namesRetired(tree: Tree, file: string, source: ts.SourceFile): boolean 
         if (!ts.isCallExpression(node)) {
             return false;
         }
-        const callee = node.expression;
+        const callee = unwrapped(node.expression);
         return (
             (ts.isIdentifier(callee) && called.has(callee.text)) ||
-            (ts.isPropertyAccessExpression(callee) &&
-                callee.name.text === 'retired' &&
+            ((ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) &&
+                keyOf(callee) === 'retired' &&
                 ((ts.isIdentifier(callee.expression) && through.has(callee.expression.text)) ||
                     schemaInPlace(tree, file, callee.expression)))
         );
