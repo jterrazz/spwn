@@ -26,9 +26,14 @@ export type Given = {
     readonly mac: boolean;
 };
 
+// value: how often a follow with no folder of state looks again for one, as often as a follow looks for new lines.
+const looked = 200;
+
 // invariant: with no engine, the log is read from the folder of the program's state as a reader with no engine opens
 // it, held by its descriptor and never made: a folder not there holds no line, and one that is not the program's own
-// refuses the read, naming what stands there (Go `app/engine/engine.go:1003`).
+// refuses the read, naming what stands there (Go `app/engine/engine.go:1003`). A follow of a folder not there keeps
+// following until it is interrupted, looking for the folder again at each tick and making nothing, and once it stands
+// answers what is written in it.
 function closedLog(given: Given, made: ReturnType<typeof anew>, state: string): Logged {
     return {
         file: () => (state === '' ? '' : join(state, logFolder, logFile)),
@@ -37,10 +42,19 @@ function closedLog(given: Given, made: ReturnType<typeof anew>, state: string): 
                 each([]);
                 return;
             }
-            const opened = await made.system.standing(state, given.home);
+            let opened = await made.system.standing(state, given.home);
             if (opened === undefined) {
                 each([]);
-                return;
+            }
+            while (opened === undefined) {
+                if (!follow) {
+                    return;
+                }
+                await given.kernel.clock.timer(given.kernel.clock.now() + looked, context.signal);
+                if (context.signal.aborted) {
+                    return;
+                }
+                opened = await made.system.standing(state, given.home);
             }
             if ('refused' in opened) {
                 throw foreign.of(`${state}: ${opened.refused}`);

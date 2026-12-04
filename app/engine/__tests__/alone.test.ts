@@ -1,6 +1,6 @@
 import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
-import { background } from '@spwn/core/kernel/confirmation/context';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -69,5 +69,46 @@ describe('alone', () => {
 
         // Then - its line is answered
         expect(JSON.stringify(answers)).toContain('opened, pid 7');
+    });
+
+    test('a follow with no engine and no folder of state keeps following, makes nothing, and answers the lines once the folder stands', async () => {
+        // Given - a home with no folder of the program's state, its log followed
+        const home = short();
+        const program = new Program({
+            calls: await aloneIn(home),
+            excepted: {},
+            name: 'spwn-next',
+        });
+        const answers: unknown[] = [];
+        const [context, cancel] = withCancel(background());
+        let ended = false;
+        const follow = async (): Promise<void> => {
+            await program.answer(context, ['engine', 'logs', '--follow'], (one) => {
+                answers.push(one.document);
+            });
+            ended = true;
+        };
+        const following = follow();
+        await Bun.sleep(600);
+        const before = [ended, readdirSync(home)];
+
+        // When - the engine's folder of state stands, holding a line, then the follow is interrupted
+        const logs = join(home, '.local', 'state', 'spwn-next', 'logs');
+        mkdirSync(logs, { mode: 0o700, recursive: true });
+        writeFileSync(join(logs, 'engine.log'), '2026-12-04T10:00:00Z\tengine\topened, pid 8\n', {
+            mode: 0o600,
+        });
+        for (let tries = 0; tries < 20 && answers.length < 2; tries += 1) {
+            await Bun.sleep(100);
+        }
+        cancel();
+        await following;
+
+        // Then - the follow waited, made nothing, then answered the line written
+        expect([before, answers[0], JSON.stringify(answers.slice(1))]).toStrictEqual([
+            [false, []],
+            { lines: [] },
+            expect.stringContaining('opened, pid 8'),
+        ]);
     });
 });
