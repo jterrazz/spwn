@@ -1,7 +1,7 @@
 import ts from 'typescript';
 
 import type { Rule } from '../rule.ts';
-import { lineOf, nodesOf, productFiles, sourceOf, unwrapped } from '../syntax.ts';
+import { lineOf, loadedIn, nodesOf, productFiles, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the one file that reads the environment, the engine's process adapter, and the one variable it reads.
@@ -20,21 +20,13 @@ function fromProcess(statement: ts.Statement): statement is ts.ImportDeclaration
     );
 }
 
-// value: a call of `require` that loads the module of the process.
-function requiresProcess(node: ts.Node): boolean {
-    if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) {
-        return false;
-    }
-    const [module] = node.arguments;
-    return (
-        node.expression.text === 'require' &&
-        module !== undefined &&
-        ts.isStringLiteralLike(module) &&
-        processModules.has(module.text)
-    );
+// value: a call of `require` or of `import`, awaited or not, that loads the module of the process.
+function loadsProcess(node: ts.Expression): boolean {
+    return processModules.has(loadedIn(node) ?? '');
 }
 
-// value: the name an import equal to a require, or a constant set to one, holds the module of the process by.
+// value: the name an import equal to a require, or a constant set to a load of it in place, holds the module of the
+// process by.
 function requiredAs(node: ts.Node): string | undefined {
     if (
         ts.isImportEqualsDeclaration(node) &&
@@ -48,24 +40,37 @@ function requiredAs(node: ts.Node): string | undefined {
         ts.isVariableDeclaration(node) &&
         ts.isIdentifier(node.name) &&
         node.initializer !== undefined &&
-        requiresProcess(unwrapped(node.initializer))
+        loadsProcess(node.initializer)
     ) {
         return node.name.text;
     }
     return undefined;
 }
 
+// value: the names an import binds the module of the process whole by: its default, under its own name or another,
+// and its namespace.
+function wholeAs(clause: ts.ImportClause | undefined): readonly string[] {
+    const bound = clause?.namedBindings;
+    const named =
+        bound !== undefined && ts.isNamedImports(bound)
+            ? bound.elements
+                  .filter((element) => (element.propertyName ?? element.name).text === 'default')
+                  .map((element) => element.name.text)
+            : [];
+    return [
+        ...(clause?.name === undefined ? [] : [clause.name.text]),
+        ...(bound !== undefined && ts.isNamespaceImport(bound) ? [bound.name.text] : []),
+        ...named,
+    ];
+}
+
 // value: every name the file holds the process by: the two globals, and the module of the process imported whole, by
-// its namespace or by a require, under any name.
+// its namespace, by its default, by a require or by an import in place, under any name.
 function holdersOf(source: ts.SourceFile): ReadonlySet<string> {
     const names = new Set(holders);
     for (const statement of source.statements.filter(fromProcess)) {
-        const clause = statement.importClause;
-        if (clause?.name !== undefined) {
-            names.add(clause.name.text);
-        }
-        if (clause?.namedBindings !== undefined && ts.isNamespaceImport(clause.namedBindings)) {
-            names.add(clause.namedBindings.name.text);
+        for (const name of wholeAs(statement.importClause)) {
+            names.add(name);
         }
     }
     for (const node of nodesOf(source)) {
@@ -110,7 +115,7 @@ function holder(node: ts.Expression, names: ReadonlySet<string>): boolean {
     if (ts.isIdentifier(at)) {
         return names.has(at.text);
     }
-    if (requiresProcess(at)) {
+    if (loadsProcess(at)) {
         return true;
     }
     if (ts.isPropertyAccessExpression(at)) {
@@ -191,8 +196,8 @@ function readings(tree: Tree, file: string): readonly string[] {
 
 // invariant: how the program runs is read once, in one place: the engine's process adapter reads the home and no
 // other variable, and no file of the product reads the environment by any of its names, the process's, Bun's or the
-// bundle's, the module of the process imported whole, by its namespace, by a require or for `env` alone, under any
-// name, nor hands it on by an export; a proof hands a program the variables it runs with, so it is not judged.
+// bundle's, the module of the process imported whole, by its namespace, by its default, by a require, by an import in
+// place or for `env` alone, under any name, nor hands it on by an export; a proof hands a program the variables it runs with, so it is not judged.
 export const environment: Rule = {
     check: (tree) => productFiles(tree).flatMap((file) => readings(tree, file)),
     id: 'K-01',
