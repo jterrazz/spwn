@@ -68,9 +68,13 @@ function split(text: string): string[] {
         .map((cell) => cell.trim().replaceAll(String.raw`\|`, '|'));
 }
 
-// value: the text of a cell that is one span in backticks and nothing else, or nothing.
+// value: the text of a cell that is one span in backticks and nothing else, or nothing; a text that holds a backtick is
+// written between two backticks and a space on each side, as Markdown writes such a span.
 function exact(cell: string): string | undefined {
-    return /^`(?<text>[^`]+)`$/u.exec(cell)?.groups?.text;
+    return (
+        /^`(?<text>[^`]+)`$/u.exec(cell)?.groups?.text ??
+        /^`` (?<text>.*[^ ]) ``$/u.exec(cell)?.groups?.text
+    );
 }
 
 function tests(cell: string): readonly Named[] | undefined {

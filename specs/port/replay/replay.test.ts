@@ -42,8 +42,9 @@ function placed(line: string, told: string, home: string): string {
 // invariant: a recorded line of a call the port declares is asked of the port's engine and passes when its answer,
 // placed, is the recording's to the byte, or when a row of "The recordings" writes that very line with the recording's
 // answer and the port's as told; a row whose line now matches, or is no line the engine was asked, is stale. A recorded
-// line of a call the port does not declare passes only when a line of `untranslated.txt` owes its call or drops it by a
-// decision, and is counted as owed or as dropped, apart.
+// line of a call the port does not declare, or declares and still owes (compared on refusals alone, as the differential
+// keeps it), passes only when a line of `untranslated.txt` owes its call or drops it by a decision, and is counted as
+// owed or as dropped, apart.
 function replayed(given: {
     readonly answers: ReadonlyMap<string, string>;
     readonly declared: ReadonlySet<string>;
@@ -58,8 +59,10 @@ function replayed(given: {
     readonly replayed: number;
 } {
     const dropped = given.dropped ?? new Set<string>();
-    const asked = given.lines.filter((one) => given.declared.has(one.call));
-    const unasked = given.lines.filter((one) => !given.declared.has(one.call));
+    const answered = (one: Recorded): boolean =>
+        given.declared.has(one.call) && !given.owed.has(one.call);
+    const asked = given.lines.filter((one) => answered(one));
+    const unasked = given.lines.filter((one) => !answered(one));
     const differences = [
         ...unasked
             .filter((one) => !given.owed.has(one.call) && !dropped.has(one.call))
@@ -300,15 +303,20 @@ describe('replay', () => {
         const callLines = untranslated(ledgerText('untranslated.txt')).lines.filter(
             (one) => one.path === callBy,
         );
+        const owedCalls = new Set(
+            callLines.filter((one) => one.dropped === '').map((one) => one.name),
+        );
         const answers = await engineAnswers(
-            kept.lines.filter((one) => declared.has(one.call)).map((one) => one.asked),
+            kept.lines
+                .filter((one) => declared.has(one.call) && !owedCalls.has(one.call))
+                .map((one) => one.asked),
         );
         const found = replayed({
             answers,
             declared,
             dropped: new Set(callLines.filter((one) => one.dropped !== '').map((one) => one.name)),
             lines: kept.lines,
-            owed: new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
+            owed: owedCalls,
             rows: rowsOf(ledgerText('divergences.md')),
         });
 

@@ -20,8 +20,8 @@ extensions.show {"extension":"example"} | engine.no-extension | `example` is the
 images.build {"machinefile":"spwn"} | image.no-recipe | an empty home holds no Machinefile, so no recipe names the image to build
 images.delete {"image":"spwn"} typed=spwn | image.no-image | an empty home holds no image, and `spwn` is none this build knows; past the name typed again
 images.show {"image":"spwn"} | image.no-image | `spwn` is no image this build knows, and an empty home holds none
-images.update {"image":"spwn"} | image.no-image | `spwn` is no image this build knows; an update of one it knows fetches it from its registry, which no proof reaches
-journal.show {"since":"spwn"} | journal.bad-since | the journal answers the calls the engine took, each with the moment it took it, which no two runs share, so it is compared by its refusals alone, as the log is
+images.update {"image":"spwn"} | image.no-image | `spwn` is a name of an image's grammar that no image this build knows holds, so the update is refused before anything is fetched
+journal.show {"since":"spwn"} | journal.bad-since | its reading of the input alone: the journal answers the calls the engine took, each with the moment it took it, which no two runs share, so no answer of it is compared and `call::journal.show` stays owed
 library.copy {"name":"spwn","new-name":"spwn"} | library.no-file | the Library of an empty home holds no file of that name
 library.edit {"name":"spwn"} | library.no-file | the Library of an empty home holds no file of that name
 library.show {"name":"spwn"} | library.no-file | the Library of an empty home holds no file of that name
@@ -36,12 +36,12 @@ machinefile.unfollow {} | extension.no-machine | no machine stands on an empty h
 machinefile.update {"machinefile":"spwn","seen":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
 machinefile.validate {"machinefile":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
 machines.cleanup {"machine":"spwn"} confirmed | machine.no-machine | no machine stands on an empty home; past the yes
-machines.cp {"destination":"spwn","overwrite":"spwn","source":"spwn"} | machine.bad-path | a copy runs between This Mac and a machine, and no machine stands on an empty home
-machines.create {"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn"} | machine.bad-size | a machine is made from an image fetched from its registry, which no proof reaches
+machines.cp {"destination":"/tmp/spwn","source":"spwn:/tmp/spwn"} | machine.no-machine | a sound copy from the machine `spwn` to This Mac, refused because no machine stands on an empty home
+machines.create {"image":"spwn","name":"spwn"} | machine.no-image | a sound name and an image name of its grammar, refused because no image of that name stands on an empty home, before anything is made
 machines.delete {"name":"spwn"} typed=spwn | machine.no-machine | no machine stands on an empty home; past the name typed again
 machines.edit {"cpus":"spwn","disk":"spwn","machine":"spwn","memory":"spwn","name":"spwn"} | machine.no-machine | no machine stands on an empty home
 machines.exec {"command":["spwn"],"machine":"spwn"} | machine.no-machine | no machine stands on an empty home
-machines.logs {"lines":"spwn","machine":"spwn"} | machine.bad-lines | a read of a machine's log follows it as it comes, and no machine stands on an empty home
+machines.logs {"machine":"spwn"} | machine.no-machine | a sound read of a machine's log, refused because no machine stands on an empty home
 machines.restart {"machine":"spwn"} confirmed | machine.no-machine | no machine stands on an empty home; past the yes
 machines.show {"name":"spwn"} | machine.no-machine | no machine stands on an empty home
 machines.ssh {"machine":"spwn"} | machine.no-machine | no machine stands on an empty home
@@ -49,7 +49,7 @@ machines.start {"name":"spwn"} | machine.no-machine | no machine stands on an em
 machines.stop {"machine":"spwn"} confirmed | machine.no-machine | no machine stands on an empty home; past the yes
 machines.unlock {"mac":"spwn"} | machine.no-mac | no Mac is paired on an empty home
 machines.wake {"mac":"spwn","no-packet":"spwn","tell":"spwn"} | machine.no-mac | no Mac is paired on an empty home
-machines.watch {"all":true} | call.bad-input | a watch is compared by its refusals alone, since an accepted watch never closes; it declares no input, so a field it does not read refuses it before it watches
+machines.watch {"all":true} | call.bad-input | a watch's accepted line never closes, so it is compared by what it tells first (the list it watches, empty on an empty home) and by this refusal: it declares no input, so a field it does not read refuses it before it watches
 needs.clear {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need
 needs.fix {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need
 needs.show {"id":"d326b5cc"} | findings.no-need | nothing needs the owner on an empty home, so no id names a need
@@ -74,7 +74,7 @@ servers.list {} | extension.no-machine | no machine stands on an empty home, and
 settings.set {"name":"spwn","value":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
 settings.show {"name":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
 settings.unset {"name":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so a call on This Mac finds no machine
-sources.add {"folder":"spwn","name":"spwn","url":"spwn"} | library.reserved | a source is fetched with git from its URL, which no proof reaches; `spwn` is a name the Library keeps for its own
+sources.add {"folder":"spwn","name":"spwn","url":"spwn"} | library.reserved | its reading of the name alone: `spwn` is a name the Library keeps for its own; a sound source is fetched with git from its URL, which no proof reaches, so `call::sources.add` stays owed
 sources.remove {"name":"spwn"} confirmed | library.not-followed | an empty home follows no source of its own; past the yes
 sources.update {"name":"spwn"} | library.not-followed | an empty home follows no source of that name, and an update fetches with git, which no proof reaches
 storage.erase {"plugin":"spwn"} | extension.no-machine | no machine stands on an empty home, and This Mac is never one the machines list, so an extension's call on This Mac finds no machine

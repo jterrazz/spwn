@@ -224,6 +224,22 @@ describe('ledger', () => {
         ]);
     });
 
+    test('an answer that holds a backtick is written between two backticks and a space, and read whole', () => {
+        // Given - a row of the two engines whose oracle told a backtick
+        const rows = divergences(
+            [
+                `## ${engines}`,
+                '',
+                '| Line | The oracle | Now | Asked by | Red |',
+                '| --- | --- | --- | --- | --- |',
+                '| `{"call":"engine.status","input":{}}` | `` {"answer":"run `spwn`"} `` | `{"answer":{}}` | z | `core/kernel/schema/__tests__/composer.test.ts` › z |',
+            ].join('\n'),
+        );
+
+        // Then - the row is read, the answer whole with its backticks
+        expect([rows.refused, rows.rows[0]?.oracle]).toStrictEqual([[], '{"answer":"run `spwn`"}']);
+    });
+
     test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
         // Given - the reader's attack: the status let through by cells that are no answer and a test that is the ledger itself; then a test named by its words alone, in a file that declares no test of that name
         const rows = divergences(
