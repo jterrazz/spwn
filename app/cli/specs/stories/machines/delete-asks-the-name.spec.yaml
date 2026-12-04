@@ -6,7 +6,7 @@ runs:
     - command: machines delete dev --yes
       exit: 2
       stderr: |
-          the words given are not the inputs the command reads: spwn-next machines delete <name> [--plan] [--confirm <name>] [--json]
+          the words given are not the inputs the command reads: spwn-next machines delete <name> [--confirm <name>] [--json]
             repair: run the command with --help to read its inputs
     - command: machines delete dev --confirm lab
       exit: 2
