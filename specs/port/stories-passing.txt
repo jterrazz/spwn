@@ -12,6 +12,7 @@ app/cli/specs/stories/doctor/path.spec.yaml
 app/cli/specs/stories/doctor/shadowed-open.spec.yaml
 app/cli/specs/stories/doctor/shadowed.spec.yaml
 app/cli/specs/stories/extensions/off-and-on.spec.yaml
+app/cli/specs/stories/extensions/show-no-extension.spec.yaml
 app/cli/specs/stories/extensions/switch-no-machine.spec.yaml
 app/cli/specs/stories/init/refused.spec.yaml
 app/cli/specs/stories/internal/held.spec.yaml
