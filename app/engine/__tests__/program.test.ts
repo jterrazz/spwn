@@ -301,7 +301,8 @@ describe('program', () => {
     test('the readers of the Library hand an image by its name, and name every image it holds', async () => {
         // Given - a project whose Library holds an image of the owner's
         const { grounds } = await laidOut();
-        const text = "kind: image\nsummary: 'Ubuntu.'\nfrom: ghcr.io/cirruslabs/ubuntu@sha256:2222\n";
+        const text =
+            "kind: image\nsummary: 'Ubuntu.'\nfrom: ghcr.io/cirruslabs/ubuntu@sha256:2222\n";
         lay(join(grounds.project, 'images/ubuntu.yaml'), text);
         const beside = program(grounds).beside({ shelf: inProcess() });
 

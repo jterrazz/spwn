@@ -104,7 +104,7 @@ function imaged(name: string, keys: ReadonlyMap<string, string>): ReadonlyMap<st
         throw new TypeError(`${name}: what it cooks is no list of names`);
     }
     const source = name.startsWith('@') ? name.slice(0, name.indexOf('/') + 1) : '';
-    const bake = words.map((one) => `${source}${String(one)}`);
+    const bake = words.map((one) => `${source}${one}`);
     const image = from === undefined ? { bake } : { bake, from };
     return new Map([['vm', JSON.stringify({ image })]]);
 }

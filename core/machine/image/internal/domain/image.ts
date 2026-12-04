@@ -196,8 +196,7 @@ export class Recipe {
         this.digest = given.digest;
     }
 
-    // invariant: the build guest is a machine of the engine's making, so it is named as a machine is, small letters,
-    // digits and dashes: a version's dot of the image's name is a dash there (`build-ubuntu-24-04`).
+    // invariant: a build guest is named as a machine is, so a dot of its image's name is a dash there.
     guest(): string {
         return `build-${this.name.replaceAll('.', '-')}`;
     }

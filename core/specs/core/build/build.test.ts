@@ -113,7 +113,9 @@ describe('build', () => {
         });
         const asked = async (call: string, input: string): Promise<string> =>
             JSON.stringify(
-                await on.calls.find((handler) => handler.meta().name === call)?.invoke(background(), input),
+                await on.calls
+                    .find((handler) => handler.meta().name === call)
+                    ?.invoke(background(), input),
             );
 
         // When - the images are listed, the image is updated by its name, then listed and updated again
