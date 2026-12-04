@@ -1,4 +1,4 @@
-description: a Mac whose build reaches no Secure Enclave has no device key to print, and says so in the refusal no-key
+description: a build that reaches no Secure Enclave has no device key to print, and says so
 
 fixture: ../__fixtures__/open/
 

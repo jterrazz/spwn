@@ -18,11 +18,11 @@ const NAMES: Readonly<Record<string, Omit<Typed, 'input'>>> = {
 };
 
 // value: what a sheet asks to type beside the name, by call: Add a Mac pairs by the other Mac's device key, the
-// value: public key line its own Spwn shows, never a private key (plan amendment 128 (a)).
+// value: public key line `spwn devices key` prints there, never a private key (plan amendments 128 (a) and 134).
 const ALSO: Readonly<Record<string, readonly Typed[]>> = {
     'devices.pair': [
         {
-            hint: 'ssh-ed25519 or ecdsa-sha2-nistp256, then its base64',
+            hint: 'The line spwn devices key prints on that Mac, ecdsa-sha2-nistp256 then its base64',
             input: 'key',
             label: 'Its device key',
         },

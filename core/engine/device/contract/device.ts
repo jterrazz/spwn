@@ -27,6 +27,8 @@ import {
 
 const listInput = {} as const;
 
+const keyInput = {} as const;
+
 const showInput = {
     device: {
         help: "a device's name, as devices list says it; this Mac when none is named",
@@ -108,6 +110,18 @@ export type Shown = {
     readonly this: boolean;
 };
 
+// value: this Mac's device key as another Mac pairs it: the public line, its type then its base64, and its fingerprint,
+// the one `devices show` says. The private half never leaves the enclave, so no answer can hold it.
+const keyed = wire.document('Keyed', {
+    key: wire.text(),
+    fingerprint: wire.text(),
+});
+
+export type Keyed = {
+    readonly fingerprint: string;
+    readonly key: string;
+};
+
 const forgot = wire.document('Forgot', { name: wire.text() });
 
 export type Forgot = { readonly name: string };
@@ -172,6 +186,17 @@ export const show: Reads<typeof showInput, Shown> = {
     name: 'devices.show',
     summary:
         "Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.",
+};
+
+export const key: Reads<typeof keyInput, Keyed> = {
+    answers: keyed,
+    errors: [noKey],
+    example: 'devices key',
+    inputs: keyInput,
+    mark: 'reads',
+    name: 'devices.key',
+    summary:
+        "Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.",
 };
 
 export const pair: Acts<typeof pairInput, Row> = {

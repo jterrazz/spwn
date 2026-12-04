@@ -193,6 +193,10 @@ export function every(
         const rows = await Promise.all(
             machines.map(async (machine) => await row(context, { e, open, shown }, machine, span)),
         );
-        return presented(shown, presenter, `{"scope":${quote(scope)},"rows":[${rows.join(',')}]}`);
+        return presented(
+            shown,
+            presenter,
+            `{"scope":${quote(scope)},"span":${quote(span)},"rows":[${rows.join(',')}]}`,
+        );
     };
 }

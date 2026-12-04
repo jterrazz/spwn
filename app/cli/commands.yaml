@@ -67,6 +67,7 @@ commands:
     - { name: journal show, group: spwn, bare: true }
     - { name: devices list, group: spwn, bare: true }
     - { name: devices show, group: spwn }
+    - { name: devices key, group: spwn }
     - { name: devices pair, group: spwn }
     - { name: devices forget, group: spwn }
     - { name: library list, group: spwn, bare: true }

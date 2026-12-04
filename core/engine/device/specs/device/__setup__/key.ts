@@ -33,11 +33,11 @@ export class Key {
     secrets(): readonly string[] {
         const { d } = this.#private.export({ format: 'jwk' });
         const scalar = d ?? '';
-        const pem = this.#private.export({ format: 'pem', type: 'pkcs8' }).toString();
+        const pem = this.#private.export({ format: 'pem', type: 'pkcs8' });
         const body = pem.split('\n').filter((one) => one !== '' && !one.startsWith('-----'));
         return [
             scalar,
-            Buffer.from(scalar, 'base64url').toString('base64').replace(/=+$/u, ''),
+            Buffer.from(scalar, 'base64url').toString('base64').replace(/[=]+$/u, ''),
             ...body,
         ];
     }

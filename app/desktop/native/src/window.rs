@@ -47,13 +47,16 @@ const DEV: bool = cfg!(feature = "dev");
 
 // value: what a launch asks, as the page is handed it: whether the build is one of development, and the words it
 // value: was started with.
-// value: and, when its bundle starts no engine for a reason the owner can mend, that reason in the window's words.
+// value: and, when its bundle starts no engine for a reason the owner can mend, that reason in the window's words;
+// value: and the HOME the process runs with, which what the window keeps is kept under.
 #[derive(serde::Serialize)]
 pub struct Launch {
     dev: bool,
     words: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     unplaced: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    home: Option<String>,
 }
 
 // invariant: a build of development reads the words it was started with, after the name of the process; a release
@@ -74,6 +77,7 @@ pub fn window_asked(app: AppHandle) -> Launch {
         dev: DEV,
         words: worded(DEV, std::env::args()),
         unplaced: crate::engine_child::unplaced(app.path().resource_dir().ok()),
+        home: std::env::var("HOME").ok(),
     }
 }
 
@@ -151,13 +155,17 @@ pub fn floored(width: f64, height: f64) -> (f64, f64) {
     (width.max(FLOOR.0), height.max(FLOOR.1))
 }
 
-// invariant: a launch that asks for `--width`, with or without `--height`, opens its window at that size, floored;
-// invariant: one that asks for neither opens it at the size the configuration gives.
+// invariant: a launch that asks for `--width`, with or without `--height`, asks that size, floored; one that asks for
+// invariant: no width asks none, and the window keeps the size the configuration gives.
+pub fn size_asked(words: &[String]) -> Option<(f64, f64)> {
+    let width = measure(words, "--width")?;
+    Some(floored(width, measure(words, "--height").unwrap_or(TALL)))
+}
+
 pub fn sized(app: &AppHandle) {
-    let words = launched();
-    if let (Some(window), Some(width)) = (app.get_webview_window(MAIN), measure(&words, "--width"))
+    if let (Some(window), Some((width, height))) =
+        (app.get_webview_window(MAIN), size_asked(&launched()))
     {
-        let (width, height) = floored(width, measure(&words, "--height").unwrap_or(TALL));
         let _ = window.set_size(tauri::LogicalSize::new(width, height));
     }
 }

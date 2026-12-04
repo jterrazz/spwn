@@ -2,7 +2,7 @@ import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
-import { forget, list, pair, show } from './contract/device.ts';
+import { forget, key, list, pair, show } from './contract/device.ts';
 import type { Row } from './contract/device.ts';
 import { Devices, openBook } from './internal/application/device.ts';
 import { door } from './internal/application/door.ts';
@@ -77,6 +77,7 @@ export function compose(given: Given): Device {
         calls: [
             bind(list, async (context) => await devices.list(context)),
             bind(show, async (context, input) => await devices.show(context, input)),
+            bind(key, async (context) => await devices.key(context)),
             bind(pair, async (context, input) => await devices.pair(context, input)),
             bind(forget, async (context, input) => await devices.forget(context, input)),
         ],

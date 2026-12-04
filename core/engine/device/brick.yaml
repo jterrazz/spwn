@@ -12,6 +12,7 @@ publishes:
     calls:
         - devices.list
         - devices.show
+        - devices.key
         - devices.pair
         - devices.forget
     plans:
@@ -23,6 +24,7 @@ publishes:
         devices.list: []
         devices.show:
             - { name: device, as: argument, of: devices }
+        devices.key: []
         devices.pair:
             - { name: name, as: argument, takes: text, grammar: name, required: true }
             - { name: key, as: option, takes: text, grammar: free, required: true }
@@ -34,6 +36,7 @@ publishes:
     refuses:
         devices.list: [device.rolled-back]
         devices.show: [device.unknown, device.rolled-back]
+        devices.key: [device.no-key]
         devices.pair:
             [
                 device.bad-name,

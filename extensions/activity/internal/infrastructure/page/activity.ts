@@ -28,7 +28,11 @@ const scopedRow = wire.document('', {
     target: wire.text(),
 });
 
-const scopedActivity = wire.document('', { rows: wire.list(scopedRow), scope: wire.text() });
+const scopedActivity = wire.document('', {
+    rows: wire.list(scopedRow),
+    scope: wire.text(),
+    span: wire.sometimes(wire.text()),
+});
 
 // value: the option of the span read, six minutes when none of them is.
 function spanOf(id: string): Option {
@@ -82,7 +86,7 @@ export function page(answer: string): Document {
 // first, which the page says, and no tile adds machines together.
 export function every(scoped: string): Document {
     const read = strict(scoped, scopedActivity);
-    let picked = spanOf('');
+    let picked = spanOf(read.span ?? '');
     const options: Option[] = [option({ id: everywhere, label: everyLabel })];
     const rows: (readonly Cell[])[] = [];
     let held: readonly Tile[] | undefined;
