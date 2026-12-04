@@ -39,6 +39,9 @@ const documents: readonly Described[] = [
     },
 ];
 
+// value: the folders that describe a document the gate holds.
+export const heldFolders: readonly string[] = documents.map((d) => d.folder);
+
 const casesOf = (d: Described): string => `${d.folder}/specs/schema/${d.name}.cases.yaml`;
 const pendingOf = (d: Described): string => `${d.folder}/specs/schema/pending.txt`;
 
