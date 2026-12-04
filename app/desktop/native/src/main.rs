@@ -2,6 +2,7 @@
 
 mod engine_child;
 mod link;
+mod machines;
 mod menubar;
 mod next;
 mod notices;
@@ -88,8 +89,10 @@ fn main() {
             next::next_ask,
             next::next_hang,
             notices::notices_allow,
-            reach::reach_exec,
-            reach::reach_terminal,
+            machines::reach_exec,
+            machines::reach_terminal,
+            reach::window_local_network,
+            reach::window_local_network_open,
             window::window_ready,
             window::window_asked,
             window::window_mac,

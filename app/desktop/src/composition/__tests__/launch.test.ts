@@ -170,4 +170,59 @@ describe('launch', () => {
         });
         expect(asked).toStrictEqual(['hypervisor.show']);
     });
+
+    test('a page that draws the permissions reads them again each time the window comes back to the front', async () => {
+        // Given - a release over a shell that counts its reads and hands the window's returns to the front
+        let reads = 0;
+        const returns = new Set<() => void>();
+        const shell: Shell = {
+            allow: () => undefined,
+            drawn: () => undefined,
+            focused: (heard) => {
+                returns.add(heard);
+                return () => {
+                    returns.delete(heard);
+                };
+            },
+            keep: () => undefined,
+            kept: () => undefined,
+            network: { open: () => undefined, reach: async () => await Promise.resolve('allowed') },
+            permissions: async () => {
+                reads += 1;
+                return await Promise.resolve({
+                    login: 'granted',
+                    notifications: reads > 1 ? 'granted' : 'not-asked',
+                    'touch-id': 'granted',
+                });
+            },
+            system: 'macos',
+        };
+        const work = working(() => undefined);
+        const engine = chosen(launched('release', []), undefined, {
+            shell,
+            transport: () => () => undefined,
+            work,
+        });
+        let badge: unknown;
+        const close = engine.read('around/guide/notifications', {}, (answer) => {
+            const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
+            badge = walk?.kind === 'steps' ? walk.on.badge : undefined;
+        });
+        await work.settled();
+        const before = badge;
+
+        // When - the owner answered macOS's prompt and the window comes back to the front, then the page is closed
+        for (const heard of returns) {
+            heard();
+        }
+        await work.settled();
+        close();
+
+        // Then - the step was read again and says what macOS now says; a closed page listens no more
+        expect([before, badge]).toStrictEqual([
+            { text: 'Not asked', tone: 'plain' },
+            { text: 'Granted', tone: 'ok' },
+        ]);
+        expect([reads, returns.size]).toStrictEqual([2, 0]);
+    });
 });
