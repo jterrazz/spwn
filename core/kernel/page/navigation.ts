@@ -133,7 +133,7 @@ function soundEntry(where: string, at: number, under: string, held: Entry): stri
     if (!whole(held)) {
         return `an entry of group ${at + 1} of ${where} has no label, no mark or opens no page`;
     }
-    return under !== '' && !held.page.startsWith(`${under}/`)
+    return under !== '' && held.page !== under && !held.page.startsWith(`${under}/`)
         ? `the entry ${held.page} of ${where} is not named under ${under}`
         : '';
 }
@@ -160,8 +160,8 @@ function soundPlace(held: Place): string {
 }
 
 // invariant: a navigation is sound before it is sent: every entry has a label, a mark and the page it opens, a group
-// that was not read lists nothing, a place says its way back and names its pages under its own, and every entry of
-// the inbox opens a page.
+// that was not read lists nothing, a place says its way back and names its pages under its own, or its own page, and
+// every entry of the inbox opens a page.
 export function soundNavigation(held: Navigation): string {
     const said = firstOf([
         soundGroups('the space agent', held.agent, ''),

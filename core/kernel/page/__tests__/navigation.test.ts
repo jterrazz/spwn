@@ -93,6 +93,26 @@ describe('navigation', () => {
         );
     });
 
+    test('a place may open on its own page, its Home, and still names no page of another (D10)', () => {
+        // Given - a place whose first entry is the place itself, and one whose entry only shares its name's start
+        const homed = place({
+            back: toMachines,
+            entry: dev,
+            groups: [group({ entries: [entry({ label: 'Home', mark: 'grid', page: 'machine/dev' })] })],
+        });
+        const shared = place({
+            back: toMachines,
+            entry: dev,
+            groups: [group({ entries: [entry({ label: 'Disk', mark: 'page', page: 'machine/device' })] })],
+        });
+
+        // Then - the first is sound, the second refused
+        expect(soundNavigation(navigation({ places: [homed] }))).toBe('');
+        expect(soundNavigation(navigation({ places: [shared] }))).toBe(
+            'the entry machine/device of the place machine/dev is not named under machine/dev',
+        );
+    });
+
     test.each(refused)(
         'testANavigationIsWrittenAsItIsRead: %s is refused',
         (_name, given, want) => {
