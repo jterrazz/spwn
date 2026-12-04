@@ -62,8 +62,17 @@ export type Parts = {
     readonly parts: readonly Extension[];
     readonly pinned: Pinned;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
+    // value: whether a machine the space gives is stopped now; false where the space says nothing of it.
+    readonly stopped: (context: Context, machine: string) => Promise<boolean>;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
+
+// invariant: a machine is stopped only when the space says so; a space that cannot say, or refuses, leaves every
+// read of it as it was.
+function stoppedOf(fleet: () => Fleet): (context: Context, machine: string) => Promise<boolean> {
+    return async (context, machine) =>
+        await (fleet().stopped?.(context, machine) ?? Promise.resolve(false)).catch(() => false);
+}
 
 // value: what a machine follows when no space reads a file: no file.
 const undeclared: Declared = async () => await Promise.resolve(['', '', false] as const);
@@ -236,6 +245,7 @@ export function composeParts(given: Holding): Parts {
         needs: given.needs,
         open: opened,
         shelf: later(given.shelf),
+        stopped: stoppedOf(() => settled.fleet),
     };
     const parts = [...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held];
     const wrong = validate(...parts);
@@ -280,6 +290,7 @@ export function composeParts(given: Holding): Parts {
                 return await stop(context, machine);
             },
         },
+        stopped: stoppedOf(() => settled.fleet),
         unled: settled.fleet.unled,
     };
 }

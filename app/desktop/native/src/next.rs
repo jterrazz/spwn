@@ -35,6 +35,11 @@ pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete
 // each one, and asks of each the word its command line asks.
 pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 
+// value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
+// a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges
+// each as the command line asks it.
+pub const REACHED: [&str; 2] = ["machines.exec", "machines.ssh"];
+
 #[path = "acts.generated.rs"]
 mod acts;
 pub use acts::ACTS;

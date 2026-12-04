@@ -38,13 +38,15 @@ export type Machines = (context: Context) => Promise<readonly string[]>;
 // own list of calls, on which this Mac's permissions are asked and its book of devices is read, none for a program
 // that reads none, the other Macs that report, as the link lists them at each reading: none with no link, and the
 // shelf of the memory, read at each use, which keeps what each device tried and what the owner cleared: with none,
-// nothing is kept of what was tried, and a clear lasts the process alone.
+// nothing is kept of what was tried, and a clear lasts the process alone; and whether a machine is stopped now, none
+// saying none is.
 export type Given = {
     readonly checks?: readonly Check[];
     readonly machines?: Machines;
     readonly peers?: Router;
     readonly reporters?: () => readonly Reporter[];
     readonly shelf?: () => Shelf;
+    readonly stopped?: (context: Context, machine: string) => Promise<boolean>;
 };
 
 // value: the brick as the engine holds it: its calls, the count of what one machine needs, which the engine hands to
@@ -92,6 +94,7 @@ export function compose(given: Given): Findings {
         machines: given.machines,
         reporters: given.reporters,
         shelf: given.shelf,
+        stopped: given.stopped,
         ...(given.peers === undefined
             ? {}
             : { book: new Book(given.peers), mac: new Mac(given.peers) }),

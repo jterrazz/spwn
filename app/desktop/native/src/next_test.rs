@@ -6,7 +6,7 @@ use std::thread;
 
 use serde_json::json;
 
-use super::{ask, refusal, Heard, Word, ACTS, ASKED, LIFE, OWN};
+use super::{ask, refusal, Heard, Word, ACTS, ASKED, LIFE, OWN, REACHED};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -147,6 +147,18 @@ fn the_images_are_read_and_fetched_deleted_and_this_mac_named_as_acts() {
     assert_eq!(refusal("images.delete", &json!({}), &deleted), None);
     assert_eq!(refusal("setup.init", &json!({ "name": "mac-mini" }), &none), None);
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
+}
+
+// invariant: a terminal and a command on a machine are reached through the bundle's command line alone: neither is
+// ever asked through the socket, whatever word it carries (plan amendment 140 (c)).
+#[test]
+fn a_terminal_and_a_command_never_go_through_the_socket() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    assert_eq!(REACHED, ["machines.exec", "machines.ssh"]);
+    for call in REACHED {
+        assert_eq!(refusal(call, &json!({ "machine": "dev" }), &Word::default()), Some(format!("{call} is no call this desktop asks the engine")));
+        assert_eq!(refusal(call, &json!({ "machine": "dev" }), &yes), Some(format!("{call} is no call this desktop asks the engine")));
+    }
 }
 
 // invariant: a machine is made, and a Mac paired, as acts: each carries the name typed in its sheet as its word, for

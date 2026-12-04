@@ -38,6 +38,27 @@ export type Network = {
     readonly reach: () => Promise<Reached>;
 };
 
+/** What a terminal opened on a machine became: done, or refused in the words of the process that refused it. */
+export type Opened =
+    | { readonly state: 'done' }
+    | { readonly state: 'refused'; readonly why: string };
+
+/**
+ * One command run on a machine, as the process of the desktop ran it through the bundle's command line: its `exit`,
+ * none when it was ended or ended by a signal, what it wrote, `output`, and what it `said` of itself, whether either
+ * was `cut` at the most the process keeps, and whether it was `ended` for outlasting its time; or refused before it ran.
+ */
+export type Ran =
+    | {
+          readonly cut: boolean;
+          readonly ended: boolean;
+          readonly exit?: number;
+          readonly output: string;
+          readonly said: string;
+          readonly state: 'ran';
+      }
+    | { readonly state: 'refused'; readonly why: string };
+
 /**
  * The system the desktop app runs on, as the app needs it: its name, which the window says; `drawn`, which tells
  * the shell the window has something to read, so it is shown; and what the app keeps of its own between two
@@ -47,11 +68,15 @@ export type Network = {
  * the process read at the launch, none when it read nothing; and `permissions`, which reads macOS again each time it
  * is called, none where nothing can be read; `network`, which tries Local Network; `focused`, which hears each
  * time the window comes back to the front, until it is stopped; and `refused`, what the engine the app started said
- * last before it ended on its own, the refusal of its start, none while it runs or where nothing is read.
+ * last before it ended on its own, the refusal of its start, none while it runs or where nothing is read. A machine
+ * is reached through the bundle's own command line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs
+ * one command there by its words, `machines exec`; neither is there where no process can reach a machine (plan
+ * amendment 140 (c)).
  */
 export type Shell = {
     readonly allow: () => void;
     readonly drawn: () => void;
+    readonly exec?: (machine: string, command: readonly string[]) => Promise<Ran>;
     readonly focused?: (heard: () => void) => () => void;
     readonly keep: (text: string) => void;
     readonly kept: () => string | undefined;
@@ -61,4 +86,5 @@ export type Shell = {
     readonly refused?: () => Promise<string | undefined>;
     readonly sought?: string;
     readonly system: 'linux' | 'macos';
+    readonly terminal?: (machine: string) => Promise<Opened>;
 };

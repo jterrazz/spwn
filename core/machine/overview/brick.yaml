@@ -12,6 +12,7 @@ needs:
 handed:
     - briefs
     - needs
+    - stopped
 publishes:
     calls:
         - overview.read

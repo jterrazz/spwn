@@ -4,7 +4,9 @@ import type {
     Granted,
     Granting,
     Mac,
+    Opened,
     Permission,
+    Ran,
     Reached,
     Shell,
 } from '../../../application/gateway/shell.ts';
@@ -140,6 +142,61 @@ async function refused(): Promise<string | undefined> {
     }
 }
 
+function refusedOf(error: unknown): string {
+    return typeof error === 'string' && error !== ''
+        ? error
+        : 'Spwn Next did not answer: it may be closing';
+}
+
+/**
+ * One command as `reach_exec` answers it, `{ exit, output, said, cut, ended }`: an exit that is no whole number is
+ * none, and an answer of any other shape is refused, saying it could not be read.
+ */
+export function ranOf(said: unknown): Ran {
+    const ran: object = typeof said === 'object' && said !== null ? said : {};
+    const exit: unknown = Reflect.get(ran, 'exit');
+    const output: unknown = Reflect.get(ran, 'output');
+    const told: unknown = Reflect.get(ran, 'said');
+    const cut: unknown = Reflect.get(ran, 'cut');
+    const ended: unknown = Reflect.get(ran, 'ended');
+    if (
+        typeof output !== 'string' ||
+        typeof told !== 'string' ||
+        typeof cut !== 'boolean' ||
+        typeof ended !== 'boolean'
+    ) {
+        return { state: 'refused', why: 'what the command became could not be read' };
+    }
+    return {
+        cut,
+        ended,
+        ...(typeof exit === 'number' && Number.isInteger(exit) ? { exit } : {}),
+        output,
+        said: told,
+        state: 'ran',
+    };
+}
+
+// invariant: a terminal is opened by the process alone, on the machine by its name; what refuses it is said in the
+// invariant: process's words, and outside that process nothing answers.
+async function terminal(machine: string): Promise<Opened> {
+    try {
+        await invoke('reach_terminal', { machine });
+        return { state: 'done' };
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error) };
+    }
+}
+
+// invariant: one command is run by the process alone, as its words, never as a line a shell reads.
+async function exec(machine: string, command: readonly string[]): Promise<Ran> {
+    try {
+        return ranOf(await invoke('reach_exec', { command, machine }));
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error) };
+    }
+}
+
 /** The words the process says a try of Local Network in (`native/src/reach.rs`), but the one for an answer unread. */
 export const REACHED = ['allowed', 'dropped', 'no-machine'] as const;
 
@@ -223,6 +280,7 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
         drawn: () => {
             work.begin(ready);
         },
+        exec,
         focused: focusing,
         keep: (text) => {
             keep(store, key, text);
@@ -237,5 +295,6 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
         permissions: permitted,
         refused,
         system: 'macos',
+        terminal,
     };
 }

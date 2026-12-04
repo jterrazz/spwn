@@ -17,7 +17,7 @@ import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
-import { Confirming } from './sheet.tsx';
+import { Command, Confirming } from './sheet.tsx';
 import { Told } from './told.tsx';
 
 // value: the width of the collapsed bar, in pixels.
@@ -101,7 +101,10 @@ function useBeneath(all: Held): {
         covered,
         read: covered ? (all.beneath ?? all.read) : all.read,
         state,
-        veiled: covered || all.asking !== undefined ? { 'aria-hidden': true, inert: true } : {},
+        veiled:
+            covered || all.asking !== undefined || all.command !== undefined
+                ? { 'aria-hidden': true, inert: true }
+                : {},
     };
 }
 
@@ -177,8 +180,9 @@ export function Desktop({
                 <Page hands={hands} line={line} navigation={navigation} read={read} state={state} />
             </section>
             <Confirming {...sheet} />
+            <Command command={all.command} run={held.run} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
-            <Told told={told} />
+            <Told dismiss={held.dismiss} told={told} />
         </div>
     );
 }
