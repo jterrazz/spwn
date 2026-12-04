@@ -352,7 +352,7 @@ describe('desktop', () => {
 
         // Then - two fields, each under its label and with a hint, and the call carries both values
         expect(drawn.match(/class="ui-field"/gu)).toHaveLength(2);
-        expect(drawn).toContain('The other Mac&#x27;s name');
+        expect(drawn).toContain("<span>The other Mac's name</span>");
         expect(drawn).toContain('Its device key');
         expect(drawn).toContain('placeholder="Small letters, digits and dashes, a letter first"');
         expect(said.calls.map((call) => call.arguments)).toStrictEqual([
