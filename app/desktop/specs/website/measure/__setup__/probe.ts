@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import type { Browser, Page } from 'playwright';
 
-import { ACCEPTED, PARTS } from '../../__setup__/states.ts';
+import { ACCEPTED, PARTS, STATES } from '../../__setup__/states.ts';
 import type { State } from '../../__setup__/states.ts';
 
 /** The browsers a state is measured in, by the short name its reference is filed under. */
@@ -187,4 +187,19 @@ export function differing(state: State, reference: Measured, drawn: Measured): s
         ? worded(expected) === worded(drawn.text)
         : expected === drawn.text;
     return same ? rows : [...rows, `text: reference "${expected}", built "${drawn.text}"`];
+}
+
+/** Every state measured, by its number and its id. */
+export const CASES = STATES.map((state) => ({ name: `${state.number} ${state.id}`, state }));
+
+/** The rows of a state drawn in a browser by the proof at `origin` that differ from its reference, none covered. */
+export async function off(origin: string, state: State, engine: Engine): Promise<string[]> {
+    const reference = recorded(state, engine);
+    const browser = await started(engine);
+    try {
+        const drawn = await built(browser, origin, { size: reference.size, state });
+        return differing(state, reference, drawn);
+    } finally {
+        await browser.close();
+    }
 }
