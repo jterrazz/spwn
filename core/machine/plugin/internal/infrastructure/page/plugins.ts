@@ -8,9 +8,9 @@ import { carries } from '../../../contract/documents.ts';
 import { installOf, remove, update } from '../../../contract/plugins.ts';
 
 // invariant: the presenter is pure: it folds what `plugins.list` answered into one table of what the machine carries,
-// in the order it answered, each row offering its update and its removal, made on the plugin; the page offers the
-// install of a plugin by the name typed in its sheet. Each act is the engine's, with the plan it shows and the yes it
-// asks before anything runs (amendment 139); the page asks nothing itself (QA-REAL part 3, R6).
+// in the order it answered, each row offering its update and its removal, made on the plugin, each asking the owner's
+// yes; the page offers the install of a plugin by the name typed in its sheet and typed again, which the engine holds
+// against the plugin named before anything runs (amendment 143 (b)).
 export function plugins(answer: string): Document {
     const read = strict(answer, carries);
     const on = { machine: read.machine };
@@ -34,7 +34,7 @@ export function plugins(answer: string): Document {
                     pressed({
                         action: ask({
                             arguments: on,
-                            asks: asks(),
+                            asks: asks({ kind: 'yes' }),
                             call: update.name,
                             label: 'Update',
                             target: carried.plugin,

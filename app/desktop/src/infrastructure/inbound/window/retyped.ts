@@ -36,7 +36,7 @@ export function retypedOf(
     ) {
         return undefined;
     }
-    const values = { ...confirmed.also, [action.asks.input]: confirmed.name };
+    const values = { [action.asks.input]: confirmed.name, ...confirmed.also };
     return {
         values,
         why: sentence(outcome.why, values),

@@ -8,6 +8,7 @@ import { working } from '../../../../application/gateway/work.ts';
 import { desk } from '../desk.ts';
 import type { Desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
+import { confirmedOf, fieldsOf } from '../typed.ts';
 
 // value: the work the proofs begin in: a work that fails fails the proof that began it.
 const work = working((error) => {
@@ -79,6 +80,33 @@ describe('sheet', () => {
         expect(calls.map((call) => call.arguments)).toStrictEqual([
             { key: 'ssh-ed25519 AAAA', name: 'mini' },
         ]);
+    });
+
+    test('installing a plugin asks its name, then the name typed again, and only the second is the word', async () => {
+        // Given - a desk whose Plugins page declares Install a plugin on dev, asking the name of its input `plugin`
+        const calls: Call[] = [];
+        const held = desk(quiet(calls), shell, work);
+        const install = {
+            arguments: { machine: 'dev' },
+            asks: { input: 'plugin', kind: 'name' as const },
+            call: 'plugins.install',
+            kind: 'call' as const,
+            label: 'Install a plugin',
+            weight: 'primary' as const,
+        };
+
+        // When - it is pressed and its sheet drawn, then answered as the sheet answers a name and its retyping
+        held.make(install);
+        const asked = await drawn(held);
+        const answered = confirmedOf(fieldsOf(install), { '': '@spwn/gti', plugin: '@spwn/git' });
+        held.answer(answered);
+
+        // Then - two fields; the plugin goes under its input, the name typed again is the word the engine holds
+        expect(asked.match(/class="ui-field"/gu)).toHaveLength(2);
+        expect(asked).toContain('<span>The plugin, typed again to confirm</span>');
+        expect(
+            calls.map((call) => [call.arguments, call.confirmed.kind === 'name' && call.confirmed.name]),
+        ).toStrictEqual([[{ machine: 'dev', plugin: '@spwn/git' }, '@spwn/gti']]);
     });
 
     test('a refused Add a Mac keeps its sheet open, both fields as typed, the refusal drawn under the field it names', async () => {

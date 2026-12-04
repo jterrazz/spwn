@@ -25,7 +25,7 @@ describe('page', () => {
             '"actions":[{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"name","input":"plugin"},"call":"plugins.install","label":"Install a plugin","weight":"primary"}]',
         );
         expect(drawn).toContain(
-            '{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"none"},"call":"plugins.update","label":"Update","target":"@spwn/git","weight":"plain"}',
+            '{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"yes"},"call":"plugins.update","label":"Update","target":"@spwn/git","weight":"plain"}',
         );
         expect(drawn).toContain(
             '{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"yes"},"call":"plugins.remove","label":"Remove","target":"@spwn/git","weight":"danger"}',
