@@ -1,4 +1,5 @@
-import type { Block, Document } from '../../../../../extension/page.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
+import type { Block, Document, Tile } from '../../../../../extension/page.ts';
 import {
     ask,
     asks,
@@ -8,13 +9,18 @@ import {
     badge,
     brief,
     briefs,
+    count,
     document,
     machinePlace,
+    measured,
     named,
     notice,
     ok,
+    quantity,
     table,
     text,
+    tile,
+    tiles,
     warn,
 } from '../../../../../extension/page.ts';
 import { everywhere } from '../../../../../extension/scoped.ts';
@@ -41,6 +47,10 @@ const heads = [
 
 // value: the words of the scope that holds every machine, as the page says it.
 const everyLabel = 'All machines';
+
+// value: what the column Kind says of a machine of the fleet, every machine but This Mac being a virtual machine a Mac
+// runs.
+const guestKind = 'Virtual machine';
 
 const someText = wire.sometimes(wire.text());
 
@@ -118,20 +128,56 @@ export function overview(answer: string): Document {
     });
 }
 
+type Counts = {
+    readonly listed: number;
+    readonly needs: number;
+    readonly running: number;
+    readonly unread: number;
+};
+
+// value: the two tiles of the page of every machine: how many of the machines listed run, and how many things wait on
+// the owner.
+function counting(counts: Counts): readonly Tile[] {
+    const ran = quantity({
+        of: counts.listed,
+        things: 'machines',
+        unit: count,
+        value: counts.running,
+    });
+    const waiting = quantity({ unit: count, value: counts.needs });
+    return [
+        tile({
+            line: counts.unread === 0 ? 'read now' : `${String(counts.unread)} not read`,
+            reads: measured({ amount: ran }),
+            title: 'Running',
+        }),
+        tile({
+            line: counts.needs === 0 ? 'nothing' : 'see the notices above',
+            reads: measured({ amount: waiting }),
+            title: 'Needs you',
+        }),
+    ];
+}
+
 // invariant: the Overview of every machine folds each row of the scope, in its order: each need of a machine read is
 // a notice under its machine's name, in its tone and rank, with the one button `needs fix` of a need this Mac fixes;
-// then the table "Machines", one row per machine: its count of needs, or, for a machine that could not be read, why,
+// then the tiles as the approved demo draws them (plan amendment 145 (a), D12): "Running", the machines read and not
+// stopped of the machines listed, and "Needs you", what the machines read need; then the table "Fleet", one row per
+// machine: its Kind, This Mac or a virtual machine, its count of needs, or, for a machine that could not be read, why,
 // marked "Not read" and never counted as needing nothing, its why screened; a machine stopped that needs nothing is
 // "Stopped", not read while it is (plan amendment 140 (c)). The head counts the needs of the machines read, then how
-// many could not be read.
+// many could not be read. The demo's CPU and Memory columns wait for a figure the engine reads of a machine, which no
+// page of the core holds.
 export function every(scoped: string): Document {
     const read = strict(scoped, scopedDocument);
     const notices: Block[] = [];
     const rows = read.rows.map((row) => {
         const machine = named({ label: row.target, mark: 'blue', opens: machinePlace(row.target) });
+        const kind = text({ quiet: true, text: row.target === thisMac ? thisMac : guestKind });
         if (row.answer === undefined) {
             return [
                 machine,
+                kind,
                 text({ quiet: true, text: kept(row.missed?.why ?? 'not read') }),
                 badge({ text: 'Not read', tone: warn }),
             ];
@@ -141,12 +187,14 @@ export function every(scoped: string): Document {
         if (row.answer.stopped === true && needs.length === 0) {
             return [
                 machine,
+                kind,
                 text({ quiet: true, text: 'not read while stopped' }),
                 badge({ text: 'Stopped', tone: ok }),
             ];
         }
         return [
             machine,
+            kind,
             text({ text: counted(needs.length) }),
             needs.length > 0
                 ? badge({ text: 'Needs you', tone: warn })
@@ -155,15 +203,19 @@ export function every(scoped: string): Document {
     });
     const needs = read.rows.reduce((sum, row) => sum + (row.answer?.needs.length ?? 0), 0);
     const unread = read.rows.filter((row) => row.answer === undefined).length;
+    const running = read.rows.filter(
+        (row) => row.answer !== undefined && row.answer.stopped !== true,
+    ).length;
     return document({
         actions: heads,
         blocks: [
             ...notices,
+            tiles({ tiles: counting({ listed: read.rows.length, needs, running, unread }) }),
             table({
-                columns: ['Machine', 'Needs', 'State'],
+                columns: ['Machine', 'Kind', 'Needs', 'State'],
                 none: 'No machine is listed.',
                 rows,
-                title: 'Machines',
+                title: 'Fleet',
             }),
         ],
         says: `${read.scope === everywhere ? everyLabel : read.scope} · ${countedOf(needs, unread)}`,

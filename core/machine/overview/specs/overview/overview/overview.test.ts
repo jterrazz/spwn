@@ -218,13 +218,56 @@ describe('overview', () => {
                 '{"kind":"call","asks":{"kind":"name","input":"name"},"call":"devices.pair","label":"Add a Mac","weight":"plain"}],' +
                 '"blocks":[' +
                 '{"kind":"notice","action":{"kind":"call","asks":{"kind":"none"},"call":"needs.fix","label":"Fix","target":"aaaa0001","weight":"plain"},"detail":"give it in System Settings","title":"dev · Local Network is refused to Spwn","tone":"bad"},' +
-                '{"kind":"table","columns":["Machine","Needs","State"],"none":"No machine is listed.","rows":[' +
-                '[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],' +
-                '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":false,"text":"nothing needs you"},{"kind":"badge","text":"Fine","tone":"ok"}],' +
-                '[{"kind":"named","label":"far","mark":"blue","nested":false,"opens":"machine/far"},{"kind":"text","quiet":true,"text":"the machine does not answer"},{"kind":"badge","text":"Not read","tone":"warn"}]],' +
-                '"title":"Machines"}],' +
+                '{"kind":"tiles","tiles":[{"line":"1 not read","reads":{"kind":"amount","amount":{"of":3,"things":"machines","unit":"count","value":2}},"title":"Running"},{"line":"see the notices above","reads":{"kind":"amount","amount":{"unit":"count","value":1}},"title":"Needs you"}]},' +
+                '{"kind":"table","columns":["Machine","Kind","Needs","State"],"none":"No machine is listed.","rows":[' +
+                '[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],' +
+                '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":false,"text":"nothing needs you"},{"kind":"badge","text":"Fine","tone":"ok"}],' +
+                '[{"kind":"named","label":"far","mark":"blue","nested":false,"opens":"machine/far"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"the machine does not answer"},{"kind":"badge","text":"Not read","tone":"warn"}]],' +
+                '"title":"Fleet"}],' +
                 '"says":"All machines · 1 thing needs you · 1 machine not read"}',
         );
+    });
+
+    test('the Overview of every machine is drawn as the demo draws it: tiles Running and Needs you, then the table Fleet with its Kind', () => {
+        // Given - dev running with a need, lab stopped, far not read, and This Mac running
+        const scoped =
+            '{"scope":"all","rows":[' +
+            '{"target":"This Mac","answer":{"machine":"This Mac","needs":[],"lines":[]}},' +
+            '{"target":"dev","answer":{"machine":"dev","needs":[{"id":"aaaa0001","check":"permissions","tone":"bad","says":"Local Network is refused to Spwn","repair":"give it in System Settings","fixes":true,"unread":false}],"lines":[]}},' +
+            '{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[],"stopped":true}},' +
+            '{"target":"far","missed":{"why":"the machine does not answer"}}]}';
+
+        // When - the page of every machine is drawn
+        const { blocks } = every(scoped);
+
+        // Then - the notice, the tiles, then the table Fleet; the tiles say what runs of the machines and what needs the owner
+        const shape = blocks.map((block) =>
+            block.kind !== 'notice' && 'title' in block && typeof block.title === 'string'
+                ? `${block.kind}:${block.title}`
+                : block.kind,
+        );
+        expect(shape).toStrictEqual(['notice', 'tiles', 'table:Fleet']);
+        const tiles = blocks.find((block) => block.kind === 'tiles');
+        expect(
+            tiles?.kind === 'tiles'
+                ? tiles.tiles.map((one) => {
+                      const amount = one.reads?.kind === 'amount' ? one.reads.amount : undefined;
+                      return `${one.title}:${String(amount?.value)}/${String(amount?.of)}`;
+                  })
+                : [],
+        ).toStrictEqual(['Running:2/4', 'Needs you:1/undefined']);
+        const table = blocks.find((block) => block.kind === 'table');
+        expect(table?.kind === 'table' ? table.columns : []).toStrictEqual([
+            'Machine',
+            'Kind',
+            'Needs',
+            'State',
+        ]);
+        expect(
+            table?.kind === 'table'
+                ? table.rows.map((row) => (row[1]?.kind === 'text' ? row[1].text : ''))
+                : [],
+        ).toStrictEqual(['This Mac', 'Virtual machine', 'Virtual machine', 'Virtual machine']);
     });
 
     test('a machine stopped is said stopped and needs nothing: its read marks it, and its row says Stopped', async () => {
@@ -253,7 +296,7 @@ describe('overview', () => {
             '',
         ]);
         expect(marshal(document.blocks)).toContain(
-            '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
+            '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
         );
         expect(document.says).toBe('All machines · nothing needs you');
     });
