@@ -92,7 +92,7 @@ export const ownersFile = 'core/kernel/failure/owners.ts';
 
 // invariant: the owner list holds the nouns of the wire's codes amendment 119 (b) names, and no other: a noun it would
 // add owns another unit's codes, a baseline that only rises.
-const wireNouns: readonly string[] = ['engine.', 'keychain.'];
+const wireNouns: ReadonlySet<string> = new Set(['engine.', 'keychain.']);
 
 type Owner = { readonly folder: string; readonly line: number; readonly noun: string };
 
@@ -128,7 +128,7 @@ function ownersOf(tree: Tree): readonly Owner[] {
 
 function widened(owners: readonly Owner[]): readonly string[] {
     return owners
-        .filter((owner) => !wireNouns.includes(owner.noun))
+        .filter((owner) => !wireNouns.has(owner.noun))
         .map(
             (owner) =>
                 `${ownersFile}:${String(owner.line)}: the owner list gives the noun \`${owner.noun}\` to ${owner.folder}: it holds the wire's \`engine.\` and \`keychain.\` alone`,
@@ -140,7 +140,7 @@ function listedFor(owners: readonly Owner[], file: string): readonly string[] {
     return owners
         .filter(
             (owner) =>
-                wireNouns.includes(owner.noun) &&
+                wireNouns.has(owner.noun) &&
                 owner.folder !== '' &&
                 file.startsWith(`${owner.folder}/`),
         )

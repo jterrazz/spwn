@@ -96,7 +96,9 @@ export const paged: Rule = {
             const unnamed = walk(tree, `${brick}/${bodies}`, isScript)
                 .filter((file) => {
                     const name = file.slice(file.lastIndexOf('/') + 1).replace(/\.[^.]+$/u, '');
-                    return !generated(file) && !file.includes('.test.') && !pages.codes.includes(name);
+                    return (
+                        !generated(file) && !file.includes('.test.') && !pages.codes.includes(name)
+                    );
                 })
                 .map(
                     (file) =>

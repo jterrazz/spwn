@@ -3,92 +3,16 @@ import type { Fields } from '../fields.ts';
 import { brickPaths, kernel, within, zonePaths } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
+import { base, declared, fieldsOfList, formOf, list, readme, rings, spoken } from './readme.ts';
 
-const statuses = ['outline', 'living'];
-
-const languages = ['go', 'typescript', 'swift', 'rust', 'shell', 'markdown'];
-
-// value: the one way a unit says its home was a choice the owner has not confirmed.
-const chair = 'chair, to confirm';
-
-const rings = ['vocabulary', 'machinery'];
-
-const states = ['running', 'being-made'];
+const states = new Set(['running', 'being-made']);
 
 // value: the state of a part whose home left the zones for the drafts, and the folder it lives under (PLAN-TS
 // amendment 66, refined by BETA-CUT).
 const drafted = 'drafted';
 const drafts = '__drafts__';
 
-const spaces = ['machine', 'agent', 'os'];
-
-// value: what a README owes after its opening: what it owns and never does, the contract of an outline, or nothing.
-type Form = 'bare' | 'bordered' | 'outlined';
-
-function formOf(status: string, living: Form): Form {
-    return status === 'outline' ? 'outlined' : living;
-}
-
-const contract = /^\n## Contract\n\n- Owns: [^\n]+\n- Imports: [^\n]+\n- Imported by: [^\n]+\n/u;
-
-function list(words: readonly string[]): string {
-    return `[${words.join(' ')}]`;
-}
-
-// value: what is wrong with a declaration every unit makes: its status, and who placed it.
-function declared(file: string, status: string, decidedBy: string): readonly string[] {
-    const said: string[] = [];
-    if (!statuses.includes(status)) {
-        said.push(`${file}: status "${status}" is not one of ${list(statuses)}`);
-    }
-    if (decidedBy !== '' && decidedBy !== chair) {
-        said.push(
-            `${file}: decided-by "${decidedBy}": a home the owner has not confirmed is said \`${chair}\``,
-        );
-    }
-    return said;
-}
-
-function spoken(file: string, language: string): readonly string[] {
-    return languages.includes(language)
-        ? []
-        : [`${file}: language "${language}" is not one of ${list(languages)}`];
-}
-
-function oneSentence(purpose: string): boolean {
-    const end = purpose.endsWith('.') ? purpose.slice(0, -1) : purpose;
-    return purpose !== '' && end !== purpose && !/[\n?!]/u.test(end) && !end.includes('. ');
-}
-
-function owing(dir: string, rest: string, owes: Form): readonly string[] {
-    if (owes === 'bordered' && (!rest.includes('\n## Owns\n\n- ') || !rest.includes('\n## Never\n\n- '))) {
-        return [
-            `${dir}/README.md: does not say what it owns and what it never does, under \`## Owns\` and \`## Never\``,
-        ];
-    }
-    if (owes === 'outlined' && !contract.test(rest)) {
-        return [
-            `${dir}/README.md: an outline says its contract in three lines, under \`## Contract\`: \`- Owns:\`, \`- Imports:\`, \`- Imported by:\``,
-        ];
-    }
-    return [];
-}
-
-// invariant: a README opens with its title and its purpose. A zone and a living unit then say what they own and what
-// they never do; an outline says its contract in three lines: what it owns, what it imports, what imports it.
-function readme(tree: Tree, dir: string, title: string, purpose: string, owes: Form): readonly string[] {
-    const said = oneSentence(purpose) ? [] : [`${dir}: its purpose is not one sentence`];
-    const raw = tree.files.read(`${dir}/README.md`) ?? '';
-    const opening = `# ${title}\n\n${purpose}\n`;
-    if (!raw.startsWith(opening)) {
-        return [...said, `${dir}/README.md: does not open with its title and its purpose, word for word`];
-    }
-    return [...said, ...owing(dir, raw.slice(opening.length), owes)];
-}
-
-function base(path: string): string {
-    return path.slice(path.lastIndexOf('/') + 1);
-}
+const spaces = new Set(['machine', 'agent', 'os']);
 
 function zonesDescribed(tree: Tree): readonly string[] {
     return zonePaths(tree).flatMap((path) => {
@@ -102,7 +26,12 @@ function zonesDescribed(tree: Tree): readonly string[] {
         return [
             ...(named === path ? [] : [`${file}: declares the zone "${named}"`]),
             ...declared(file, status, textOf(fields['decided-by'])),
-            ...readme(tree, path, path, textOf(fields.purpose), formOf(status, 'bordered')),
+            ...readme(tree, {
+                dir: path,
+                owes: formOf(status, 'bordered'),
+                purpose: textOf(fields.purpose),
+                title: path,
+            }),
         ];
     });
 }
@@ -114,10 +43,17 @@ function programDescribed(tree: Tree, path: string, product: Fields): readonly s
     return [
         ...(name === textOf(product.program)
             ? []
-            : [`${file}: declares the program "${name}", and the product names its program "${textOf(product.program)}"`]),
+            : [
+                  `${file}: declares the program "${name}", and the product names its program "${textOf(product.program)}"`,
+              ]),
         ...declared(file, textOf(fields.status), ''),
         ...spoken(file, textOf(fields.language)),
-        ...readme(tree, path, path, textOf(fields.purpose), 'bordered'),
+        ...readme(tree, {
+            dir: path,
+            owes: 'bordered',
+            purpose: textOf(fields.purpose),
+            title: path,
+        }),
     ];
 }
 
@@ -128,9 +64,16 @@ function extensionDescribed(tree: Tree, path: string): readonly string[] {
     return [
         ...(textOf(fields.extension) === base(path)
             ? []
-            : [`${file}: declares the extension "${textOf(fields.extension)}": run \`make generate\``]),
+            : [
+                  `${file}: declares the extension "${textOf(fields.extension)}": run \`make generate\``,
+              ]),
         ...declared(file, status, ''),
-        ...readme(tree, path, base(path), textOf(fields.summary), formOf(status, 'bordered')),
+        ...readme(tree, {
+            dir: path,
+            owes: formOf(status, 'bordered'),
+            purpose: textOf(fields.summary),
+            title: base(path),
+        }),
     ];
 }
 
@@ -146,8 +89,15 @@ function brickDescribed(tree: Tree, path: string): readonly string[] {
         ...spoken(file, textOf(fields.language)),
         ...(inKernel === rings.includes(textOf(fields.ring))
             ? []
-            : [`${file}: a brick of the kernel, and only one, declares its ring, one of ${list(rings)}`]),
-        ...readme(tree, path, name, textOf(fields.purpose), formOf(status, inKernel ? 'bare' : 'bordered')),
+            : [
+                  `${file}: a brick of the kernel, and only one, declares its ring, one of ${list(rings)}`,
+              ]),
+        ...readme(tree, {
+            dir: path,
+            owes: formOf(status, inKernel ? 'bare' : 'bordered'),
+            purpose: textOf(fields.purpose),
+            title: name,
+        }),
     ];
 }
 
@@ -162,32 +112,49 @@ function bricksDescribed(tree: Tree, product: Fields): readonly string[] {
     });
 }
 
+function faceDescribed(tree: Tree, path: string): readonly string[] {
+    const file = `${path}/face.yaml`;
+    const fields = parsed(tree.files.read(file)) ?? {};
+    const name = textOf(fields.face);
+    const status = textOf(fields.status);
+    return [
+        ...(name === base(path) ? [] : [`${file}: declares the face "${name}"`]),
+        ...declared(file, status, textOf(fields['decided-by'])),
+        ...spoken(file, textOf(fields.language)),
+        ...readme(tree, {
+            dir: path,
+            owes: formOf(status, 'bordered'),
+            purpose: textOf(fields.purpose),
+            title: name,
+        }),
+    ];
+}
+
 function facesDescribed(tree: Tree): readonly string[] {
     return brickPaths(tree)
         .filter((path) => tree.zones.get(path)?.program === true)
         .flatMap((program) =>
-            [...(tree.bricks.get(program)?.faces ?? [])].toSorted().flatMap((face) => {
-                const path = `${program}/${face}`;
-                const file = `${path}/face.yaml`;
-                const fields = parsed(tree.files.read(file)) ?? {};
-                const name = textOf(fields.face);
-                const status = textOf(fields.status);
-                return [
-                    ...(name === base(path) ? [] : [`${file}: declares the face "${name}"`]),
-                    ...declared(file, status, textOf(fields['decided-by'])),
-                    ...spoken(file, textOf(fields.language)),
-                    ...readme(tree, path, name, textOf(fields.purpose), formOf(status, 'bordered')),
-                ];
-            }),
+            [...(tree.bricks.get(program)?.faces ?? [])]
+                .toSorted()
+                .flatMap((face) => faceDescribed(tree, `${program}/${face}`)),
         );
 }
 
-function fieldsOfList(value: unknown): readonly Fields[] {
-    return Array.isArray(value)
-        ? value.flatMap((item: unknown) =>
-              typeof item === 'object' && item !== null && !Array.isArray(item) ? [{ ...item }] : [],
-          )
-        : [];
+function unitDescribed(tree: Tree, path: string): readonly string[] {
+    const file = `${path}/unit.yaml`;
+    const fields = parsed(tree.files.read(file)) ?? {};
+    const name = textOf(fields.unit);
+    const status = textOf(fields.status);
+    return [
+        ...(name === base(path) ? [] : [`${file}: declares the unit "${name}"`]),
+        ...declared(file, status, textOf(fields['decided-by'])),
+        ...readme(tree, {
+            dir: path,
+            owes: formOf(status, 'bare'),
+            purpose: textOf(fields.purpose),
+            title: name,
+        }),
+    ];
 }
 
 function unitsDescribed(tree: Tree, product: Fields): readonly string[] {
@@ -208,34 +175,37 @@ function unitsDescribed(tree: Tree, product: Fields): readonly string[] {
             .map((entry) => `${folder}/${entry.name}`)
             .filter((path) => tree.files.read(`${path}/unit.yaml`) !== undefined),
     );
-    const declaredUnits = folders.toSorted().flatMap((path) => {
-        const file = `${path}/unit.yaml`;
-        const fields = parsed(tree.files.read(file)) ?? {};
-        const name = textOf(fields.unit);
-        const status = textOf(fields.status);
-        return [
-            ...(name === base(path) ? [] : [`${file}: declares the unit "${name}"`]),
-            ...declared(file, status, textOf(fields['decided-by'])),
-            ...readme(tree, path, name, textOf(fields.purpose), formOf(status, 'bare')),
-        ];
-    });
-    return [...inline, ...declaredUnits];
+    return [...inline, ...folders.toSorted().flatMap((path) => unitDescribed(tree, path))];
+}
+
+function kindDescribed(tree: Tree, zone: string, kind: Fields): readonly string[] {
+    const name = textOf(kind.kind);
+    const owner = textOf(kind.owner);
+    return [
+        ...(tree.bricks.has(owner)
+            ? []
+            : [`${zone}/zone.yaml: the kind ${name} is read by "${owner}", which is no brick`]),
+        ...declared(
+            `${zone}/zone.yaml: the kind ${name}`,
+            textOf(kind.status),
+            textOf(kind['decided-by']),
+        ),
+        ...readme(tree, {
+            dir: `${zone}/${name}`,
+            owes: 'bare',
+            purpose: textOf(kind.purpose),
+            title: name,
+        }),
+    ];
 }
 
 function kindsDescribed(tree: Tree): readonly string[] {
-    return zonePaths(tree).flatMap((path) =>
-        fieldsOfList(fieldOf(parsed(tree.files.read(`${path}/zone.yaml`)), 'kinds')).flatMap((kind) => {
-            const name = textOf(kind.kind);
-            const owner = textOf(kind.owner);
-            return [
-                ...(tree.bricks.has(owner)
-                    ? []
-                    : [`${path}/zone.yaml: the kind ${name} is read by "${owner}", which is no brick`]),
-                ...declared(`${path}/zone.yaml: the kind ${name}`, textOf(kind.status), textOf(kind['decided-by'])),
-                ...readme(tree, `${path}/${name}`, name, textOf(kind.purpose), 'bare'),
-            ];
-        }),
-    );
+    return zonePaths(tree).flatMap((zone) => {
+        const fields = parsed(tree.files.read(`${zone}/zone.yaml`));
+        return fieldsOfList(fieldOf(fields, 'kinds')).flatMap((kind) =>
+            kindDescribed(tree, zone, kind),
+        );
+    });
 }
 
 function parentsDescribed(tree: Tree): readonly string[] {
@@ -247,8 +217,41 @@ function parentsDescribed(tree: Tree): readonly string[] {
         ),
     ];
     return parents
-        .filter((parent) => !(tree.files.read(`${parent}/README.md`) ?? '').startsWith(`# ${parent}\n\n`))
-        .map((parent) => `${parent}/README.md: a folder of zones opens with its title and says what its zones are`);
+        .filter(
+            (parent) =>
+                !(tree.files.read(`${parent}/README.md`) ?? '').startsWith(`# ${parent}\n\n`),
+        )
+        .map(
+            (parent) =>
+                `${parent}/README.md: a folder of zones opens with its title and says what its zones are`,
+        );
+}
+
+function partDescribed(tree: Tree, part: Fields): readonly string[] {
+    const name = textOf(part.name);
+    const state = textOf(part.state);
+    const space = textOf(part.space);
+    const known = state === drafted || states.has(state);
+    const homes =
+        state === drafted
+            ? listOf(part.home)
+                  .filter((home) => !within(home, drafts))
+                  .map(
+                      (home) =>
+                          `product.yaml: the part ${name} is drafted and lives in ${home}: a drafted part lives under \`${drafts}/\``,
+                  )
+            : listOf(part.home)
+                  .filter((home) => !tree.zones.has(home) && !tree.bricks.has(home))
+                  .map(
+                      (home) =>
+                          `product.yaml: the part ${name} lives in ${home}, which is no zone and no brick`,
+                  );
+    return [
+        ...(known && spaces.has(space)
+            ? []
+            : [`product.yaml: the part ${name} has state "${state}" in space "${space}"`]),
+        ...homes,
+    ];
 }
 
 function partsDescribed(tree: Tree, product: Fields): readonly string[] {
@@ -256,39 +259,13 @@ function partsDescribed(tree: Tree, product: Fields): readonly string[] {
         tree.files.read(`${tree.laws}/README.md`) === undefined
             ? [`product.yaml: the laws live in ${tree.laws}, which holds no README`]
             : [];
-    const parts = fieldsOfList(product.parts).flatMap((part) => {
-        const name = textOf(part.name);
-        const state = textOf(part.state);
-        const space = textOf(part.space);
-        if (state === drafted) {
-            return [
-                ...(spaces.includes(space)
-                    ? []
-                    : [`product.yaml: the part ${name} has state "${state}" in space "${space}"`]),
-                ...listOf(part.home)
-                    .filter((home) => !within(home, drafts))
-                    .map(
-                        (home) =>
-                            `product.yaml: the part ${name} is drafted and lives in ${home}: a drafted part lives under \`${drafts}/\``,
-                    ),
-            ];
-        }
-        return [
-            ...(states.includes(state) && spaces.includes(space)
-                ? []
-                : [`product.yaml: the part ${name} has state "${state}" in space "${space}"`]),
-            ...listOf(part.home)
-                .filter((home) => !tree.zones.has(home) && !tree.bricks.has(home))
-                .map((home) => `product.yaml: the part ${name} lives in ${home}, which is no zone and no brick`),
-        ];
-    });
-    return [...laws, ...parts];
+    return [...laws, ...fieldsOfList(product.parts).flatMap((part) => partDescribed(tree, part))];
 }
 
 // invariant: every zone, brick, extension, face, unit and kind says what it is in a declaration that holds a status
 // of the closed list and a README that opens with its title and its one-sentence purpose, word for word, then says
 // what it owns and never does, or its contract as an outline; the laws hold a README, and every part of the product
-// lives in a zone or a brick, in a state and a space of the closed lists.
+// lives in a zone or a brick, in a state and a space of the closed lists, or drafted under `__drafts__/`.
 export const described: Rule = {
     check(tree) {
         const product = parsed(tree.files.read('product.yaml')) ?? {};
