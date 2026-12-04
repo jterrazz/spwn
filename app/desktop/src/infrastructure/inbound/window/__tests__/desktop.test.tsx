@@ -1,6 +1,5 @@
 import { component } from '@jterrazz/test';
 import type { Asked, Navigation, PageRead } from '@spwn/core/extension/display';
-import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
@@ -423,19 +422,14 @@ describe('desktop', () => {
             createElement(Desktop, { held, question: () => undefined, shell }),
         );
         const veiled = drawn.slice(drawn.indexOf('<section class="main"'), drawn.indexOf('</section>'));
-        const css = readFileSync(new URL('../window.css', import.meta.url), 'utf8');
-        const veil = readFileSync(
-            new URL('../../../../../../../ui/components/package/src/components.css', import.meta.url),
-            'utf8',
-        );
-        const layer = (sheet: string, rule: string): number =>
-            Number(new RegExp(`${rule} \\{[^}]*z-index: (?<z>\\d+);`, 'u').exec(sheet)?.groups?.z ?? 0);
 
-        // Then - the refusal is drawn after the Guide, out of the veiled window, on a layer over the Guide's veil
+        // Then - the refusal is drawn after the Guide, out of the veiled window (its layer: window.test.ts)
+        expect(veiled).toContain('inert');
         expect(veiled).not.toContain('class="told"');
-        expect(drawn.indexOf('class="told"')).toBeGreaterThan(drawn.indexOf('Local Network'));
-        expect(drawn).toContain('<span class="told" data-state="refused" role="status">refused Local Network</span>');
-        expect(layer(css, String.raw`\.told`)).toBeGreaterThan(layer(veil, String.raw`\.ui-veil`));
+        expect(drawn.indexOf('class="told"')).toBeGreaterThan(drawn.indexOf('Not granted.'));
+        expect(drawn).toContain(
+            '<span class="told" data-state="refused" role="status">refused Local Network</span>',
+        );
     });
 
     test('a key moves the desktop only with Command held', async () => {
