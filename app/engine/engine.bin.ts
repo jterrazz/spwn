@@ -104,10 +104,7 @@ if (first === 'internal' && second === 'root-plan' && rest.length === 0) {
     kernel.self.exit(0);
 }
 
-// invariant: started as `internal pipe <machine>`, this program is the ProxyCommand Spwn's own ssh configuration names
-// (Go `main.go:137`): it asks the engine of this user where the machine runs, through its socket, dialled only once it
-// is judged trusted with no link followed, then carries the session between its standard streams and the machine's
-// port 22; it composes no engine and opens nothing of the home but that socket.
+// value: a file of the home looked at with no link followed, none when nothing is at its path.
 const looked: Look = async (path) => {
     const read = await kernel.boot.lstat(path);
     return 'value' in read ? read.value : undefined;
@@ -126,6 +123,10 @@ async function answering(path: string): Promise<boolean> {
     return false;
 }
 
+// invariant: started as `internal pipe <machine>`, this program is the ProxyCommand Spwn's own ssh configuration names
+// (Go `main.go:137`): it asks the engine of this user where the machine runs, through its socket, dialled only once it
+// is judged trusted with no link followed, then carries the session between its standard streams and the machine's
+// port 22; it composes no engine and opens nothing of the home but that socket.
 const [machine, ...more] = rest;
 if (first === 'internal' && second === 'pipe' && machine !== undefined && more.length === 0) {
     const socketPath = join(place.state, socket);

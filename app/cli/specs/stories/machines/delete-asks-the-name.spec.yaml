@@ -1,4 +1,4 @@
-description: a machine's delete takes no yes, and asks its name typed again after --confirm, which its refusal names
+description: a machine's delete takes no yes, its refusal naming --confirm <name>
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 

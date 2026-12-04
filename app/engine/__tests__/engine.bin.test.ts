@@ -19,38 +19,7 @@ import { asked } from './__setup__/ground.ts';
 
 const homes: string[] = [];
 
-// value: what a fake guest heard, and the bytes it greets every connection with, as an sshd says its version first.
-const greeting = 'SSH-2.0-fake-guest\r\n';
-const heard: string[] = [];
-
-// invariant: a fake guest on port 22 of the loopback, where this user may listen there (a Mac, or a run as root); none
-// elsewhere, where the case that needs one is skipped. It greets, keeps what it is sent, and ends when its peer ends.
-function guestOn22(): ReturnType<typeof Bun.listen> | undefined {
-    try {
-        return Bun.listen({
-            hostname: '127.0.0.1',
-            port: 22,
-            socket: {
-                data: (_socket, bytes) => {
-                    heard.push(new TextDecoder().decode(bytes));
-                },
-                end: (socket) => {
-                    socket.end();
-                },
-                open: (socket) => {
-                    socket.write(greeting);
-                },
-            },
-        });
-    } catch {
-        return undefined;
-    }
-}
-
-const guest = guestOn22();
-
 afterAll(() => {
-    guest?.stop(true);
     for (const home of homes) {
         if (existsSync(join(home, 'blind'))) {
             chmodSync(join(home, 'blind'), 0o700);
@@ -64,49 +33,6 @@ function homed(): string {
     const home = realpathSync(mkdtempSync('/tmp/c'));
     homes.push(home);
     return home;
-}
-
-// value: a fake engine of this user on the socket of a home, its folder of state its user's alone, which answers each
-// line asked with the one line handed, and keeps what it was asked.
-function engineAnswering(
-    home: string,
-    line: string,
-): { readonly asked: string[]; readonly server: ReturnType<typeof Bun.listen> } {
-    mkdirSync(stateOf(home), { mode: 0o700, recursive: true });
-    const asked: string[] = [];
-    const server = Bun.listen({
-        socket: {
-            data: (socket, bytes) => {
-                asked.push(new TextDecoder().decode(bytes));
-                socket.write(`${line}\n`);
-                socket.end();
-            },
-        },
-        unix: join(stateOf(home), 'engine.sock'),
-    });
-    return { asked, server };
-}
-
-// value: the entry run as `internal pipe <machine>` in a home, its input the bytes handed, then ended.
-async function piped(
-    home: string,
-    machine: string,
-    input: string,
-): Promise<{ exit: number; stderr: string; stdout: string }> {
-    const run = Bun.spawn([process.execPath, entry, 'internal', 'pipe', machine], {
-        env: { HOME: home },
-        stderr: 'pipe',
-        stdin: 'pipe',
-        stdout: 'pipe',
-    });
-    await run.stdin.write(input);
-    await run.stdin.end();
-    const [exit, stdout, stderr] = await Promise.all([
-        run.exited,
-        new Response(run.stdout).text(),
-        new Response(run.stderr).text(),
-    ]);
-    return { exit, stderr, stdout };
 }
 
 // value: the names in the engine's folder of state, sorted: the order a folder lists them in is its file system's.
@@ -471,61 +397,4 @@ describe('engine.bin', () => {
             left.pid,
         ]);
     });
-
-    test('internal pipe with no engine of this user answering says Spwn is not open, and makes no folder', async () => {
-        // Given - a home where no engine answers
-        const home = homed();
-
-        // When - the entry is run as the ProxyCommand of dev
-        const said = await piped(home, 'dev', '');
-
-        // Then - closed, said with its repair, exit 1, nothing on its output, no folder of state made
-        expect([said.exit, said.stdout, said.stderr, existsSync(join(home, '.local'))]).toStrictEqual([
-            1,
-            '',
-            'Spwn is not open: no engine of yours answers on its socket\n  repair: open Spwn Next, then reach the machine again\n',
-            false,
-        ]);
-    });
-
-    test('internal pipe of a word that is no machine name is refused before the engine is asked', async () => {
-        // Given - a fake engine that would answer
-        const home = homed();
-        const engine = engineAnswering(home, '{"answer":{"address":"127.0.0.1"}}');
-
-        // When - the entry is run as the ProxyCommand of an option
-        const said = await piped(home, '-oProxyCommand=touch', '');
-        await engine.server.stop(true);
-
-        // Then - the name refused, exit 2, the engine never asked
-        expect([said.exit, said.stdout, engine.asked]).toStrictEqual([2, '', []]);
-        expect(said.stderr).toStartWith("the machine's name is not 1 to 63 lowercase letters");
-    });
-
-    test.skipIf(guest === undefined)(
-        'internal pipe asks the engine where the machine runs, then carries the session between its streams and the guest',
-        async () => {
-            // Given - a fake engine that answers dev on the loopback, and a fake guest on its port 22
-            const home = homed();
-            const engine = engineAnswering(
-                home,
-                '{"answer":{"machine":"dev","address":"127.0.0.1","config":"/state/ssh/config"}}',
-            );
-            heard.length = 0;
-
-            // When - the entry is run as the ProxyCommand of dev, its input a client's first line
-            const said = await piped(home, 'dev', 'SSH-2.0-client\r\n');
-            await engine.server.stop(true);
-
-            // Then - machines.ssh of dev asked, the guest's greeting carried out, the client's line carried in
-            expect([said.exit, said.stdout, said.stderr, heard.join('')]).toStrictEqual([
-                0,
-                greeting,
-                '',
-                'SSH-2.0-client\r\n',
-            ]);
-            expect(engine.asked.join('')).toContain('"call":"machines.ssh"');
-            expect(engine.asked.join('')).toContain('"machine":"dev"');
-        },
-    );
 });

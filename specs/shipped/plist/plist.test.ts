@@ -25,15 +25,17 @@ describe('plist', () => {
         // Then - it holds the Local Network usage sentence, so macOS asks the owner instead of dropping every dial
         expect(stringOf(plist, 'NSLocalNetworkUsageDescription')).toBe(sentence);
     });
+});
 
-    test.skipIf(!existsSync(bundled))(
-        'a built bundle carries the Local Network usage sentence of its template',
-        () => {
-            // Given - the Info.plist of the app build-next.sh built
-            const plist = readFileSync(bundled, 'utf8');
+// value: the cases that read a bundle, run where build-next.sh left one, said as skipped elsewhere.
+const withABundle = existsSync(bundled) ? describe : describe.skip;
 
-            // Then - the sentence was merged into the bundle's own
-            expect(stringOf(plist, 'NSLocalNetworkUsageDescription')).toBe(sentence);
-        },
-    );
+withABundle('plist, of a built bundle', () => {
+    test('a built bundle carries the Local Network usage sentence of its template', () => {
+        // Given - the Info.plist of the app build-next.sh built
+        const plist = readFileSync(bundled, 'utf8');
+
+        // Then - the sentence was merged into the bundle's own
+        expect(stringOf(plist, 'NSLocalNetworkUsageDescription')).toBe(sentence);
+    });
 });
