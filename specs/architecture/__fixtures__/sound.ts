@@ -330,7 +330,8 @@ export function sound(): Record<string, string> {
         ),
         'store/plugins/README.md': '# plugins\n',
         'store/plugins/timezone.yaml':
-            "kind: plugin\nsummary: 'The clock.'\nsettings:\n    - name: timezone\n      summary: 'The zone of the clock.'\n",
+            "kind: plugin\nsummary: 'The clock.'\nsettings:\n    - name: timezone\n      summary: 'The zone of the clock.'\n      effect: true\n",
+        'store/plugins/timezone/effect.ts': "export const effect = (): string => 'timezone';\n",
         ...app,
     };
 }
