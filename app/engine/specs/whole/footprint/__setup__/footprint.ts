@@ -31,8 +31,8 @@ export function seeded(home: string): void {
 
 // value: every read the pages of This Mac ask of it while it is only looked at, by its words, each a read that changes
 // nothing: the signed-in accounts, the disk, the power, the clock, the home, the jobs, the kernel, the listeners, the
-// processors, the load, the memory and the disks' counters. The released Spwn's list of its machines is no read of the
-// port: no released Spwn is a concept of it (plan amendment 71); nor are the oracle's logins into `dev`, a machine the
+// processors, the load, the memory and the disks' counters. The old program's list of its machines is no read of the
+// port: the old program is no concept of it (plan amendment 71); nor are the oracle's logins into `dev`, a machine the
 // port never names without the marker, which reaches its own machines through Spwn's ssh files alone.
 export const readsOnAMac: readonly (readonly string[])[] = [
     ['gh', 'api', 'user', '--jq', '.login'],
