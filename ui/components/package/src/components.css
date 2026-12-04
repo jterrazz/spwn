@@ -393,7 +393,17 @@
 }
 
 .ui-loading {
+    position: relative;
     gap: 24px;
+}
+
+.ui-loading-said {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin: 16px 0 0;
+    color: var(--t3);
+    font-size: 13px;
 }
 
 .ui-bones {

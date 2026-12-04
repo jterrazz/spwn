@@ -154,6 +154,59 @@ export function Sheet({
 }
 
 /**
+ * A field one thing is picked in, of the `options` it is given, said to a reader of the screen by `label` and drawn
+ * under its `caption`; while it has no option, it is closed and says `hint`, why. What was `refused` of it is said under
+ * it, as a typed field says it.
+ */
+export function Choose({
+    caption,
+    hint,
+    label,
+    options,
+    pick,
+    picked,
+    refused,
+}: {
+    readonly caption: string;
+    readonly hint: string;
+    readonly label: string;
+    readonly options: readonly { readonly label: string; readonly value: string }[];
+    readonly pick: (value: string) => void;
+    readonly picked: string;
+    readonly refused?: string;
+}): ReactElement {
+    return (
+        <label className="ui-caption">
+            <span>{caption}</span>
+            <select
+                {...(refused === undefined ? {} : { 'aria-invalid': true })}
+                aria-label={label}
+                className="ui-field"
+                disabled={options.length === 0}
+                onChange={(event) => {
+                    pick(event.target.value);
+                }}
+                value={picked}
+            >
+                <option disabled value="">
+                    {hint}
+                </option>
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+            {refused === undefined ? undefined : (
+                <span className="ui-refused" role="alert">
+                    {refused}
+                </span>
+            )}
+        </label>
+    );
+}
+
+/**
  * A field one line of text is typed in, said to a reader of the screen by `label`, and drawn under its `caption`
  * when it has one; what was `refused` of it, when something was, is said under it and to a reader of the screen.
  */

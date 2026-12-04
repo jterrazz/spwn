@@ -154,7 +154,13 @@ export function Desktop({
         }
     }, [line, shell]);
     const top = { act: held.act, line, navigation, picked: read, sought: shell.sought, state };
-    const sheet = { answer: held.answer, asking, question, retyped: all.retyped };
+    const sheet = {
+        answer: held.answer,
+        asking,
+        choices: held.choices,
+        question,
+        retyped: all.retyped,
+    };
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
             <aside className="nav" {...veiled}>
