@@ -383,8 +383,10 @@ fn the_engine_the_app_ends_is_never_started_again() {
 // end, and no engine is started after it.
 #[test]
 fn the_app_that_ends_during_a_wait_starts_no_engine_again() {
-    // Given - an engine that ends at once, watched with one long wait
+    // Given - an engine that ends at once, and counts a start before any SIGTERM could end it, watched with one long wait
     let (laid, program, count) = counted("during", "");
+    let script = std::fs::read_to_string(&program).unwrap().replacen("count='", "trap '' TERM\ncount='", 1);
+    std::fs::write(&program, script).unwrap();
     let engine = std::sync::Arc::new(Engine::default());
     engine.hold(start(&program).unwrap());
     let watched = std::sync::Arc::clone(&engine);
