@@ -229,7 +229,8 @@ describe('layer', () => {
         const root = repository();
         lay(root, {
             '__legacy__/go/core/one/testdata/laid_test.go': 'func TestLaid(t *testing.T) {}\n',
-            '__legacy__/go/core/one/testdata/laid.go': 'var laid = call.Declaration{\n\tName: "one.laid",\n}\n',
+            '__legacy__/go/core/one/testdata/laid.go':
+                'var laid = call.Declaration{\n\tName: "one.laid",\n}\n',
         });
         const found = facts(root, 'core/one', new Set(['one.read']), [alpha]);
         if (typeof found === 'string') {
