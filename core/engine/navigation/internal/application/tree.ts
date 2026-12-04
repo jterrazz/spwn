@@ -1,4 +1,3 @@
-import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import { machines as machineSpace } from '../../../../kernel/page/navigation.ts';
 import type { Entry, Group } from '../../../../kernel/page/navigation.ts';
@@ -12,8 +11,8 @@ import {
     unread as unreadGroup,
 } from '../../../../kernel/page/page.ts';
 import type { Navigation as Tree } from '../../../../kernel/page/page.ts';
-import { fleet, named } from '../domain/name.ts';
-import { isOn, isSpaced, ordered } from './shown.ts';
+import { fleet } from '../domain/name.ts';
+import { isSpaced, ordered } from './shown.ts';
 import type { Shown } from './shown.ts';
 
 // value: the title of the group the pages of every machine are listed under, in the tree of each space.
@@ -22,9 +21,6 @@ const everyTitle = 'Extensions';
 // value: the mark of the entry of a machine, and the words of its groups. The entry of a page says the icon of its page.
 const machineMark = 'machine';
 export const fleetTitle = 'Machines';
-
-// value: the pages of the tree of a machine, in their order: the ones of the core, then the ones of the Machine space.
-const grouped: readonly string[] = ['', machineSpace];
 
 // invariant: the tree holds the three spaces the desktop switches between, and the Agent and OS spaces hold no page in
 // beta 1.0 (DECISIONS "beta 1.0 is the Machine domain alone"): their trees are empty, and the desktop draws a page of
@@ -104,30 +100,4 @@ export function fleetUnread(pages: readonly Shown[], error: unknown): Tree {
     spacedPage(pages, trees);
     everyPage(pages, trees);
     return navigation({ ...trees });
-}
-
-// invariant: the pages of a machine are listed by their order, the ones of the core before the ones of the Machine
-// space, whatever order the parts were given in, in one group. A page whose part is off on the machine is not listed
-// there.
-export async function groupsOf(
-    pages: readonly Shown[],
-    context: Context,
-    machine: string,
-): Promise<readonly Group[]> {
-    const entries: Entry[] = [];
-    for (const space of grouped) {
-        for (const shown of ordered(pages)) {
-            if (
-                (shown.space ?? '') === space &&
-                shown.outline !== true &&
-                !isSpaced(shown) &&
-                (await isOn(shown, context, machine))
-            ) {
-                entries.push(
-                    entry({ label: shown.title, mark: shown.icon, page: named(machine, shown.id) }),
-                );
-            }
-        }
-    }
-    return entries.length === 0 ? [] : [group({ entries, title: '' })];
 }
