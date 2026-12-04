@@ -9,6 +9,9 @@ import type { Shelf } from './shelf.adapter.ts';
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
+// value: the one step a refresh of apt's lists runs as root.
+const refresh = 'apt-get update -qq';
+
 function said(command: Command): string {
     return [command.program, ...(command.args ?? [])].join(' ');
 }
@@ -31,6 +34,10 @@ export class Root implements RootPort {
     unsupervised = '';
     tooLong = '';
     authorizing: (() => void) | undefined;
+    readonly refreshed: number[] = [];
+    refreshEnded = 0;
+    refreshExit = 0;
+    refreshing: (() => void) | undefined;
     readonly #shelf: Shelf;
 
     constructor(shelf: Shelf, library: ReadonlyMap<string, string>) {
@@ -44,6 +51,9 @@ export class Root implements RootPort {
     };
 
     readonly authorize = async (context: Context, admin: readonly Admin[]): Promise<Authorized> => {
+        if (admin.length === 1 && said(admin[0]?.command ?? { program: '' }) === refresh) {
+            return this.#refresh();
+        }
         this.asked.push(admin.map((step) => said(step.command)));
         this.seen.push(await this.#shelf.rows(context));
         this.authorizing?.();
@@ -55,6 +65,23 @@ export class Root implements RootPort {
             run: async (ran: Context, command: Command) => await this.#run(ran, command),
         };
     };
+
+    // invariant: a refresh of apt's lists is its own authorization of its one step, kept apart from the plans': each
+    // run of it is said in `refreshed` with how many commands the machine had run by then, and `refreshing` is called
+    // as it runs, so a proof may change what apt-cache answers after it. It answers `refreshExit`.
+    #refresh(): Authorized {
+        return {
+            end: async () => {
+                this.refreshEnded += 1;
+                await Promise.resolve();
+            },
+            run: async () => {
+                this.refreshed.push(this.machine?.ran.length ?? 0);
+                this.refreshing?.();
+                return await Promise.resolve({ errors: '', exit: this.refreshExit, output: '' });
+            },
+        };
+    }
 
     hold(name: string, held: boolean): void {
         this.held.set(name, held);

@@ -108,6 +108,21 @@ describe('domain', () => {
         );
     });
 
+    test('a folder du ends 1 on and prints nothing of is absent: a machine hands the output alone, never what du said on stderr', () => {
+        // Given - what a guest hands of a du of a folder not there: its exit, and an output with nothing in it
+        const reads: readonly (readonly [number, string, number])[] = [
+            [1, '', absent],
+            [1, '\n', absent],
+            [2, '', unread],
+            [127, '', unread],
+        ];
+
+        // Then - absent when it ended 1 with nothing, unread for any other end
+        expect(reads.map(([exit, said]) => size(exit, said))).toStrictEqual(
+            reads.map((one) => one[2]),
+        );
+    });
+
     test('testAHomeIsOneWholePath: a home is the one line a machine printed, a whole clean path', () => {
         // Given - what machines print for their home
         const printedHomes: readonly (readonly [string, string])[] = [

@@ -347,7 +347,8 @@ fn starts(file: &Path) -> usize {
 }
 
 // value: a bundle whose engine is a stand-in that counts its starts in the file `starts` beside the bundle, then runs
-// value: the body given; `$0` is the engine itself.
+// value: the body given, then ends with status 3, an end nobody asked, unless the body ended it first; `$0` is the
+// value: engine itself.
 fn counted(name: &str, body: &str) -> (Laid, PathBuf, PathBuf) {
     let laid = bundle(name);
     let count = laid.root.join("starts");
@@ -355,7 +356,7 @@ fn counted(name: &str, body: &str) -> (Laid, PathBuf, PathBuf) {
     std::fs::write(
         &program,
         format!(
-            "#!/bin/sh\n[ \"$1 $2\" = \"internal engine\" ] || exit 7\ncount='{}'\necho $$ >> \"$count\"\n{body}\n",
+            "#!/bin/sh\n[ \"$1 $2\" = \"internal engine\" ] || exit 7\ncount='{}'\necho $$ >> \"$count\"\n{body}\nexit 3\n",
             count.display()
         ),
     )
@@ -383,6 +384,38 @@ fn an_engine_that_ends_on_its_own_is_started_again_within_its_waits() {
     assert_eq!(AGAIN.len(), 5);
     assert_eq!(AGAIN.iter().sum::<Duration>(), Duration::from_secs(31));
     assert_eq!(LASTED, Duration::from_secs(60));
+}
+
+// invariant: an engine that ended with status 0, as it ends once `quit` was asked, is never started again, and the
+// invariant: watch ends (plan amendment 138 (Q3)).
+#[test]
+fn an_engine_that_quit_is_never_started_again() {
+    // Given - an engine that counts its start, then ends with status 0, as after `quit`, held by the app
+    let (laid, program, count) = counted("quit", "exit 0");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    let asked = starts_asked(&laid.resources, &engine);
+
+    // Then - no start was asked, and it was started once
+    assert_eq!(asked, 0);
+    assert_eq!(starts(&count), 1);
+}
+
+// invariant: an engine ended by a signal nobody sent through the app is started again within its waits.
+#[test]
+fn an_engine_ended_by_a_signal_is_started_again() {
+    // Given - an engine that counts its start, then is killed by a signal, held by the app
+    let (laid, program, count) = counted("signalled", "kill -KILL $$");
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+
+    // When - the app watches it with two short waits
+    watch(&laid.resources, &engine, &[Duration::from_millis(20), Duration::from_millis(20)], LASTS);
+
+    // Then - it was started three times
+    assert_eq!(starts(&count), 3);
 }
 
 // invariant: the app's own end stops the watch: the engine it ended is never started again.
@@ -479,7 +512,7 @@ fn an_engine_held_once_the_app_is_ending_is_ended_at_once() {
 #[test]
 fn the_waits_start_over_after_an_engine_that_lasted() {
     // Given - an engine whose second start runs longer than `lasted`, the others ending at once, watched with one wait
-    let (laid, program, count) = counted("row", "[ \"$(wc -l < \"$count\")\" -eq 2 ] && sleep 0.8\nexit 0");
+    let (laid, program, count) = counted("row", "[ \"$(wc -l < \"$count\")\" -eq 2 ] && sleep 0.8\nexit 1");
     let engine = Engine::default();
     engine.hold(start(&program).unwrap());
 

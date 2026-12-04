@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import {
     aMac,
+    archived,
     bench,
     bunned,
     cask,
@@ -95,6 +96,21 @@ describe('pinned', () => {
         ]);
     });
 
+    test('an update named by no plugin, as its usage writes it, updates every plugin the machine holds', async () => {
+        // Given - tool installed
+        const { dev, root } = bench();
+        await dev.command(...installing('tool'));
+
+        // When - the update is asked bare
+        const [exit] = await dev.command('plugins', 'update', '--on', 'dev');
+
+        // Then - tool was updated, as when named
+        expect([exit, root.asked.at(-1)?.[0]]).toStrictEqual([
+            0,
+            'apt-get install -y -qq --only-upgrade tool=1.0',
+        ]);
+    });
+
     test('an install asks each manager again for every name it planned before its first record is written', async () => {
         // Given - dev, and what apt-cache was asked at the first write of a record
         const { dev, shelf } = bench();
@@ -158,6 +174,78 @@ describe('pinned', () => {
             ['apt-get remove -y -qq tool'],
             undefined,
         ]);
+    });
+
+    test('an apt plugin refreshes the lists of apt as root once, before apt is first asked, and pins the version the archive holds then, never the one the image listed', async () => {
+        // Given - dev, whose lists name tool at 0.9, a version the archive dropped, until they are refreshed
+        const { dev, root } = bench();
+        dev.answer('Package: tool\nVersion: 0.9\n', 0, 'apt-cache', 'show', '--no-all-versions', 'tool');
+        root.refreshing = () => {
+            archived(dev, 'tool');
+        };
+
+        // When - tool is installed on the owner's word
+        const [exit] = await dev.command(...installing('tool'));
+        const first = dev.ran.findIndex((line) => line.startsWith('apt-cache '));
+
+        // Then - one refresh, before the first ask, its rights given back; the step pins 1.0, and the re-ask held it
+        expect([
+            exit,
+            root.refreshed.length,
+            (root.refreshed[0] ?? Infinity) <= first,
+            root.refreshEnded,
+            root.asked[0]?.[0],
+        ]).toStrictEqual([0, 1, true, 1, 'apt-get install -y -qq tool=1.0']);
+    });
+
+    test('a refresh of the lists of apt that fails refuses the install before apt is asked, a record written or root asked for a step', async () => {
+        // Given - dev, whose apt cannot refresh its lists
+        const { dev, root, shelf } = bench();
+        root.refreshExit = 100;
+
+        // When - tool is installed on the owner's word
+        const told = await dev.command(...installing('tool'));
+
+        // Then - refused by the refresh, nothing asked, recorded or run as root
+        expect([
+            told,
+            dev.ran.some((line) => line.startsWith('apt-cache ')),
+            await recordOf(shelf, context, 'tool'),
+            root.asked,
+        ]).toStrictEqual([
+            [
+                1,
+                '',
+                'plugins.step-failed: tool: refresh the lists of apt (exit 100)',
+            ],
+            false,
+            undefined,
+            [],
+        ]);
+    });
+
+    test('an update and a move refresh the lists of apt before apt is asked for the version they pin', async () => {
+        // Given - tool installed
+        const { dev, root } = bench();
+        await dev.command(...installing('tool'));
+        simulates(dev, 'tool');
+        const before = root.refreshed.length;
+
+        const refreshedFirst = async (...words: readonly string[]): Promise<readonly unknown[]> => {
+            dev.ran.splice(0);
+            const from = root.refreshed.length;
+            const [exit] = await dev.command(...words);
+            const at = dev.ran.findIndex((line) => line.startsWith('apt-cache '));
+            const runs = root.refreshed.slice(from);
+            return [exit, runs.length, at !== -1 && (runs[0] ?? Infinity) <= at];
+        };
+
+        // When - it is updated, then moved to apt
+        const updated = await refreshedFirst('plugins', 'update', '--on', 'dev', 'tool');
+        const moved = await refreshedFirst('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
+
+        // Then - each refreshed once, before its first ask of apt-cache
+        expect([before, updated, moved]).toStrictEqual([1, [0, 1, true], [0, 1, true]]);
     });
 
     test('a cask step asks Homebrew again just before it runs: a version changed since the plan refuses it, and Homebrew installs nothing', async () => {
