@@ -35,7 +35,7 @@ function asksTheGuest(node: ts.Expression, imported: Imported): boolean {
 }
 
 // value: whether a node is a skip of a tester, by its name or its written key: `describe.skip`, `test['skipIf']`.
-function aSkip(node: ts.Node): node is ts.PropertyAccessExpression | ts.ElementAccessExpression {
+function aSkip(node: ts.Node): node is ts.ElementAccessExpression | ts.PropertyAccessExpression {
     return (
         (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
         skips.has(keyOf(node) ?? '') &&
@@ -60,17 +60,21 @@ function declaresTheGuest(tree: Tree, file: string): boolean {
     }
     const source = sourceOf(tree, file);
     const imported = importedNames(source);
-    return source.statements.filter(ts.isVariableStatement).some(
-        (statement) =>
-            (statement.modifiers ?? []).some((each) => each.kind === ts.SyntaxKind.ExportKeyword) &&
-            statement.declarationList.declarations.some(
-                (declaration) =>
-                    ts.isIdentifier(declaration.name) &&
-                    declaration.name.text === 'onGuest' &&
-                    declaration.initializer !== undefined &&
-                    markedChoice(declaration.initializer, imported),
-            ),
-    );
+    return source.statements
+        .filter(ts.isVariableStatement)
+        .some(
+            (statement) =>
+                (statement.modifiers ?? []).some(
+                    (each) => each.kind === ts.SyntaxKind.ExportKeyword,
+                ) &&
+                statement.declarationList.declarations.some(
+                    (declaration) =>
+                        ts.isIdentifier(declaration.name) &&
+                        declaration.name.text === 'onGuest' &&
+                        declaration.initializer !== undefined &&
+                        markedChoice(declaration.initializer, imported),
+                ),
+        );
 }
 
 // value: whether a name is the `onGuest` a file imports from a file that declares it as the marked guest's choice.
@@ -117,7 +121,11 @@ function asksThePlatform(node: ts.Expression, source: ts.SourceFile, bound = tru
 function platformConstant(name: string, source: ts.SourceFile): boolean {
     return source.statements
         .filter(ts.isVariableStatement)
-        .filter((statement) => (statement.declarationList.flags & ts.NodeFlags.Const) !== 0)
+        .filter(
+            (statement) =>
+                statement.declarationList.getFirstToken(source)?.kind ===
+                ts.SyntaxKind.ConstKeyword,
+        )
         .flatMap((statement) => statement.declarationList.declarations)
         .some(
             (declaration) =>
