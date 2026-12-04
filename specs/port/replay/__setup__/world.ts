@@ -1,4 +1,11 @@
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    realpathSync,
+    writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 
 // value: the programs found inside the machines of the recording, as the oracle's `app/specs/story_test.go` lays them
@@ -35,7 +42,8 @@ esac
 const recordedFiles: Readonly<Record<string, string>> = {
     'agents/neo.yaml':
         'kind: agent\nsummary: Keeps the pages of the site.\nteam: core\nharness: claude-code\n',
-    'agents/trinity.yaml': 'kind: agent\nsummary: Reads what neo writes.\nteam: core\nharness: codex\n',
+    'agents/trinity.yaml':
+        'kind: agent\nsummary: Reads what neo writes.\nteam: core\nharness: codex\n',
     'sandboxes/lab.yaml': 'kind: sandbox\nagents:\n  - neo\n  - trinity\n',
     'spwn.yaml': 'name: site\nharness: claude-code\n',
     'teams/core.yaml': 'kind: team\ntitle: Core\nsummary: The two who keep the site.\n',

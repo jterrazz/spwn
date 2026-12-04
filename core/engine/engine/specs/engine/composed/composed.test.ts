@@ -99,7 +99,10 @@ describe('composed', () => {
 
     test('every document the composed program declares holds a name of its own, whichever brick declares it', () => {
         // Given - every call of the engine, as if each crossed a link
-        const crossing = compose({ started }).calls.map((handler) => ({ ...handler.meta(), far: true }));
+        const crossing = compose({ started }).calls.map((handler) => ({
+            ...handler.meta(),
+            far: true,
+        }));
 
         // Then - no two bricks declare a document of one name: the program composes
         expect(described(crossing)).toBeGreaterThan(0);

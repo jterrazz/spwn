@@ -35,9 +35,7 @@ export const settledReads = 'The settled world';
 
 // value: the reads of the hypervisor a row of the settled world names, each a span in backticks of its first cell.
 export function readsOf(rows: readonly Divergence[]): readonly string[] {
-    return rows
-        .filter((one) => one.section === settledReads)
-        .flatMap((one) => spans(one.subject));
+    return rows.filter((one) => one.section === settledReads).flatMap((one) => spans(one.subject));
 }
 
 // value: one line of `untranslated.txt`: the Go test with no twin, and why; for a line owed, the lot of the plan that

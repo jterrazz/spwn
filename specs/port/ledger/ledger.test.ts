@@ -244,7 +244,9 @@ describe('ledger', () => {
                 '',
                 '| Path | The oracle | Now | Asked by | Red |',
                 '| --- | --- | --- | --- | --- |',
-                row(`ends closed: \`ProxyCommand /usr/bin/false\`, left as \`${path} file 600 bbbb\``),
+                row(
+                    `ends closed: \`ProxyCommand /usr/bin/false\`, left as \`${path} file 600 bbbb\``,
+                ),
                 row('ends closed: `ProxyCommand /usr/bin/false`'),
             ].join('\n'),
         );

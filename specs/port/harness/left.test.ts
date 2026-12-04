@@ -37,7 +37,9 @@ describe('left', () => {
 
     test('a file left with the same path and mode and another content differs, its own home written aside', async () => {
         // Given - the reader's attack: the port leaving a file of other bytes where the oracle left its own; then two files that differ only by the home each names
-        const [theirs = '', ours = '', placedA = '', placedB = ''] = [1, 2, 3, 4].map(() => made.home());
+        const [theirs = '', ours = '', placedA = '', placedB = ''] = [1, 2, 3, 4].map(() =>
+            made.home(),
+        );
         writeFileSync(join(theirs, 'state.yaml'), 'open: true\n', { mode: 0o600 });
         writeFileSync(join(ours, 'state.yaml'), 'open: false\n', { mode: 0o600 });
         writeFileSync(join(placedA, 'socket.txt'), `${placedA}/engine.sock\n`, { mode: 0o600 });
@@ -59,7 +61,9 @@ describe('left', () => {
 
     test('a path the port owes excuses a file one side leaves alone, never a file both leave with other content, an empty lock among them', async () => {
         // Given - the reader's attack: the port appending to its lock where the oracle wrote its pid, the lock owed; then the lock the port leaves empty
-        const [theirs = '', appended = '', empty = '', pid = ''] = [1, 2, 3, 4].map(() => made.home());
+        const [theirs = '', appended = '', empty = '', pid = ''] = [1, 2, 3, 4].map(() =>
+            made.home(),
+        );
         writeFileSync(join(theirs, 'engine.lock'), '4242\n', { mode: 0o600 });
         writeFileSync(join(appended, 'engine.lock'), '4242\nappended', { mode: 0o600 });
         writeFileSync(join(empty, 'engine.lock'), '', { mode: 0o600 });

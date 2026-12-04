@@ -97,7 +97,10 @@ function naming(files: Files, path: string, answers: readonly string[]): boolean
     };
     return (
         words.test(path.replaceAll(listName, '')) ||
-        (text !== undefined && !text.includes('\u0000') && words.test(text) && words.test(own(text)))
+        (text !== undefined &&
+            !text.includes('\u0000') &&
+            words.test(text) &&
+            words.test(own(text)))
     );
 }
 

@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import type { Side, Told } from '../../__setup__/differential.ts';
 
 // value: an engine that answers each line from a table, and the files a table says it left.
-export function scripted(told: Readonly<Record<string, string>>, left: readonly string[] = []): Side {
+export function scripted(
+    told: Readonly<Record<string, string>>,
+    left: readonly string[] = [],
+): Side {
     return {
         ask: async (line) => await Promise.resolve(told[line] ?? ''),
         end: async () => {

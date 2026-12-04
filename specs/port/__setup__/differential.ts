@@ -163,7 +163,8 @@ export async function compare(
             !(both(one, ours) && ours.includes(pin(one) ?? '')),
     );
     const onlyOurs = ours.filter(
-        (one) => !theirs.includes(one) && !owed(one, theirs) && !(both(one, theirs) && pin(one) === one),
+        (one) =>
+            !theirs.includes(one) && !owed(one, theirs) && !(both(one, theirs) && pin(one) === one),
     );
     const files = [
         ...onlyTheirs.map((one) => `the oracle left ${one}`),
