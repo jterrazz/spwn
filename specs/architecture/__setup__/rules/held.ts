@@ -4,14 +4,15 @@ import { literal } from '../member.ts';
 import { kernel, proof, zoneScripts } from '../place.ts';
 import { resolved } from '../resolve.ts';
 import type { Rule } from '../rule.ts';
-import { nodesOf, sourceOf } from '../syntax.ts';
+import { nodesOf, sourceOf, unwrapped } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 import { heldFolders } from './documents.ts';
+import { valueUse } from './loaders.ts';
 
 const folderOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
 
 // value: the names a file imports one export of a brick of the kernel by, and the names it imports the brick's
-// module whole by, each with the folder of the file it comes from.
+// module whole by, each with the file it comes from.
 type Imported = {
     readonly from: ReadonlyMap<string, string>;
     readonly named: ReadonlySet<string>;
@@ -35,14 +36,14 @@ function importedFrom(tree: Tree, file: string, wanted: Export): Imported {
         }
         const ofBrick = target.path.startsWith(`${kernel}/${brick}/`);
         if (ts.isNamespaceImport(bound)) {
-            from.set(bound.name.text, folderOf(target.path));
+            from.set(bound.name.text, target.path);
             if (ofBrick) {
                 whole.add(bound.name.text);
             }
             continue;
         }
         for (const element of bound.elements) {
-            from.set(element.name.text, folderOf(target.path));
+            from.set(element.name.text, target.path);
             if (ofBrick && (element.propertyName ?? element.name).text === name) {
                 named.add(element.name.text);
             }
@@ -53,7 +54,8 @@ function importedFrom(tree: Tree, file: string, wanted: Export): Imported {
 
 // value: whether an expression or a name is the export a file imports, by the name it gives it or through the
 // brick's module imported whole.
-function isImported(node: ts.Node, imported: Imported, name: string): boolean {
+function isImported(given: ts.Node, imported: Imported, name: string): boolean {
+    const node = ts.isExpression(given) ? unwrapped(given) : given;
     if (ts.isIdentifier(node)) {
         return imported.named.has(node.text);
     }
@@ -70,17 +72,18 @@ function isImported(node: ts.Node, imported: Imported, name: string): boolean {
     );
 }
 
-// value: the description handed to a store's declaration, as `<folder>.<name>`: a name, or the function called there
-// that makes it, of the file that declares the store or of the module it imports it from.
+// value: the description handed to a store's declaration, as `<file>.<name>`: a name, or the function called there
+// that makes it, of the file that declares the store or of the module it imports it from; a file, not its folder,
+// since two files of one folder may each declare the name.
 function recordOf(file: string, imported: Imported, described: ts.Expression): string | undefined {
     const at = ts.isCallExpression(described) ? described.expression : described;
     if (!ts.isIdentifier(at)) {
         return undefined;
     }
-    return `${imported.from.get(at.text) ?? folderOf(file)}.${at.text}`;
+    return `${imported.from.get(at.text) ?? file}.${at.text}`;
 }
 
-// value: the descriptions a store of the engine's memory is declared with, each as `<folder>.<name>`: the third
+// value: the descriptions a store of the engine's memory is declared with, each as `<file>.<name>`: the third
 // argument of a call to the record brick's `declare`, by a file of the product.
 function memoryRecords(tree: Tree): ReadonlySet<string> {
     const kept = new Set<string>();
@@ -104,7 +107,7 @@ function memoryRecords(tree: Tree): ReadonlySet<string> {
     return kept;
 }
 
-// value: whether a node declares a record of the memory: a variable or a function of that name, in its folder.
+// value: whether a node declares a record of the memory: a variable or a function of that name, in its file.
 function declaresRecord(file: string, node: ts.Node, recorded: ReadonlySet<string>): boolean {
     const named =
         (ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node)) &&
@@ -112,11 +115,37 @@ function declaresRecord(file: string, node: ts.Node, recorded: ReadonlySet<strin
         ts.isIdentifier(node.name)
             ? node.name.text
             : undefined;
-    return named !== undefined && recorded.has(`${folderOf(file)}.${named}`);
+    return named !== undefined && recorded.has(`${file}.${named}`);
 }
 
-// value: whether a file writes the type of a described document, the schema brick's `Document`, as a type or made
-// by `new`, under whatever name the file imports it by, anywhere but in the declaration of a record of the memory.
+// value: whether a node hands the schema's `Document` on under a name of its own: a value use of it, `const Made =
+// Document`, or an export of it again, from the schema or of the name the file imports it by.
+function handsOn(tree: Tree, file: string, node: ts.Node, imported: Imported): boolean {
+    if (ts.isExportSpecifier(node)) {
+        const declaration = node.parent.parent;
+        const target =
+            declaration.moduleSpecifier === undefined
+                ? undefined
+                : resolved(tree, file, literal(declaration.moduleSpecifier) ?? '');
+        const exported = (node.propertyName ?? node.name).text;
+        return target === undefined
+            ? imported.named.has(exported)
+            : target.kind === 'local' &&
+                  target.path.startsWith(`${kernel}/schema/`) &&
+                  exported === 'Document';
+    }
+    return (
+        ts.isIdentifier(node) &&
+        imported.named.has(node.text) &&
+        valueUse(node) &&
+        !ts.isNewExpression(node.parent) &&
+        !ts.isExpressionWithTypeArguments(node.parent)
+    );
+}
+
+// value: whether a file writes the type of a described document, the schema brick's `Document`, as a type, made by
+// `new` or handed on under a name of its own, under whatever name the file imports it by, anywhere but in the
+// declaration of a record of the memory.
 function describes(tree: Tree, file: string, recorded: ReadonlySet<string>): boolean {
     const source = sourceOf(tree, file);
     const imported = importedFrom(tree, file, { brick: 'schema', name: 'Document' });
@@ -128,7 +157,8 @@ function describes(tree: Tree, file: string, recorded: ReadonlySet<string>): boo
             (ts.isTypeReferenceNode(node) && isImported(node.typeName, imported, 'Document')) ||
             (ts.isNewExpression(node) && isImported(node.expression, imported, 'Document')) ||
             (ts.isExpressionWithTypeArguments(node) &&
-                isImported(node.expression, imported, 'Document'));
+                isImported(node.expression, imported, 'Document')) ||
+            handsOn(tree, file, node, imported);
         return written || (ts.forEachChild(node, visit) ?? false);
     };
     return ts.forEachChild(source, visit) ?? false;
@@ -152,7 +182,7 @@ function heldDocuments(tree: Tree): readonly string[] {
 // is the folder of a document `documents` lists, so no description has properties that nothing proves and no line
 // says wait. The one description it leaves is a record of the engine's memory, the very description a store of
 // `record` is declared with, or the function named there that makes it: no person writes it, and the memory's tests
-// prove it. Every other description in the same file is still held.
+// prove it. Every other description in the same file, or of the same name in another file, is still held.
 export const held: Rule = {
     check: heldDocuments,
     id: 'S-13',

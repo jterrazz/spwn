@@ -38,7 +38,8 @@ export function makersOf(source: ts.SourceFile): ReadonlySet<string> {
     return names;
 }
 
-// value: a name of a loader: `require`, `createRequire` under any name it is imported by, or a key of either name.
+// value: a name of a loader: `require`, `createRequire` under any name it is imported by, or a key of either name,
+// written after a dot or in brackets.
 function loaderNamed(
     node: ts.Expression,
     makers: ReadonlySet<string>,
@@ -47,8 +48,8 @@ function loaderNamed(
     const known = ts.isIdentifier(at) ? makers : loaderNames;
     const text = ts.isIdentifier(at)
         ? at.text
-        : ts.isPropertyAccessExpression(at)
-          ? at.name.text
+        : ts.isPropertyAccessExpression(at) || ts.isElementAccessExpression(at)
+          ? keyOf(at)
           : undefined;
     if (text === 'require') {
         return 'load';
@@ -58,7 +59,7 @@ function loaderNamed(
 
 // value: whether a call loads a module in place: `import()`, a require by any of its names, or the require a call of
 // `createRequire` makes.
-function loads(node: ts.CallExpression, makers: ReadonlySet<string>): boolean {
+export function loads(node: ts.CallExpression, makers: ReadonlySet<string>): boolean {
     const callee = bare(node.expression);
     return (
         callee.kind === ts.SyntaxKind.ImportKeyword ||
@@ -189,7 +190,9 @@ function loaderHeld(node: ts.Node, makers: ReadonlySet<string>): boolean {
         return false;
     }
     return (
-        (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) &&
+        (ts.isIdentifier(node) ||
+            ts.isPropertyAccessExpression(node) ||
+            ts.isElementAccessExpression(node)) &&
         valueUse(node) &&
         loaderNamed(node, makers) !== undefined &&
         !calledHere(node)

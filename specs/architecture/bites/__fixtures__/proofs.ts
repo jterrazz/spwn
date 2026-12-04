@@ -45,6 +45,14 @@ export const fixturesT01: readonly Fixture[] = [
         patch: { [`${domain}/keyed.test.ts`]: "export const home = Bun.env['HOME'];\n" },
         says: [home(`${domain}/keyed.test.ts`, 1, "Bun.env['HOME']")],
     },
+    {
+        rule: 'T-01',
+        breaks: 'a listed proof that no longer reads the home',
+        patch: { 'app/engine/specs/whole/__setup__/apart.ts': 'export const roots: readonly string[] = [];\n' },
+        says: [
+            'app/engine/specs/whole/__setup__/apart.ts: listed as a proof that reads the real home, and reads none: its line leaves the list',
+        ],
+    },
 ];
 
 // value: the oracle's fixtures of T-05 (`t05_skipped_test.go`), under their names, the build constraint read as the
