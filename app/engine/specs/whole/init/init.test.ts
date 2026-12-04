@@ -1,0 +1,102 @@
+import { chmodSync, existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { asked } from '../../../__tests__/__setup__/ground.ts';
+import {
+    answers,
+    endedWithin,
+    opened,
+    placed,
+    soon,
+    theirs,
+    told,
+    unmade,
+} from '../__setup__/homes.ts';
+import { inventory, moved } from '../__setup__/kept.ts';
+
+afterAll(async () => {
+    await unmade();
+});
+
+// value: the roots of the system at their defaults under a home, where another program keeps its tree.
+function defaults(home: string): Readonly<Record<string, string>> {
+    return {
+        XDG_CACHE_HOME: join(home, '.cache'),
+        XDG_CONFIG_HOME: join(home, '.config'),
+        XDG_DATA_HOME: join(home, '.local', 'share'),
+        XDG_STATE_HOME: join(home, '.local', 'state'),
+    };
+}
+
+// value: a home seeded with what another program keeps in it: its state with its socket and lock, its data, its
+// settings, its cache and a command of its own in `~/.local/bin`.
+function seeded(home: string): string {
+    const state = theirs(join(home, '.local', 'state', 'other'));
+    for (const [name, content, mode] of [
+        ['.local/share/other/machines.json', '[]\n', 0o600],
+        ['.local/bin/other', '#!/bin/sh\nexit 0\n', 0o755],
+        ['.config/other/settings.yaml', 'theme: dark\n', 0o600],
+        ['.cache/other/images.json', '{}\n', 0o600],
+    ] as const) {
+        mkdirSync(join(home, name, '..'), { mode: 0o700, recursive: true });
+        writeFileSync(join(home, name), content, { mode });
+    }
+    return state;
+}
+
+// value: the folders the first run makes, under the folder of the program's data.
+const folders = [
+    '.local/share/spwn-next',
+    '.local/share/spwn-next/vms',
+    '.local/share/spwn-next/sources',
+];
+
+describe('init', () => {
+    // invariant: the first run reads nothing of another program's tree and writes nothing of it. A home seeded with
+    // that tree, its folder of state closed to everyone, sees the engine opened, `init` asked twice and the preferences
+    // read; then every seeded path is the same bytes with the same time of change, and every new path lies under one of
+    // the four `spwn-next` folders, the folders of data among them.
+    test("testInitWritesNothingOfTheReleasedTree: init twice and the preferences read leave another program's tree as it was, and make the folders of data", async () => {
+        // Given - a home seeded with another program's tree, its folder of state closed to everyone, and an engine open
+        const place = placed();
+        const other = seeded(place.home);
+        const before = inventory(place.home);
+        chmodSync(other, 0);
+        const adds = defaults(place.home);
+        const engine = opened(place.home, adds);
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - init is asked with a name, then again, and the preferences are read
+        const first = await asked(place.socket, '{"call":"setup.init","input":{"name":"macbook"}}');
+        const again = await asked(place.socket, '{"call":"setup.init","input":{}}');
+        const preferences = told(place.home, ['preferences', 'show', '--json'], adds);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+        chmodSync(other, 0o700);
+
+        // Then - each answered, the engine ended, nothing of the other tree moved, and the folders of data were made
+        expect([
+            opening,
+            first,
+            again.startsWith('{"answer":{"name":"macbook",'),
+            preferences,
+        ]).toStrictEqual([
+            true,
+            '{"answer":{"name":"macbook","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]}}\n',
+            true,
+            {
+                exit: 0,
+                stderr: '',
+                stdout: '{"data":{"file":"~/.config/spwn-next/preferences.yaml","found":false,"unread":[]},"citation":null,"machine":null}\n',
+            },
+        ]);
+        expect([
+            ended,
+            moved(before, inventory(place.home)),
+            folders.map((folder) => {
+                const at = join(place.home, folder);
+                return existsSync(at) && lstatSync(at).isDirectory();
+            }),
+        ]).toStrictEqual([0, [], [true, true, true]]);
+    }, 60_000);
+});

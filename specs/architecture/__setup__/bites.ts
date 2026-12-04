@@ -1,12 +1,14 @@
 import { filesOf } from '../../__setup__/files.ts';
 import type { Rule } from './rule.ts';
 import { load } from './tree.ts';
-import type { Tree } from './tree.ts';
+import type { Run, Tree } from './tree.ts';
 
 // value: one way to cross a rule: the id of the rule, the crossing in plain words as the oracle names it, the files the
-// sound tree is changed by (none to delete one), and every line the rule says of it, in its order.
+// sound tree is changed by (none to delete one), and every line the rule says of it, in its order; and the run on the
+// fake systems it hands the tree, none to say no run is handed, when it judges a case by another than the document's own.
 export type Fixture = {
     readonly breaks: string;
+    readonly effects?: null | Run;
     readonly patch: Readonly<Record<string, null | string>>;
     readonly rule: string;
     readonly says: readonly string[];
@@ -102,7 +104,7 @@ export function said(
         }
     }
     const rule = rules.find((candidate) => candidate.id === fixture.rule);
-    return rule === undefined
-        ? [`${fixture.rule}: a fixture of no rule`]
-        : rule.check(load(filesOf(changed)));
+    const tree = load(filesOf(changed));
+    const handed = fixture.effects === undefined ? tree : { ...tree, effects: fixture.effects };
+    return rule === undefined ? [`${fixture.rule}: a fixture of no rule`] : rule.check(handed);
 }

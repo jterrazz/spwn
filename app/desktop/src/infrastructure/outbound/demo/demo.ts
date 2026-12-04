@@ -9,7 +9,9 @@ import type {
 import type { Call, Contribution, Engine, Space } from '../../../application/gateway/engine.ts';
 import type { Mac, Shell } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { guided, PAIRED } from './around.ts';
+import { guided } from '../around/guide.ts';
+import { settings } from '../around/settings.ts';
+import { PAIRED } from './around.ts';
 import { call, READ } from './cells.ts';
 import { checked, contributed, declared, recorded } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
@@ -18,7 +20,6 @@ import { overview } from './machine.ts';
 import type { Need } from './machine.ts';
 import { lodge } from './machines.ts';
 import { extensions, navigation, sections } from './navigation.ts';
-import { settings } from './settings.ts';
 import { libraried } from './shelves.ts';
 import { SANDBOXES, WORK, WORKFORCE } from './spaces.ts';
 import type { StandIns } from './stand-in.ts';
@@ -86,7 +87,7 @@ function written(
 ): undefined | Written {
     const opening: Readonly<Record<string, undefined | Written>> = {
         [AROUND.devices]: () => PAIRED,
-        [AROUND.settings]: (asked) => settings(asked),
+        [AROUND.settings]: (asked) => settings(asked, 'reference'),
         'agent/overview': () => WORKFORCE,
         'agent/sandboxes': () => SANDBOXES,
         'machine/overview': () => overview(needed(contributions)),
@@ -98,7 +99,7 @@ function written(
     if (shelved !== undefined) {
         return (asked) => library(shelved, page, asked, memory.fresh);
     }
-    const walked = guided(page, memory.mac);
+    const walked = guided(page, { mac: memory.mac, permissions: 'reference' });
     if (walked !== undefined) {
         return () => walked;
     }
@@ -266,7 +267,8 @@ export function demoEngine(
         },
         read: (page, asked, heard) => {
             const document = written(page, contributions, standIns, memory)?.(asked);
-            const how = guided(page, mac) === undefined ? variant : 'drawn';
+            const how =
+                guided(page, { mac, permissions: 'reference' }) === undefined ? variant : 'drawn';
             heard(document === undefined ? { state: 'absent' } : varied(document, how));
             return () => undefined;
         },

@@ -20,27 +20,18 @@ function fromProcess(statement: ts.Statement): statement is ts.ImportDeclaration
     );
 }
 
-// value: a call of `require` or of `import`, awaited or not, that loads the module of the process.
-function loadsProcess(node: ts.Expression): boolean {
-    return processModules.has(loadedIn(node) ?? '');
+// value: a load in place of the module of the process, refused whole: what it binds is never followed.
+function loadsProcess(node: ts.Node): boolean {
+    return ts.isCallExpression(node) && processModules.has(loadedIn(node) ?? '');
 }
 
-// value: the name an import equal to a require, or a constant set to a load of it in place, holds the module of the
-// process by.
+// value: the name an import equal to a require holds the module of the process by.
 function requiredAs(node: ts.Node): string | undefined {
     if (
         ts.isImportEqualsDeclaration(node) &&
         ts.isExternalModuleReference(node.moduleReference) &&
         ts.isStringLiteralLike(node.moduleReference.expression) &&
         processModules.has(node.moduleReference.expression.text)
-    ) {
-        return node.name.text;
-    }
-    if (
-        ts.isVariableDeclaration(node) &&
-        ts.isIdentifier(node.name) &&
-        node.initializer !== undefined &&
-        loadsProcess(node.initializer)
     ) {
         return node.name.text;
     }
@@ -65,7 +56,7 @@ function wholeAs(clause: ts.ImportClause | undefined): readonly string[] {
 }
 
 // value: every name the file holds the process by: the two globals, and the module of the process imported whole, by
-// its namespace, by its default, by a require or by an import in place, under any name.
+// its namespace, by its default or by an import equal to a require, under any name.
 function holdersOf(source: ts.SourceFile): ReadonlySet<string> {
     const names = new Set(holders);
     for (const statement of source.statements.filter(fromProcess)) {
@@ -115,9 +106,6 @@ function holder(node: ts.Expression, names: ReadonlySet<string>): boolean {
     if (ts.isIdentifier(at)) {
         return names.has(at.text);
     }
-    if (loadsProcess(at)) {
-        return true;
-    }
     if (ts.isPropertyAccessExpression(at)) {
         return (
             holders.includes(at.name.text) &&
@@ -138,7 +126,7 @@ function namedEnv(name: ts.Node): boolean {
 
 // value: the node that reads the environment, as a reader would point at it: `process.env`, `Bun.env`,
 // `import.meta.env`, a key of the process named `env`, `env` taken out of the process by its name, or imported by it
-// from the module of the process.
+// from the module of the process; a load of that module in place is a reading by itself.
 function envKeyed(node: ts.Node, names: ReadonlySet<string>): boolean {
     return (
         (ts.isPropertyAccessExpression(node) &&
@@ -151,7 +139,7 @@ function envKeyed(node: ts.Node, names: ReadonlySet<string>): boolean {
 }
 
 function reading(node: ts.Node, names: ReadonlySet<string>): ts.Node | undefined {
-    if (importsEnv(node) || exportsEnv(node) || envKeyed(node, names)) {
+    if (importsEnv(node) || exportsEnv(node) || loadsProcess(node) || envKeyed(node, names)) {
         return node;
     }
     if (
@@ -166,8 +154,12 @@ function reading(node: ts.Node, names: ReadonlySet<string>): ts.Node | undefined
     return undefined;
 }
 
-// value: the words a reading is said by: the variable read after it, when it is read by its name.
+// value: the words a reading is said by: the variable read after it, when it is read by its name; a load in place is
+// said by its call.
 function said(node: ts.Node): ts.Node {
+    if (loadsProcess(node)) {
+        return node;
+    }
     const { parent } = node;
     return (ts.isPropertyAccessExpression(parent) && parent.expression === node) ||
         (ts.isElementAccessExpression(parent) && parent.expression === node)
@@ -196,8 +188,10 @@ function readings(tree: Tree, file: string): readonly string[] {
 
 // invariant: how the program runs is read once, in one place: the engine's process adapter reads the home and no
 // other variable, and no file of the product reads the environment by any of its names, the process's, Bun's or the
-// bundle's, the module of the process imported whole, by its namespace, by its default, by a require, by an import in
-// place or for `env` alone, under any name, nor hands it on by an export; a proof hands a program the variables it runs with, so it is not judged.
+// bundle's, the module of the process imported whole, by its namespace, by its default, by an import equal to a
+// require or for `env` alone, under any name, nor hands it on by an export; no file, the adapter included, loads that
+// module in place by a call of `require` or `import`, whatever it then does with it; a proof hands a program the
+// variables it runs with, so it is not judged.
 export const environment: Rule = {
     check: (tree) => productFiles(tree).flatMap((file) => readings(tree, file)),
     id: 'K-01',
