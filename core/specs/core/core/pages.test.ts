@@ -38,7 +38,7 @@ const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"
 const lab = '{"label":"lab","mark":"machine","nested":false,"page":"machine/lab"}';
 
 function placeOf(name: string, entry: string): string {
-    return `{"back":{"label":"Machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/${name}/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}]}]}`;
+    return `{"back":{"label":"All machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Home","mark":"grid","nested":false,"page":"machine/${name}"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"}]},{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}],"title":"Its extensions"}]}`;
 }
 
 const devRow =
