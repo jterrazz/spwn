@@ -52,21 +52,49 @@ const apple: Mac = { chip: 'apple', free: 182 * GB };
 function pressable(answer: PageRead): string[] {
     const found: string[] = [];
     const walk = (value: unknown): void => {
-        if (Array.isArray(value)) {
-            value.forEach(walk);
-            return;
-        }
         if (typeof value !== 'object' || value === null) {
             return;
         }
-        const held = value as Record<string, unknown>;
-        if (held.kind === 'call' && typeof held.call === 'string' && held.waits === undefined) {
-            found.push(held.call);
+        const call: unknown = Reflect.get(value, 'call');
+        if (
+            Reflect.get(value, 'kind') === 'call' &&
+            typeof call === 'string' &&
+            Reflect.get(value, 'waits') === undefined
+        ) {
+            found.push(call);
         }
-        Object.values(held).forEach(walk);
+        for (const one of Object.values(value)) {
+            walk(one);
+        }
     };
     walk(answer);
     return found;
+}
+
+// value: every name a text holds between double quotes.
+function quotedIn(text: string): string[] {
+    return Array.from(text.matchAll(/"(?<name>[^"]+)"/gu), (found) => found.groups?.name ?? '');
+}
+
+// value: the calls the process of the desktop lets through, as next.rs and acts.generated.rs list them.
+function letThrough(): string[] {
+    const native = ['next.rs', 'acts.generated.rs']
+        .map((file) =>
+            readFileSync(new URL(`../../../../../native/src/${file}`, import.meta.url), 'utf8'),
+        )
+        .join('\n');
+    return Array.from(
+        native.matchAll(/pub const (?:ASKED|LIFE|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu),
+        (found) => quotedIn(found.groups?.names ?? ''),
+    ).flat();
+}
+
+// value: the pages a Guide's walk opens, read from its first step.
+function walkedPages(engine: Engine): string[] {
+    return Array.from(
+        JSON.stringify(read(engine, 'around/guide')).matchAll(/"opens":"(?<page>[^"]+)"/gu),
+        (found) => found.groups?.page ?? '',
+    );
 }
 
 describe('framed', () => {
@@ -155,25 +183,14 @@ describe('framed', () => {
 
     test('a release draws no pressable call its own process refuses, on any page it draws itself', () => {
         // Given - the calls the process lets through, as next.rs and acts.generated.rs list them
-        const native = ['next.rs', 'acts.generated.rs']
-            .map((file) =>
-                readFileSync(new URL(`../../../../../native/src/${file}`, import.meta.url), 'utf8'),
-            )
-            .join('\n');
-        const through = [...native.matchAll(/pub const (?:ASKED|LIFE|ACTS)[^=]*=\s*\[([^\]]*)\]/gu)]
-            .flatMap(([, names]) => [...(names ?? '').matchAll(/"([^"]+)"/gu)])
-            .map(([, name]) => name ?? '');
+        const through = letThrough();
 
         // When - every step of the Guide and both tabs of Settings are read on the engine path, on two Macs and on none
         const macs: readonly (Mac | undefined)[] = [apple, { chip: 'other', free: 500 * GB }, undefined];
         const pages = macs.flatMap((mac) => {
             const engine = framed(asking().engine, mac);
-            const steps = Array.from(
-                JSON.stringify(read(engine, 'around/guide')).matchAll(/"opens":"([^"]+)"/gu),
-                ([, page]) => page ?? '',
-            );
             return [
-                ...steps.map((page) => read(engine, page)),
+                ...walkedPages(engine).map((page) => read(engine, page)),
                 read(engine, 'around/settings'),
                 read(engine, 'around/settings', { tabs: 'hypervisor' }),
             ];
@@ -189,8 +206,11 @@ describe('framed', () => {
     });
 
     test('the engine path’s Permissions says Not read, and no state of a permission', () => {
-        // When - Settings is read on the engine path, under its first tab
-        const text = JSON.stringify(read(framed(asking().engine, apple), 'around/settings'));
+        // Given - the engine path, framed over an Apple silicon Mac with room
+        const engine = framed(asking().engine, apple);
+
+        // When - Settings is read under its first tab
+        const text = JSON.stringify(read(engine, 'around/settings'));
 
         // Then - it says the permissions are not read, and claims none granted, missing or not asked
         expect(text).toContain('Not read');
@@ -200,8 +220,11 @@ describe('framed', () => {
     });
 
     test('the engine path’s Ready on Apple silicon says the permissions are not read, and none missing', () => {
-        // When - the step Ready is read on the engine path, on an Apple silicon Mac with room
-        const ready = read(framed(asking().engine, apple), 'around/guide/ready');
+        // Given - the engine path, framed over an Apple silicon Mac with room
+        const engine = framed(asking().engine, apple);
+
+        // When - the step Ready is read
+        const ready = read(engine, 'around/guide/ready');
 
         // Then - its badge says Not read, and nothing on it says a permission is missing
         expect(badge(ready)).toStrictEqual({ text: 'Not read', tone: 'plain' });

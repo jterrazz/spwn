@@ -3,13 +3,28 @@ import { readFileSync } from 'node:fs';
 const next = new URL('../../../../desktop/native/src/next.rs', import.meta.url);
 const recording = new URL('../../../../desktop/specs/pages/engine.json', import.meta.url);
 
-type Recorded = {
-    readonly call?: string;
-    readonly input?: { readonly page?: string };
-    readonly told?: {
-        readonly answer?: { readonly document?: { readonly actions?: readonly { readonly call?: string }[] } };
-    };
-};
+// value: a value's field at a path of names, or undefined where a step of it is no object.
+function at(value: unknown, ...path: readonly string[]): unknown {
+    let held = value;
+    for (const name of path) {
+        if (typeof held !== 'object' || held === null) {
+            return undefined;
+        }
+        held = Reflect.get(held, name);
+    }
+    return held;
+}
+
+// value: names in the order of their letters.
+function sorted(names: readonly unknown[]): unknown[] {
+    return names.toSorted((one, other) => String(one).localeCompare(String(other)));
+}
+
+// value: the calls the actions of one recorded answer make.
+function actionsOf(asked: unknown): unknown[] {
+    const actions = at(asked, 'told', 'answer', 'document', 'actions');
+    return Array.isArray(actions) ? actions.map((action) => at(action, 'call')) : [];
+}
 
 describe('gestures', () => {
     // invariant: the process lets through, by hand, exactly the gestures a machine's place offers in any state, since
@@ -22,26 +37,23 @@ describe('gestures', () => {
         const line = /^pub const LIFE: \[&str; \d+\] = \[(?<names>.*)\];$/mu.exec(
             readFileSync(next, 'utf8'),
         );
-        const life = Array.from(line?.groups?.names?.matchAll(/"([^"]+)"/gu) ?? [], ([, name]) => name ?? '');
-        const recorded = JSON.parse(readFileSync(recording, 'utf8')) as readonly Recorded[];
-        const places = recorded.filter(
-            (asked) =>
-                asked.call === 'pages.read' &&
-                ['machine/dev', 'machine/lab'].includes(asked.input?.page ?? ''),
+        const life = Array.from(
+            line?.groups?.names?.matchAll(/"(?<name>[^"]+)"/gu) ?? [],
+            (found) => found.groups?.name ?? '',
         );
-        const offered = [
-            ...new Set(
-                places.flatMap((asked) =>
-                    (asked.told?.answer?.document?.actions ?? []).map((action) => action.call ?? ''),
-                ),
-            ),
-        ];
+        const recorded: unknown = JSON.parse(readFileSync(recording, 'utf8'));
+        const places = (Array.isArray(recorded) ? recorded : []).filter(
+            (asked: unknown) =>
+                at(asked, 'call') === 'pages.read' &&
+                ['machine/dev', 'machine/lab'].includes(String(at(asked, 'input', 'page'))),
+        );
+        const offered = [...new Set(places.flatMap((asked: unknown) => actionsOf(asked)))];
 
         // Then - next.rs names LIFE, the recording holds both places, and the two lists are one
         expect([
             line === null,
-            places.map((asked) => asked.input?.page).toSorted(),
-            life.toSorted(),
-        ]).toStrictEqual([false, ['machine/dev', 'machine/lab'], offered.toSorted()]);
+            sorted(places.map((asked: unknown) => at(asked, 'input', 'page'))),
+            sorted(life),
+        ]).toStrictEqual([false, ['machine/dev', 'machine/lab'], sorted(offered)]);
     });
 });
