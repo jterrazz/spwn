@@ -60,7 +60,7 @@ export function installedAt(
 // (Go `program.go:123`): the folder of its app opened through the system's door, and the folder that holds that one,
 // which tells whether the folder of the apps is itself a link when the uninstall runs. A program installed nowhere is
 // handed nothing; a folder of the apps the door cannot open refuses the composition, as the oracle's does.
-async function installOf(
+export async function installOf(
     kernel: Kernel,
     local: Pick<Local, 'files'>,
     executable: string,
