@@ -49,41 +49,9 @@ const dev = toldLine({
     kind: 'answer',
 });
 
-// value: what a fake guest heard, and the bytes it greets every connection with, as an sshd says its version first.
-const greeting = 'SSH-2.0-fake-guest\r\n';
-const heard: string[] = [];
-
-// invariant: a fake guest on port 22 of the loopback, where this run may listen there (a Mac with no sshd on it, a
-// root of a network of its own); none elsewhere, where the case that needs one is skipped, said as skipped. It greets,
-// keeps what it is sent, and ends when its peer ends.
-function guestOn22(): Bun.TCPSocketListener<undefined> | undefined {
-    try {
-        return Bun.listen({
-            hostname: '127.0.0.1',
-            port: 22,
-            socket: {
-                data: (_socket, bytes) => {
-                    heard.push(new TextDecoder().decode(bytes));
-                },
-                end: (socket) => {
-                    socket.end();
-                },
-                open: (socket) => {
-                    socket.write(greeting);
-                },
-            },
-        });
-    } catch {
-        return undefined;
-    }
-}
-
-const guest = guestOn22();
-const withAGuest = guest === undefined ? describe.skip : describe;
 const homes: string[] = [];
 
 afterAll(() => {
-    guest?.stop(true);
     for (const home of homes) {
         rmSync(home, { force: true, recursive: true });
     }
@@ -255,29 +223,26 @@ describe('piped', () => {
         expect([said.exit, said.stdout, engine.lines]).toStrictEqual([2, '', []]);
         expect(said.stderr).toStartWith(`${badName.when}: -oProxyCommand=touch`);
     });
-});
 
-withAGuest('piped, with a fake guest on port 22', () => {
-    test('the entry run as internal pipe asks the engine where the machine runs, then carries the session between its streams and the guest', async () => {
-        // Given - a fake engine that answers dev on the loopback, and the fake guest on its port 22
+    // invariant: a fake guest cannot listen on port 22 where a proof runs (an sshd holds it, and a port under 1024 is
+    // root's), so the guest answered is one no dial reaches, the broadcast address: what is proved is the way from the
+    // entry to the dial of the machine's port 22 at the address the engine answered.
+    test('the entry run as internal pipe asks the engine where the machine runs, then dials its port 22 there', async () => {
+        // Given - a fake engine that answers dev at an address no dial reaches
         const home = homed();
         const engine = engineAnswering(
             home,
-            '{"answer":{"machine":"dev","address":"127.0.0.1","config":"/state/ssh/config"}}',
+            '{"answer":{"machine":"dev","address":"255.255.255.255","config":"/state/ssh/config"}}',
         );
-        heard.length = 0;
 
-        // When - the entry is run as the ProxyCommand of dev, its input a client's first line
+        // When - the entry is run as the ProxyCommand of dev
         const said = await ranAsPipe(home, 'dev', 'SSH-2.0-client\r\n');
         engine.server.stop(true);
 
-        // Then - machines.ssh of dev asked, the guest's greeting carried out, the client's line carried in
-        expect([said.exit, said.stdout, said.stderr, heard.join('')]).toStrictEqual([
-            0,
-            greeting,
-            '',
-            'SSH-2.0-client\r\n',
-        ]);
+        // Then - machines.ssh of dev asked, the dial of its port 22 at that address told unreached, nothing printed
+        expect([said.exit, said.stdout]).toStrictEqual([1, '']);
+        expect(said.stderr).toStartWith(`${unreached.when}: dev at 255.255.255.255: `);
+        expect(said.stderr).toEndWith(`\n  repair: ${unreached.repair}\n`);
         expect(engine.lines.join('')).toContain('"call":"machines.ssh"');
         expect(engine.lines.join('')).toContain('"machine":"dev"');
     });

@@ -1,4 +1,4 @@
-import { reaches } from '@spwn/core';
+import { named, reaches } from '@spwn/core';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
 import { remote } from '@spwn/core/kernel/command/wire';
@@ -7,7 +7,6 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { exit, exitOK } from '@spwn/core/kernel/failure/failure';
 import type { Exit } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { named } from '@spwn/core/machine/machine';
 
 import { closed, unreached } from './modes.ts';
 import { told } from './opening.ts';
