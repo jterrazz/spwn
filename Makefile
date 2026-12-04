@@ -404,7 +404,9 @@ sshd-story: oracle-shared ## A guest reached under its pinned host key, its prog
 # path that climbs out, is refused before git runs, since `git clean -X` with no path removes every ignored file of the
 # checkout. The effects the store keeps in TypeScript beside its manifests are the port's, so the copy leaves them out:
 # the oracle embeds the same bytes it embedded when it was frozen. The ground `git/identified` is the port's too: the
-# Go proofs name every ground a case lays, and none of its cases lays that one.
+# Go proofs name every ground a case lays, and none of its cases lays that one. A file of the data the port changed
+# after the freeze is kept in git under $(LEGACY_GO) at its frozen bytes, and set back after the copy, so the oracle
+# still embeds what it embedded when it was frozen (the store's Ubuntu 24.04 image, pinned by plan amendment 112).
 oracle-shared: ## The oracle: copy the data it reads from the root, each path of __legacy__/go/.gitignore, to the same path under it
 	$(if $(strip $(SHARED)),,$(error refused: no path to share was read from $(LEGACY_GO)/.gitignore, and git clean runs only on the paths it names))
 	$(if $(findstring ..,$(SHARED)),$(error refused: a path to share climbs out of $(LEGACY_GO): $(SHARED)))
@@ -412,6 +414,7 @@ oracle-shared: ## The oracle: copy the data it reads from the root, each path of
 	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
 	find $(LEGACY_GO)/store -name '*.ts' -delete
 	rm -rf $(LEGACY_GO)/specs/systems/programs/git/cases/__fixtures__/identified
+	git ls-files -z -- $(addprefix $(LEGACY_GO)/,$(SHARED)) | xargs -0r git checkout --
 
 oracle-fix: ## The oracle: gofmt
 	cd $(LEGACY_GO) && gofmt -w $(FOLDERS)
