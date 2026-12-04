@@ -96,6 +96,22 @@ describe('watch', () => {
         ]);
     });
 
+    test('a held line on which an engine told part of a line, with no end, is compared by what it read', () => {
+        // Given - the oracle silent on the watch, the port telling a part of a line it never ended; then both the same part
+        const line = '{"call":"machines.watch","input":{}}';
+        const part = '{"each":{"mach';
+        const told = (read: string): ReadonlyMap<string, Held> =>
+            new Map([[line, { closed: false, read }]]);
+
+        // Then - a part told where the oracle told nothing differs, and the same part on both holds
+        expect([heldAlike(told(''), told(part)), heldAlike(told(part), told(part))]).toStrictEqual([
+            [
+                `the port told the watch ${line} ${JSON.stringify(part)} within 500 ms, where the oracle told ""`,
+            ],
+            [],
+        ]);
+    });
+
     test('a held line whose first tell comes after the bound is waited for, and read whole', async () => {
         // Given - a socket that holds the line open and tells its first line only after the bound
         const folder = mkdtempSync(join(tmpdir(), 'port-late-'));
