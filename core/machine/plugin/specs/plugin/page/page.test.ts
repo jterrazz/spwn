@@ -16,7 +16,7 @@ describe('page', () => {
         );
 
         // Then - it is answered by the list, declares the three acts, and the page offers the install; each row updates
-        // Then - the plugin by its name in the input, and removes it as the call's named target, on its name typed again
+        // Then - and removes the plugin as the call's named target, on its name typed again (amendment 150 (b))
         expect([page?.id, page?.answers, page?.acts]).toStrictEqual([
             'plugins',
             'plugins.list',
@@ -26,7 +26,7 @@ describe('page', () => {
             '"actions":[{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"name","input":"plugin"},"call":"plugins.install","label":"Install a plugin","weight":"primary"}]',
         );
         expect(drawn).toContain(
-            '{"kind":"call","arguments":{"machine":"dev","plugin":"@spwn/git"},"asks":{"kind":"yes"},"call":"plugins.update","label":"Update","weight":"plain"}',
+            '{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"name","input":"plugin"},"call":"plugins.update","label":"Update","target":"@spwn/git","weight":"plain"}',
         );
         expect(drawn).toContain(
             '{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"name","input":"plugin"},"call":"plugins.remove","label":"Remove","target":"@spwn/git","weight":"danger"}',

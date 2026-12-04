@@ -13,6 +13,7 @@ import {
     installing,
     recordOf,
     removal,
+    updating,
     zed,
 } from '../__setup__/bench.ts';
 
@@ -128,7 +129,7 @@ describe('exact', () => {
         const asked = root.asked.length;
 
         // When - it is updated
-        const told = await dev.command('plugins', 'update', '--on', 'dev', 'tool');
+        const told = await dev.command(...updating('tool'));
 
         // Then - refused by name, and root was not asked again
         expect([told, root.asked.length - asked]).toStrictEqual([
@@ -262,7 +263,15 @@ describe('exact', () => {
         );
 
         // When - zed is updated
-        const [exit, , told] = await mac.command('plugins', 'update', '--on', 'mac', 'zed');
+        const [exit, , told] = await mac.command(
+            'plugins',
+            'update',
+            '--on',
+            'mac',
+            'zed',
+            '--confirm',
+            'zed',
+        );
 
         // Then - the upgrade ran with Homebrew's auto-update off, and never bare
         expect([exit, told, mac.ran.filter((line) => line.includes('upgrade'))]).toStrictEqual([

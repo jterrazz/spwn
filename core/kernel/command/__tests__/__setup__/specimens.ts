@@ -177,6 +177,30 @@ export const erase = bind(
     async (_context, input) => ({ name: input.name }),
 );
 
+export const refreshInputs = {
+    name: { help: 'what is refreshed; everything when it is left out', how: 'argument-optional' },
+} as const;
+
+// value: a call confirmed by the name it may leave out: the thing named, typed again, or, none named, the machine's
+// name (plan amendment 150 (b)); bound when asked, so a binding that refuses it fails the proof that asks it alone.
+export const refresh = (): Handler =>
+    bind(
+    {
+        answers: named,
+        confirm: (input) => ({
+            consequence: input.name === '' ? 'everything is refreshed' : `${input.name} is refreshed`,
+        }),
+        errors: [],
+        example: 'specimen refresh letter --on dev --confirm letter',
+        inputs: refreshInputs,
+        mark: 'confirm',
+        name: 'specimen.refresh',
+        names: 'name',
+        summary: 'Refresh one thing, or everything on the machine.',
+    },
+    async (_context, input) => ({ name: input.name }),
+);
+
 export const tidyInputs = {
     name: { help: 'what is tidied', how: 'argument' },
     remove: { help: 'also erase what is no longer listed', how: 'switch' },

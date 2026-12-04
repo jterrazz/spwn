@@ -6,7 +6,15 @@ import { needsConfirmation } from '../../failure/failure.ts';
 import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
 import { across } from './__setup__/connection.ts';
-import { burn, burnInputs, erase, machined, tidy, tidyInputs } from './__setup__/specimens.ts';
+import {
+    burn,
+    burnInputs,
+    erase,
+    machined,
+    refresh,
+    tidy,
+    tidyInputs,
+} from './__setup__/specimens.ts';
 import type { Greeting } from './__setup__/specimens.ts';
 import { demo, failure, tell, wanted } from './__setup__/told.ts';
 import type { Case } from './__setup__/told.ts';
@@ -223,6 +231,63 @@ const published: readonly Case[] = [
     ],
 ];
 
+const refreshUsage =
+    'command.bad-usage: demo specimen refresh [<name>] [--on <machine>] [--confirm <name> | <machine>] [--json]';
+const refreshing = ['specimen', 'refresh'];
+
+const refreshed: readonly Case[] = [
+    [
+        'one named, its name typed',
+        [...refreshing, 'letter', '--on', 'dev', '--confirm', 'letter'],
+        0,
+        '{"name":"letter"}\n',
+        '',
+    ],
+    [
+        'one named, the machine typed',
+        [...refreshing, 'letter', '--on', 'dev', '--confirm', 'dev'],
+        2,
+        '',
+        'confirmation.mismatch: dev',
+    ],
+    [
+        'one named, no word',
+        [...refreshing, 'letter', '--on', 'dev'],
+        2,
+        '',
+        'confirmation.name-needed: letter is refreshed',
+    ],
+    [
+        'none named, the machine typed',
+        [...refreshing, '--on', 'dev', '--confirm', 'dev'],
+        0,
+        '{"name":""}\n',
+        '',
+    ],
+    [
+        'none named, a name typed',
+        [...refreshing, '--on', 'dev', '--confirm', 'letter'],
+        2,
+        '',
+        'confirmation.mismatch: letter',
+    ],
+    [
+        'none named, no word',
+        [...refreshing, '--on', 'dev'],
+        2,
+        '',
+        'confirmation.name-needed: everything is refreshed',
+    ],
+    ['none named, a yes', [...refreshing, '--on', 'dev', '--yes'], 2, '', refreshUsage],
+    [
+        'on This Mac, none named, a name typed',
+        [...refreshing, '--confirm', 'macbook'],
+        2,
+        '',
+        'confirmation.name-needed: everything is refreshed',
+    ],
+];
+
 const tidyBase = { ...base, inputs: tidyInputs } as const;
 const after = { first: { how: 'argument-optional' }, second: { how: 'argument' } } as const;
 const optional = { name: { how: 'argument-optional' } } as const;
@@ -327,10 +392,27 @@ describe('word', () => {
             ),
             // @ts-expect-error -- a call that destroys nothing is confirmed by no name
             refused(() => bind({ ...base, inputs: {}, mark: 'reads', names: 'name' }, same)),
+        ]).toStrictEqual([true, true, true]);
+    });
+
+    test('a call confirmed by a name it may leave out asks that name typed again, or the machine name when none is named', async () => {
+        // Given - a call that refreshes one thing named, or everything on the machine, asked with each word
+        const told = await tell(demo([machined(refresh())]), refreshed);
+        const yes = await codeOf(refresh(), given(background()), '{"name":"letter"}');
+        const said = help('demo', machined(refresh()).meta());
+
+        // Then - a declaration that names an argument it may leave out is bound (plan amendment 150 (b)); one named is
+        // Then - confirmed by its name typed again, none named by the machine's, and a yes never confirms either
+        expect(
             refused(() =>
                 bind({ ...base, confirm, inputs: optional, mark: 'confirm', names: 'name' }, same),
             ),
-        ]).toStrictEqual([true, true, true, true]);
+        ).toBe(false);
+        expect(told).toStrictEqual(wanted(refreshed));
+        expect(yes).toBe('confirmation.name-needed');
+        expect(said).toContain(
+            '  --confirm: type <name> again to confirm what the call destroys, or <machine> when no <name> is named',
+        );
     });
 
     test('testAWordAskedWhenAnInputHoldsIt', async () => {

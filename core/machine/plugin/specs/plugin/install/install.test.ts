@@ -13,6 +13,7 @@ import {
     requiring,
     Shelf,
     simulates,
+    updating,
 } from '../__setup__/bench.ts';
 
 const context = background();
@@ -65,13 +66,13 @@ describe('install', () => {
         dev.ran.splice(0);
 
         // When - it is updated, reached without its name, named again, then updated
-        const updated = await dev.command('plugins', 'update', '--on', 'dev', 'tool');
+        const updated = await dev.command(...updating('tool'));
         const reached = await dev.command(...installing('needs-tool'));
         const [refusedRan, asked] = [[...dev.ran], root.asked.length];
         const named = await dev.command(...installing('tool'));
         const askedNamed = root.asked.length;
         const again = await recordOf(shelf, context, 'tool');
-        const after = await dev.command('plugins', 'update', '--on', 'dev', 'tool');
+        const after = await dev.command(...updating('tool'));
 
         // Then - refused twice before anything ran; named again it runs, records the new source, and updates
         expect([updated, reached, asked, refusedRan.includes('sh -c install-it')]).toStrictEqual([
