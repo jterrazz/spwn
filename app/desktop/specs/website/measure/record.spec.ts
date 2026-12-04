@@ -20,6 +20,9 @@ const COPIED = STATES.filter((state) => existsSync(source(state)));
 const SHEET = { height: 900, width: 1440 };
 
 async function record(engine: Engine): Promise<number> {
+    if (COPIED.length === 0) {
+        return 0;
+    }
     const browser = await started(engine);
     try {
         const page = await paged(browser, SHEET);
@@ -46,20 +49,17 @@ async function record(engine: Engine): Promise<number> {
 }
 
 describe('record', () => {
-    test.skipIf(COPIED.length === 0)(
-        'records every state whose page was copied, in each browser, and the proof opens each of them',
-        async () => {
-            // Given - the pages copied beside the records, each state of them recorded in the two browsers
-            const written = [await record('cr'), await record('wk')];
-            const errors: string[] = [];
-            for (const state of COPIED) {
-                const opened = await website.visit(`/proof.html${state.query}`);
-                errors.push(opened.errors.text);
-            }
+    test('records every state whose page was copied, in each browser, and the proof opens each of them', async () => {
+        // Given - the pages copied beside the records, each state of them recorded in the two browsers
+        const written = [await record('cr'), await record('wk')];
+        const errors: string[] = [];
+        for (const state of COPIED) {
+            const opened = await website.visit(`/proof.html${state.query}`);
+            errors.push(opened.errors.text);
+        }
 
-            // Then - each browser recorded every state copied, and the proof opened each with nothing going wrong
-            expect(written).toStrictEqual([COPIED.length, COPIED.length]);
-            expect(errors).toStrictEqual(COPIED.map(() => ''));
-        },
-    );
+        // Then - each browser recorded every state copied, and the proof opened each with nothing going wrong
+        expect(written).toStrictEqual([COPIED.length, COPIED.length]);
+        expect(errors).toStrictEqual(COPIED.map(() => ''));
+    });
 });

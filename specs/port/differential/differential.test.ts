@@ -5,11 +5,10 @@ import { settled, ubuntu } from '@spwn/test/double';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { divergences, engines, readsOf, untranslated } from '../../__setup__/ledger.ts';
+import { addedOf, divergences, engines, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import {
     compare,
-    listed,
     normalized,
     pathOf,
     settledAlike,
@@ -20,7 +19,9 @@ import type { Allowed, Side } from '../__setup__/differential.ts';
 import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
 import { askings, endingLast, judgedAskings, watched, writtenAskings } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
+import { listed } from '../__setup__/listed.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
+import { published } from '../__setup__/published.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn, stillHeld } from '../__setup__/socket.ts';
 import { keptOwed, owedOut, unclocked } from '../__setup__/stores.ts';
@@ -271,12 +272,13 @@ describe('differential', () => {
         const droppedCalls = new Set(
             callLines.filter((one) => one.dropped !== '').map((one) => one.name),
         );
-        const lists = listed(
-            composed,
-            declared,
-            new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
-            droppedCalls,
-        );
+        const owedCalls = callLines.filter((one) => one.dropped === '').map((one) => one.name);
+        const { rows } = divergences(readFileSync(join(port, 'divergences.md'), 'utf8'));
+        const lists = listed(composed, declared, new Set(owedCalls), {
+            added: new Set(addedOf(rows)),
+            dropped: droppedCalls,
+            program: [...declared, ...published(root)],
+        });
         const known = lists.compared;
         const live: Side =
             mode === 'frozen'

@@ -59,6 +59,23 @@ export type Engine = {
 };
 
 /**
+ * The hypervisor in use, as the engine reads its own copy: its `name`; its `trust`, `trusted` when the engine would run
+ * the copy, `untrusted` when it would refuse it, `not-placed` when nothing stands at its place yet, `not-read` when the
+ * engine could not read it; and the `version` its copy says, only for a copy the engine would run.
+ */
+export type Hypervisor = {
+    readonly name: string;
+    readonly trust: 'not-placed' | 'not-read' | 'trusted' | 'untrusted';
+    readonly version?: string;
+};
+
+/**
+ * The hypervisor asked of the engine once: `heard` is told the one the engine read, or none when it could not be read;
+ * what it returns hangs the asking up, and nothing more is told.
+ */
+export type HypervisorRead = (heard: (shown: Hypervisor | undefined) => void) => () => void;
+
+/**
  * What an extension of the program contributes to the desktop, as the list of the program gives it: its `name`,
  * whether it is an `outline`, the `space` it adds to, the `title` its entry is read by, and the names of the
  * `checks` and the `histories` it declares, which an engine answers. Its page is named `<space>/<name>`, and

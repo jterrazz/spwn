@@ -13,7 +13,7 @@ import type { Context } from './kernel/confirmation/context.ts';
 import { from } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import type { Store } from './kernel/record/record.ts';
-import { tart } from './machine/hypervisor/composition.ts';
+import { showing, tart } from './machine/hypervisor/composition.ts';
 import type { Given as Tart } from './machine/hypervisor/composition.ts';
 import type { Hypervisor } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
@@ -155,8 +155,7 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
     try {
         return await asked;
     } catch (error) {
-        const { code } = from(error).mode;
-        if (code === noMachine.code || code === badName.code) {
+        if ([noMachine.code, badName.code].includes(from(error).mode.code)) {
             throw hostNoMachine.of(name);
         }
         throw unreachable.because(name, error);
@@ -189,6 +188,7 @@ function spaced(grounds: Grounds): Spaces {
     const builds: Builds = {};
     return {
         calls: (given) => [
+            ...showing({ ...grounds, installs: grounds.system.installs }),
             ...setup({
                 data: grounds.data,
                 home: grounds.home.path,

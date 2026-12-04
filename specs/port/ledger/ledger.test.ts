@@ -2,7 +2,14 @@ import { calls } from '@spwn/core/engine/engine';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { divergences, engines, lots, readsOf, untranslated } from '../../__setup__/ledger.ts';
+import {
+    addedOf,
+    divergences,
+    engines,
+    lots,
+    readsOf,
+    untranslated,
+} from '../../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
 import { commandBy, held, owed } from '../__setup__/owing.ts';
 import { sumsOf, unmoved } from '../__setup__/sum.ts';
@@ -38,6 +45,11 @@ function droppedAndDeclared(
 
 function read(name: string): string {
     return readFileSync(join(port, name), 'utf8');
+}
+
+// value: a table of divergences.md of one row, whose first cell is the one handed.
+function table(first: string): string {
+    return `| a | b | c | d | e |\n| - | - | - | - | - |\n| ${first} | x | y | amendment 117 | \`specs/port/ledger/ledger.test.ts\` › z |\n`;
 }
 
 describe('ledger', () => {
@@ -188,6 +200,24 @@ describe('ledger', () => {
         // Then - the three reads of the hypervisor, and none of another section
         expect([readsOf(settled), readsOf(other)]).toStrictEqual([
             ['tart list', 'tart ip', 'tart get'],
+            [],
+        ]);
+    });
+
+    test('a row of the calls the port adds names its call alone in backticks, and a row of another section adds none', () => {
+        // Given - a row that adds `hypervisor.show`, one whose first cell is no call alone, and the first under another section
+        const adds = divergences(`## The calls the port adds\n\n${table('`hypervisor.show`')}`);
+        const loose = divergences(
+            `## The calls the port adds\n\n${table('`hypervisor.show` and more')}`,
+        );
+        const other = divergences(`## The runner\n\n${table('`hypervisor.show`')}`);
+
+        // Then - the call added, a row that names no call alone refused, and none from another section
+        expect([addedOf(adds.rows), loose.refused, addedOf(other.rows)]).toStrictEqual([
+            ['hypervisor.show'],
+            [
+                'divergences.md:5: a row of The calls the port adds writes the call it adds in backticks, alone in its cell',
+            ],
             [],
         ]);
     });
