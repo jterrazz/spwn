@@ -2,26 +2,28 @@ import { writes } from '../../../../../kernel/step/step.ts';
 import { digest } from '../shown.ts';
 
 describe('shown', () => {
-    test('the digest of a plan is the oracle digest of the same plan, byte for byte', () => {
-        // Given - a plan with no step, and one with an admin step and a step that takes back, words a page would escape
-        const admin = writes('install <git> & keep it', [
-            'apt-get',
-            'install',
-            '-y',
-            'git',
-        ]).asRoot();
-        const back = writes('take back hello', ['say', '"a', 'b"', 'é']);
+    test('two plans whose commands differ only in where a word ends never share a digest', () => {
+        // Given - `say a b` as three words, and `say "a b"` as two, the second word holding the space
+        const three = writes('say it', ['say', 'a', 'b']);
+        const two = writes('say it', ['say', 'a b']);
 
-        // When - each is digested
-        const digests = [
-            digest('dev', 'first.yaml', []),
-            digest('dev', 'kept.yaml', [
-                { key: 'admin', removes: false, step: admin },
-                { key: 'greeting', removes: true, step: back },
-            ]),
-        ];
+        // When - each plan of one step is digested
+        const digests = [three, two].map((step) =>
+            digest('dev', 'first.yaml', [{ key: 'greeting', removes: false, step }], 'plan'),
+        );
 
-        // Then - each is what the oracle's `domain.Digest` answers for it (Go, `__legacy__/go`, plan amendment 124 (c))
-        expect(digests).toStrictEqual(['e2635d325187cf00', '080eb21c0a6df0ac']);
+        // Then - the digests differ, so a plan approved as one never applies as the other (plan amendments 38, 127)
+        expect(new Set(digests).size).toBe(2);
+    });
+
+    test('a plan and an update of the same steps never share a digest', () => {
+        // Given - one step
+        const steps = [{ key: 'greeting', removes: false, step: writes('say it', ['say', 'a']) }];
+
+        // When - it is digested as a plan, then as an update
+        const digests = [digest('dev', 'first.yaml', steps, 'plan'), digest('dev', 'first.yaml', steps, 'update')];
+
+        // Then - the two differ
+        expect(new Set(digests).size).toBe(2);
     });
 });

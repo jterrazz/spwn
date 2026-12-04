@@ -20,7 +20,20 @@ import {
     unreadables,
 } from '../__setup__/outcomes.ts';
 import type { Outcome } from '../__setup__/outcomes.ts';
-import { digest, greeting, machineOf, named, projectOf, rooted } from '../__setup__/proofs.ts';
+import {
+    admin,
+    argvs,
+    digest,
+    greeting,
+    machineOf,
+    named,
+    projectOf,
+    refusedOf,
+    rooted,
+    shownDigest,
+    updateDigest,
+} from '../__setup__/proofs.ts';
+import { Held } from '../__setup__/root.adapter.ts';
 
 const rootRefused = 'machinefile.root-refused: dev: system.root-refused: the owner';
 const rootKept = 'machinefile.root-kept: dev: system.root-kept: /usr/bin/sudo';
@@ -128,12 +141,12 @@ function applies(): readonly Outcome[] {
 }
 
 function updates(): readonly Outcome[] {
-    const move = digest('dev', 'Machinefile', moved('dev', 'hello'));
-    const louder = digest('dev', 'loud.yaml', moved('dev', 'shout'));
-    const quiet = digest('dev', 'quiet.yaml');
-    const refuse = digest('dev', 'refused.yaml', ...rooted('refuse'), moved('dev', 'hello'));
-    const keep = digest('dev', 'kept.yaml', ...rooted('keep'));
-    const loose = digest('moss', 'loose.yaml', ...rooted('loose'), moved('moss', 'hello'));
+    const move = updateDigest('dev', 'Machinefile', moved('dev', 'hello'));
+    const louder = updateDigest('dev', 'loud.yaml', moved('dev', 'shout'));
+    const quiet = updateDigest('dev', 'quiet.yaml');
+    const refuse = updateDigest('dev', 'refused.yaml', ...rooted('refuse'), moved('dev', 'hello'));
+    const keep = updateDigest('dev', 'kept.yaml', ...rooted('keep'));
+    const loose = updateDigest('moss', 'loose.yaml', ...rooted('loose'), moved('moss', 'hello'));
     return [
         no(
             'confirmation.needed',
@@ -276,6 +289,56 @@ describe('outcomes', () => {
                 '',
             ],
             ['say there'],
+        ]);
+    });
+
+    test('testADigestNamesTheWordsOfACommandNotTheLineTheyMakeUp: a plan whose one command word holds a space is not the plan of two words', async () => {
+        // Given - a machine over a file that says one word with a space, whose plan was shown, then the file says two
+        const project = await projectOf({ Machinefile: "argvs: ['a b']\n" });
+        const dev = machineOf('dev', compose(project.files, [argvs], undefined));
+        const apply = ['apply', '--on', 'dev', 'Machinefile'];
+        const shown = shownDigest(refusedOf(await dev.command('machinefile', ...apply, '--yes')));
+        project.lay('Machinefile', 'argvs: [a, b]\n');
+
+        // When - the apply is given the digest of the plan of one word
+        const changed = await dev.command('machinefile', ...apply, '--seen', shown, '--yes');
+
+        // Then - it is refused as another plan and nothing ran
+        expect([changed, dev.ran]).toStrictEqual([
+            [2, '', `machinefile.plan-changed: ${shown}`],
+            [],
+        ]);
+    });
+
+    test('testAnUpdateRunsOnlyTheUpdateItShowed: the digest of an apply of the same steps is another plan', async () => {
+        // Given - a machine over a file whose key plans the same steps to apply and to update, an apply's plan shown
+        const project = await projectOf({ 'kept.yaml': 'admin: keep\n' });
+        const root = new Held();
+        const dev = machineOf('dev', compose(project.files, [admin], root.port));
+        const shown = shownDigest(
+            refusedOf(
+                await dev.command('machinefile', 'apply', '--on', 'dev', 'kept.yaml', '--yes'),
+            ),
+        );
+
+        // When - the update is given the digest of that apply
+        const changed = await dev.command(
+            'machinefile',
+            'update',
+            '--on',
+            'dev',
+            'kept.yaml',
+            '--seen',
+            shown,
+            '--yes',
+        );
+
+        // Then - it is refused as another plan, no right was asked and nothing ran
+        expect([changed, root.asked, root.ran, dev.ran]).toStrictEqual([
+            [2, '', `machinefile.plan-changed: ${shown}`],
+            [],
+            [],
+            [],
         ]);
     });
 
