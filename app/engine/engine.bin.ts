@@ -98,6 +98,19 @@ if (first === 'internal' && second === 'root-plan' && rest.length === 0) {
     kernel.self.exit(0);
 }
 
+// invariant: the engine is served as `internal engine`, the words the app's process starts it by
+// invariant: (`app/desktop/native/src/engine_child.rs`), or with no word, as its proofs run the build of the sources;
+// invariant: any other words are refused as a usage, before a home is read or anything opened.
+if (
+    process.argv.length > 2 &&
+    !(first === 'internal' && second === 'engine' && rest.length === 0)
+) {
+    process.stderr.write(
+        `error: ${process.argv.slice(2).join(' ')} is no way this engine runs: it runs as internal engine, or as internal root-plan\n`,
+    );
+    kernel.self.exit(2);
+}
+
 const old = await oldInstall(shipping.home, async (path) => {
     const read = await kernel.boot.lstat(path);
     return 'value' in read || !['ENOENT', 'ENOTDIR'].includes(kernel.named(read.errno));

@@ -119,4 +119,31 @@ describe('launch', () => {
         // Then - the demo was handed that Mac
         expect(handed).toStrictEqual([mac]);
     });
+
+    test('a release draws the step This Mac from what the shell read, through the engine it starts', () => {
+        // Given - a shell that read an Apple silicon Mac with too little room, and a release, which is handed no demo
+        const shell: Shell = {
+            allow: () => undefined,
+            drawn: () => undefined,
+            keep: () => undefined,
+            kept: () => undefined,
+            mac: { chip: 'apple', free: 21_000_000_000 },
+            system: 'macos',
+        };
+        const engine = chosen(launched('release', []), undefined, {
+            shell,
+            work: working(() => undefined),
+        });
+
+        // When - the Guide is read on its step This Mac
+        let heard: unknown;
+        engine.read('around/guide/this-mac', {}, (answer) => {
+            heard = answer.state === 'read' ? answer.document.blocks[0] : answer;
+        });
+
+        // Then - the step says the room is short, as the shell read it
+        expect(heard).toMatchObject({
+            on: { badge: { text: '21 GB free, 50 GB needed', tone: 'warn' } },
+        });
+    });
 });
