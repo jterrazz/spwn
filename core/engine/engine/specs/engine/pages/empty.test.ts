@@ -9,7 +9,7 @@ import { refused } from '../../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../../kernel/failure/mode.ts';
 import { document } from '../../../../../kernel/page/document.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { noMachine } from '../../../../host/host.ts';
+import { noMachine, unreachable } from '../../../../host/host.ts';
 import { over } from '../../../composition.ts';
 
 const followsItsMac = new Mode({
@@ -36,8 +36,16 @@ const shine = {
     summary: 'Show the lamp of a machine.',
 } as const;
 
-// value: a part whose call refuses on `dev` by a state of the machine its page names, and on `lab` by a fault.
-function lamp(): Extension {
+// value: what the call refuses on each machine: `dev` a state of the machine, `lab` a fault, `far` the core's own
+// refusal of a machine it could not reach.
+const refusals: Readonly<Record<string, Mode>> = {
+    dev: followsItsMac,
+    far: unreachable,
+    lab: broken,
+};
+
+// value: a part whose call refuses on every machine, and whose page names the refusals it is handed as states.
+function lamp(emptyWhen: readonly Mode[]): Extension {
     return {
         calls: [
             defineCall({
@@ -45,7 +53,7 @@ function lamp(): Extension {
                 declaration: shine,
                 run: async (_context, machine) => {
                     await Promise.resolve();
-                    throw (machine.name() === 'dev' ? followsItsMac : broken).of(machine.name());
+                    throw (refusals[machine.name()] ?? broken).of(machine.name());
                 },
             }),
         ],
@@ -55,7 +63,7 @@ function lamp(): Extension {
             {
                 answers: shine.name,
                 blocks: () => document({ says: 'the lamp' }),
-                emptyWhen: [followsItsMac],
+                emptyWhen,
                 icon: plugIcon,
                 id: 'lamp',
                 order: 1,
@@ -68,22 +76,22 @@ function lamp(): Extension {
     };
 }
 
-async function read(page: string): Promise<string> {
+async function read(page: string, emptyWhen: readonly Mode[] = [followsItsMac]): Promise<string> {
     const core = over(
         { started: { pid: 0, since: '', socket: '' } },
         {
             fleet: () => ({
                 locate: async (_context, name) => {
-                    if (!['dev', 'lab'].includes(name)) {
+                    if (!Object.keys(refusals).includes(name)) {
                         throw noMachine.of(name);
                     }
                     await Promise.resolve();
                 },
-                names: async () => await Promise.resolve(['dev', 'lab']),
+                names: async () => await Promise.resolve(Object.keys(refusals)),
                 run: async () => await Promise.resolve({ exit: 0, output: '' }),
             }),
         },
-        lamp(),
+        lamp(emptyWhen),
     );
     const handler = core.calls.find((one) => one.meta().name === 'pages.read');
     return marshal(await handler?.invoke(background(), JSON.stringify({ page })));
@@ -104,5 +112,34 @@ describe('empty', () => {
         expect(breaks).toBe(
             '{"marked":"lamp.broken","why":"the lamp is broken","state":"unread"}',
         );
+    });
+
+    test('a page empty says the refusal that came, never words of its own under the same code', async () => {
+        // Given - a page that names the state by its code with words of its own
+        const own = new Mode({
+            code: followsItsMac.code,
+            repair: 'nothing to do',
+            type: refused,
+            when: 'all is well',
+        });
+
+        // When - it is read where it rests
+        const rests = await read('machine/dev/lamp', [own]);
+
+        // Then - the page says the refusal's sentence and repair
+        expect(rests).toBe(
+            '{"document":{"blocks":[],"none":"The machine sleeps and wakes with its Mac. To change it: keep its Mac awake instead.","says":"Lamp of dev"},"kept":false,"state":"read"}',
+        );
+    });
+
+    test('a core refusal a page names is never read as its empty state', async () => {
+        // Given - a page that names the core's refusal of a machine it could not reach, which its call does not declare
+
+        // When - it is read on a machine that could not be reached
+        const far = await read('machine/far/lamp', [followsItsMac, unreachable]);
+
+        // Then - the page stays unread, the fault said
+        expect(far).toContain('"state":"unread"');
+        expect(far).toContain(unreachable.code);
     });
 });

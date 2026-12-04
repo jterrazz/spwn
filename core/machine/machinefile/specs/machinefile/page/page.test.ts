@@ -1,5 +1,8 @@
 import { marshal } from '../../../../../kernel/call/json.ts';
+import { compose } from '../../../composition.ts';
+import { followsNone } from '../../../contract/modes.ts';
 import { plan } from '../../../internal/infrastructure/page/plan.ts';
+import { projectOf } from '../__setup__/proofs.ts';
 
 describe('page', () => {
     test('testThePageOfAMachinefileAppliesThePlanItShowsAndNoOther: its steps, its digest, and one Apply that hands back that digest', () => {
@@ -25,5 +28,16 @@ describe('page', () => {
             [],
             'machines/dev.yaml · 0 steps',
         ]);
+    });
+
+    test('a machine that follows no Machinefile draws the page empty, never a plan that could not be read', async () => {
+        // Given - the page the brick gives
+        const project = await projectOf();
+
+        // When - the refusals it names as a state of the machine are read
+        const states = compose(project.files, [], undefined).pages?.[0]?.emptyWhen;
+
+        // Then - a fresh machine that follows no file is one, and no other refusal is
+        expect(states?.map((one) => one.code)).toStrictEqual([followsNone.code]);
     });
 });
