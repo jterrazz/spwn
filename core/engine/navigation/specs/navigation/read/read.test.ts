@@ -6,7 +6,11 @@ import { asked, asleep, fleet, given, spaces, these, two, unlisted } from '../__
 const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
 const lab =
     '{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}';
-const back = '{"label":"Machines","page":"machine/overview"}';
+const back = '{"label":"All machines","page":"machine/overview"}';
+
+function home(machine: string): string {
+    return `{"label":"Home","mark":"grid","nested":false,"page":"machine/${machine}"}`;
+}
 
 function code(error: unknown): string {
     return error === undefined ? '' : from(error).mode.code;
@@ -41,13 +45,14 @@ describe('read', () => {
         const [tree, error] = await asked(handlers, 'navigation.read', '');
         const [, unsound] = await asked(untitled, 'navigation.read', '');
 
-        // Then - the machine is an entry and a place, its group the core's pages then the Machine space's
+        // Then - the machine is an entry and a place, Home and the core's pages, then the Machine space's under their title
         expect(error).toBeUndefined();
         expect(code(unsound)).toBe('navigation.unlisted');
         expect(tree).toBe(
             `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"}],"os":[],` +
                 `"places":[{"back":${back},"entry":${dev},"groups":[` +
-                '{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/dev/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]}]}],"waiting":{"inbox":0,"settings":0}}',
+                `{"entries":[${home('dev')},{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"}]},` +
+                '{"entries":[{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/dev/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}],"title":"Its extensions"}]}],"waiting":{"inbox":0,"settings":0}}',
         );
     });
 
@@ -67,8 +72,8 @@ describe('read', () => {
         expect(error).toBeUndefined();
         expect(tree).toBe(
             `{"agent":[],"inbox":{"needs":[${lab}],"waits":[]},"machine":[{"entries":[${dev},${lab}],"title":"Machines"}],"os":[],"places":[` +
-                `{"back":${back},"entry":${dev},"groups":[{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]}]},` +
-                `{"back":${back},"entry":${lab},"groups":[{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/lab/disk"}]}]}],` +
+                `{"back":${back},"entry":${dev},"groups":[{"entries":[${home('dev')}]},{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}],"title":"Its extensions"}]},` +
+                `{"back":${back},"entry":${lab},"groups":[{"entries":[${home('lab')}]},{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/lab/disk"}],"title":"Its extensions"}]}],` +
                 '"waiting":{"inbox":2,"settings":0}}',
         );
     });
@@ -111,7 +116,8 @@ describe('read', () => {
         expect([tree, treeError]).toStrictEqual([
             `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${mac}],"title":"Machines"},{"entries":[],"unread":{"why":"the machine is asleep"}}],"os":[],` +
                 `"places":[{"back":${back},"entry":${mac},"groups":[` +
-                '{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/mac/overview"},{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/mac/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/mac/disk"}]}]}],"waiting":{"inbox":0,"settings":0}}',
+                `{"entries":[${home('mac')},{"label":"Overview","mark":"grid","nested":false,"page":"machine/mac/overview"}]},` +
+                '{"entries":[{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/mac/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/mac/disk"}],"title":"Its extensions"}]}],"waiting":{"inbox":0,"settings":0}}',
             undefined,
         ]);
         expect([listed, listError]).toStrictEqual([
@@ -337,7 +343,7 @@ describe('read', () => {
             ],
             tree:
                 `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"},${groups}],"os":[],` +
-                `"places":[{"back":${back},"entry":${dev},"groups":[]}],"waiting":{"inbox":0,"settings":0}}`,
+                `"places":[{"back":${back},"entry":${dev},"groups":[{"entries":[${home('dev')}]}]}],"waiting":{"inbox":0,"settings":0}}`,
             unlistedTree: `{"agent":[],"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}},${groups}],"os":[]}`,
         });
     });

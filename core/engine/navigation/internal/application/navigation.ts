@@ -21,6 +21,7 @@ import type { Document, Read, Navigation as Tree } from '../../../../kernel/page
 import { unlisted, unread, unsound } from '../../contract/navigation.ts';
 import type { Asked, Pages } from '../../contract/navigation.ts';
 import { first, fleet, fleetParsed, named, parsed } from '../domain/name.ts';
+import { homeBack, homeOf } from './home.ts';
 import { isOn, spaceOf } from './shown.ts';
 import type { Shown } from './shown.ts';
 import {
@@ -29,7 +30,6 @@ import {
     fleetRefused,
     fleetTitle,
     fleetUnread,
-    groupsOf,
     machineEntry,
     spacedPage,
 } from './tree.ts';
@@ -113,9 +113,9 @@ export class Navigation {
                 waits += count;
             }
             entries.push(opens);
-            const groups = await groupsOf(this.#pages, context, machine);
+            const groups = await homeOf(this.#pages, context, machine);
             places.push(
-                place({ back: back({ label: fleetTitle, page: first }), entry: opens, groups }),
+                place({ back: back({ label: homeBack, page: first }), entry: opens, groups }),
             );
         }
         trees.machine.push(group({ entries, title: fleetTitle }));
