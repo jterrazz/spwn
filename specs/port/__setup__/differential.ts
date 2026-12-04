@@ -92,10 +92,12 @@ export function pathOf(entry: string): string {
 // the end of its line left out.
 export type Told = { readonly now: string; readonly oracle: string };
 
-// value: what the differential lets differ: the lines a row writes with their two answers, and the paths the port owes.
+// value: what the differential lets differ: the lines a row writes with their two answers, the paths the port owes,
+// and the paths both engines leave otherwise, each by the very entry of the port its row pins.
 export type Allowed = {
     readonly left: ReadonlySet<string>;
     readonly lines: ReadonlyMap<string, Told>;
+    readonly pinned?: ReadonlyMap<string, string>;
 };
 
 // invariant: a line told alike by both engines passes, and a row that writes it is stale; a line told otherwise passes
@@ -136,7 +138,8 @@ function judged(
 
 // invariant: every line is asked of both engines in the same order, then both end and their homes are read; a line
 // told otherwise is a difference unless a row of the divergences writes that very line with both answers as told,
-// and the files left differ only where the port owes them, as `left` names.
+// and the files left differ only where the port owes them, as `left` names, or where both engines leave a path the
+// port's entry of which is exactly the one its row pins, as `pinned` names; any other entry of that path fails.
 export async function compare(
     lines: readonly string[],
     oracle: Side,
@@ -154,8 +157,18 @@ export async function compare(
     const ours = port.left();
     const owed = (one: string, other: readonly string[]): boolean =>
         allowed.left.has(pathOf(one)) && !other.some((entry) => pathOf(entry) === pathOf(one));
-    const onlyTheirs = theirs.filter((one) => !ours.includes(one) && !owed(one, ours));
-    const onlyOurs = ours.filter((one) => !theirs.includes(one) && !owed(one, theirs));
+    const pin = (one: string): string | undefined => allowed.pinned?.get(pathOf(one));
+    const both = (one: string, other: readonly string[]): boolean =>
+        other.some((entry) => pathOf(entry) === pathOf(one));
+    const onlyTheirs = theirs.filter(
+        (one) =>
+            !ours.includes(one) &&
+            !owed(one, ours) &&
+            !(both(one, ours) && ours.includes(pin(one) ?? '')),
+    );
+    const onlyOurs = ours.filter(
+        (one) => !theirs.includes(one) && !owed(one, theirs) && !(both(one, theirs) && pin(one) === one),
+    );
     const files = [
         ...onlyTheirs.map((one) => `the oracle left ${one}`),
         ...onlyOurs.map((one) => `the port left ${one}`),

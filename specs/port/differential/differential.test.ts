@@ -234,7 +234,8 @@ async function started(
 }
 
 // value: what the differential lets differ: the lines a row of the two engines writes with both answers, the paths a
-// row of the files left writes, and the files the port owes, each a line `differential::<path>` of `untranslated.txt`.
+// row of the files left writes, and the files the port owes, each a line `differential::<path>` of `untranslated.txt`;
+// and the entry of the port a row of the files left pins, for a path both engines leave.
 function allowed(): Allowed {
     const { rows } = divergences(readFileSync(join(port, 'divergences.md'), 'utf8'));
     const owed = untranslated(readFileSync(join(port, 'untranslated.txt'), 'utf8')).lines;
@@ -246,6 +247,11 @@ function allowed(): Allowed {
         lines: new Map(
             rows.flatMap((one) =>
                 one.section === engines ? [[one.asked, { now: one.now, oracle: one.oracle }]] : [],
+            ),
+        ),
+        pinned: new Map(
+            rows.flatMap((one) =>
+                one.left !== '' && one.now !== '' ? [[one.left, one.now] as const] : [],
             ),
         ),
     };

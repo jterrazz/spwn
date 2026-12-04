@@ -109,11 +109,19 @@ function ofEngines(row: Row, said: readonly string[], where: string): Divergence
     return typeof told === 'string' ? told : { ...blank, ...told, ...row };
 }
 
-function ofFiles(row: Row, where: string): Divergence | string {
+// invariant: a row of the files left writes its path alone in backticks; its Now cell may pin the port's very entry, a
+// span in backticks that is that path, then its kind, its mode and its sum, as the differential reads a home: a path
+// both engines leave otherwise passes only by that entry.
+function ofFiles(row: Row, now: string, where: string): Divergence | string {
     const left = exact(row.subject) ?? '';
     return left === ''
         ? `${where}: a row of ${filesLeft} writes the path from the home in backticks, alone in its cell`
-        : { ...blank, ...row, left };
+        : {
+              ...blank,
+              ...row,
+              left,
+              now: spans(now).find((one) => one.startsWith(`${left} `)) ?? '',
+          };
 }
 
 // value: the reads of the hypervisor that change nothing of its world, the only spans a row of the settled world may
@@ -158,7 +166,7 @@ function divergence(section: string, text: string, line: number): Divergence | s
     if (section === settledReads) {
         return ofSettled(row, where);
     }
-    return section === filesLeft ? ofFiles(row, where) : { ...blank, ...row };
+    return section === filesLeft ? ofFiles(row, said[2] ?? '', where) : { ...blank, ...row };
 }
 
 // invariant: a row is a line of a table under a `##` heading, past its head and its rule; every other line is prose.
