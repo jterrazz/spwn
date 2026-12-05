@@ -1,4 +1,3 @@
-import { guestMarker, guest as onAMarkedGuest } from '@spwn/test/bin';
 import { settled } from '@spwn/test/double';
 import { chmodSync, existsSync, linkSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,7 +5,7 @@ import { join } from 'node:path';
 import type { Home } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { guestHome } from '../../../internal/application/door.ts';
-import { cleared, ended, homes, madeHome, shell } from './__setup__/guest.ts';
+import { cleared, ended, homes, madeHome, onGuest, shell } from './__setup__/guest.ts';
 
 // value: a guest held by this computer's own shell, through its home.
 function homed(home: string | undefined): { readonly home: Home; readonly ran: string[][] } {
@@ -40,12 +39,8 @@ function sudo(...words: readonly string[]): void {
 // value: a user no account of a throwaway guest holds.
 const stranger = '4242';
 
-// value: the way a proof of another account's file and of another disk is declared: they need root to be laid, so
-// they run on a marked throwaway guest alone, where sudo is the guest's.
-const onGuest = onAMarkedGuest(guestMarker) ? describe : describe.skip;
-
-// value: a disk of memory is mounted by `mount -t tmpfs`, which Linux has and a Mac does not.
-const onLinux = process.platform === 'linux' ? describe : describe.skip;
+// value: a disk of memory is mounted by `mount -t tmpfs`, which a marked Linux guest has and a Mac does not.
+const onLinux = process.platform === 'linux' ? onGuest : describe.skip;
 
 describe('guest', () => {
     afterEach(settled);

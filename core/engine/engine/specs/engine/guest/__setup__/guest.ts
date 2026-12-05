@@ -1,3 +1,4 @@
+import { guest, guestMarker } from '@spwn/test/bin';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,6 +19,10 @@ export function shell(home: string | undefined, ran: string[][]): Run {
         return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
     };
 }
+
+// value: the way a proof of another account's file and of another disk is declared: they need root to be laid, so
+// they run on a marked throwaway guest alone, where sudo is the guest's.
+export const onGuest = guest(guestMarker) ? describe : describe.skip;
 
 // value: what a promise ended with: `kept` when it kept its word, else the code it was refused with.
 export async function ended(asked: Promise<unknown>): Promise<string> {
