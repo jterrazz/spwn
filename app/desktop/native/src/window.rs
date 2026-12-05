@@ -27,8 +27,55 @@ pub fn capped(wait: impl FnOnce(Duration), claim: impl FnOnce() -> bool, show: i
     }
 }
 
+// value: where the app stands in the Dock: in it, `Regular`, or out of it, `Accessory`, its menu bar item alone.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Dock {
+    Regular,
+    Accessory,
+}
+
+// invariant: the app is in the Dock while its window shows, and leaves it once the window is closed.
+pub fn docked(shown: bool) -> Dock {
+    if shown {
+        Dock::Regular
+    } else {
+        Dock::Accessory
+    }
+}
+
+// invariant: a launch macOS made at login claims the window, so neither the page nor the cap shows it, and keeps the
+// invariant: app out of the Dock: the menu bar alone shows until the owner opens the window. A launch by hand leaves
+// invariant: the window to the page.
+pub fn launched_as(at_login: bool, shown: &Shown) -> Dock {
+    if at_login {
+        shown.claim();
+    }
+    docked(!at_login)
+}
+
+#[cfg(target_os = "macos")]
+fn stand(app: &AppHandle, dock: Dock) {
+    let policy = match dock {
+        Dock::Regular => tauri::ActivationPolicy::Regular,
+        Dock::Accessory => tauri::ActivationPolicy::Accessory,
+    };
+    let _ = app.set_activation_policy(policy);
+}
+
+#[cfg(not(target_os = "macos"))]
+fn stand(_app: &AppHandle, _dock: Dock) {}
+
 fn reveal(window: &WebviewWindow) {
+    stand(window.app_handle(), docked(true));
     let _ = window.show();
+}
+
+// value: the launch read at setup: one macOS made at login shows no window and stands out of the Dock.
+pub fn launched_at_login(app: &AppHandle) {
+    let dock = launched_as(crate::login::at_login(), &app.state::<Shown>());
+    if dock == Dock::Accessory {
+        stand(app, dock);
+    }
 }
 
 #[tauri::command]
@@ -251,13 +298,14 @@ pub fn backstop(app: AppHandle) {
     });
 }
 
-// invariant: closing the window hides it and ends nothing: the process, its menu bar and its link live until Quit, and
-// invariant: the Dock's click or the panel's Open Spwn shows the same window again.
+// invariant: closing the window hides it and ends nothing: the process, its menu bar and its link live until Quit; the
+// invariant: app leaves the Dock with it, and the panel's Open Spwn shows the same window again, back in the Dock.
 #[cfg(target_os = "macos")]
 pub fn closing(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     if window.label() == MAIN {
         api.prevent_close();
         let _ = window.hide();
+        stand(window.app_handle(), docked(false));
     }
 }
 

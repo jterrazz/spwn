@@ -155,6 +155,19 @@ export function granted(walk: Walk, given: Guided): undefined | Walk {
     ];
 }
 
+/** The target the switch Open at login names, and the argument that says whether a press turns it on or off. */
+export const LOGIN = 'Open at login';
+export const TURNS = 'login';
+
+/** The switch Open at login: a press that turns the app's login item on, or off. */
+export function turning(on: boolean, label: string, weight: Action['weight']): Action {
+    return call(label, 'permissions.ask', {
+        arguments: { [TURNS]: on ? 'on' : 'off' },
+        target: LOGIN,
+        weight,
+    });
+}
+
 /** The button that tries Local Network, or tries it again. */
 export function trying(label: string, weight: Action['weight']): Action {
     return call(label, 'permissions.ask', { target: NETWORK, weight });

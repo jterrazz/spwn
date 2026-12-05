@@ -1,4 +1,4 @@
-import type { Action, PageRead } from '@spwn/core/extension/display';
+import type { Action, Cell, PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
 import type { Granted, Granting, Switched } from '../../../../application/gateway/shell.ts';
@@ -39,7 +39,7 @@ function switching(
     };
 }
 
-function loginRow(answer: PageRead): readonly unknown[] {
+function loginRow(answer: PageRead): readonly Cell[] {
     const table =
         answer.state === 'read'
             ? answer.document.blocks.find((block) => block.kind === 'table')
@@ -51,11 +51,9 @@ function loginRow(answer: PageRead): readonly unknown[] {
     return row ?? [];
 }
 
-function pressedOf(cells: readonly unknown[]): Action | undefined {
+function pressedOf(cells: readonly Cell[]): Action | undefined {
     const last = cells.at(-1);
-    return typeof last === 'object' && last !== null && Reflect.get(last, 'kind') === 'action'
-        ? (Reflect.get(last, 'action') as Action)
-        : undefined;
+    return last?.kind === 'action' ? last.action : undefined;
 }
 
 function labels(answer: PageRead): string[] {

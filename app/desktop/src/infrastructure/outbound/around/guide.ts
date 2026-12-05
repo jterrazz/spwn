@@ -11,6 +11,7 @@ import {
     reaching,
     summed,
     tryingAll,
+    turning,
     UNREAD,
     WAITS,
 } from './granted.ts';
@@ -135,6 +136,8 @@ function stepped(id: string): string {
     return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;
 }
 
+// invariant: the step Open at login proposes Turn on as its primary press while the app's login item is not
+// invariant: registered, on by default, and Ready proposes it again at the end of the walk; once on, Next.
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
 // invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
 // invariant: Machine once the walk ends, or Permissions. With the permissions not read, an Ask is drawn closed, saying
@@ -159,11 +162,16 @@ function leading(at: number, next: string, given: Guided): readonly Action[] {
             ? [call('Save the name', NAMING, { weight: 'primary' }), skip]
             : [opening('Next', next, 'primary'), call('Save the name', NAMING)];
     }
+    const login = granting(WALK[0]?.[0] ?? '', given);
     if (id === 'ready') {
         return [
             opening('Open Spwn', first('machine'), 'primary'),
+            ...(login === 'not-asked' ? [turning(true, 'Turn on Open at login', 'plain')] : []),
             opening('Open Permissions', AROUND.settings),
         ];
+    }
+    if (id === 'login' && login === 'not-asked') {
+        return [turning(true, 'Turn on', 'primary'), skip];
     }
     return [opening('Next', next, 'primary'), skip];
 }
