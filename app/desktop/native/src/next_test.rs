@@ -116,6 +116,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "images.delete",
             "images.list",
             "images.update",
+            "library.copy",
             "machinefile.apply",
             "machines.create",
             "machines.delete",
