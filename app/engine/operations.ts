@@ -46,11 +46,10 @@ class Running {
 }
 
 // invariant: an operation runs once its keys are taken: the handler this wraps, placed inside the one that takes them,
-// marks it running before it runs; one whose context ended while it waited never runs.
+// marks it running before it runs; one whose context ended while it waited was refused by the wait, and never gets here.
 export function started(handler: Handler): Handler {
     return {
         invoke: async (context, input, each) => {
-            context.signal.throwIfAborted();
             const held = value(context, runningKey);
             if (held instanceof Running) {
                 held.mark();
