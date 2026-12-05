@@ -380,7 +380,7 @@ describe('life', () => {
                 [true, true],
                 [true, true],
             ],
-            '{"answer":{"name":"dev","state":"stopped","disk":50}}',
+            '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
             true,
             '{"answer":{"current":[],"fetched":["macos"]}}',
             0,
