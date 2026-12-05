@@ -97,7 +97,11 @@ export async function terminatedStubborn(folders: Folders): Promise<readonly unk
 export async function leftAtItsEnd(folders: Folders): Promise<readonly unknown[]> {
     const owner = new Owner(folders);
     const marker = join(owner.folder, 'left-marker');
-    const leaving = ['/bin/sh', '-c', `${stubborn(owner)} ${marker} >/dev/null 2>&1 & exit 0`];
+    const leaving = [
+        '/bin/sh',
+        '-c',
+        `${stubborn(owner)} ${marker} >/dev/null 2>&1 & sleep 0.3; exit 0`,
+    ];
     const held = await holding(owner, [leaving]);
     await ran(held, leaving);
     const answer = await firstLine(held.child.stdout);
