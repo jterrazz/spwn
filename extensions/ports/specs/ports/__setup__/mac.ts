@@ -137,13 +137,14 @@ export function servedBy(mac: Mac): readonly string[] {
         );
 }
 
-// value: a Linux guest of the Mac, at its address, with no Tailscale of its own, unless `own` says what its own
+// value: a Linux guest of the Mac, at its address, where nothing listens, with no Tailscale of its own, unless `own` says what its own
 // answers to `tailscale status`.
 export function guestOf(name: string, own?: Ran): Machine {
     const guest = newMachine(name, declared({ bound: unbounded, drawn }))
         .hosted()
         .answer('Linux\n', 0, 'uname', '-s')
-        .answer(`${address} 172.17.0.1 \n`, 0, 'hostname', '-I');
+        .answer(`${address} 172.17.0.1 \n`, 0, 'hostname', '-I')
+        .answer('', 0, 'ss', '-Hltn');
     return own === undefined ? guest : guest.answer(own.output, own.exit, 'tailscale', 'status');
 }
 
