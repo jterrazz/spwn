@@ -1,6 +1,25 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
-import { bundled, demoSaid, everySaid, program, sentence, stringOf } from './__setup__/plist.ts';
+import {
+    app,
+    bundled,
+    commandLine,
+    demoSaid,
+    engine,
+    everySaid,
+    guard,
+    program,
+    sentence,
+    stringOf,
+} from './__setup__/plist.ts';
+
+// value: the Team ID codesign reads of a signed file, `not set` for one signed ad hoc.
+function teamOf(file: string): string {
+    const shown = Bun.spawnSync(['/usr/bin/codesign', '-dv', file]).stderr.toString();
+    return /^TeamIdentifier=(?<team>.*)$/mu.exec(shown)?.groups?.team ?? 'not set';
+}
 
 describe('bundle', () => {
     test('a built bundle carries the Local Network usage sentence of its template', () => {
@@ -20,5 +39,41 @@ describe('bundle', () => {
         // Then - it holds the window every build draws, and not one sentence of the demo (amendment 136 (a))
         expect(held).toContain(everySaid);
         expect(held).not.toContain(demoSaid);
+    });
+
+    // invariant: the bundle ships the command line as its own program beside the engine: the window's terminal and
+    // command run `Resources/bin/spwn`, which answers `machines ssh`, where the engine refuses every word but its own
+    // internal forms (QA-FINAL's N1).
+    test('the bundle holds its engine and its command line, and the command line is the one that answers machines ssh', () => {
+        // Given - the two programs of the bundle, each runnable
+        for (const file of [engine, commandLine]) {
+            accessSync(file, constants.X_OK);
+        }
+
+        // When - each is asked the session on a machine the window's terminal opens
+        const asked = [commandLine, engine].map(
+            (file) =>
+                Bun.spawnSync([file, 'machines', 'ssh', '--help'], {
+                    env: { HOME: homedir(), PATH: '/usr/bin:/bin' },
+                }).exitCode,
+        );
+
+        // Then - the command line answers it, and the engine refuses it
+        expect(asked).toStrictEqual([0, 2]);
+    });
+
+    // invariant: every program inside the bundle carries the Team ID the bundle is signed by, the command line
+    // included; where the HOME holds the signing keychain that Team ID is the Developer ID's, never ad hoc (plan
+    // amendment 128 (b), QA-FINAL's N1).
+    test('the app, its engine, its guard and its command line carry one Team ID, set where the HOME holds the signing keychain', () => {
+        // Given - whether this HOME holds the signing keychain
+        const kept = Bun.file(join(homedir(), 'Library/Keychains/spwn-signing.keychain-db')).size > 0;
+
+        // When - codesign reads the Team ID of each signed part
+        const teams = [app, engine, guard, commandLine].map(teamOf);
+
+        // Then - all carry the app's, and it is set exactly when the keychain is held
+        expect(teams).toStrictEqual([teams[0], teams[0], teams[0], teams[0]]);
+        expect(teams[0] !== 'not set').toBe(kept);
     });
 });

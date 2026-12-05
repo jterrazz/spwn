@@ -88,6 +88,38 @@ describe('sign', () => {
         });
     });
 
+    // invariant: the command line the bundle ships, `Resources/bin/spwn`, is signed as the engine is, by the engine's
+    // identity under the hardened runtime, with an identifier of its own, so it opens nothing the engine keeps in the
+    // keychain; a command line that still names a switch of Bun is refused before any signature (QA-FINAL's N1).
+    test('refuses to sign a command line that names a switch of Bun, and signs one that names none as the command line', () => {
+        // Given - a command line built from a runtime that still reads a switch, and one struck of them
+        const open = join(scratch, 'open-cli');
+        writeFileSync(open, 'a runtime that reads BUN_OPTIONS');
+        const sealedCli = join(scratch, 'sealed-cli');
+        writeFileSync(sealedCli, 'a runtime struck of its switches');
+
+        // When - make sign is asked to sign each as the command line
+        const answered = [open, sealedCli].map((program) => {
+            const run = Bun.spawnSync(
+                ['make', '--no-print-directory', '-s', '-C', tree, 'sign', `CLI=${program}`],
+                { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
+            );
+            return { exitCode: run.exitCode, said: run.stderr.toString(), told: run.stdout.toString() };
+        });
+
+        // Then - the first is refused by the switch it names, the second goes to the signature, ad hoc here
+        expect({ exitCode: answered[0]?.exitCode, told: answered[0]?.told }).toStrictEqual({
+            exitCode: 2,
+            told: '',
+        });
+        expect(answered[0]?.said).toContain(`refused: ${open} names BUN_OPTIONS`);
+        expect(answered[1]).toStrictEqual({
+            exitCode: 0,
+            said: '',
+            told: `ad hoc: ${sealedCli} is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list, "Spwn Dev"\n`,
+        });
+    });
+
     test('the signing keychain gives no identity to a HOME that does not hold it', () => {
         // Given - a HOME with no signing keychain, and the run given no HOME at all
         const home = mkdtempSync(join(scratch, 'home-'));
@@ -145,6 +177,18 @@ describe('sign', () => {
             granted.map((found) => `${found.groups?.key ?? ''}=${found.groups?.value ?? ''}`),
         ).toStrictEqual(['com.apple.security.cs.allow-jit=true']);
     });
+
+    test("asks the hardened runtime for the command line's JIT and for nothing else", () => {
+        // Given - the entitlements every signature of the command line is made with
+        const asked = readFileSync(join(tree, 'app/cli/spwn.entitlements'), 'utf8');
+        const granted = [...asked.matchAll(/<key>(?<key>[^<]+)<\/key>\s*<(?<value>\w+)\/>/gu)];
+
+        // Then - each key it holds is read with its value, and it names the JIT alone, granted
+        expect(granted).toHaveLength(asked.split('<key>').length - 1);
+        expect(
+            granted.map((found) => `${found.groups?.key ?? ''}=${found.groups?.value ?? ''}`),
+        ).toStrictEqual(['com.apple.security.cs.allow-jit=true']);
+    });
 });
 
 // value: the suites only a Mac runs, its own codesign reading what make sign signed.
@@ -190,12 +234,13 @@ onAMac('sign on a Mac', () => {
     }, 120_000);
 
     // invariant: a Mac whose HOME holds the signing keychain signs every program make darwin ships by its Developer ID:
-    // the engine and the guard beside it carry its Team ID, never ad hoc (plan amendment 128 (b), QA-REAL's N4).
-    test('the engine and the guard make darwin ships carry the Team ID of the signing keychain, where the HOME holds it', () => {
+    // the engine, the guard beside it and the command line carry its Team ID, never ad hoc (plan amendment 128 (b),
+    // QA-REAL's N4, QA-FINAL's N1).
+    test('the engine, the guard and the command line make darwin ships carry the Team ID of the signing keychain, where the HOME holds it', () => {
         // Given - the programs make darwin placed here, and whether this HOME holds the signing keychain
         const kept =
             Bun.file(join(homedir(), 'Library/Keychains/spwn-signing.keychain-db')).size > 0;
-        const shipped = ['engine', 'spwn-supervise'].map((name) =>
+        const shipped = ['engine', 'spwn-supervise', 'spwn'].map((name) =>
             join(tree, '.artifacts/bun/darwin-arm64', name),
         );
 
@@ -205,8 +250,9 @@ onAMac('sign on a Mac', () => {
             return /^TeamIdentifier=(?<team>.*)$/mu.exec(shown)?.groups?.team ?? 'not set';
         });
 
-        // Then - with the keychain, both carry the one Team ID; without it, both are ad hoc
-        expect(teams[0]).toBe(teams[1]);
+        // Then - with the keychain, all carry the one Team ID; without it, all are ad hoc
+        expect(teams[1]).toBe(teams[0]);
+        expect(teams[2]).toBe(teams[0]);
         expect(teams[0] !== 'not set').toBe(kept);
     });
 
