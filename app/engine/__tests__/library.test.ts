@@ -237,6 +237,29 @@ describe('library', () => {
         expect(openedFile([], '')).toBeUndefined();
     });
 
+    test('the sources are shelved yours first, then each shared source, then Spwn, whatever order the Library answers', () => {
+        // Given - a Library that answers a shared source first, then Spwn, then the owner's
+        const answered = [
+            {
+                kinds: [{ files: [{ name: '@studio/starship', summary: '' }], kind: 'plugin' }],
+                source: 'studio',
+            },
+            ...sources.toReversed(),
+        ];
+
+        // When - its tree is drawn
+        const roots = browserOf(drawn([], answered))
+            .rows.filter((row) => row.deep === 0)
+            .map((row) => [row.label, row.small]);
+
+        // Then - yours, the shared source, then what Spwn ships
+        expect(roots).toStrictEqual([
+            ['yours', 'your folder'],
+            ['@studio', 'shared'],
+            ['@spwn', 'built in'],
+        ]);
+    });
+
     test('the engine as it ships reads a file of Spwn under the Library with its copy to Yours, an act it lets through', async () => {
         // Given - the engine as it ships, in a fresh home
 
