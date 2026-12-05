@@ -17,7 +17,7 @@ export type Ticking = {
 // Once the context ends, no tick starts, and the run ends once every tick it started ended. No beats tick nothing.
 export async function beating(
     context: Context,
-    beats: { readonly tick: (context: Context, at: number) => Promise<void> } | undefined,
+    beats: undefined | { readonly tick: (context: Context, at: number) => Promise<void> },
     clock: Ticking,
 ): Promise<void> {
     if (beats === undefined) {

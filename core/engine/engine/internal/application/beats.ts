@@ -191,7 +191,6 @@ export class Beats {
         } finally {
             letGo();
             this.#jobs.delete(machine);
-            cut();
         }
     }
 }
