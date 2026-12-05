@@ -231,7 +231,7 @@ function Running({
                         text={typed}
                         type={type}
                     />
-                    <Output ran={command.ran} />
+                    <Output ran={command.ran} says={command.running ? command.says : undefined} />
                 </>
             }
             leave={leave}

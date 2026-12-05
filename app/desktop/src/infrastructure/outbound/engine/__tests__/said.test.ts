@@ -30,6 +30,11 @@ function made(call: string, target?: string): Call {
     };
 }
 
+// value: a call made on nothing named, answered with a yes.
+function yes(call: string): Call {
+    return { arguments: {}, call, confirmed: { kind: 'yes' } };
+}
+
 describe('said', () => {
     test('what a call of a machine became is said in the window words, never by the name of the call', () => {
         // Given - a start, a stop and a delete of qa3-linux, dev made, and a call of an extension on lab
@@ -50,6 +55,24 @@ describe('said', () => {
             'qa3-linux is deleted.',
             'dev is made, and stopped.',
             'Done on lab.',
+        ]);
+    });
+
+    test('a call made on nothing named says what it did with no word of code, never "Done on This Mac" (F3)', () => {
+        // Given - the setup of this Mac and a call of an extension, each made on nothing named with a yes
+
+        // When - each is said done, and each said not answered
+        const said = [
+            done(yes('setup.own')),
+            done(yes('ports.share')),
+            unmade(yes('ports.share'), 'no such file'),
+        ];
+
+        // Then - in the window's words, with no "This Mac" spelled as a name
+        expect(said).toStrictEqual([
+            'Set up: Spwn runs machines of its own in this account.',
+            'Done.',
+            'Nothing was done: the engine did not answer (no such file).',
         ]);
     });
 

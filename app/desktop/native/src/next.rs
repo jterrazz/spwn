@@ -33,9 +33,10 @@ pub const ASKED: [&str; 8] = [
 pub const LIFE: [&str; 5] = ["machines.start", "machines.stop", "machines.delete", "extensions.on", "extensions.off"];
 
 // value: the acts of the desktop's own pages, which no part's page declares: an image fetched and one deleted, from
-// the page Images and from New machine, and this Mac named, from the Guide (plan amendment 140 (a)). The engine judges
-// each one, and asks of each the word its command line asks.
-pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
+// the page Images and from New machine, this Mac named, from the Guide (plan amendment 140 (a)), and this account made
+// the one whose engine runs machines of its own, the remedy the engine hands (QA-FIX-8 ruling). The engine judges each
+// one, and asks of each the word its command line asks.
+pub const OWN: [&str; 4] = ["images.delete", "images.update", "setup.init", "setup.own"];
 
 // value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
 // a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges

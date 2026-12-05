@@ -365,8 +365,8 @@ describe('life', () => {
     }, 60_000);
 
     // invariant: on a Mac the tree names This Mac first whether the home holds the marker or not, and the refusal of
-    // the marker is a group beside it; off a Mac the tree lists no machine, as every reader of the names meets none
-    // there (plan amendment 144, GUI-A (2)).
+    // the marker is a group beside it, carrying the remedy setup.own (QA-FIX-8 ruling); off a Mac the tree lists no
+    // machine, as every reader of the names meets none there (plan amendment 144, GUI-A (2)).
     test('the tree of a home with no marker names This Mac first on a Mac, the refusal of the marker beside it, and no machine elsewhere', async () => {
         // Given - an engine configured for its own `tart` in a home with no marker
         const place = placed();
@@ -382,15 +382,18 @@ describe('life', () => {
         // Then - elsewhere
         const mac = process.platform === 'darwin';
         const why =
-            '"unread":{"why":"the engine runs machines of its own, on its own tart, only in an account';
+            '"why":"the engine runs machines of its own, on its own tart, only in an account';
+        const remedy =
+            '"unread":{"remedy":{"kind":"call","asks":{"kind":"yes"},"call":"setup.own","label":"Set up this Mac","weight":"primary"},';
         const said = mac
             ? `{"entries":[{"label":"This Mac","mark":"mac","nested":false`
             : '{"entries":[],"title":"Machines"}';
-        expect([opening, tree.includes(said), tree.includes(why), ended]).toStrictEqual([
-            true,
-            true,
-            mac,
-            0,
-        ]);
+        expect([
+            opening,
+            tree.includes(said),
+            tree.includes(why),
+            tree.includes(remedy),
+            ended,
+        ]).toStrictEqual([true, true, mac, mac, 0]);
     }, 60_000);
 });

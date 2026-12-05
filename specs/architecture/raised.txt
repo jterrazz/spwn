@@ -2,3 +2,4 @@ api 32 raised by PLAN-TS-2026-12-01.md amendment 143 (a): the optional field `em
 api 33 raised by PLAN-TS-2026-12-01.md amendment 149 (a) and amendment 155: the optional field `runsOn` of an extension
 api 34 raised by PLAN-TS-2026-12-01.md amendment 159 and design/EXTENSION-ADAPTERS.md (amendment 158 superseded on M2): `runsOn` removed; `adapters` and `leaves` of an extension, `every` of a job, `facts` of a machine, in one rise
 api 35 raised by PLAN-TS-2026-12-01.md amendment 159 and amendment 170 (renumbered from 34, which EXT-M2 holds) and the EXT-P1 read's finding 1: the field `address` of a machine, where This Mac's hypervisor runs a guest
+api 36 raised by PLAN-TS-2026-12-01.md amendment 163 and amendment 169 (renumbered from 34, which EXT-M2 holds, and 35, which EXT-P1 holds): the optional field `remedy` of an unread read and of an unread group

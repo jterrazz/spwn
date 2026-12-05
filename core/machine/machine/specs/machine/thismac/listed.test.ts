@@ -22,6 +22,7 @@ const placed: Document = { actions: [], blocks: [], says: 'dev · stopped' };
 async function laid(
     mac: boolean,
     marked: boolean,
+    name?: string,
 ): Promise<{
     readonly here: readonly string[];
     readonly listed: (context: Context) => Promise<readonly string[]>;
@@ -35,7 +36,9 @@ async function laid(
         writeFileSync(join(path, marker), '', { mode: 0o600 });
     }
     const home = async (): Promise<Home> => await Promise.resolve({ account: path, files, path });
-    const fleet = listedFirst({ mac }, home, {
+    const named = async (): Promise<readonly [string, boolean]> =>
+        await Promise.resolve([name ?? '', name !== undefined] as const);
+    const fleet = listedFirst({ mac, named }, home, {
         calls: [
             bind(
                 list,
@@ -81,6 +84,22 @@ describe('listed', () => {
         expect(listed.machines).toStrictEqual([
             { kind: 'this-mac', name: 'This Mac', state: 'running' },
             { name: 'dev', state: 'stopped' },
+        ]);
+    });
+
+    test('on a Mac named by its first run, machines.list says that name as This Mac title, This Mac kept as its name and kind (F3)', async () => {
+        // Given - a marked home on a Mac its first run named qaf-mini, and one not named yet
+        const named = await laid(true, true, 'qaf-mini');
+        const unnamed = await laid(true, true);
+
+        // When - the machines are listed in each
+        const listed = await ask(context, named.router, list, {});
+        const bare = await ask(context, unnamed.router, list, {});
+
+        // Then - the named one carries the name the owner gave as its title; the other none
+        expect([listed.machines[0], bare.machines[0]]).toStrictEqual([
+            { kind: 'this-mac', name: 'This Mac', state: 'running', title: 'qaf-mini' },
+            { kind: 'this-mac', name: 'This Mac', state: 'running' },
         ]);
     });
 

@@ -16,6 +16,13 @@ export type Sized = { readonly cpus?: number; readonly memory?: number };
 // value: the size what runs a machine holds now, read at each asking.
 export type Reading = (context: Context, machine: string) => Promise<Sized>;
 
+// value: the title a face shows a machine by, none for a machine shown by its name.
+export type Titled = (context: Context, machine: string) => Promise<string | undefined>;
+
+// value: what a read of a machine is handed beside its needs and its lines: the size what runs it holds now, none
+// saying none holds any, and the title it is shown by, none saying each is shown by its name.
+export type Reads = { readonly sized?: Reading; readonly titled?: Titled };
+
 export class Overviews {
     // invariant: what a machine needs is the needs brick's, read on this Mac and ranked there; the overview reads no
     // check itself and orders nothing.
@@ -26,12 +33,15 @@ export class Overviews {
     readonly #stopped: Stopped | undefined;
     // value: the size what runs a machine holds now; none says none holds any.
     readonly #sized: Reading | undefined;
+    // value: the title a face shows a machine by; none says every machine is shown by its name.
+    readonly #titled: Titled | undefined;
 
-    constructor(needs: Needs, briefs: readonly Page[], stopped?: Stopped, sized?: Reading) {
+    constructor(needs: Needs, briefs: readonly Page[], stopped?: Stopped, reads: Reads = {}) {
         this.#needs = needs;
         this.#briefs = briefs;
         this.#stopped = stopped;
-        this.#sized = sized;
+        this.#sized = reads.sized;
+        this.#titled = reads.titled;
     }
 
     async #lines(context: Context, machine: Machine): Promise<readonly Line[]> {
@@ -57,7 +67,8 @@ export class Overviews {
     // invariant: a machine stopped is said stopped, beside the needs the needs brick read of it, which are none while
     // it is (plan amendment 140 (c)); a machine that runs, or one no reader says is stopped, carries no such mark. The
     // processors and the memory are what runs the machine holds at this reading, never a record of them (plan
-    // amendment 151); a size none says, or one that could not be read, is left out.
+    // amendment 151); a size none says, or one that could not be read, is left out. A machine given a title carries it,
+    // the name the first run gave This Mac (QA-FINAL-B's F3); a title that could not be read is left out.
     async read(context: Context, machine: Machine): Promise<Overview> {
         const needs = await this.#needs(context, machine.name());
         const stopped = (await this.#stopped?.(context, machine.name())) === true;
@@ -65,6 +76,7 @@ export class Overviews {
             this.#sized === undefined
                 ? {}
                 : await this.#sized(context, machine.name()).catch((): Sized => ({}));
+        const title = await this.#titled?.(context, machine.name()).catch(() => undefined);
         return {
             machine: machine.name(),
             needs,
@@ -72,6 +84,7 @@ export class Overviews {
             ...(stopped ? { stopped } : {}),
             ...(sized.cpus === undefined ? {} : { cpus: sized.cpus }),
             ...(sized.memory === undefined ? {} : { memory: sized.memory }),
+            ...(title === undefined ? {} : { title }),
         };
     }
 }

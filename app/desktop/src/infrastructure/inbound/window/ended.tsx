@@ -17,8 +17,24 @@ export function endOf(ran: Ran): string {
         : `Exited with ${String(ran.exit)}.${cut}`;
 }
 
-/** What a command wrote, both its streams, then how it ended; nothing before it ran. */
-export function Output({ ran }: { readonly ran: Ran | undefined }): ReactElement | undefined {
+/**
+ * What a command wrote, both its streams, then how it ended; while it runs, what it `says` it waits on; nothing
+ * before it ran.
+ */
+export function Output({
+    ran,
+    says,
+}: {
+    readonly ran: Ran | undefined;
+    readonly says?: string | undefined;
+}): ReactElement | undefined {
+    if (says !== undefined) {
+        return (
+            <p className="ran-said" role="status">
+                {says}
+            </p>
+        );
+    }
     if (ran === undefined) {
         return undefined;
     }

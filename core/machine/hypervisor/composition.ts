@@ -23,6 +23,34 @@ export async function tart(context: Context, given: Given): Promise<Contract> {
     return over(await owned(context, given, pinned));
 }
 
+// value: what the engine's own `tart` is opened with: as `Given`, the door of its folder of data opened by its path
+// when the hypervisor is.
+export type Opening = Omit<Given, 'files'> & {
+    readonly folder: (root: string) => Promise<Given['files']>;
+};
+
+// invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's folder of
+// data and its own `tart`; a hypervisor that could not be opened is asked again at the next call.
+export function opener(given: Opening): (context: Context) => Promise<Contract> {
+    let opening: Promise<Contract> | undefined;
+    return async (context) => {
+        opening ??= (async () =>
+            await tart(context, {
+                data: given.data,
+                files: await given.folder(given.data),
+                hosting: given.hosting,
+                installs: given.installs,
+                runner: given.runner,
+            }))();
+        try {
+            return await opening;
+        } catch (error) {
+            opening = undefined;
+            throw error;
+        }
+    };
+}
+
 // value: what the brick's one call reads the engine's own copy through: its folder of data, its system and its host.
 export type Shows = Pick<Given, 'data' | 'hosting' | 'installs'> & {
     readonly folder: (root: string) => Promise<Reading['files']>;

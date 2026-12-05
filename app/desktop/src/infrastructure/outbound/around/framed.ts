@@ -9,8 +9,10 @@ import type {
 import type { Mac, Permissions, Reached, Switched } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
+import type { Guided } from './granted.ts';
 import { guided, NAMING } from './guide.ts';
 import { LOGIN, switching } from './login.ts';
+import { SetUp } from './marked.ts';
 import { settings } from './settings.ts';
 
 /**
@@ -89,18 +91,27 @@ type Known = {
     readonly shown: Hypervisor | undefined;
 };
 
+// value: what the desktop holds of the engine's answers to its own acts: the setup step's state and the name kept.
+type Held = { readonly machines: Guided['machines']; readonly named: string | undefined };
+
 // value: the page of the desktop's own a name opens, drawn from what was read so far, "not read" while none answered,
 // value: and the name the engine kept for this Mac once the Guide saved one.
 function own(
     page: string,
     asked: Asked,
     mac: Mac | undefined,
-    known: Known & { readonly named: string | undefined },
+    known: Held & Known,
 ): PageDocument | undefined {
     const permissions = known.permissions ?? 'unread';
-    const given = { hypervisor: known.shown ?? 'unread', mac, permissions } as const;
+    const given: Guided = {
+        hypervisor: known.shown ?? 'unread',
+        mac,
+        permissions,
+        ...(known.machines === undefined ? {} : { machines: known.machines }),
+        ...(known.named === undefined ? {} : { named: known.named }),
+    };
     return (
-        guided(page, known.named === undefined ? given : { ...given, named: known.named }) ??
+        guided(page, given) ??
         (page === AROUND.settings ? settings(asked, permissions, known.shown) : undefined)
     );
 }
@@ -126,9 +137,35 @@ function drawsPermissions(page: string, asked: Asked): boolean {
     return page !== AROUND.settings || asked.tabs !== 'hypervisor';
 }
 
-// value: the name the engine kept for this Mac once the Guide saved one, and the open pages of the desktop's own, each
-// value: drawn again when it changes.
-type Naming = { named: string | undefined; readonly drawnAgain: Set<() => void> };
+// value: the name the engine kept for this Mac once the Guide saved one, the setup step of a home with no marker, and
+// value: the open pages of the desktop's own, each drawn again when one of them changes.
+type Naming = {
+    named: string | undefined;
+    readonly drawnAgain: Set<() => void>;
+    readonly setUp: SetUp;
+};
+
+function redrawn(naming: Naming): void {
+    for (const redraw of naming.drawnAgain) {
+        redraw();
+    }
+}
+
+// value: nothing named yet, and the setup step drawing every open page of the desktop's own again when it changes.
+function namingOf(): Naming {
+    const naming: Naming = {
+        drawnAgain: new Set(),
+        named: undefined,
+        setUp: new SetUp(() => {
+            redrawn(naming);
+        }),
+    };
+    return naming;
+}
+
+function heldBy(naming: Naming): Held {
+    return { machines: naming.setUp.machines(), named: naming.named };
+}
 
 // invariant: the window answers the permissions' buttons through the shell and every other call through the engine;
 // invariant: a name the engine kept is held and every open page of the desktop's own drawn again with it.
@@ -145,9 +182,7 @@ function acting(
         const kept = keptName(call, outcome);
         if (kept !== undefined) {
             naming.named = kept;
-            for (const redraw of naming.drawnAgain) {
-                redraw();
-            }
+            redrawn(naming);
         }
         return outcome;
     };
@@ -160,7 +195,9 @@ function acting(
  * that ask macOS and the tab Permissions are drawn again once the shell `permitted` read them, and say they were not
  * read until then, or where no shell reads them. Allow for the notifications, Local Network's Ask and its button to
  * System Settings are handed to the shell; every other
- * page, every call and every line are the engine's. A page closed is drawn no more.
+ * page, every call and every line are the engine's. A page closed is drawn no more. The Guide learns the owner's
+ * marker from the tree the window reads and nothing else: while the tree's machines carry the engine's remedy
+ * `setup.own`, it walks through its setup step, whose button is that remedy (QA-FIX-8 ruling).
  */
 export function framed(
     engine: Engine,
@@ -169,7 +206,7 @@ export function framed(
     permitted?: Permitted,
 ): Engine {
     const open = new Set<() => void>();
-    const naming: Naming = { drawnAgain: new Set(), named: undefined };
+    const naming = namingOf();
     const rereadAll = (): void => {
         for (const reread of open) {
             reread();
@@ -178,16 +215,21 @@ export function framed(
     return {
         ...engine,
         act: acting(engine, permitted, rereadAll, naming),
+        navigate: (heard) =>
+            engine.navigate((tree) => {
+                naming.setUp.tree(tree);
+                heard(tree);
+            }),
         read: (page, asked, heard) => {
             let known: Known = { permissions: undefined, shown: undefined };
-            const first = own(page, asked, mac, { ...known, named: naming.named });
+            const first = own(page, asked, mac, { ...known, ...heldBy(naming) });
             if (first === undefined) {
                 return engine.read(page, asked, heard);
             }
             heard(drawn(first));
             const again = (now: Known): void => {
                 known = now;
-                const document = own(page, asked, mac, { ...known, named: naming.named });
+                const document = own(page, asked, mac, { ...known, ...heldBy(naming) });
                 if (document !== undefined) {
                     heard(drawn(document));
                 }

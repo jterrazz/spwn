@@ -100,11 +100,6 @@ export function unlisted(shown: Shown): readonly [title: string, detail: string]
         : ['Nothing opens this page any more', 'What it showed is not listed by the engine now.'];
 }
 
-// value: the setup step the owner makes himself when the engine's refusal names the marker of the account whose engine
-// value: runs machines of its own, a file nothing in Spwn ever writes (plan amendment 140 (a), R7).
-const MARKER = '~/.config/spwn-next/own-machines';
-const SETUP = `To set it up, make that file yourself in this account, in Terminal: mkdir -p ~/.config/spwn-next && touch ${MARKER}. Then read again.`;
-
 // value: the one button the window offers of its own: the way to what explains an empty page. It opens a page, and
 // value: calls nothing.
 const EXPLAINED: Action = {
@@ -151,8 +146,8 @@ function Unanswered({
     );
 }
 
-// invariant: a page the engine refused says why in its words; a refusal that waits on a step the owner makes says that
-// invariant: step after it, with the way to read the page again (R7).
+// invariant: a page the engine refused says why in its words, and draws the remedy the engine handed with it, when it
+// invariant: handed one, and no button of its own: the window spells no failure (QA-FIX-8 ruling).
 function Unread({
     hands,
     label,
@@ -164,17 +159,14 @@ function Unread({
     readonly mark: ReactElement;
     readonly shown: Extract<Shown, { readonly state: 'unread' }>;
 }): ReactElement {
-    const said = refused(shown.why, shown.marked);
-    const step =
-        shown.marked !== undefined && shown.why?.includes(MARKER) === true ? SETUP : undefined;
     return (
         <Blank
             action={
-                step === undefined ? undefined : (
-                    <Button label="Read again" press={hands.again} small={false} weight="primary" />
+                shown.remedy === undefined ? undefined : (
+                    <Pressed action={shown.remedy} hands={hands} small={false} />
                 )
             }
-            detail={step === undefined ? said : `${said} ${step}`}
+            detail={refused(shown.why, shown.marked)}
             mark={mark}
             title={`${label} could not be read`}
         />

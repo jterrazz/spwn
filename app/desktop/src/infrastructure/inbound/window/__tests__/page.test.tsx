@@ -85,8 +85,35 @@ describe('page', () => {
         expect(drawn).not.toContain('The engine read it, and lists nothing.');
     });
 
-    test('a home with no marker says why the machines are not read and offers its setup step, never that it lists nothing (R7)', async () => {
-        // Given - the Overview refused as the engine refuses it in a home that holds no marker
+    test('an unread page with a remedy says why and draws the button the engine handed, with its label, never a command to type (QA-FIX-8 ruling)', async () => {
+        // Given - the Overview refused, with the remedy the engine handed for it
+        const drawn = await page(
+            LISTED,
+            {
+                marked: 'navigation.fleet-unread',
+                remedy: {
+                    asks: { kind: 'yes' },
+                    call: 'setup.own',
+                    kind: 'call',
+                    label: 'Make this account the one',
+                    weight: 'primary',
+                },
+                state: 'unread',
+                why: 'the machines could not be listed, so no page of a machine could be named',
+            },
+            RUNNING,
+        );
+
+        // Then - the engine's reason and its button, by the engine's label; never a command to type, nor an empty fleet
+        expect(drawn).toContain('<b>Overview could not be read</b>');
+        expect(drawn).toContain('the machines could not be listed');
+        expect(drawn).toContain('Make this account the one');
+        expect(drawn).not.toContain('Terminal');
+        expect(drawn).not.toContain('lists nothing');
+    });
+
+    test('an unread page with no remedy draws no button, even when its sentence holds the marker path (QA-FIX-8 ruling)', async () => {
+        // Given - the Overview refused with no remedy, its words naming the marker
         const drawn = await page(
             LISTED,
             {
@@ -97,14 +124,11 @@ describe('page', () => {
             RUNNING,
         );
 
-        // Then - the engine's reason, the step the owner makes, and the way to read it again; never an empty fleet
-        expect(drawn).toContain('<b>Overview could not be read</b>');
+        // Then - the reason alone, no button and no step of its own
         expect(drawn).toContain('this home holds none');
-        expect(drawn).toContain(
-            'in Terminal: mkdir -p ~/.config/spwn-next &amp;&amp; touch ~/.config/spwn-next/own-machines',
-        );
-        expect(drawn).toContain('Read again');
-        expect(drawn).not.toContain('lists nothing');
+        expect(drawn).not.toContain('<button');
+        expect(drawn).not.toContain('Set up this Mac');
+        expect(drawn).not.toContain('Read again');
     });
 
     test('a refusal with no setup step is said alone, with no button of its own', async () => {
