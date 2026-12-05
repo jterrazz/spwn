@@ -263,6 +263,31 @@ describe('machines', () => {
         ]).toStrictEqual([true, true, true, 0, true]);
     });
 
+    test('the engine reads the system a machine runs as its host holds it, none where it holds none, and refuses a machine that is not there (plan amendment 158)', async () => {
+        // Given - a host whose lab runs macOS, dev Linux, and box a system it does not say
+        const fleet = over(
+            new Host(
+                { name: 'lab', state: 'running', system: macOS },
+                { name: 'dev', state: 'stopped', system: 'linux' },
+                { name: 'box', state: 'stopped' },
+            ),
+            pages,
+        );
+
+        // When - the system of each is read, then of a machine the host does not hold
+        const read = await Promise.all(
+            ['lab', 'dev', 'box'].map(async (name) => await fleet.system(background(), name)),
+        );
+        const ghost = await fleet.system(background(), 'ghost').then(
+            () => '',
+            (error: unknown) => (error instanceof Error ? error.message : String(error)),
+        );
+
+        // Then - macOS, Linux and none, and the absent machine is refused by its name
+        expect(read).toStrictEqual(['macos', 'linux', '']);
+        expect(ghost).toContain('ghost');
+    });
+
     test('no machine is made or renamed under the name of the computer itself', async () => {
         // Given - a host held in memory with one machine stopped
         const program = new Program({

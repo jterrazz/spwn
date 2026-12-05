@@ -128,6 +128,31 @@ const free: Extension = {
     summary: 'Runs anywhere.',
 };
 
+// value: an extension that declares it runs on This Mac and on a guest of macOS, never on a guest of Linux.
+const macs: Extension = {
+    name: 'macs',
+    pages: [sunPage],
+    runsOn: ['this-mac', 'macos-guest'],
+    space: machineSpace,
+    summary: 'Runs on a Mac.',
+};
+
+// value: the systems of a fleet of three guests, `lab` running macOS, `dev` Linux, and `odd` none it can read.
+const systems = async (_context: unknown, machine: string): Promise<string> => {
+    if (machine === 'odd') {
+        throw new Error('odd: its system is not read');
+    }
+    return await Promise.resolve(machine === 'lab' ? 'macos' : 'linux');
+};
+
+// value: whether the page of an extension is listed on This Mac, `lab`, `dev` and `odd`, in that order.
+async function listedOn(part: Extension, switches: Switches): Promise<readonly unknown[]> {
+    const [shown] = shownOf(part, unused, switches, systems);
+    return await Promise.all(
+        [thisMac, 'lab', 'dev', 'odd'].map(async (machine) => await shown?.on?.(background(), machine)),
+    );
+}
+
 describe('lists', () => {
     test('a list whose document is not sound, or not of its pattern, is refused before it reaches a face', async () => {
         // Given - a list whose document says no sentence, and one laid out in a pattern that is none
@@ -203,16 +228,51 @@ describe('lists', () => {
             opted: [],
         });
 
-        // When - the page of each is asked whether it is listed on This Mac and on a machine of the fleet
-        const [tied] = shownOf(bound, unused, unturned);
-        const [loose] = shownOf(free, unused, unturned);
+        // When - the page of each is asked whether it is listed on This Mac and on the machines of the fleet
+        const tied = await listedOn(bound, unturned);
+        const [loose] = shownOf(free, unused, unturned, systems);
 
         // Then - the bound one is listed on This Mac alone, the free one carries no condition at all
-        expect([
-            await tied?.on?.(background(), thisMac),
-            await tied?.on?.(background(), 'dev'),
-        ]).toStrictEqual([true, false]);
+        expect(tied).toStrictEqual([true, false, false, false]);
         expect(loose?.on).toBeUndefined();
+    });
+
+    test('testTheEngineTellsALinuxGuestFromAMacOSGuest: a page of an extension that runs on Macs is listed on This Mac and a guest of macOS, never on a guest of Linux', async () => {
+        // Given - the extension that runs on This Mac and on a guest of macOS, no switch turning it
+        const unturned = new Switches({
+            book: unused,
+            declared: unused,
+            locate: unused,
+            names: [],
+            opted: [],
+        });
+
+        // When - its page is asked whether it is listed on This Mac, lab (macOS), dev (Linux) and odd (unread)
+        const listed = await listedOn(macs, unturned);
+
+        // Then - listed on This Mac, lab and odd, whose system could not be read, and never on dev
+        expect(listed).toStrictEqual([true, true, false, true]);
+    });
+
+    test('a guest whose system cannot be read lists the page of an extension that runs on a guest, never one of This Mac alone', async () => {
+        // Given - the extension that runs on This Mac alone, and one that runs on every kind
+        const unturned = new Switches({
+            book: unused,
+            declared: unused,
+            locate: unused,
+            names: [],
+            opted: [],
+        });
+        const every: Extension = { ...free, runsOn: ['this-mac', 'macos-guest', 'linux-guest'] };
+
+        // When - each page is asked whether it is listed on the machines
+        const [alone, all] = [await listedOn(bound, unturned), await listedOn(every, unturned)];
+
+        // Then - the one of This Mac is on no guest; the one of every kind on each, odd included
+        expect([alone, all]).toStrictEqual([
+            [true, false, false, false],
+            [true, true, true, true],
+        ]);
     });
 
     test('the kind decides before a switch does: a switched extension is listed on a machine of its kind alone', async () => {
@@ -225,13 +285,13 @@ describe('lists', () => {
             opted: [],
         });
 
-        // When - its page is asked whether it is listed on This Mac and on a machine of the fleet
-        const [turned] = shownOf(bound, unused, switched);
+        // When - its page, and the page of the extension that runs on Macs, are asked where they are listed
+        const [turned, mac] = [await listedOn(bound, switched), await listedOn(macs, switched)];
 
-        // Then - listed on This Mac, never on a machine of the fleet
-        expect([
-            await turned?.on?.(background(), thisMac),
-            await turned?.on?.(background(), 'dev'),
-        ]).toStrictEqual([true, false]);
+        // Then - the first listed on This Mac alone; the second never on dev, a guest of Linux, whatever its switch
+        expect([turned, mac]).toStrictEqual([
+            [true, false, false, false],
+            [true, true, false, true],
+        ]);
     });
 });

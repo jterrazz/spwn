@@ -99,12 +99,13 @@ const beyond = new Set([
 // value: the fields a type of the port gives beyond its Go struct, each raising the API's number by one:
 // `Page.emptyWhen`, the refusals of its call a page reads as its empty state (divergences.md, "The two APIs", plan
 // amendment 143 (a)) in the rise to 32, and `Extension.runsOn`, the kinds of machine an extension applies to
-// (divergences.md, "The two APIs", plan amendments 149 (a) and 155) in the rise to 33.
+// (divergences.md, "The two APIs", plan amendments 149 (a) and 155) in the rise to 33, whose kinds name the system of a
+// guest, `macos-guest` or `linux-guest`, in the rise to 34 (plan amendment 158).
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['runsOn']],
 ]);
-const raisedApi = 33;
+const raisedApi = 34;
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));
@@ -159,7 +160,7 @@ describe('extension', () => {
 
         // Then - the port says the one after it, raised by the field beyond the Go's; the files loaded are the zone's
         expect([number?.kind === 'value' ? number.literal : undefined, api]).toStrictEqual([
-            31, 33,
+            31, 34,
         ]);
         expect(files).toStrictEqual([
             'bind.ts',

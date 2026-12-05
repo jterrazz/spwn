@@ -112,6 +112,8 @@ function given(overrides: Partial<Homed> = {}): Homed {
         needs: async () => await Promise.resolve([expired]),
         place: async () => await Promise.resolve(place),
         stopped: async () => await Promise.resolve(false),
+        systems: async (_context, machine) =>
+            await Promise.resolve(machine === 'lab' ? 'macos' : 'linux'),
         turnedOn: async (_context, _machine, name) => await Promise.resolve(name !== 'storage'),
         ...overrides,
     };
@@ -250,5 +252,38 @@ describe('placed', () => {
 
         // Then - Awake is no card on dev, and This Mac draws no switch at all (plan amendment 145 (b), D3)
         expect([cardsOf(mac), cardsOf(dev)]).toStrictEqual([[], ['Accounts', 'Storage']]);
+    });
+
+    test('an extension that runs on Macs is a card on a guest of macOS and none on a guest of Linux (plan amendment 158)', async () => {
+        // Given - the extensions of the program, one of them declaring it runs on This Mac and on a guest of macOS
+        const jobs: Extension = {
+            name: 'jobs',
+            pages: [
+                {
+                    answers: 'jobs.list',
+                    icon: 'clock',
+                    id: 'jobs',
+                    order: 6,
+                    pattern: 'table',
+                    title: 'Jobs',
+                },
+            ],
+            runsOn: ['this-mac', 'macos-guest'],
+            space: 'machine',
+            summary: 'What a machine runs with no window.',
+        };
+        const home = homeOf(given({ extensions: [...given().extensions, jobs] }));
+
+        // When - the home of lab, a guest of macOS, and of dev, a guest of Linux, are read
+        const [lab, dev] = await Promise.all([
+            home?.(background(), 'lab'),
+            home?.(background(), 'dev'),
+        ]);
+
+        // Then - Jobs is a card on lab alone
+        expect([cardsOf(lab), cardsOf(dev)]).toStrictEqual([
+            ['Accounts', 'Jobs', 'Storage'],
+            ['Accounts', 'Storage'],
+        ]);
     });
 });

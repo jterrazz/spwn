@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { automations } from '../../../extension.ts';
 import { cleared, drawn, mac, removals } from '../__setup__/ground.ts';
 
 describe('page', () => {
@@ -41,5 +42,12 @@ describe('page', () => {
             ].map((label) => [label, { input: 'label', kind: 'name' }]),
         );
         expect(aside).toContain('2 on mac · folded: 1 spwn, 1 known, 1 unknown');
+    });
+
+    test('testAutomationsIsHiddenOnALinuxGuest: the extension runs on This Mac and a guest of macOS, whose job manager it reads, never on a guest of Linux, which has none (plan amendment 158)', () => {
+        // Given - the extension of Automations
+
+        // Then - it declares the kinds of machine with a job manager it reads
+        expect(automations().runsOn).toStrictEqual(['this-mac', 'macos-guest']);
     });
 });

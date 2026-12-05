@@ -48,4 +48,20 @@ describe('manifest', () => {
             ]),
         ]);
     });
+
+    test('every extension of the tree declares the kinds of machine it runs on, so none is offered where it cannot read (plan amendment 158)', async () => {
+        // Given - every extension written in TypeScript, each loaded by its folder
+        const undeclared: string[] = [];
+
+        // When - each one's kinds are read from its value
+        for (const name of ported) {
+            const value = await valueOf(name);
+            if ((value?.runsOn ?? []).length === 0) {
+                undeclared.push(name);
+            }
+        }
+
+        // Then - none leaves them out
+        expect([ported.length > 0, undeclared]).toStrictEqual([true, []]);
+    });
 });

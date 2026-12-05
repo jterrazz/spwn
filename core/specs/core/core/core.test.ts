@@ -324,7 +324,7 @@ describe('core', () => {
         expect([said, on.unanswered]).toStrictEqual([
             [
                 [['machines', 'show', 'dev'], 0, shown, ''],
-                [['extensions', 'list'], 0, '{"api":33,"extensions":[]}', ''],
+                [['extensions', 'list'], 0, '{"api":34,"extensions":[]}', ''],
                 [
                     ['overview', 'read', '--on', 'dev'],
                     0,
