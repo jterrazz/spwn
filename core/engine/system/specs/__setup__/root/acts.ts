@@ -92,12 +92,17 @@ export async function terminatedStubborn(folders: Folders): Promise<readonly unk
     return await terminated(held, marker);
 }
 
-// value: a step that starts a stubborn process and ends at once, run to its end: what the plan gave, the step's
+// value: a step that starts one stubborn process, which forks nothing so that the count of what the guard ends does not
+// move with the time the guard takes to come, and ends after 0.3 s, run to its end: what the plan gave, the step's
 // answer, whether the stubborn process wrote, and whether nothing of it is left.
 export async function leftAtItsEnd(folders: Folders): Promise<readonly unknown[]> {
     const owner = new Owner(folders);
     const marker = join(owner.folder, 'left-marker');
-    const leaving = ['/bin/sh', '-c', `${stubborn(owner)} ${marker} >/dev/null 2>&1 & exit 0`];
+    const leaving = [
+        '/bin/sh',
+        '-c',
+        `${forked(owner, 'single', lateWrite)} ${marker} >/dev/null 2>&1 & sleep 0.3; exit 0`,
+    ];
     const held = await holding(owner, [leaving]);
     await ran(held, leaving);
     const answer = await firstLine(held.child.stdout);

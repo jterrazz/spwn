@@ -14,8 +14,8 @@
         "build:proof": "vite build --mode proof",
         "tauri": "tauri",
         "test": "vitest --run --project unit --project component",
-        "test:stories": "vitest --run --project website",
-        "measure": "vitest --run --project website specs/website/measure/"
+        "test:stories": "vite build --mode proof && vitest --run --project website",
+        "measure": "vite build --mode proof && vitest --run --project website specs/website/measure/"
     },
     "dependencies": {
         "@spwn/core": "workspace:*",
