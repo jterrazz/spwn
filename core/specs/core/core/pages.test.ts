@@ -34,11 +34,11 @@ const kept = { document: encoder.encode(history), key: 'dev', store: 'example.gr
 
 // value: the entries of the tree for dev, welcomed, and for lab, stopped, which needs nothing of its owner while it is
 // value: (plan amendment 140 (c)).
-const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
-const lab = '{"label":"lab","mark":"machine","nested":false,"page":"machine/lab"}';
+const dev = '{"label":"dev","mark":"blue","nested":true,"page":"machine/dev"}';
+const lab = '{"label":"lab","mark":"purple","nested":true,"page":"machine/lab"}';
 
 function placeOf(name: string, entry: string): string {
-    return `{"back":{"label":"Machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/${name}/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Plugins","mark":"plug","nested":false,"page":"machine/${name}/plugins"},{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}]}]}`;
+    return `{"back":{"label":"All machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Home","mark":"grid","nested":false,"page":"machine/${name}"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Plugins","mark":"plug","nested":false,"page":"machine/${name}/plugins"}]},{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}],"title":"Its extensions"}]}`;
 }
 
 const devRow =
@@ -112,7 +112,7 @@ const concepts: readonly Step[] = [
     [
         ['extensions', 'list'],
         0,
-        '{"api":32,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}',
+        '{"api":33,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}',
         '',
     ],
     [

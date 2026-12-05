@@ -266,6 +266,15 @@ export class Technology implements Port {
         await Promise.resolve();
     }
 
+    // value: the processors and the memory a guest was last given, each left out while it was given none.
+    async sized(_context: Context, name: string): ReturnType<Port['sized']> {
+        const { cpus, memory } = this.#found(name).size;
+        return await Promise.resolve({
+            ...(cpus > 0 ? { cpus } : {}),
+            ...(memory > 0 ? { memory } : {}),
+        });
+    }
+
     // value: a command run in a running guest answers what `inside` answers when a proof hands one, else what it was
     // told, the answer of the command's first word, else nothing and a status of zero; in a stopped guest it is refused.
     async exec(_context: Context, name: string, command: readonly string[]): Promise<Ran> {

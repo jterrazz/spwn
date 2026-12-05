@@ -205,7 +205,7 @@ describe('overview', () => {
         // Given - every machine read: one with a need, one with none, one that could not be read
         const scoped =
             '{"scope":"all","rows":[' +
-            '{"target":"dev","answer":{"machine":"dev","needs":[{"id":"aaaa0001","check":"permissions","tone":"bad","says":"Local Network is refused to Spwn","repair":"give it in System Settings","fixes":true,"unread":false}],"lines":[]}},' +
+            '{"target":"dev","answer":{"machine":"dev","needs":[{"id":"aaaa0001","check":"permissions","tone":"bad","says":"Local Network is refused to Spwn","repair":"give it in System Settings","fixes":true,"unread":false}],"lines":[],"cpus":4,"memory":1536}},' +
             '{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[]}},' +
             '{"target":"far","missed":{"why":"the machine does not answer"}}]}';
 
@@ -218,13 +218,107 @@ describe('overview', () => {
                 '{"kind":"call","asks":{"kind":"name","input":"name"},"call":"devices.pair","label":"Add a Mac","weight":"plain"}],' +
                 '"blocks":[' +
                 '{"kind":"notice","action":{"kind":"call","asks":{"kind":"none"},"call":"needs.fix","label":"Fix","target":"aaaa0001","weight":"plain"},"detail":"give it in System Settings","title":"dev · Local Network is refused to Spwn","tone":"bad"},' +
-                '{"kind":"table","columns":["Machine","Needs","State"],"none":"No machine is listed.","rows":[' +
-                '[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],' +
-                '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":false,"text":"nothing needs you"},{"kind":"badge","text":"Fine","tone":"ok"}],' +
-                '[{"kind":"named","label":"far","mark":"blue","nested":false,"opens":"machine/far"},{"kind":"text","quiet":true,"text":"the machine does not answer"},{"kind":"badge","text":"Not read","tone":"warn"}]],' +
-                '"title":"Machines"}],' +
+                '{"kind":"tiles","tiles":[{"line":"1 not read","reads":{"kind":"amount","amount":{"of":3,"things":"machines","unit":"count","value":2}},"title":"Running"},{"line":"see the notices above","reads":{"kind":"amount","amount":{"unit":"count","value":1}},"title":"Needs you"}]},' +
+                '{"kind":"table","columns":["Machine","Kind","CPU","Memory","Needs","State"],"none":"No machine is listed.","rows":[' +
+                '[{"kind":"named","label":"dev","mark":"blue","nested":true,"opens":"machine/dev"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":false,"text":"4 cores"},{"kind":"text","quiet":false,"text":"1.5 GB"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],' +
+                '[{"kind":"named","label":"lab","mark":"purple","nested":true,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":false,"text":"nothing needs you"},{"kind":"badge","text":"Fine","tone":"ok"}],' +
+                '[{"kind":"named","label":"far","mark":"teal","nested":true,"opens":"machine/far"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"the machine does not answer"},{"kind":"badge","text":"Not read","tone":"warn"}]],' +
+                '"title":"Fleet"}],' +
                 '"says":"All machines · 1 thing needs you · 1 machine not read"}',
         );
+    });
+
+    test('the Overview of every machine is drawn as the demo draws it: tiles Running and Needs you, then the table Fleet with its Kind', () => {
+        // Given - dev running with a need, lab stopped, far not read, and This Mac running
+        const scoped =
+            '{"scope":"all","rows":[' +
+            '{"target":"This Mac","answer":{"machine":"This Mac","needs":[],"lines":[]}},' +
+            '{"target":"dev","answer":{"machine":"dev","needs":[{"id":"aaaa0001","check":"permissions","tone":"bad","says":"Local Network is refused to Spwn","repair":"give it in System Settings","fixes":true,"unread":false}],"lines":[]}},' +
+            '{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[],"stopped":true}},' +
+            '{"target":"far","missed":{"why":"the machine does not answer"}}]}';
+
+        // When - the page of every machine is drawn
+        const { blocks } = every(scoped);
+
+        // Then - the notice, the tiles, then the table Fleet; the tiles say what runs of the machines and what needs the owner
+        const shape = blocks.map((block) =>
+            block.kind !== 'notice' && 'title' in block && typeof block.title === 'string'
+                ? `${block.kind}:${block.title}`
+                : block.kind,
+        );
+        expect(shape).toStrictEqual(['notice', 'tiles', 'table:Fleet']);
+        const tiles = blocks.find((block) => block.kind === 'tiles');
+        expect(
+            tiles?.kind === 'tiles'
+                ? tiles.tiles.map((one) => {
+                      const amount = one.reads?.kind === 'amount' ? one.reads.amount : undefined;
+                      return `${one.title}:${String(amount?.value)}/${String(amount?.of)}`;
+                  })
+                : [],
+        ).toStrictEqual(['Running:2/4', 'Needs you:1/undefined']);
+        const table = blocks.find((block) => block.kind === 'table');
+        expect(table?.kind === 'table' ? table.columns : []).toStrictEqual([
+            'Machine',
+            'Kind',
+            'CPU',
+            'Memory',
+            'Needs',
+            'State',
+        ]);
+        expect(
+            table?.kind === 'table'
+                ? table.rows.map((row) => (row[1]?.kind === 'text' ? row[1].text : ''))
+                : [],
+        ).toStrictEqual(['This Mac', 'Virtual machine', 'Virtual machine', 'Virtual machine']);
+    });
+
+    test('each machine of the Fleet is marked by its kind, as the demo draws it: This Mac by its icon, each machine it runs by the dot of its colour, nested (D23)', () => {
+        // Given - This Mac, then three machines it runs
+        const scoped =
+            '{"scope":"all","rows":[' +
+            '{"target":"This Mac","answer":{"machine":"This Mac","needs":[],"lines":[]}},' +
+            '{"target":"dev","answer":{"machine":"dev","needs":[],"lines":[]}},' +
+            '{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[],"stopped":true}},' +
+            '{"target":"far","missed":{"why":"the machine does not answer"}}]}';
+
+        // When - the page of every machine is drawn
+        const table = every(scoped).blocks.find((block) => block.kind === 'table');
+
+        // Then - This Mac flat by the icon of a Mac; dev, lab and far nested, each by the next data colour
+        expect(
+            table?.kind === 'table'
+                ? table.rows.map((row) =>
+                      row[0]?.kind === 'named' ? `${row[0].mark}:${String(row[0].nested)}` : '',
+                  )
+                : [],
+        ).toStrictEqual(['mac:false', 'blue:true', 'purple:true', 'teal:true']);
+    });
+
+    test('a machine read says the size what runs it holds at this reading, and nothing of one that holds none or could not be read', async () => {
+        // Given - the brick over no need, a reader of the hypervisor that knows dev's size, lab's none, and fails on far
+        const part = compose(
+            async () => await Promise.resolve([]),
+            [],
+            undefined,
+            async (_context, machine) => {
+                if (machine === 'far') {
+                    throw new Error('the configuration of far could not be read');
+                }
+                return await Promise.resolve(machine === 'dev' ? { cpus: 4, memory: 8192 } : {});
+            },
+        );
+
+        // When - each is read
+        const dev = await newMachine('dev', part).command('overview', 'read', '--on', 'dev');
+        const lab = await newMachine('lab', part).command('overview', 'read', '--on', 'lab');
+        const far = await newMachine('far', part).command('overview', 'read', '--on', 'far');
+
+        // Then - dev's read carries its processors and its memory in megabytes, lab's and far's carry neither
+        expect([dev, lab, far]).toStrictEqual([
+            [0, '{"machine":"dev","needs":[],"lines":[],"cpus":4,"memory":8192}\n', ''],
+            [0, '{"machine":"lab","needs":[],"lines":[]}\n', ''],
+            [0, '{"machine":"far","needs":[],"lines":[]}\n', ''],
+        ]);
     });
 
     test('a machine stopped is said stopped and needs nothing: its read marks it, and its row says Stopped', async () => {
@@ -253,7 +347,7 @@ describe('overview', () => {
             '',
         ]);
         expect(marshal(document.blocks)).toContain(
-            '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
+            '[{"kind":"named","label":"lab","mark":"purple","nested":true,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
         );
         expect(document.says).toBe('All machines · nothing needs you');
     });

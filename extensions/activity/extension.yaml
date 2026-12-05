@@ -1,6 +1,6 @@
 extension: activity
 summary: 'See how hard a machine works, now and over the last hours.'
-api: 32
+api: 33
 status: living
 space: machine
 grants:

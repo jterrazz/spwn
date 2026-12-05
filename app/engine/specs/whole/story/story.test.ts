@@ -89,7 +89,7 @@ const story: readonly Step[] = [
             '{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},' +
             '{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},' +
             '{"id":"plugins","title":"Plugins","icon":"plug","order":3,"pattern":"table","call":"plugins.list"},' +
-            '{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},' +
+            '{"id":"sign-ins","title":"Accounts","icon":"key","order":4,"pattern":"table","call":"accounts.list"},' +
             '{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show"},' +
             '{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},' +
             '{"id":"automations","title":"Automations","icon":"layers","order":6,"pattern":"table","call":"automations.list"},' +

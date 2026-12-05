@@ -10,6 +10,12 @@ export type Needs = (context: Context, machine: string) => Promise<readonly Need
 // value: whether a machine is stopped now.
 export type Stopped = (context: Context, machine: string) => Promise<boolean>;
 
+// value: the processors and the memory in megabytes what runs a machine holds now, each left out when it holds none.
+export type Sized = { readonly cpus?: number; readonly memory?: number };
+
+// value: the size what runs a machine holds now, read at each asking.
+export type Reading = (context: Context, machine: string) => Promise<Sized>;
+
 export class Overviews {
     // invariant: what a machine needs is the needs brick's, read on this Mac and ranked there; the overview reads no
     // check itself and orders nothing.
@@ -18,11 +24,14 @@ export class Overviews {
     readonly #briefs: readonly Page[];
     // value: whether a machine is stopped; none says none is.
     readonly #stopped: Stopped | undefined;
+    // value: the size what runs a machine holds now; none says none holds any.
+    readonly #sized: Reading | undefined;
 
-    constructor(needs: Needs, briefs: readonly Page[], stopped?: Stopped) {
+    constructor(needs: Needs, briefs: readonly Page[], stopped?: Stopped, sized?: Reading) {
         this.#needs = needs;
         this.#briefs = briefs;
         this.#stopped = stopped;
+        this.#sized = sized;
     }
 
     async #lines(context: Context, machine: Machine): Promise<readonly Line[]> {
@@ -46,15 +55,23 @@ export class Overviews {
     }
 
     // invariant: a machine stopped is said stopped, beside the needs the needs brick read of it, which are none while
-    // it is (plan amendment 140 (c)); a machine that runs, or one no reader says is stopped, carries no such mark.
+    // it is (plan amendment 140 (c)); a machine that runs, or one no reader says is stopped, carries no such mark. The
+    // processors and the memory are what runs the machine holds at this reading, never a record of them (plan
+    // amendment 151); a size none says, or one that could not be read, is left out.
     async read(context: Context, machine: Machine): Promise<Overview> {
         const needs = await this.#needs(context, machine.name());
         const stopped = (await this.#stopped?.(context, machine.name())) === true;
+        const sized: Sized =
+            this.#sized === undefined
+                ? {}
+                : await this.#sized(context, machine.name()).catch((): Sized => ({}));
         return {
             machine: machine.name(),
             needs,
             lines: await this.#lines(context, machine),
             ...(stopped ? { stopped } : {}),
+            ...(sized.cpus === undefined ? {} : { cpus: sized.cpus }),
+            ...(sized.memory === undefined ? {} : { memory: sized.memory }),
         };
     }
 }

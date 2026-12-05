@@ -95,7 +95,7 @@ describe('extensions', () => {
         // Then - Overview, Library and Journal open it, untitled; Extensions lists the three, Servers included
         expect(error).toBeUndefined();
         expect(machineTree(tree)).toBe(
-            `[${opening},{"entries":[{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"},{"label":"off","mark":"machine","nested":false,"page":"machine/off"}],"title":"Machines"},${extensions}]`,
+            `[${opening},{"entries":[{"label":"dev","mark":"blue","nested":true,"page":"machine/dev"},{"label":"off","mark":"purple","nested":true,"page":"machine/off"}],"title":"Machines"},${extensions}]`,
         );
     });
 

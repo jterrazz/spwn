@@ -109,7 +109,7 @@ export function accounts(): Extension {
                 id: 'sign-ins',
                 order: 4,
                 pattern: listing,
-                title: 'Sign-ins',
+                title: 'Accounts',
             },
         ],
         space: machineSpace,

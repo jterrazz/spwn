@@ -1,5 +1,13 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
+import type {
+    Guest,
+    Made,
+    Network,
+    Ran,
+    Share,
+    Size,
+    Sized,
+} from '../../../contract/hypervisor.ts';
 import type { Proof } from '../../domain/proof.ts';
 
 // value: what the guest wrote on its serial console in its last run, then what the hypervisor said of that run.
@@ -31,6 +39,8 @@ export type Bridged = {
 // - `rename`: gives a stopped guest a name no guest holds, its console going with it; one that runs is refused,
 //   `running`, a name a guest holds is `taken`, and a guest that is not there `missing`.
 // - `resize`: gives a stopped guest the size it is told, what is zero left as it is; one that runs is refused.
+// - `sized`: the processors and the memory in megabytes a guest holds now, read at each asking; a guest that is not
+//   there, or whose size cannot be read, is a failure.
 // - `exec`: runs a command in a running guest; a guest that is not there is `missing`.
 // - `interface`: the Mac's default network interface, empty when it has none.
 export type Technology = {
@@ -51,5 +61,6 @@ export type Technology = {
     readonly interface: (context: Context) => Promise<string>;
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly stop: (context: Context, name: string) => Promise<void>;
 };

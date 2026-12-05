@@ -124,6 +124,6 @@ export function signIns(answer: string): Document {
                 title: 'Sign-ins',
             }),
         ],
-        says: 'Who is signed in on each machine',
+        says: 'Who is signed in on each machine, and what the vault granted',
     });
 }

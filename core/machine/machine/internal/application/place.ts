@@ -15,6 +15,7 @@ import type { Router } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Detail } from '../../contract/documents.ts';
 import { exec, read, remove, ssh, start, stop } from '../../contract/machines.ts';
+import type { Sized } from './gateway/host.ts';
 
 // value: the two states of a machine a gesture of its place is offered in, as `machines.show` answers them.
 const running = 'running';
@@ -39,9 +40,10 @@ function gesture(
     };
 }
 
-// value: what a machine that runs is reached by from its place, as the approved demo offers it: a terminal on it, and
-// one command run there with its output shown, each asking nothing; the window makes both through its own command
-// line, `machines ssh` and `machines exec`, which the engine judges as it judges the terminal's (plan amendment 140 (c)).
+// value: what a machine that runs is reached by from the body of its place: one command run there with its output
+// shown, asking nothing; the window makes it through its own command line, `machines exec`, which the engine judges as
+// it judges the terminal's (plan amendment 140 (c)). Its terminal is the main button of the head, as the approved demo
+// draws it (plan amendment 145 (a), D24).
 function reached(machine: string): Block {
     const reach = (call: string, label: string, weight: string): Ask =>
         ask({ asks: asks({ kind: asksNothing }), call, label, target: machine, weight });
@@ -49,10 +51,6 @@ function reached(machine: string): Block {
         columns: ['Reach it', ''],
         none: 'Nothing reaches this machine.',
         rows: [
-            [
-                text({ quiet: true, text: 'A terminal on it, as its user' }),
-                pressed({ action: reach(ssh.name, 'Open terminal', 'primary') }),
-            ],
             [
                 text({ quiet: true, text: 'One command, its output shown here' }),
                 pressed({ action: reach(exec.name, 'Run a command', 'plain') }),
@@ -89,6 +87,12 @@ export function place(detail: Detail): Document {
     if (detail.state === running) {
         actions.push(
             gesture(detail.name, {
+                asks: { kind: 'none' },
+                call: ssh.name,
+                label: 'Open terminal',
+                weight: 'primary',
+            }),
+            gesture(detail.name, {
                 asks: { kind: 'yes' },
                 call: stop.name,
                 label: 'Stop',
@@ -124,15 +128,24 @@ export function place(detail: Detail): Document {
 }
 
 // value: what the engine reads of a machine through `machines.show`, asked of the calls it is handed: the page of its
-// place, and whether it is stopped now, so nothing is read on it while it is (plan amendment 140 (c)).
+// place, the size what runs it holds now (plan amendment 151), and whether it is stopped now, so nothing is read on it
+// while it is (plan amendment 140 (c)).
 export function shownBy(shows: Router): {
     readonly place: (context: Context, name: string) => Promise<Document>;
+    readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly stopped: (context: Context, name: string) => Promise<boolean>;
 } {
     const shown = async (context: Context, name: string): Promise<Detail> =>
         await asked(context, shows, read, { name });
     return {
         place: async (context, name) => place(await shown(context, name)),
+        sized: async (context, name) => {
+            const { cpus, memory } = await shown(context, name);
+            return {
+                ...(cpus === undefined ? {} : { cpus }),
+                ...(memory === undefined ? {} : { memory }),
+            };
+        },
         stopped: async (context, name) => {
             const { state } = await shown(context, name);
             return state === stopped;

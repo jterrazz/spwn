@@ -13,6 +13,9 @@ import {
     string,
     unique,
 } from '../../../../../kernel/schema/schema.ts';
+import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
+import { macOS } from '../../domain/machine.ts';
+import type { Machine } from '../../domain/machine.ts';
 
 // value: the system of a machine whose record is written before it is made, and so before its system is read.
 export const unread = 'unread';
@@ -113,3 +116,20 @@ export function written(one: Record): Uint8Array {
 // value: the store of the machines the engine made, kept: a reset never reaches it, since a machine Spwn made is
 // known as such only by its record.
 export const store = declare('machine.machines', kept, document);
+
+// value: the system a record says its machine runs: a machine of an unread system counts as one running macOS.
+export function systemOf(one: Record): string {
+    return one.system === unread ? macOS : one.system;
+}
+
+// value: a guest of the hypervisor as the fleet lists it, by the record that says Spwn made it: its disk, its state, its
+// system, and whether it is a throwaway.
+export function seen(guest: Guest, one: Record): Machine {
+    return {
+        disk: guest.disk,
+        ephemeral: one.ephemeral === true,
+        name: guest.name,
+        state: guest.running ? 'running' : 'stopped',
+        system: systemOf(one),
+    };
+}

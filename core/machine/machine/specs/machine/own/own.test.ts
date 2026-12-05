@@ -85,6 +85,33 @@ describe('own', () => {
         ]);
     });
 
+    test('a machine holds the size its hypervisor holds now, read at each asking, and its record never keeps one', async () => {
+        // Given - an image running macOS, a machine made of a size and another made of none
+        const host = owned(new Technology({ name: 'sequoia' }).mac('sequoia'), inProcess());
+        await host.create(context, {
+            ...ordered('dev', 'sequoia'),
+            size: { cpus: 4, disk: 0, memory: 8192 },
+        });
+        await host.create(context, ordered('lab', 'sequoia'));
+        const sizes = async (): Promise<unknown> => [
+            await host.sized(context, 'dev'),
+            await host.sized(context, 'lab'),
+        ];
+
+        // When - each is sized, then dev is given more memory and both are sized again
+        const made = await sizes();
+        await host.resize(context, 'dev', { cpus: 0, disk: 0, memory: 16_384 });
+        const edited = await sizes();
+        const [kept] = await host.book.get(context, 'dev');
+
+        // Then - dev says what it was made with, then its edit; lab says none; dev's record names no size
+        expect([made, edited, kept]).toStrictEqual([
+            [{ cpus: 4, memory: 8192 }, {}],
+            [{ cpus: 4, memory: 16_384 }, {}],
+            { image: 'sequoia', made: '2026-11-30T09:00:00Z', name: 'dev', system: 'macos' },
+        ]);
+    });
+
     test('testAGuestABuildMakesIsSpwnsByItsRecordUntilTakenBack', async () => {
         // Given - a guest made by hand
         const technology = new Technology({ name: 'byhand' });

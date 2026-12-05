@@ -74,6 +74,10 @@ export type Extension = {
     // value: the extension is off for a machine until its owner turns it on there: the default of its switch. One
     // not marked is on wherever nothing turned it off.
     readonly opt?: boolean;
+    // value: the kinds of machine the extension applies to, `this-mac` for the Mac the engine runs on and `guest` for
+    // any machine of its fleet: its pages are listed on, and its switch is drawn for, a machine of these kinds alone.
+    // One that says none applies to every kind.
+    readonly runsOn?: readonly ('guest' | 'this-mac')[];
     readonly grants?: readonly Grant[];
     // value: the plans of admin steps the extension needs root for, each by its name, under the grant `run-as-root`,
     // as the manifest of a plugin says `needs: sudo`: what it declares is the whole of what may ever run as root for it.
@@ -109,6 +113,7 @@ const extensionFields = [
     'summary',
     'space',
     'opt',
+    'runsOn',
     'grants',
     'admin',
     'home',

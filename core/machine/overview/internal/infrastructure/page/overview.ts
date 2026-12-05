@@ -1,4 +1,5 @@
-import type { Block, Document } from '../../../../../extension/page.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
+import type { Block, Cell, Document, Tile } from '../../../../../extension/page.ts';
 import {
     ask,
     asks,
@@ -8,17 +9,24 @@ import {
     badge,
     brief,
     briefs,
+    count,
     document,
     machinePlace,
+    measured,
     named,
     notice,
     ok,
+    quantity,
     table,
     text,
+    tile,
+    tiles,
     warn,
 } from '../../../../../extension/page.ts';
 import { everywhere } from '../../../../../extension/scoped.ts';
 import { strict } from '../../../../../extension/strict.ts';
+import { machineMarked, macMarked } from '../../../../../kernel/page/navigation.ts';
+import type { Marked } from '../../../../../kernel/page/navigation.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { kept } from '../../../../../kernel/secret/screen.ts';
 import { overviewDocument } from '../../../contract/overview.ts';
@@ -41,6 +49,30 @@ const heads = [
 
 // value: the words of the scope that holds every machine, as the page says it.
 const everyLabel = 'All machines';
+
+// value: what the column Kind says of a machine of the fleet, every machine but This Mac being a virtual machine a Mac
+// runs.
+const guestKind = 'Virtual machine';
+
+// value: what a cell says of a size what runs the machine holds none of, or that could not be read.
+const unsized = '—';
+
+// value: the processors a machine holds, as the column CPU says them, a dash when it holds none.
+function coresOf(cpus: number | undefined): Cell {
+    return cpus === undefined
+        ? text({ quiet: true, text: unsized })
+        : text({ text: cpus === 1 ? '1 core' : `${String(cpus)} cores` });
+}
+
+// value: the memory a machine holds in megabytes, as the column Memory says it in gigabytes to a tenth, a dash when it
+// holds none.
+function gigabytesOf(memory: number | undefined): Cell {
+    if (memory === undefined) {
+        return text({ quiet: true, text: unsized });
+    }
+    const gigabytes = Number((memory / 1024).toFixed(1));
+    return text({ text: `${String(gigabytes)} GB` });
+}
 
 const someText = wire.sometimes(wire.text());
 
@@ -118,20 +150,71 @@ export function overview(answer: string): Document {
     });
 }
 
+type Counts = {
+    readonly listed: number;
+    readonly needs: number;
+    readonly running: number;
+    readonly unread: number;
+};
+
+// value: the two tiles of the page of every machine: how many of the machines listed run, and how many things wait on
+// the owner.
+function counting(counts: Counts): readonly Tile[] {
+    const ran = quantity({
+        of: counts.listed,
+        things: 'machines',
+        unit: count,
+        value: counts.running,
+    });
+    const waiting = quantity({ unit: count, value: counts.needs });
+    return [
+        tile({
+            line: counts.unread === 0 ? 'read now' : `${String(counts.unread)} not read`,
+            reads: measured({ amount: ran }),
+            title: 'Running',
+        }),
+        tile({
+            line: counts.needs === 0 ? 'nothing' : 'see the notices above',
+            reads: measured({ amount: waiting }),
+            title: 'Needs you',
+        }),
+    ];
+}
+
+// value: the mark of the machine at `at` of the scope, as the tree marks it: This Mac by its icon, flat, and each machine
+// it runs by the dot of the next colour, nested, counted among the machines before it that are not This Mac (D23).
+function markOf(targets: readonly string[], at: number): Marked {
+    if (targets[at] === thisMac) {
+        return macMarked;
+    }
+    return machineMarked(targets.slice(0, at).filter((one) => one !== thisMac).length);
+}
+
 // invariant: the Overview of every machine folds each row of the scope, in its order: each need of a machine read is
 // a notice under its machine's name, in its tone and rank, with the one button `needs fix` of a need this Mac fixes;
-// then the table "Machines", one row per machine: its count of needs, or, for a machine that could not be read, why,
-// marked "Not read" and never counted as needing nothing, its why screened; a machine stopped that needs nothing is
-// "Stopped", not read while it is (plan amendment 140 (c)). The head counts the needs of the machines read, then how
-// many could not be read.
+// then the tiles as the approved demo draws them (plan amendment 145 (a), D12): "Running", the machines read and not
+// stopped of the machines listed, and "Needs you", what the machines read need; then the table "Fleet", one row per
+// machine, named with the mark of its kind as the tree marks it (`markOf`, D23); then its Kind, This Mac or a virtual
+// machine, its count of needs, or, for a machine that could not be read, why, marked "Not read" and never counted as
+// needing nothing, its why screened; a machine stopped that needs nothing is "Stopped", not read while it is (plan
+// amendment 140 (c)). The head counts the needs of the machines read, then how many could not be read. The columns CPU
+// and Memory say what runs each machine holds at this reading, its processors and its memory, a dash for a machine that
+// holds none or could not be read (plan amendment 151); the demo's tiles CPU, Memory and Disk wait for a sample of use
+// no page of the core holds.
 export function every(scoped: string): Document {
     const read = strict(scoped, scopedDocument);
     const notices: Block[] = [];
-    const rows = read.rows.map((row) => {
-        const machine = named({ label: row.target, mark: 'blue', opens: machinePlace(row.target) });
+    const targets = read.rows.map((row) => row.target);
+    const rows = read.rows.map((row, at) => {
+        const marked = markOf(targets, at);
+        const machine = named({ label: row.target, ...marked, opens: machinePlace(row.target) });
+        const kind = text({ quiet: true, text: marked.nested ? guestKind : thisMac });
+        const sized = [coresOf(row.answer?.cpus), gigabytesOf(row.answer?.memory)];
         if (row.answer === undefined) {
             return [
                 machine,
+                kind,
+                ...sized,
                 text({ quiet: true, text: kept(row.missed?.why ?? 'not read') }),
                 badge({ text: 'Not read', tone: warn }),
             ];
@@ -141,12 +224,16 @@ export function every(scoped: string): Document {
         if (row.answer.stopped === true && needs.length === 0) {
             return [
                 machine,
+                kind,
+                ...sized,
                 text({ quiet: true, text: 'not read while stopped' }),
                 badge({ text: 'Stopped', tone: ok }),
             ];
         }
         return [
             machine,
+            kind,
+            ...sized,
             text({ text: counted(needs.length) }),
             needs.length > 0
                 ? badge({ text: 'Needs you', tone: warn })
@@ -155,15 +242,19 @@ export function every(scoped: string): Document {
     });
     const needs = read.rows.reduce((sum, row) => sum + (row.answer?.needs.length ?? 0), 0);
     const unread = read.rows.filter((row) => row.answer === undefined).length;
+    const running = read.rows.filter(
+        (row) => row.answer !== undefined && row.answer.stopped !== true,
+    ).length;
     return document({
         actions: heads,
         blocks: [
             ...notices,
+            tiles({ tiles: counting({ listed: read.rows.length, needs, running, unread }) }),
             table({
-                columns: ['Machine', 'Needs', 'State'],
+                columns: ['Machine', 'Kind', 'CPU', 'Memory', 'Needs', 'State'],
                 none: 'No machine is listed.',
                 rows,
-                title: 'Machines',
+                title: 'Fleet',
             }),
         ],
         says: `${read.scope === everywhere ? everyLabel : read.scope} · ${countedOf(needs, unread)}`,

@@ -49,6 +49,9 @@ export type Fleet = Partial<Reached> & {
     // value: whether a machine is stopped now, so nothing is read on it while it is (plan amendment 140 (c)); none
     // says no machine is.
     readonly stopped?: (context: Context, machine: string) => Promise<boolean>;
+    // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking (plan
+    // amendment 151); none says it holds none.
+    readonly sized?: (context: Context, machine: string) => Promise<Sized>;
     // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
     readonly unled?: (context: Context) => Promise<void>;
 };
@@ -67,8 +70,12 @@ export type Given = {
     readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
     readonly open: (part: Extension) => (context: Context, machine: string) => Promise<Machine>;
     readonly shelf: Shelf;
+    readonly sized: (context: Context, machine: string) => Promise<Sized>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
 };
+
+// value: the processors and the memory in megabytes a machine holds, each left out when it holds none.
+export type Sized = { readonly cpus?: number; readonly memory?: number };
 
 // value: what the machines of a space are composed on: the shelf of the memory, which refuses every read and write until
 // the engine opened it; the vault's delivery of a secret, which the engine keeps; the one clock; the pages every part

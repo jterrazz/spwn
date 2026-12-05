@@ -14,6 +14,21 @@ export function machinePlace(machine: string): string {
     return `${machines}/${machine}`;
 }
 
+// value: how a machine is marked where it is named, in a tree or a table: the name of its mark and whether it is nested
+// under the one above it.
+export type Marked = { readonly mark: string; readonly nested: boolean };
+
+// value: a Mac, by the icon the window draws a Mac by, flat.
+export const macMarked: Marked = { mark: 'mac', nested: false };
+
+// value: the data colours a machine a Mac runs is known by, in the window's order of its data colours.
+const machineColours = ['blue', 'purple', 'teal', 'indigo', 'pink', 'sky', 'lilac', 'slate'];
+
+// invariant: the machine at `at` among those a Mac runs is the dot of the colour at `at`, cycling, nested (D23).
+export function machineMarked(at: number): Marked {
+    return { mark: machineColours[at % machineColours.length] ?? 'blue', nested: true };
+}
+
 // value: a count or a size said at the end of an entry's row, as a number in its unit, urgent when it waits for the
 // owner.
 export type Note = { readonly amount: Quantity; readonly urgent: boolean };
@@ -133,7 +148,7 @@ function soundEntry(where: string, at: number, under: string, held: Entry): stri
     if (!whole(held)) {
         return `an entry of group ${at + 1} of ${where} has no label, no mark or opens no page`;
     }
-    return under !== '' && !held.page.startsWith(`${under}/`)
+    return under !== '' && held.page !== under && !held.page.startsWith(`${under}/`)
         ? `the entry ${held.page} of ${where} is not named under ${under}`
         : '';
 }
@@ -160,8 +175,8 @@ function soundPlace(held: Place): string {
 }
 
 // invariant: a navigation is sound before it is sent: every entry has a label, a mark and the page it opens, a group
-// that was not read lists nothing, a place says its way back and names its pages under its own, and every entry of
-// the inbox opens a page.
+// that was not read lists nothing, a place says its way back and names its pages under its own, or its own page, and
+// every entry of the inbox opens a page.
 export function soundNavigation(held: Navigation): string {
     const said = firstOf([
         soundGroups('the space agent', held.agent, ''),

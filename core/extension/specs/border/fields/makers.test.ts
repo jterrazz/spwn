@@ -170,7 +170,7 @@ describe('makers', () => {
 
         // Then - the maker refuses it, saying the field and the ones it takes
         expect(() => defineExtension(given)).toThrow(
-            'defineExtension: `call` is no field of an extension; it takes name, summary, space, opt, grants, admin, home, kinds, calls, commands, keys, pages, checks, jobs, histories, opens, ends, configuration, outline',
+            'defineExtension: `call` is no field of an extension; it takes name, summary, space, opt, runsOn, grants, admin, home, kinds, calls, commands, keys, pages, checks, jobs, histories, opens, ends, configuration, outline',
         );
     });
 });

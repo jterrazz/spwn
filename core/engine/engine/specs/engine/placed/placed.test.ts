@@ -1,3 +1,5 @@
+import type { Extension } from '../../../../../extension/extension.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
 import type { Document } from '../../../../../extension/page.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { refused } from '../../../../../kernel/failure/failure.ts';
@@ -52,6 +54,12 @@ function why(document: Document | undefined): string {
     return block?.kind === 'table' ? block.none : '';
 }
 
+// value: the labels of the cards of the document, in their order, none when it has no cards.
+function cardsOf(document?: Document): string[] {
+    const block = document?.blocks.find((one) => one.kind === 'cards');
+    return block?.kind === 'cards' ? block.cards.map((one) => one.label) : [];
+}
+
 function given(overrides: Partial<Homed> = {}): Homed {
     return {
         extensions: [
@@ -86,6 +94,20 @@ function given(overrides: Partial<Homed> = {}): Homed {
                 summary: 'What fills a machine.',
             },
             { name: 'quiet', space: 'machine', summary: 'An extension with no page.' },
+            {
+                name: 'core',
+                pages: [
+                    {
+                        answers: 'core.show',
+                        icon: 'grid',
+                        id: 'core',
+                        order: 1,
+                        pattern: 'table',
+                        title: 'Core',
+                    },
+                ],
+                summary: 'A brick of the core with a page, of no space an owner turns.',
+            },
         ],
         needs: async () => await Promise.resolve([expired]),
         place: async () => await Promise.resolve(place),
@@ -146,6 +168,21 @@ describe('placed', () => {
         ]);
     });
 
+    test('only an extension of the Machine space with a page is a card: a brick of the core and a page-less extension are none', async () => {
+        // Given - the extensions of the program: two of the Machine space, one with no page, one of no space
+        const home = homeOf(given());
+
+        // When - its home is read
+        const document = await home?.(background(), 'dev');
+
+        // Then - the cards are the two Machine extensions with a page, never the core's brick nor the quiet one
+        const block = document?.blocks.find((one) => one.kind === 'cards');
+        const labels = block?.kind === 'cards' ? block.cards.map((one) => one.label) : [];
+        expect(labels).toStrictEqual(['Accounts', 'Storage']);
+        expect(labels).not.toContain('Core');
+        expect(labels).not.toContain('quiet');
+    });
+
     test('a stopped machine is read for nothing, and a refused read of its needs is said in Health', async () => {
         // Given - one machine stopped, one whose needs are refused
         const stopped = homeOf(given({ stopped: async () => await Promise.resolve(true) }));
@@ -183,5 +220,35 @@ describe('placed', () => {
             'table:Health',
             'facts:Facts',
         ]);
+    });
+
+    test('an extension that runs on This Mac alone is a card on no machine of the fleet, and This Mac draws no switch', async () => {
+        // Given - the extensions of the program, one of them declaring it runs on This Mac
+        const awake: Extension = {
+            name: 'awake',
+            pages: [
+                {
+                    answers: 'awake.show',
+                    icon: 'sun',
+                    id: 'awake',
+                    order: 5,
+                    pattern: 'dashboard',
+                    title: 'Awake',
+                },
+            ],
+            runsOn: ['this-mac'],
+            space: 'machine',
+            summary: 'Keep a machine from sleeping.',
+        };
+        const home = homeOf(given({ extensions: [...given().extensions, awake] }));
+
+        // When - the home of This Mac and the home of a machine of the fleet are read
+        const [mac, dev] = await Promise.all([
+            home?.(background(), thisMac),
+            home?.(background(), 'dev'),
+        ]);
+
+        // Then - Awake is no card on dev, and This Mac draws no switch at all (plan amendment 145 (b), D3)
+        expect([cardsOf(mac), cardsOf(dev)]).toStrictEqual([[], ['Accounts', 'Storage']]);
     });
 });

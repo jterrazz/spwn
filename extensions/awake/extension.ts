@@ -98,6 +98,7 @@ export function awake(): Extension {
     return defineExtension({
         name: 'awake',
         summary: 'Keep a machine from sleeping while work runs on it, and say when it is kept.',
+        runsOn: ['this-mac'],
         space: machineSpace,
         grants: [runOnMachine, runAsRoot],
         admin,

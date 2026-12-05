@@ -26,6 +26,13 @@ describe('page', () => {
         expect(drawn).toStrictEqual([keptPage, asleepPage]);
     });
 
+    test('the extension of Awake runs on This Mac alone, so no machine of the fleet lists it', () => {
+        // Given - the extension of Awake
+
+        // Then - it declares the one kind of machine it applies to
+        expect(awake().runsOn).toStrictEqual(['this-mac']);
+    });
+
     test('a machine that follows its Mac, or is no Mac, draws the page empty, never a page that could not be read', () => {
         // Given - the page the extension gives
 

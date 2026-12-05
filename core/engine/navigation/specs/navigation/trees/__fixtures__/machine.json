@@ -3,14 +3,14 @@
         "entries": [
             {
                 "label": "dev",
-                "mark": "machine",
-                "nested": false,
+                "mark": "blue",
+                "nested": true,
                 "page": "machine/dev"
             },
             {
                 "label": "lab",
-                "mark": "machine",
-                "nested": false,
+                "mark": "purple",
+                "nested": true,
                 "note": {
                     "amount": {
                         "unit": "count",

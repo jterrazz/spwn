@@ -11,7 +11,7 @@ describe('place', () => {
         ],
         [
             'running',
-            `[{"kind":"call","asks":{"kind":"yes"},"call":"machines.stop","label":"Stop","target":"lab","weight":"plain"},${deleting}]`,
+            `[{"kind":"call","asks":{"kind":"none"},"call":"machines.ssh","label":"Open terminal","target":"lab","weight":"primary"},{"kind":"call","asks":{"kind":"yes"},"call":"machines.stop","label":"Stop","target":"lab","weight":"plain"},${deleting}]`,
         ],
         ['starting', `[${deleting}]`],
     ])('testThePlaceOfAMachineOffersTheGesturesOfItsState: %s', (state, want) => {
@@ -29,19 +29,19 @@ describe('place', () => {
     });
 
     test.each([
-        ['running', ['machines.ssh:Open terminal:lab', 'machines.exec:Run a command:lab']],
-        ['stopped', []],
-        ['starting', []],
+        ['running', ['machines.exec:Run a command:lab'], ['Open terminal', 'Stop', 'Delete']],
+        ['stopped', [], ['Start', 'Delete']],
+        ['starting', [], ['Delete']],
     ])(
-        'a machine that runs is reached from its place by a terminal and one command: %s',
-        (state, want) => {
+        'a machine that runs opens its terminal from its head, as the demo draws it, and is reached by one command in its body: %s',
+        (state, want, head) => {
             // Given - a machine read in that state
             const detail = { name: 'lab', pages: [], state };
 
             // When - its place is folded from what was read
             const document = place(detail);
 
-            // Then - a running machine offers a terminal and a command in its body, its head two steps at most
+            // Then - a running machine offers one command in its body, and its terminal first in its head (D24)
             const offered = document.blocks.flatMap((block) =>
                 block.kind === 'table'
                     ? block.rows.flatMap((row) =>
@@ -56,7 +56,9 @@ describe('place', () => {
                     : [],
             );
             expect(offered).toStrictEqual(want);
-            expect((document.actions ?? []).length).toBeLessThanOrEqual(2);
+            expect(
+                (document.actions ?? []).map((one) => (one.kind === 'call' ? one.label : '')),
+            ).toStrictEqual(head);
         },
     );
 

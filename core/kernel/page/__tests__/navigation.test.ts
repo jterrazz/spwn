@@ -6,7 +6,9 @@ import {
     inbox,
     line,
     listed,
+    machineMarked,
     machinePlace,
+    macMarked,
     navigation,
     note,
     place,
@@ -90,6 +92,58 @@ describe('navigation', () => {
         expect([machinePlace('dev'), everywhere]).toStrictEqual(['machine/dev', 'all']);
         expect(JSON.stringify(listing)).toBe(
             '{"page":"machine/dev","reading":{"says":"2 GB free","state":{"text":"ok","tone":"ok"}},"title":"dev"}',
+        );
+    });
+
+    test('a place may open on its own page, its Home, and still names no page of another (D10)', () => {
+        // Given - a place whose first entry is the place itself, and one whose entry only shares its name's start
+        const homed = place({
+            back: toMachines,
+            entry: dev,
+            groups: [
+                group({ entries: [entry({ label: 'Home', mark: 'grid', page: 'machine/dev' })] }),
+            ],
+        });
+        const shared = place({
+            back: toMachines,
+            entry: dev,
+            groups: [
+                group({
+                    entries: [entry({ label: 'Disk', mark: 'page', page: 'machine/device' })],
+                }),
+            ],
+        });
+
+        // Then - the first is sound, the second refused
+        expect(soundNavigation(navigation({ places: [homed] }))).toBe('');
+        expect(soundNavigation(navigation({ places: [shared] }))).toBe(
+            'the entry machine/device of the place machine/dev is not named under machine/dev',
+        );
+    });
+
+    test('a Mac is marked by its icon, flat, and each machine a Mac runs by the dot of the next data colour, nested, the first again after the last (D23)', () => {
+        // Given - ten machines a Mac runs, counted from the first
+
+        // When - each is marked
+        const marked = Array.from({ length: 10 }, (_, at) => machineMarked(at));
+
+        // Then - a Mac says its icon; the machines take the eight data colours in the window's order, then start again
+        expect([macMarked, marked.map((one) => `${one.mark}:${String(one.nested)}`)]).toStrictEqual(
+            [
+                { mark: 'mac', nested: false },
+                [
+                    'blue:true',
+                    'purple:true',
+                    'teal:true',
+                    'indigo:true',
+                    'pink:true',
+                    'sky:true',
+                    'lilac:true',
+                    'slate:true',
+                    'blue:true',
+                    'purple:true',
+                ],
+            ],
         );
     });
 
