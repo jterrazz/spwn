@@ -108,7 +108,12 @@ export async function allowed(
 }
 
 // value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
-export { ownersFolders, beside as thisMacBeside } from './internal/infrastructure/here/local.ts';
+export {
+    guestFolders,
+    inGuest,
+    ownersFolders,
+    beside as thisMacBeside,
+} from './internal/infrastructure/here/local.ts';
 
 // invariant: the home a machine shares folders of is the one the composition root opened, whose door reaches nothing
 // past it and follows no link; a home that could not be opened shares nothing.

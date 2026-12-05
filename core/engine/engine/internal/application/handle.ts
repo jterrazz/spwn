@@ -16,6 +16,7 @@ import {
 import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
+import { guestDoor } from './door.ts';
 import type { Histories, Place } from './gateway/histories.ts';
 import type { Switches } from './switches.ts';
 
@@ -33,9 +34,9 @@ export type Fleet = {
 // ship, whether it is on there, the process the engine runs as when it runs on that machine, the values of the one
 // section of the configuration that part declared, the histories of the memory, the home of This Mac, as the engine
 // opened it once, none when the engine was handed no home, and the one port of root of the machine, none when no
-// space hands one. The files of a machine's disk are handed by the engine that holds them; this engine holds none
-// yet, so the handle refuses each in the words of what it lacks. Root is asked of the port alone, which refuses a far
-// call a paired device asked (`rooted`).
+// space hands one. The files of a guest's home are reached through the guest's own commands (`guestDoor`, plan
+// amendment 159); This Mac's are not yet, so the handle refuses each there in the words of what it lacks. Root is asked
+// of the port alone, which refuses a far call a paired device asked (`rooted`).
 export type Handed = {
     readonly fleet: Fleet;
     readonly histories: Histories;
@@ -82,6 +83,10 @@ export function homedOf(home: Account | undefined): (() => Promise<Home>) | unde
 export function handle(given: Handed): Machine {
     const { fleet, machine, of, port } = given;
     const kept = (history: string): Place => ({ history: `${of.name}.${history}`, machine });
+    const door =
+        machine === thisMac
+            ? undefined
+            : guestDoor(machine, async (context, command) => await fleet.run(context, machine, command));
     const opened: Machine = {
         configuration: () => given.values,
         engine: () => (machine === thisMac ? given.process : 0),
@@ -95,15 +100,23 @@ export function handle(given: Handed): Machine {
             return await given.histories.read(context, kept(history));
         },
         home: async () => await homeOf(given),
-        installed: async () => await Promise.reject(noDoor.of(machine)),
+        installed: async (context, path) =>
+            door === undefined
+                ? await Promise.reject(noDoor.of(machine))
+                : await door.installed(context, path),
         name: () => machine,
-        read: async () => await Promise.reject(noDoor.of(machine)),
+        read: async (context, folder, name) =>
+            door === undefined
+                ? await Promise.reject(noDoor.of(machine))
+                : await door.read(context, folder, name),
         remember: async (context, history, document) => {
             const most = keeps(of, history);
             await given.histories.append(context, kept(history), document, most);
         },
-        remove: async () => {
-            await Promise.reject(noDoor.of(machine));
+        remove: async (context, folder, name) => {
+            await (door === undefined
+                ? Promise.reject(noDoor.of(machine))
+                : door.remove(context, folder, name));
         },
         root: async (context, name) => {
             const declared = plan(of, name);

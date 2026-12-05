@@ -18,6 +18,23 @@ const npmQuiet = 'NPM_CONFIG_UPDATE_NOTIFIER=false';
 // value: how a program none of those folders holds ends on This Mac: as a shell on a machine says it, status 127.
 const unfound = 127;
 
+// value: the folders a program of a guest is found in, fixed and never read from the guest's environment, as This Mac's
+// are (plan amendment 159): the user's own and the ones Spwn's plugins install into first, then the package managers,
+// then the system's. `tart exec` hands a command the PATH of the guest's agent, which holds none of the user's own.
+export const guestFolders =
+    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
+
+// value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
+// words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.
+const guestShell = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"`;
+
+// invariant: a command of a guest is its program and its words, handed whole as the arguments of the guest's `/bin/sh`
+// and never spliced into its words, so no word of it is read by the shell; `tart exec` ends an absent program 125 with
+// nothing said, which a page would read as a failed run, so the shell says 127 itself.
+export function inGuest(command: readonly string[]): readonly string[] {
+    return ['/bin/sh', '-c', guestShell, ...command];
+}
+
 // value: what a fleet is asked of a machine by its name: whether it has it, and a command run on it.
 export type Reached = {
     readonly find: (context: Context, name: string) => Promise<void>;
@@ -29,7 +46,8 @@ export type Reached = {
 // system's door as they were given, never through `ssh` nor a shell, with the owner's fixed folders as its PATH and
 // the home as its HOME, `npm` its notifier off; a command of no words is refused before anything runs, and a program those folders do not hold ends 127
 // with nothing said, as a login's shell ends it on any other machine, so a page reads it as not installed alike. Any
-// other machine is the fleet's. Off a Mac, the fleet is handed as it is.
+// other machine is the fleet's, its command run under the guest's own shell with the guest's fixed folders (`inGuest`).
+// Off a Mac, the fleet is handed as it is.
 export function beside(
     here: {
         readonly home: { readonly path: string };
@@ -50,7 +68,7 @@ export function beside(
         },
         run: async (context, name, command) => {
             if (name !== thisMac) {
-                return await running(context, name, command);
+                return await running(context, name, inGuest(command));
             }
             const [program, ...args] = command;
             if (program === undefined || program === '') {
