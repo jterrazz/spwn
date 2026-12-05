@@ -168,6 +168,7 @@ describe('beats', () => {
         const first = given.beats.tick(background(), 2000);
         await settledTurns();
         await tick(given, 4000);
+        given.hanging.clear();
         given.hung.get('ops')?.();
         await first;
 

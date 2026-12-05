@@ -94,7 +94,10 @@ async function engine(): Promise<{
             return exit;
         },
         samples: async () => {
-            const [, answered] = await asked('activity', 'show', 'dev');
+            const [exit, answered] = await asked('activity', 'show', '--on', 'dev');
+            if (exit !== 0) {
+                throw new Error(`activity show: exit ${String(exit)}`);
+            }
             return [...answered.matchAll(/"busy":\d/gu)].length;
         },
         tick: async (at) => {
