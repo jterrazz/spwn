@@ -134,9 +134,11 @@ final class Host: NSObject {
             quit: { [weak self] in self?.doing(Gesture.quit) }
         ))
         if let button = item.button {
-            let symbol = NSImage(systemSymbolName: drawn.item.symbol, accessibilityDescription: drawn.item.label)
-            symbol?.isTemplate = true
-            button.image = symbol
+            let mark: NSImage? = drawn.item.symbol == Glyph.name
+                ? Glyph.image(label: drawn.item.label)
+                : NSImage(systemSymbolName: drawn.item.symbol, accessibilityDescription: drawn.item.label)
+            mark?.isTemplate = true
+            button.image = mark
             button.title = drawn.item.count ?? ""
             button.setAccessibilityLabel(drawn.item.label)
             button.toolTip = drawn.item.label
