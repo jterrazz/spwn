@@ -1,0 +1,386 @@
+import { settled } from '@spwn/test/double';
+import { chmodSync, existsSync, linkSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { Home } from '../../../../../extension/machine.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { guestHome } from '../../../internal/application/door.ts';
+import { cleared, ended, homes, madeHome, onGuest, shell } from './__setup__/guest.ts';
+
+// value: a guest held by this computer's own shell, through its home.
+function homed(home: string | undefined): { readonly home: Home; readonly ran: string[][] } {
+    const ran: string[][] = [];
+    return { home: guestHome('dev', shell(home, ran)), ran };
+}
+
+// value: a folder of the home laid with files, each path from the home to its text.
+function laid(home: string, files: Readonly<Record<string, string>>): void {
+    for (const [path, words] of Object.entries(files)) {
+        mkdirSync(join(home, path, '..'), { recursive: true });
+        writeFileSync(join(home, path), words);
+    }
+}
+
+// value: the text of a file of the home, or none when nothing has that name.
+function textOf(home: string, path: string): string | undefined {
+    return existsSync(join(home, path))
+        ? Bun.spawnSync(['/bin/cat', join(home, path)]).stdout.toString()
+        : undefined;
+}
+
+// value: a call of sudo on the marked throwaway guest, which must answer.
+function sudo(...words: readonly string[]): void {
+    const told = Bun.spawnSync(['sudo', '-n', ...words], { stderr: 'pipe' });
+    if (told.exitCode !== 0) {
+        throw new Error(`sudo ${words.join(' ')}: ${told.stderr.toString()}`);
+    }
+}
+
+// value: a user no account of a throwaway guest holds.
+const stranger = '4242';
+
+// value: a disk of memory is mounted by `mount -t tmpfs`, which a marked Linux guest has and a Mac does not.
+const onLinux = process.platform === 'linux' ? onGuest : describe.skip;
+
+describe('guest', () => {
+    afterEach(settled);
+
+    afterAll(cleared);
+
+    test('a folder there is held, and a file, a name not there and a folder past a file are none; a link at it or on its way is refused', async () => {
+        // Given - a folder, a file, a link to a folder and a folder behind a link
+        const home = madeHome();
+        laid(home, { '.npm/a': 'x', 'real/b/c': 'x' });
+        symlinkSync(join(home, 'real'), join(home, 'linked'));
+        const { home: door } = homed(home);
+
+        // When - each is asked
+        const said = [
+            await ended(door.holds(background(), '.npm')),
+            await door.holds(background(), '.npm'),
+            await door.holds(background(), '.npm/a'),
+            await door.holds(background(), 'none'),
+            await door.holds(background(), '.npm/a/b'),
+            await ended(door.holds(background(), 'linked')),
+            await ended(door.holds(background(), 'linked/b')),
+        ];
+
+        // Then - held, none, and refused in the words of the files door
+        expect(said).toStrictEqual([
+            'kept',
+            true,
+            false,
+            false,
+            false,
+            'system.link',
+            'system.link',
+        ]);
+    });
+
+    test('an erase takes the folder with everything under it, a link under it as a name and what it names kept', async () => {
+        // Given - npm's folder, holding a folder and a link out of it
+        const home = madeHome();
+        laid(home, { '.npm/_cacache/a': 'x', '.npm/b': 'x', kept: 'mine' });
+        symlinkSync(join(home, 'kept'), join(home, '.npm', 'out'));
+        const { home: door } = homed(home);
+
+        // When - it is erased
+        await door.erase(background(), '.npm');
+
+        // Then - the folder is gone, and what the link named is kept
+        expect([existsSync(join(home, '.npm')), textOf(home, 'kept')]).toStrictEqual([
+            false,
+            'mine',
+        ]);
+    });
+
+    test('an erase of a link, of a folder behind one, of no folder, or in a folder another program keeps is refused, and nothing goes', async () => {
+        // Given - a link to a folder, a folder behind it, a file, and another program's cache beside Spwn's own
+        const home = madeHome();
+        laid(home, {
+            'real/b/x': 'x',
+            plain: 'x',
+            '.local/state/other/s': 'x',
+            '.cache/other/x': 'x',
+            '.local/state/spwn-next/s': 'x',
+            '.cache/spwn-next/x': 'x',
+        });
+        symlinkSync(join(home, 'real'), join(home, 'linked'));
+        const { home: door } = homed(home);
+
+        // When - each is erased
+        const said = [
+            await ended(door.erase(background(), 'linked')),
+            await ended(door.erase(background(), 'linked/b')),
+            await ended(door.erase(background(), 'plain')),
+            await ended(door.erase(background(), 'none')),
+            await ended(door.erase(background(), '.cache/other')),
+            await ended(door.erase(background(), '.cache/spwn-next')),
+        ];
+
+        // Then - each refused in its words, everything kept but Spwn's own cache, which no other program keeps
+        expect([
+            said,
+            textOf(home, 'real/b/x'),
+            existsSync(join(home, 'linked')),
+            textOf(home, '.cache/other/x'),
+            existsSync(join(home, '.cache/spwn-next')),
+        ]).toStrictEqual([
+            [
+                'system.link',
+                'system.link',
+                'system.no-folder',
+                'system.no-folder',
+                'extension.claimed',
+                'kept',
+            ],
+            'x',
+            true,
+            'x',
+            false,
+        ]);
+    });
+
+    test('a name that is no clean path below the home is refused before anything runs, for every act', async () => {
+        // Given - a guest
+        const { home: door, ran } = homed(madeHome());
+
+        // When - names that leave the home are asked of each act
+        const said = [
+            await ended(door.holds(background(), '../x')),
+            await ended(door.erase(background(), '../x')),
+            await ended(door.erase(background(), '/etc')),
+            await ended(door.erase(background(), '.npm/../../x')),
+            await ended(door.erase(background(), '')),
+            await ended(door.make(background(), '../x')),
+            await ended(door.move(background(), '.npm', '../x')),
+            await ended(door.move(background(), '../x', '.npm')),
+            await ended(door.read(background(), '../x')),
+        ];
+
+        // Then - each outside, and the guest ran nothing
+        expect([said, ran]).toStrictEqual([Array.from({ length: 9 }, () => 'system.outside'), []]);
+    });
+
+    test('a move lands the folder at its place, every byte kept, and the source goes only then', async () => {
+        // Given - npm's folder left in the home, and the place its settings name
+        const home = madeHome();
+        laid(home, { '.npm/_cacache/a': 'bytes', '.npm/b': 'more', '.cache/x': 'x' });
+        const { home: door } = homed(home);
+
+        // When - it is moved below `.cache`
+        await door.move(background(), '.npm', '.cache/npm');
+
+        // Then - the folder is at its place, and the source is gone
+        expect([
+            textOf(home, '.cache/npm/_cacache/a'),
+            textOf(home, '.cache/npm/b'),
+            existsSync(join(home, '.npm')),
+        ]).toStrictEqual(['bytes', 'more', false]);
+    });
+
+    test('a move to a place that holds something, before anything is copied, through a link, of a folder holding a link or a file of a second name, or into a folder another program keeps, is refused, and both places are kept', async () => {
+        // Given - a held place, an unreadable source, links, a second name, and another program's cache
+        const home = madeHome();
+        laid(home, {
+            '.npm/a': 'source',
+            '.cache/npm/kept': 'there',
+            'locked/a': 'x',
+            'real/x': 'x',
+            'linking/a': 'x',
+            'twice/a': 'x',
+            '.local/state/other/s': 'x',
+            '.cache/other/x': 'x',
+        });
+        chmodSync(join(home, 'locked', 'a'), 0o000);
+        symlinkSync(join(home, 'real'), join(home, 'linked'));
+        symlinkSync(join(home, 'real'), join(home, 'linking', 'out'));
+        linkSync(join(home, 'twice', 'a'), join(home, 'second'));
+        const { home: door } = homed(home);
+
+        // When - each is moved
+        const said = [
+            await ended(door.move(background(), '.npm', '.cache/npm')),
+            await ended(door.move(background(), 'locked', '.cache/npm')),
+            await ended(door.move(background(), '.npm', 'linked/npm')),
+            await ended(door.move(background(), 'linked', 'moved')),
+            await ended(door.move(background(), 'linking', 'moved')),
+            await ended(door.move(background(), 'twice', 'moved')),
+            await ended(door.move(background(), '.npm', '.cache/other/npm')),
+            await ended(door.move(background(), 'none', 'moved')),
+        ];
+        chmodSync(join(home, 'locked', 'a'), 0o600);
+
+        // Then - each refused in its words, every source and place as it was
+        expect([
+            said,
+            textOf(home, '.npm/a'),
+            textOf(home, '.cache/npm/kept'),
+            existsSync(join(home, 'real', 'npm')),
+            existsSync(join(home, 'moved')),
+            existsSync(join(home, '.cache', 'other', 'npm')),
+        ]).toStrictEqual([
+            [
+                'system.taken',
+                'system.taken',
+                'system.link',
+                'system.link',
+                'system.link',
+                'system.two-names',
+                'extension.claimed',
+                'system.no-folder',
+            ],
+            'source',
+            'there',
+            false,
+            false,
+            false,
+        ]);
+    });
+
+    test('a folder is made with every folder on its way, and never through a link nor in a folder another program keeps', async () => {
+        // Given - a link to a folder and another program's cache
+        const home = madeHome();
+        laid(home, { 'real/x': 'x', '.local/state/other/s': 'x', '.cache/other/x': 'x' });
+        symlinkSync(join(home, 'real'), join(home, 'linked'));
+        const { home: door } = homed(home);
+
+        // When - folders are made
+        await door.make(background(), 'a/b/c');
+        const said = [
+            await ended(door.make(background(), 'linked/b')),
+            await ended(door.make(background(), '.cache/other/b')),
+        ];
+
+        // Then - the one below the home is made, the others refused and nothing made
+        expect([
+            existsSync(join(home, 'a', 'b', 'c')),
+            said,
+            existsSync(join(home, 'real', 'b')),
+            existsSync(join(home, '.cache', 'other', 'b')),
+        ]).toStrictEqual([true, ['system.link', 'extension.claimed'], false, false]);
+    });
+
+    test('a file is read whole, a name not there is none, and a link, a file of a second name, no plain file and a file past 64 KiB are refused', async () => {
+        // Given - settings of every byte, and each refusal
+        const home = madeHome();
+        const bytes = Uint8Array.from({ length: 300 }, (_, at) => at % 256);
+        writeFileSync(join(home, '.npmrc'), bytes);
+        laid(home, { 'real/x': 'x', twice: 'x', 'folder/x': 'x' });
+        symlinkSync(join(home, 'real', 'x'), join(home, 'linked'));
+        linkSync(join(home, 'twice'), join(home, 'second'));
+        writeFileSync(join(home, 'large'), new Uint8Array(64 * 1024 + 1));
+        const { home: door } = homed(home);
+
+        // When - each is read
+        const [read, there] = await door.read(background(), '.npmrc');
+        const [, none] = await door.read(background(), 'none');
+        const said = [
+            await ended(door.read(background(), 'linked')),
+            await ended(door.read(background(), 'twice')),
+            await ended(door.read(background(), 'folder')),
+            await ended(door.read(background(), 'large')),
+        ];
+
+        // Then - the bytes, and each in its words
+        expect([Buffer.from(read).equals(Buffer.from(bytes)), there, none, said]).toStrictEqual([
+            true,
+            true,
+            false,
+            ['system.link', 'system.two-names', 'system.not-a-file', 'system.too-large'],
+        ]);
+    });
+
+    test('a whole path below the home is named from it; the home itself, a path outside it, one not clean, and one in a folder another program keeps are none or refused; a guest that says no home has no door', async () => {
+        // Given - a guest whose home holds another program's cache, and one that says no home
+        const home = madeHome();
+        laid(home, { '.local/state/other/s': 'x', '.cache/other/x': 'x' });
+        const { home: door } = homed(home);
+        const homeless = homed(undefined).home;
+
+        // When - each path is asked
+        const said = [
+            await door.within(background(), `${home}/.cache/npm`),
+            await door.within(background(), home),
+            await door.within(background(), `${home}/`),
+            await door.within(background(), '/etc/npm'),
+            await door.within(background(), `${home}/../x`),
+            await door.within(background(), '.cache/npm'),
+            await ended(door.within(background(), `${home}/.cache/other/npm`)),
+            await ended(homeless.within(background(), '/home/dev/.cache/npm')),
+            await ended(homeless.holds(background(), '.npm')),
+        ];
+
+        // Then - named, none, refused
+        expect(said).toStrictEqual([
+            ['.cache/npm', true],
+            ['', false],
+            ['', false],
+            ['', false],
+            ['', false],
+            ['', false],
+            'extension.claimed',
+            'system.no-door',
+            'system.no-door',
+        ]);
+    });
+
+    onGuest('on a marked guest', () => {
+        const mounted: string[] = [];
+
+        const given = (): void => {
+            for (const at of mounted.splice(0)) {
+                Bun.spawnSync(['sudo', '-n', 'umount', at]);
+            }
+            for (const home of homes) {
+                Bun.spawnSync(['sudo', '-n', 'chown', '-R', String(process.getuid?.() ?? 0), home]);
+            }
+        };
+
+        test('an erase of a folder holding a file of another account is refused, and nothing goes', async () => {
+            // Given - a folder holding another account's file, and one of the proof's own beside it
+            const home = madeHome();
+            laid(home, { 'theirs/x': 'x', 'theirs/y': 'y', 'mine/x': 'x' });
+            sudo('chown', '-h', `${stranger}:${stranger}`, join(home, 'theirs', 'x'));
+            const { home: door } = homed(home);
+
+            // When - it is erased, then the file is given back
+            const erased = async (): Promise<readonly unknown[]> => [
+                await ended(door.erase(background(), 'theirs')),
+                existsSync(join(home, 'theirs', 'x')),
+                existsSync(join(home, 'theirs', 'y')),
+            ];
+            const said = await erased().finally(given);
+
+            // Then - refused, and every file kept
+            expect(said).toStrictEqual(['system.not-owner', true, true]);
+        });
+
+        onLinux('on Linux, where a proof mounts a disk of memory', () => {
+            test('an erase of a folder holding a folder of another disk is refused, and nothing goes', async () => {
+                // Given - a folder holding a folder of another disk with a file, the proof's own
+                const home = madeHome();
+                laid(home, { 'disk/x': 'x' });
+                mkdirSync(join(home, 'disk', 'other'));
+                const me = String(process.getuid?.() ?? 0);
+                const group = String(process.getgid?.() ?? 0);
+                const options = `size=1m,mode=0700,uid=${me},gid=${group}`;
+                sudo('mount', '-t', 'tmpfs', '-o', options, 'tmpfs', join(home, 'disk', 'other'));
+                mounted.push(join(home, 'disk', 'other'));
+                writeFileSync(join(home, 'disk', 'other', 'y'), 'x');
+                const { home: door } = homed(home);
+
+                // When - it is erased, then the disk is unmounted
+                const erased = async (): Promise<readonly unknown[]> => [
+                    await ended(door.erase(background(), 'disk')),
+                    existsSync(join(home, 'disk', 'x')),
+                    existsSync(join(home, 'disk', 'other', 'y')),
+                ];
+                const said = await erased().finally(given);
+
+                // Then - refused, and every file kept
+                expect(said).toStrictEqual(['system.other-disk', true, true]);
+            });
+        });
+    });
+});

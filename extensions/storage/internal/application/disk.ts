@@ -29,23 +29,49 @@ import {
     size as sizeOf,
     slow,
     nearlyFull as tight,
+    volume,
 } from '../domain/disk.ts';
 import type { Disk as Read, Sized } from '../domain/disk.ts';
 import type { Bound } from './gateway/bound.ts';
 import type { Images } from './gateway/images.ts';
 
-const measure = ['df', '-Pk', '/'];
-
-const clean = ['sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...rebuilt];
+// value: the one line a free runs, each folder a word of its own below the home: every folder of the table, or on This
+// Mac the home's `.cache` alone, the one folder its owner typed (plan amendment 97).
+function clean(machine: Machine): readonly string[] {
+    const folders = machine.name() === thisMac ? [cacheFolder] : rebuilt;
+    return ['sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...folders];
+}
 
 function within(home: string, folder: string): string {
     return home === '/' ? `/${folder}` : `${home}/${folder}`;
 }
 
-async function measured(context: Context, machine: Machine): Promise<Read> {
+// invariant: the system is asked before the disk, so a Mac's is read on the volume its data is on; a machine whose
+// system is not said, or is neither Linux nor a Mac, is unreadable and its disk is never read.
+async function volumeOf(context: Context, machine: Machine): Promise<string> {
     let ran: { readonly exit: number; readonly output: string };
     try {
-        ran = await machine.run(context, ...measure);
+        ran = await machine.run(context, 'uname', '-s');
+    } catch (error) {
+        throw unreadable.because(machine.name(), error);
+    }
+    if (ran.exit !== 0) {
+        throw unreadable.of(`${machine.name()}: \`uname -s\` answered exit ${String(ran.exit)}`);
+    }
+    const [at, known] = volume(ran.output);
+    if (!known) {
+        throw unreadable.of(
+            `${machine.name()}: no disk is known of the system ${ran.output.trim()}`,
+        );
+    }
+    return at;
+}
+
+async function measured(context: Context, machine: Machine): Promise<Read> {
+    const at = await volumeOf(context, machine);
+    let ran: { readonly exit: number; readonly output: string };
+    try {
+        ran = await machine.run(context, 'df', '-Pk', at);
     } catch (error) {
         throw unreadable.because(machine.name(), error);
     }
@@ -61,7 +87,7 @@ async function measured(context: Context, machine: Machine): Promise<Read> {
 
 // invariant: the home is asked of the machine once, by name, since a command of the machine may start in another
 // folder; a machine that names no whole path names no home, and its caches are never read as absent.
-async function asked(context: Context, machine: Machine): Promise<string> {
+export async function asked(context: Context, machine: Machine): Promise<string> {
     let ran: { readonly exit: number; readonly output: string };
     try {
         ran = await machine.run(context, 'printenv', 'HOME');
@@ -92,12 +118,7 @@ export class Disk {
 
     readonly usage = async (context: Context, machine: Machine): Promise<Usage> => {
         const disk = await measured(context, machine);
-        let kept: number;
-        try {
-            kept = await this.#images.kept(context, configurationOf(configuration, machine).images);
-        } catch (error) {
-            throw unreadable.because('the images', error);
-        }
+        const kept = machine.guest() ? 0 : await this.#kept(context, machine);
         const home = await asked(context, machine);
         const rows: Rebuildable[] = [];
         const missed: Unread[] = [];
@@ -119,6 +140,17 @@ export class Disk {
         };
     };
 
+    // invariant: the images are the host's, read for a machine that is no virtual machine alone: a virtual machine
+    // keeps none of its own, so its read says none and the host's folder is never read for it (plan amendment 158
+    // (S1)).
+    async #kept(context: Context, machine: Machine): Promise<number> {
+        try {
+            return await this.#images.kept(context, configurationOf(configuration, machine).images);
+        } catch (error) {
+            throw unreadable.because('the images', error);
+        }
+    }
+
     // invariant: a folder is named by its whole path and sized by `du` on its own file system with no link followed, so
     // nothing outside the folder is counted as its; a size not answered within the bound is too slow, whatever came
     // back.
@@ -138,8 +170,8 @@ export class Disk {
 }
 
 // invariant: on This Mac the home's `.cache` holds the caches of every program of its owner, so a free empties it only
-// when the owner types its name as `--folder .cache`, beside the yes the call asks; a yes alone empties nothing there.
-// A folder named is `.cache` on every machine, the one a free empties.
+// when the owner types its name as `--folder .cache`, beside the yes the call asks, and nothing but it goes; a yes alone
+// empties nothing there. Another machine empties every folder of the table, its `.cache` named or not.
 export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
     const named = input.folder === cacheFolder;
     if ((input.folder !== '' && !named) || (machine.name() === thisMac && !named)) {
@@ -149,7 +181,7 @@ export async function free(context: Context, machine: Machine, input: FolderInpu
     }
     let exit: number;
     try {
-        ({ exit } = await machine.run(context, ...clean));
+        ({ exit } = await machine.run(context, ...clean(machine)));
     } catch (error) {
         throw notFreed.because(machine.name(), error);
     }
@@ -172,7 +204,13 @@ export async function plan(
         return [];
     }
     const does = `free the caches of ${machine.name()}: ${String(disk.free)} MB free, ${String(wanted.free)} wanted`;
-    return [writesUnknown(does, clean, 'the caches it frees are whatever the system holds then')];
+    return [
+        writesUnknown(
+            does,
+            clean(machine),
+            'the caches it frees are whatever the system holds then',
+        ),
+    ];
 }
 
 export async function nearlyFull(context: Context, machine: Machine): Promise<readonly Finding[]> {
