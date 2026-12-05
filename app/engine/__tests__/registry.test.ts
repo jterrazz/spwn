@@ -55,6 +55,28 @@ describe('registry', () => {
         ]);
     });
 
+    test('a registry handed no randomness never gives an operation the id of one the store holds', async () => {
+        // Given - a store that holds a fetch that ended under the first id a registry numbers
+        const kept = store();
+        const first = '1'.padStart(32, '0');
+        await kept.put({ ...left, ended: 2, id: first, state: 'done' });
+        const registry = new Operations({ kept, now: () => 3 });
+        await registry.opened(() => undefined);
+
+        // When - a fetch is registered
+        const begun = registry.begun({
+            call: 'images.update',
+            cancel: () => undefined,
+            target: { kind: 'image', name: 'macos' },
+        });
+
+        // Then - it takes the next id, and the one that ended still reads done
+        expect([begun.id, registry.find(first).state]).toStrictEqual([
+            '2'.padStart(32, '0'),
+            'done',
+        ]);
+    });
+
     test('an operation that ended more than 7 days ago is let go, in the store too', async () => {
         // Given - a store that holds one operation ended 8 days ago, and one ended yesterday
         const kept = store();

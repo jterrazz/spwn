@@ -161,14 +161,15 @@ describe('fetched', () => {
         await again.stdin.end();
         const ended = await endedWithin(again);
 
-        // Then - the fetch was running in the first engine's memory, and the second reads it interrupted
+        // Then - running in the first engine, the second reads it interrupted, with no kind the memory keeps
         expect([
             held,
             /"call":"images\.update".*"state":"running"/u.test(before),
             answering,
             /"call":"images\.update".*"state":"interrupted"/u.test(listed),
+            listed.includes('"kind":"operation"'),
             ended,
-        ]).toStrictEqual([[true, true], true, true, true, 0]);
+        ]).toStrictEqual([[true, true], true, true, true, false, 0]);
     }, 60_000);
 
     test('a restart asked while a held tart clone fetches macos names the fetch in its question, and confirmed, ends the fetch with an interrupted line and answers again', async () => {
