@@ -320,6 +320,73 @@ describe('life', () => {
         ]);
     }, 60_000);
 
+    // invariant: LONG-ACTIONS section 7 test 2 as L1b holds it, on the built engine: while `images.update` of an image
+    // this build pins holds in its `tart clone`, the machines, the images and a page are each read within 500 ms, a
+    // machine is made from another image and answers, and the fetch then ends (plan amendment 160, L1b).
+    test('testAMachineIsMadeWhileAnImageIsFetched: reads answer within 500 ms and a machine is made from base while a held tart clone fetches macos', async () => {
+        // Given - a marked home whose engine's own `tart` holds each pull from the registry until the proof lets it go
+        const place = placed();
+        const runs = join(homed(), 'tart-runs');
+        const release = join(place.machines, 'release');
+        marked(place.home);
+        ownTart(
+            place,
+            guests(runs).replace(
+                "case 'clone': {",
+                `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } mkdirSync(at(args[2] ?? ''), { mode: 0o700, recursive: true }); writeFileSync(join(at(args[2] ?? ''), 'config.json'), '{"os":"darwin"}', { mode: 0o600 }); break; }`,
+            ),
+        );
+        const base = join(place.machines, 'vms', 'base');
+        mkdirSync(base, { mode: 0o700, recursive: true });
+        writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
+        const engine = opened(place.home, {
+            PATH: '/usr/bin:/bin',
+            SPWN_MACHINES_HYPERVISOR: 'tart',
+        });
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - macos is fetched, and while its clone holds, three reads and a make from base are asked
+        const fetching = call(place, '{"call":"images.update","input":{"image":"macos"}}');
+        const pulling = await soon(
+            () => existsSync(runs) && readFileSync(runs, 'utf8').includes('clone ghcr.io/'),
+        );
+        const reads = await Promise.all(
+            [
+                '{"call":"machines.list","input":{}}',
+                '{"call":"images.list","input":{}}',
+                '{"call":"pages.read","input":{"page":"machine/overview"}}',
+            ].map(async (line) => {
+                const asked = Bun.nanoseconds();
+                const answer = await Promise.race([call(place, line), heldPast(3000)]);
+                return [answer.startsWith('{"answer":'), Bun.nanoseconds() - asked < 500_000_000];
+            }),
+        );
+        const made = await Promise.race([
+            call(place, '{"call":"machines.create","input":{"name":"dev","image":"base"}}'),
+            heldPast(10_000),
+        ]);
+        const held = !existsSync(join(place.machines, 'vms', 'macos', 'config.json'));
+        writeFileSync(release, '', { mode: 0o600 });
+        const fetched = await fetching;
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the pull held while each read answered within 500 ms and dev was made, then macos was fetched
+        expect([opening, pulling, reads, made, held, fetched, ended]).toStrictEqual([
+            true,
+            true,
+            [
+                [true, true],
+                [true, true],
+                [true, true],
+            ],
+            '{"answer":{"name":"dev","state":"stopped","disk":50}}',
+            true,
+            '{"answer":{"current":[],"fetched":["macos"]}}',
+            0,
+        ]);
+    }, 60_000);
+
     // invariant: an engine in a home that holds no marker of its owner composes nothing of its own hypervisor: each
     // call on its machines is refused with its sentence, what it names and its repair, and nothing of the hypervisor is
     // placed, no guest made in its folder of machines and nothing written in the owner's ssh files.

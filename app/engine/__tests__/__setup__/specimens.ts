@@ -97,6 +97,23 @@ export function change(
     );
 }
 
+// value: a call marked `acts` under the whole name it is declared by, taking the words named as its input, so the lock
+// table reads the keys it takes from them.
+export function naming(name: string, words: readonly string[], run: () => Promise<unknown>): Handler {
+    return bind(
+        {
+            answers: anything,
+            errors: [leaked],
+            example: name.replace('.', ' '),
+            inputs: Object.fromEntries(words.map((word) => [word, { help: word, how: 'flag' }])),
+            mark: 'acts',
+            name,
+            summary: `Change ${name}.`,
+        },
+        run,
+    );
+}
+
 // value: a read of the specimen brick, which asks no word, so is no act.
 export function read(name: string, run: () => Promise<unknown>): Handler {
     return bind(
