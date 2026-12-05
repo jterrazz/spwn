@@ -253,20 +253,19 @@ export function homeOf(
     };
 }
 
-// invariant: the home is read over the fleet as it stands when it is read, the space composed after the engine, for the
-// machine's id whatever word named it, so its switches and its facts are the rows of that id; a machine is stopped only
-// when the space says so, and a space that cannot say leaves it read.
+// invariant: the home is read over the fleet as it stands when it is read, the space composed after the engine; a
+// machine is stopped only when the space says so, and a space that cannot say leaves it read.
 export function homedOver(
     extensions: readonly Extension[],
     needs: Homed['needs'],
-    fleet: () => Pick<Fleet, 'locate' | 'place' | 'stopped'>,
+    fleet: () => Pick<Fleet, 'place' | 'stopped'>,
     turned: {
         readonly known: Pick<Known, 'of' | 'stopped'>;
         readonly switches: Pick<Switches, 'turnedOn'>;
     },
 ): Homed['place'] {
     const { known, switches } = turned;
-    const home = homeOf({
+    return homeOf({
         extensions,
         needs,
         place: fleet().place,
@@ -282,11 +281,4 @@ export function homedOver(
         told: async (context, machine) => await known.of(context, machine),
         turnedOn: async (context, machine, name) => await switches.turnedOn(context, machine, name),
     });
-    if (home === undefined) {
-        return undefined;
-    }
-    return async (context, machine) => {
-        const { locate } = fleet();
-        return await home(context, locate === undefined ? machine : await locate(context, machine));
-    };
 }
