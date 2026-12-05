@@ -19,17 +19,20 @@ const unleased = 'no IP address found';
 // then holding in the engine's folder of guests the configuration of a Linux guest, where the engine reads its system;
 // the bases of other systems a registry holds beside it, each by its repository, with the machine of the double that
 // stands for it and the system a clone of it holds; the commands a running guest never ends, which run until the
-// engine ends their run; whether a resize of a stopped guest, which the double proves no answer of, is done; and what
-// the Mac's table of routes says of its default route, which no double of a program of the Mac stands for.
+// engine ends their run; whether a resize of a stopped guest, which the double proves no answer of, is done; what the
+// Mac's table of routes says of its default route, which no double of a program of the Mac stands for; and, by guest,
+// the lease the hypervisor lists and the address the wire answers through the ARP resolver, which may differ.
 export type Guests = {
     readonly address?: string;
     readonly answers?: (name: string, command: readonly string[]) => Ran | undefined;
     readonly bases?: Readonly<Record<string, { readonly machine: string; readonly os: string }>>;
     readonly boots?: boolean;
     readonly holds?: (name: string, command: readonly string[]) => boolean;
+    readonly leases?: Readonly<Record<string, string>>;
     readonly registry?: string;
     readonly resizes?: boolean;
     readonly route?: string;
+    readonly wires?: Readonly<Record<string, string>>;
 };
 
 // value: what a proof saw of the engine's own `tart`: every run asked of it, each one the double did not answer, the
@@ -95,8 +98,16 @@ function executed(stood: Stood, name: string, command: readonly string[]): Ran {
     return ran;
 }
 
-// invariant: the address of a guest is the proof's only where the double says the guest runs and leases none.
+// invariant: a guest the proof gives a lease or a wire answer is answered at it, the wire's on a run asked through the
+// ARP resolver and the lease's on any other, whatever the guest runs or not; any other guest's address is the proof's
+// only where the double says the guest runs and leases none.
 function addressed(stood: Stood, args: readonly string[]): Ran {
+    const [, name = ''] = args;
+    const table = args.includes('arp') ? stood.guests.wires : stood.guests.leases;
+    const given = table?.[name];
+    if (given !== undefined) {
+        return { errors: '', exit: 0, output: `${given}\n` };
+    }
     const said = asks(stood.double, args);
     const { address } = stood.guests;
     if (address === undefined || said.exit !== 1 || said.errors.trim() !== unleased) {
