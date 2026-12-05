@@ -16,7 +16,7 @@ import {
 import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
-import { guestDoor } from './door.ts';
+import { guestDoor, guestHome } from './door.ts';
 import type { Histories, Place } from './gateway/histories.ts';
 import type { Switches } from './switches.ts';
 
@@ -34,9 +34,10 @@ export type Fleet = {
 // ship, whether it is on there, the process the engine runs as when it runs on that machine, the values of the one
 // section of the configuration that part declared, the histories of the memory, the home of This Mac, as the engine
 // opened it once, none when the engine was handed no home, and the one port of root of the machine, none when no
-// space hands one. The files of a guest's home are reached through the guest's own commands (`guestDoor`, plan
-// amendment 159); This Mac's are not yet, so the handle refuses each there in the words of what it lacks. Root is asked
-// of the port alone, which refuses a far call a paired device asked (`rooted`).
+// space hands one. The files of a guest's home, and the home itself, are reached through the guest's own commands
+// (`guestDoor`, `guestHome`, plan amendment 159); This Mac's plain files are not yet, so the handle refuses each there in
+// the words of what it lacks. Root is asked of the port alone, which refuses a far call a paired device asked
+// (`rooted`).
 export type Handed = {
     readonly fleet: Fleet;
     readonly histories: Histories;
@@ -49,11 +50,16 @@ export type Handed = {
     readonly values: Values;
 };
 
-// invariant: the home is This Mac's alone: every other machine answers that it has no home to hand, so a machine the
-// engine reaches by its commands is never reached through the files of this one; a home the engine cannot open is
-// refused in the same words, with why.
+// invariant: This Mac's home is the one the engine opened through the door of its files; a guest's is its own commands
+// (`guestHome`), so a machine the engine reaches by its commands is never reached through the files of this one; a home
+// the engine cannot open is refused in the words of a machine with no home, with why.
 async function homeOf(given: Handed): Promise<Home> {
-    if (given.machine !== thisMac || given.homed === undefined) {
+    if (given.machine !== thisMac) {
+        return guestHome(given.machine, async (context, command) =>
+            await given.fleet.run(context, given.machine, command),
+        );
+    }
+    if (given.homed === undefined) {
         throw homeless.of(given.machine);
     }
     try {

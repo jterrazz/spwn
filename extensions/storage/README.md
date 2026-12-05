@@ -47,6 +47,6 @@ spwn storage move npm --confirm npm
 ## What is a seed here
 
 - What is freed is the caches the page lists and the home's `.cache`, by one command; nothing is listed before it goes.
-- An erase and a move act on This Mac through the door of its home, and on a virtual machine through scripts it runs in its own home (`commanded.ts`), each judging before it changes anything: a link on the way, a file of another account or another disk, a file of a second name, a place held or kept by another program refuse it (plan amendment 158 (S3)). A machine that is neither answers `storage.no-home`.
+- An erase and a move act through the home the machine hands, the one door of its files: This Mac's through the door of its files, a virtual machine's through the engine's guest door, its own commands (plan amendments 158 (S3) and 159); each judges before it changes anything: a link on the way, a file of another account or another disk, a file of a second name, a place held or kept by another program refuse it. A machine that hands no home answers `storage.no-home`.
 - The move knows one plugin, npm, and the Storage page does not list a folder left behind yet: a person names the plugin.
 - A place a tool keeps its folder at that already holds a folder is refused, never merged: a cache the tool rebuilt there stays, and so does the folder it left.
