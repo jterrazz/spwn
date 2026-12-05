@@ -89,6 +89,7 @@ async function served(): Promise<FailureError | undefined> {
                   life,
                   named: { idOf, pinned },
                   operations: made.operations,
+                  random: kernel.random,
                   state: place.state,
                   system,
               }).run(background());

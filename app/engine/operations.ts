@@ -16,7 +16,7 @@ import { aborted } from './bounded.ts';
 import { given } from './held.ts';
 import type { Given, Key } from './held.ts';
 import { Operations, toldTo, unended } from './registry.ts';
-import type { Kept } from './registry.ts';
+import type { Kept, Random } from './registry.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 
@@ -160,9 +160,9 @@ async function followed(
 // a stopped engine left unended is a line of the log, read `interrupted`.
 export async function reopened(
     kept: Kept | undefined,
-    said: { readonly log: Log; readonly now: () => number },
+    said: { readonly log: Log; readonly now: () => number; readonly random?: Random | undefined },
 ): Promise<Operations> {
-    const registry = new Operations({ kept, now: said.now });
+    const registry = new Operations({ kept, now: said.now, random: said.random });
     await registry.opened((one) => {
         write(said.log, said.now(), {
             about: 'engine',

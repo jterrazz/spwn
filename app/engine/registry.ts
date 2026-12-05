@@ -45,11 +45,14 @@ export type End =
     | { readonly by: 'engine' | 'work'; readonly error: unknown; readonly kind: 'threw' }
     | { readonly kind: 'returned' };
 
-function randomId(): string {
-    return [...crypto.getRandomValues(new Uint8Array(16))]
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join('');
+// value: bytes written in hexadecimal, two digits each.
+function hexOf(bytes: Uint8Array): string {
+    return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+
+// value: the randomness the shipped engine draws from its kernel; an engine handed none numbers its operations in the
+// order they are asked, as a proof's world asks for.
+export type Random = (count: number) => Uint8Array;
 
 // value: what an operation is called in the window, from its call and its target alone.
 function labelOf(call: string, target: Target): string {
@@ -96,12 +99,33 @@ export class Operations {
     readonly #held = new Map<string, Operation>();
     readonly #kept: Kept | undefined;
     readonly #now: () => number;
+    readonly #random: Random | undefined;
     readonly #watchers = new Set<(operation: Operation) => void>();
+    #asked = 0;
     #writing: Promise<void> = Promise.resolve();
 
-    constructor(asked: { readonly kept?: Kept | undefined; readonly now: () => number }) {
+    constructor(asked: {
+        readonly kept?: Kept | undefined;
+        readonly now: () => number;
+        readonly random?: Random | undefined;
+    }) {
         this.#kept = asked.kept;
         this.#now = asked.now;
+        this.#random = asked.random;
+    }
+
+    // invariant: an id is never one the registry holds, one an engine before it left in the store among them.
+    #id(): string {
+        for (;;) {
+            this.#asked += 1;
+            const id =
+                this.#random === undefined
+                    ? this.#asked.toString(16).padStart(32, '0')
+                    : hexOf(this.#random(16));
+            if (!this.#held.has(id)) {
+                return id;
+            }
+        }
     }
 
     async opened(say: (operation: Operation) => void): Promise<void> {
@@ -142,7 +166,7 @@ export class Operations {
             by: 'owner',
             call,
             cancellable: cancellable.has(call),
-            id: randomId(),
+            id: this.#id(),
             label: labelOf(call, target),
             started: this.#now(),
             state: 'queued',
