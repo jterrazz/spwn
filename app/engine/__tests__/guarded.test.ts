@@ -1,21 +1,50 @@
 import { told } from '@spwn/core/engine/engine';
+import { bindPlan } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { failed } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
+import { wire } from '@spwn/core/kernel/schema/schema';
 import { hold } from '@spwn/core/kernel/secret/value';
 
 import { guarded, One } from '../guarded.ts';
 import { kept } from './__setup__/ground.ts';
 import { clear, drawer, drawn, screenedOut, shapes, unknown } from './__setup__/shapes.ts';
 import type { Drawn } from './__setup__/shapes.ts';
-import { act, read, settled } from './__setup__/specimens.ts';
+import { act, change, read, settled } from './__setup__/specimens.ts';
 import { carrying, holding, holds, surfaces } from './__setup__/surfaces.ts';
 
 // value: what a call was refused with, as its failure says it, or what it answered.
 function said(answer: unknown): unknown {
     return answer instanceof Error ? answer.message : answer;
+}
+
+// value: what a call asked with no word answered, and whether it answered within 200 ms of being asked.
+async function timed(handler: Handler | undefined): Promise<readonly [unknown, boolean]> {
+    const asked = Bun.nanoseconds();
+    const answer = await settled(handler?.invoke(background(), '{}'));
+    return [said(answer), Bun.nanoseconds() - asked < 200_000_000];
+}
+
+// value: a call marked plans that asks no word, which says in `ran` that it ran.
+function applying(ran: string[]): Handler {
+    return bindPlan(
+        {
+            answers: wire.any(),
+            errors: [],
+            example: 'specimen apply',
+            inputs: {},
+            mark: 'plans',
+            name: 'specimen.apply',
+            summary: 'Apply the specimen.',
+        },
+        async () => {
+            ran.push('apply');
+            return await Promise.resolve({ applied: true });
+        },
+        async () => await Promise.resolve({ steps: [], writes: [] }),
+    );
 }
 
 // value: the rounds the property runs, each with secrets of every family drawn anew, and the seed they are drawn from.
@@ -119,8 +148,8 @@ describe('guarded', () => {
         expect(found).toStrictEqual([]);
     });
 
-    test('a call that waited its bound for the turn is refused engine.busy, naming the call that holds the engine and since when, and keeps its place so none passes it', async () => {
-        // Given - a wait of 50 ms for the turn, an act that holds it until let go, and two calls asked behind it
+    test('an act that waited its bound for the turn is refused engine.busy, naming the call that holds the engine and since when, and keeps its place so none passes it', async () => {
+        // Given - a wait of 50 ms for the turn, an act that holds it until let go, and two acts asked behind it
         const letGo = Promise.withResolvers<undefined>();
         const ran: string[] = [];
         const [slow, reading, next] = guarded(new One(), background(), {
@@ -129,8 +158,8 @@ describe('guarded', () => {
                     await letGo.promise;
                     return { slow: true };
                 }),
-                read('read', async () => await Promise.resolve({ read: true })),
-                read('next', async () => {
+                change('specimen.read', async () => await Promise.resolve({ read: true })),
+                change('specimen.next', async () => {
                     ran.push('next');
                     return await Promise.resolve({ next: true });
                 }),
@@ -162,5 +191,105 @@ describe('guarded', () => {
             { slow: true },
             { read: true },
         ]);
+    });
+
+    // invariant: a call marked `reads` takes no turn: while an act holds the engine, the solver's 5 s `machines.create`
+    // of the LONG-ACTIONS probe, a read answers at once whatever bound its turn has, and the act still ends as it would
+    // (plan amendment 160, JUDGEMENT-2026-12-05 section 1.6, L1a).
+    test('a read asked while an act holds the engine answers within 200 ms, a read bounded by 2 s is never refused engine.busy, and the act ends as it would', async () => {
+        // Given - one turn, an act that holds it 5 s, a read whose turn is bounded by a minute and one bounded by 2 s
+        const one = new One();
+        const sleeping = {
+            wait: async (ms: number) => {
+                await Bun.sleep(ms);
+            },
+        };
+        const [create, listed] = guarded(one, background(), {
+            calls: [
+                change('machines.create', async () => {
+                    await Bun.sleep(5000);
+                    return 'made';
+                }),
+                read('list', async () => await Promise.resolve('listed')),
+            ],
+            log: kept(),
+            now: () => 0,
+            turn: { ...sleeping, grace: 60_000 },
+        });
+        const [bounded] = guarded(one, background(), {
+            calls: [read('status', async () => await Promise.resolve('read'))],
+            log: kept(),
+            now: () => 0,
+            turn: { ...sleeping, grace: 2000 },
+        });
+        const made = settled(create?.invoke(background(), '{}'));
+        await Bun.sleep(20);
+        const heldBefore = one.held();
+
+        // When - each read is asked while the act holds the engine, and timed to its answer
+        const [first, second] = await Promise.all([timed(listed), timed(bounded)]);
+        const stillHeld = one.held();
+
+        // Then - both answered within 200 ms while the act held the engine, and the act was made
+        expect([heldBefore, first, second, stillHeld, await made]).toStrictEqual([
+            true,
+            ['listed', true],
+            ['read', true],
+            true,
+            'made',
+        ]);
+    }, 15_000);
+
+    test('a call that plans, asked while an act holds the engine, keeps its turn as an act does', async () => {
+        // Given - a wait of 50 ms for the turn, an act that holds it until let go, and a call marked plans asked behind
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const [slow, planned] = guarded(new One(), background(), {
+            calls: [
+                act('slow', async () => {
+                    await letGo.promise;
+                    return { slow: true };
+                }),
+                applying(ran),
+            ],
+            log: kept(),
+            now: () => 86_400_000,
+            turn: {
+                grace: 50,
+                wait: async (ms) => {
+                    await Bun.sleep(ms);
+                },
+            },
+        });
+        const yes = given(background());
+        const holder = settled(slow?.invoke(yes, '{}'));
+        const refused = await settled(planned?.invoke(background(), '{}'));
+        letGo.resolve(undefined);
+        await holder;
+
+        // Then - it was refused busy by the holder, and never ran
+        expect([said(refused), ran]).toStrictEqual([
+            'engine.busy: specimen.slow holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it',
+            [],
+        ]);
+    });
+
+    test('a read asked once a quit or a restart closed the turn is refused engine.busy in the words it was closed with', async () => {
+        // Given - a turn closed as a quit closes it
+        const one = new One();
+        const [reading] = guarded(one, background(), {
+            calls: [read('read', async () => await Promise.resolve({ read: true }))],
+            log: kept(),
+            now: () => 0,
+        });
+        one.close('engine.quit holds the engine: Spwn closes, and takes no call after it');
+
+        // When - a read is asked
+        const refused = await settled(reading?.invoke(background(), '{}'));
+
+        // Then - it was refused in the quit's words and never ran
+        expect(said(refused)).toBe(
+            'engine.busy: engine.quit holds the engine: Spwn closes, and takes no call after it',
+        );
     });
 });
