@@ -233,7 +233,7 @@ describe('beats', () => {
             lane: { busy: () => false },
             names: async () => {
                 asked += 1;
-                return await new Promise<readonly string[]>(() => undefined);
+                return await Promise.withResolvers<readonly string[]>().promise;
             },
             stopped: async () => await Promise.resolve(false),
         });
@@ -291,17 +291,20 @@ describe('beats', () => {
         given.failing.add('dev');
         given.hanging.add('ops');
         const told: string[] = [];
+        const tell = (said: string): void => {
+            told.push(said);
+        };
         await given.beats.tick(background(), 0);
         given.beats.seen('machine/dev/activity', '');
         given.beats.seen('machine/ops/activity', '');
 
         // When - the clock ticks at 2 s without waiting for ops, then at 4 s, past the job's bound
         given.moment.at = 2000;
-        const first = given.beats.tick(background(), 2000, (said) => told.push(said));
+        const first = given.beats.tick(background(), 2000, tell);
         await settledTurns();
         given.hanging.clear();
         given.moment.at = 4000;
-        await given.beats.tick(background(), 4000, (said) => told.push(said));
+        await given.beats.tick(background(), 4000, tell);
         await first;
 
         // Then - dev's failure and ops's cut are each one line, and dev was beaten again at 4 s

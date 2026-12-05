@@ -83,8 +83,7 @@ describe('switches', () => {
             keysOf(await dumped(run)),
         ];
 
-        // Then - the file hides example and leaves the probe on; what it names is refused with the line to write, the rest
-        // written, and the probe off is refused its call (amendment 159)
+        // Then - the file hides example; what it names is refused, the rest written; the probe off is refused its call
         expect(before).toStrictEqual([false, '{"on":true}']);
         expect([named, other]).toStrictEqual([
             [2, '', 'engine.declared: Machinefile: example: on'],
@@ -114,8 +113,7 @@ describe('switches', () => {
         said.push(await toldOf(run, 'probe', 'turned', '--on', 'dev'));
         const listed = await listedOn(run, exampleOnDev);
 
-        // Then - the file wins where it names the probe, the memory where it does not, the probe off refused its call
-        // (amendment 159), and example, never turned, is listed
+        // Then - the file wins where it names the probe, the memory where not, the probe off refused; example listed
         const probeOn = [0, '{"on":true}', ''];
         expect(said).toStrictEqual([probeOff, probeOn, probeOff, probeOn]);
         expect(listed).toBe(true);
@@ -368,8 +366,7 @@ describe('switches', () => {
         await run('extensions', 'on', 'probe', '--machine', 'dev');
         const again = await toldOf(run, 'probe', 'turned', '--on', 'dev');
 
-        // Then - each is refused before it runs, naming the extension and the machine, the page drawn unread by the
-        // refusal as a page draws every refusal of its call, and the probe on answers
+        // Then - each refused before it runs, the page drawn unread by its refusal, and the probe on answers again
         expect(page[1]).toContain('"marked":"engine.off"');
         expect(calls).toStrictEqual([probeOff, [2, '', `engine.off: probe on ${thisMac}`]]);
         expect(again).toStrictEqual([0, '{"on":true}', '']);

@@ -7,13 +7,14 @@ import { compose as composePermissions } from '../../../permissions/composition.
 import type { Runner } from '../../../system/contract/local.ts';
 import type { Vault } from '../../../vault/composition.ts';
 import type { Status } from '../../contract/status.ts';
-import { beatsOf, watching } from './beats.ts';
+import { beatsOf } from './beats.ts';
 import type { Beats } from './beats.ts';
 import type { Names } from './gateway/preferences.ts';
 import { uninstallCalls } from './installed.ts';
 import { lifeCalls } from './life.ts';
 import { own } from './own.ts';
 import type { Parts } from './parts.ts';
+import { watching } from './watching.ts';
 
 // value: the bricks the engine composed, whose calls the program lists.
 export type Bricks = {

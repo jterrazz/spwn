@@ -13,6 +13,9 @@ export type Ticking = {
     readonly wait: (ms: number, cancelled?: AbortSignal) => Promise<void>;
 };
 
+// value: the log of a run that keeps none.
+const unlogged: Log = { write: () => undefined };
+
 // invariant: while the engine runs, its beats are ticked every `tickEvery` on the clock of the process, each told the
 // moment it was ticked at; a tick is never waited for before the next, so a machine that hangs holds no other back.
 // Once the context ends, no tick starts, and the run ends once every tick it started ended. No beats tick nothing. What
@@ -29,7 +32,7 @@ export async function beating(
               ) => Promise<void>;
           },
     clock: Ticking,
-    log: Log = { write: () => undefined },
+    log: Log = unlogged,
 ): Promise<void> {
     if (beats === undefined) {
         return;

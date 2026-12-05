@@ -193,7 +193,11 @@ describe('beating', () => {
                 await Promise.resolve();
             },
         };
-        await beating(context, beats, clock, { write: (line) => lines.push(line) });
+        await beating(context, beats, clock, {
+            write: (line) => {
+                lines.push(line);
+            },
+        });
 
         // Then - one line, about the beat, saying the job, the machine and why
         expect(lines.map((line) => line.split('\t').slice(1))).toStrictEqual([

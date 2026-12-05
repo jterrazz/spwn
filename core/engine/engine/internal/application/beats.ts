@@ -1,8 +1,6 @@
-import type { Handler } from '../../../../kernel/call/call.ts';
 import { withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { everywhere, machines } from '../../../../kernel/page/navigation.ts';
-import { page as pageOf } from '../../../navigation/contract/navigation.ts';
 import type { Job } from './life.ts';
 import type { Parts } from './parts.ts';
 
@@ -115,7 +113,11 @@ export class Beats {
     // invariant: one list of the machines is asked at a time, every tick sharing it, and cut once a tick comes
     // `namesFor` after it was asked: the names it had are kept, and asked again `namesFor` later. A tick waits for the
     // list only while no list ever answered; any other beats the names it has.
-    async #named(context: Context, at: number, seen: readonly string[]): Promise<readonly string[]> {
+    async #named(
+        context: Context,
+        at: number,
+        seen: readonly string[],
+    ): Promise<readonly string[]> {
         if (this.#asking !== undefined && at - this.#asking.since >= namesFor) {
             this.#asking.cut();
             this.#asking = undefined;
@@ -272,38 +274,5 @@ export function beatsOf(held: Parts, lane: Lane = unheld): Beats {
         lane,
         names: async (context) => [...new Set([...held.here, ...(await held.machines(context))])],
         stopped: held.stopped,
-    });
-}
-
-function asked(raw: string): { readonly page: string; readonly scope: string } {
-    try {
-        const said: unknown = JSON.parse(raw);
-        if (typeof said !== 'object' || said === null) {
-            return { page: '', scope: '' };
-        }
-        return {
-            page: 'page' in said && typeof said.page === 'string' ? said.page : '',
-            scope: 'scope' in said && typeof said.scope === 'string' ? said.scope : '',
-        };
-    } catch {
-        return { page: '', scope: '' };
-    }
-}
-
-// invariant: every read of a page tells the beats which machine a window watches, before it is answered; the read
-// itself is answered as it was.
-export function watching(program: readonly Handler[], beats: Beats): readonly Handler[] {
-    return program.map((handler): Handler => {
-        if (handler.meta().name !== pageOf.name) {
-            return handler;
-        }
-        return {
-            invoke: async (context, raw, each) => {
-                const { page, scope } = asked(raw);
-                beats.seen(page, scope);
-                return await handler.invoke(context, raw, each);
-            },
-            meta: () => handler.meta(),
-        };
     });
 }
