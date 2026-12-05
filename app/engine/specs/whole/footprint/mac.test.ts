@@ -76,15 +76,16 @@ function pinnedRead(line: string): boolean {
 
 // invariant: the recorder stands in for the one door every program of the engine is run through: it writes each run
 // down as `recorded` says it, and runs nothing it was handed but a pinned read, through the real door and on a Mac
-// alone; off a Mac, `uname -s` says Linux, as the kernel it runs on would, so a page that asks the system first goes on
-// to its reads; any other run, and every other run off a Mac, ends 127 with nothing said, as a program no folder holds.
+// alone; off a Mac, `uname -s` says Darwin, as the Mac this proof looks at as, so the engine reads This Mac as a Mac and a
+// page that asks the system first goes on to its reads; any other run, and every other run off a Mac, ends 127 with
+// nothing said, as a program no folder holds.
 function recorder(real: Runner, runs: string[]): Runner {
     return {
         run: async (context, command) => {
             const line = recorded([command.program, ...(command.args ?? [])]);
             runs.push(line);
             if (process.platform !== 'darwin' && line === recorded(['uname', '-s'])) {
-                return { errors: '', exit: 0, output: 'Linux\n' };
+                return { errors: '', exit: 0, output: 'Darwin\n' };
             }
             if (process.platform !== 'darwin' || !pinnedRead(line)) {
                 return { errors: '', exit: 127, output: '' };

@@ -24,8 +24,10 @@ import type { Switches } from './switches.ts';
 export type Port = (context: Context, machine: Machine) => Promise<RootPort>;
 
 // value: the machines as a part of the program meets them: whether one is there, and a command run on one, each
-// refused in the words of the space that gave them; with no space, no machine is there.
+// refused in the words of the space that gave them, and the address This Mac reaches one at, as its hypervisor says
+// it; with no space, no machine is there, and none has an address.
 export type Fleet = {
+    readonly address: (context: Context, machine: string) => Promise<string>;
     readonly locate: (context: Context, machine: string) => Promise<void>;
     readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<Ran>;
 };
@@ -99,6 +101,8 @@ export function handle(given: Handed): Machine {
                   async (context, command) => await fleet.run(context, machine, command),
               );
     const opened: Machine = {
+        address: async (context, name) =>
+            name === thisMac ? '' : await fleet.address(context, name),
         configuration: () => given.values,
         engine: () => (machine === thisMac ? given.process : 0),
         facts: () => given.facts,
@@ -146,6 +150,7 @@ export function handle(given: Handed): Machine {
 
 // value: the machines when no space gave them: none is there, and nothing runs.
 export const noFleet: Fleet = {
+    address: async () => await Promise.resolve(''),
     locate: async (_context, machine) => {
         await Promise.reject(noMachine.of(machine));
     },

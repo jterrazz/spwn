@@ -69,6 +69,7 @@ function dying(opened: Hypervisor): Hypervisor {
         exec: opened.exec.bind(opened),
         fetch: opened.fetch.bind(opened),
         guests: opened.guests.bind(opened),
+        leased: opened.leased.bind(opened),
         located: opened.located.bind(opened),
         opened: opened.opened.bind(opened),
         rename: async (asked, from, to) => {

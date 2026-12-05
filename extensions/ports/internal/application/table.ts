@@ -16,6 +16,8 @@ const entryDocument = wire.document('', {
     target: wire.text(),
 });
 
+const carriedDocument = wire.document('', { guest: wire.text(), entry: entryDocument });
+
 const shareDocument = wire.document('', {
     port: wire.integer(),
     to: wire.text(),
@@ -34,6 +36,7 @@ const tableDocument = wire.document('', {
     shares: wire.list(shareDocument),
     declared: wire.list(declaredDocument),
     owed: wire.list(entryDocument),
+    carried: wire.sometimes(wire.list(carriedDocument)),
 });
 
 // value: the table of the machine, its last word, or an empty one when none was written.

@@ -47,6 +47,7 @@ async function unreached(): Promise<never> {
 // value: the machine a key is planned for, of which the engine reads the name alone.
 export function named(name: string): Machine {
     return {
+        address: unreached,
         configuration: () => new Map(),
         engine: () => 0,
         entries: unreached,

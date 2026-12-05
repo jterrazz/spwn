@@ -2,7 +2,7 @@ import { example } from '@spwn/extensions/example';
 
 import type { Extension } from '../../../../extension/extension.ts';
 import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../../extension/extension.ts';
-import type { AdminPlan } from '../../../../extension/machine.ts';
+import type { AdminPlan, Machine } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { keeps, scoped } from '../../../host/host.ts';
@@ -42,6 +42,29 @@ describe('scoped', () => {
         expect(ran).toStrictEqual({ exit: 0, output: 'hi\n' });
         expect(refused).toBe('extension.not-granted: example: run-on-machine');
         expect(machine.ran).toStrictEqual(['motd']);
+    });
+
+    test('the address of a machine is reached only with the grant to run on the machine, and without it the machine is never asked', async () => {
+        // Given - the specimen with and without the grant, over a machine that writes down whose address it is asked
+        const granted = declaring({ grants: [runOnMachine] });
+        const ungranted = declaring();
+        const asked: string[] = [];
+        const address: Machine['address'] = async (_context, name) => {
+            asked.push(name);
+            return await Promise.resolve('192.168.64.7');
+        };
+        const machine = Object.assign(newMachine('dev', granted), { address });
+
+        // When - each asks where dev runs
+        const answered = await scoped(granted, machine).address(background(), 'dev');
+        const refused = await said(scoped(ungranted, machine).address(background(), 'dev'));
+
+        // Then - the first is answered, the second is not granted, and the machine was asked once
+        expect([answered, refused, asked]).toStrictEqual([
+            '192.168.64.7',
+            'extension.not-granted: example: run-on-machine',
+            ['dev'],
+        ]);
     });
 
     test('the entries and histories an extension reaches are the kinds and histories it declares', async () => {
