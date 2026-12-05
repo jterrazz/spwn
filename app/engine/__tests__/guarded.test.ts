@@ -27,6 +27,26 @@ async function timed(handler: Handler | undefined): Promise<readonly [unknown, b
     return [said(answer), Bun.nanoseconds() - asked < 200_000_000];
 }
 
+// value: a call marked plans that asks no word, which says in `ran` that it ran.
+function applying(ran: string[]): Handler {
+    return bindPlan(
+        {
+            answers: wire.any(),
+            errors: [],
+            example: 'specimen apply',
+            inputs: {},
+            mark: 'plans',
+            name: 'specimen.apply',
+            summary: 'Apply the specimen.',
+        },
+        async () => {
+            ran.push('apply');
+            return await Promise.resolve({ applied: true });
+        },
+        async () => await Promise.resolve({ steps: [], writes: [] }),
+    );
+}
+
 // value: the rounds the property runs, each with secrets of every family drawn anew, and the seed they are drawn from.
 const rounds = 64;
 const seed = 2026;
@@ -204,14 +224,14 @@ describe('guarded', () => {
         });
         const made = settled(create?.invoke(background(), '{}'));
         await Bun.sleep(20);
-        const holding = one.held();
+        const heldBefore = one.held();
 
         // When - each read is asked while the act holds the engine, and timed to its answer
         const [first, second] = await Promise.all([timed(listed), timed(bounded)]);
         const stillHeld = one.held();
 
         // Then - both answered within 200 ms while the act held the engine, and the act was made
-        expect([holding, first, second, stillHeld, await made]).toStrictEqual([
+        expect([heldBefore, first, second, stillHeld, await made]).toStrictEqual([
             true,
             ['listed', true],
             ['read', true],
@@ -230,22 +250,7 @@ describe('guarded', () => {
                     await letGo.promise;
                     return { slow: true };
                 }),
-                bindPlan(
-                    {
-                        answers: wire.any(),
-                        errors: [],
-                        example: 'specimen apply',
-                        inputs: {},
-                        mark: 'plans',
-                        name: 'specimen.apply',
-                        summary: 'Apply the specimen.',
-                    },
-                    async () => {
-                        ran.push('apply');
-                        return await Promise.resolve({ applied: true });
-                    },
-                    async () => await Promise.resolve({ steps: [], writes: [] }),
-                ),
+                applying(ran),
             ],
             log: kept(),
             now: () => 86_400_000,
@@ -256,7 +261,8 @@ describe('guarded', () => {
                 },
             },
         });
-        const holder = settled(slow?.invoke(given(background()), '{}'));
+        const yes = given(background());
+        const holder = settled(slow?.invoke(yes, '{}'));
         const refused = await settled(planned?.invoke(background(), '{}'));
         letGo.resolve(undefined);
         await holder;

@@ -219,7 +219,10 @@ describe('bounded', () => {
     test('a read asked on the socket while an act holds the engine answers at once, whatever the bound of the turn', async () => {
         // Given - an engine whose turn is bounded by the 200 ms its wait passes at most, holding one act that never ends
         const one = engine({
-            calls: [stuck('stuck'), read('list', async () => await Promise.resolve({ listed: true }))],
+            calls: [
+                stuck('stuck'),
+                read('list', async () => await Promise.resolve({ listed: true })),
+            ],
             system: hurried(200),
         });
         const running = one.process.run(background());
@@ -236,11 +239,11 @@ describe('bounded', () => {
         await endedOr(running);
 
         // Then - it answered its document within 200 ms, never refused busy
-        expect([answer.includes('"listed":true'), answer.includes('engine.busy'), quick]).toStrictEqual([
-            true,
-            false,
-            true,
-        ]);
+        expect([
+            answer.includes('"listed":true'),
+            answer.includes('engine.busy'),
+            quick,
+        ]).toStrictEqual([true, false, true]);
     });
 
     test('an act that never ends holds the engine no longer than its grace once its stream ended, and the log counts it', async () => {

@@ -172,8 +172,7 @@ describe('ended', () => {
         const failed = await settled(throws?.invoke(yes, '{}'));
         const answered = await reads?.invoke(background(), '{}');
 
-        // Then - the act failed on its own failure, the act after it answered, and each act that asks its word asked
-        // the journal once
+        // Then - the act failed on its own failure, the act after it answered, and each worded act asked the journal
         expect([from(failed).mode.code, answered, journaled]).toStrictEqual([
             stalled.code,
             { read: true },

@@ -125,8 +125,7 @@ function alone(handler: Handler, one: One, asked: Guards): Handler {
     };
 }
 
-// invariant: a call is a read when its declaration is marked `reads`: it acts on nothing, asks no word and answers no
-// plan, as composition derives the three from the mark (`metaOf`, `core/kernel/call/meta.ts`).
+// invariant: a call marked `reads` acts on nothing, asks no word and answers no plan, as `metaOf` derives the three.
 function reads(meta: Meta): boolean {
     return !meta.acts && !meta.confirms && !meta.plans;
 }
@@ -175,10 +174,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         const answering =
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
-                : logging(
-                      reads(meta) ? beside(acting, one) : alone(acting, one, asked),
-                      asked,
-                  );
+                : logging(reads(meta) ? beside(acting, one) : alone(acting, one, asked), asked);
         return (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined
             ? journaled(answering, {
                   bound: asked.bound,
