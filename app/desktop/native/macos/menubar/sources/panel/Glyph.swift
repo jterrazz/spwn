@@ -31,6 +31,9 @@ public enum Glyph {
     static let wall = (left: CGFloat(1.594), right: CGFloat(16.406), foot: CGFloat(15.519), shoulder: CGFloat(8.606))
     static let crown = (top: CGFloat(1.2), reach: CGFloat(3.866), lean: CGFloat(4.26), lean2: CGFloat(13.74))
     static let hem: CGFloat = 1.481
+    // value: how far a curve may stray from its true line when flattened, in points: the default 0.6 cuts a corner of
+    // value: a 16 px mark by a quarter of a pixel.
+    static let flatness: CGFloat = 0.01
     static let eye = NSPoint(x: 10.876, y: 7.372)
     static let eyeRadius: CGFloat = 2.814
 
@@ -121,6 +124,7 @@ public enum Glyph {
             )
         }
         body.close()
+        body.flatness = flatness
         NSColor.black.set()
         body.fill()
         if eye, let context = NSGraphicsContext.current?.cgContext {
@@ -131,7 +135,9 @@ public enum Glyph {
     }
 
     static func circle(_ center: NSPoint, _ radius: CGFloat) -> NSBezierPath {
-        NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        let path = NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        path.flatness = flatness
+        return path
     }
 
     static func line(_ width: CGFloat) -> NSBezierPath {

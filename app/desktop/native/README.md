@@ -33,7 +33,7 @@ A machine is reached from the window by two calls, `machines.ssh` and `machines.
 | `macos/menubar/stories/`     | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it                      |
 | `build.rs`                   | the panel built, and the table of its stories                                                                               |
 | `tauri.conf.json`            | the name, the identifier, the window and the icons of the application                                                       |
-| `icons/source/`              | the Dock icon B Écho (`spwn-icon.svg`, its finished Default), and the menu bar's M2 Plein marks (amendments 161, 171, 172)          |
+| `icons/source/`              | the Dock icon B Écho (`spwn-icon.svg`, its finished Default), and the menu bar's M2 Plein marks (amendments 161, 171, 172)  |
 | `icons/source/AppIcon.icon/` | B Écho's two layers and its `icon.json`, written by hand for a later Xcode build, which no build here reads                 |
 | `icons/`                     | what `../specs/bench/build-icons.sh` renders of them: the iconset, `icon.icns`, the PNGs Tauri reads, the mark at 1x and 2x |
 
