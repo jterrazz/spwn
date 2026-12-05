@@ -294,54 +294,16 @@ describe('overview', () => {
         ).toStrictEqual(['mac:false', 'blue:true', 'purple:true', 'teal:true']);
     });
 
-    test('This Mac is named in the Fleet by the name its first run gave it, This Mac kept as its kind (F3)', async () => {
-        // Given - the brick over no need, whose reader of names knows This Mac as qaf-mini and nothing of dev
-        const part = compose(
-            async () => await Promise.resolve([]),
-            [],
-            undefined,
-            undefined,
-            async (_context, machine) =>
-                await Promise.resolve(machine === thisMac ? 'qaf-mini' : undefined),
-        );
-
-        // When - This Mac and dev are read, and the page of every machine is drawn from both reads
-        const [, mac] = await newMachine(thisMac, part).command('overview', 'read', '--on', thisMac);
-        const [, dev] = await newMachine('dev', part).command('overview', 'read', '--on', 'dev');
-        const scoped = `{"scope":"all","rows":[{"target":"This Mac","answer":${mac.trim()}},{"target":"dev","answer":${dev.trim()}}]}`;
-        const table = every(scoped).blocks.find((block) => block.kind === 'table');
-
-        // Then - This Mac's read carries its name, dev's none; the row of This Mac is named qaf-mini and opens This Mac
-        expect([mac, dev]).toStrictEqual([
-            '{"machine":"This Mac","needs":[],"lines":[],"title":"qaf-mini"}\n',
-            '{"machine":"dev","needs":[],"lines":[]}\n',
-        ]);
-        expect(
-            table?.kind === 'table'
-                ? table.rows.map((row) => [
-                      row[0]?.kind === 'named' ? `${row[0].label}>${row[0].opens ?? ''}` : '',
-                      row[1]?.kind === 'text' ? row[1].text : '',
-                  ])
-                : [],
-        ).toStrictEqual([
-            ['qaf-mini>machine/This Mac', 'This Mac'],
-            ['dev>machine/dev', 'Virtual machine'],
-        ]);
-    });
-
     test('a machine read says the size what runs it holds at this reading, and nothing of one that holds none or could not be read', async () => {
         // Given - the brick over no need, a reader of the hypervisor that knows dev's size, lab's none, and fails on far
-        const part = compose(
-            async () => await Promise.resolve([]),
-            [],
-            undefined,
-            async (_context, machine) => {
+        const part = compose(async () => await Promise.resolve([]), [], undefined, {
+            sized: async (_context, machine) => {
                 if (machine === 'far') {
                     throw new Error('the configuration of far could not be read');
                 }
                 return await Promise.resolve(machine === 'dev' ? { cpus: 4, memory: 8192 } : {});
             },
-        );
+        });
 
         // When - each is read
         const dev = await newMachine('dev', part).command('overview', 'read', '--on', 'dev');

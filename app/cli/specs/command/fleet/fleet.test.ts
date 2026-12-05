@@ -44,7 +44,7 @@ describe('fleet', () => {
 
     // invariant: This Mac is drawn by the name its first run gave it, its kind said beside it, as the Overview says
     // it; a fleet whose This Mac has no name yet is drawn as before (QA-FINAL-B's F3).
-    test('This Mac is drawn by the name it was given, This Mac kept as its kind', () => {
+    test('the Mac itself is drawn by the name it was given, This Mac kept as its kind (F3)', () => {
         // Given - a fleet on a Mac named qaf-mini, with dev, and the same before it was named
         const named = drawnFleet({
             machines: [

@@ -30,6 +30,11 @@ function made(call: string, target?: string): Call {
     };
 }
 
+// value: a call made on nothing named, answered with a yes.
+function yes(call: string): Call {
+    return { arguments: {}, call, confirmed: { kind: 'yes' } };
+}
+
 describe('said', () => {
     test('what a call of a machine became is said in the window words, never by the name of the call', () => {
         // Given - a start, a stop and a delete of qa3-linux, dev made, and a call of an extension on lab
@@ -55,7 +60,6 @@ describe('said', () => {
 
     test('a call made on nothing named says what it did with no word of code, never "Done on This Mac" (F3)', () => {
         // Given - the setup of this Mac and a call of an extension, each made on nothing named with a yes
-        const yes = (call: string): Call => ({ arguments: {}, call, confirmed: { kind: 'yes' } });
 
         // When - each is said done, and each said not answered
         const said = [

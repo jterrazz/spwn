@@ -208,11 +208,8 @@ export function every(scoped: string): Document {
     const targets = read.rows.map((row) => row.target);
     const rows = read.rows.map((row, at) => {
         const marked = markOf(targets, at);
-        const machine = named({
-            label: row.answer?.title ?? row.target,
-            ...marked,
-            opens: machinePlace(row.target),
-        });
+        const label = row.answer?.title ?? row.target;
+        const machine = named({ label, ...marked, opens: machinePlace(row.target) });
         const kind = text({ quiet: true, text: marked.nested ? guestKind : thisMac });
         const sized = [coresOf(row.answer?.cpus), gigabytesOf(row.answer?.memory)];
         if (row.answer === undefined) {

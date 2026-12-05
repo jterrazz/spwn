@@ -25,7 +25,7 @@ import type { Fleet as Reached } from './handle.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
-import { namedOf, titledOf } from './named.ts';
+import { namedOf } from './named.ts';
 import { briefsOf, toldOf } from './pages.ts';
 import { homedOver } from './placed.ts';
 import {
@@ -74,7 +74,7 @@ export type Parts = {
     // space says nothing of it.
     readonly sized: (context: Context, machine: string) => Promise<Sized>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
-    // value: the title a face shows a machine by, none for a machine shown by its name (`titledOf`).
+    // value: the title a face shows a machine by, none for a machine shown by its name (`readsOf`).
     readonly titled: (context: Context, machine: string) => Promise<string | undefined>;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
@@ -242,10 +242,6 @@ export function composeParts(given: Holding): Parts {
     const settled: Settled = { declared: undeclared, fleet: {} };
     const switches = switchesOf(given, held, settled);
     const { open, opened } = openers(given, settled, switches);
-    const titled = titledOf(
-        () => settled.fleet,
-        () => settled.here,
-    );
     const keys: Given = {
         briefs: briefsOf(held, opened),
         effects: heldEffects(given.effects),
@@ -254,8 +250,7 @@ export function composeParts(given: Holding): Parts {
         needs: given.needs,
         open: opened,
         shelf: later(given.shelf),
-        ...readsOf(() => settled.fleet),
-        titled,
+        ...readsOf(() => settled),
     };
     const parts = [...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held];
     const wrong = validate(...parts);
@@ -298,8 +293,7 @@ export function composeParts(given: Holding): Parts {
                 return await stop(context, machine);
             },
         },
-        ...readsOf(() => settled.fleet),
-        titled,
+        ...readsOf(() => settled),
         unled: settled.fleet.unled,
     };
 }

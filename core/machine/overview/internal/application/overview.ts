@@ -19,6 +19,10 @@ export type Reading = (context: Context, machine: string) => Promise<Sized>;
 // value: the title a face shows a machine by, none for a machine shown by its name.
 export type Titled = (context: Context, machine: string) => Promise<string | undefined>;
 
+// value: what a read of a machine is handed beside its needs and its lines: the size what runs it holds now, none
+// saying none holds any, and the title it is shown by, none saying each is shown by its name.
+export type Reads = { readonly sized?: Reading; readonly titled?: Titled };
+
 export class Overviews {
     // invariant: what a machine needs is the needs brick's, read on this Mac and ranked there; the overview reads no
     // check itself and orders nothing.
@@ -32,18 +36,12 @@ export class Overviews {
     // value: the title a face shows a machine by; none says every machine is shown by its name.
     readonly #titled: Titled | undefined;
 
-    constructor(
-        needs: Needs,
-        briefs: readonly Page[],
-        stopped?: Stopped,
-        sized?: Reading,
-        titled?: Titled,
-    ) {
+    constructor(needs: Needs, briefs: readonly Page[], stopped?: Stopped, reads: Reads = {}) {
         this.#needs = needs;
         this.#briefs = briefs;
         this.#stopped = stopped;
-        this.#sized = sized;
-        this.#titled = titled;
+        this.#sized = reads.sized;
+        this.#titled = reads.titled;
     }
 
     async #lines(context: Context, machine: Machine): Promise<readonly Line[]> {

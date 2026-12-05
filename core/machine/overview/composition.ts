@@ -8,7 +8,7 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import { brief, read } from './contract/overview.ts';
 import type { Need } from './contract/overview.ts';
 import { Overviews } from './internal/application/overview.ts';
-import type { Needs, Reading, Titled } from './internal/application/overview.ts';
+import type { Needs, Reads } from './internal/application/overview.ts';
 import { create, every, fix, overview, pair } from './internal/infrastructure/page/overview.ts';
 
 // value: what the needs brick read of a machine, ranked, as it answers it.
@@ -35,8 +35,7 @@ export function compose(
     needs: Read | undefined,
     briefs: readonly Page[],
     stopped?: (context: Context, machine: string) => Promise<boolean>,
-    sized?: Reading,
-    titled?: Titled,
+    reads?: Reads,
 ): Extension {
     const shown: Needs =
         needs === undefined
@@ -53,7 +52,7 @@ export function compose(
                       unread: need.unread,
                   }));
               };
-    const overviews = new Overviews(shown, briefs, stopped, sized, titled);
+    const overviews = new Overviews(shown, briefs, stopped, reads);
     return {
         name: 'overview',
         summary: 'One read of everything a machine needs from its owner.',

@@ -181,7 +181,7 @@ describe('reached', () => {
         // Given - a desk over a shell whose command never ends
         const reaching = desk(
             engineOf({ state: 'running' }, []),
-            shellOf({ exec: async () => await new Promise(() => undefined) }),
+            shellOf({ exec: async () => await Promise.withResolvers<Ran>().promise }),
             alone(),
             held,
         );

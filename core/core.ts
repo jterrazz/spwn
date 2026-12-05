@@ -215,7 +215,7 @@ function spaced(grounds: Grounds): Spaces {
             const files = machinefile(project, keys, ported);
             builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
             return [
-                overview(given.needs, given.briefs, given.stopped, given.sized, given.titled),
+                overview(given.needs, given.briefs, given.stopped, given.reads),
                 settings,
                 files,
                 plugins,
@@ -231,9 +231,9 @@ type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[
 
 // invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker, and a
 // refusal of them for want of that marker, known by its mode, has the remedy `setup.own`, no other refusal one
-// (QA-FIX-8 ruling); the images
-// are built on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac
-// alone: a paired device reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
+// (QA-FIX-8 ruling); This Mac is listed by the name its first run gave it (F3). The images are built on a guest the
+// same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac alone: a paired device
+// reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const home = homeOf(grounds.home);
     const open = behindTheMarker(home, opener(grounds));

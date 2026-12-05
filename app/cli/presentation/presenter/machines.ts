@@ -21,12 +21,7 @@ export function fleet(document: unknown): View {
     const refused = yes(document, 'refused');
     const machines = list(document, 'machines');
     const titled = machines.some((one) => text(one, 'title') !== '');
-    const columns = [
-        'name',
-        ...(titled ? ['kind'] : []),
-        'state',
-        ...(refused ? ['note'] : []),
-    ];
+    const columns = ['name', ...(titled ? ['kind'] : []), 'state', ...(refused ? ['note'] : [])];
     const rows = machines.map((one) => {
         const title = text(one, 'title');
         const named = cell(title === '' ? text(one, 'name') : title, 'strong');

@@ -91,7 +91,9 @@ export class Navigation {
     // default, so no read carries a remedy.
     readonly #remedy: Remedy | undefined;
     // value: the title the entry of a machine says; none by default, so every entry says its machine's name.
-    readonly #titled: ((context: Context, machine: string) => Promise<string | undefined>) | undefined;
+    readonly #titled:
+        | ((context: Context, machine: string) => Promise<string | undefined>)
+        | undefined;
 
     constructor(given: {
         readonly here?: readonly string[];

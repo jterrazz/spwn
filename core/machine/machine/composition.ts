@@ -129,8 +129,7 @@ export function homeOf(home: {
     };
 }
 
-// value: the machines as a face lists them: This Mac first on a Mac, titled by the name its first run gave it, and the
-// refusal of a home with no marker.
+// value: the machines as a face lists them: This Mac first on a Mac, by its title, and the refusal of a home unmarked.
 export function listedFirst<Held extends Omit<Lists, 'marked'>>(
     here: { readonly mac?: boolean; readonly named?: Named },
     home: ((context: Context) => Promise<Home>) | undefined,
