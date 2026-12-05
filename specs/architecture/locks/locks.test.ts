@@ -74,14 +74,14 @@ describe('locks', () => {
 
     test('an act narrowed out of the turn writes resources of the table alone, and every writer of each covers it', async () => {
         // Given - the resource table, and the acts the table narrows
-        const table = await resources();
+        const listed = await resources();
         const narrow = [...turned, ...keyed].filter((name) => narrowed(name));
 
         // Then - each narrowed act is a writer of the table, and each writer of its resources takes a covering key
         expect({
             narrow,
-            unlisted: narrow.filter((name) => !table.some((row) => row.writers.includes(name))),
-            uncovered: table
+            unlisted: narrow.filter((name) => !listed.some((row) => row.writers.includes(name))),
+            uncovered: listed
                 .filter((row) => row.writers.some((name) => narrow.includes(name)))
                 .flatMap((row) =>
                     row.writers

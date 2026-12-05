@@ -42,12 +42,11 @@ function updated(pinned: readonly string[], input: Given): readonly Key[] {
     if (image === '') {
         return [alone, exclusive(images)];
     }
-    const fetch = [exclusive(guest(image)), shared(images)];
-    return pinned.includes(image) ? fetch : [alone, ...fetch];
+    const pulled = [exclusive(guest(image)), shared(images)];
+    return pinned.includes(image) ? pulled : [alone, ...pulled];
 }
 
-// invariant: a make takes the guest of the id its name derives exclusive, and its image's guest shared, so it never
-// runs beside a fetch of an image of that name or of its own image.
+// invariant: a make never runs beside a fetch of an image named as its id, or of its own image.
 function made(id: string, input: Given): readonly Key[] {
     return [alone, exclusive(guest(id)), shared(guest(word(input, 'image'))), shared(images)];
 }
@@ -127,7 +126,9 @@ export const turned: readonly string[] = [
 ];
 
 // value: the names of the acts the table holds a row of beyond the turn.
-export const keyed: readonly string[] = Object.keys(rowsOf({ idOf: String, pinned: [] })).toSorted();
+export const keyed: readonly string[] = Object.keys(
+    rowsOf({ idOf: String, pinned: [] }),
+).toSorted();
 
 // value: the keys an act takes, by its name, from its input.
 export type Holds = (name: string, input: Given) => readonly Key[];

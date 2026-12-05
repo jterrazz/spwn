@@ -1,4 +1,3 @@
-import { idOf, pinned } from '@spwn/core';
 import type { Held, Hold, Identity, Local, Peer, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { lock as lockName, socket as socketName } from '@spwn/core/kernel/configuration/place';
@@ -13,6 +12,7 @@ import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded } from './guarded.ts';
 import { holds } from './held.ts';
+import type { Named } from './held.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
 import { living } from './life.ts';
@@ -48,6 +48,8 @@ export type Fields = Acts & {
     readonly home: string;
     readonly life?: Parameters<typeof living>[0];
     readonly log?: Log | undefined;
+    // value: the core's names the lock table keys its acts by; none keeps every act on the turn.
+    readonly named?: Named | undefined;
     readonly open?: Parameters<typeof setRight>[0];
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
@@ -228,7 +230,7 @@ export class Process {
                     clock,
                     ended,
                     keep,
-                    keyed: holds({ idOf, pinned }),
+                    keyed: this.fields.named === undefined ? undefined : holds(this.fields.named),
                     log,
                     now,
                     turn: { ...grace, grace: turnWait },
