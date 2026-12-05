@@ -4,7 +4,15 @@ import type { Admin, Authorized } from '../../../../../engine/system/contract/ro
 import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, installing, parsed, recordOf, requiring, simulates } from '../__setup__/bench.ts';
+import {
+    archiveRead,
+    bench,
+    installing,
+    parsed,
+    recordOf,
+    requiring,
+    simulates,
+} from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
@@ -213,7 +221,7 @@ describe('key', () => {
         },
     );
 
-    test('the plan of the key, as a plan or a diff reads it, refreshes nothing and asks no root: it shows the refresh as its first step and the versions as the lists stand', async () => {
+    test("the plan of the key, as a plan or a diff reads it, refreshes nothing of the machine and asks no root: it shows the refresh as its first step and the versions apt's archive holds", async () => {
         // Given - dev and the brick's key
         const { dev, part, root } = bench();
         const key = (part.keys ?? []).find((one) => one.name === 'plugins');
@@ -221,7 +229,7 @@ describe('key', () => {
         // When - the plan of tool is read, and never carried
         const prepared = await key?.prepare?.(context, dev, '["tool"]', []);
 
-        // Then - the refresh is shown first, as root; nothing ran as root and apt's lists were not refreshed
+        // Then - the refresh is shown first, as root; nothing ran as root, and apt refreshed only the plan's own folder, as the user
         expect([
             prepared?.steps.map((step) => [step.run().join(' '), step.root()]),
             root.machines,
@@ -236,7 +244,7 @@ describe('key', () => {
             ],
             [],
             [],
-            [],
+            [archiveRead.update],
         ]);
     });
 
