@@ -7,10 +7,9 @@ import { storage } from '../../../extension.ts';
 import { cleared, laid, npmHome, npmNow, npmSettled } from '../__setup__/homes.ts';
 
 describe('guest', () => {
-    afterEach(() => {
-        cleared();
-        settled();
-    });
+    afterEach(settled);
+
+    afterAll(cleared);
 
     test('an erase on a virtual machine goes through the home its machine hands, the one door of its files, and runs no command of its own', async () => {
         // Given - a virtual machine whose home holds npm's folder

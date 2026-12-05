@@ -1,4 +1,5 @@
 import { guestMarker, guest as onAMarkedGuest } from '@spwn/test/bin';
+import { settled } from '@spwn/test/double';
 import { chmodSync, existsSync, linkSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -44,7 +45,9 @@ const stranger = '4242';
 const onGuest = onAMarkedGuest(guestMarker) ? describe : describe.skip;
 
 describe('guest', () => {
-    afterEach(cleared);
+    afterEach(settled);
+
+    afterAll(cleared);
 
     test('a folder there is held, and a file, a name not there and a folder past a file are none; a link at it or on its way is refused', async () => {
         // Given - a folder, a file, a link to a folder and a folder behind a link
