@@ -10,7 +10,7 @@ const none = (): Ground => ({ declared: '', follows: '' });
 const exampleOnDev = 'machine/dev/example';
 
 // value: what the probe's call answers on dev while it is off there: refused before it runs (plan amendment 159).
-const probeOff = [2, '', 'engine.off: probe on dev'];
+const probeOff = [2, '', 'engine.off: probe on dev'] as const;
 
 describe('switches', () => {
     test('testAnExtensionIsTurnedOffAndOnForOneMachine', async () => {
@@ -114,7 +114,7 @@ describe('switches', () => {
         const listed = await listedOn(run, exampleOnDev);
 
         // Then - the file wins where it names the probe, the memory where not, the probe off refused; example listed
-        const probeOn = [0, '{"on":true}', ''];
+        const probeOn = [0, '{"on":true}', ''] as const;
         expect(said).toStrictEqual([probeOff, probeOn, probeOff, probeOn]);
         expect(listed).toBe(true);
     });
@@ -368,7 +368,7 @@ describe('switches', () => {
 
         // Then - each refused before it runs, the page drawn unread by its refusal, and the probe on answers again
         expect(page[1]).toContain('"marked":"engine.off"');
-        expect(calls).toStrictEqual([probeOff, [2, '', `engine.off: probe on ${thisMac}`]]);
+        expect(calls).toStrictEqual([probeOff, [2, '', `engine.off: probe on ${thisMac}`] as const]);
         expect(again).toStrictEqual([0, '{"on":true}', '']);
     });
 
