@@ -76,6 +76,7 @@ function dying(opened: Hypervisor): Hypervisor {
             await new Promise(() => {});
         },
         resize: opened.resize.bind(opened),
+        sized: opened.sized.bind(opened),
         start: opened.start.bind(opened),
         stop: opened.stop.bind(opened),
     };

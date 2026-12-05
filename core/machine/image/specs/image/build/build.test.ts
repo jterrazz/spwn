@@ -50,6 +50,7 @@ function takenOnCreate(opened: Hypervisor): Hypervisor {
         resize: async (asked, name, size) => {
             await opened.resize(asked, name, size);
         },
+        sized: async (asked, name) => await opened.sized(asked, name),
         start: async (asked, name, start) => {
             await opened.start(asked, name, start);
         },

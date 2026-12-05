@@ -1,7 +1,7 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { noImage, noMachine, running, taken, unlocked } from '../../../contract/modes.ts';
-import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
+import type { Host as Port, Ran, Sized } from '../../../internal/application/gateway/host.ts';
 import { disk as sizedDisk } from '../../../internal/domain/machine.ts';
 import type { Machine, Order, Size } from '../../../internal/domain/machine.ts';
 
@@ -13,13 +13,14 @@ function byName(one: Machine, other: Machine): number {
 // `images` the images a machine is made from, none being any image at all; `disk` the disk of every image, in
 // gigabytes; `consoles` the console of each machine by name, line by line; `unlocked` the machines whose start is not
 // read locked down, which stay stopped; `fails` the machines whose start fails in a mode of the brick, which stay
-// stopped.
+// stopped; `sizes` the size each machine holds now, by name.
 export class Host implements Port {
     changes: readonly Machine[] = [];
     consoles = new Map<string, readonly string[]>();
     disk = 0;
     fails = new Map<string, Mode>();
     images: readonly string[] | undefined;
+    sizes = new Map<string, Sized>();
     unlocked: readonly string[] = [];
     #fleet: Machine[];
     readonly #says = new Map<string, Ran>();
@@ -98,6 +99,14 @@ export class Host implements Port {
         }
         this.#fleet[at] = size.disk === 0 ? found : { ...found, disk: size.disk };
         await Promise.resolve();
+    }
+
+    // invariant: a machine holds the size `sizes` says of it, none when it says none; one not there is refused.
+    async sized(_context: Context, name: string): Promise<Sized> {
+        if (!this.#fleet.some((one) => one.name === name)) {
+            throw noMachine.of(name);
+        }
+        return await Promise.resolve(this.sizes.get(name) ?? {});
     }
 
     async rename(_context: Context, from: string, to: string): Promise<void> {

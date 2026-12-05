@@ -28,6 +28,7 @@ const unplugged: Port = {
     rename: fails,
     resize: fails,
     run: async (): Promise<Ran> => await fails(),
+    sized: fails,
     start: fails,
     stop: fails,
     watch: fails,
@@ -234,6 +235,32 @@ describe('machines', () => {
         // Then - the streams are exact, and every call proves its success, its question and each mode it declares
         expect(got).toStrictEqual(want);
         expect(unproved(outcomes, calls.onHost)).toStrictEqual([]);
+    });
+
+    test('a machine shown says the size what runs it holds now, none when it holds none, and a size not read leaves the show whole', async () => {
+        // Given - a host whose dev holds a size and lab none, and one whose every size fails to be read
+        const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'stopped' });
+        host.sizes = new Map([['dev', { cpus: 4, memory: 8192 }]]);
+        const unread = new Host({ name: 'dev', state: 'stopped' });
+        unread.sized = fails;
+        const on = new Program({ calls: over(host, pages).calls, name: 'spwn' });
+        const off = new Program({ calls: over(unread, pages).calls, name: 'spwn' });
+
+        // When - each is shown, then the size changes under dev and it is shown again
+        const dev = await on.told(background(), ['machines', 'show', 'dev']);
+        const lab = await on.told(background(), ['machines', 'show', 'lab']);
+        host.sizes.set('dev', { cpus: 2, memory: 4096 });
+        const again = await on.told(background(), ['machines', 'show', 'dev']);
+        const failed = await off.told(background(), ['machines', 'show', 'dev']);
+
+        // Then - dev carries its size after its state, as it is at each showing; lab and the unread one carry none
+        expect([
+            dev[1].startsWith('{"name":"dev","state":"stopped","cpus":4,"memory":8192,"pages":['),
+            lab[1].startsWith('{"name":"lab","state":"stopped","pages":['),
+            again[1].startsWith('{"name":"dev","state":"stopped","cpus":2,"memory":4096,"pages":['),
+            failed[0],
+            failed[1].startsWith('{"name":"dev","state":"stopped","pages":['),
+        ]).toStrictEqual([true, true, true, 0, true]);
     });
 
     test('no machine is made or renamed under the name of the computer itself', async () => {
