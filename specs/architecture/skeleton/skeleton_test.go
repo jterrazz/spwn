@@ -233,7 +233,8 @@ func displays(t *testing.T, parts []extension.Extension, units map[string]string
 			names = append(names, tab.Display)
 		}
 	}
-	slices.Sort(imports)
+	from := func(line string) string { return line[strings.Index(line, " from "):] }
+	slices.SortFunc(imports, func(a, b string) int { return strings.Compare(from(a), from(b)) })
 	slices.Sort(names)
 	return "import type { Display } from '@spwn/extension';\n\n" + strings.Join(imports, "") +
 		"\n/** Every display this build draws, by the name a tab gives; written by `make skeleton-generate` from the list of the program. */\n" +
@@ -912,7 +913,7 @@ var fixtures = []fixture{
 		f["docs/README.md"] += "\nEvery Package of the store.\n"
 	}, "docs/README.md: says `package`", ""},
 	{worded, "a file of the root that says the retired word", func(f map[string]string) {
-		f["README.md"] += "\nInstall a package.\n"
+		f["README.md"] += "\nRead `package.json`, then install the package.\n"
 	}, "README.md: says `package`", ""},
 
 	{apart, "an import of what is replaced", func(f map[string]string) {

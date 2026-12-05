@@ -28,37 +28,37 @@ Does it add a capability to spwn? It is an extension: `accounts`, `storage`, `po
 
 ## To understand X, open Y
 
-| To understand                            | Open                                                |
-| ---------------------------------------- | --------------------------------------------------- |
-| the whole API                            | `core/extension/extension.go`                       |
-| what an extension looks like             | `extensions/accounts/extension.go`                  |
-| the same form on another shape           | `extensions/storage/extension.go`                   |
-| an extension on the clock, with a history | `extensions/activity/extension.go` |
-| which extension uses which concept | `docs/reference/api-coverage.md`, generated |
-| a plugin of the store with an effect     | `store/plugins/git-signing/`, then `store/store.go` |
-| where the core honours the API           | `core/machine/engine/composition.go`                |
-| the core using its own API               | `core/machine/overview/composition.go`              |
-| what the core refuses, and when          | `core/extension/host/host.go`                       |
-| what every extension must pass           | `core/extension/extensiontest/conforms.go`          |
-| what a program is                        | `apps/spwn/extensions.go`, then `program.go`        |
-| a host that names nothing                | `apps/spwn/window/src/window.ts`                    |
-| how the program is configured            | `docs/reference/configuration.md`, generated        |
-| every border and what crossing it prints | `specs/architecture/skeleton/borders.md`, generated |
+| To understand                             | Open                                                |
+| ----------------------------------------- | --------------------------------------------------- |
+| the whole API                             | `core/extension/extension.go`                       |
+| what an extension looks like              | `extensions/accounts/extension.go`                  |
+| the same form on another shape            | `extensions/storage/extension.go`                   |
+| an extension on the clock, with a history | `extensions/activity/extension.go`                  |
+| which extension uses which concept        | `docs/reference/api-coverage.md`, generated         |
+| a plugin of the store with an effect      | `store/plugins/git-signing/`, then `store/store.go` |
+| where the core honours the API            | `core/machine/engine/composition.go`                |
+| the core using its own API                | `core/machine/overview/composition.go`              |
+| what the core refuses, and when           | `core/extension/host/host.go`                       |
+| what every extension must pass            | `core/extension/extensiontest/conforms.go`          |
+| what a program is                         | `apps/spwn/extensions.go`, then `program.go`        |
+| a host that names nothing                 | `apps/spwn/window/src/window.ts`                    |
+| how the program is configured             | `docs/reference/configuration.md`, generated        |
+| every border and what crossing it prints  | `specs/architecture/skeleton/borders.md`, generated |
 
 ## The API
 
-| Concept         | An extension gives                                          | Example                                      |
-| --------------- | ----------------------------------------------------------- | -------------------------------------------- |
-| `Call`          | one declared act on a machine                               | `accounts.sign-in`, `storage.free`           |
-| `Tab`           | a place on every machine: a call and the name of a display  | `sign-ins`, `storage`; the core's `overview` |
-| `Key`           | a key of a Machinefile and its plan, as steps the core runs | `signins`, `storage`                         |
-| `Check`         | what is wrong on a machine, with the repair                 | `expired`, `nearly-full`                     |
-| `Glance` | one line the menu bar says of a machine | `busy`, of `activity` |
-| `Job` | what the core does again for a machine on its clock, told the time | `sample`, of `activity` |
-| `History` | documents the core keeps for it, per machine, bounded | `samples`, of `activity` |
-| `Kind`          | a kind of store entry, and the entries it ships             | `sign-in`: `gh`, `npm`                       |
-| `Configuration` | its section of how the program runs                         | `storage.images`, `storage.nearly-full`      |
-| `Grant`         | what it reaches beyond documents                            | `run-on-machine`, `host-files`               |
+| Concept         | An extension gives                                                 | Example                                      |
+| --------------- | ------------------------------------------------------------------ | -------------------------------------------- |
+| `Call`          | one declared act on a machine                                      | `accounts.sign-in`, `storage.free`           |
+| `Tab`           | a place on every machine: a call and the name of a display         | `sign-ins`, `storage`; the core's `overview` |
+| `Key`           | a key of a Machinefile and its plan, as steps the core runs        | `signins`, `storage`                         |
+| `Check`         | what is wrong on a machine, with the repair                        | `expired`, `nearly-full`                     |
+| `Glance`        | one line the menu bar says of a machine                            | `busy`, of `activity`                        |
+| `Job`           | what the core does again for a machine on its clock, told the time | `sample`, of `activity`                      |
+| `History`       | documents the core keeps for it, per machine, bounded              | `samples`, of `activity`                     |
+| `Kind`          | a kind of store entry, and the entries it ships                    | `sign-in`: `gh`, `npm`                       |
+| `Configuration` | its section of how the program runs                                | `storage.images`, `storage.nearly-full`      |
+| `Grant`         | what it reaches beyond documents                                   | `run-on-machine`, `host-files`               |
 
 Its exported surface is `core/extension/api.txt`, generated and committed: a change of it without `API` raised fails.
 

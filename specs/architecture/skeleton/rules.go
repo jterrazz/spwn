@@ -830,13 +830,14 @@ func (t Tree) nested() []string {
 	return v
 }
 
-// value: the word the plugin replaced, as a word: a path that holds it (`package.json`, `package/src`) is not it.
-var retired = regexp.MustCompile(`(?i)(^|[^/\w-])packages?($|[^/.\w-])`)
+// value: the word the plugin replaced, as a word: a path that holds it as a folder (`package/src`) is not it.
+var retired = regexp.MustCompile(`(?i)(^|[^/\w-])packages?($|[^/\w-])`)
 
-// value: the short list of what still says the word, each a name a tool or the anatomy fixes: the clause that opens
-// a Go file, in a file or in the text of one a proof writes; the key of the workspace of pnpm; the folder of the
-// anatomy a zone says it holds.
+// value: the short list of what still says the word, each a name a tool or the anatomy fixes: the manifest of npm;
+// the clause that opens a Go file, in a file or in the text of one a proof writes; the key of the workspace of pnpm;
+// the folder of the anatomy a zone says it holds.
 var fixed = []*regexp.Regexp{
+	regexp.MustCompile(`package\.json`),
 	regexp.MustCompile(`(?m)(^|")package [a-z_]+($|\\n)`),
 	regexp.MustCompile(`(?m)^packages:$`),
 	regexp.MustCompile(`(?m)^ +- package$`),
