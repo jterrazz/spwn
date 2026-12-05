@@ -261,9 +261,13 @@ describe('machines', () => {
 
         // Then - dev carries its size after its state, as it is at each showing; lab and the unread one carry none
         expect([
-            dev[1].startsWith('{"id":"dev","name":"dev","state":"stopped","cpus":4,"memory":8192,"pages":['),
+            dev[1].startsWith(
+                '{"id":"dev","name":"dev","state":"stopped","cpus":4,"memory":8192,"pages":[',
+            ),
             lab[1].startsWith('{"id":"lab","name":"lab","state":"stopped","pages":['),
-            again[1].startsWith('{"id":"dev","name":"dev","state":"stopped","cpus":2,"memory":4096,"pages":['),
+            again[1].startsWith(
+                '{"id":"dev","name":"dev","state":"stopped","cpus":2,"memory":4096,"pages":[',
+            ),
             failed[0],
             failed[1].startsWith('{"id":"dev","name":"dev","state":"stopped","pages":['),
         ]).toStrictEqual([true, true, true, 0, true]);

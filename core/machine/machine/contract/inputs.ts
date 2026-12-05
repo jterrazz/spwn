@@ -2,7 +2,9 @@ import type { InputOf } from '../../../kernel/call/call.ts';
 
 export const fleetInput = {} as const;
 
-export const nameInput = { name: { help: 'the machine, by its id or its name', how: 'argument' } } as const;
+export const nameInput = {
+    name: { help: 'the machine, by its id or its name', how: 'argument' },
+} as const;
 
 export const machineInput = {
     machine: { help: 'the machine, by its id or its name', how: 'argument' },

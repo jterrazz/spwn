@@ -24,9 +24,10 @@ import type {
 } from '../../contract/inputs.ts';
 import { hostFailed, running } from '../../contract/modes.ts';
 import { clean, disk, find, lines, mounts, room, runs, start } from '../domain/machine.ts';
-import { called, idFor, named, unheld } from '../domain/name.ts';
 import type { Machine } from '../domain/machine.ts';
+import { called, idFor, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
+import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
 import { hosting, ordered, shown, sized, sizes } from './shown.ts';
@@ -43,9 +44,7 @@ export class Machines {
     readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
-    // invariant: the names are checked and taken one act at a time: a create or a rename reads the fleet and writes
-    // its name in one step, so two acts never both find one name free. A leaf: nothing waits for another lock in it.
-    #names: Promise<unknown> = Promise.resolve();
+    readonly #names = new Names();
 
     constructor(given: {
         readonly host: Host;
@@ -93,19 +92,13 @@ export class Machines {
         return { machines: fleet.map((one) => shown(one)) };
     }
 
+    async edit(context: Context, input: EditInput): Promise<Shown> {
+        return await this.#names.one(async () => await this.edited(context, input));
+    }
+
     // invariant: a machine is resized only stopped, and its disk only grows; a rename changes its name alone, never its
     // id, so it is given running or stopped, under a name no other machine holds, their case aside. Everything asked is
     // read before the host is asked anything, so a size or a name that does not read changes nothing.
-    async edit(context: Context, input: EditInput): Promise<Shown> {
-        return await this.naming(async () => await this.edited(context, input));
-    }
-
-    private async naming<T>(work: () => Promise<T>): Promise<T> {
-        const turn = this.#names.then(work, work);
-        this.#names = turn.catch(() => undefined);
-        return await turn;
-    }
-
     private async edited(context: Context, input: EditInput): Promise<Shown> {
         const fleet = await this.fleet(context, input.machine);
         const machine = find(fleet, called(input.machine));
@@ -211,13 +204,13 @@ export class Machines {
         return shown({ id: machine.id, name: machine.name, state: 'stopped' });
     }
 
-    // invariant: a machine is made under the name typed, which no machine holds by its fold, and under the id derived
-    // from it, skipping every id and folded name held; the host skips its own guests too. Until the lock table, the
-    // whole make holds the names, as the engine's turn holds every act.
     async create(context: Context, input: CreateInput): Promise<Shown> {
-        return await this.naming(async () => await this.made(context, input));
+        return await this.#names.one(async () => await this.made(context, input));
     }
 
+    // invariant: a machine is made under the name typed, which no machine holds by its fold, and under the id derived
+    // from it, skipping every id and folded name held; the host skips its own guests and records too. Until the lock
+    // table, the whole make holds the names, as the engine's turn holds every act.
     private async made(context: Context, input: CreateInput): Promise<Shown> {
         const name = named(input.name);
         const size = sized(input.cpus, input.memory, input.disk);
@@ -246,10 +239,7 @@ export class Machines {
     async logs(context: Context, input: LogsInput): Promise<Console> {
         const count = lines(input.lines);
         const machine = await this.machine(context, input.machine);
-        const written = await hosting(
-            machine.name,
-            this.host.console(context, machine.id, count),
-        );
+        const written = await hosting(machine.name, this.host.console(context, machine.id, count));
         return { id: machine.id, name: machine.name, lines: written.map((line) => kept(line)) };
     }
 

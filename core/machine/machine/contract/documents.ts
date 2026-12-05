@@ -86,7 +86,11 @@ export type Ran = { readonly exit: number; readonly output: string };
 
 // value: what a machine's last run wrote on its console, then what ran it said of that run, each line screened: a
 // secret of a shape the program knows reads as its marker.
-export type Console = { readonly id: string; readonly lines: readonly string[]; readonly name: string };
+export type Console = {
+    readonly id: string;
+    readonly lines: readonly string[];
+    readonly name: string;
+};
 
 export const screened = wire.document('Console', {
     id: wire.text(),

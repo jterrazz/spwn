@@ -70,10 +70,13 @@ describe('machine', () => {
             ['Dev\nLinux', badName.code],
             ['Dev\u0000', badName.code],
             [hiding(0x20_28, 'Dev', 'Linux'), badName.code],
-            [hiding(0x20_2E, 'Dev', 'xunil'), badName.code],
+            [hiding(0x20_2e, 'Dev', 'xunil'), badName.code],
             [hiding(0x20_66, 'Dev', 'Linux'), badName.code],
-            [hiding(0x20_0B, 'Dev', 'Linux'), badName.code],
-            [hiding(0xFE_FF, '', 'Dev'), badName.code],
+            [hiding(0x20_0b, 'Dev', 'Linux'), badName.code],
+            [hiding(0xfe_ff, '', 'Dev'), badName.code],
+            [hiding(0xad, 'De', 'v'), badName.code],
+            [hiding(0x20_0d, 'De', 'v'), badName.code],
+            [hiding(0x20_60, 'De', 'v'), badName.code],
         ];
 
         // When - each is read as a name
@@ -206,7 +209,9 @@ describe('machine', () => {
 
         // Then - each is refused in its own mode, which says what This Mac is, and nothing else
         expect(refusals).toStrictEqual(spelled.map((raw) => `${thisMacName.code}: ${raw}`));
-        expect(thisMacName.when).toBe('This Mac is the computer itself, so no machine takes its name');
+        expect(thisMacName.when).toBe(
+            'This Mac is the computer itself, so no machine takes its name',
+        );
         expect(badName.when).toBe(
             "a machine's name is 1 to 64 characters, with no control character and no invisible mark",
         );

@@ -1,12 +1,12 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken as guestTaken, missing } from '../../../../hypervisor/contract/modes.ts';
 import { noImage, noMachine, taken } from '../../../contract/modes.ts';
 import { disk } from '../../domain/machine.ts';
-import { free } from '../../domain/name.ts';
 import type { Order } from '../../domain/machine.ts';
+import { free, holding, unheld } from '../../domain/name.ts';
 import { unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, joined, utc, withoutCancel } from './said.ts';
@@ -44,11 +44,47 @@ async function forget(
     return why;
 }
 
+// invariant: every record is judged, its guest made or not: a name whose fold a record holds as its id or its folded
+// name is taken, and an id a guest, a record or a record's folded name holds is never made over: the machine takes the
+// first of `<id>-2`, `<id>-3`… none holds. Its record is written under that id, its system unread, and the id answered.
+async function claimed(
+    context: Context,
+    host: Making,
+    guests: readonly Guest[],
+    order: Order,
+): Promise<string> {
+    const { ephemeral, image, mounts, name } = order;
+    const [records] = await host.book.list(context);
+    const held = records.map((row) => row.document);
+    unheld(held, name, '');
+    const id = free(
+        order.id,
+        holding(
+            held,
+            guests.map((guest) => guest.name),
+        ),
+    );
+    await host.book.amend(context, id, (_kept, found) => {
+        if (found) {
+            throw taken.of(name);
+        }
+        return written({
+            ephemeral,
+            id,
+            image,
+            made: utc(host.clock),
+            mounts,
+            name,
+            system: unread,
+        });
+    });
+    return id;
+}
+
 // invariant: the record that says Spwn made the machine is written before the guest is made, so no guest of the
 // engine's making is ever left without one; a make that fails takes its record back, and its guest when one was made.
-// An id a guest or a record holds is never made over: the machine takes the first of `<id>-2`, `<id>-3`… none holds,
-// and the make answers it. A disk under the image's, or under 256G for a machine running macOS, is refused; a machine
-// running macOS made from an image of a smaller disk is given 256G.
+// The make answers the id its record was written under. A disk under the image's, or under 256G for a machine running
+// macOS, is refused; a machine running macOS made from an image of a smaller disk is given 256G.
 export async function created(
     context: Context,
     host: Making,
@@ -57,23 +93,12 @@ export async function created(
 ): Promise<string> {
     const { image, name } = order;
     const guests = await opened.guests(context);
-    const [records] = await host.book.list(context);
-    const id = free(
-        order.id,
-        (one) => guests.some((guest) => guest.name === one) || records.some((row) => row.key === one),
-    );
     const source = guests.find((guest) => guest.name === image);
     if (source !== undefined) {
         disk(name, '', source.disk, order.size.disk);
     }
     await shares(context, host, order.mounts);
-    const { ephemeral, mounts } = order;
-    await host.book.amend(context, id, (_kept, found) => {
-        if (found) {
-            throw taken.of(name);
-        }
-        return written({ ephemeral, id, image, made: utc(host.clock), mounts, name, system: unread });
-    });
+    const id = await claimed(context, host, guests, order);
     let system: string;
     try {
         ({ system } = await opened.create(context, id, image));

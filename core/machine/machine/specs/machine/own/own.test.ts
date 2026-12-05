@@ -160,6 +160,26 @@ describe('own', () => {
         ]);
     });
 
+    test('every record is judged, its guest made or not: its id and its folded name are held at create and at rename', async () => {
+        // Given - an image x-2, a record named X-2-2 still being made with no guest, and a machine dev
+        const technology = new Technology({ name: 'x-2' }, { name: 'dev' });
+        const shelf = inProcess();
+        keep(shelf, 'half', 'linux', 'X-2-2');
+        keep(shelf, 'dev', 'linux', 'Dev');
+        const host = owned(technology, shelf);
+
+        // When - names folding to the record's name and id are asked, then X 2, whose slug the image holds
+        const refused = [
+            await code(host.create(context, { ...ordered('x-2-2', 'x-2'), name: 'x-2-2' })),
+            await code(host.create(context, { ...ordered('half', 'x-2'), name: 'HALF' })),
+            await code(host.rename(context, 'dev', 'x-2-2')),
+        ];
+        const id = await host.create(context, { ...ordered('x-2', 'x-2'), name: 'X 2' });
+
+        // Then - each name is taken, and the id skips the image and the record's folded name both
+        expect([refused, id]).toStrictEqual([[taken.code, taken.code, taken.code], 'x-2-3']);
+    });
+
     test('testAMachineOfAnUnreadSystemCountsAsMacOS', async () => {
         // Given - a record whose machine's system was never read
         const shelf = inProcess();

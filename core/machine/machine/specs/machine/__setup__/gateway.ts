@@ -119,7 +119,11 @@ function makes(open: Open): readonly Case[] {
             run: async () => {
                 const host = open(dev, lab, { id: 'dev-2', name: 'Dev Again', state: 'stopped' });
                 const fresh = await host.create(context, { ...order, id: 'new', name: 'New One' });
-                const clashed = await host.create(context, { ...order, id: 'dev', name: 'Dev Too' });
+                const clashed = await host.create(context, {
+                    ...order,
+                    id: 'dev',
+                    name: 'Dev Too',
+                });
                 return [
                     [fresh, clashed, await seen(host)],
                     [

@@ -70,7 +70,10 @@ async function spelling(): Promise<readonly [Host, string, string]> {
     ] as const) {
         await host.create(context, order(id, name));
         await host.book.amend(context, id, (kept) =>
-            written({ ...(kept ?? { id, image: '', made: '', name, system: '' }), host_key: pinned }),
+            written({
+                ...(kept ?? { id, image: '', made: '', name, system: '' }),
+                host_key: pinned,
+            }),
         );
     }
     return [host, at, his];
@@ -89,8 +92,7 @@ describe('spell', () => {
         const config = readFileSync(join(at, 'ssh/config'), 'utf8');
         const included = readFileSync(join(at, 'ssh/included'), 'utf8');
 
-        // Then - Spwn's file pins both by their ids alone and ends closed; his Include reads other alone, ending bare;
-        // his file leads it
+        // Then - both are pinned by their ids alone, Spwn's file ends closed, his Include ends bare and leads it
         expect([
             host.ssh?.path === undefined ? '' : `${host.ssh.path}/ssh/config`,
             [config.includes('Other Box'), config.includes('Build')],

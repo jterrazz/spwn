@@ -90,8 +90,7 @@ describe('rename', () => {
         const host = new Fake({ id: 'lab', name: 'test', state: 'stopped' });
         const machines = told(host);
 
-        // When - machines are made named as the owner types them, two sharing a slug another name holds, and two
-        // folding to the id or the name held
+        // When - six are made as typed: two share a held slug, two fold to the held id or name
         const answers = [
             await machines('create', 'Dev Linux', '--image', 'base'),
             await machines('create', 'Test!', '--image', 'base'),
@@ -124,7 +123,8 @@ describe('rename', () => {
         ]);
 
         // Then - one is made, the other taken, and the fleet holds one machine
-        expect([answers.filter((one) => one === taken.code).length, (await host.machines()).length]).toStrictEqual([
+        const fleet = await host.machines();
+        expect([answers.filter((one) => one === taken.code).length, fleet.length]).toStrictEqual([
             1, 1,
         ]);
     });
@@ -139,7 +139,7 @@ describe('rename', () => {
             await machines('create', 'This Mac', '--image', 'base'),
             await machines('create', 'x'.repeat(65), '--image', 'base'),
             await machines('create', 'Dev\tLinux', '--image', 'base'),
-            await machines('create', `Dev${String.fromCodePoint(0x20_2E)}Linux`, '--image', 'base'),
+            await machines('create', `Dev${String.fromCodePoint(0x20_2e)}Linux`, '--image', 'base'),
         ];
 
         // Then - each is refused in its own mode, and none was made
@@ -176,8 +176,7 @@ describe('rename', () => {
         const edit = async (...words: readonly string[]): Promise<string> =>
             await told(host)('edit', ...words);
 
-        // When - renamed to This Mac, onto the other's id, onto its name in another case, a running one resized; then a
-        // rename with a resize, the running one renamed by its name, then to its own name in another case
+        // When - each refused rename and resize is asked, then each allowed one, the running one by its name
         const refused = [
             await edit('dev', '--name', 'This-Mac'),
             await edit('dev', '--name', 'LAB'),
@@ -192,19 +191,17 @@ describe('rename', () => {
         const fleet = await host.machines();
 
         // Then - each refusal in its mode; the ids stay, the names change, dev is 60G
-        expect([refused, renamed, fleet.map((one) => [one.id, one.name, one.disk])]).toStrictEqual(
+        expect([refused, renamed, fleet.map((one) => [one.id, one.name, one.disk])]).toStrictEqual([
+            [thisMacName.code, taken.code, taken.code, running.code],
             [
-                [thisMacName.code, taken.code, taken.code, running.code],
-                [
-                    '{"id":"dev","name":"Build Box","state":"stopped","disk":60}',
-                    '{"id":"lab","name":"Lab Été","state":"running"}',
-                    '{"id":"lab","name":"lab été","state":"running"}',
-                ],
-                [
-                    ['dev', 'Build Box', 60],
-                    ['lab', 'lab été', undefined],
-                ],
+                '{"id":"dev","name":"Build Box","state":"stopped","disk":60}',
+                '{"id":"lab","name":"Lab Été","state":"running"}',
+                '{"id":"lab","name":"lab été","state":"running"}',
             ],
-        );
+            [
+                ['dev', 'Build Box', 60],
+                ['lab', 'lab été', undefined],
+            ],
+        ]);
     });
 });

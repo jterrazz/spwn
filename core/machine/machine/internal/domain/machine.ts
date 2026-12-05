@@ -266,9 +266,7 @@ export function room(fleet: readonly Machine[], machine: Machine): void {
         return;
     }
     const others = fleet
-        .filter(
-            (one) => one.id !== machine.id && one.system === macOS && one.state === 'running',
-        )
+        .filter((one) => one.id !== machine.id && one.system === macOS && one.state === 'running')
         .map((one) => one.name);
     if (others.length >= mostMacs) {
         throw twoMacs.of(`${machine.name}: ${others.join(' and ')} run`);

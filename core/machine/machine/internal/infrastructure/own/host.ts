@@ -14,6 +14,7 @@ import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed, macOS } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
+import { unheld } from '../../domain/name.ts';
 import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
 import { created, marked } from './create.ts';
 import { stopped } from './ending.ts';
@@ -236,8 +237,14 @@ export class Host {
     }
 
     // invariant: a rename writes the new name in the machine's record alone: its id, its guest and every row the memory
-    // keeps of it under the id stay as they are.
+    // keeps of it under the id stay as they are. Every other record is judged, its guest made or not.
     async rename(context: Context, id: string, name: string): Promise<void> {
+        const [records] = await this.book.list(context);
+        unheld(
+            records.map((row) => row.document),
+            name,
+            id,
+        );
         await this.book.amend(context, id, (kept, found) => {
             if (!found || kept === undefined) {
                 throw noMachine.of(id);

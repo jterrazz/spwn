@@ -7,15 +7,17 @@ export const mostName = 64;
 // value: the slugs of the computer itself: a name whose id would be one of them is This Mac's, never a machine's.
 const computer = new Set(['this-mac', 'thismac']);
 
-// value: what a name never holds besides a control character: the line and paragraph separators, the bidi controls,
-// the zero-width space and the byte order mark, each of which can hide or disguise what the name says.
-const hidden = new Set([
-    0x20_28, 0x20_29, 0x6_1C, 0x20_0B, 0x20_0E, 0x20_0F, 0x20_2A, 0x20_2B, 0x20_2C, 0x20_2D, 0x20_2E, 0x20_66,
-    0x20_67, 0x20_68, 0x20_69, 0xFE_FF,
-]);
+// value: what a name never holds: a control character, a line or paragraph separator, or any format character (the
+// bidi controls, the zero-width ones, the soft hyphen, the byte order mark), each of which can hide or disguise what
+// the name says.
+const hidden = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 function unseen(text: string): boolean {
-    return [...text].some((one) => /\p{Cc}/u.test(one) || hidden.has(one.codePointAt(0) ?? 0));
+    return hidden.test(text);
+}
+
+function points(text: string): number {
+    return text.match(/./gsu)?.length ?? 0;
 }
 
 // invariant: a name is held NFC, its outer spaces removed and each inner run of spaces made one.
@@ -26,15 +28,14 @@ function tidied(raw: string): string {
         .replaceAll(/\p{Zs}+/gu, ' ');
 }
 
-// invariant: the fold is the one owner of "the same name": the name tidied, lowercased with no locale. Uniqueness,
-// lookup by name and the reservation all judge by it.
+// invariant: "the same name" is the fold alone: the name tidied, then lowercased with no locale.
 export function folded(raw: string): string {
     return tidied(raw).toLowerCase().normalize('NFC');
 }
 
 // invariant: a word that calls a machine, its id or its name, is 1 to mostName code points with nothing unseen.
 export function called(raw: string): string {
-    const length = [...raw.normalize('NFC')].length;
+    const length = points(raw.normalize('NFC'));
     if (length === 0 || length > mostName || unseen(raw)) {
         throw badName.of(raw);
     }
@@ -74,7 +75,7 @@ export function idOf(name: string): string {
 // name whose slug is This Mac's is the computer itself, never a machine's, and is refused in its own mode.
 export function named(raw: string): string {
     const name = tidied(raw);
-    const length = [...name].length;
+    const length = points(name);
     if (length === 0 || length > mostName || unseen(name)) {
         throw badName.of(raw);
     }
@@ -93,18 +94,26 @@ export function free(id: string, held: (one: string) => boolean): string {
     return given;
 }
 
-// invariant: a derived id never equals a held id, a guest of the hypervisor (an image or a build, tart's one
-// namespace), or another machine's folded name, so a word always names one machine.
-export function idFor(fleet: readonly Machine[], guests: readonly string[], name: string): string {
-    return free(
-        idOf(name),
-        (id) => guests.includes(id) || fleet.some((one) => one.id === id || folded(one.name) === id),
-    );
+// value: what a word is judged against: each machine, or each record, by its id and its name.
+export type Named = Pick<Machine, 'id' | 'name'>;
+
+// invariant: an id is held when a guest of the hypervisor holds it (an image or a build, tart's one namespace), or a
+// machine holds it as its id or as its folded name, so a word always names one machine.
+export function holding(
+    held: readonly Named[],
+    guests: readonly string[],
+): (id: string) => boolean {
+    return (id) =>
+        guests.includes(id) || held.some((one) => one.id === id || folded(one.name) === id);
+}
+
+export function idFor(held: readonly Named[], guests: readonly string[], name: string): string {
+    return free(idOf(name), holding(held, guests));
 }
 
 // invariant: a name is taken when its fold equals another machine's id or another machine's folded name; a machine
 // keeps its own in another case.
-export function unheld(fleet: readonly Machine[], name: string, own: string): void {
+export function unheld(fleet: readonly Named[], name: string, own: string): void {
     const fold = folded(name);
     if (fleet.some((one) => one.id !== own && (one.id === fold || folded(one.name) === fold))) {
         throw taken.of(name);
