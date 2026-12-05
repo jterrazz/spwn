@@ -26,6 +26,20 @@ export function read(printed: string): Disk {
     return { free: Math.trunc(free / 1024), used: Math.trunc(used / 1024) };
 }
 
+// value: the folder each system's disk is read on, by the name `uname -s` says. A Mac's is the volume its data is on,
+// never its root, which is the sealed volume of the system and holds no file the owner writes (plan amendment 158
+// (S1)), as activity's meter reads it.
+const volumes: ReadonlyMap<string, string> = new Map([
+    ['Darwin', '/System/Volumes/Data'],
+    ['Linux', '/'],
+]);
+
+// invariant: the folder of the disk of the system a machine said, and none for a system neither Linux nor a Mac.
+export function volume(said: string): readonly [string, boolean] {
+    const at = volumes.get(said.trim());
+    return at === undefined ? ['', false] : [at, true];
+}
+
 // invariant: a disk is nearly full when less than the given percentage of it is free.
 export function nearlyFull(disk: Disk, percent: number): boolean {
     return disk.free * 100 < (disk.used + disk.free) * percent;
@@ -83,21 +97,20 @@ export function size(exit: number, printed: string): Sized {
     return megabytes(kilobytes * 1024);
 }
 
-function clean(at: string): boolean {
-    return (
-        at === '/' ||
-        (at.startsWith('/') &&
-            at
-                .slice(1)
-                .split('/')
-                .every((part) => part !== '' && part !== '.' && part !== '..'))
-    );
+// invariant: a path below a home is named from it by parts that are each a name: never empty, absolute or climbing.
+export function relative(at: string): boolean {
+    return at !== '' && at.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+}
+
+// invariant: a whole path is the root, or the root followed by a path below it.
+export function rooted(at: string): boolean {
+    return at === '/' || (at.startsWith('/') && relative(at.slice(1)));
 }
 
 // invariant: a home is the one line a machine printed for it, a whole path already clean; anything else names none.
 export function home(printed: string): readonly [string, boolean] {
     const named = printed.endsWith('\n') ? printed.slice(0, -1) : printed;
-    if (named === '' || named.includes('\n') || !clean(named)) {
+    if (named === '' || named.includes('\n') || !rooted(named)) {
         return ['', false];
     }
     return [named, true];

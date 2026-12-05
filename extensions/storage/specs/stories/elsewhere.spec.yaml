@@ -1,4 +1,4 @@
-description: an erase or a move on a machine asks its name, then is refused on This Mac alone
+description: an erase or a move on a machine is refused before its home is reached
 
 fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/npm-home/]
 
@@ -8,21 +8,21 @@ runs:
       stderr: |
           the call destroys what is named above, and its name was not typed again to confirm it: what npm keeps in the home, which nothing rebuilds: .npm
             repair: read what is lost, then run it again with --confirm and that name
-    - command: storage erase --on dev npm --confirm npm
+    - command: storage erase --on dev docker --confirm docker
       exit: 2
       stderr: |
-          the files of a home are erased and moved on This Mac alone: dev: the files of a home are reached on This Mac alone, and this machine's by its commands: dev
-            repair: run it for This Mac
+          the plugin keeps nothing in the home that an erase takes: docker
+            repair: name a plugin whose data the Storage page shows
+    - command: storage move --on dev docker --confirm docker
+      exit: 2
+      stderr: |
+          the plugin left no folder in the home that its tool now keeps elsewhere: docker
+            repair: set where the tool keeps its folder in its own settings first, then run it again
     - command: storage move --on dev npm
       exit: 2
       stderr: |
           the call destroys what is named above, and its name was not typed again to confirm it: the folder npm left in the home, each file copied, checked and only then removed: .npm, to where npm says it keeps it now
             repair: read what is lost, then run it again with --confirm and that name
-    - command: storage move --on dev npm --confirm npm
-      exit: 2
-      stderr: |
-          the files of a home are erased and moved on This Mac alone: dev: the files of a home are reached on This Mac alone, and this machine's by its commands: dev
-            repair: run it for This Mac
       files:
           .home/.npm/_cacache/index:
               equals: |

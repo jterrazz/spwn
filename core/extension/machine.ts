@@ -115,8 +115,8 @@ export type Machine = {
     // machine of the fleet but `This Mac`, the computer the engine runs on.
     readonly guest: () => boolean;
     // invariant: the files of the machine's home, through the one door of the files of a computer, to an extension
-    // that declares the grant `host-files`. Only This Mac's home is reached so; every other machine refuses, and its
-    // files are reached by its commands.
+    // that declares the grant `host-files`: This Mac's through the door of its files, a virtual machine's through its
+    // own commands, run as its user in its home alone, which hold to what `Home` says; every other machine refuses.
     readonly home: (context: Context) => Promise<Home>;
     // invariant: the plan of that name the extension declares in `admin`, its steps and the steps that take them back
     // all named before any runs: the engine asks the one port of root once for them all. A refusal rejects, and

@@ -18,8 +18,8 @@ export const rebuildable = wire.document('', {
     size: wire.integer(),
 });
 
-// value: what a machine keeps, in megabytes: its own disk, the images the host keeps for it, what of its home its
-// tools rebuild, each folder by the plugin it is the cache of, and the folders of those that were not sized, and why.
+// value: what a machine keeps, in megabytes: its own disk, a Mac's the volume its data is on, the images the host
+// keeps, none for a virtual machine, which keeps none of its own, what of its home its tools rebuild, each folder by the plugin it is the cache of, and the folders of those that were not sized, and why.
 export const usage = wire.document('', {
     machine: wire.text(),
     used: wire.integer(),
