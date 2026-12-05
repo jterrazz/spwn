@@ -1,3 +1,4 @@
+import { readBack, stored } from '@spwn/core/engine/engine/contract/operations';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
@@ -53,6 +54,39 @@ describe('registry', () => {
             'interrupted',
             ['images.update'],
         ]);
+    });
+
+    test('an operation whose cancel was asked reads interrupted when the engine ended under it', () => {
+        // Given - a fetch registered, and its cancel asked
+        const registry = new Operations({ now: () => 4 });
+        const { id } = registry.begun({
+            call: 'images.update',
+            cancel: () => undefined,
+            target: { kind: 'image', name: 'macos' },
+        });
+        registry.cancel(id);
+
+        // When - its work throws because the engine ended
+        const ended = registry.ended(id, {
+            by: 'engine',
+            error: new Error('ended'),
+            kind: 'threw',
+        });
+
+        // Then - it reads interrupted, never cancelled
+        expect([ended?.state, ended?.ended]).toStrictEqual(['interrupted', 4]);
+    });
+
+    test('an operation the memory kept is read back as it was registered, with nothing kept beside it', () => {
+        // Given - an operation that ended, as the memory keeps it, its kind written first
+        const kept = { ...left, ended: 2, failure: 'images.unpulled', state: 'failed' };
+        const row = { kind: 'operation', ...stored(kept) };
+
+        // When - it is read back
+        const back = readBack(row);
+
+        // Then - it is the operation, its moments numbers again, and no kind
+        expect(back).toStrictEqual(kept);
     });
 
     test('a registry handed no randomness never gives an operation the id of one the store holds', async () => {
