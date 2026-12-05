@@ -36,7 +36,6 @@ import type { Home, Installed } from './internal/application/installed.ts';
 import { listed } from './internal/application/listed.ts';
 import type { Listing } from './internal/application/listed.ts';
 import { composeNotices } from './internal/application/notices.ts';
-import { listActs } from './internal/application/lists.ts';
 import { actsOf } from './internal/application/pages.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Parts } from './internal/application/parts.ts';
@@ -221,7 +220,7 @@ export function over(
             },
             pinned: held.pinned,
         }),
-        acts: [...new Set([...actsOf(held.parts), ...listActs(spaces?.lists ?? [])])].toSorted(),
+        acts: actsOf(held.parts, spaces?.lists),
         calls: program,
         end: held.ends,
         ended: notices.ended,

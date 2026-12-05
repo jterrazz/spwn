@@ -131,8 +131,3 @@ export function listed(lists: readonly List[], peers: Router): readonly Shown[] 
         };
     });
 }
-
-// value: the calls the lists of the spaces declare as acts, each once and in the order of their names.
-export function listActs(lists: readonly List[]): readonly string[] {
-    return [...new Set(lists.flatMap((list) => list.acts ?? []))].toSorted();
-}

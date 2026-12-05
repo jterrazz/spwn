@@ -140,7 +140,9 @@ export function opening(machines: Machines): Given {
                 order: 1,
                 title: 'Shelf',
                 whole: async (_context: Context, opened: string) =>
-                    await Promise.resolve(document({ says: `opened "${opened}"` })),
+                    await Promise.resolve(
+                        document({ says: `opened ${opened === '' ? 'nothing' : opened}` }),
+                    ),
             },
             { group: '', icon: 'database', id: 'images', order: 2, title: 'Images', whole: images },
         ],

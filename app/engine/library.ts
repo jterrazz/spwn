@@ -47,20 +47,24 @@ function markOf(kind: string): string {
     return shelved.find(([one]) => one === kind)?.[1] ?? 'file';
 }
 
+function sourceRank(name: string): number {
+    if (name === 'yours') {
+        return 0;
+    }
+    return name === 'spwn' ? 2 : 1;
+}
+
+function kindRank(kind: string): number {
+    return shelved.findIndex(([each]) => each === kind);
+}
+
 // value: the sources in the order the demo shelves them: yours, each shared source, then what Spwn ships.
 function ordered(sources: Tree['sources']): Tree['sources'] {
-    const rank = (name: string): number => {
-        if (name === 'yours') {
-            return 0;
-        }
-        return name === 'spwn' ? 2 : 1;
-    };
-    return sources.toSorted((a, b) => rank(a.source) - rank(b.source));
+    return sources.toSorted((a, b) => sourceRank(a.source) - sourceRank(b.source));
 }
 
 function kindsOf(one: Tree['sources'][number]): Tree['sources'][number]['kinds'] {
-    const rank = (kind: string): number => shelved.findIndex(([each]) => each === kind);
-    return one.kinds.toSorted((a, b) => rank(a.kind) - rank(b.kind));
+    return one.kinds.toSorted((a, b) => kindRank(a.kind) - kindRank(b.kind));
 }
 
 function baseOf(name: string): string {

@@ -1,0 +1,191 @@
+import type { Browser, Document } from '@spwn/core/extension';
+
+import { libraryPage, openedFile } from '../library.ts';
+
+// value: a Library of a plugin and a pack of the owner, an image and a plugin of Spwn, as `library list` answers it.
+const sources = [
+    {
+        kinds: [
+            { files: [{ name: 'my-tools', summary: 'my tools' }], kind: 'plugin' },
+            { files: [{ name: 'web-tools', summary: 'web tools' }], kind: 'pack' },
+        ],
+        source: 'yours',
+    },
+    {
+        kinds: [
+            { files: [{ name: '@spwn/ubuntu-24.04', summary: 'Ubuntu' }], kind: 'image' },
+            { files: [{ name: '@spwn/git', summary: 'Git' }], kind: 'plugin' },
+        ],
+        source: 'spwn',
+    },
+];
+
+// value: the plugin of Spwn, as `library show` answers it, named by a pack of the owner.
+const git = {
+    kind: 'plugin',
+    name: '@spwn/git',
+    names: [],
+    path: 'plugins/git.yaml',
+    source: 'spwn',
+    summary: 'Git',
+    text: 'kind: plugin\ndescription: Git\n',
+    usedBy: ['web-tools'],
+};
+
+// value: the plugin of the owner, as `library show` answers it, named by none.
+const mine = {
+    kind: 'plugin',
+    name: 'my-tools',
+    names: [],
+    path: '/home/me/.spwn/plugins/my-tools.yaml',
+    source: 'yours',
+    summary: 'my tools',
+    text: 'kind: plugin\n',
+    usedBy: [],
+};
+
+function drawn(open: readonly object[], held: readonly object[] = sources): Document {
+    return libraryPage.blocks(JSON.stringify({ opened: open, sources: held }));
+}
+
+function browserOf(page: Document): Browser {
+    const [block] = page.blocks;
+    if (block?.kind !== 'browser') {
+        throw new Error('the Library is no browser');
+    }
+    return block;
+}
+
+describe('library', () => {
+    test('the Library is a page of the Machine space read in the document pattern, its files opened under it', () => {
+        // Given - the Library's page as the program lists it
+        const page = libraryPage;
+
+        // When - what lists it is read
+        const listed = [page.id, page.group, page.space, page.pattern, page.opens, page.acts];
+
+        // Then - it opens the Machine tree under no title, opens a file under its name, and declares its one act
+        expect(listed).toStrictEqual([
+            'library',
+            '',
+            'machine',
+            'document',
+            true,
+            ['library.copy'],
+        ]);
+    });
+
+    test('the Library is the tree of its files in the order the demo shelves them, the open one current (D6)', () => {
+        // Given - a Library of the owner's and of Spwn, the plugin of Spwn open
+        const page = drawn([git]);
+
+        // When - its tree is read
+        const block = browserOf(page);
+        const rows = block.rows.map((row) => [
+            row.deep,
+            row.label,
+            row.small ?? '',
+            row.page ?? '',
+            row.current,
+            row.unfolded,
+        ]);
+
+        // Then - yours then Spwn, each folder unfolded, each file opening its own page under the Library's
+        expect(rows).toStrictEqual([
+            [0, 'yours', 'your folder', '', false, undefined],
+            [1, 'packs/', '', '', false, true],
+            [2, 'web-tools', '', 'machine/library/yours/pack/web-tools', false, undefined],
+            [1, 'plugins/', '', '', false, true],
+            [2, 'my-tools', '', 'machine/library/yours/plugin/my-tools', false, undefined],
+            [0, '@spwn', 'built in', '', false, undefined],
+            [1, 'plugins/', '', '', false, true],
+            [2, 'git', '', 'machine/library/spwn/plugin/git', true, undefined],
+            [1, 'images/', '', '', false, true],
+            [2, 'ubuntu-24.04', '', 'machine/library/spwn/image/ubuntu-24.04', false, undefined],
+        ]);
+        expect([page.says, page.none, block.sought.label, block.none]).toStrictEqual([
+            'A bare name is a file of yours, @spwn/name ships with Spwn, @source/name is shared',
+            'A file appears here as soon as one is written.',
+            'Find a file',
+            'No file has that name, and none holds it.',
+        ]);
+    });
+
+    test("a file that is not the owner's is open read only beside the tree, with what names it, its text and its copy", () => {
+        // Given - the plugin of Spwn open
+        const { beside } = browserOf(drawn([git]));
+
+        // When - what stands beside the tree is read
+        const head = [beside.label, beside.mark, beside.says];
+        const blocks = beside.blocks.map((one) => [one.kind, 'title' in one ? one.title : '']);
+        const written = JSON.stringify(beside.blocks);
+
+        // Then - read only, named by the owner's pack, which it opens, its text, and Copy to Yours on its name
+        expect(head).toStrictEqual(['git', 'plugin', 'Plugin · @spwn/git · built in']);
+        expect(blocks).toStrictEqual([
+            ['notice', 'Read only'],
+            ['table', 'Used by'],
+            ['code', 'plugins/git.yaml'],
+        ]);
+        expect(
+            [
+                '"opens":"machine/library/yours/pack/web-tools"',
+                '"text":"kind: plugin"',
+                '"text":"description: Git"',
+            ].map((one) => written.includes(one)),
+        ).toStrictEqual([true, true, true]);
+        expect(beside.actions).toStrictEqual([
+            {
+                asks: { kind: 'none' },
+                call: 'library.copy',
+                kind: 'call',
+                label: 'Copy to Yours',
+                target: '@spwn/git',
+                weight: 'primary',
+            },
+        ]);
+    });
+
+    test('a file of the owner is open with no notice and no copy, and a Library with no file opens none', () => {
+        // Given - the owner's plugin open, and a Library that holds nothing
+        const open = browserOf(drawn([mine]));
+        const none = browserOf(drawn([], []));
+
+        // When - each is read
+        const read = [
+            open.beside.actions,
+            open.beside.blocks.map((one) => one.kind),
+            open.rows.find((row) => row.current)?.label,
+        ];
+
+        // Then - the owner's file offers nothing here and is the current row; the empty Library has no row and no file
+        expect(read).toStrictEqual([[], ['words', 'code'], 'my-tools']);
+        expect([none.rows, none.beside.label, none.beside.blocks]).toStrictEqual([[], '', []]);
+    });
+
+    test('the Library opens the file its page names under it, the first file when it names none, and none it does not hold', () => {
+        // Given - names under the Library's page
+        const names = [
+            '',
+            'spwn/plugin/git',
+            'yours/plugin/my-tools',
+            'spwn/plugin/none',
+            'spwn/pack/git',
+            'yours',
+        ];
+
+        // When - the file each opens is asked of the tree
+        const opened = names.map((one) => openedFile(sources, one));
+
+        // Then - the file of that source, kind and name, the first one drawn for none, and none for a name it does not hold
+        expect(opened).toStrictEqual([
+            'web-tools',
+            '@spwn/git',
+            'my-tools',
+            undefined,
+            undefined,
+            undefined,
+        ]);
+        expect(openedFile([], '')).toBeUndefined();
+    });
+});
