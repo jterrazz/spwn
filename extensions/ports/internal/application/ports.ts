@@ -17,14 +17,15 @@ import {
 } from '../../contract/ports.ts';
 import type { Ports as Answered } from '../../contract/ports.ts';
 import { onMachine, onNetwork, onTailnet } from '../domain/address.ts';
-import { onMac, port, shareable } from '../domain/ports.ts';
+import { port, shareable } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import { Table } from '../domain/table.ts';
-import type { Tailnet } from '../domain/tailnet.ts';
+import { Alone } from './alone.ts';
+import { Networks } from './networks.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
 import { answer, save, tableOf } from './table.ts';
-import { off, placed, still, throughMac } from './tailscale.ts';
+import { still } from './tailscale.ts';
 
 // value: who reaches a port that listens, in the words of the list, by its reach from the narrowest.
 const reaches: readonly string[] = [audience.local, audience.private, needsYou];
@@ -35,19 +36,16 @@ type Served = Share & { readonly entry: Entry };
 // machine's table reads it, asks the private network and writes it back whole, one change at a time.
 export class Ports {
     readonly #runner: Runner;
-    #held: Promise<void> = Promise.resolve();
-    #mac: Machine | undefined;
+    readonly #networks: Networks;
+    readonly #queue = new Alone();
 
     constructor(bound: Bound) {
         this.#runner = new Runner(bound);
+        this.#networks = new Networks(this.#runner);
     }
 
-    // invariant: the Mac the engine runs on is the Mac of every guest it reaches, so its handle, handed as the engine
-    // opens, is the one a guest's share is served through; a guest handed there is never taken for it.
     async opens(_context: Context, machine: Machine): Promise<void> {
-        if (!machine.guest()) {
-            this.#mac = machine;
-        }
+        this.#networks.opened(machine);
         await Promise.resolve();
     }
 
@@ -163,7 +161,7 @@ export class Ports {
             const left = table.without(shared);
             if (
                 current.entry === undefined ||
-                (await this.#removed(context, machine, current.entry))
+                (await this.#networks.removed(context, machine, current.entry))
             ) {
                 await save(context, machine, left);
                 return answer(name, left);
@@ -226,15 +224,7 @@ export class Ports {
             if (table.owed.length === 0 && !beyond) {
                 return;
             }
-            const first = await this.#served(context, machine, table);
-            const asked = table.owed.filter((entry) => first(entry));
-            for (const entry of asked) {
-                const at = this.#at(machine, entry);
-                if (at !== undefined) {
-                    await this.#runner.tried(context, at, off(entry));
-                }
-            }
-            const net = asked.length > 0 ? await this.#served(context, machine, table) : first;
+            const { asked, net } = await this.#networks.reasked(context, machine, table);
             const next = new Table({
                 declared: table.declared,
                 owed: asked.filter((entry) => net(entry)),
@@ -243,55 +233,6 @@ export class Ports {
             });
             await save(context, machine, next);
         });
-    }
-
-    // invariant: a share beyond a guest is served by the guest's own Tailscale when it is signed in, and otherwise by
-    // its Mac's, as the oracle shared a guest's port (`ports/calls/share.go`); a machine that is no guest, or a guest
-    // of an engine no Mac was opened for, serves its own.
-    async #server(context: Context, machine: Machine): Promise<Machine> {
-        const mac = this.#mac;
-        if (!machine.guest() || mac === undefined) {
-            return machine;
-        }
-        return (await this.#runner.own(context, machine)) ? machine : mac;
-    }
-
-    // value: the machine whose network serves an entry of the machine: its Mac for an entry proxied to its address,
-    // none while no Mac was opened, and the machine itself for every other.
-    #at(machine: Machine, entry: Entry): Machine | undefined {
-        return onMac(entry) ? this.#mac : machine;
-    }
-
-    // invariant: an entry is taken back by the network that serves it; one of a Mac no engine opened is never said
-    // taken back.
-    async #removed(context: Context, machine: Machine, entry: Entry): Promise<boolean> {
-        const at = this.#at(machine, entry);
-        return at !== undefined && (await this.#runner.remove(context, at, entry));
-    }
-
-    // value: whether the network that serves each entry of the table serves it, each network read once; an entry of a
-    // Mac no engine opened is said served, so nothing of it is forgotten.
-    async #served(
-        context: Context,
-        machine: Machine,
-        table: Table,
-    ): Promise<(entry: Entry) => boolean> {
-        const entries = [
-            ...table.owed,
-            ...table.shares.flatMap((one) => (one.entry === undefined ? [] : [one.entry])),
-        ];
-        const mac = this.#mac;
-        const own: Tailnet | undefined = entries.some((one) => !onMac(one))
-            ? await this.#runner.tailnet(context, machine)
-            : undefined;
-        const its: Tailnet | undefined =
-            mac !== undefined && entries.some((one) => onMac(one))
-                ? await this.#runner.tailnet(context, mac)
-                : undefined;
-        return (entry) => {
-            const net = onMac(entry) ? its : own;
-            return net === undefined || net.has(entry);
-        };
     }
 
     async #shared(
@@ -306,12 +247,13 @@ export class Ports {
         if (current?.to === to) {
             return answer(name, table);
         }
-        const server = to === audience.local ? machine : await this.#server(context, machine);
+        const server =
+            to === audience.local ? machine : await this.#networks.server(context, machine);
         if (to !== audience.local) {
             await this.#runner.signedIn(context, server);
         }
         if (current?.entry !== undefined) {
-            if (!(await this.#removed(context, machine, current.entry))) {
+            if (!(await this.#networks.removed(context, machine, current.entry))) {
                 throw still(name, shared, current.to);
             }
             table = table.without(shared);
@@ -322,17 +264,8 @@ export class Ports {
             await save(context, machine, table);
             return answer(name, table);
         }
-        const net = await this.#runner.tailnet(context, server);
-        const asked = { name, net, shared, table, to };
-        const entry =
-            server === machine
-                ? placed(asked)
-                : throughMac({
-                      ...asked,
-                      address: await this.#runner.address(context, machine),
-                      mac: server.name(),
-                  });
-        const said = await this.#runner.serve(context, server, entry);
+        const sharing = { shared, table, to };
+        const { entry, said } = await this.#networks.place(context, machine, server, sharing);
         table = table.with({ entry, link: said, port: shared, to });
         await save(context, machine, table);
         return answer(name, table);
@@ -344,8 +277,8 @@ export class Ports {
         moving: { readonly one: Served; readonly plain: boolean; readonly table: Table },
     ): Promise<Table> {
         const { one, plain, table } = moving;
-        const at = this.#at(machine, one.entry);
-        if (at === undefined || !(await this.#runner.remove(context, at, one.entry))) {
+        const at = await this.#networks.takenBack(context, machine, one.entry);
+        if (at === undefined) {
             throw still(machine.name(), one.port, one.to);
         }
         const left = table.without(one.port);
@@ -358,16 +291,7 @@ export class Ports {
         return next;
     }
 
-    // invariant: one change of a table at a time: each waits for the one before it, whatever it answered.
     async #alone<T>(change: () => Promise<T>): Promise<T> {
-        const before = this.#held;
-        const turn = Promise.withResolvers<undefined>();
-        this.#held = turn.promise;
-        try {
-            await before;
-            return await change();
-        } finally {
-            turn.resolve(undefined);
-        }
+        return await this.#queue.run(change);
     }
 }

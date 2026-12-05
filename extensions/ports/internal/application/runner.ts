@@ -92,7 +92,9 @@ export class Runner {
         const kernel = uname.exit === 0 ? uname.output.trim() : '';
         const command = Object.hasOwn(addressed, kernel) ? addressed[kernel] : undefined;
         if (command === undefined) {
-            throw unreadable.of(`${name}: no program says the address of ${kernel === '' ? 'its kernel' : kernel}`);
+            throw unreadable.of(
+                `${name}: no program says the address of ${kernel === '' ? 'its kernel' : kernel}`,
+            );
         }
         const ran = await this.#reading(context, machine, command);
         const found = ran.exit === 0 ? firstIPv4(ran.output) : undefined;

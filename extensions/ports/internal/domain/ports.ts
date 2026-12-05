@@ -62,8 +62,7 @@ export function reaching(address: string, of: number): string {
     return `http://${host}:${String(of)}`;
 }
 
-// invariant: an entry Spwn set proxies to the loopback of the machine that serves it, or, served by a guest's Mac, to
-// the guest's address: an entry whose target is not its port's loopback is its Mac's.
+// invariant: an entry whose target is not its port's loopback proxies to a guest's address, so its Mac serves it.
 export function onMac(entry: Entry): boolean {
     return entry.target !== target(entry.port);
 }
