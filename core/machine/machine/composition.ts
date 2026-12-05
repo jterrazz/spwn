@@ -1,7 +1,7 @@
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type { Carry, Shelf } from '../../kernel/record/record.ts';
+import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import type { Page } from './contract/documents.ts';
 import { exec, ssh } from './contract/machines.ts';
@@ -50,7 +50,8 @@ export { place, shownBy } from './internal/application/place.ts';
 export { login } from './internal/domain/login.ts';
 
 // value: a name judged a machine's, as every call of a machine judges it, This Mac refused.
-export { named } from './internal/domain/machine.ts';
+export { identified } from './internal/domain/name.ts';
+export { idOf } from './internal/domain/name.ts';
 
 // invariant: the declarations of the calls a face answers by running the system's own ssh at its terminal, after the
 // engine answered where to reach: a login to a machine, a command run in one, and the unlock of a paired Mac's disk.
@@ -152,7 +153,7 @@ export function markedAlone(
                 throw noMachine.of(name);
             }
             const { find: located } = fleet;
-            await located(context, name);
+            return await located(context, name);
         },
         names: async (context) => ((await marked(context)) ? await fleet.names(context) : []),
         spell: async (context) => {
@@ -165,11 +166,7 @@ export function markedAlone(
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = {
-    // value: the carry of every other store whose rows name a machine, which a rename moves with the record.
-    readonly carries?: readonly Carry[];
     readonly clock: () => Date;
-    // value: what follows a machine renamed outside the memory, told once it is whole under the new name.
-    readonly follow?: (context: Context, from: string, to: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
@@ -200,14 +197,11 @@ export { store } from './internal/infrastructure/own/record.ts';
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
 // the guest's sshd within its boot; with ssh, `machines ssh` and `machines exec` reach a machine through Spwn's own ssh
-// files. A rename carries every store handed and is then
-// told to what follows it.
+// files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
     const { key, reach, ssh: files } = given;
     const host = new OwnHost(given);
     Object.assign(host, {
-        carries: given.carries ?? [],
-        follow: given.follow,
         home: given.home,
         locks: given.locks,
         ssh: files,

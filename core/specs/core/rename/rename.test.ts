@@ -46,35 +46,9 @@ const planted = [
     store: store ?? '',
 }));
 
-function names(row: Row, document: string, name: string): boolean {
-    return (
-        row.key === name ||
-        row.key.endsWith(` on ${name}`) ||
-        row.key.startsWith(`${name}/`) ||
-        document.includes(`"${name}"`)
-    );
-}
-
-// value: every row that still names dev, or keeps the clear of box under another id than its need's, and how many
-// rows name box and lab.
-function read(
-    rows: readonly Row[],
-): readonly [readonly string[], Readonly<Record<string, number>>] {
-    const stale: string[] = [];
-    const named = { box: 0, lab: 0 };
-    const cleared = needID('box', 'example.check', 'it is down');
-    for (const row of rows) {
-        const document = decoder.decode(row.document);
-        if (row.key.includes('dev') || document.includes('"dev"')) {
-            stale.push(`${row.store}/${row.key}`);
-        }
-        named.box += names(row, document, 'box') ? 1 : 0;
-        named.lab += names(row, document, 'lab') ? 1 : 0;
-        if (row.store === 'findings.cleared' && document.includes('"box"') && row.key !== cleared) {
-            stale.push(`the clear of box under ${row.key}`);
-        }
-    }
-    return [stale, named];
+// value: each row as `<store>/<key>: <document>`, in the order the memory lists them.
+function read(rows: readonly Row[]): readonly string[] {
+    return rows.map((row) => `${row.store}/${row.key}: ${decoder.decode(row.document)}`);
 }
 
 afterEach(settled);
@@ -82,7 +56,7 @@ afterEach(settled);
 describe('rename', () => {
     afterEach(released);
 
-    test('testARenameLeavesNoRowOfTheOldName: a machine renamed leaves no row that names it by its old name, through every store the program carries, and the rows of another machine stay', async () => {
+    test('testARenameLeavesNoRowOfTheOldName: a rename writes the name in the machine record alone; every row of every store the program carries stays under the id', async () => {
         // Given - the core over dev and lab, both stopped, every store holding a row of each
         const on = await fleet(
             [
@@ -91,18 +65,78 @@ describe('rename', () => {
             ],
             { extensions: [example()], planted },
         );
+        const before = read(await on.rows());
 
-        // When - dev is renamed box
-        const [exit, , refused] = await on.run('machines', 'edit', 'dev', '--name', 'box');
+        // When - dev is named Build Box
+        const [exit, , refused] = await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
 
-        // Then - no row names dev, six name box and six lab, and the clear of box is kept under the id its need has
-        const [stale, named] = read(await on.rows());
-        expect([exit, refused, stale, named, on.unanswered]).toStrictEqual([
+        // Then - the one row that changed is dev's record, which holds the new name under the id dev
+        const after = read(await on.rows());
+        expect([
+            exit,
+            refused,
+            after.filter((row) => !before.includes(row)),
+            before.filter((row) => !after.includes(row)).length,
+            on.unanswered,
+        ]).toStrictEqual([
             0,
             '',
+            [
+                'machine.machines/dev: {"kind":"machine-record","id":"dev","name":"Build Box","image":"base","system":"linux","made":"2026-11-30T00:00:00Z"}',
+            ],
+            1,
             [],
-            { box: 6, lab: 6 },
-            [],
+        ]);
+    });
+
+    test('a machine asked by its name, or by its id in another case, is keyed by its id: a switch and a beat write their rows under dev alone', async () => {
+        // Given - the core over dev, running, named Build Box
+        const on = await fleet([{ name: 'dev', running: true }], { extensions: [example()] });
+        await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
+        const before = read(await on.rows());
+
+        // When - example is turned off by the name, on by the id in capitals, and the machine is beaten by its name
+        const off = await on.run('extensions', 'off', 'example', '--machine', 'Build Box');
+        const back = await on.run('extensions', 'on', 'example', '--machine', 'DEV');
+        const beat = await on.run('engine', 'beat', 'Build Box');
+
+        // Then - every row written is keyed by the id, none by the word asked
+        const written = read(await on.rows())
+            .filter((row) => !before.includes(row))
+            .map((row) => row.slice(0, row.indexOf(': ')));
+        expect([off[0], back[0], beat, written]).toStrictEqual([
+            0,
+            0,
+            [0, '{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}', ''],
+            ['example.greetings/dev', 'extensions.switches/dev/example'],
+        ]);
+    });
+
+    test('a call asked by the name, or by the id in another case, reads the switch of the id and is handed the id; a page address takes the id alone', async () => {
+        // Given - the core over dev, running, named Build Box, example turned off by the id
+        const on = await fleet([{ name: 'dev', running: true }], { extensions: [example()] });
+        await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
+        await on.run('extensions', 'off', 'example', '--machine', 'dev');
+
+        // When - asked by the name: example's call, a beat and example on; then example's call and the homes by a word
+        const refused = await on.run('example', 'read', '--on', 'Build Box');
+        const beat = await on.run('engine', 'beat', 'Build Box');
+        await on.run('extensions', 'on', 'example', '--machine', 'Build Box');
+        const answered = await on.run('example', 'read', '--on', 'DEV');
+        const homes = [
+            await on.run('pages', 'read', 'machine/Build Box'),
+            await on.run('pages', 'read', 'machine/DEV'),
+        ];
+
+        // Then - refused and not beaten while off for dev, then answering for dev; no page lives at a word but the id
+        expect([refused, beat, answered, homes]).toStrictEqual([
+            [2, '', 'engine.off: example on Build Box'],
+            [0, '{"machine":"dev","jobs":["machinefile.nightly"]}', ''],
+            [0, '{"machine":"dev","greeting":"hello","answer":"","word":"welcome"}', ''],
+            [
+                [0, '{"state":"absent"}', ''],
+                [0, '{"state":"absent"}', ''],
+            ],
         ]);
     });
 });

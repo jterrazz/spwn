@@ -24,9 +24,7 @@ describe('peers', () => {
             { started: { pid: 0, since: '', socket: '' } },
             {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                     names: async () => await Promise.resolve([thisMac]),
                 }),
             },

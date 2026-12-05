@@ -7,18 +7,19 @@ export type { Ran } from '../../../contract/documents.ts';
 // value: the processors and the memory in megabytes a machine holds now, each left out when what runs it says none.
 export type Sized = { readonly cpus?: number; readonly memory?: number };
 
-// value: what runs the machines of this host, whatever the technology.
+// value: what runs the machines of this host, whatever the technology. Every machine is asked for by its id.
 export type Host = {
-    // invariant: the fleet is answered in the order of the names.
+    // invariant: the fleet is answered in the order of the ids.
     readonly machines: (context: Context) => Promise<readonly Machine[]>;
     // invariant: it returns once the machine is running.
-    readonly start: (context: Context, name: string) => Promise<void>;
+    readonly start: (context: Context, id: string) => Promise<void>;
     // invariant: it returns once the machine is stopped, its disk kept.
-    readonly stop: (context: Context, name: string) => Promise<void>;
-    // invariant: it returns once the machine is made from the image, stopped, of the size ordered and kept or a
-    // throwaway as ordered; a name taken is `machine.taken`, an image that is not there `machine.no-image`, a disk
-    // under the image's `machine.small-disk`.
-    readonly create: (context: Context, order: Order) => Promise<void>;
+    readonly stop: (context: Context, id: string) => Promise<void>;
+    // invariant: it returns, with the id the machine was made under, once the machine is made from the image under
+    // the order's name, stopped, of the size ordered and kept or a throwaway as ordered: under the order's id, or the
+    // first of `<id>-2`, `<id>-3`… when what runs the machines holds it. An image that is not there is
+    // `machine.no-image`, a disk under the image's `machine.small-disk`.
+    readonly create: (context: Context, order: Order) => Promise<string>;
     // invariant: a stopped machine is given the size it is told, what is zero left as it is; a running one is refused,
     // `machine.running`, and never stopped for it.
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
@@ -27,10 +28,9 @@ export type Host = {
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     // invariant: a running machine is refused, `machine.running`, and never stopped for it.
     readonly delete: (context: Context, name: string) => Promise<void>;
-    // invariant: a stopped machine takes the new name with everything the host keeps of it, or keeps its old name
-    // whole: a running one is refused, `machine.running`, and never stopped for it; a name the host holds is
-    // `machine.taken`.
-    readonly rename: (context: Context, from: string, to: string) => Promise<void>;
+    // invariant: a machine, running or stopped, takes the new name and keeps its id and everything the host keeps of
+    // it under the id; one not there is `machine.no-machine`.
+    readonly rename: (context: Context, id: string, name: string) => Promise<void>;
     // invariant: changed is called each time the fleet may have changed, and awaited; the watch ends when the
     // context is done or the host has nothing more to say.
     readonly watch: (context: Context, changed: () => Promise<void>) => Promise<void>;

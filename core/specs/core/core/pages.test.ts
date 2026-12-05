@@ -106,13 +106,13 @@ const concepts: readonly Step[] = [
     [
         ['machines', 'show', 'dev'],
         0,
-        '{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},{"id":"plugins","title":"Plugins","icon":"plug","order":3,"pattern":"table","call":"plugins.list"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}',
+        '{"id":"dev","name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},{"id":"plugins","title":"Plugins","icon":"plug","order":3,"pattern":"table","call":"plugins.list"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}',
         '',
     ],
     [
         ['extensions', 'list'],
         0,
-        '{"api":36,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}',
+        '{"api":37,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}',
         '',
     ],
     [

@@ -12,6 +12,7 @@ import { endGrace, turnWait, within } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded } from './guarded.ts';
+import { holds } from './held.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
 import { living } from './life.ts';
@@ -38,25 +39,23 @@ export type Fields = Acts & {
     readonly data?: string | undefined;
     // value: what the parts let go as the engine ends; none lets go nothing.
     readonly end?: Parameters<typeof letGo>[0];
-    // value: what gives back the rights of an administrator a child of a plan may have left when it was killed before
-    // its end; none gives back nothing.
+    // value: what gives back the administrator's rights a plan's child killed early may have left; none gives none.
     readonly forget?: (() => Promise<void>) | undefined;
-    // value: how long the engine waits, once it ends, for what it took to end, and an act for its line of the journal,
-    // in milliseconds; none is `endGrace`.
+    // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
     readonly grace?: number | undefined;
     // value: the stream the engine is held by, taken once it holds its place, so an engine refused before reads none.
     readonly held?: (() => Hold) | undefined;
     readonly home: string;
     readonly life?: Parameters<typeof living>[0];
     readonly log?: Log | undefined;
+    // value: the core's names the lock table keys its acts by; none keeps every act on the turn.
+    readonly named?: Parameters<typeof holds>[0] | undefined;
     readonly open?: Parameters<typeof setRight>[0];
-    // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
-    // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
+    // value: the user a connection's peer runs as, as the kernel says; none given, the start reads the opened system's.
     readonly peer?: Peer | undefined;
     readonly remember?: Remember | undefined;
     readonly state: string;
-    // value: the system the engine opens at its start, the composition root's to name: the real one in a shipped
-    // program, never chosen at run time.
+    // value: the system the start opens, named by the composition root: the real one when shipped, never at run time.
     readonly system?: System | undefined;
 };
 
@@ -230,6 +229,7 @@ export class Process {
                     clock,
                     ended,
                     keep,
+                    keyed: this.fields.named === undefined ? undefined : holds(this.fields.named),
                     log,
                     now,
                     turn: { ...grace, grace: turnWait },

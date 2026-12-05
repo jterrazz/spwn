@@ -32,9 +32,8 @@ export function reachedOf(fleet: () => Fleet): Reached & { readonly made: Made }
     return {
         address: async (context, machine) =>
             await (fleet().address ?? noFleet.address)(context, machine),
-        locate: async (context, machine) => {
-            await (fleet().locate ?? noFleet.locate)(context, machine);
-        },
+        locate: async (context, machine) =>
+            await (fleet().locate ?? noFleet.locate)(context, machine),
         made: async (context, machine) =>
             await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
         run: async (context, machine, command) =>
@@ -51,8 +50,8 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
     const port = given.spaces?.root?.(reached.made);
     const handed =
         (part: Extension): Open =>
-        async (context, machine) => {
-            await reached.locate(context, machine);
+        async (context, word) => {
+            const machine = await reached.locate(context, word);
             return handle({
                 facts: await known.seen(context, machine, part.adapters !== undefined),
                 fleet: reached,

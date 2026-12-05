@@ -24,6 +24,7 @@ class Counted extends Process {
 const order: Order = {
     ephemeral: false,
     image: 'base',
+    id: 'dev',
     mounts: [],
     name: 'dev',
     size: { cpus: 0, disk: 0, memory: 0 },
@@ -101,7 +102,7 @@ describe('pin', () => {
         await host.create(context, order);
         await host.book.amend(context, 'dev', (kept) =>
             written({
-                ...(kept ?? { image: '', made: '', name: 'dev', system: '' }),
+                ...(kept ?? { id: 'dev', image: '', made: '', name: 'dev', system: '' }),
                 host_key: hostKey,
             }),
         );
@@ -136,7 +137,7 @@ describe('pin', () => {
         await host.create(context, order);
         await host.book.amend(context, 'dev', (kept) =>
             written({
-                ...(kept ?? { image: '', made: '', name: 'dev', system: '' }),
+                ...(kept ?? { id: 'dev', image: '', made: '', name: 'dev', system: '' }),
                 host_key: hostKey,
             }),
         );

@@ -13,7 +13,12 @@ import type { Seen } from '../../application/thismac.ts';
 export const thisMacKind = 'this-mac';
 
 // value: This Mac as `machines.list` answers it on a Mac: running while its engine answers, of its own kind.
-export const thisMacListed: Machine = { kind: thisMacKind, name: thisMac, state: 'running' };
+export const thisMacListed: Machine = {
+    id: thisMac,
+    kind: thisMacKind,
+    name: thisMac,
+    state: 'running',
+};
 
 // value: the name the first run gave This Mac, and whether it gave one.
 export type Named = (context: Context) => Promise<readonly [string, boolean]>;

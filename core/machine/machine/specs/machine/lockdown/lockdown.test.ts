@@ -30,6 +30,7 @@ const order: Order = {
     ephemeral: false,
     image: 'macos',
     mounts: [],
+    id: 'mac-1',
     name: 'mac-1',
     size: { cpus: 0, disk: 0, memory: 0 },
 };
@@ -145,7 +146,7 @@ describe('lockdown', () => {
             };
         };
         await l.host.create(context, order);
-        await l.host.create(context, { ...order, name: 'mac-2' });
+        await l.host.create(context, { ...order, id: 'mac-2', name: 'mac-2' });
 
         // When - each is started
         await l.host.start(context, 'mac-1');
@@ -253,7 +254,7 @@ describe('lockdown', () => {
         await l.host.create(context, order);
         await l.host.book.amend(context, 'mac-1', (kept) =>
             written({
-                ...(kept ?? { image: '', made: '', name: '', system: '' }),
+                ...(kept ?? { id: '', image: '', made: '', name: '', system: '' }),
                 host_key: another,
             }),
         );

@@ -45,6 +45,7 @@ export async function hosting<T>(name: string, asked: Promise<T>): Promise<T> {
 // value: a machine as the wire writes it, a disk of none and a machine kept leaving their keys out.
 export function shown(machine: Machine): Shown {
     return {
+        id: machine.id,
         name: machine.name,
         state: machine.state,
         ...(machine.disk === undefined || machine.disk === 0 ? {} : { disk: machine.disk }),

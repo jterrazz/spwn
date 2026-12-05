@@ -1,21 +1,29 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
-import { noImage, noMachine, running, taken, unlocked } from '../../../contract/modes.ts';
+import { noImage, noMachine, running, unlocked } from '../../../contract/modes.ts';
 import type { Host as Port, Ran, Sized } from '../../../internal/application/gateway/host.ts';
 import { disk as sizedDisk } from '../../../internal/domain/machine.ts';
 import type { Machine, Order, Size } from '../../../internal/domain/machine.ts';
+import { free } from '../../../internal/domain/name.ts';
 
-function byName(one: Machine, other: Machine): number {
-    return one.name < other.name ? -1 : one.name > other.name ? 1 : 0;
+function byId(one: Machine, other: Machine): number {
+    return one.id < other.id ? -1 : one.id > other.id ? 1 : 0;
+}
+
+// value: a machine as a proof lays it: its id its name when it gives none.
+export type Laid = Omit<Machine, 'id'> & { readonly id?: string };
+
+function laid(one: Laid): Machine {
+    return { ...one, id: one.id ?? one.name };
 }
 
 // value: a host held in memory. `changes` are what happens to the fleet while it is watched, one notice each;
 // `images` the images a machine is made from, none being any image at all; `disk` the disk of every image, in
-// gigabytes; `consoles` the console of each machine by name, line by line; `unlocked` the machines whose start is not
+// gigabytes; `consoles` the console of each machine by id, line by line; `unlocked` the machines whose start is not
 // read locked down, which stay stopped; `fails` the machines whose start fails in a mode of the brick, which stay
-// stopped; `sizes` the size each machine holds now, by name.
+// stopped; `sizes` the size each machine holds now, by id.
 export class Host implements Port {
-    changes: readonly Machine[] = [];
+    changes: readonly Laid[] = [];
     consoles = new Map<string, readonly string[]>();
     disk = 0;
     fails = new Map<string, Mode>();
@@ -25,8 +33,8 @@ export class Host implements Port {
     #fleet: Machine[];
     readonly #says = new Map<string, Ran>();
 
-    constructor(...fleet: readonly Machine[]) {
-        this.#fleet = [...fleet];
+    constructor(...fleet: readonly Laid[]) {
+        this.#fleet = fleet.map(laid);
     }
 
     // invariant: a command the host was not told answers exit 127, as a shell does for a program it does not have.
@@ -35,104 +43,93 @@ export class Host implements Port {
         return this;
     }
 
-    async run(_context: Context, _name: string, command: readonly string[]): Promise<Ran> {
+    async run(_context: Context, _id: string, command: readonly string[]): Promise<Ran> {
         return await Promise.resolve(
             this.#says.get(command.join(' ')) ?? { exit: 127, output: '' },
         );
     }
 
     async machines(): Promise<readonly Machine[]> {
-        return await Promise.resolve(this.#fleet.toSorted(byName));
+        return await Promise.resolve(this.#fleet.toSorted(byId));
     }
 
-    async start(_context: Context, name: string): Promise<void> {
-        if (this.unlocked.includes(name)) {
-            throw unlocked.of(name);
+    async start(_context: Context, id: string): Promise<void> {
+        if (this.unlocked.includes(id)) {
+            throw unlocked.of(id);
         }
-        const failing = this.fails.get(name);
+        const failing = this.fails.get(id);
         if (failing !== undefined) {
-            throw failing.of(name);
+            throw failing.of(id);
         }
-        this.#set({ name, state: 'running' });
+        this.#set({ id, name: id, state: 'running' });
         await Promise.resolve();
     }
 
-    async stop(_context: Context, name: string): Promise<void> {
-        this.#set({ name, state: 'stopped' });
+    async stop(_context: Context, id: string): Promise<void> {
+        this.#set({ id, name: id, state: 'stopped' });
         await Promise.resolve();
     }
 
-    async delete(_context: Context, name: string): Promise<void> {
-        if (this.#fleet.some((one) => one.name === name && one.state === 'running')) {
-            throw running.of(name);
+    async delete(_context: Context, id: string): Promise<void> {
+        if (this.#fleet.some((one) => one.id === id && one.state === 'running')) {
+            throw running.of(id);
         }
-        this.#fleet = this.#fleet.filter((one) => one.name !== name);
+        this.#fleet = this.#fleet.filter((one) => one.id !== id);
         await Promise.resolve();
     }
 
-    // invariant: a machine is made with the disk its order gives, else the one of the image.
-    async create(_context: Context, order: Order): Promise<void> {
-        if (this.#fleet.some((one) => one.name === order.name)) {
-            throw taken.of(order.name);
-        }
+    // invariant: a machine is made with the disk its order gives, else the one of the image, under the order's id or
+    // the next number free.
+    async create(_context: Context, order: Order): Promise<string> {
         if (this.images !== undefined && !this.images.includes(order.image)) {
             throw noImage.of(order.image);
         }
+        const id = free(order.id, (one) => this.#fleet.some((held) => held.id === one));
         const given = sizedDisk(order.name, '', this.disk, order.size.disk);
         this.#fleet.push({
             disk: given === 0 ? this.disk : given,
             ephemeral: order.ephemeral,
+            id,
             name: order.name,
             state: 'stopped',
         });
-        await Promise.resolve();
+        return await Promise.resolve(id);
     }
 
-    async resize(_context: Context, name: string, size: Size): Promise<void> {
-        const at = this.#fleet.findIndex((one) => one.name === name);
+    async resize(_context: Context, id: string, size: Size): Promise<void> {
+        const at = this.#fleet.findIndex((one) => one.id === id);
         const found = this.#fleet[at];
         if (found === undefined) {
-            throw noMachine.of(name);
+            throw noMachine.of(id);
         }
         if (found.state === 'running') {
-            throw running.of(name);
+            throw running.of(id);
         }
         this.#fleet[at] = size.disk === 0 ? found : { ...found, disk: size.disk };
         await Promise.resolve();
     }
 
     // invariant: a machine holds the size `sizes` says of it, none when it says none; one not there is refused.
-    async sized(_context: Context, name: string): Promise<Sized> {
-        if (!this.#fleet.some((one) => one.name === name)) {
-            throw noMachine.of(name);
+    async sized(_context: Context, id: string): Promise<Sized> {
+        if (!this.#fleet.some((one) => one.id === id)) {
+            throw noMachine.of(id);
         }
-        return await Promise.resolve(this.sizes.get(name) ?? {});
+        return await Promise.resolve(this.sizes.get(id) ?? {});
     }
 
-    async rename(_context: Context, from: string, to: string): Promise<void> {
-        const at = this.#fleet.findIndex((one) => one.name === from);
+    async rename(_context: Context, id: string, name: string): Promise<void> {
+        const at = this.#fleet.findIndex((one) => one.id === id);
         const found = this.#fleet[at];
         if (found === undefined) {
-            throw noMachine.of(from);
+            throw noMachine.of(id);
         }
-        if (found.state === 'running') {
-            throw running.of(from);
-        }
-        if (this.#fleet.some((one) => one.name === to)) {
-            throw taken.of(to);
-        }
-        this.#fleet[at] = { ...found, name: to };
-        const console = this.consoles.get(from);
-        if (console !== undefined) {
-            this.consoles.set(to, console);
-            this.consoles.delete(from);
-        }
+        this.#fleet[at] = { ...found, name };
         await Promise.resolve();
     }
 
     // invariant: the console is the last lines of what `consoles` holds for the machine, zero being all.
-    async console(_context: Context, name: string, lines: number): Promise<readonly string[]> {
-        const written = this.consoles.get(name) ?? [];
+    async console(_context: Context, id: string, lines: number): Promise<readonly string[]> {
+        const written = this.consoles.get(id) ?? [];
         return await Promise.resolve(
             lines > 0 && written.length > lines ? written.slice(-lines) : [...written],
         );
@@ -143,13 +140,13 @@ export class Host implements Port {
             if (context.signal.aborted) {
                 return;
             }
-            this.#set(change);
+            this.#set(laid(change));
             await changed();
         }
     }
 
     #set(change: Machine): void {
-        const at = this.#fleet.findIndex((one) => one.name === change.name);
+        const at = this.#fleet.findIndex((one) => one.id === change.id);
         const found = this.#fleet[at];
         if (found === undefined) {
             this.#fleet.push(change);

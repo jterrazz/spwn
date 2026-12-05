@@ -8,11 +8,12 @@ import { code, keep, owned } from '../__setup__/owned.ts';
 
 const context = background();
 
-const ordered = (name: string, from: string): Order => ({
+const ordered = (id: string, from: string): Order => ({
     ephemeral: false,
+    id,
     image: from,
     mounts: [],
-    name,
+    name: id,
     size: { cpus: 0, disk: 0, memory: 0 },
 });
 
@@ -22,8 +23,8 @@ const cases = suite((...fleet) => {
         { disk: imageDisk, name: image },
     ];
     for (const machine of fleet) {
-        laid.push({ disk: 0, name: machine.name, running: machine.state === 'running' });
-        keep(shelf, machine.name, 'linux');
+        laid.push({ disk: 0, name: machine.id, running: machine.state === 'running' });
+        keep(shelf, machine.id, 'linux', machine.name);
     }
     const technology = new Technology(...laid).answers('sh', { exit: 3, output: 'up\n' });
     return owned(technology, shelf);
@@ -57,7 +58,16 @@ describe('own', () => {
 
         // Then - dev alone is listed, the delete is refused and nothing was asked of the hypervisor
         expect([fleet, deleted, spwns, technology.asked()]).toStrictEqual([
-            [{ disk: 0, ephemeral: false, name: 'dev', state: 'stopped', system: 'linux' }],
+            [
+                {
+                    disk: 0,
+                    ephemeral: false,
+                    id: 'dev',
+                    name: 'dev',
+                    state: 'stopped',
+                    system: 'linux',
+                },
+            ],
             noMachine.code,
             false,
             [],
@@ -70,16 +80,22 @@ describe('own', () => {
         const host = owned(new Technology({ name: 'sequoia' }).mac('sequoia'), shelf);
 
         // When - a machine is made from it, and another from an image that is not there
-        await host.create(context, ordered('dev', 'sequoia'));
+        await host.create(context, { ...ordered('dev', 'sequoia'), name: 'Dev Box' });
         const spwns = await host.made(context, 'dev');
         const [kept] = await host.book.get(context, 'dev');
         const gone = await code(host.create(context, ordered('lab', 'gone')));
         const lab = await host.made(context, 'lab');
 
-        // Then - the first is recorded as Spwn's with the system read; the failed make leaves no record
+        // Then - the first is recorded as Spwn's by its id and name, with the system read; the failed make leaves none
         expect([spwns, kept, gone, lab]).toStrictEqual([
             true,
-            { image: 'sequoia', made: '2026-11-30T09:00:00Z', name: 'dev', system: 'macos' },
+            {
+                id: 'dev',
+                image: 'sequoia',
+                made: '2026-11-30T09:00:00Z',
+                name: 'Dev Box',
+                system: 'macos',
+            },
             noImage.code,
             false,
         ]);
@@ -108,7 +124,13 @@ describe('own', () => {
         expect([made, edited, kept]).toStrictEqual([
             [{ cpus: 4, memory: 8192 }, {}],
             [{ cpus: 4, memory: 16_384 }, {}],
-            { image: 'sequoia', made: '2026-11-30T09:00:00Z', name: 'dev', system: 'macos' },
+            {
+                id: 'dev',
+                image: 'sequoia',
+                made: '2026-11-30T09:00:00Z',
+                name: 'dev',
+                system: 'macos',
+            },
         ]);
     });
 
@@ -135,6 +157,47 @@ describe('own', () => {
             false,
             false,
             [],
+        ]);
+    });
+
+    test('every record is judged, its guest made or not: its id and its folded name are held at create and at rename', async () => {
+        // Given - an image x-2, a record named X-2-2 still being made with no guest, and a machine dev
+        const technology = new Technology({ name: 'x-2' }, { name: 'dev' });
+        const shelf = inProcess();
+        keep(shelf, 'half', 'linux', 'X-2-2');
+        keep(shelf, 'dev', 'linux', 'Dev');
+        const host = owned(technology, shelf);
+
+        // When - names folding to the record's name and id are asked, then X 2, whose slug the image holds
+        const refused = [
+            await code(host.create(context, { ...ordered('x-2-2', 'x-2'), name: 'x-2-2' })),
+            await code(host.create(context, { ...ordered('half', 'x-2'), name: 'HALF' })),
+            await code(host.rename(context, 'dev', 'x-2-2')),
+        ];
+        const id = await host.create(context, { ...ordered('x-2', 'x-2'), name: 'X 2' });
+
+        // Then - each name is taken, and the id skips the image and the record's folded name both
+        expect([refused, id]).toStrictEqual([[taken.code, taken.code, taken.code], 'x-2-3']);
+    });
+
+    test('a build guest is never marked under a word a record holds as its folded name or its id', async () => {
+        // Given - a machine named x, its id x-2, and a record lab with no guest
+        const technology = new Technology({ name: 'x-2' });
+        const shelf = inProcess();
+        keep(shelf, 'x-2', 'linux', 'x');
+        keep(shelf, 'lab', 'linux', 'Lab');
+        const host = owned(technology, shelf);
+
+        // When - a build guest is marked x, then lab
+        const refused = [
+            await code(host.mark(context, 'x', 'base')),
+            await code(host.mark(context, 'lab', 'base')),
+        ];
+
+        // Then - both are taken, and neither is Spwn's build
+        expect([refused, await host.made(context, 'x')]).toStrictEqual([
+            [taken.code, taken.code],
+            false,
         ]);
     });
 

@@ -186,10 +186,10 @@ function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
             ),
         fleet: () => ({
             locate: async (_context, name) => {
-                if (name !== 'dev' && name !== thisMac) {
+                if (name.toLowerCase() !== 'dev' && name !== thisMac) {
                     throw noMachine.of(name);
                 }
-                await Promise.resolve();
+                return await Promise.resolve(name === thisMac ? name : 'dev');
             },
             names: async () => await Promise.resolve(['dev']),
         }),

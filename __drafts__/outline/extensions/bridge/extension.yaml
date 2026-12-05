@@ -1,6 +1,6 @@
 extension: bridge
 summary: 'Show a service of the host inside the closed place an agent works in, as an ordinary command.'
-api: 36
+api: 37
 status: outline
 space: agent
 grants:

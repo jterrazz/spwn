@@ -147,9 +147,7 @@ export function rootCore(reach: Reach, part: Extension, spaces: Spaces = {}): Co
         { started: { pid: 0, since: '', socket: '' } },
         {
             fleet: () => ({
-                locate: async () => {
-                    await Promise.resolve();
-                },
+                locate: async (_context, machine) => await Promise.resolve(machine),
             }),
             root: () => reach,
             ...spaces,

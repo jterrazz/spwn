@@ -85,7 +85,7 @@ async function read(page: string, emptyWhen: readonly Mode[] = [followsItsMac]):
                     if (!Object.keys(refusals).includes(name)) {
                         throw noMachine.of(name);
                     }
-                    await Promise.resolve();
+                    return await Promise.resolve(name);
                 },
                 names: async () => await Promise.resolve(Object.keys(refusals)),
                 run: async () => await Promise.resolve({ exit: 0, output: '' }),
