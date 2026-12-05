@@ -103,14 +103,14 @@ export function relative(at: string): boolean {
 }
 
 // invariant: a whole path is the root, or the root followed by a path below it.
-export function whole(at: string): boolean {
+export function rooted(at: string): boolean {
     return at === '/' || (at.startsWith('/') && relative(at.slice(1)));
 }
 
 // invariant: a home is the one line a machine printed for it, a whole path already clean; anything else names none.
 export function home(printed: string): readonly [string, boolean] {
     const named = printed.endsWith('\n') ? printed.slice(0, -1) : printed;
-    if (named === '' || named.includes('\n') || !whole(named)) {
+    if (named === '' || named.includes('\n') || !rooted(named)) {
         return ['', false];
     }
     return [named, true];

@@ -1,19 +1,19 @@
 import type { Context, Home, Machine } from '@spwn/core/extension';
 
-import { relative, whole } from '../domain/disk.ts';
+import { relative, rooted } from '../domain/disk.ts';
 import { asked } from './disk.ts';
 
 const opens = [
     "case $HOME in /*) ;; *) echo 'the machine named no home'; exit 4;; esac;",
     'cd -- "$HOME" || exit 4;',
-    'w() { a=; r=$1; while [ -n "$r" ]; do p=${r%%/*}; a=${a:+$a/}$p;',
-    'case $r in */*) r=${r#*/};; *) r=;; esac;',
-    "if [ -L \"$a\" ]; then printf '%s is a link\\n' \"$a\"; exit 3; fi;",
+    `w() { a=; r=$1; while [ -n "$r" ]; do p=\${r%%/*}; a=\${a:+$a/}$p;`,
+    `case $r in */*) r=\${r#*/};; *) r=;; esac;`,
+    String.raw`if [ -L "$a" ]; then printf '%s is a link\n' "$a"; exit 3; fi;`,
     '[ -e "$a" ] || return 1; done; return 0; };',
     "c() { if [ -L .local/state ]; then echo '.local/state is a link'; exit 12; fi;",
-    'for o in .local/state/* .local/state/.[!.]*; do [ -e "$o" ] || continue; n=${o#.local/state/};',
+    `for o in .local/state/* .local/state/.[!.]*; do [ -e "$o" ] || continue; n=\${o#.local/state/};`,
     'for k in .local/state .local/share .config .cache; do case "$1/" in "$k/$n/"*)',
-    "printf '%s is kept by %s\\n' \"$1\" \"$n\"; exit 12;; esac; done; done; };",
+    String.raw`printf '%s is kept by %s\n' "$1" "$n"; exit 12;; esac; done; done; };`,
 ].join(' ');
 
 // invariant: the scripts a virtual machine's home is reached by, each run by `sh` in the home the machine names, its
@@ -124,7 +124,7 @@ export function commanded(machine: Machine): Home {
         within: async (context, path) => {
             const home = await asked(context, machine);
             const prefix = home === '/' ? '/' : `${home}/`;
-            if (!whole(path) || !path.startsWith(prefix) || path === prefix) {
+            if (!rooted(path) || !path.startsWith(prefix) || path === prefix) {
                 return ['', false];
             }
             const name = path.slice(prefix.length);

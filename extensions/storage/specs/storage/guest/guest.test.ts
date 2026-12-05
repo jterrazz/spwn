@@ -48,10 +48,7 @@ describe('guest', () => {
             '{"machine":"dev","plugin":"npm","erased":[".npm"]}\n',
             '',
         ]);
-        expect(dev.ran).toStrictEqual([
-            line(scripts.holds, '.npm'),
-            line(scripts.erase, '.npm'),
-        ]);
+        expect(dev.ran).toStrictEqual([line(scripts.holds, '.npm'), line(scripts.erase, '.npm')]);
     });
 
     test('an erase on a virtual machine erases nothing that is not there, and a link on the way refuses it before anything goes', async () => {
@@ -65,11 +62,7 @@ describe('guest', () => {
         const refused = await linked.command(...erase);
 
         // Then - the first erased nothing, the second is refused as linked, and neither ran an erase
-        expect(none).toStrictEqual([
-            0,
-            '{"machine":"dev","plugin":"npm","erased":[]}\n',
-            '',
-        ]);
+        expect(none).toStrictEqual([0, '{"machine":"dev","plugin":"npm","erased":[]}\n', '']);
         expect(refused).toStrictEqual([2, '', 'storage.linked: .npm: .npm is a link']);
         expect([empty.ran, linked.ran]).toStrictEqual([
             [line(scripts.holds, '.npm')],
@@ -172,15 +165,7 @@ describe('guest', () => {
         ]).answer('/home/dev\n', 0, 'printenv', 'HOME');
 
         // When - npm's folder is moved
-        const said = await dev.command(
-            'storage',
-            'move',
-            '--on',
-            'dev',
-            'npm',
-            '--confirm',
-            'npm',
-        );
+        const said = await dev.command('storage', 'move', '--on', 'dev', 'npm', '--confirm', 'npm');
 
         // Then - it is refused, and nothing was made or moved
         expect(said).toStrictEqual([
@@ -192,10 +177,13 @@ describe('guest', () => {
     });
 
     test('every script of a home starts in the home the machine names and names its folders as words, never in its text', () => {
+        // Given - the first words a script runs, and every script of a home
+        const opens = "case $HOME in /*) ;; *) echo 'the machine named no home'; exit 4;; esac;";
+        const all = Object.values(scripts);
+
         // Then - each script refuses a machine that names no whole home, and reads its folders from its words alone
-        for (const script of Object.values(scripts)) {
-            expect(script.startsWith("case $HOME in /*) ;; *) echo 'the machine named no home'; exit 4;; esac;")).toBe(true);
-            expect(script).not.toContain('.npm');
-        }
+        expect(all.filter((script) => !script.startsWith(opens))).toStrictEqual([]);
+        expect(all.filter((script) => script.includes('.npm'))).toStrictEqual([]);
+        expect(all.length).toBe(6);
     });
 });
