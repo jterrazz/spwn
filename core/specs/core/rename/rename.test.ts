@@ -88,4 +88,27 @@ describe('rename', () => {
             [],
         ]);
     });
+
+    test('a machine asked by its name, or by its id in another case, is keyed by its id: a switch, a beat and a call write their rows under dev alone', async () => {
+        // Given - the core over dev, named Build Box
+        const on = await fleet([{ name: 'dev', running: false }], { extensions: [example()] });
+        await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
+        const before = read(await on.rows());
+
+        // When - example is turned off by the name, on by the id in capitals, and the machine is beaten by its name
+        const off = await on.run('extensions', 'off', 'example', '--machine', 'Build Box');
+        const back = await on.run('extensions', 'on', 'example', '--machine', 'DEV');
+        await on.run('engine', 'beat', 'Build Box');
+
+        // Then - every row written is keyed by the id, none by the word asked
+        const written = read(await on.rows())
+            .filter((row) => !before.includes(row))
+            .map((row) => row.slice(0, row.indexOf(': ')));
+        expect([off[0], back[0], written.filter((key) => /Build Box|DEV/u.test(key)), written]).toStrictEqual([
+            0,
+            0,
+            [],
+            expect.arrayContaining(['extensions.switches/dev/example']),
+        ]);
+    });
 });
