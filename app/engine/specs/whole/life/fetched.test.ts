@@ -33,31 +33,51 @@ async function quickly(
     return [answer.startsWith('{"answer":'), Bun.nanoseconds() - asked < 500_000_000];
 }
 
+// value: the code of the failure a line says, or the line itself when it says none.
+function codeOf(line: string): string {
+    return /^\{"failure":\{"code":"(?<code>[^"]+)"/u.exec(line)?.groups?.code ?? line;
+}
+
+// value: an engine of a marked home, a machine image base held, whose own `tart` holds its pull of macos until the
+// proof writes `release`; macos is asked, and the proof goes on once its clone holds.
+async function fetchingMacos(): Promise<{
+    readonly engine: ReturnType<typeof opened>;
+    readonly fetching: Promise<string>;
+    readonly held: readonly boolean[];
+    readonly place: ReturnType<typeof placed>;
+    readonly release: string;
+}> {
+    const place = placed();
+    const runs = join(homed(), 'tart-runs');
+    const release = join(place.machines, 'release');
+    marked(place.home);
+    ownTart(place, pulling(runs, release));
+    const base = join(place.machines, 'vms', 'base');
+    mkdirSync(base, { mode: 0o700, recursive: true });
+    writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
+    const engine = opened(place.home, {
+        PATH: '/usr/bin:/bin',
+        SPWN_MACHINES_HYPERVISOR: 'tart',
+    });
+    const opening = await soon(async () => await answers(place.socket));
+    const fetching = call(place, '{"call":"images.update","input":{"image":"macos"}}');
+    const pulled = await soon(
+        () => existsSync(runs) && readFileSync(runs, 'utf8').includes('clone ghcr.io/'),
+    );
+    return { engine, fetching, held: [opening, pulled], place, release };
+}
+
 // invariant: LONG-ACTIONS section 7 test 2 as L1b holds it, on the built engine: while `images.update` of an image this
 // build pins holds in its `tart clone`, the machines, the images and a page are each read within 500 ms, a machine is
-// made from another image and answers, and the fetch then ends (plan amendment 160, L1b).
+// made from another image and answers, and the fetch then ends (plan amendment 160, L1b). A quit or a restart asked
+// while it holds asks first, naming it, and confirmed, ends it with an `engine.interrupted` line, never an empty
+// connection (plan amendments 162 and 170).
 describe('fetched', () => {
     test('testAMachineIsMadeWhileAnImageIsFetched: reads answer within 500 ms and a machine is made from base while a held tart clone fetches macos', async () => {
-        // Given - a marked home whose engine's own `tart` holds each pull from the registry until the proof lets it go
-        const place = placed();
-        const runs = join(homed(), 'tart-runs');
-        const release = join(place.machines, 'release');
-        marked(place.home);
-        ownTart(place, pulling(runs, release));
-        const base = join(place.machines, 'vms', 'base');
-        mkdirSync(base, { mode: 0o700, recursive: true });
-        writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
-        const engine = opened(place.home, {
-            PATH: '/usr/bin:/bin',
-            SPWN_MACHINES_HYPERVISOR: 'tart',
-        });
-        const opening = await soon(async () => await answers(place.socket));
+        // Given - a marked home whose engine's own `tart` holds its pull of macos, asked, until the proof lets it go
+        const { engine, fetching, held: ready, place, release } = await fetchingMacos();
 
-        // When - macos is fetched, and while its clone holds, three reads and a make from base are asked
-        const fetching = call(place, '{"call":"images.update","input":{"image":"macos"}}');
-        const pulled = await soon(
-            () => existsSync(runs) && readFileSync(runs, 'utf8').includes('clone ghcr.io/'),
-        );
+        // When - while the clone of macos holds, three reads and a make from base are asked
         const reads = [
             await quickly(place, '{"call":"machines.list","input":{}}'),
             await quickly(place, '{"call":"images.list","input":{}}'),
@@ -74,9 +94,8 @@ describe('fetched', () => {
         const ended = await endedWithin(engine);
 
         // Then - the pull held while each read answered within 500 ms and dev was made, then macos was fetched
-        expect([opening, pulled, reads, made, held, fetched, ended]).toStrictEqual([
-            true,
-            true,
+        expect([ready, reads, made, held, fetched, ended]).toStrictEqual([
+            [true, true],
             [
                 [true, true],
                 [true, true],
@@ -85,6 +104,76 @@ describe('fetched', () => {
             '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
             true,
             '{"answer":{"current":[],"fetched":["macos"]}}',
+            0,
+        ]);
+    }, 60_000);
+
+    test('a quit asked while a held tart clone fetches macos names the fetch in its question, and confirmed, ends the fetch with an interrupted line', async () => {
+        // Given - a marked home whose engine's own `tart` holds its pull of macos, asked, and never let go
+        const { engine, fetching, held, place, release } = await fetchingMacos();
+
+        // When - the plan of a quit is asked, then a quit with no word, then confirmed
+        const plan = await call(place, '{"call":"engine.quit","input":{},"planned":true}');
+        const asked = await call(place, '{"call":"engine.quit","input":{}}');
+        const quit = await call(place, '{"call":"engine.quit","input":{},"confirmed":true}');
+        const fetched = await Promise.race([fetching, heldPast(10_000)]);
+        const ended = await endedWithin(engine);
+        writeFileSync(release, '', { mode: 0o600 });
+
+        // Then - the plan and the question named the fetch, the quit answered, the fetch was told it was interrupted,
+        // and Spwn closed
+        expect([
+            held,
+            plan.includes('cancel the operations that run now, each told it was interrupted: images.update of macos'),
+            codeOf(asked),
+            asked.includes('images.update of macos'),
+            quit,
+            codeOf(fetched),
+            ended,
+        ]).toStrictEqual([
+            [true, true],
+            true,
+            'confirmation.needed',
+            true,
+            '{"answer":{"stopped":[]}}',
+            'engine.interrupted',
+            0,
+        ]);
+    }, 60_000);
+
+    test('a restart asked while a held tart clone fetches macos names the fetch in its question, and confirmed, ends the fetch with an interrupted line and answers again', async () => {
+        // Given - a marked home whose engine's own `tart` holds its pull of macos, asked, and never let go
+        const { engine, fetching, held, place, release } = await fetchingMacos();
+
+        // When - a restart is asked with no word, then confirmed, and the engine is asked again once it answers
+        const asked = await call(place, '{"call":"engine.restart","input":{}}');
+        const restarted = await call(place, '{"call":"engine.restart","input":{},"confirmed":true}');
+        const fetched = await Promise.race([fetching, heldPast(10_000)]);
+        const again = await soon(async () => await answers(place.socket));
+        const listed = await call(place, '{"call":"images.list","input":{}}');
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+        writeFileSync(release, '', { mode: 0o600 });
+
+        // Then - the question named the fetch, the restart answered, the fetch was told it was interrupted, and the
+        // engine answered again
+        expect([
+            held,
+            codeOf(asked),
+            asked.includes('images.update of macos'),
+            restarted.startsWith('{"answer":{"pid":'),
+            codeOf(fetched),
+            again,
+            listed.startsWith('{"answer":'),
+            ended,
+        ]).toStrictEqual([
+            [true, true],
+            'confirmation.needed',
+            true,
+            true,
+            'engine.interrupted',
+            true,
+            true,
             0,
         ]);
     }, 60_000);
