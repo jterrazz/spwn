@@ -62,13 +62,15 @@ function configurationOf(e: Extension, machine: Machine): Values {
     return new Map([...machine.configuration()].filter(([key]) => keys.has(key)));
 }
 
-// invariant: only This Mac has a home an extension reaches: every other machine is refused before it is asked.
+// invariant: a home is reached by an extension that declares the grant `host-files` alone: This Mac's through the door
+// of its files, a guest's through its own commands (plan amendment 159), and any other machine is refused before it is
+// asked.
 async function homeOf(e: Extension, machine: Machine, context: Context): Promise<Home> {
     const refusal = granted(e, hostFiles);
     if (refusal !== undefined) {
         throw refusal;
     }
-    if (machine.name() !== thisMac) {
+    if (machine.name() !== thisMac && !machine.guest()) {
         throw homeless.of(machine.name());
     }
     return await machine.home(context);
@@ -77,6 +79,8 @@ async function homeOf(e: Extension, machine: Machine, context: Context): Promise
 // invariant: the handle an extension is given reaches what its grants declare, and nothing else.
 export function scoped(e: Extension, machine: Machine): Machine {
     return {
+        address: async (context, name) =>
+            await after(granted(e, runOnMachine), async () => await machine.address(context, name)),
         configuration: () => configurationOf(e, machine),
         engine: () => machine.engine(),
         facts: () => machine.facts(),

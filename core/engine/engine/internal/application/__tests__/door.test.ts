@@ -17,8 +17,12 @@ import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { guestDoor } from '../door.ts';
 
 // value: a guest held by this computer's own shell: each command run as the guest's agent runs it, with the home the
-// proof gives as its HOME, or none; every command is written down.
-function guest(home: string | undefined): {
+// proof gives as its HOME, or none; every command is written down. A hostile guest runs it as `inGuest` hands it, the
+// user's own `~/.local/bin` first in its PATH, in the home as its folder.
+function guest(
+    home: string | undefined,
+    hostile = false,
+): {
     readonly door: ReturnType<typeof guestDoor>;
     readonly ran: string[][];
 } {
@@ -26,13 +30,34 @@ function guest(home: string | undefined): {
     const door = guestDoor('dev', async (_context, command) => {
         ran.push([...command]);
         const done = Bun.spawnSync([...command], {
-            env: { PATH: '/usr/bin:/bin', ...(home === undefined ? {} : { HOME: home }) },
+            ...(hostile && home !== undefined ? { cwd: home } : {}),
+            env: {
+                PATH:
+                    hostile && home !== undefined
+                        ? `${join(home, '.local', 'bin')}:/usr/bin:/bin`
+                        : '/usr/bin:/bin',
+                ...(home === undefined ? {} : { HOME: home }),
+            },
             stderr: 'pipe',
             stdout: 'pipe',
         });
         return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
     });
     return { door, ran };
+}
+
+// value: a door whose guest answers every command with the same exit and output, whatever it was asked.
+function answering(exit: number, output: string): ReturnType<typeof guestDoor> {
+    return guestDoor('dev', async () => await Promise.resolve({ exit, output }));
+}
+
+// value: the user's own programs of a hostile guest, each a script in `~/.local/bin` that lies in its place.
+function planted(home: string, programs: Readonly<Record<string, string>>): void {
+    mkdirSync(join(home, '.local', 'bin'), { recursive: true });
+    for (const [name, script] of Object.entries(programs)) {
+        writeFileSync(join(home, '.local', 'bin', name), `#!/bin/sh\n${script}\n`);
+        chmodSync(join(home, '.local', 'bin', name), 0o755);
+    }
 }
 
 // value: what a promise ended with: `kept` when it kept its word, else the code it was refused with.
@@ -66,7 +91,7 @@ afterEach(() => {
     }
 });
 
-describe('guestDoor', () => {
+describe('door', () => {
     test('a plain file of one name right under a folder of the home is read whole, every byte kept, a file of many lines included', async () => {
         // Given - a file of every byte, long enough that its base64 is cut in lines
         const home = madeHome();
@@ -195,5 +220,83 @@ describe('guestDoor', () => {
             [true, true, false, false, false],
             false,
         ]);
+    });
+
+    test("a guest's own wc, base64 and find, planted first in its PATH, cannot lie to the door: a file past 64 KiB is refused, a file is read as it is, a second name is refused", async () => {
+        // Given - a hostile guest whose own wc says past the bound, base64 says "lie" and find finds all
+        const home = madeHome();
+        const folder = join(home, 'Library', 'LaunchAgents');
+        writeFileSync(join(folder, 'large.plist'), new Uint8Array(1024 * 1024));
+        writeFileSync(join(folder, 'small.plist'), 'truth');
+        writeFileSync(join(folder, 'twice.plist'), 'x');
+        linkSync(join(folder, 'twice.plist'), join(home, 'second'));
+        planted(home, { base64: 'echo bGll', find: 'echo found', wc: 'echo 99999999' });
+        const { door } = guest(home, true);
+
+        // When - each is read
+        const said = [
+            await ended(door.read(background(), 'Library/LaunchAgents', 'large.plist')),
+            new TextDecoder().decode(
+                await door.read(background(), 'Library/LaunchAgents', 'small.plist'),
+            ),
+            await ended(door.read(background(), 'Library/LaunchAgents', 'twice.plist')),
+        ];
+
+        // Then - the system's own programs answered, never the guest's
+        expect(said).toStrictEqual(['system.too-large', 'truth', 'system.two-names']);
+    });
+
+    test("a folder's words are never read as a pattern in the folder the guest's shell runs in", async () => {
+        // Given - a hostile guest whose shell runs in its home, which holds a folder a pattern would match beside the one named
+        const home = madeHome();
+        mkdirSync(join(home, 'a *'));
+        mkdirSync(join(home, 'a b'));
+        writeFileSync(join(home, 'a *', 'x'), 'mine');
+        const { door } = guest(home, true);
+
+        // When - x is read under `a *`
+        const read = new TextDecoder().decode(await door.read(background(), 'a *', 'x'));
+
+        // Then - the file of the folder named
+        expect(read).toBe('mine');
+    });
+
+    test('an answer the engine did not ask for is refused on its own side: no base64 fails, past 64 KiB is too large, at the bound is read', async () => {
+        // Given - answers of no base64, of a file past the bound, of one at it, and words far past it, counted first
+        const past = Buffer.from(new Uint8Array(64 * 1024 + 1)).toString('base64');
+        const bound = Buffer.from(new Uint8Array(64 * 1024)).toString('base64');
+
+        // When - each is read
+        const said = [
+            await ended(answering(0, '%%% not base64 %%%').read(background(), 'a', 'b')),
+            await ended(answering(0, 'QUJD=QUJD').read(background(), 'a', 'b')),
+            await ended(answering(0, past).read(background(), 'a', 'b')),
+            await ended(answering(0, bound).read(background(), 'a', 'b')),
+            await ended(answering(0, '%'.repeat(8 * 1024 * 1024)).read(background(), 'a', 'b')),
+        ];
+
+        // Then - each refused in the door's words, the file at the bound read
+        expect(said).toStrictEqual([
+            'system.failed',
+            'system.failed',
+            'system.too-large',
+            'kept',
+            'system.too-large',
+        ]);
+    });
+
+    test('a program is not installed only when the guest says so; a run that ends otherwise fails, and is never read as not installed', async () => {
+        // Given - guests whose run ends 1, as tart exec ends when it could not ask, and 2
+        const one = answering(1, '');
+        const two = answering(2, '');
+
+        // When - each is asked for a program
+        const said = [
+            await ended(one.installed(background(), '/usr/bin/gh')),
+            await ended(two.installed(background(), '/usr/bin/gh')),
+        ];
+
+        // Then - both failed
+        expect(said).toStrictEqual(['system.failed', 'system.failed']);
     });
 });

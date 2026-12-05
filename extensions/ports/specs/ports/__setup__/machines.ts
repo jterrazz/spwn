@@ -35,6 +35,7 @@ export type Flaky = {
 function flaky(machine: Machine): Flaky {
     const down = new Set<string>();
     const handle: Handle = {
+        address: machine.address,
         configuration: machine.configuration,
         engine: machine.engine,
         entries: machine.entries,

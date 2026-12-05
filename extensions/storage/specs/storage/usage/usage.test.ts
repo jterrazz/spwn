@@ -52,4 +52,21 @@ describe('usage', () => {
         expect(configuredFolder).toMatchObject({ images: 1 });
         expect(closed).toBe('storage.unreadable: the images: the folder of images is closed');
     });
+
+    test("a virtual machine keeps no images of its own: its read says none, and the host's folder is never read for it", async () => {
+        // Given - a host whose folder of images keeps 4 MB, one whose folder is closed, and a virtual machine of each
+        const kept = new Images({ folders: { '.spwn/images': [4 * 1024 * 1024] } });
+        const closed = new Images({ broken: true });
+        const guest = newMachine('dev', configured).on(bootable(ubuntu)).hosted();
+
+        // When - the virtual machine is read beside each host
+        const beside = await said(new Disk({ bound: open, images: kept }).usage(context, guest));
+        const besideClosed = await said(
+            new Disk({ bound: open, images: closed }).usage(context, guest),
+        );
+
+        // Then - both say no images, and the closed folder fails nothing (plan amendment 158 (S1))
+        expect(beside).toMatchObject({ images: 0, machine: 'dev' });
+        expect(besideClosed).toMatchObject({ images: 0, machine: 'dev' });
+    });
 });

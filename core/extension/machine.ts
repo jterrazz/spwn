@@ -114,9 +114,13 @@ export type Machine = {
     // invariant: whether the machine is a virtual machine a Mac runs, which sleeps and wakes with that Mac: every
     // machine of the fleet but `This Mac`, the computer the engine runs on.
     readonly guest: () => boolean;
+    // invariant: the address This Mac reaches a machine of its fleet at, by its name, as the hypervisor says it on the
+    // Mac and never as the machine says it: on the network when it runs there, else behind the Mac. A machine that
+    // runs nowhere, is gone, or is This Mac has none, and is answered empty.
+    readonly address: (context: Context, machine: string) => Promise<string>;
     // invariant: the files of the machine's home, through the one door of the files of a computer, to an extension
-    // that declares the grant `host-files`. Only This Mac's home is reached so; every other machine refuses, and its
-    // files are reached by its commands.
+    // that declares the grant `host-files`: This Mac's through the door of its files, a virtual machine's through its
+    // own commands, run as its user in its home alone, which hold to what `Home` says; every other machine refuses.
     readonly home: (context: Context) => Promise<Home>;
     // invariant: the plan of that name the extension declares in `admin`, its steps and the steps that take them back
     // all named before any runs: the engine asks the one port of root once for them all. A refusal rejects, and

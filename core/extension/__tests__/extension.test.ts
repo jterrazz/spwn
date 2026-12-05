@@ -101,19 +101,20 @@ const beyond = new Set([
 // amendment 143 (a)) in the rise to 32; and in the one rise to 34 (divergences.md, "The two APIs", plan amendment 159,
 // `design/EXTENSION-ADAPTERS.md`), which took back the rise to 33's `Extension.runsOn`: `Extension.adapters`, the parts
 // that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, and
-// `Machine.facts`, what a machine says it is. The rise to 35 is the wire's alone: every answer of `machines.*` carries
-// the machine's id beside its name (divergences.md, "The machines", plan amendments 157, 160 and 170), and no type of
-// this face moves.
+// `Machine.facts`, what a machine says it is; and in the rise to 35 (plan amendments 159 and 170), `Machine.address`, where
+// This Mac's hypervisor runs a machine of its fleet. The rise to 36 is the wire's alone: every answer of `machines.*`
+// carries the machine's id beside its name (divergences.md, "The machines", plan amendments 157, 160 and 170), and no
+// type of this face moves.
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
     ['Job', ['every']],
-    ['Machine', ['facts']],
+    ['Machine', ['address', 'facts']],
 ]);
 // value: the types the port gives beyond the Go's, in the same rise to 34 (plan amendment 159): what a machine says it
 // is and its role, and an adapted part, its adapters and where each is placed.
 const typesBeyond = new Set(['Adapted', 'Adapter', 'Adapting', 'On', 'Role', 'Traits']);
-const raisedApi = 35;
+const raisedApi = 36;
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));

@@ -15,6 +15,8 @@ import {
 import type { Erased, Moved, PluginInput } from '../../contract/storage.ts';
 import { placed } from '../domain/settings.ts';
 
+// invariant: a home is the one the machine hands, the one door of its files: This Mac's through the door of its files,
+// a virtual machine's through its own commands, and a machine that hands none is refused.
 async function homeOf(context: Context, machine: Machine): Promise<Home> {
     try {
         return await machine.home(context);
