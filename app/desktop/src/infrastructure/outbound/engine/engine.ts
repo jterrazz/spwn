@@ -10,7 +10,7 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import { plannedOf } from './planned.ts';
 import { refusedOf } from './refused.ts';
-import { done, unmade } from './said.ts';
+import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
 import { unreadTree, why } from './unread.ts';
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
@@ -189,12 +189,19 @@ function wordOf(call: Call): Word {
     };
 }
 
+// invariant: the Guide's name step is done only on the name the engine says it kept, which the window says; an answer
+// invariant: that holds none is said not saved, never "Done" for nothing (QA-FINAL's R9).
+function namedOf(answer: unknown): Acted {
+    const name = isObject(answer) && typeof answer.name === 'string' ? answer.name : '';
+    return name === '' ? { state: 'refused', why: UNSAVED } : { says: named(name), state: 'done' };
+}
+
 // value: what a call became, as the engine told it: done, in the window's words; refused, in the window's sentence
 // value: and what it is about; or not made, when no engine answered it.
 function outcomeOf(call: Call, told: Told): Acted {
     switch (told.kind) {
         case 'answer': {
-            return { says: done(call), state: 'done' };
+            return call.call === NAMING ? namedOf(told.answer) : { says: done(call), state: 'done' };
         }
         case 'failure': {
             const { field, why: said } = refusedOf(told.failure);

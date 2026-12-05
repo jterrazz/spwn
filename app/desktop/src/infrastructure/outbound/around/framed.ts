@@ -9,7 +9,7 @@ import type {
 import type { Mac, Permissions, Reached } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
-import { guided } from './guide.ts';
+import { guided, NAMING } from './guide.ts';
 import { settings } from './settings.ts';
 
 /**
@@ -83,18 +83,27 @@ type Known = {
     readonly shown: Hypervisor | undefined;
 };
 
-// value: the page of the desktop's own a name opens, drawn from what was read so far, "not read" while none answered.
+// value: the page of the desktop's own a name opens, drawn from what was read so far, "not read" while none answered,
+// value: and the name the engine kept for this Mac once the Guide saved one.
 function own(
     page: string,
     asked: Asked,
     mac: Mac | undefined,
-    known: Known,
+    known: Known & { readonly named: string | undefined },
 ): PageDocument | undefined {
     const permissions = known.permissions ?? 'unread';
+    const given = { hypervisor: known.shown ?? 'unread', mac, permissions } as const;
     return (
-        guided(page, { hypervisor: known.shown ?? 'unread', mac, permissions }) ??
+        guided(page, known.named === undefined ? given : { ...given, named: known.named }) ??
         (page === AROUND.settings ? settings(asked, permissions, known.shown) : undefined)
     );
+}
+
+// invariant: the name the Guide saved is the one typed, once the engine said it kept it, never before nor on a refusal
+// invariant: (QA-FINAL's R9).
+function keptName(call: Call, outcome: Outcome): string | undefined {
+    const typed = call.arguments.name ?? '';
+    return call.call === NAMING && outcome.state === 'done' && typed !== '' ? typed : undefined;
 }
 
 // invariant: the hypervisor is asked only by the two pages that draw it, the Guide's step This Mac and the tab
@@ -127,6 +136,8 @@ export function framed(
     permitted?: Permitted,
 ): Engine {
     const open = new Set<() => void>();
+    const drawnAgain = new Set<() => void>();
+    let named: string | undefined;
     const rereadAll = (): void => {
         for (const reread of open) {
             reread();
@@ -136,23 +147,36 @@ export function framed(
         ...engine,
         act: async (call) => {
             const outcome =
-                permitted === undefined ? undefined : await permitting(call, permitted, rereadAll);
-            return outcome ?? (await engine.act(call));
+                (permitted === undefined
+                    ? undefined
+                    : await permitting(call, permitted, rereadAll)) ?? (await engine.act(call));
+            const kept = keptName(call, outcome);
+            if (kept !== undefined) {
+                named = kept;
+                for (const redraw of drawnAgain) {
+                    redraw();
+                }
+            }
+            return outcome;
         },
         read: (page, asked, heard) => {
             let known: Known = { permissions: undefined, shown: undefined };
-            const first = own(page, asked, mac, known);
+            const first = own(page, asked, mac, { ...known, named });
             if (first === undefined) {
                 return engine.read(page, asked, heard);
             }
             heard(drawn(first));
             const again = (now: Known): void => {
                 known = now;
-                const document = own(page, asked, mac, known);
+                const document = own(page, asked, mac, { ...known, named });
                 if (document !== undefined) {
                     heard(drawn(document));
                 }
             };
+            const redraw = (): void => {
+                again(known);
+            };
+            drawnAgain.add(redraw);
             const shownStop = drawsHypervisor(page, asked)
                 ? hypervisor((shown) => {
                       if (shown !== undefined) {
@@ -167,6 +191,7 @@ export function framed(
                           again({ ...known, permissions });
                       });
             return () => {
+                drawnAgain.delete(redraw);
                 shownStop?.();
                 readStop?.();
             };
