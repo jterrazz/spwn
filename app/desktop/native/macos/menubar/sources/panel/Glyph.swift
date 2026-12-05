@@ -32,13 +32,17 @@ public enum Glyph {
     static let slash = (from: NSPoint(x: 3, y: 15), to: NSPoint(x: 15, y: 3))
     static let slashWidth: CGFloat = 1.7
     static let gap: CGFloat = 4.1
-    static let dimmed: CGFloat = 0.45
+    public static let dimmed: CGFloat = 0.45
 
-    public static func image(_ form: Form, side: CGFloat = side, phase: Int = 0, label: String) -> NSImage {
+    // value: a dimmed mark is the form drawn whole, then its ink cut to `dimmed`: the engine may be alive and silent.
+    public static func image(
+        _ form: Form, side: CGFloat = side, phase: Int = 0, dimmed: Bool = false, label: String
+    ) -> NSImage {
         let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             context.saveGState()
             context.scaleBy(x: side / Glyph.side, y: side / Glyph.side)
+            context.setAlpha(dimmed ? Glyph.dimmed : 1)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
             draw(form, phase: phase, in: context)
             context.endTransparencyLayer()
@@ -71,11 +75,12 @@ public enum Glyph {
                 one.fill()
             }
         case .slashed:
+            context.saveGState()
             context.setAlpha(dimmed)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
             ghost(eye: true)
             context.endTransparencyLayer()
-            context.setAlpha(1)
+            context.restoreGState()
             context.setBlendMode(.clear)
             line(gap).stroke()
             context.setBlendMode(.normal)
