@@ -25,7 +25,7 @@ import type {
 import { hostFailed, running } from '../../contract/modes.ts';
 import { clean, disk, find, lines, mounts, named, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
-import type { Host } from './gateway/host.ts';
+import type { Host, Sized } from './gateway/host.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
 import { hosting, ordered, shown, sized, sizes } from './shown.ts';
@@ -57,9 +57,20 @@ export class Machines {
         this.unshared = given.unshared;
     }
 
+    // invariant: a machine shown says the size what runs it holds now, read at this showing and kept nowhere (plan
+    // amendment 151); a size that cannot be read leaves the show whole, saying none.
     async read(context: Context, input: NameInput): Promise<Detail> {
         const machine = await this.machine(context, input.name);
-        return { name: machine.name, state: machine.state, pages: this.pages.map(ordered) };
+        const { cpus, memory } = await this.host
+            .sized(context, machine.name)
+            .catch((): Sized => ({}));
+        return {
+            name: machine.name,
+            state: machine.state,
+            ...(cpus === undefined ? {} : { cpus }),
+            ...(memory === undefined ? {} : { memory }),
+            pages: this.pages.map(ordered),
+        };
     }
 
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {

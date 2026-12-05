@@ -10,7 +10,7 @@ import { Consoles, runBound } from './consoles.ts';
 import { Names } from './lock.ts';
 import type { Own, Runs } from './run.ts';
 import { joined, quoted, refusal, thrown, withoutCancel } from './said.ts';
-import { listed, systemOf } from './system.ts';
+import { listed, sizeOf, systemOf } from './system.ts';
 
 // value: how many looks a boot takes before it is late, and how long a stop is given, in seconds.
 const looks = 300;
@@ -253,6 +253,10 @@ export class Tart implements Technology {
         if (args.length > 2) {
             await this.#runs.ask(context, name, args);
         }
+    }
+
+    async sized(context: Context, name: string): ReturnType<Technology['sized']> {
+        return await sizeOf(context, this.#consoles.files, name);
     }
 
     async delete(context: Context, name: string): Promise<void> {

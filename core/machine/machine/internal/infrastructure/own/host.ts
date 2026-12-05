@@ -11,7 +11,7 @@ import {
 } from '../../../../hypervisor/contract/modes.ts';
 import { noMachine, running, unlocked } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
-import type { Ran } from '../../application/gateway/host.ts';
+import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed, macOS } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
@@ -19,7 +19,7 @@ import { created, marked } from './create.ts';
 import { stopped } from './ending.ts';
 import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { document, store, unread } from './record.ts';
+import { document, seen, store, systemOf } from './record.ts';
 import type { Record } from './record.ts';
 import { putBack, renamed } from './rename.ts';
 import { is, watched, withoutCancel } from './said.ts';
@@ -32,10 +32,6 @@ export type { Home, SSH } from './ssh.ts';
 
 // value: the port of root in a guest, over the guest's own run, as `core/engine/system` gives it.
 export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
-
-function systemOf(kept: Record): string {
-    return kept.system === unread ? macOS : kept.system;
-}
 
 // value: the machines the engine made on this Mac, run by the hypervisor it is handed, each known by its record in the
 // engine's memory. The hypervisor is opened at the first call that needs it, and a hypervisor that cannot be opened
@@ -134,18 +130,7 @@ export class Host {
         }
         return guests.flatMap((guest) => {
             const kept = made.get(guest.name);
-            const state = guest.running ? 'running' : 'stopped';
-            return kept === undefined
-                ? []
-                : [
-                      {
-                          disk: guest.disk,
-                          ephemeral: kept.ephemeral === true,
-                          name: guest.name,
-                          state,
-                          system: systemOf(kept),
-                      },
-                  ];
+            return kept === undefined ? [] : [seen(guest, kept)];
         });
     }
 
@@ -207,6 +192,11 @@ export class Host {
         await opened.resize(context, name, size).catch((error: unknown) => {
             throw is(error, guestRunning) ? running.of(name) : error;
         });
+    }
+
+    async sized(context: Context, name: string): Promise<Sized> {
+        const opened = await this.open(context);
+        return await opened.sized(context, name);
     }
 
     // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a

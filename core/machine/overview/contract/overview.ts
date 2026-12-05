@@ -29,12 +29,15 @@ export type Line = { readonly page: string; readonly title: string; readonly say
 const line = wire.document('Line', { page: wire.text(), title: wire.text(), says: wire.text() });
 
 // value: everything a machine needs from its owner, ranked, then the line each page says of it, and, for a machine
-// stopped now, that it is.
+// stopped now, that it is, and the processors and the memory in megabytes what runs it holds now, each left out when
+// it holds none (plan amendment 151).
 export type Overview = {
     readonly machine: string;
     readonly needs: readonly Need[];
     readonly lines: readonly Line[];
     readonly stopped?: boolean;
+    readonly cpus?: number;
+    readonly memory?: number;
 };
 
 export const overviewDocument = wire.document('Overview', {
@@ -42,6 +45,8 @@ export const overviewDocument = wire.document('Overview', {
     needs: wire.list(need),
     lines: wire.list(line),
     stopped: wire.sometimes(wire.bool()),
+    cpus: wire.sometimes(wire.integer()),
+    memory: wire.sometimes(wire.integer()),
 });
 
 export type Briefs = { readonly machine: string; readonly lines: readonly Line[] };

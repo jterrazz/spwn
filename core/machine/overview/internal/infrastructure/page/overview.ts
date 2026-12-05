@@ -1,5 +1,5 @@
 import { thisMac } from '../../../../../extension/machine.ts';
-import type { Block, Document, Tile } from '../../../../../extension/page.ts';
+import type { Block, Cell, Document, Tile } from '../../../../../extension/page.ts';
 import {
     ask,
     asks,
@@ -51,6 +51,26 @@ const everyLabel = 'All machines';
 // value: what the column Kind says of a machine of the fleet, every machine but This Mac being a virtual machine a Mac
 // runs.
 const guestKind = 'Virtual machine';
+
+// value: what a cell says of a size what runs the machine holds none of, or that could not be read.
+const unsized = '—';
+
+// value: the processors a machine holds, as the column CPU says them, a dash when it holds none.
+function coresOf(cpus: number | undefined): Cell {
+    return cpus === undefined
+        ? text({ quiet: true, text: unsized })
+        : text({ text: cpus === 1 ? '1 core' : `${String(cpus)} cores` });
+}
+
+// value: the memory a machine holds in megabytes, as the column Memory says it in gigabytes to a tenth, a dash when it
+// holds none.
+function gigabytesOf(memory: number | undefined): Cell {
+    if (memory === undefined) {
+        return text({ quiet: true, text: unsized });
+    }
+    const gigabytes = Number((memory / 1024).toFixed(1));
+    return text({ text: `${String(gigabytes)} GB` });
+}
 
 const someText = wire.sometimes(wire.text());
 
@@ -166,8 +186,9 @@ function counting(counts: Counts): readonly Tile[] {
 // machine: its Kind, This Mac or a virtual machine, its count of needs, or, for a machine that could not be read, why,
 // marked "Not read" and never counted as needing nothing, its why screened; a machine stopped that needs nothing is
 // "Stopped", not read while it is (plan amendment 140 (c)). The head counts the needs of the machines read, then how
-// many could not be read. The demo's CPU and Memory columns wait for a figure the engine reads of a machine, which no
-// page of the core holds.
+// many could not be read. The columns CPU and Memory say what runs each machine holds at this reading, its processors
+// and its memory, a dash for a machine that holds none or could not be read (plan amendment 151); the demo's tiles CPU,
+// Memory and Disk wait for a sample of use no page of the core holds.
 export function every(scoped: string): Document {
     const read = strict(scoped, scopedDocument);
     const notices: Block[] = [];
@@ -178,16 +199,20 @@ export function every(scoped: string): Document {
             return [
                 machine,
                 kind,
+                coresOf(undefined),
+                gigabytesOf(undefined),
                 text({ quiet: true, text: kept(row.missed?.why ?? 'not read') }),
                 badge({ text: 'Not read', tone: warn }),
             ];
         }
-        const { needs } = row.answer;
+        const { cpus, memory, needs } = row.answer;
         notices.push(...noticed(needs, `${row.target} · `));
         if (row.answer.stopped === true && needs.length === 0) {
             return [
                 machine,
                 kind,
+                coresOf(cpus),
+                gigabytesOf(memory),
                 text({ quiet: true, text: 'not read while stopped' }),
                 badge({ text: 'Stopped', tone: ok }),
             ];
@@ -195,6 +220,8 @@ export function every(scoped: string): Document {
         return [
             machine,
             kind,
+            coresOf(cpus),
+            gigabytesOf(memory),
             text({ text: counted(needs.length) }),
             needs.length > 0
                 ? badge({ text: 'Needs you', tone: warn })
@@ -212,7 +239,7 @@ export function every(scoped: string): Document {
             ...notices,
             tiles({ tiles: counting({ listed: read.rows.length, needs, running, unread }) }),
             table({
-                columns: ['Machine', 'Kind', 'Needs', 'State'],
+                columns: ['Machine', 'Kind', 'CPU', 'Memory', 'Needs', 'State'],
                 none: 'No machine is listed.',
                 rows,
                 title: 'Fleet',

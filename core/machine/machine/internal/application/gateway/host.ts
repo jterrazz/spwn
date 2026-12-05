@@ -4,6 +4,9 @@ import type { Machine, Order, Size } from '../../domain/machine.ts';
 
 export type { Ran } from '../../../contract/documents.ts';
 
+// value: the processors and the memory in megabytes a machine holds now, each left out when what runs it says none.
+export type Sized = { readonly cpus?: number; readonly memory?: number };
+
 // value: what runs the machines of this host, whatever the technology.
 export type Host = {
     // invariant: the fleet is answered in the order of the names.
@@ -19,6 +22,9 @@ export type Host = {
     // invariant: a stopped machine is given the size it is told, what is zero left as it is; a running one is refused,
     // `machine.running`, and never stopped for it.
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    // invariant: the processors and the memory a machine holds now, read from what runs it at each asking and kept
+    // nowhere (plan amendment 151); it changes nothing.
+    readonly sized: (context: Context, name: string) => Promise<Sized>;
     // invariant: a running machine is refused, `machine.running`, and never stopped for it.
     readonly delete: (context: Context, name: string) => Promise<void>;
     // invariant: a stopped machine takes the new name with everything the host keeps of it, or keeps its old name

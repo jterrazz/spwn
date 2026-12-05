@@ -211,7 +211,12 @@ function spaced(grounds: Grounds): Spaces {
             ];
             const files = machinefile(project, keys, ported);
             builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
-            return [overview(given.needs, given.briefs, given.stopped), settings, files, plugins];
+            return [
+                overview(given.needs, given.briefs, given.stopped, given.sized),
+                settings,
+                files,
+                plugins,
+            ];
         },
         root: port,
         stores: [machines, images, installs, setups, ...(grounds.stores ?? [])],

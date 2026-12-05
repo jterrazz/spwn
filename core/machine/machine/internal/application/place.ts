@@ -15,6 +15,7 @@ import type { Router } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Detail } from '../../contract/documents.ts';
 import { exec, read, remove, ssh, start, stop } from '../../contract/machines.ts';
+import type { Sized } from './gateway/host.ts';
 
 // value: the two states of a machine a gesture of its place is offered in, as `machines.show` answers them.
 const running = 'running';
@@ -127,15 +128,24 @@ export function place(detail: Detail): Document {
 }
 
 // value: what the engine reads of a machine through `machines.show`, asked of the calls it is handed: the page of its
-// place, and whether it is stopped now, so nothing is read on it while it is (plan amendment 140 (c)).
+// place, the size what runs it holds now (plan amendment 151), and whether it is stopped now, so nothing is read on it
+// while it is (plan amendment 140 (c)).
 export function shownBy(shows: Router): {
     readonly place: (context: Context, name: string) => Promise<Document>;
+    readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly stopped: (context: Context, name: string) => Promise<boolean>;
 } {
     const shown = async (context: Context, name: string): Promise<Detail> =>
         await asked(context, shows, read, { name });
     return {
         place: async (context, name) => place(await shown(context, name)),
+        sized: async (context, name) => {
+            const { cpus, memory } = await shown(context, name);
+            return {
+                ...(cpus === undefined ? {} : { cpus }),
+                ...(memory === undefined ? {} : { memory }),
+            };
+        },
         stopped: async (context, name) => {
             const { state } = await shown(context, name);
             return state === stopped;

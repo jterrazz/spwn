@@ -12,6 +12,7 @@ needs:
 handed:
     - briefs
     - needs
+    - sized
     - stopped
 publishes:
     calls:

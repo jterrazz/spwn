@@ -25,6 +25,10 @@ export type Guest = { readonly disk: number; readonly name: string; readonly run
 // is.
 export type Size = { readonly cpus: number; readonly disk: number; readonly memory: number };
 
+// value: what a guest is given to run as its hypervisor holds it now: its processors and its memory in megabytes, each
+// left out when the hypervisor holds none (plan amendment 151).
+export type Sized = { readonly cpus?: number; readonly memory?: number };
+
 // value: what a dial into a guest read of its lockdown, on the run it dialed: `read` is true only when the marker the
 // lockdown leaves was read back there, by the key of this Mac.
 export type Marker = { readonly read: boolean };
@@ -84,6 +88,8 @@ export type Start = {
 // holds, and a resize gives a stopped guest the size it is told; a guest that runs is refused by each, never stopped
 // for it. A guest renamed holds no proof, under either name.
 //
+// invariant: the size of a guest is read from its hypervisor at each asking and kept nowhere; it changes nothing.
+//
 // invariant: a command that ran in the guest and failed is an answer, with its exit status; a failure is a command that
 // could not run there. The address a guest that runs is reached at is the one on the network when it runs there, else
 // behind the Mac, empty when it leased none; it proves nothing of who answers at it.
@@ -105,6 +111,7 @@ export type Hypervisor = {
     ) => Promise<readonly Stopped[]>;
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
     readonly stop: (context: Context, name: string) => Promise<void>;
 };

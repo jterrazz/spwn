@@ -58,7 +58,11 @@ const page = wire.document('Page', {
     code: wire.sometimes(wire.text()),
 });
 
+// value: a machine shown: its name and state, the processors and the memory in megabytes what runs it holds now, each
+// left out when it says none or could not be read (plan amendment 151), and its pages.
 export type Detail = {
+    readonly cpus?: number;
+    readonly memory?: number;
     readonly name: string;
     readonly pages: readonly Page[];
     readonly state: string;
@@ -67,6 +71,8 @@ export type Detail = {
 export const detail = wire.document('Detail', {
     name: wire.text(),
     state: wire.text(),
+    cpus: wire.sometimes(wire.integer()),
+    memory: wire.sometimes(wire.integer()),
     pages: wire.list(page),
 });
 

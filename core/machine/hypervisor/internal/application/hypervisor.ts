@@ -9,6 +9,7 @@ import type {
     Ran,
     Share,
     Size,
+    Sized,
     Start,
     Stopped,
 } from '../../contract/hypervisor.ts';
@@ -175,6 +176,10 @@ export class Hypervisor implements Contract {
 
     async resize(context: Context, name: string, size: Size): Promise<void> {
         await this.technology.resize(context, name, size);
+    }
+
+    async sized(context: Context, name: string): Promise<Sized> {
+        return await this.technology.sized(context, name);
     }
 
     async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {

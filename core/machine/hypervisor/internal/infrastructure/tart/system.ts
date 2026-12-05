@@ -1,7 +1,7 @@
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { machines } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Guest, Made, System } from '../../../contract/hypervisor.ts';
+import type { Guest, Made, Sized, System } from '../../../contract/hypervisor.ts';
 
 // invariant: a guest is a local machine of the folder `tart` lists; an image it cached from a registry is no guest.
 export function listed(output: string): readonly Guest[] {
@@ -35,7 +35,12 @@ const configBound = 64 * 1024;
 // value: the systems `tart` writes in a guest's configuration, by the word it writes.
 const systems: Readonly<Record<string, System>> = { darwin: 'macos', linux: 'linux' };
 
-async function written(context: Context, files: Files, name: string): Promise<unknown> {
+async function written(
+    context: Context,
+    files: Files,
+    name: string,
+    verb: string,
+): Promise<unknown> {
     try {
         const read = await files.read(
             context,
@@ -45,10 +50,43 @@ async function written(context: Context, files: Files, name: string): Promise<un
         const parsed: unknown = JSON.parse(new TextDecoder().decode(read.bytes));
         return parsed;
     } catch (error) {
-        throw new Error(`tart clone ${name}: ${error instanceof Error ? error.message : ''}`, {
+        throw new Error(`tart ${verb} ${name}: ${error instanceof Error ? error.message : ''}`, {
             cause: error,
         });
     }
+}
+
+// value: the bytes of a megabyte, as `tart` writes a guest's memory in bytes.
+const megabyte = 1024 * 1024;
+
+function counted(config: unknown, key: string): number | undefined {
+    const value: unknown =
+        typeof config === 'object' && config !== null ? Reflect.get(config, key) : undefined;
+    return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+        ? value
+        : undefined;
+}
+
+// invariant: a guest's size is read at each asking from the configuration `tart` wrote for it, where its system is
+// read, and kept nowhere (plan amendment 151): its processors, `cpuCount`, and its memory, `memorySize` in bytes, said
+// in whole megabytes; each is left out when the configuration holds no whole number above zero for it, and a
+// configuration that cannot be read is a failure, never a guess.
+export async function sizeOf(
+    context: Context,
+    files: Files | undefined,
+    name: string,
+): Promise<Sized> {
+    if (files === undefined) {
+        throw new Error(`tart get ${name}: no folder of data to read its size in`);
+    }
+    const config = await written(context, files, name, 'get');
+    const cpus = counted(config, 'cpuCount');
+    const bytes = counted(config, 'memorySize');
+    const memory = bytes === undefined ? 0 : Math.floor(bytes / megabyte);
+    return {
+        ...(cpus === undefined ? {} : { cpus }),
+        ...(memory > 0 ? { memory } : {}),
+    };
 }
 
 // invariant: a guest's system is read from the configuration `tart` wrote for it in the engine's own folder of guests,
@@ -62,7 +100,7 @@ export async function systemOf(
     if (files === undefined) {
         throw new Error(`tart clone ${name}: no folder of data to read its system in`);
     }
-    const config = await written(context, files, name);
+    const config = await written(context, files, name, 'clone');
     const os: unknown =
         typeof config === 'object' && config !== null ? Reflect.get(config, 'os') : undefined;
     const system = typeof os === 'string' && Object.hasOwn(systems, os) ? systems[os] : undefined;
