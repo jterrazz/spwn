@@ -108,7 +108,7 @@ export class One {
     }
 
     // invariant: a wait an operation's cancel ends leaves its place and takes nothing, and is refused
-    // `operations.cancelled`, so a work cancelled while queued never runs.
+    // `engine.cancelled-queued`, so a work cancelled while queued never runs.
     async #taken(
         keys: readonly Key[],
         holder: Holder,

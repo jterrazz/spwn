@@ -114,18 +114,27 @@ export function stored(one: Operation): Stored {
     };
 }
 
+// invariant: an operation is read back field by field, so nothing the memory keeps beside them, its `kind` among them,
+// reaches an answer.
 export function readBack(one: Stored): Operation {
-    const { ended, started, ...rest } = one;
     return {
-        ...rest,
-        started: Number(started),
-        ...(ended === undefined ? {} : { ended: Number(ended) }),
+        by: one.by,
+        call: one.call,
+        cancellable: one.cancellable,
+        id: one.id,
+        label: one.label,
+        started: Number(one.started),
+        state: one.state,
+        steps: one.steps.map((step) => ({ name: step.name, state: step.state })),
+        target: { kind: one.target.kind, name: one.target.name },
+        ...(one.ended === undefined ? {} : { ended: Number(one.ended) }),
+        ...(one.failure === undefined ? {} : { failure: one.failure }),
     };
 }
 
 // value: an id no operation of this engine holds.
 export const unknownOperation = new Mode({
-    code: 'operations.unknown',
+    code: 'engine.no-operation',
     repair: 'run `spwn operations list` to see the operations this engine holds',
     type: notFound,
     when: 'no operation of this engine holds that id',
@@ -133,7 +142,7 @@ export const unknownOperation = new Mode({
 
 // value: an operation that ended, or one that cannot be cancelled once it started.
 export const uncancellable = new Mode({
-    code: 'operations.uncancellable',
+    code: 'engine.uncancellable',
     repair: 'wait for the operation to end, or follow it with `spwn operations follow <id>`',
     type: notFound,
     when: 'the operation has ended, or cannot be cancelled now',
@@ -141,7 +150,7 @@ export const uncancellable = new Mode({
 
 // value: an operation cancelled before its work ran, while it waited for its keys.
 export const cancelledOperation = new Mode({
-    code: 'operations.cancelled',
+    code: 'engine.cancelled-queued',
     repair: 'ask the act again when you want it',
     type: refused,
     when: 'the operation was cancelled before it ran, so it did nothing',

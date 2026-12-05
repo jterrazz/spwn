@@ -164,7 +164,7 @@ function keptOn(shelf: Given['shelf']): Kept {
             await book.delete(at, id);
         },
         put: async (one) => {
-            const written = marshal(stored(one));
+            const written = marshal({ kind: storedOperation.kind, ...stored(one) });
             await book.put(at, one.id, encoded.encode(written));
         },
     };

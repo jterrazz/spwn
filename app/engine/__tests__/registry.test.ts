@@ -123,24 +123,33 @@ describe('registry', () => {
         expect(states(registry)).toStrictEqual(['images.update cancelled']);
     });
 
-    test('operations.cancel of an id no operation holds is refused, and asks its word', async () => {
-        // Given - no operation
-        const calls = engine([], new Operations({ now: () => 1 }), {});
+    test('operations.cancel asks its word, and refuses an id no operation holds and an operation that ended', async () => {
+        // Given - a registry that holds one fetch that ended
+        const kept = store();
+        await kept.put({ ...left, ended: 2, state: 'done' });
+        const registry = new Operations({ kept, now: () => 3 });
+        await registry.opened(() => undefined);
+        const calls = engine([], registry, {});
         const worded = given(background());
 
-        // When - a cancel is asked with no word, then of an unknown id
+        // When - a cancel is asked with no word, then of an unknown id, then of the fetch that ended
         const unasked = await settled(
             found(calls, 'operations.cancel').invoke(background(), '{"id":"x"}'),
         );
         const unknown = await settled(
             found(calls, 'operations.cancel').invoke(worded, '{"id":"x"}'),
         );
+        const ended = await settled(
+            found(calls, 'operations.cancel').invoke(worded, JSON.stringify({ id: left.id })),
+        );
 
-        // Then - each is refused, by its code
-        expect([from(unasked).mode.code, from(unknown).mode.code]).toStrictEqual([
-            'confirmation.needed',
-            'operations.unknown',
-        ]);
+        // Then - each is refused, by its code, and the fetch still reads done
+        expect([
+            from(unasked).mode.code,
+            from(unknown).mode.code,
+            from(ended).mode.code,
+            registry.find(left.id).state,
+        ]).toStrictEqual(['confirmation.needed', 'engine.no-operation', 'engine.uncancellable', 'done']);
     });
 
     test('operations.watch tells each operation held, then each change', async () => {

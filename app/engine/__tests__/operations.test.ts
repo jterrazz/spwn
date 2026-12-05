@@ -104,7 +104,7 @@ describe('operations', () => {
         // Then - it never ran, and reads cancelled
         expect([fetch.ran(), from(refused).mode.code, registry.find(id).state]).toStrictEqual([
             false,
-            'operations.cancelled',
+            'engine.cancelled-queued',
             'cancelled',
         ]);
     });
