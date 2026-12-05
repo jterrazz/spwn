@@ -5,8 +5,9 @@ import MenuBar
 // invariant: unfolded, and `<id>.drawn` every word the panel draws of it. A story whose drawing differs, a story with no
 // invariant: drawing and a drawing with no story each fail the run; `--write` rewrites the drawings instead. Beside
 // invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else, each form of
-// invariant: the item's mark fails it when it strays from the renders of its SVG at 18 or 16 pt, 1x or 2x, and an item
-// invariant: that says a number fails it.
+// invariant: the item's mark fails it when it strays from the renders of its SVG at 18 or 16 pt, 1x or 2x, an item
+// invariant: that says a number fails it, and so does a story's item whose dressed button holds a title or whose mark
+// invariant: is lit otherwise than the item says. A story may name the `last` mark the item showed before it.
 
 let folder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -22,12 +23,16 @@ func heard(_ raw: Any) -> Heard {
     return Heard.fromLine(line)
 }
 
-func drawn(_ story: URL) throws -> String {
+func drawing(_ story: URL) throws -> Drawn {
     let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: story)) as? [String: Any] ?? [:]
     let answers = (raw["heard"] as? [String: Any] ?? [:]).mapValues(heard)
     let unfolded = raw["unfolded"] as? [String] ?? []
-    let drawing = Drawn.of(name: "Spwn Next", heard: answers, unfolded: unfolded, zone: TimeZone(identifier: "UTC")!)
-    return drawing.written().joined(separator: "\n") + "\n"
+    let last = (raw["last"] as? String).flatMap(Glyph.Form.init(rawValue:)) ?? .plain
+    return Drawn.of(name: "Spwn Next", heard: answers, unfolded: unfolded, last: last, zone: TimeZone(identifier: "UTC")!)
+}
+
+func drawn(_ story: URL) throws -> String {
+    try drawing(story).written().joined(separator: "\n") + "\n"
 }
 
 let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
@@ -105,7 +110,7 @@ func alphas(_ rep: NSBitmapImageRep) -> [Int] {
     return values
 }
 
-func drawnGlyph(_ form: Glyph.Form, side: CGFloat, pixels: Int, phase: Int = 0) -> NSBitmapImageRep? {
+func rendered(_ image: NSImage, side: CGFloat, pixels: Int) -> NSBitmapImageRep? {
     guard let rep = NSBitmapImageRep(
         bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
@@ -113,9 +118,13 @@ func drawnGlyph(_ form: Glyph.Form, side: CGFloat, pixels: Int, phase: Int = 0) 
     rep.size = NSSize(width: side, height: side)
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    Glyph.image(form, side: side, phase: phase, label: "Spwn Next").draw(in: NSRect(x: 0, y: 0, width: side, height: side))
+    image.draw(in: NSRect(x: 0, y: 0, width: side, height: side))
     NSGraphicsContext.restoreGraphicsState()
     return rep
+}
+
+func drawnGlyph(_ form: Glyph.Form, side: CGFloat, pixels: Int, phase: Int = 0) -> NSBitmapImageRep? {
+    rendered(Glyph.image(form, side: side, phase: phase, label: "Spwn Next"), side: side, pixels: pixels)
 }
 
 // value: each form's renders, named as `build-icons.sh` writes them: `glyph<form>[-16][@2x].png`.
@@ -183,5 +192,40 @@ for name in stories {
 }
 failed += numbered
 
-print("\(stories.count) stories, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(failed) failed")
+// invariant: each story's item is dressed on a button by the one path the host dresses its status button with: the
+// invariant: button carries the mark and no title, so nothing but the mark is ever written in the bar, and a dimmed
+// invariant: item's mark has no pixel past the dimmed ink while a lit one reaches full ink (design/MENUBAR.md
+// invariant: section 7, the panel's states: not answering is the last mark dimmed, slashed only when the engine is down).
+var dressed = 0
+MainActor.assumeIsolated {
+    for name in stories {
+        guard let item = (try? drawing(folder.appendingPathComponent(name)))?.item else { continue }
+        dressed += 1
+        let button = NSButton(frame: NSRect(x: 0, y: 0, width: 34, height: 22))
+        button.title = "Spwn Next"
+        item.dress(button)
+        if !button.title.isEmpty || button.attributedTitle.length > 0 {
+            print("FAIL \(name): the item's button says \"\(button.title)\"")
+            failed += 1
+            continue
+        }
+        guard let image = button.image, image.isTemplate,
+              let rep = rendered(image, side: Glyph.side, pixels: Int(Glyph.side) * 2)
+        else {
+            print("FAIL \(name): the item's button carries no template mark")
+            failed += 1
+            continue
+        }
+        let ink = alphas(rep).max() ?? 0
+        let lit = item.dimmed ? ink <= Int((Glyph.dimmed * 255).rounded()) + 2 : ink >= 250
+        if lit {
+            print("ok dressed \(name): \(item.dimmed ? "dimmed" : "lit"), ink \(ink)")
+        } else {
+            print("FAIL \(name): the item's mark is \(item.dimmed ? "dimmed" : "lit") and its ink reaches \(ink)")
+            failed += 1
+        }
+    }
+}
+
+print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)
