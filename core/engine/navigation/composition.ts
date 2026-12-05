@@ -20,8 +20,9 @@ export type Machines = (context: Context) => Promise<readonly string[]>;
 
 // value: what the engine collected: every page a part gave, the names of the machines that are there, the ones `here`
 // whatever those names answer, and how many things one machine needs from its owner; the page of the place of one
-// machine, the one its entry opens, none when no space gives one; and the judge of a refusal of the machines, which
-// answers the button that would change it, none when it knows none.
+// machine, the one its entry opens, none when no space gives one; the judge of a refusal of the machines, which
+// answers the button that would change it, none when it knows none; and the title an entry of a machine says, none for
+// a machine said by its name.
 export type Given = {
     readonly here?: readonly string[];
     readonly machines?: Machines | undefined;
@@ -29,7 +30,11 @@ export type Given = {
     readonly pages: readonly Page[];
     readonly place?: (context: Context, machine: string) => Promise<Document>;
     readonly remedy?: Remedy;
+    readonly titled?: Titled;
 };
+
+// value: the title the entry of a machine says, read when the tree is; none for a machine said by its name.
+export type Titled = (context: Context, machine: string) => Promise<string | undefined>;
 
 // value: the button that would change why the machines could not be listed, asked with the error they were refused
 // with; none when the judge knows none.
@@ -45,6 +50,7 @@ export function compose(given: Given): readonly Handler[] {
         ...(given.needs === undefined ? {} : { needs: given.needs }),
         ...(given.place === undefined ? {} : { place: given.place }),
         ...(given.remedy === undefined ? {} : { remedy: given.remedy }),
+        ...(given.titled === undefined ? {} : { titled: given.titled }),
     });
     return [
         bind(read, async (context) => await navigation.tree(context)),

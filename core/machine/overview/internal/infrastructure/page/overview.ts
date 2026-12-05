@@ -194,8 +194,9 @@ function markOf(targets: readonly string[], at: number): Marked {
 // a notice under its machine's name, in its tone and rank, with the one button `needs fix` of a need this Mac fixes;
 // then the tiles as the approved demo draws them (plan amendment 145 (a), D12): "Running", the machines read and not
 // stopped of the machines listed, and "Needs you", what the machines read need; then the table "Fleet", one row per
-// machine, named with the mark of its kind as the tree marks it (`markOf`, D23); then its Kind, This Mac or a virtual
-// machine, its count of needs, or, for a machine that could not be read, why, marked "Not read" and never counted as
+// machine, named by the title its read carries, the name the first run gave This Mac, else by its name, and opening it
+// by its name (QA-FINAL-B's F3), with the mark of its kind as the tree marks it (`markOf`, D23); then its Kind, This
+// Mac or a virtual machine, its count of needs, or, for a machine that could not be read, why, marked "Not read" and never counted as
 // needing nothing, its why screened; a machine stopped that needs nothing is "Stopped", not read while it is (plan
 // amendment 140 (c)). The head counts the needs of the machines read, then how many could not be read. The columns CPU
 // and Memory say what runs each machine holds at this reading, its processors and its memory, a dash for a machine that
@@ -207,7 +208,11 @@ export function every(scoped: string): Document {
     const targets = read.rows.map((row) => row.target);
     const rows = read.rows.map((row, at) => {
         const marked = markOf(targets, at);
-        const machine = named({ label: row.target, ...marked, opens: machinePlace(row.target) });
+        const machine = named({
+            label: row.answer?.title ?? row.target,
+            ...marked,
+            opens: machinePlace(row.target),
+        });
         const kind = text({ quiet: true, text: marked.nested ? guestKind : thisMac });
         const sized = [coresOf(row.answer?.cpus), gigabytesOf(row.answer?.memory)];
         if (row.answer === undefined) {

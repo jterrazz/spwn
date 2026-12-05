@@ -57,6 +57,7 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
                   pages: held.pages,
                   ...(held.place === undefined ? {} : { place: held.place }),
                   remedy: held.remedy,
+                  titled: held.titled,
               })),
         ...remembered.calls,
         ...devices.calls,

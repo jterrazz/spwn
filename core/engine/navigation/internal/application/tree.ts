@@ -35,11 +35,16 @@ export function emptyTrees(): Trees {
     return { agent: [], machine: [], os: [] };
 }
 
-// value: the entry of a machine in the tree, marked as its kind is, with what waits on it beside it, urgent, when
-// anything does.
-export function machineEntry(machine: string, count: number, marked: Marked): Entry {
+// value: the entry of a machine in the tree, said by its title when it has one, else by its name, marked as its kind
+// is, with what waits on it beside it, urgent, when anything does.
+export function machineEntry(
+    machine: string,
+    count: number,
+    marked: Marked,
+    title?: string,
+): Entry {
     return entry({
-        label: machine,
+        label: title ?? machine,
         ...marked,
         page: machinePlace(machine),
         ...(count > 0

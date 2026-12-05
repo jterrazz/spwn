@@ -17,7 +17,7 @@ import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
-import type { Listed, Owned as Lists } from './internal/infrastructure/here/listed.ts';
+import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
 import { listened } from './internal/infrastructure/own/boot.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
@@ -129,9 +129,10 @@ export function homeOf(home: {
     };
 }
 
-// value: the machines as a face lists them: This Mac first on a Mac, and the refusal of a home with no marker.
+// value: the machines as a face lists them: This Mac first on a Mac, titled by the name its first run gave it, and the
+// refusal of a home with no marker.
 export function listedFirst<Held extends Omit<Lists, 'marked'>>(
-    here: { readonly mac?: boolean },
+    here: { readonly mac?: boolean; readonly named?: Named },
     home: ((context: Context) => Promise<Home>) | undefined,
     owned: Held,
 ): Held & Listed {

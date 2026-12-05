@@ -215,7 +215,7 @@ function spaced(grounds: Grounds): Spaces {
             const files = machinefile(project, keys, ported);
             builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
             return [
-                overview(given.needs, given.briefs, given.stopped, given.sized),
+                overview(given.needs, given.briefs, given.stopped, given.sized, given.titled),
                 settings,
                 files,
                 plugins,
@@ -270,7 +270,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     shows.list(...fleet.calls);
     const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
     const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
-    return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(grounds, home, {
+    const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
+    return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, home, {
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => {
             await said(name, located(context, name));

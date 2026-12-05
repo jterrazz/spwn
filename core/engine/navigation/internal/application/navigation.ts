@@ -90,6 +90,8 @@ export class Navigation {
     // value: the judge of a refusal of the machines, asked only where the machines could not be listed; none by
     // default, so no read carries a remedy.
     readonly #remedy: Remedy | undefined;
+    // value: the title the entry of a machine says; none by default, so every entry says its machine's name.
+    readonly #titled: ((context: Context, machine: string) => Promise<string | undefined>) | undefined;
 
     constructor(given: {
         readonly here?: readonly string[];
@@ -98,6 +100,7 @@ export class Navigation {
         readonly pages: readonly Shown[];
         readonly place?: (context: Context, machine: string) => Promise<Document>;
         readonly remedy?: Remedy;
+        readonly titled?: (context: Context, machine: string) => Promise<string | undefined>;
     }) {
         this.#pages = given.pages.filter((shown) => spaceOf(shown) === machineSpace);
         this.#machines = given.machines;
@@ -105,13 +108,15 @@ export class Navigation {
         this.#needs = given.needs;
         this.#place = given.place;
         this.#remedy = given.remedy;
+        this.#titled = given.titled;
     }
 
     // invariant: the tree is built from what the parts gave and from the machines that are there, and it never fails
     // on what could not be read: machines that were not listed are a group that says why, after the group of the ones
     // there whatever the others answer, when there are any. A machine that needs its owner says how many things beside
     // its entry, urgent, and is an entry of the inbox, which opens its place. A machine always there, This Mac on a Mac,
-    // is marked as a Mac; every other is a machine a Mac runs, each marked by the next colour, nested (D23).
+    // is marked as a Mac; every other is a machine a Mac runs, each marked by the next colour, nested (D23). An entry
+    // says the title its machine is given, the name the first run gave This Mac, and opens it by its own name (F3).
     async tree(context: Context): Promise<Tree> {
         const there = await this.#listed(context);
         if (there.refused && there.names.length === 0) {
@@ -127,7 +132,9 @@ export class Navigation {
         for (const machine of there.names) {
             const count = this.#needs === undefined ? 0 : await this.#needs(context, machine);
             const mac = this.#here.includes(machine);
-            const opens = machineEntry(machine, count, mac ? macMarked : machineMarked(guests));
+            const title = await this.#titled?.(context, machine);
+            const marked = mac ? macMarked : machineMarked(guests);
+            const opens = machineEntry(machine, count, marked, title);
             guests += mac ? 0 : 1;
             if (count > 0) {
                 needs.push(opens);

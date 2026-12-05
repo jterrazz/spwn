@@ -76,6 +76,8 @@ export type Given = {
     readonly shelf: Shelf;
     readonly sized: (context: Context, machine: string) => Promise<Sized>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
+    // value: the title a face shows a machine by, none for a machine shown by its name; none where nothing reads one.
+    readonly titled?: (context: Context, machine: string) => Promise<string | undefined>;
 };
 
 // value: the processors and the memory in megabytes a machine holds, each left out when it holds none.
