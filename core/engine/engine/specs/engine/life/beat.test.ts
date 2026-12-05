@@ -68,7 +68,10 @@ describe('beat', () => {
         // When - dev is beaten
         const calls = lifeCalls(
             { clock: { now: () => new Date(0) }, pid: 41 },
-            { jobs: [job(ran, 'first', false), skipped, job(ran, 'third', false)], machines: reachable },
+            {
+                jobs: [job(ran, 'first', false), skipped, job(ran, 'third', false)],
+                machines: reachable,
+            },
         );
         const [exit, answered] = await new Program({ calls, name: 'spwn' }).told(background(), [
             'engine',

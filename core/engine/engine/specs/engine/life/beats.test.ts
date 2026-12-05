@@ -15,7 +15,9 @@ type Fleet = {
     readonly moment: { at: number };
 };
 
-function fleet(jobs: (given: Omit<Fleet, 'beats'>) => readonly Job[] = (given) => [ran(given, 'sample')]): Fleet {
+function fleet(
+    jobs: (given: Omit<Fleet, 'beats'>) => readonly Job[] = (given) => [ran(given, 'sample')],
+): Fleet {
     const given = {
         beaten: [],
         failing: new Set<string>(),
@@ -40,7 +42,9 @@ function ran(given: Omit<Fleet, 'beats'>, name: string, every?: number): Job {
         ...(every === undefined ? {} : { every }),
         name,
         run: async (context, machine) => {
-            given.beaten.push(`${String(given.moment.at)} ${machine}${name === 'sample' ? '' : ` ${name}`}`);
+            given.beaten.push(
+                `${String(given.moment.at)} ${machine}${name === 'sample' ? '' : ` ${name}`}`,
+            );
             if (given.hanging.has(machine)) {
                 await new Promise<void>((resolve) => {
                     given.hung.set(machine, resolve);
@@ -140,7 +144,10 @@ describe('beats', () => {
     test('a job that does not apply to the machine is not run there, and runs where it does', async () => {
         // Given - a job that applies to ops alone, both machines watched
         const given = fleet((one) => [
-            { ...ran(one, 'sample', 2), applies: async (_context, machine) => await Promise.resolve(machine === 'ops') },
+            {
+                ...ran(one, 'sample', 2),
+                applies: async (_context, machine) => await Promise.resolve(machine === 'ops'),
+            },
         ]);
         await tick(given, 0);
         given.beats.seen('machine/dev/activity', '');
