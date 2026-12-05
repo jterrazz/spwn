@@ -22,7 +22,6 @@ import type { Held, Runner } from '../system/contract/local.ts';
 import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
 import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
-import { beatsOf, watching } from './internal/application/beats.ts';
 import { judged } from './internal/application/channels.ts';
 import { doorsOf } from './internal/application/doors.ts';
 import type { Doors } from './internal/application/doors.ts';
@@ -34,7 +33,7 @@ import type { Process } from './internal/application/gateway/process.ts';
 import { homedOf } from './internal/application/handle.ts';
 import { forgettingOf, keychainOf } from './internal/application/installed.ts';
 import type { Home, Installed } from './internal/application/installed.ts';
-import { listed } from './internal/application/listed.ts';
+import { beaten } from './internal/application/listed.ts';
 import type { Listing } from './internal/application/listed.ts';
 import { composeNotices } from './internal/application/notices.ts';
 import { actsOf } from './internal/application/pages.ts';
@@ -123,16 +122,13 @@ export type World = {
 // answers and their channels, and only once: its door answers those calls behind the book of devices. `agent` is the
 // ssh agent of that link the owner's own ssh signs a login to a machine of this Mac through, over one connection the
 // engine took: this Mac's device key alone, for a session bound to a host key the machines pin, and nothing else; it
-// answers nothing before the link is joined. `open` is what
-// the parts set right on This Mac as the engine opens, before it takes a call.
-export type Core = {
+// answers nothing before the link is joined. `open` is what the parts set right on This Mac as the engine opens, before
+// it takes a call; `beats`, the engine's own beat of its jobs, which the process that holds the engine ticks.
+export type Core = Pick<ReturnType<typeof beaten>, 'beats'> & {
     // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
     // each once and in the order of their names: the acts a face may let through to the engine.
     readonly acts: readonly string[];
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
-    // value: the engine's own beat of its jobs, which the process that holds the engine ticks on its clock, telling
-    // each tick the moment of that clock; a read of a page marks its machine watched, so it is beaten faster.
-    readonly beats: { readonly tick: (context: Context, at: number) => Promise<void> };
     readonly calls: readonly Handler[];
     // value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
     // it ran in milliseconds, and what it ended on, none when it answered; the engine judges which one to tell the
@@ -214,10 +210,9 @@ export function over(
     const notices = composeNotices(peers);
     Object.assign(late, { devices, needs, notices });
     const bricks = { devices, held, needs, notices, remembered, secrets };
-    const beats = beatsOf(held);
-    const program = watching(listed(listing(world, spaces), bricks), beats);
-    families = judged(held.parts, program);
-    peers.list(...program.map(peered));
+    const program = beaten(listing(world, spaces), bricks);
+    families = judged(held.parts, program.calls);
+    peers.list(...program.calls.map(peered));
     return {
         ...linked(devices, needs, {
             joined: (link) => {
@@ -226,8 +221,7 @@ export function over(
             pinned: held.pinned,
         }),
         acts: actsOf(held.parts, spaces?.lists),
-        beats,
-        calls: program,
+        ...program,
         end: held.ends,
         ended: notices.ended,
         open: held.opens,

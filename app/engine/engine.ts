@@ -32,9 +32,8 @@ import type { Bound } from './unbound.ts';
 // whose end closes it, the system it opens, the agent it serves, the reader of a connection's peer, and its log.
 export type Fields = Acts & {
     readonly agent?: Agent | undefined;
-    // value: the engine's own beat of its jobs, ticked on the clock of the system it opens while it serves; none ticks
-    // nothing.
-    readonly beats?: Parameters<typeof beating>[1] | undefined;
+    // value: the engine's own beat of its jobs, ticked on the clock of the system it opens; none ticks nothing.
+    readonly beats?: Parameters<typeof beating>[1];
     readonly calls: readonly Handler[];
     readonly data?: string | undefined;
     // value: what the parts let go as the engine ends; none lets go nothing.
@@ -218,9 +217,7 @@ export class Process {
         const ending = signalledEnd(local, lived.letGo, grace.grace);
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
-        const { beats } = this.fields;
-        const beaten =
-            beats === undefined ? Promise.resolve() : beating(lived.watching, beats, local);
+        const beaten = beating(lived.watching, this.fields.beats, local);
         try {
             await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
             await besideAgent(lived.serving, folder, bound.listener, {

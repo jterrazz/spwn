@@ -86,8 +86,7 @@ describe('beats', () => {
             await tick(given, at);
         }
 
-        // Then - dev is beaten every 2 s while its page was read within the last 10 s, then waits its minute; ops is
-        // beaten once at the minute, lab never
+        // Then - dev is beaten every 2 s while its page was read in the last 10 s; ops once at the minute; lab never
         expect(given.beaten).toStrictEqual([
             '2000 dev',
             '4000 dev',

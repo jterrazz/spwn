@@ -1,15 +1,8 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { nowhere } from '../../../../host/calls.ts';
-import {
-    answerOf,
-    composed,
-    dumped,
-    keysOf,
-    listedOn,
-    toldOf,
-    watched,
-} from './__setup__/composed.ts';
+import { answerOf, composed, dumped, keysOf, listedOn, toldOf } from './__setup__/composed.ts';
 import type { Ground } from './__setup__/composed.ts';
+import { watched } from './__setup__/watcher.ts';
 
 const none = (): Ground => ({ declared: '', follows: '' });
 
@@ -297,8 +290,7 @@ describe('switches', () => {
         const on = await toldOf(run, 'engine', 'beat', 'dev');
         const greeted = keysOf(await dumped(run));
 
-        // Then - off, no job of example runs and nothing is kept but the switch; on, example greets and keeps it; local
-        // never runs
+        // Then - off, example runs no job and keeps nothing but its switch; on, it greets and keeps it; local never runs
         expect([off, quiet]).toStrictEqual([
             [0, '{"machine":"dev","jobs":["watcher.watch"]}', ''],
             ['dev/example'],

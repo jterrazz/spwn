@@ -16,6 +16,7 @@ import { noMachine, notGranted } from '../../../../../host/host.ts';
 import { createSystem, realKernel } from '../../../../../system/composition.ts';
 import { over } from '../../../../composition.ts';
 import type { Core, Spaces } from '../../../../composition.ts';
+import { watched, watcher } from './watcher.ts';
 
 // value: whether a probe is on for the machine it is asked of, as its handle says.
 const turned = wire.document('', { on: wire.bool() });
@@ -136,49 +137,17 @@ function reach(): Extension {
 function local(): Extension {
     return {
         adapters: [adapted('power', [placedOn('macos.host')])],
-        jobs: [{ name: 'tick', run: async () => await Promise.resolve() }],
-        name: 'local',
-        space: machineSpace,
-        summary: 'A part of the proofs that runs on This Mac alone.',
-    };
-}
-
-// value: what the watcher did, in its order: `check <machine>` for a check read, `job <machine>` for a job run, and
-// `leaves <machine>` for what it let go.
-export const watched: string[] = [];
-
-// value: a part that holds something alive on a machine: its check and its job each write down that they ran, and it
-// lets go what it holds as its switch turns off there.
-function watcher(): Extension {
-    return {
-        checks: [
-            {
-                name: 'watching',
-                read: async (_context, machine) => {
-                    watched.push(`check ${machine.name()}`);
-                    return await Promise.resolve([
-                        { repair: 'look at it', says: `${machine.name()} is watched` },
-                    ]);
-                },
-            },
-        ],
         jobs: [
             {
-                every: 2,
-                name: 'watch',
-                run: async (_context, machine) => {
-                    watched.push(`job ${machine.name()}`);
+                name: 'tick',
+                run: async () => {
                     await Promise.resolve();
                 },
             },
         ],
-        leaves: async (_context, machine) => {
-            watched.push(`leaves ${machine.name()}`);
-            await Promise.resolve();
-        },
-        name: 'watcher',
+        name: 'local',
         space: machineSpace,
-        summary: 'A part of the proofs that holds something alive on a machine.',
+        summary: 'A part of the proofs that runs on This Mac alone.',
     };
 }
 

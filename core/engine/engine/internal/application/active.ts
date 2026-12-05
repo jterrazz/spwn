@@ -14,8 +14,15 @@ export type Gate = {
     readonly switches: Pick<Switches, 'holds' | 'turnedOn'>;
 };
 
-// value: whether a part applies to a machine, as the machine's facts resolve its adapters; one that adapts nothing
-// applies everywhere.
+// value: the gate over what the machines say they are, as the engine keeps it, and the switches.
+export function gateOf(
+    known: { readonly of: (context: Context, machine: string) => Promise<Traits> },
+    switches: Gate['switches'],
+): Gate {
+    return { switches, told: async (context, machine) => await known.of(context, machine) };
+}
+
+// value: whether a part applies to a machine, as the machine's facts resolve its adapters.
 export async function here(
     gate: Gate,
     context: Context,

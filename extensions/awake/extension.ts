@@ -151,8 +151,6 @@ export function awake(): Extension {
         ends: async (context) => {
             await a.ends(context);
         },
-        leaves: async (context, machine) => {
-            await a.leaves(context, machine);
-        },
+        leaves: a.leaves,
     });
 }

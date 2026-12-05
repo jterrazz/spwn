@@ -14,8 +14,8 @@ import type { Here, Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
 import { off, on } from '../../contract/switches.ts';
-import { leaving } from './active.ts';
-import type { Gate, Told } from './active.ts';
+import { gateOf, leaving } from './active.ts';
+import type { Told } from './active.ts';
 import { build, shownExtension } from './build.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
@@ -259,15 +259,11 @@ export function composeParts(given: Holding): Parts {
     }
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
-    const gate: Gate = {
-        switches,
-        told: async (context, machine) => await known.of(context, machine),
-    };
     return {
         calls: [
             ...(settled.fleet.calls ?? []),
             bind(on, switches.turn(true)),
-            bind(off, leaving(switches.turn(false), parts, opened, gate)),
+            bind(off, leaving(switches.turn(false), parts, opened, gateOf(known, switches))),
             bind(extensionsOf, async () => await Promise.resolve(build(held))),
             bind(
                 extensionOf,
@@ -277,10 +273,10 @@ export function composeParts(given: Holding): Parts {
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
-        checks: checksOf(parts, opened, gate),
+        checks: checksOf(parts, opened, gateOf(known, switches)),
         configuration,
         ends: endsOf(parts),
-        jobs: jobsOf(parts, opened, gate),
+        jobs: jobsOf(parts, opened, gateOf(known, switches)),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),
