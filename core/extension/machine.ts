@@ -65,9 +65,28 @@ export type Rooted = {
     readonly end: (context: Context) => Promise<void>;
 };
 
+// value: what a machine is to the engine: `host`, the Mac the engine runs on, or `guest`, a machine the engine runs on
+// its hypervisor.
+export type Role = 'guest' | 'host';
+
+// value: what a machine says it is, read by the engine once per start of the machine (plan amendment 159): its role;
+// its system, the kernel's name lowercased, Darwin said `macos`; the distribution it says it is, `macos` on a Mac and
+// empty when it says none; the distributions it says it is like, in its order; its version; and its architecture.
+export type Traits = {
+    readonly role: Role;
+    readonly system: string;
+    readonly distro: string;
+    readonly like: readonly string[];
+    readonly version: string;
+    readonly arch: string;
+};
+
 // value: the machine a handler is called for, and the only way an extension reaches one.
 export type Machine = {
     readonly name: () => string;
+    // invariant: what the machine said it is when the engine last read it, the same facts the engine resolves the
+    // extension's adapters with; a machine never read says its role and the system its record holds.
+    readonly facts: () => Traits;
     // invariant: a command that ran and failed is an answer, with its exit status; a rejection is a command that
     // could not run.
     readonly run: (context: Context, ...command: readonly string[]) => Promise<Ran>;

@@ -2,7 +2,7 @@ import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
-import type { Machine as Handle } from '../../../../extension/machine.ts';
+import type { Machine as Handle, Traits } from '../../../../extension/machine.ts';
 import { home as heldHome } from '../../../host/host.ts';
 import type { Held } from '../../../host/host.ts';
 import { createSystem, realKernel } from '../../../system/composition.ts';
@@ -28,6 +28,7 @@ export function shut(name: string, base: Handle): Handle {
         configuration: base.configuration,
         engine: base.engine,
         entries: base.entries,
+        facts: base.facts,
         guest: base.guest,
         history: base.history,
         home: base.home,
@@ -196,5 +197,17 @@ export function doorOf(
             const held = await heldAt(name, home, fails);
             await held.remove(context, `${folder}/${file}`);
         },
+    };
+}
+
+// value: what a machine of the kit says it is: its role alone, as a machine the engine never read.
+export function roleOnly(guest: boolean): Traits {
+    return {
+        arch: '',
+        distro: '',
+        like: [],
+        role: guest ? 'guest' : 'host',
+        system: '',
+        version: '',
     };
 }

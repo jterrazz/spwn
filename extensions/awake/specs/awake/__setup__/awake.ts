@@ -72,6 +72,7 @@ export function watching(
     return {
         configuration: held.configuration,
         engine: held.engine,
+        facts: held.facts,
         entries: held.entries,
         guest: held.guest,
         held,
