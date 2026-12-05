@@ -13,6 +13,9 @@ const core = join(import.meta.dir, '../../..');
 
 const decoder = new TextDecoder();
 
+// value: the marker of the account whose engine runs machines of its own, from the home.
+const marker = `.config/${leaf}/own-machines`;
+
 function filesUnder(folder: string): readonly string[] {
     return readdirSync(folder, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile() && /\.tsx?$/u.test(entry.name))
@@ -106,7 +109,7 @@ describe('seams', () => {
         // When - the first run names This Mac
         const told = await on.run('setup', 'init', '--name', 'studio', '--yes');
 
-        // Then - its folders made below the home, the door opened on the home alone, the name kept
+        // Then - its folders said and made below the home, the one door opened on the home, the name kept
         const rows = await on.rows();
         expect([
             told,
@@ -119,9 +122,47 @@ describe('seams', () => {
                 `{"name":"studio","folders":["~/${leaf}","~/${leaf}/vms","~/${leaf}/sources"]}`,
                 '',
             ],
-            [on.home, on.home],
+            [on.home],
             [true, true, true],
             1,
+        ]);
+    });
+
+    test('setup own makes the marker through the door the grounds open on the home alone, once (QA-FIX-8 ruling)', async () => {
+        // Given - the composed core over a home with no marker
+        const on = await fleet([{ name: 'dev', running: true }], { unmarked: true });
+
+        // When - setup own is asked with the yes
+        const told = await on.run('setup', 'own', '--yes');
+
+        // Then - the marker made, the door opened on the home once and on nothing else
+        expect([told, on.spied.folders, existsSync(join(on.home, marker))]).toStrictEqual([
+            [0, `{"marker":"~/${marker}","made":true}`, ''],
+            [on.home],
+            true,
+        ]);
+    });
+
+    test("an unmarked home's tree and pages carry the remedy setup.own, which asks a yes; once it ran, none (QA-FIX-8 ruling)", async () => {
+        // Given - the composed core over a home with no marker, and a part that gives a page of a machine
+        const on = await fleet([{ name: 'dev', running: true }], {
+            extensions: [example],
+            unmarked: true,
+        });
+        const remedy = '"remedy":{"kind":"call","asks":{"kind":"yes"},"call":"setup.own","label":"Set up this Mac","weight":"primary"}';
+
+        // When - the tree and the page of a machine are read, setup own is asked with the yes, and the tree read again
+        const [, tree] = await on.run('navigation', 'read');
+        const [, page] = await on.run('pages', 'read', 'machine/dev/example');
+        const [owned] = await on.run('setup', 'own', '--yes');
+        const [, after] = await on.run('navigation', 'read');
+
+        // Then - the tree's group of the machines and the page carry the remedy; after the call, neither
+        expect([tree.includes(remedy), page.includes(remedy), owned, after.includes('remedy')]).toStrictEqual([
+            true,
+            true,
+            0,
+            false,
         ]);
     });
 

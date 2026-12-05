@@ -103,9 +103,6 @@ describe('runs', () => {
             [0, `{"name":"macbook",${folders}}`, ''],
             [
                 '. folder',
-                '.config folder',
-                '.config/spwn-next folder',
-                '.config/spwn-next/own-machines file',
                 '.local folder',
                 '.local/share folder',
                 '.local/share/spwn-next folder',
@@ -162,35 +159,71 @@ describe('runs', () => {
         expect(received).toStrictEqual([0, true, true, [], ['. folder']]);
     });
 
-    test('init makes the marker of the account whose engine runs machines of its own, empty and closed to others, keeps one there byte for byte, and its plan says it (plan amendment 156, R7)', async () => {
-        // Given - a fresh home, and a second home whose marker the owner made himself, holding words of his
+    test('a bare init, named or not, leaves no marker of the owner own machines, and its plan names none (QA-FIX-8 ruling)', async () => {
+        // Given - a fresh home and an empty memory
         const shelf = inProcess();
         const [home, run] = program(shelf);
+
+        // When - the plan of a first run is asked, then it is run with a name, then with none
+        const [, planned] = await run('init', '--name', 'macbook', '--plan');
+        const named = await run('init', '--name', 'macbook');
+        const unnamed = await run('init');
+        const received: unknown[] = [
+            String(planned).includes('own-machines'),
+            named[0],
+            unnamed[0],
+            existsSync(join(home, marker)),
+            existsSync(join(home, '.config')),
+        ];
+
+        // Then - the plan says no marker, and neither run made it nor its folder
+        expect(received).toStrictEqual([false, 0, 0, false, false]);
+    });
+
+    test('setup own asks a yes, plans and writes nothing then, makes the marker empty at 0600 with the yes, and keeps one there byte for byte (QA-FIX-8 ruling)', async () => {
+        // Given - a fresh home, and a second home whose marker the owner made himself, holding words of his
+        const [home, run] = program(inProcess());
         const [owned, runOwned] = program(inProcess());
         mkdirSync(join(owned, '.config', 'spwn-next'), { recursive: true });
         writeFileSync(join(owned, marker), 'mine\n', { mode: 0o644 });
 
-        // When - the plan of a first run is asked, then each home is set up
-        const [, planned] = await run('init', '--name', 'macbook', '--plan');
-        const before = existsSync(join(home, marker));
-        const made = await run('init', '--name', 'macbook');
-        const kept = await runOwned('init', '--name', 'studio');
+        // When - it is asked with no yes, then its plan, then with the yes in each home
+        const unasked = await run('setup', 'own');
+        const planned = await run('setup', 'own', '--plan');
+        const before = [existsSync(join(home, marker)), existsSync(join(home, '.config'))];
+        const made = await run('setup', 'own', '--yes');
+        const kept = await runOwned('setup', 'own', '--yes');
+        const keptUnasked = await runOwned('setup', 'own');
         const received: unknown[] = [
-            String(planned).includes('"~/.config/spwn-next/own-machines"'),
-            String(planned).includes(
-                'make the file ~/.config/spwn-next/own-machines, so the engine of this account runs machines of its own, and keep it when it is there',
-            ),
+            unasked[0],
+            String(unasked[2]).startsWith('confirmation.needed: '),
+            planned[0],
+            String(planned[1]).includes('"~/.config/spwn-next/own-machines"'),
             before,
-            made[0],
+            made,
             readFileSync(join(home, marker), 'utf8'),
             statSync(join(home, marker)).mode % 0o1000,
-            kept[0],
+            kept,
+            String(keptUnasked[2]).startsWith('confirmation.needed: '),
             readFileSync(join(owned, marker), 'utf8'),
             statSync(join(owned, marker)).mode % 0o1000,
         ];
 
-        // Then - the plan says the file and makes nothing; the run makes it empty at 0600; the owner's is kept as it was
-        expect(received).toStrictEqual([true, true, false, 0, '', 0o600, 0, 'mine\n', 0o644]);
+        // Then - refused for its yes and planned with nothing written; made empty at 0600; the owner's kept as it was
+        expect(received).toStrictEqual([
+            2,
+            true,
+            0,
+            true,
+            [false, false],
+            [0, '{"marker":"~/.config/spwn-next/own-machines","made":true}', ''],
+            '',
+            0o600,
+            [0, '{"marker":"~/.config/spwn-next/own-machines","made":false}', ''],
+            true,
+            'mine\n',
+            0o644,
+        ]);
     });
 
     test('testAFolderOfDataOutsideTheHomeIsRefused: a folder of data that is not below the home refuses the run', async () => {

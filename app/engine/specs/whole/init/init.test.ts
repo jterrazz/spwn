@@ -101,32 +101,49 @@ describe('init', () => {
         ]).toStrictEqual([0, [], [true, true, true]]);
     }, 60_000);
 
-    // invariant: the first run is the setup step the window draws in a home with no marker of its owner: it makes the
-    // marker, so the machines the engine refused to list before it are listed after it, with no restart (plan
-    // amendment 156, QA-FINAL's R7).
-    test('init in a home with no marker makes it: the machines refused machine.unmarked before it are listed after it', async () => {
-        // Given - an engine configured for its own tart, in a home with no marker
+    // invariant: a second account of a Mac that runs a plain `init` for its name never claims the engine's own tart: the
+    // marker is made by `setup.own` alone, which asks the owner's yes, and the machines are listed after it with no
+    // restart (QA-FIX-8 ruling, plan amendment 163).
+    test('the second account: init leaves no marker and tart unopened, the machines still machine.unmarked; setup.own with the yes lists them', async () => {
+        // Given - an engine configured for its own tart, in a home with no marker, its tart writing down every run
         const place = placed();
-        ownTart(place, guests(join(place.home, 'runs')));
+        const runs = join(place.home, 'runs');
+        ownTart(place, guests(runs));
         const engine = opened(place.home, { SPWN_MACHINES_HYPERVISOR: 'tart' });
         const opening = await soon(async () => await answers(place.socket));
+        const file = join(place.home, '.config', 'spwn-next', 'own-machines');
 
-        // When - the machines are listed, the first run asked, then the machines listed again
+        // When - the first run is asked with a name, the machines listed, then setup.own with the yes, and listed again
+        const init = await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
+        const marked = existsSync(file);
         const before = await asked(place.socket, '{"call":"machines.list","input":{}}');
-        const init = await asked(place.socket, '{"call":"setup.init","input":{"name":"macbook"}}');
+        const ran = existsSync(runs);
+        const own = await asked(place.socket, '{"call":"setup.own","input":{},"yes":true}');
         const after = await asked(place.socket, '{"call":"machines.list","input":{}}');
         await engine.stdin.end();
         const ended = await endedWithin(engine);
-        const file = join(place.home, '.config', 'spwn-next', 'own-machines');
 
-        // Then - refused naming the marker before, the marker made empty and closed to others, and listed after
+        // Then - named with no marker, refused for it and tart never run; made by setup.own; listed after it
         expect([
             opening,
+            init.startsWith('{"answer":{"name":"ops",'),
+            marked,
             before.includes('"code":"machine.unmarked"'),
-            init.startsWith('{"answer":{"name":"macbook",'),
+            ran,
+            own,
             existsSync(file) ? [readFileSync(file, 'utf8'), lstatSync(file).mode % 0o1000] : [],
             after.startsWith('{"answer":{"machines":['),
             ended,
-        ]).toStrictEqual([true, true, true, ['', 0o600], true, 0]);
+        ]).toStrictEqual([
+            true,
+            true,
+            false,
+            true,
+            false,
+            '{"answer":{"marker":"~/.config/spwn-next/own-machines","made":true}}\n',
+            ['', 0o600],
+            true,
+            0,
+        ]);
     }, 60_000);
 });
