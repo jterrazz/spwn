@@ -113,11 +113,11 @@ export function keyless(run: string): string {
     return run.replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>');
 }
 
-// value: This Mac as `machines.list` answers it first on a Mac, its kind said, and on no other system (plan
-// value: amendments 140 (a) and 143 (c), QA-REAL part 3's R4).
+// value: This Mac as `machines.list` answers it first on a Mac, its kind said, its id the word every caller keys it by,
+// and on no other system (plan amendments 140 (a), 143 (c) and 157, QA-REAL part 3's R4).
 const thisMacListed =
     process.platform === 'darwin'
-        ? ['{"kind":"this-mac","name":"This Mac","state":"running"}']
+        ? ['{"id":"This Mac","kind":"this-mac","name":"This Mac","state":"running"}']
         : [];
 
 // value: the answer of `machines.list` that holds the machines given, This Mac first on a Mac.
