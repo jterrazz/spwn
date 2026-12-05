@@ -119,7 +119,7 @@ function noting(name: string): Extension {
 }
 
 describe('handle', () => {
-    test("the address of a machine is the one the fleet says by its name; This Mac answers none, its fleet never asked, and nothing runs", async () => {
+    test('the address of a machine is the one the fleet says by its name; This Mac answers none, its fleet never asked, and nothing runs', async () => {
         // Given - the engine's own handle on dev, over a fleet that writes down what it is asked
         const heard: string[] = [];
         const fleet: Fleet = {
