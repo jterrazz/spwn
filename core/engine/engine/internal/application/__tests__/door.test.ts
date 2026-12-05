@@ -223,14 +223,15 @@ describe('door', () => {
     });
 
     test("a guest's own wc, base64 and find, planted first in its PATH, cannot lie to the door: a file past 64 KiB is refused, a file is read as it is, a second name is refused", async () => {
-        // Given - a hostile guest whose ~/.local/bin answers every size as one byte, every file as "lie", every find as found
+        // Given - a hostile guest whose ~/.local/bin answers every size as past the bound, every file as "lie", every find
+        // as found
         const home = madeHome();
         const folder = join(home, 'Library', 'LaunchAgents');
         writeFileSync(join(folder, 'large.plist'), new Uint8Array(1024 * 1024));
         writeFileSync(join(folder, 'small.plist'), 'truth');
         writeFileSync(join(folder, 'twice.plist'), 'x');
         linkSync(join(folder, 'twice.plist'), join(home, 'second'));
-        planted(home, { base64: 'echo bGll', find: 'echo found', wc: 'echo 1' });
+        planted(home, { base64: 'echo bGll', find: 'echo found', wc: 'echo 99999999' });
         const { door } = guest(home, true);
 
         // When - each is read
@@ -263,7 +264,8 @@ describe('door', () => {
 
     test('an answer the engine did not ask for is refused on its own side: no base64 fails, past 64 KiB is too large, at the bound is read', async () => {
         // Given - guests that answer a read with words no base64 is, with the base64 of a file past the bound, of a file
-        // at the bound, and with far more than any file of the bound
+        // at the bound, and with far more words than any file of the bound, which are judged by their count before what
+        // they say
         const past = Buffer.from(new Uint8Array(64 * 1024 + 1)).toString('base64');
         const bound = Buffer.from(new Uint8Array(64 * 1024)).toString('base64');
 
@@ -273,7 +275,7 @@ describe('door', () => {
             await ended(answering(0, 'QUJD=QUJD').read(background(), 'a', 'b')),
             await ended(answering(0, past).read(background(), 'a', 'b')),
             await ended(answering(0, bound).read(background(), 'a', 'b')),
-            await ended(answering(0, 'A'.repeat(8 * 1024 * 1024)).read(background(), 'a', 'b')),
+            await ended(answering(0, '%'.repeat(8 * 1024 * 1024)).read(background(), 'a', 'b')),
         ];
 
         // Then - each refused in the door's words, the file at the bound read

@@ -373,12 +373,13 @@ describe('guest', () => {
     });
 
     test("a guest's own find, wc and base64, planted first in its PATH, cannot lie to its home: a folder holding a link is not moved, a file past 64 KiB is refused, a file is read as it is", async () => {
-        // Given - a hostile guest whose ~/.local/bin finds nothing, answers every size as one byte and every file as "lie"
+        // Given - a hostile guest whose ~/.local/bin finds nothing, answers every size as past the bound and every file
+        // as "lie"
         const home = madeHome();
         laid(home, { 'real/x': 'x', 'linking/a': 'x', small: 'truth' });
         symlinkSync(join(home, 'real'), join(home, 'linking', 'out'));
         writeFileSync(join(home, 'large'), new Uint8Array(1024 * 1024));
-        planted(home, { base64: 'echo bGll', find: 'exit 0', wc: 'echo 1' });
+        planted(home, { base64: 'echo bGll', find: 'exit 0', wc: 'echo 99999999' });
         const { home: door } = homed(home, true);
 
         // When - the folder is moved and each file read
