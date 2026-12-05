@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="sq" d="M50 0C98.5 0 100 1.5 100 50C100 98.5 98.5 100 50 100C1.5 100 0 98.5 0 50C0 1.5 1.5 0 50 0Z"/>
+    <path id="ghost" d="M24 72V44A24 24 0 0 1 72 44V72A8 8 0 0 1 56 72A8 8 0 0 1 40 72A8 8 0 0 1 24 72Z"/>
+    <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2f"/><stop offset="1" stop-color="#09090b"/></linearGradient>
+    <linearGradient id="gRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".36"/><stop offset=".45" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+    <radialGradient id="gSheen"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>
+    <filter id="fTile" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".35"/></filter>
+    <filter id="fL" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#000" flood-opacity=".5"/></filter>
+    <clipPath id="cT"><use href="#sq" transform="translate(100 100) scale(8.24)"/></clipPath>
+  </defs>
+  <use href="#sq" transform="translate(100 100) scale(8.24)" fill="url(#gT)" filter="url(#fTile)"/>
+  <ellipse cx="512" cy="120" rx="560" ry="360" fill="url(#gSheen)" clip-path="url(#cT)"/>
+  <use href="#sq" transform="translate(102 102) scale(8.2)" fill="none" stroke="url(#gRim)" stroke-width=".5"/>
+  <g filter="url(#fL)"><g transform="translate(512 516) scale(7.4) translate(-48 -50) rotate(-9 48 50)" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#ghost" fill="#fff" fill-opacity=".08" stroke="#f4f4f6" stroke-width="6"/>
+    <circle cx="55" cy="45" r="8" fill="#ff9f0a"/><circle cx="55" cy="45" r="8" fill="url(#gD)"/>
+  </g></g>
+</svg>
