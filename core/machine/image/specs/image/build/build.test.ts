@@ -41,6 +41,7 @@ function takenOnCreate(opened: Hypervisor): Hypervisor {
         exec: async (asked, name, command) => await opened.exec(asked, name, command),
         fetch: async (asked, name, source) => await opened.fetch(asked, name, source),
         guests: async (asked) => await opened.guests(asked),
+        leased: async (asked, name) => await opened.leased(asked, name),
         located: async (asked, name) => await opened.located(asked, name),
         opened: async (asked, onNetwork, lockdown) =>
             await opened.opened(asked, onNetwork, lockdown),
