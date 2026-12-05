@@ -133,8 +133,8 @@ export async function created(
 }
 
 // invariant: a guest another brick of the engine makes, an image's build guest, is written down as Spwn's before it is
-// made, under an id no guest and no record holds, named by it, with the image it is made from and its system unread;
-// its record is taken back by the brick that made it, once its guest is gone.
+// made, under an id no guest, no record and no record's folded name holds, named by it, with the image it is made from
+// and its system unread; its record is taken back by the brick that made it, once its guest is gone.
 export async function marked(
     context: Context,
     host: Making,
@@ -143,7 +143,12 @@ export async function marked(
 ): Promise<void> {
     const { image, name } = asked;
     const guests = await opened.guests(context);
-    if (guests.some((guest) => guest.name === name)) {
+    const [records] = await host.book.list(context);
+    const held = holding(
+        records.map((row) => row.document),
+        guests.map((guest) => guest.name),
+    );
+    if (held(name)) {
         throw taken.of(name);
     }
     await host.book.amend(context, name, (_kept, found) => {
