@@ -2,6 +2,8 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/core/engine/extensiontest/systems';
 import { strict } from '@spwn/core/extension';
 
+import { accounts } from '@spwn/extensions/accounts';
+
 import { signIns } from '../../../contract/signins.ts';
 import { drawn, everything, findings, planted } from '../__setup__/planted.ts';
 
@@ -137,6 +139,25 @@ describe('secrets', () => {
 
         // Then - each says who is signed in, and whether it still works
         expect([got, got.length > 0]).toStrictEqual([want, true]);
+    });
+
+    test('the page is called Accounts in the tree, and its table keeps the name Sign-ins (D22)', async () => {
+        // Given - the extension of the accounts, and a machine signed in to GitHub
+        const [kind] = kinds;
+        const { machines } = plant(kind, kind.tokens[0], 'ada');
+        const [dev] = machines;
+        const [, answered] = (await dev?.command('accounts', 'list', '--on', 'dev')) ?? [0, '[]'];
+
+        // When - its page is read
+        const [page] = accounts().pages ?? [];
+        const says = '"says":"Who is signed in on each machine, and what the vault granted"';
+
+        // Then - the tree names it Accounts, its head says who is signed in and what the vault granted, its table is Sign-ins
+        expect([page?.title, drawn(answered).includes(says), drawn(answered).includes('"title":"Sign-ins"')]).toStrictEqual([
+            'Accounts',
+            true,
+            true,
+        ]);
     });
 
     test('testThePageDrawsTheMachineAsTheCoreDrawsIt: the machine of a sign-in is drawn as every machine is, never as a Mac', async () => {
