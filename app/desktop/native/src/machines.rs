@@ -129,6 +129,18 @@ pub fn open_words(path: &Path) -> Vec<String> {
     vec![String::from("-b"), String::from(TERMINAL), path.display().to_string()]
 }
 
+// value: the Mac the window runs on, as the engine names it among the machines: its terminal is no session on a guest.
+pub const THIS_MAC: &str = "This Mac";
+
+// invariant: a terminal on This Mac is Terminal opened on the HOME the app runs with, by `open` and these words alone,
+// and only on a HOME that is absolute and holds no line break and no NUL, so it is never read as an option.
+pub fn here_words(home: &str) -> Result<Vec<String>, String> {
+    if !home.starts_with('/') || home.contains('\n') || home.contains('\0') {
+        return Err(String::from("the HOME of the app cannot be handed to a terminal"));
+    }
+    Ok(vec![String::from("-b"), String::from(TERMINAL), home.to_owned()])
+}
+
 // value: what one command run on a machine became: its exit, none when it was ended or ended by a signal; what it
 // value: wrote, then what it said of itself; whether either was cut at `LONGEST`; and whether it outlasted `WITHIN`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -210,14 +222,19 @@ fn program_of(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 // invariant: a terminal is opened on a machine by `open` alone, at its absolute path, on the opener written for it:
-// Terminal runs the bundle's program there, `machines ssh <machine>`, and the session is the owner's.
+// Terminal runs the bundle's program there, `machines ssh <machine>`, and the session is the owner's. On This Mac it is
+// Terminal opened on the HOME, the owner's own shell.
 #[tauri::command(async)]
 pub fn reach_terminal(app: AppHandle, machine: String) -> Result<(), String> {
-    let program = program_of(&app)?;
     let home = std::env::var("HOME").unwrap_or_default();
-    let path = opener(&std::env::temp_dir(), &program, &home, &machine)?;
+    let words = if machine == THIS_MAC {
+        here_words(&home)?
+    } else {
+        let program = program_of(&app)?;
+        open_words(&opener(&std::env::temp_dir(), &program, &home, &machine)?)
+    };
     let status = Command::new(OPEN)
-        .args(open_words(&path))
+        .args(words)
         .env_clear()
         .envs(handed(std::env::vars_os()))
         .stdin(Stdio::null())
