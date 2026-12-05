@@ -14,13 +14,18 @@ import type { Here, Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
 import { off, on } from '../../contract/switches.ts';
+import { gateOf, leaving } from './active.ts';
+import type { Told } from './active.ts';
 import { build, shownExtension } from './build.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
+import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
 import type { Histories } from './gateway/histories.ts';
 import { handle, noFleet } from './handle.ts';
 import type { Fleet as Reached } from './handle.ts';
+import { hereOnly, knownOver } from './here.ts';
+import type { Openers } from './here.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
@@ -36,7 +41,7 @@ import {
     opensOf,
     spelledFirst,
 } from './planned.ts';
-import type { Check, Opened } from './planned.ts';
+import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
 import type { Fleet, Given, Made, Pinned, Reach, Sized, Spaces } from './spaces.ts';
 import { openSwitches, Switches } from './switches.ts';
@@ -135,18 +140,16 @@ type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet; her
 // value: how a part reaches a machine: its handle opened on a machine the space gives, holding the values of the
 // section named after it, the histories, the home and the one port of root of the spaces; and that handle scoped by
 // what the part declared.
-function openers(
-    given: Holding,
-    settled: Settled,
-    switches: Switches,
-): { readonly open: (part: Extension) => Open; readonly opened: Opened } {
+function openers(given: Holding, settled: Settled, switches: Switches): Openers {
     const reached = reachedOf(() => settled.fleet);
+    const known = knownOver(() => settled.fleet, given.shelf);
     const port = given.spaces?.root?.(reached.made);
-    const open =
+    const handed =
         (part: Extension): Open =>
         async (context, machine) => {
             await reached.locate(context, machine);
             return handle({
+                facts: await known.seen(context, machine, part.adapters !== undefined),
                 fleet: reached,
                 histories: given.histories(),
                 homed: given.homed,
@@ -159,9 +162,10 @@ function openers(
             });
         };
     return {
-        open,
+        known,
+        open: hereOnly(handed, switches),
         opened: (part) => async (context, machine) =>
-            scoped(part, await open(part)(context, machine)),
+            scoped(part, await handed(part)(context, machine)),
     };
 }
 
@@ -215,13 +219,14 @@ function pagesOf(
     given: Holding,
     parts: readonly Extension[],
     open: (part: Extension) => Open,
-    switches: Switches,
+    turned: { readonly known: Known; readonly switches: Switches },
 ): readonly Shown[] | undefined {
     if (given.spaces === undefined) {
         return undefined;
     }
+    const told: Told = async (context, machine) => await turned.known.of(context, machine);
     return [
-        ...parts.flatMap((part) => shownOf(part, open(part), switches)),
+        ...parts.flatMap((part) => shownOf(part, open(part), turned.switches, told)),
         ...listed(given.spaces.lists ?? [], given.peers),
     ];
 }
@@ -236,7 +241,7 @@ export function composeParts(given: Holding): Parts {
     const held = hold(...given.extensions);
     const settled: Settled = { declared: undeclared, fleet: {} };
     const switches = switchesOf(given, held, settled);
-    const { open, opened } = openers(given, settled, switches);
+    const { known, open, opened } = openers(given, settled, switches);
     const keys: Given = {
         briefs: briefsOf(held, opened),
         effects: heldEffects(given.effects),
@@ -258,7 +263,7 @@ export function composeParts(given: Holding): Parts {
         calls: [
             ...(settled.fleet.calls ?? []),
             bind(on, switches.turn(true)),
-            bind(off, switches.turn(false)),
+            bind(off, leaving(switches.turn(false), parts, opened, gateOf(known, switches))),
             bind(extensionsOf, async () => await Promise.resolve(build(held))),
             bind(
                 extensionOf,
@@ -268,16 +273,16 @@ export function composeParts(given: Holding): Parts {
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
-        checks: checksOf(parts, opened),
+        checks: checksOf(parts, opened, gateOf(known, switches)),
         configuration,
         ends: endsOf(parts),
-        jobs: jobsOf(parts, opened),
+        jobs: jobsOf(parts, opened, gateOf(known, switches)),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
-        pages: pagesOf(given, parts, open, switches),
+        pages: pagesOf(given, parts, open, { known, switches }),
         parts,
         pinned: settled.fleet.pinned ?? unpinned,
-        place: homedOver(held, given.needs, () => settled.fleet, switches),
+        place: homedOver(held, given.needs, () => settled.fleet, { known, switches }),
         reached: {
             locate: reachedOf(() => settled.fleet).locate,
             stop: async (context, machine) => {

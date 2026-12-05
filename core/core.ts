@@ -280,6 +280,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         },
         spell: marked.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
+        system: async (context, name) => await fleet.system(context, name),
         unled: owned.unled,
     });
 }

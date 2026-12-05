@@ -1,4 +1,6 @@
 import type { Context } from '../kernel/confirmation/context.ts';
+import { soundParts } from './adapter.ts';
+import type { Adapted } from './adapter.ts';
 import {
     adminFields,
     checkFields,
@@ -74,10 +76,10 @@ export type Extension = {
     // value: the extension is off for a machine until its owner turns it on there: the default of its switch. One
     // not marked is on wherever nothing turned it off.
     readonly opt?: boolean;
-    // value: the kinds of machine the extension applies to, `this-mac` for the Mac the engine runs on and `guest` for
-    // any machine of its fleet: its pages are listed on, and its switch is drawn for, a machine of these kinds alone.
-    // One that says none applies to every kind.
-    readonly runsOn?: readonly ('guest' | 'this-mac')[];
+    // value: the parts of the extension that vary by system or by role, each with its adapters placed on layers (plan
+    // amendment 159): where the extension applies is derived from them, and a machine it does not apply to lists none
+    // of its pages, draws no switch for it and refuses its calls. One that adapts nothing applies to every machine.
+    readonly adapters?: readonly Adapted[];
     readonly grants?: readonly Grant[];
     // value: the plans of admin steps the extension needs root for, each by its name, under the grant `run-as-root`,
     // as the manifest of a plugin says `needs: sudo`: what it declares is the whole of what may ever run as root for it.
@@ -99,6 +101,9 @@ export type Extension = {
     readonly opens?: (context: Context, machine: Machine) => Promise<void>;
     // value: what the extension lets go as the engine ends: the engine runs it, and waits for it, before it exits.
     readonly ends?: (context: Context) => Promise<void>;
+    // value: what the extension keeps alive on a machine and lets go as its switch turns off there, which the engine
+    // runs once and waits for: a hold nobody can see any more is never left behind. It uninstalls nothing.
+    readonly leaves?: (context: Context, machine: Machine) => Promise<void>;
     // value: how the program runs this extension: the section of the configuration it declares, named after it. It
     // is not a setting, which is a state of a machine, nor a key, which is what a machine should be.
     readonly configuration?: Section;
@@ -113,7 +118,7 @@ const extensionFields = [
     'summary',
     'space',
     'opt',
-    'runsOn',
+    'adapters',
     'grants',
     'admin',
     'home',
@@ -127,6 +132,7 @@ const extensionFields = [
     'histories',
     'opens',
     'ends',
+    'leaves',
     'configuration',
     'outline',
 ];
@@ -153,5 +159,6 @@ export function defineExtension<const E extends Extension>(extension: E): E {
     for (const page of extension.pages ?? []) {
         closed('defineExtension', 'a page', page, pageFields);
     }
+    soundParts('defineExtension', extension.adapters);
     return extension;
 }

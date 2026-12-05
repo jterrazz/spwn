@@ -11,10 +11,15 @@ import {
     unnamed,
 } from '../../contract/switches.ts';
 import type { Switch, Switched, Turned } from '../../contract/switches.ts';
+import { store as factsStore } from './facts.ts';
 
 // value: the store of the switches, one row per machine and extension turned by its owner; a machine and an
 // extension with no row is on. Only the owner can turn one again, so a reset never reaches it.
 export const store = declare('extensions.switches', keeping, switchDocument);
+
+// value: the stores of what the engine keeps by machine for the extensions: the switches, and what each machine says it
+// is, which the extensions' adapters resolve on.
+export const extensionStores = [store, factsStore];
 
 // value: what the file a machine follows declares under one key, as the space that owns the file reads it: the file's
 // name and the document under the key, empty when the file says nothing there; follows is false for a machine that

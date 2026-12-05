@@ -77,6 +77,7 @@ async function served(): Promise<FailureError | undefined> {
             ? core
             : await new Process({
                   ...handed(core),
+                  beats: core.beats,
                   data: place.data,
                   forget: async () => {
                       await forgetting(forgetRoot, kernel);

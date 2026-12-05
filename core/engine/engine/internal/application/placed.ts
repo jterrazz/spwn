@@ -1,3 +1,4 @@
+import { applies } from '../../../../extension/adapter.ts';
 import { machineSpace } from '../../../../extension/extension.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
@@ -28,7 +29,8 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { off, on } from '../../contract/switches.ts';
-import { appliesTo } from './kinds.ts';
+import type { Told } from './active.ts';
+import type { Known } from './facts.ts';
 import type { Fleet } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
@@ -152,14 +154,15 @@ function needsTile(around: Around['needs']): ReturnType<typeof tile> {
 // the approved demo draws it (plan amendment 145 (a), D8 and D9): the first thing it needs as a notice above all, a
 // tile "Needs you" after the place's own, then the table Health, one row per need, then the extensions a switch turns
 // on it, each a card with its switch, then the rest of the place. It says nothing what it was handed did not give.
-// This Mac's home (plan amendment 145 (b), D3) keeps the cards of the machines it runs under its tiles, opens its Health
-// on the engine that answers there, and draws no switch: no extension is turned off on the Mac the engine runs on.
+// This Mac's home (plan amendment 145 (b), D3) keeps the cards of the machines it runs under its tiles and opens its
+// Health on the engine that answers there; it draws the switches of its extensions as a machine of the fleet does
+// (plan amendment 158, X).
 export function placed(machine: string, place: Document, around: Around): Document {
     const [first, ...after] = place.blocks;
     const hosted = after.findIndex((block) => block.kind !== 'cards');
     const own = hosted === -1 ? after : after.slice(0, hosted);
     const rest = after.slice(own.length);
-    const switches = machine === thisMac ? [] : around.extensions;
+    const switches = around.extensions;
     const opening: Block[] =
         first?.kind === 'tiles'
             ? [{ ...first, tiles: [...first.tiles, needsTile(around.needs)] }]
@@ -188,16 +191,23 @@ export type Homed = {
     readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
+    readonly told: Told;
     readonly turnedOn: (context: Context, machine: string, name: string) => Promise<boolean>;
 };
 
-// invariant: a switch is drawn only for an extension of the Machine space with a page that applies to the machine's
-// kind, the ones a navigation lists there.
-function turnable(extension: Extension, machine: string): boolean {
+// invariant: a switch is drawn only for an extension of the Machine space with a page that applies to the machine, as
+// its facts resolve the extension's adapters: the ones a navigation lists there.
+async function turnable(
+    given: Homed,
+    context: Context,
+    extension: Extension,
+    machine: string,
+): Promise<boolean> {
+    if (extension.space !== machineSpace || (extension.pages ?? []).length === 0) {
+        return false;
+    }
     return (
-        extension.space === machineSpace &&
-        (extension.pages ?? []).length > 0 &&
-        appliesTo(extension, machine)
+        extension.adapters === undefined || applies(extension, await given.told(context, machine))
     );
 }
 
@@ -224,15 +234,17 @@ export function homeOf(
         const document = await place(context, machine);
         const needs = await needsOf(given, context, machine);
         const extensions: Turnable[] = [];
-        for (const extension of given.extensions.filter((one) => turnable(one, machine))) {
-            const [shown] = extension.pages ?? [];
-            extensions.push({
-                icon: shown?.icon ?? 'grid',
-                line: extension.summary,
-                name: extension.name,
-                on: await given.turnedOn(context, machine, extension.name),
-                title: shown?.title ?? extension.name,
-            });
+        for (const extension of given.extensions) {
+            if (await turnable(given, context, extension, machine)) {
+                const [shown] = extension.pages ?? [];
+                extensions.push({
+                    icon: shown?.icon ?? 'grid',
+                    line: extension.summary,
+                    name: extension.name,
+                    on: await given.turnedOn(context, machine, extension.name),
+                    title: shown?.title ?? extension.name,
+                });
+            }
         }
         return placed(machine, document, {
             extensions: extensions.toSorted((one, other) => one.title.localeCompare(other.title)),
@@ -247,16 +259,26 @@ export function homedOver(
     extensions: readonly Extension[],
     needs: Homed['needs'],
     fleet: () => Pick<Fleet, 'place' | 'stopped'>,
-    switches: Pick<Switches, 'turnedOn'>,
+    turned: {
+        readonly known: Pick<Known, 'of' | 'stopped'>;
+        readonly switches: Pick<Switches, 'turnedOn'>;
+    },
 ): Homed['place'] {
+    const { known, switches } = turned;
     return homeOf({
         extensions,
         needs,
         place: fleet().place,
-        stopped: async (context, machine) =>
-            await (fleet().stopped?.(context, machine) ?? Promise.resolve(false)).catch(
-                () => false,
-            ),
+        stopped: async (context, machine) => {
+            const stopped = await (
+                fleet().stopped?.(context, machine) ?? Promise.resolve(false)
+            ).catch(() => false);
+            if (stopped) {
+                known.stopped(machine);
+            }
+            return stopped;
+        },
+        told: async (context, machine) => await known.of(context, machine),
         turnedOn: async (context, machine, name) => await switches.turnedOn(context, machine, name),
     });
 }
