@@ -100,7 +100,13 @@ describe('listed', () => {
 
         // Then - the named one carries the name the owner gave as its title; the other none
         expect([listed.machines[0], bare.machines[0]]).toStrictEqual([
-            { id: 'This Mac', kind: 'this-mac', name: 'This Mac', state: 'running', title: 'qaf-mini' },
+            {
+                id: 'This Mac',
+                kind: 'this-mac',
+                name: 'This Mac',
+                state: 'running',
+                title: 'qaf-mini',
+            },
             { id: 'This Mac', kind: 'this-mac', name: 'This Mac', state: 'running' },
         ]);
     });
