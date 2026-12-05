@@ -4,7 +4,7 @@ The first run on a machine, which names it and prepares the folders the program 
 
 ## Owns
 
-- `setup.init`, the command `init`. It judges the name first, a word of lowercase letters, digits and dashes; then keeps it in the memory of the engine, one record of the store `setup.name`, which is Spwn's state and no preference of the owner; then makes the folder of the program's data, `~/.local/share/spwn-next`, with `vms` and `sources` in it, below the home through the one door. A second run with the same name changes nothing; with no name it keeps the one this Mac has; with another it renames.
+- `setup.init`, the command `init`. It judges the name first, a word of lowercase letters, digits and dashes; then keeps it in the memory of the engine, one record of the store `setup.name`, which is Spwn's state and no preference of the owner; then makes the folder of the program's data, `~/.local/share/spwn-next`, with `vms` and `sources` in it, below the home through the one door; then the marker of the account whose engine runs machines of its own, `~/.config/spwn-next/own-machines`, empty at 0600, at the path `core/machine/machine` reads it at and hands the composition, a marker already there kept as it is. It is the setup step the window's Guide draws in a home with no marker (plan amendment 156, QA-FINAL's R7). A second run with the same name changes nothing; with no name it keeps the one this Mac has; with another it renames.
 - Imports: `core/kernel`, and `core/engine/system` through its contract, for the door.
 - Imported by: `__legacy__/go/core/core.go`, which composes it on the shelf of the memory and declares its store.
 - For an extension: nothing.

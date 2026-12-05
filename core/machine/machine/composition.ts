@@ -80,7 +80,8 @@ export type { Shell } from './internal/application/gateway/guest.ts';
 export type { SSH } from './internal/infrastructure/own/host.ts';
 
 // value: the file the owner makes, in the folder of the program's settings in his home, in the one account whose
-// engine may run machines of its own; nothing in the program ever writes it.
+// engine may run machines of its own; the program writes it only in its setup, `setup.init`, which he runs (plan
+// amendment 156).
 export const marker = `.config/${leaf}/own-machines`;
 
 // value: the marker as a refusal names it, from the home.

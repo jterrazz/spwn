@@ -2,7 +2,6 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSyn
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
-import { guests, ownTart } from '../__setup__/life.ts';
 import {
     answers,
     endedWithin,
@@ -14,6 +13,7 @@ import {
     unmade,
 } from '../__setup__/homes.ts';
 import { inventory, moved } from '../__setup__/kept.ts';
+import { guests, ownTart } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();

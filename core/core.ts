@@ -24,6 +24,7 @@ import {
     macCalls,
     store as machines,
     markedAlone,
+    marker,
     own,
     pairedMacs,
     shipped,
@@ -178,6 +179,7 @@ function spaced(grounds: Grounds): Spaces {
             ...setup({
                 data: grounds.data,
                 home: grounds.home.path,
+                marker,
                 open: grounds.folder,
                 shelf: given.shelf,
             }),

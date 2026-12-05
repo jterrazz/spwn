@@ -12,3 +12,10 @@ export type Folders = {
     readonly make: (context: Context) => Promise<readonly string[]>;
     readonly planned: () => readonly string[];
 };
+
+// value: the marker of the account whose engine runs machines of its own, made below the home through the one door
+// when it is not there, kept as it is when it is; it answers the marker from `~/`.
+export type Marker = {
+    readonly make: (context: Context) => Promise<string>;
+    readonly planned: () => string;
+};
