@@ -346,6 +346,21 @@ describe('sheet', () => {
         expect(result.html.text).toContain('value="uname -sm"');
     });
 
+    test('the sheet of a command that runs says what it waits on, and offers no Run until it ended (F4)', async () => {
+        // Given - a command waiting on dev while dev starts
+        const command = { machine: 'dev', ran: undefined, running: true, typed: 'uname -a' };
+        const says = 'dev is starting: the command runs once it is up.';
+
+        // When - the sheet is drawn
+        const result = await component.render(
+            createElement(Command, { command: { ...command, says }, run: () => undefined }),
+        );
+
+        // Then - what it waits on is said as a status, and Run is closed
+        expect(result.html.text).toContain(`<p class="ran-said" role="status">${says}</p>`);
+        expect(result.html.text).toMatch(/<button[^>]*disabled=""[^>]*>Run<\/button>/u);
+    });
+
     test('a command ended past its time, or refused before it ran, says so in the sheet', () => {
         // Given - a command ended after two minutes, one cut, and one refused
 
