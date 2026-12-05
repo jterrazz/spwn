@@ -336,8 +336,7 @@ describe('switches', () => {
         await run('needs', 'list');
         const on = [...watched];
 
-        // When - the part is turned off for dev, asked by its id in capitals, then the clock ticks twice and the needs are
-        // listed again
+        // When - the part is turned off for DEV, then the clock ticks twice and the needs are listed again
         watched.splice(0);
         const off = await toldOf(run, 'extensions', 'off', 'watcher', '--machine', 'DEV');
         await run('pages', 'read', exampleOnDev);

@@ -118,8 +118,7 @@ describe('rename', () => {
         await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
         await on.run('extensions', 'off', 'example', '--machine', 'dev');
 
-        // When - example's call is asked by the name and the machine beaten by it; example is turned on by the name and
-        // its call asked by the id in capitals; the home is read at the addresses of the name and of the id in capitals
+        // When - asked by the name: example's call, a beat and example on; then example's call and the homes by a word
         const refused = await on.run('example', 'read', '--on', 'Build Box');
         const beat = await on.run('engine', 'beat', 'Build Box');
         await on.run('extensions', 'on', 'example', '--machine', 'Build Box');
@@ -129,8 +128,7 @@ describe('rename', () => {
             await on.run('pages', 'read', 'machine/DEV'),
         ];
 
-        // Then - refused and not beaten while off for dev, then answering for dev; no page lives at the name nor at
-        // another case
+        // Then - refused and not beaten while off for dev, then answering for dev; no page lives at a word but the id
         expect([refused, beat, answered, homes]).toStrictEqual([
             [2, '', 'engine.off: example on Build Box'],
             [0, '{"machine":"dev","jobs":["machinefile.nightly"]}', ''],
