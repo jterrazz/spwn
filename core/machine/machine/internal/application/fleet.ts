@@ -50,7 +50,8 @@ export type Given = {
 // read a path of this Mac that is not absolute from the folder of a project.
 export type Fleet = {
     readonly calls: readonly Handler[];
-    readonly find: (context: Context, name: string) => Promise<void>;
+    // value: the id of the machine a word names, its name or its id in any case.
+    readonly find: (context: Context, name: string) => Promise<string>;
     readonly guests: Guests;
     readonly keep: (
         context: Context,
@@ -64,6 +65,8 @@ export type Fleet = {
     readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
     // value: whether the machine ran and is stopped now, its disk kept; one that does not run is left as it is.
     readonly stop: (context: Context, name: string) => Promise<boolean>;
+    // value: the system the machine runs, `linux` or `macos`, as its record holds it; empty where it holds none.
+    readonly system: (context: Context, name: string) => Promise<string>;
 };
 
 // value: how a machine that just started is brought to the program this build ships for its system.
@@ -144,7 +147,8 @@ function fleetOf(
             bind(copy, async (context, input) => await copier.copy(context, input)),
         ],
         find: async (context, name) => {
-            await machines.machine(context, name);
+            const found = await machines.machine(context, name);
+            return found.id;
         },
         guests,
         keep: async (context, name, through, program) =>
@@ -157,6 +161,10 @@ function fleetOf(
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
         run: async (context, name, command) => await machines.run(context, name, command),
         stop: async (context, name) => await machines.stop(context, name),
+        system: async (context, name) => {
+            const record = await machines.machine(context, name);
+            return record.system ?? '';
+        },
     };
 }
 

@@ -132,7 +132,7 @@ async function noticed(s: Sayer): Promise<Core> {
                     if (name !== thisMac) {
                         throw noMachine.of(name);
                     }
-                    await Promise.resolve();
+                    return await Promise.resolve(name);
                 },
                 names: async () => {
                     if (s.down) {

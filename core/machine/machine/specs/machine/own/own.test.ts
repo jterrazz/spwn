@@ -180,6 +180,27 @@ describe('own', () => {
         expect([refused, id]).toStrictEqual([[taken.code, taken.code, taken.code], 'x-2-3']);
     });
 
+    test('a build guest is never marked under a word a record holds as its folded name or its id', async () => {
+        // Given - a machine named x, its id x-2, and a record lab with no guest
+        const technology = new Technology({ name: 'x-2' });
+        const shelf = inProcess();
+        keep(shelf, 'x-2', 'linux', 'x');
+        keep(shelf, 'lab', 'linux', 'Lab');
+        const host = owned(technology, shelf);
+
+        // When - a build guest is marked x, then lab
+        const refused = [
+            await code(host.mark(context, 'x', 'base')),
+            await code(host.mark(context, 'lab', 'base')),
+        ];
+
+        // Then - both are taken, and neither is Spwn's build
+        expect([refused, await host.made(context, 'x')]).toStrictEqual([
+            [taken.code, taken.code],
+            false,
+        ]);
+    });
+
     test('testAMachineOfAnUnreadSystemCountsAsMacOS', async () => {
         // Given - a record whose machine's system was never read
         const shelf = inProcess();

@@ -22,16 +22,20 @@ import { doctor } from './doctor.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
 
-// value: the machines as the calls of the engine's life ask them: their names, one found, and one stopped, its disk
-// kept, answering whether it ran.
+// value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
+// stopped, its disk kept, answering whether it ran.
 export type Machines = {
-    readonly locate: (context: Context, machine: string) => Promise<void>;
+    readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly stop: (context: Context, machine: string) => Promise<boolean>;
 };
 
-// value: one job as the engine holds it: named after the part that gives it, and run for the machine of that name.
+// value: one job as the engine holds it: named after the part that gives it, and run for the machine of that name;
+// `applies` says whether its part is active on that machine now, none saying it always is; `every` is the seconds at
+// least between two of its runs on one machine that the engine's clock keeps, 60 when it says none.
 export type Job = {
+    readonly applies?: (context: Context, machine: string) => Promise<boolean>;
+    readonly every?: number;
     readonly name: string;
     readonly run: (context: Context, machine: string, at: Date) => Promise<void>;
 };
@@ -221,19 +225,24 @@ async function logs(
 }
 
 // invariant: one beat reads the clock once and tells every job the same time, in the order the parts were listed. A
-// job that fails stops no other: the beat fails after all of them ran, in the words of the first that failed.
+// job whose part is not active on the machine, off or not applying there, is not run and not named (plan amendments
+// 158 and 159); the call runs every other, due or not, as a proof asks it. A job that fails stops no other: the beat
+// fails after all of them ran, in the words of the first that failed.
 async function beat(
     context: Context,
     input: { readonly machine: string },
     life: Life,
 ): Promise<Beat> {
-    await life.machines.locate(context, input.machine);
+    const machine = await life.machines.locate(context, input.machine);
     const at = life.clock.now();
     const jobs: string[] = [];
     let failed: FailureError | undefined;
     for (const job of life.jobs) {
+        if (job.applies !== undefined && !(await job.applies(context, machine))) {
+            continue;
+        }
         try {
-            await job.run(context, input.machine, at);
+            await job.run(context, machine, at);
         } catch (error) {
             failed ??= jobFailed.because(job.name, error);
         }
@@ -242,7 +251,7 @@ async function beat(
     if (failed !== undefined) {
         throw failed;
     }
-    return { machine: input.machine, jobs };
+    return { machine, jobs };
 }
 
 // value: the calls of the engine's own life: the beat of the jobs, the quit and the restart, which ask the process to

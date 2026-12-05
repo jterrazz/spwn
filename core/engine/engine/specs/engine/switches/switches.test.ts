@@ -1,11 +1,16 @@
+import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { nowhere } from '../../../../host/calls.ts';
 import { answerOf, composed, dumped, keysOf, listedOn, toldOf } from './__setup__/composed.ts';
 import type { Ground } from './__setup__/composed.ts';
+import { watched } from './__setup__/watcher.ts';
 
 const none = (): Ground => ({ declared: '', follows: '' });
 
 const exampleOnDev = 'machine/dev/example';
+
+// value: what the probe's call answers on dev while it is off there: refused before it runs (plan amendment 159).
+const probeOff = [2, '', 'engine.off: probe on dev'] as const;
 
 describe('switches', () => {
     test('testAnExtensionIsTurnedOffAndOnForOneMachine', async () => {
@@ -22,9 +27,9 @@ describe('switches', () => {
         const on = await toldOf(run, 'extensions', 'on', 'example', '--machine', 'dev');
         const shown = [await listedOn(run, exampleOnDev), await dumped(run)];
         await run('extensions', 'off', 'probe', '--machine', 'dev');
-        const probe = await answerOf(run, 'probe', 'turned', '--on', 'dev');
+        const probe = await toldOf(run, 'probe', 'turned', '--on', 'dev');
 
-        // Then - each switch answers, hides or lists the page, writes its row, and the handle says what is on
+        // Then - each switch answers, hides or lists the page, writes its row, and the probe off is refused its call
         expect(before).toStrictEqual([true, '{"on":true}']);
         expect([off, on]).toStrictEqual([
             [0, '{"extension":"example","machine":"dev","on":false}', ''],
@@ -35,7 +40,7 @@ describe('switches', () => {
             ['dev/example'],
             ['dev/example'],
         ]);
-        expect(probe).toBe('{"on":false}');
+        expect(probe).toStrictEqual(probeOff);
     });
 
     test('testASwitchRefusesWhatItCannotTurn', async () => {
@@ -74,18 +79,18 @@ describe('switches', () => {
         const unwritten = await dumped(run);
         const other = await toldOf(run, 'extensions', 'off', 'probe', '--machine', 'dev');
         const after = [
-            await answerOf(run, 'probe', 'turned', '--on', 'dev'),
+            await toldOf(run, 'probe', 'turned', '--on', 'dev'),
             keysOf(await dumped(run)),
         ];
 
-        // Then - the file hides example and leaves the probe on; what it names is refused with the line to write, the rest written
+        // Then - the file hides example; what it names is refused, the rest written; the probe off is refused its call
         expect(before).toStrictEqual([false, '{"on":true}']);
         expect([named, other]).toStrictEqual([
             [2, '', 'engine.declared: Machinefile: example: on'],
             [0, '{"extension":"probe","machine":"dev","on":false}', ''],
         ]);
         expect(unwritten).not.toContain('extensions.switches');
-        expect(after).toStrictEqual(['{"on":false}', ['dev/probe']]);
+        expect(after).toStrictEqual([probeOff, ['dev/probe']]);
     });
 
     test('testTheFileThenTheMemoryThenTheDefaultSayWhatIsOn', async () => {
@@ -95,21 +100,22 @@ describe('switches', () => {
         await run('extensions', 'off', 'probe', '--machine', 'dev');
 
         // When - dev follows a file that says each thing in turn, then the memory turns the probe on and the file names nothing
-        const said: string[] = [];
+        const said: (readonly [number, string, string])[] = [];
         for (const declared of ['{"example":"off"}', '{"probe":"on"}', '{"probe":"off"}']) {
             on.follows = 'Machinefile';
             on.declared = declared;
-            said.push(await answerOf(run, 'probe', 'turned', '--on', 'dev'));
+            said.push(await toldOf(run, 'probe', 'turned', '--on', 'dev'));
         }
         on.follows = '';
         await run('extensions', 'on', 'probe', '--machine', 'dev');
         on.follows = 'Machinefile';
         on.declared = '{}';
-        said.push(await answerOf(run, 'probe', 'turned', '--on', 'dev'));
+        said.push(await toldOf(run, 'probe', 'turned', '--on', 'dev'));
         const listed = await listedOn(run, exampleOnDev);
 
-        // Then - the file wins where it names the probe, the memory where it does not, and example, never turned, is listed
-        expect(said).toStrictEqual(['{"on":false}', '{"on":true}', '{"on":false}', '{"on":true}']);
+        // Then - the file wins where it names the probe, the memory where not, the probe off refused; example listed
+        const probeOn = [0, '{"on":true}', ''] as const;
+        expect(said).toStrictEqual([probeOff, probeOn, probeOff, probeOn]);
         expect(listed).toBe(true);
     });
 
@@ -275,5 +281,108 @@ describe('switches', () => {
 
         // Then - the dump differs by the one row of the switch alone
         expect([before, after]).toStrictEqual([[], ['dev/example']]);
+    });
+
+    test('a beat runs no job of an extension switched off on the machine, nor of one that does not run on its kind', async () => {
+        // Given - the engine over the specimen and a part of This Mac alone, example turned off for dev
+        const { run } = await composed(none());
+        await run('extensions', 'off', 'example', '--machine', 'dev');
+
+        // When - dev is beaten, then example is turned on again and dev beaten again
+        const off = await toldOf(run, 'engine', 'beat', 'dev');
+        const quiet = keysOf(await dumped(run));
+        await run('extensions', 'on', 'example', '--machine', 'dev');
+        const on = await toldOf(run, 'engine', 'beat', 'dev');
+        const greeted = keysOf(await dumped(run));
+
+        // Then - off, example runs no job and keeps nothing but its switch; on, it greets and keeps it; local never runs
+        expect([off, quiet]).toStrictEqual([
+            [0, '{"machine":"dev","jobs":["watcher.watch"]}', ''],
+            ['dev/example'],
+        ]);
+        expect(on).toStrictEqual([
+            0,
+            '{"machine":"dev","jobs":["example.greet","watcher.watch"]}',
+            '',
+        ]);
+        expect(greeted.length).toBeGreaterThan(1);
+    });
+
+    test('the engine’s own clock beats a machine whose page was read every 2 s, and not one whose extension is off', async () => {
+        // Given - the engine over the specimen, dev's page of example read, then example turned off for dev
+        const { beats, run } = await composed(none());
+        await beats.tick(background(), 0);
+        await run('pages', 'read', exampleOnDev);
+        await beats.tick(background(), 2000);
+        const once = keysOf(await dumped(run));
+        await run('extensions', 'off', 'example', '--machine', 'dev');
+        const turned = keysOf(await dumped(run));
+
+        // When - the clock ticks again 2 s later
+        await beats.tick(background(), 4000);
+        const after = keysOf(await dumped(run));
+
+        // Then - the first tick greeted dev once, and once off, the next kept nothing more
+        expect(once.length).toBeGreaterThan(0);
+        expect(after).toStrictEqual(turned);
+    });
+
+    test('a switch off is absent and idle: its check is not read, its job not run by the clock, and what it holds is let go once', async () => {
+        // Given - the engine over a part that watches dev, its page read, dev beaten once and what needs the owner listed
+        const { beats, run } = await composed(none());
+        await beats.tick(background(), 0);
+        await run('pages', 'read', exampleOnDev);
+        await beats.tick(background(), 2000);
+        await run('needs', 'list');
+        const on = [...watched];
+
+        // When - the part is turned off for DEV, then the clock ticks twice and the needs are listed again
+        watched.splice(0);
+        const off = await toldOf(run, 'extensions', 'off', 'watcher', '--machine', 'DEV');
+        await run('pages', 'read', exampleOnDev);
+        await beats.tick(background(), 4000);
+        await beats.tick(background(), 6000);
+        await run('needs', 'list');
+
+        // Then - on, its job ran and its check was read; off, it let go what it held once, and nothing of it ran since
+        expect(on).toStrictEqual(['job dev', 'check dev']);
+        expect([off[0], watched]).toStrictEqual([0, ['leaves dev']]);
+    });
+
+    test('an extension switched off refuses its pages and its calls on the machine, This Mac included, engine.off, and answers again once on', async () => {
+        // Given - the engine over the specimen and the probe, example and the probe turned off for dev and for This Mac
+        const { run } = await composed(none());
+        for (const machine of ['dev', thisMac]) {
+            await run('extensions', 'off', 'example', '--machine', machine);
+            await run('extensions', 'off', 'probe', '--machine', machine);
+        }
+
+        // When - example's page of dev and the probe's call on each machine are asked, then the probe turned on for dev
+        const page = await toldOf(run, 'pages', 'read', exampleOnDev);
+        const calls = [
+            await toldOf(run, 'probe', 'turned', '--on', 'dev'),
+            await toldOf(run, 'probe', 'turned', '--on', thisMac),
+        ];
+        await run('extensions', 'on', 'probe', '--machine', 'dev');
+        const again = await toldOf(run, 'probe', 'turned', '--on', 'dev');
+
+        // Then - each refused before it runs, the page drawn unread by its refusal, and the probe on answers again
+        expect(page[1]).toContain('"marked":"engine.off"');
+        expect(calls).toStrictEqual([
+            probeOff,
+            [2, '', `engine.off: probe on ${thisMac}`] as const,
+        ]);
+        expect(again).toStrictEqual([0, '{"on":true}', '']);
+    });
+
+    test('an extension marked opt answers its calls while it is off, since its calls are what turns it on', async () => {
+        // Given - the engine over the chosen probe, off on dev until its owner turns it on
+        const { run } = await composed(none());
+
+        // When - its call is asked on dev
+        const told = await toldOf(run, 'chosen', 'turned', '--on', 'dev');
+
+        // Then - it answers that it is off
+        expect(told).toStrictEqual([0, '{"on":false}', '']);
     });
 });

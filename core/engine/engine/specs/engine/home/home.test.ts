@@ -80,7 +80,7 @@ describe('home', () => {
                         if (name !== thisMac && name !== 'dev') {
                             throw noMachine.of(name);
                         }
-                        await Promise.resolve();
+                        return await Promise.resolve(name);
                     },
                     names: async () => await Promise.resolve([thisMac, 'dev']),
                 }),

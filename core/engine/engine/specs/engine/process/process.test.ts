@@ -45,7 +45,7 @@ describe('process', () => {
                         if (![thisMac, 'dev'].includes(name)) {
                             throw noMachine.of(name);
                         }
-                        await Promise.resolve();
+                        return await Promise.resolve(name);
                     },
                 }),
             },

@@ -6,10 +6,11 @@ import type {
     Hypervisor,
     HypervisorRead,
 } from '../../../application/gateway/engine.ts';
-import type { Mac, Permissions, Reached } from '../../../application/gateway/shell.ts';
+import type { Mac, Permissions, Reached, Switched } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
 import { guided, NAMING } from './guide.ts';
+import { LOGIN, switching } from './login.ts';
 import { settings } from './settings.ts';
 
 /**
@@ -20,6 +21,7 @@ import { settings } from './settings.ts';
  */
 export type Permitted = {
     readonly allow: () => void;
+    readonly login?: (on: boolean) => Promise<Switched>;
     readonly open: () => void;
     readonly reach: () => Promise<Reached>;
     readonly read: (heard: (read: Permissions | undefined) => void) => () => void;
@@ -48,8 +50,9 @@ const PANED: Outcome = {
 };
 
 // invariant: on the engine path the window answers the permissions' buttons itself, through the shell: Allow for the
-// invariant: notifications, Local Network's Ask, which tries it once, and its button to System Settings; any other call
-// invariant: is the engine's. Once a try answered, every open page that says the permissions reads them again.
+// invariant: notifications, Local Network's Ask, which tries it once, its button to System Settings, and the switch
+// invariant: Open at login; any other call is the engine's. Once a try answered, every open page that says the
+// invariant: permissions reads them again.
 async function permitting(
     call: Call,
     permitted: Permitted,
@@ -57,6 +60,9 @@ async function permitting(
 ): Promise<Outcome | undefined> {
     if (call.call !== ASKED) {
         return undefined;
+    }
+    if (call.target === LOGIN) {
+        return await switching(call, permitted.login, again);
     }
     if (call.target === 'Notifications') {
         permitted.allow();

@@ -1,9 +1,37 @@
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { interrupted, noProgram } from '../../../../../engine/system/contract/errors.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
-import { ownersFolders, thisMacBeside } from '../../../composition.ts';
+import { inGuest, ownersFolders, thisMacBeside } from '../../../composition.ts';
+
+// value: the folders a guest's programs are found in: the user's own and Bun's first, the package managers, the system.
+const guestFolders =
+    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
+
+// value: the words a guest's shell is handed before the command, as a reader checks them by eye.
+const guestShell = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"`;
+
+// value: a home of the proof's own, below this computer's folder of temporary files, by its real path.
+function madeHome(): string {
+    const made = mkdtempSync(join(tmpdir(), 'ext-g1-guest-'));
+    return realpathSync(made);
+}
+
+// value: a command run as a guest's agent runs it: through this computer's `/bin/sh`, with the agent's PATH, which holds
+// none of the user's folders, and a home of the proof's own.
+function asTheAgent(home: string, command: readonly string[]): { exit: number; output: string } {
+    const done = Bun.spawnSync([...inGuest(command)], {
+        env: { HOME: home, PATH: '/usr/sbin:/usr/bin:/sbin:/bin' },
+        stderr: 'pipe',
+        stdout: 'pipe',
+    });
+    return { exit: done.exitCode, output: done.stdout.toString() };
+}
 
 // value: a fleet that knows `dev` alone and writes down what it was asked, and a door that writes down every command
 // it runs and answers each with its words.
@@ -37,7 +65,7 @@ function laid(mac: boolean | undefined): {
                 if (name !== 'dev') {
                     throw new Error(`no machine ${name}`);
                 }
-                await Promise.resolve();
+                return await Promise.resolve(name);
             },
             run: async (_context, name, command) => {
                 asked.push(`run ${name} ${command.join(' ')}`);
@@ -89,7 +117,7 @@ describe('this Mac', () => {
             ],
             ['found', 'no machine ghost'],
             { exit: 0, output: 'from the fleet' },
-            ['find dev', 'find ghost', 'run dev uname -s'],
+            ['find dev', 'find ghost', `run dev /bin/sh -c ${guestShell} uname -s`],
         ]);
         expect(ownersFolders).toBe(
             '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin',
@@ -155,6 +183,43 @@ describe('this Mac', () => {
 
         // Then - gh ends 127, df's refusal is the door's
         expect([absent, refused]).toStrictEqual([{ exit: 127, output: '' }, interrupted.code]);
+    });
+
+    test("a command on a guest is handed whole, as the words of the guest's own /bin/sh, after the words that set the guest's fixed folders", () => {
+        // Given - a command whose words a shell would read
+        const command = ['printf', '%s|', '$(id)', '*', "it's"];
+
+        // When - it is made a command of a guest
+        const made = inGuest(command);
+
+        // Then - the shell's words first, the fixed folders among them, the command's after them, untouched
+        expect(made).toStrictEqual(['/bin/sh', '-c', guestShell, ...command]);
+    });
+
+    test("a guest's shell finds a program of the user's own folders the agent's PATH lacks, ends an absent one 127 with nothing said, keeps every exit, and reads no word of the command", () => {
+        // Given - a home whose ~/.local/bin holds a gh of the proof's own
+        const home = madeHome();
+        try {
+            mkdirSync(join(home, '.local', 'bin'), { recursive: true });
+            writeFileSync(join(home, '.local', 'bin', 'gh'), '#!/bin/sh\necho "own gh $1"\n');
+            chmodSync(join(home, '.local', 'bin', 'gh'), 0o755);
+
+            // When - gh, an absent program, a program that ends 125, and words a shell would read are run
+            const found = asTheAgent(home, ['gh', 'api']);
+            const absent = asTheAgent(home, ['ext-g1-nothing-has-this-name', 'x']);
+            const kept = asTheAgent(home, ['sh', '-c', 'exit 125']);
+            const literal = asTheAgent(home, ['printf', '%s|', '$(id)', '*', "it's"]);
+
+            // Then - the user's gh, 127 and silence, 125 as the program said, every word as it was given
+            expect([found, absent, kept, literal]).toStrictEqual([
+                { exit: 0, output: 'own gh api\n' },
+                { exit: 127, output: '' },
+                { exit: 125, output: '' },
+                { exit: 0, output: "$(id)|*|it's|" },
+            ]);
+        } finally {
+            rmSync(home, { force: true, recursive: true });
+        }
     });
 
     test.each([

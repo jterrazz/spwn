@@ -3,7 +3,7 @@
     <path id="ghost" d="M24 72V44A24 24 0 0 1 72 44V72A8 8 0 0 1 56 72A8 8 0 0 1 40 72A8 8 0 0 1 24 72Z"/>
   </defs>
   <g transform="translate(9 9.2) scale(.235) translate(-48 -50) rotate(-9 48 50)" stroke-linecap="round" stroke-linejoin="round">
-    <use href="#ghost" fill="none" stroke="#000" stroke-width="6.6"/>
-    <circle cx="55" cy="45" r="8.6" fill="#000"/>
+    <use href="#ghost" fill="none" stroke="#000" stroke-width="9"/>
+    <circle cx="55" cy="45" r="10" fill="#000"/>
   </g>
 </svg>

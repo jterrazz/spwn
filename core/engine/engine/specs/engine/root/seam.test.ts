@@ -66,9 +66,7 @@ function counted(starts: string[], hosts: string[]): Root {
 function seamed(root: Root, ran: string[]): ReturnType<typeof rootCore> {
     return rootCore(undefined, lifter([runAsRoot], [raise('raise', 'pmset')]), {
         fleet: () => ({
-            locate: async () => {
-                await Promise.resolve();
-            },
+            locate: async (_context, machine) => await Promise.resolve(machine),
             made: async (_context, name) => await Promise.resolve(name === 'dev'),
             run: async (_context, machine, command) => {
                 ran.push(`${machine}: ${command.join(' ')}`);
@@ -158,9 +156,7 @@ async function plannedOnDev(part: Extension, name: string): Promise<string> {
         { started: { pid: 0, since: '', socket: '' } },
         {
             fleet: () => ({
-                locate: async () => {
-                    await Promise.resolve();
-                },
+                locate: async (_context, machine) => await Promise.resolve(machine),
             }),
             parts: ({ keys: handed }) => {
                 keys = handed;
@@ -229,9 +225,7 @@ describe('seam', () => {
         const ran: string[] = [];
         const core = rootCore(undefined, lifter([runAsRoot], [raise('raise', 'pmset')]), {
             fleet: () => ({
-                locate: async () => {
-                    await Promise.resolve();
-                },
+                locate: async (_context, machine) => await Promise.resolve(machine),
                 run: async (_context, machine, command) => {
                     ran.push(`${machine}: ${command.join(' ')}`);
                     return await Promise.resolve({ exit: 0, output: '' });
@@ -260,9 +254,7 @@ describe('seam', () => {
             lifter([runAsRoot], [raise('raise', 'pmset')], { far: true }),
             {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                     made: async (_context, name) => {
                         made.push(name);
                         return await Promise.resolve(true);
@@ -315,15 +307,33 @@ describe('seam', () => {
         ]);
     });
 
-    test('a part that reads a file of the home of a guest is refused: the engine holds no door to its files', async () => {
-        // Given - the engine over a part granted one folder of the home
-        const core = rootCore(undefined, reader());
+    test("a part that reads a file of the home of a guest reaches it through the guest's own commands, its folder and name handed as words, and is refused in the words of the files door; This Mac's has no door yet", async () => {
+        // Given - the engine over a part granted one folder of the home, beside a guest dev that has no such file
+        const ran: string[] = [];
+        const core = rootCore(undefined, reader(), {
+            fleet: () => ({
+                locate: async (_context, machine) => await Promise.resolve(machine),
+                run: async (_context, machine, command) => {
+                    ran.push(
+                        `${machine}: ${command.slice(0, 2).join(' ')} … ${command.slice(3).join(' ')}`,
+                    );
+                    return await Promise.resolve({ exit: 73, output: '' });
+                },
+            }),
+        });
 
-        // When - it reads a file of dev
-        const refused = await refusedOf(core, 'reader', 'fetch', '--on', 'dev');
+        // When - it reads a file of dev, then of This Mac
+        const refused = [
+            await refusedOf(core, 'reader', 'fetch', '--on', 'dev'),
+            await refusedOf(core, 'reader', 'fetch', '--on', thisMac),
+        ];
 
-        // Then - no door
-        expect(refused.endsWith('system.no-door: dev')).toBe(true);
+        // Then - dev ran one walk of its own shell and said no file; This Mac no door, nothing ran there
+        expect([
+            refused[0]?.endsWith('system.no-file: dev: notes/a.txt'),
+            refused[1]?.endsWith(`system.no-door: ${thisMac}`),
+            ran,
+        ]).toStrictEqual([true, true, ['dev: /bin/sh -c … spwn-door notes a.txt']]);
     });
 
     test('a key of a part is planned through the handle of that part: what its grants refuse, its plan reaches nowhere', async () => {
@@ -333,9 +343,7 @@ describe('seam', () => {
             { started: { pid: 0, since: '', socket: '' } },
             {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                 }),
                 parts: ({ keys: handed }) => {
                     keys = handed;

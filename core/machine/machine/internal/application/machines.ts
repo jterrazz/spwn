@@ -22,10 +22,10 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { hostFailed, running } from '../../contract/modes.ts';
+import { hostFailed, noMachine, running } from '../../contract/modes.ts';
 import { clean, disk, find, lines, mounts, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
-import { called, idFor, named, unheld } from '../domain/name.ts';
+import { called, computerCalled, idFor, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
@@ -275,9 +275,13 @@ export class Machines {
         }
     }
 
-    // value: the machine of that id, else of that exact name, the host holds, the words read first; Go's `find`.
+    // value: the machine of that id, else of that exact name, the host holds, the words read first; Go's `find`. This
+    // Mac is no machine of the host, so the host is never asked for it.
     async machine(context: Context, raw: string): Promise<Machine> {
         const wanted = called(raw);
+        if (computerCalled(wanted)) {
+            throw noMachine.of(wanted);
+        }
         const fleet = await this.fleet(context, wanted);
         return find(fleet, wanted);
     }

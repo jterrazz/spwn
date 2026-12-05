@@ -30,7 +30,7 @@ const machines: Spaces = {
             if (name !== 'dev') {
                 throw noMachine.of(name);
             }
-            await Promise.resolve();
+            return await Promise.resolve(name);
         },
         names: async () => await Promise.resolve(['dev']),
         run: async () => await Promise.resolve({ exit: 0, output: '' }),

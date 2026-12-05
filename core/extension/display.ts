@@ -10,7 +10,7 @@ export type * from './values.ts';
  * The number every manifest carries, for both faces of the API: 0 promises nothing; it rises each time the surface of
  * the API changes.
  */
-export const api = 34;
+export const api = 35;
 
 /**
  * What a call that asks says before it runs, as its declaration writes it: its question, what the call does in one

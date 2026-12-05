@@ -38,6 +38,7 @@ function absent(): never {
 export const nowhere: Machine = {
     configuration: absent,
     engine: absent,
+    facts: absent,
     entries: absent,
     guest: absent,
     history: absent,

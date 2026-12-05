@@ -15,6 +15,7 @@ import {
     WAITS,
 } from './granted.ts';
 import type { Guided, State, Walk } from './granted.ts';
+import { proposedAtEnd, proposedFirst } from './login.ts';
 
 // value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
 // value: Tart unpacks to about 50 GB.
@@ -135,6 +136,8 @@ function stepped(id: string): string {
     return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;
 }
 
+// invariant: the step Open at login proposes Turn on as its primary press while the app's login item is not
+// invariant: registered, on by default, and Ready proposes it again at the end of the walk; once on, Next.
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
 // invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
 // invariant: Machine once the walk ends, or Permissions. With the permissions not read, an Ask is drawn closed, saying
@@ -162,8 +165,12 @@ function leading(at: number, next: string, given: Guided): readonly Action[] {
     if (id === 'ready') {
         return [
             opening('Open Spwn', first('machine'), 'primary'),
+            ...proposedAtEnd(granting('login', given)),
             opening('Open Permissions', AROUND.settings),
         ];
+    }
+    if (id === 'login') {
+        return proposedFirst(granting(id, given), next, skip);
     }
     return [opening('Next', next, 'primary'), skip];
 }

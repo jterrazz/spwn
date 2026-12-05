@@ -17,6 +17,7 @@ const nowhere: Machine = {
     configuration: () => new Map(),
     engine: () => 0,
     entries: nothing,
+    facts: () => ({ arch: '', distro: '', like: [], role: 'host', system: '', version: '' }),
     guest: () => false,
     history: nothing,
     home: nothing,

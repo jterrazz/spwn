@@ -42,7 +42,8 @@ export function ownTart(place: Place, source: string): void {
 // `running` in the guest's folder until a stop or a shutdown removes it, or the process that ran it ends, which ends
 // the run too, so none outlives the engine that started it; a delete of a running guest is refused, the
 // guest's host key and address are fixed, and a program asked inside a running guest is the script of its name in
-// `programs` under TART_HOME, when there is one; every run is written down, word by word, in the file given.
+// `programs` under TART_HOME, when there is one, asked bare or through the guest's own shell as the engine asks it on
+// a Mac (`inGuest`); every run is written down, word by word, in the file given.
 export function guests(runs: string): string {
     return [
         "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",
@@ -64,7 +65,7 @@ export function guests(runs: string): string {
         "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } const parent = process.ppid; setInterval(() => { if (!existsSync(mark) || process.ppid !== parent) { rmSync(mark, { force: true }); process.exit(0); } }, 50); break; }",
         "case 'stop': { halt(last); break; }",
         "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
-        "case 'exec': { const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); break; } const script = join(home, 'programs', basename(args[2] ?? '.')); if (args.length > 2 && existsSync(script)) { const ran = Bun.spawnSync(['/bin/sh', script, ...args.slice(3)], { stdio: ['inherit', 'inherit', 'inherit'] }); process.exit(ran.exitCode ?? 1); } break; }",
+        "case 'exec': { const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); break; } const shelled = args[2] === '/bin/sh' && args[3] === '-c' && (args[4] ?? '').startsWith('PATH=\"$HOME/.local/bin'); const asked = shelled ? args.slice(5) : args.slice(2); const script = join(home, 'programs', basename(asked[0] ?? '.')); if (asked.length > 0 && existsSync(script)) { const ran = Bun.spawnSync(['/bin/sh', script, ...asked.slice(1)], { stdio: ['inherit', 'inherit', 'inherit'] }); process.exit(ran.exitCode ?? 1); } break; }",
         "case 'set': { break; }",
         "case 'ip': { process.stdout.write('192.0.2.1' + nl); break; }",
         'default: { process.exit(9); }',
@@ -112,11 +113,11 @@ export function keyless(run: string): string {
     return run.replace(/ecdsa-sha2-nistp256 [A-Za-z0-9+/=]+$/u, 'ecdsa-sha2-nistp256 <key>');
 }
 
-// value: This Mac as `machines.list` answers it first on a Mac, its kind said, and on no other system (plan
-// value: amendments 140 (a) and 143 (c), QA-REAL part 3's R4).
+// value: This Mac as `machines.list` answers it first on a Mac, its kind said, its id the word every caller keys it by,
+// and on no other system (plan amendments 140 (a), 143 (c) and 157, QA-REAL part 3's R4).
 const thisMacListed =
     process.platform === 'darwin'
-        ? ['{"kind":"this-mac","name":"This Mac","state":"running"}']
+        ? ['{"id":"This Mac","kind":"this-mac","name":"This Mac","state":"running"}']
         : [];
 
 // value: the answer of `machines.list` that holds the machines given, This Mac first on a Mac.

@@ -88,4 +88,55 @@ describe('rename', () => {
             [],
         ]);
     });
+
+    test('a machine asked by its name, or by its id in another case, is keyed by its id: a switch and a beat write their rows under dev alone', async () => {
+        // Given - the core over dev, running, named Build Box
+        const on = await fleet([{ name: 'dev', running: true }], { extensions: [example()] });
+        await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
+        const before = read(await on.rows());
+
+        // When - example is turned off by the name, on by the id in capitals, and the machine is beaten by its name
+        const off = await on.run('extensions', 'off', 'example', '--machine', 'Build Box');
+        const back = await on.run('extensions', 'on', 'example', '--machine', 'DEV');
+        const beat = await on.run('engine', 'beat', 'Build Box');
+
+        // Then - every row written is keyed by the id, none by the word asked
+        const written = read(await on.rows())
+            .filter((row) => !before.includes(row))
+            .map((row) => row.slice(0, row.indexOf(': ')));
+        expect([off[0], back[0], beat, written]).toStrictEqual([
+            0,
+            0,
+            [0, '{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}', ''],
+            ['example.greetings/dev', 'extensions.switches/dev/example'],
+        ]);
+    });
+
+    test('a call asked by the name, or by the id in another case, reads the switch of the id and is handed the id; a page address takes the id alone', async () => {
+        // Given - the core over dev, running, named Build Box, example turned off by the id
+        const on = await fleet([{ name: 'dev', running: true }], { extensions: [example()] });
+        await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
+        await on.run('extensions', 'off', 'example', '--machine', 'dev');
+
+        // When - asked by the name: example's call, a beat and example on; then example's call and the homes by a word
+        const refused = await on.run('example', 'read', '--on', 'Build Box');
+        const beat = await on.run('engine', 'beat', 'Build Box');
+        await on.run('extensions', 'on', 'example', '--machine', 'Build Box');
+        const answered = await on.run('example', 'read', '--on', 'DEV');
+        const homes = [
+            await on.run('pages', 'read', 'machine/Build Box'),
+            await on.run('pages', 'read', 'machine/DEV'),
+        ];
+
+        // Then - refused and not beaten while off for dev, then answering for dev; no page lives at a word but the id
+        expect([refused, beat, answered, homes]).toStrictEqual([
+            [2, '', 'engine.off: example on Build Box'],
+            [0, '{"machine":"dev","jobs":["machinefile.nightly"]}', ''],
+            [0, '{"machine":"dev","greeting":"hello","answer":"","word":"welcome"}', ''],
+            [
+                [0, '{"state":"absent"}', ''],
+                [0, '{"state":"absent"}', ''],
+            ],
+        ]);
+    });
 });
