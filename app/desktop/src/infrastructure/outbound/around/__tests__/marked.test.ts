@@ -1,8 +1,9 @@
 import type { PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
-import type { Engine, Marking, MarkedRead } from '../../../../application/gateway/engine.ts';
+import type { Engine, MarkedRead, Marking } from '../../../../application/gateway/engine.ts';
 import { framed } from '../framed.ts';
+import type { Marks } from '../marked.ts';
 import { actions, apple, asking, detail, pressing, read, unknown } from './framed.fixtures.ts';
 
 // value: the sentence of the marker as the engine refuses `machines.list` in a home that holds none.
@@ -27,6 +28,11 @@ function marking(...answers: readonly (Marking | undefined)[]): {
             return () => undefined;
         },
     };
+}
+
+// value: an engine that reads the marker by `marks` beside its pages.
+function markedBy(engine: Engine, marks: MarkedRead): Engine & Marks {
+    return { ...engine, marked: marks };
 }
 
 // value: the labels of the walk of the Guide, as a step draws it.
@@ -59,10 +65,10 @@ function unlisting(): Engine {
 
 const STEP = 'around/guide/machines';
 
-describe('the setup step of a home with no marker (R7)', () => {
+describe('marked', () => {
     test('a home whose machines were refused machine.unmarked walks the Guide through the step that sets it up, before Ready', () => {
         // Given - the engine path, in a home whose machines the engine refused for want of the marker
-        const engine = framed(asking().engine, apple, unknown, undefined, marking(UNMARKED).read);
+        const engine = framed(markedBy(asking().engine, marking(UNMARKED).read), apple, unknown);
 
         // When - the step is read
         const answer = read(engine, STEP);
@@ -79,7 +85,9 @@ describe('the setup step of a home with no marker (R7)', () => {
             'Ready',
         ]);
         expect([
-            text.includes('"call":"setup.init","kind":"call","label":"Set up this Mac","weight":"primary"'),
+            text.includes(
+                '"call":"setup.init","kind":"call","label":"Set up this Mac","weight":"primary"',
+            ),
             text.includes('"field":{"argument":"name","label":"The name of this Mac","text":""}'),
             String(detail(answer)).includes('~/.config/spwn-next/own-machines'),
             text.includes('Step 6 of 7'),
@@ -89,7 +97,7 @@ describe('the setup step of a home with no marker (R7)', () => {
     test('once set up, the step says so and goes on, the marker read again, and the name it kept held', async () => {
         // Given - the step drawn in a home with no marker, an engine that keeps the name, and a marker made by it
         const marked = marking(UNMARKED, { state: 'marked' });
-        const engine = framed(asking().engine, apple, unknown, undefined, marked.read);
+        const engine = framed(markedBy(asking().engine, marked.read), apple, unknown);
         let answer: PageRead = { state: 'loading' };
         engine.read(STEP, {}, (heard) => {
             answer = heard;
@@ -118,11 +126,10 @@ describe('the setup step of a home with no marker (R7)', () => {
             {
                 ...asking().engine,
                 act: async () => await Promise.resolve({ state: 'refused', why: 'Not a name' }),
+                marked: marked.read,
             },
             apple,
             unknown,
-            undefined,
-            marked.read,
         );
         let answer: PageRead = { state: 'loading' };
         engine.read(STEP, {}, (heard) => {
@@ -139,27 +146,32 @@ describe('the setup step of a home with no marker (R7)', () => {
     test.each([
         ['the marker held', { state: 'marked' } as const],
         ['nothing read', undefined],
-    ])('a home %s walks the Guide with no setup step: its page is none of the Guide', (_case, said) => {
-        // Given - the engine path, the marker read as the case says
-        const pages = asking();
-        const engine = framed(pages.engine, apple, unknown, undefined, marking(said).read);
+    ])(
+        'a home %s walks the Guide with no setup step: its page is none of the Guide',
+        (_case, said) => {
+            // Given - the engine path, the marker read as the case says
+            const pages = asking();
+            const engine = framed(markedBy(pages.engine, marking(said).read), apple, unknown);
 
-        // When - the Guide and the step are read
-        const walk = walked(read(engine, 'around/guide/ready'));
-        read(engine, STEP);
+            // When - the Guide and the step are read
+            const walk = walked(read(engine, 'around/guide/ready'));
+            read(engine, STEP);
 
-        // Then - six steps, and the step's page goes to the engine, as any page the Guide has not
-        expect([walk.length, walk.includes('Machines on This Mac'), pages.asked]).toStrictEqual([
-            6,
-            false,
-            [STEP],
-        ]);
-    });
+            // Then - six steps, and the step's page goes to the engine, as any page the Guide has not
+            expect([walk.length, walk.includes('Machines on This Mac'), pages.asked]).toStrictEqual(
+                [6, false, [STEP]],
+            );
+        },
+    );
 
     test('a page refused because the fleet could not be listed is said refused machine.unmarked, in its sentence, while the marker is not there', () => {
         // Given - an engine whose pages are refused as an unlisted fleet's, one with no marker and one with it
-        const unmarked = framed(unlisting(), apple, unknown, undefined, marking(UNMARKED).read);
-        const marked = framed(unlisting(), apple, unknown, undefined, marking({ state: 'marked' }).read);
+        const unmarked = framed(markedBy(unlisting(), marking(UNMARKED).read), apple, unknown);
+        const marked = framed(
+            markedBy(unlisting(), marking({ state: 'marked' }).read),
+            apple,
+            unknown,
+        );
 
         // When - the Overview is read on each
         const said = [read(unmarked, 'machine/overview'), read(marked, 'machine/overview')];

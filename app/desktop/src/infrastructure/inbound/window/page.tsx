@@ -7,6 +7,7 @@ import {
     Loading,
     Notice,
 } from '../../../../../../ui/components/package/src/index.ts';
+import { UNMARKED } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Blocks } from './body.tsx';
@@ -100,10 +101,16 @@ export function unlisted(shown: Shown): readonly [title: string, detail: string]
         : ['Nothing opens this page any more', 'What it showed is not listed by the engine now.'];
 }
 
-// value: the setup step the owner makes himself when the engine's refusal names the marker of the account whose engine
-// value: runs machines of its own, a file nothing in Spwn ever writes (plan amendment 140 (a), R7).
-const MARKER = '~/.config/spwn-next/own-machines';
-const SETUP = `To set it up, make that file yourself in this account, in Terminal: mkdir -p ~/.config/spwn-next && touch ${MARKER}. Then read again.`;
+// value: the setup step of a page the engine refused for want of the marker of the account whose engine runs machines
+// value: of its own: the Guide's step that makes it by the engine's own setup call (plan amendment 156, R7). It opens a
+// value: page, and calls nothing.
+const SETTING_UP: Action = {
+    kind: 'open',
+    label: 'Set up this Mac',
+    page: `${AROUND.guide}/machines`,
+    weight: 'primary',
+};
+const SETUP = 'Spwn sets this account up for its own machines in one step of its Guide.';
 
 // value: the one button the window offers of its own: the way to what explains an empty page. It opens a page, and
 // value: calls nothing.
@@ -151,8 +158,8 @@ function Unanswered({
     );
 }
 
-// invariant: a page the engine refused says why in its words; a refusal that waits on a step the owner makes says that
-// invariant: step after it, with the way to read the page again (R7).
+// invariant: a page the engine refused says why in its words; a refusal whose code is the marker's, never its words,
+// invariant: offers the setup step that makes it, the page read again by itself once it is made (R7).
 function Unread({
     hands,
     label,
@@ -165,16 +172,11 @@ function Unread({
     readonly shown: Extract<Shown, { readonly state: 'unread' }>;
 }): ReactElement {
     const said = refused(shown.why, shown.marked);
-    const step =
-        shown.marked !== undefined && shown.why?.includes(MARKER) === true ? SETUP : undefined;
+    const step = shown.marked === UNMARKED;
     return (
         <Blank
-            action={
-                step === undefined ? undefined : (
-                    <Button label="Read again" press={hands.again} small={false} weight="primary" />
-                )
-            }
-            detail={step === undefined ? said : `${said} ${step}`}
+            action={step ? <Pressed action={SETTING_UP} hands={hands} small={false} /> : undefined}
+            detail={step ? `${said} ${SETUP}` : said}
             mark={mark}
             title={`${label} could not be read`}
         />

@@ -15,13 +15,15 @@ use tauri::State;
 
 // value: the calls the desktop may read of the engine of this tree: the reads of its gateway, the engine's verdict on
 // the extension API it speaks among them, the hypervisor its Settings and its Guide draw, the images its page
-// Images lists and its sheet New machine offers (plan amendment 140 (a)), and the plan an install's sheet shows before
-// its word (plan amendments 143 (b) and 146).
-pub const ASKED: [&str; 8] = [
+// Images lists and its sheet New machine offers (plan amendment 140 (a)), the plan an install's sheet shows before its
+// word (plan amendments 143 (b) and 146), and the machines, whose refusal says by its code whether this account holds
+// the owner's marker (plan amendment 156, R7).
+pub const ASKED: [&str; 9] = [
     "engine.judge",
     "engine.status",
     "hypervisor.show",
     "images.list",
+    "machines.list",
     "navigation.read",
     "pages.list",
     "pages.read",
