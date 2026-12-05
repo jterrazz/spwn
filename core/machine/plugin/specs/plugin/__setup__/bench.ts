@@ -92,14 +92,12 @@ export const archiveRead = {
     update: `apt-get -qq ${pointed.join(' ')} update`,
 } as const;
 
-// value: what apt-cache answers of a name from the archive as a plan reads it, at a version, on a machine of the
-// proofs: the archive as it stands now, whatever the machine's own lists say.
+// value: what apt-cache answers of a name from the archive a plan reads, whatever the machine's own lists say.
 export function inArchive(dev: Machine, answer: string, exit: number, name: string): void {
     dev.answer(answer, exit, 'apt-cache', ...pointed, 'show', '--no-all-versions', name);
 }
 
-// value: what apt-cache answers of a name from the machine's own lists, at a version, on a machine of the proofs:
-// what the carry reads again once its refresh ran.
+// value: what apt-cache answers of a name from the machine's own lists, which the carry reads after its refresh.
 export function inLists(dev: Machine, answer: string, exit: number, name: string): void {
     dev.answer(answer, exit, 'apt-cache', 'show', '--no-all-versions', name);
 }

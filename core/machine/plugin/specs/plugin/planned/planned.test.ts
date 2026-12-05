@@ -2,8 +2,8 @@ import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import {
-    archiveRead,
     archivedAt,
+    archiveRead,
     bench,
     fetchedPlugin,
     installing,

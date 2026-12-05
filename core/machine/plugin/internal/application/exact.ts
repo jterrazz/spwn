@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { named, quoted } from '../domain/places.ts';
-import { own } from './archive.ts';
+import { own, reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 
 // value: a version as a manager prints one: letters, digits and `.+~:_-`, which a sentence of a plan may hold.
@@ -135,6 +135,20 @@ export async function exactly(
         confirmed.set(name, at);
     }
     return confirmed;
+}
+
+// value: what a manager holds each name at now, read as a plan reads it: apt from an archive of its own (`reading`).
+export async function afresh(
+    context: Context,
+    machine: Machine,
+    of: { readonly plugin: string; readonly way: string },
+    names: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+    return await reading(
+        context,
+        machine,
+        async (lists) => await exactly(context, machine, { ...of, lists }, names),
+    );
 }
 
 // value: a name a step asks its manager for, the way it asks it by, and the version the plan named it at.

@@ -13,8 +13,7 @@ import type {
 import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
-import { reading } from './archive.ts';
-import { acted, exactly, still } from './exact.ts';
+import { acted, afresh, still } from './exact.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { read, recordsOf, systemOf } from './reading.ts';
@@ -24,7 +23,7 @@ import { asked, doneOf, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
 import { digestOf, seenOf } from './seen.ts';
 import { cut, movedTo, put, settle } from './settling.ts';
-import { updated } from './updating.ts';
+import { updatedAll } from './updating.ts';
 
 function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
@@ -200,18 +199,12 @@ export class Plugins {
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const only = words(input.plugin ?? '');
-        const acts = await reading(context, machine, async (lists) => {
-            const each: Act[] = [];
-            for (const record of records) {
-                if (
-                    (only.length === 0 || only.includes(record.plugin)) &&
-                    (input.manager === '' || manager(record.way) === input.manager)
-                ) {
-                    each.push(...(await updated(context, this.#handed, machine, record, lists)));
-                }
-            }
-            return each;
-        });
+        const chosen = records.filter(
+            (record) =>
+                (only.length === 0 || only.includes(record.plugin)) &&
+                (input.manager === '' || manager(record.way) === input.manager),
+        );
+        const acts = await updatedAll(context, this.#handed, machine, chosen);
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             ready: async () => {
@@ -271,12 +264,7 @@ export class Plugins {
         }
         const to = methodTo(app, input, await systemOf(context, machine));
         const by = way(to);
-        const held = await reading(
-            context,
-            machine,
-            async (lists) =>
-                await exactly(context, machine, { lists, plugin: input.plugin, way: by }, names(to)),
-        );
+        const held = await afresh(context, machine, { plugin: input.plugin, way: by }, names(to));
         const acts = acted(
             input.plugin,
             installing(input.plugin, app, to, { body: '', held, source }),
