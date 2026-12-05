@@ -56,9 +56,15 @@ struct PanelView: View {
         .frame(width: panelWidth, alignment: .leading)
     }
 
+    var mark: Image {
+        drawn.item.symbol == Glyph.name
+            ? Image(nsImage: Glyph.image(label: drawn.item.label)).renderingMode(.template)
+            : Image(systemName: drawn.item.symbol)
+    }
+
     var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: drawn.item.symbol)
+            mark
                 .font(.system(size: 14, weight: .medium))
             VStack(alignment: .leading, spacing: 2) {
                 Text(drawn.header.line)

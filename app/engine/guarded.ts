@@ -1,6 +1,6 @@
 import { busy } from '@spwn/core/engine/engine/contract';
 import { brick } from '@spwn/core/kernel/call/call';
-import type { Handler } from '@spwn/core/kernel/call/call';
+import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
@@ -72,6 +72,15 @@ export class One {
             resolve(undefined);
         }
     }
+
+    // invariant: a read takes no turn: it runs beside the call that holds the engine, at once, and is refused
+    // `engine.busy` only once the turn is closed, in the words it was closed with (plan amendment 160, L1a).
+    async beside<T>(work: () => Promise<T>): Promise<T> {
+        if (this.#closed !== undefined) {
+            throw busy.of(this.#closed);
+        }
+        return await work();
+    }
 }
 
 async function both(before: Promise<void>, own: Promise<undefined>): Promise<void> {
@@ -116,6 +125,19 @@ function alone(handler: Handler, one: One, asked: Guards): Handler {
     };
 }
 
+// invariant: a call marked `reads` acts on nothing, asks no word and answers no plan, as `metaOf` derives the three.
+function reads(meta: Meta): boolean {
+    return !meta.acts && !meta.confirms && !meta.plans;
+}
+
+function beside(handler: Handler, one: One): Handler {
+    return {
+        invoke: async (context, input, each) =>
+            await one.beside(async () => await handler.invoke(context, input, each)),
+        meta: () => handler.meta(),
+    };
+}
+
 // invariant: a watch and a follow answer in a context that ends when the engine ends, so they never hold it open.
 function watched(handler: Handler, watching: Context): Handler {
     return {
@@ -137,9 +159,9 @@ function watched(handler: Handler, watching: Context): Handler {
 // 108 (d)); every other call that asks none, the engine's beat among them, is no line (amendment 109).
 const journaledUnasked = new Set(['images.build', 'machines.create']);
 
-// invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; every other
-// call runs alone, to its end, and an act, a call that asks its word, is timed while it runs alone and handed with
-// what it ended on. The journal keeps the acts the oracle's keeps, the calls that ask their word, and an image built
+// invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked
+// `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act, a
+// call that asks its word, is timed while it runs alone and handed with what it ended on. The journal keeps the acts the oracle's keeps, the calls that ask their word, and an image built
 // and a machine made as they ended; a read never is a line. A call that fails is a line of the log, by its code
 // alone.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
@@ -152,7 +174,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         const answering =
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
-                : logging(alone(acting, one, asked), asked);
+                : logging(reads(meta) ? beside(acting, one) : alone(acting, one, asked), asked);
         return (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined
             ? journaled(answering, {
                   bound: asked.bound,

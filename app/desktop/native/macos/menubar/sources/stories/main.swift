@@ -1,10 +1,11 @@
-import Foundation
+import AppKit
 import MenuBar
 
 // invariant: the stories are the panel's suite: each `<id>.json` holds what the engine answered and which machines are
 // invariant: unfolded, and `<id>.drawn` every word the panel draws of it. A story whose drawing differs, a story with no
 // invariant: drawing and a drawing with no story each fail the run; `--write` rewrites the drawings instead. Beside
-// invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else.
+// invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else, and the item's
+// invariant: mark fails it when it strays from the renders of its SVG at 1x or 2x.
 
 let folder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -86,5 +87,61 @@ for (name, item, visible, expected) in placements {
     }
 }
 
-print("\(stories.count) stories, \(placements.count) placements, \(failed) failed")
+// value: how far the item's mark may stray from the SVG's render, in alpha out of 255: no pixel past `worst`, and
+// value: the mean under `mean`, the room two rasterizers' edges take and no misdrawn stroke, lean or eye leaves.
+let worst = 48
+let mean = 2.5
+let icons = folder.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .appendingPathComponent("icons")
+
+func alphas(_ rep: NSBitmapImageRep) -> [Int] {
+    var values: [Int] = []
+    for y in 0..<rep.pixelsHigh {
+        for x in 0..<rep.pixelsWide {
+            values.append(Int(((rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) * 255).rounded()))
+        }
+    }
+    return values
+}
+
+func drawnGlyph(_ pixels: Int) -> NSBitmapImageRep? {
+    guard let rep = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
+        hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ) else { return nil }
+    rep.size = NSSize(width: Glyph.side, height: Glyph.side)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    Glyph.image(label: "Spwn Next").draw(in: NSRect(x: 0, y: 0, width: Glyph.side, height: Glyph.side))
+    NSGraphicsContext.restoreGraphicsState()
+    return rep
+}
+
+let marks: [(String, Int)] = [("glyph.png", 18), ("glyph@2x.png", 36)]
+for (file, pixels) in marks {
+    let image = Glyph.image(label: "Spwn Next")
+    guard image.isTemplate, image.size == NSSize(width: 18, height: 18) else {
+        print("FAIL mark \(file): the item's mark is no 18 pt template")
+        failed += 1
+        continue
+    }
+    guard let data = try? Data(contentsOf: icons.appendingPathComponent(file)), let expected = NSBitmapImageRep(data: data),
+          expected.pixelsWide == pixels, let drawnRep = drawnGlyph(pixels)
+    else {
+        print("FAIL mark \(file): no render of \(pixels) px to hold the mark to")
+        failed += 1
+        continue
+    }
+    let differences = zip(alphas(expected), alphas(drawnRep)).map { abs($0 - $1) }
+    let largest = differences.max() ?? 0
+    let average = Double(differences.reduce(0, +)) / Double(differences.count)
+    if largest <= worst && average <= mean {
+        print("ok mark \(file): largest \(largest), mean \(String(format: "%.2f", average))")
+    } else {
+        print("FAIL mark \(file): largest \(largest) (at most \(worst)), mean \(String(format: "%.2f", average)) (at most \(mean))")
+        failed += 1
+    }
+}
+
+print("\(stories.count) stories, \(placements.count) placements, \(marks.count) marks, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)
