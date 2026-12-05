@@ -1,6 +1,5 @@
 import Foundation
 import LocalAuthentication
-import ServiceManagement
 @preconcurrency import UserNotifications
 
 // value: what the read of the notifications heard, handed from the queue macOS answers on.
@@ -22,11 +21,14 @@ enum Permissions {
         }
     }
 
-    static func login(_ status: SMAppService.Status) -> String {
+    // invariant: the login item is said from `Login.status`'s code: enabled granted, held for approval denied, not
+    // invariant: registered not asked; one not found, or a process that is no app bundle, has none to grant.
+    static func login(_ status: Int32) -> String {
         switch status {
-        case .enabled: return "granted"
-        case .requiresApproval: return "denied"
-        default: return "not-asked"
+        case 0: return "granted"
+        case 1: return "not-asked"
+        case 2: return "denied"
+        default: return "unavailable"
         }
     }
 
@@ -46,7 +48,7 @@ enum Permissions {
     // invariant: earlier build counts. Local Network has no such read and is left out. A process that is no app
     // invariant: bundle reads no notifications.
     static func read() -> [String: String] {
-        var read = ["login": login(SMAppService.mainApp.status), "touch-id": touchID()]
+        var read = ["login": login(Login.status()), "touch-id": touchID()]
         guard Notices.bundled() else { return read }
         let settled = Settled()
         let heard = DispatchSemaphore(value: 0)

@@ -225,8 +225,17 @@ fn permissions() -> Option<serde_json::Value> {
             let word = touch_id(code);
             named.insert(String::from("touch-id"), serde_json::Value::from(word));
         }
+        unswitched(named, crate::login::SWITCHES);
     }
     read
+}
+
+// invariant: a build that switches no login item says it unavailable, whatever macOS holds for the bundle, so no page
+// invariant: offers a press that build would refuse; one that switches it says what macOS holds.
+pub fn unswitched(read: &mut serde_json::Map<String, serde_json::Value>, switches: bool) {
+    if !switches {
+        read.insert(String::from("login"), serde_json::Value::from("unavailable"));
+    }
 }
 
 #[cfg(not(target_os = "macos"))]
