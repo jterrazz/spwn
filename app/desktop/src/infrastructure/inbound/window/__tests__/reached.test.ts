@@ -186,4 +186,27 @@ describe('reached', () => {
         expect(refused).toStrictEqual({ says: 'refused dev', state: 'refused' });
         expect(reaching.held().told.state).toBe('none');
     });
+
+    test('the remedy setup.own, which asks a yes, is held as the question of a sheet, and a sheet left calls nothing (QA-FIX-8 ruling)', async () => {
+        // Given - a desk on an engine that runs, and the remedy the engine hands, which asks a yes
+        const work = alone();
+        const calls: Call[] = [];
+        const reaching = desk(engineOf({ state: 'running' }, calls), shellOf({}), work);
+        const remedy: Calling = {
+            asks: { kind: 'yes' },
+            call: 'setup.own',
+            kind: 'call',
+            label: 'Set up this Mac',
+            weight: 'primary',
+        };
+
+        // When - it is pressed, then its sheet is left
+        reaching.make(remedy);
+        const asking = reaching.held().asking;
+        reaching.answer(undefined);
+        await work.settled();
+
+        // Then - held as the question of a sheet; left, nothing was asked of the engine
+        expect([asking, calls, reaching.held().asking]).toStrictEqual([remedy, [], undefined]);
+    });
 });

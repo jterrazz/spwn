@@ -172,11 +172,11 @@ describe('launch', () => {
             heard = answer.state === 'read' ? answer.document.blocks[0] : answer;
         });
 
-        // Then - the step says the room is short; the engine was asked its machines for the marker (R7), and its hypervisor
+        // Then - the step says the room is short, as the shell read it, and the engine was asked its hypervisor
         expect(heard).toMatchObject({
             on: { badge: { text: '21 GB free, 50 GB needed', tone: 'warn' } },
         });
-        expect(asked).toStrictEqual(['machines.list', 'hypervisor.show']);
+        expect(asked).toStrictEqual(['hypervisor.show']);
     });
 
     test('a refused start of the engine is said in the window in its own words, with its repair (R3)', async () => {
