@@ -134,10 +134,10 @@ describe('behind', () => {
         const beat = await failure(p.tick(background(), mac.handle, new Date(0)));
 
         // Then - the entry is still what the Mac serves, and still carried for its next beat
-        const carried = await mac.handle.history(background(), 'carried');
+        const [kept = ''] = await mac.handle.history(background(), 'ports');
         expect(beat).toMatch(/^ports\.unreadable: This Mac: /u);
         expect(servedBy(mac)).toStrictEqual([`40000 ${target}`]);
-        expect(carried).toHaveLength(1);
+        expect(kept).toContain(`"carried":[{"guest":"dev","entry":`);
     });
 });
 

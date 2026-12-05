@@ -7,8 +7,8 @@ import { onMac, reaching } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import { Table } from '../domain/table.ts';
 import type { Tailnet } from '../domain/tailnet.ts';
-import { carriedOf, carrying, keepCarried } from './carried.ts';
-import type { Carried } from './carried.ts';
+import type { Carried } from '../domain/table.ts';
+import { save, tableOf } from './table.ts';
 import type { Runner } from './runner.ts';
 import { off, placed, throughMac } from './tailscale.ts';
 
@@ -24,7 +24,7 @@ function aimed(entry: Entry, address: string, bridges: Bridges): boolean {
 }
 
 async function carry(context: Context, mac: Machine, row: Carried, kept: boolean): Promise<void> {
-    await keepCarried(context, mac, carrying(await carriedOf(context, mac), row, kept));
+    await save(context, mac, (await tableOf(context, mac)).carrying(row, kept));
 }
 
 // value: the networks the ports of a machine are served on: its own Tailscale, and, for a guest, its Mac's, the Mac
@@ -174,7 +174,8 @@ export class Networks {
                 owed.push(entry);
             }
         }
-        return new Table({ declared: table.declared, owed, plain: table.plain, shares });
+        const { carried, declared, plain } = table;
+        return new Table({ carried, declared, owed, plain, shares });
     }
 
     async #astray(
@@ -197,7 +198,8 @@ export class Networks {
     // serves is forgotten, one it would not take back is kept and asked again at the next beat. A Mac whose networks
     // cannot be read changes nothing.
     async release(context: Context, mac: Machine): Promise<void> {
-        const carried = await carriedOf(context, mac);
+        const table = await tableOf(context, mac);
+        const { carried } = table;
         if (carried.length === 0) {
             return;
         }
@@ -216,7 +218,7 @@ export class Networks {
                 kept.push(row);
             }
         }
-        await keepCarried(context, mac, kept);
+        await save(context, mac, table.keeping(kept));
     }
 
     // value: whether each entry of the table is still served once every entry owed is asked again of the network

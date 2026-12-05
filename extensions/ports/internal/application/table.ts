@@ -8,13 +8,15 @@ import { Table } from '../domain/table.ts';
 // value: the history Spwn keeps the ports of a machine in, its last word alone: the whole table, written at once.
 export const kept = 'ports';
 
-export const entryDocument = wire.document('', {
+const entryDocument = wire.document('', {
     port: wire.integer(),
     served: wire.integer(),
     funnel: wire.bool(),
     plain: wire.sometimes(wire.bool()),
     target: wire.text(),
 });
+
+const carriedDocument = wire.document('', { guest: wire.text(), entry: entryDocument });
 
 const shareDocument = wire.document('', {
     port: wire.integer(),
@@ -34,6 +36,7 @@ const tableDocument = wire.document('', {
     shares: wire.list(shareDocument),
     declared: wire.list(declaredDocument),
     owed: wire.list(entryDocument),
+    carried: wire.sometimes(wire.list(carriedDocument)),
 });
 
 // value: the table of the machine, its last word, or an empty one when none was written.
