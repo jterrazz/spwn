@@ -1,12 +1,13 @@
 import AppKit
 import MenuBar
+import ServiceManagement
 
 // invariant: the stories are the panel's suite: each `<id>.json` holds what the engine answered and which machines are
 // invariant: unfolded, and `<id>.drawn` every word the panel draws of it. A story whose drawing differs, a story with no
 // invariant: drawing and a drawing with no story each fail the run; `--write` rewrites the drawings instead. Beside
 // invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else, and the item's
 // invariant: mark fails it when it strays from the renders of its SVG at 1x or 2x; a launch read at login that macOS did
-// invariant: not make at login, or the reverse, fails it too.
+// invariant: not make at login, or the reverse, fails it too, and so does a state of the login item read as another.
 
 let folder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -173,5 +174,23 @@ for (name, event, expected) in launches {
     }
 }
 
-print("\(stories.count) stories, \(placements.count) placements, \(marks.count) marks, \(launches.count) launches, \(failed) failed")
+// value: what macOS answers for the app's own login item, each with the code the process reads; macOS 26 says an app
+// value: it never registered, or one turned off, not found (MB-M7's VM proof), and the owner may still turn that one on.
+let statuses: [(String, SMAppService.Status, Int32)] = [
+    ("enabled", .enabled, 0),
+    ("not registered", .notRegistered, 1),
+    ("never registered, said not found", .notFound, 1),
+    ("held for approval", .requiresApproval, 2),
+]
+for (name, status, expected) in statuses {
+    let read = Login.said(status)
+    if read == expected {
+        print("ok status: \(name)")
+    } else {
+        print("FAIL status: \(name): expected \(expected), read \(read)")
+        failed += 1
+    }
+}
+
+print("\(stories.count) stories, \(placements.count) placements, \(marks.count) marks, \(launches.count) launches, \(statuses.count) statuses, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)
