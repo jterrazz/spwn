@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <defs>
+    <path id="ghost" d="M24 72V44A24 24 0 0 1 72 44V72A8 8 0 0 1 56 72A8 8 0 0 1 40 72A8 8 0 0 1 24 72Z"/>
+  </defs>
+  <g transform="translate(9 9.2) scale(.235) translate(-48 -50) rotate(-9 48 50)" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#ghost" fill="none" stroke="#000" stroke-width="6.6"/>
+    <circle cx="36" cy="50" r="5.5" fill="#000" fill-opacity=".4"/>
+    <circle cx="48" cy="50" r="5.5" fill="#000" fill-opacity=".7"/>
+    <circle cx="60" cy="50" r="5.5" fill="#000"/>
+  </g>
+</svg>
