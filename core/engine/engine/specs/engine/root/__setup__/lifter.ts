@@ -50,6 +50,7 @@ export function named(name: string): Machine {
         configuration: () => new Map(),
         engine: () => 0,
         entries: unreached,
+        facts: () => ({ arch: '', distro: '', like: [], role: 'guest', system: '', version: '' }),
         guest: () => true,
         history: unreached,
         home: unreached,

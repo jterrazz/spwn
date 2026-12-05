@@ -65,6 +65,15 @@ export const badSwitches = new Mode({
     when: 'what the key `extensions` holds is not each extension of this build by its name, `on` or `off`',
 });
 
+// invariant: a page or a call of an extension switched off on the machine it names is refused before it runs (plan
+// amendment 159, `design/EXTENSION-ADAPTERS.md` section 5); one marked `opt` is not, since its calls turn it on.
+export const switchedOff = new Mode({
+    code: 'engine.off',
+    repair: 'turn it on for the machine: `extensions on <extension> --machine <machine>`',
+    type: refused,
+    when: 'the extension is switched off on this machine: it is absent and idle there until it is turned on',
+});
+
 const errors = [noExtension, unnamed, declared, badSwitches, noMachine, unreachable];
 
 // invariant: a switch changes what the engine keeps of a machine, asks no word and answers no plan: it is an act.

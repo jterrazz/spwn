@@ -7,7 +7,8 @@ import type { Document } from '../../../../kernel/page/document.ts';
 import { every, offers, reads } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
-import { appliesTo } from './kinds.ts';
+import { active } from './active.ts';
+import type { Told } from './active.ts';
 import type { Switches } from './switches.ts';
 
 // value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
@@ -65,29 +66,19 @@ function whole(list: List, peers: Router): Shown['whole'] {
     };
 }
 
-// invariant: a page is listed on a machine where its part applies to the machine's kind and is on; a part of a space,
-// which no switch turns, is on everywhere its kind allows; a switch that cannot be read lists the page, since the tree
-// never fails on what could not be read.
+// invariant: a page is listed on a machine where its part is active, by the one gate (`active.ts`); a part that no
+// switch turns and that adapts nothing is listed everywhere.
 function switched(
     switches: Switches,
     part: Extension,
+    told: Told,
 ): { readonly on?: (context: Context, machine: string) => Promise<boolean> } {
-    if (!switches.holds(part.name)) {
-        return part.runsOn === undefined
-            ? {}
-            : { on: async (_context, machine) => await Promise.resolve(appliesTo(part, machine)) };
+    if (!switches.holds(part.name) && part.adapters === undefined) {
+        return {};
     }
-    const turned = async (context: Context, machine: string): Promise<boolean> => {
-        if (!appliesTo(part, machine)) {
-            return false;
-        }
-        try {
-            return await switches.turnedOn(context, machine, part.name);
-        } catch {
-            return true;
-        }
+    return {
+        on: async (context, machine) => await active({ switches, told }, context, part, machine),
     };
-    return { on: turned };
 }
 
 function spaced(part: Extension): { readonly space?: string } {
@@ -96,7 +87,12 @@ function spaced(part: Extension): { readonly space?: string } {
 
 // value: the pages of one part, each read through the handle of who gave it and listed where its part is on, and the
 // pages of its outline, listed and read by nothing.
-export function shownOf(part: Extension, open: Open, switches: Switches): readonly Shown[] {
+export function shownOf(
+    part: Extension,
+    open: Open,
+    switches: Switches,
+    told: Told,
+): readonly Shown[] {
     const given = (part.pages ?? []).map((page): Shown => {
         const read = reads(part, page, open);
         const across = every(part, page, open);
@@ -105,7 +101,7 @@ export function shownOf(part: Extension, open: Open, switches: Switches): readon
             id: page.id,
             order: page.order,
             title: page.title,
-            ...switched(switches, part),
+            ...switched(switches, part, told),
             ...spaced(part),
             ...(read === undefined ? {} : { read }),
             ...(across === undefined ? {} : { every: across }),

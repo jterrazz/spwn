@@ -1,0 +1,12 @@
+{
+    "says": "The engine stopped answering while the item showed a need: the item keeps that mark, dimmed, and is never slashed while the engine may still be alive.",
+    "last": "spwn.ghost.need",
+    "heard": {
+        "engine.status": {
+            "lost": "the engine wrote no line for 15 s"
+        },
+        "needs.list": {
+            "lost": "the engine wrote no line for 15 s"
+        }
+    }
+}
