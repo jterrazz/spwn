@@ -143,9 +143,9 @@ function stepped(id: string): string {
 // invariant: the buttons of what its last try found (`granted.ts`). The name is saved on either path, the process
 // invariant: letting `setup.init` through, and on the engine path its field starts empty, since the engine refuses
 // invariant: "This Mac" as a name (plan amendment 140 (a), R9). Once the engine kept a name, the step goes on by Next
-// invariant: and still offers to save another (QA-FINAL's R9). The setup step of a home with no marker calls
-// invariant: `setup.init` too, with the name its field holds, the one kept when there is one, and once the engine made
-// invariant: the marker goes on by Next (plan amendment 156, R7).
+// invariant: and still offers to save another (QA-FINAL's R9). The setup step of a home with no marker offers first
+// invariant: the engine's own button as it handed it, `setup.own`, which asks the owner's yes, and once a tree is read
+// invariant: without it goes on by Next (QA-FIX-8 ruling).
 function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
     const [id, label] = walk;
     const skip = opening('Skip', next);
@@ -162,10 +162,10 @@ function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
             ? [call('Save the name', NAMING, { weight: 'primary' }), skip]
             : [opening('Next', next, 'primary'), call('Save the name', NAMING)];
     }
-    if (id === 'machines') {
+    if (id === 'machines' && given.machines !== undefined) {
         return given.machines === 'made'
             ? [opening('Next', next, 'primary'), skip]
-            : [call('Set up this Mac', NAMING, { weight: 'primary' }), skip];
+            : [given.machines.remedy, skip];
     }
     if (id === 'ready') {
         return [
@@ -270,7 +270,7 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
                     label,
                     needed: needed === '' ? counted : `${counted} · ${needed}`,
                     says,
-                    ...(id === 'name' || id === 'machines'
+                    ...(id === 'name'
                         ? {
                               field: {
                                   argument: 'name',

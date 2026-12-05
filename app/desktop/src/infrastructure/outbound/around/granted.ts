@@ -30,13 +30,13 @@ export type Walk = readonly [
 /**
  * What the Guide is drawn from: the `mac` the shell read, none when it read nothing; the permissions: the
  * reference's, as the demo draws them, not read, as while the shell has not answered, or as the shell read them; and
- * the `machines` of a home the engine refused for want of the owner's marker, `unmarked` until its setup step made it,
- * `made` after, none in a home that holds it or where nothing was read.
+ * the `machines` of a home whose tree carries the engine's remedy `setup.own`, that remedy while it does, `made` once
+ * a tree is read without it, none in a home whose tree never carried it.
  */
 export type Guided = {
     readonly hypervisor?: 'unread' | Hypervisor;
     readonly mac: Mac | undefined;
-    readonly machines?: 'made' | 'unmarked';
+    readonly machines?: 'made' | { readonly remedy: Action };
     readonly named?: string;
     readonly permissions: 'reference' | 'unread' | Permissions;
 };

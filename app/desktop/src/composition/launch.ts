@@ -10,7 +10,6 @@ import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { imagesOf } from '../infrastructure/outbound/engine/images.ts';
-import { markedOf } from '../infrastructure/outbound/engine/marked.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import type { Transport } from '../infrastructure/outbound/engine/watched.ts';
 
@@ -105,7 +104,7 @@ export function chosen(
     }
     const transport = reached.transport ?? tauriTransport(reached.work);
     const around = framed(
-        { ...nextEngine(transport, windowTimer), marked: markedOf(transport) },
+        nextEngine(transport, windowTimer),
         shell.mac,
         hypervisorOf(transport),
         permittedBy(shell, reached.work),

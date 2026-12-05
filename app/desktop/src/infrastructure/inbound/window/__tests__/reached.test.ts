@@ -202,7 +202,7 @@ describe('reached', () => {
 
         // When - it is pressed, then its sheet is left
         reaching.make(remedy);
-        const asking = reaching.held().asking;
+        const { asking } = reaching.held();
         reaching.answer(undefined);
         await work.settled();
 

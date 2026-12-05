@@ -161,23 +161,6 @@ export type Hypervisor = {
  */
 export type HypervisorRead = (heard: (shown: Hypervisor | undefined) => void) => () => void;
 
-/** The code the engine refuses the machines with in an account whose owner made no marker of his own machines. */
-export const UNMARKED = 'machine.unmarked';
-
-/**
- * Whether this account holds the marker of the owner's own machines, as the engine said it listing them: `marked` when
- * it listed them, `unmarked` when it refused them `UNMARKED`, `why` in its own sentence.
- */
-export type Marking =
-    | { readonly state: 'marked' }
-    | { readonly state: 'unmarked'; readonly why: string };
-
-/**
- * The marker asked of the engine once: `heard` is told what its answer says, or none when it says neither; what it
- * returns hangs the asking up, and nothing more is told.
- */
-export type MarkedRead = (heard: (marking: Marking | undefined) => void) => () => void;
-
 /**
  * What an extension of the program contributes to the desktop, as the list of the program gives it: its `name`,
  * whether it is an `outline`, the `space` it adds to, the `title` its entry is read by, and the names of the

@@ -7,7 +7,6 @@ import {
     Loading,
     Notice,
 } from '../../../../../../ui/components/package/src/index.ts';
-import { UNMARKED } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Blocks } from './body.tsx';
@@ -101,17 +100,6 @@ export function unlisted(shown: Shown): readonly [title: string, detail: string]
         : ['Nothing opens this page any more', 'What it showed is not listed by the engine now.'];
 }
 
-// value: the setup step of a page the engine refused for want of the marker of the account whose engine runs machines
-// value: of its own: the Guide's step that makes it by the engine's own setup call (plan amendment 156, R7). It opens a
-// value: page, and calls nothing.
-const SETTING_UP: Action = {
-    kind: 'open',
-    label: 'Set up this Mac',
-    page: `${AROUND.guide}/machines`,
-    weight: 'primary',
-};
-const SETUP = 'Spwn sets this account up for its own machines in one step of its Guide.';
-
 // value: the one button the window offers of its own: the way to what explains an empty page. It opens a page, and
 // value: calls nothing.
 const EXPLAINED: Action = {
@@ -158,8 +146,8 @@ function Unanswered({
     );
 }
 
-// invariant: a page the engine refused says why in its words; a refusal whose code is the marker's, never its words,
-// invariant: offers the setup step that makes it, the page read again by itself once it is made (R7).
+// invariant: a page the engine refused says why in its words, and draws the remedy the engine handed with it, when it
+// invariant: handed one, and no button of its own: the window spells no failure (QA-FIX-8 ruling).
 function Unread({
     hands,
     label,
@@ -171,12 +159,14 @@ function Unread({
     readonly mark: ReactElement;
     readonly shown: Extract<Shown, { readonly state: 'unread' }>;
 }): ReactElement {
-    const said = refused(shown.why, shown.marked);
-    const step = shown.marked === UNMARKED;
     return (
         <Blank
-            action={step ? <Pressed action={SETTING_UP} hands={hands} small={false} /> : undefined}
-            detail={step ? `${said} ${SETUP}` : said}
+            action={
+                shown.remedy === undefined ? undefined : (
+                    <Pressed action={shown.remedy} hands={hands} small={false} />
+                )
+            }
+            detail={refused(shown.why, shown.marked)}
             mark={mark}
             title={`${label} could not be read`}
         />

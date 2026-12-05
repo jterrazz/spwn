@@ -31,16 +31,8 @@ export type Transport = (
     word?: Word,
 ) => () => void;
 
-/**
- * A failure of the engine, as it crosses the wire: its code, its sentence, what it is about when it says, and the
- * failure it `holds` when it holds one the desktop can read.
- */
-export type Failure = {
-    readonly code: string;
-    readonly holds?: Failure;
-    readonly subject?: string;
-    readonly when: string;
-};
+/** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
+export type Failure = { readonly code: string; readonly subject?: string; readonly when: string };
 
 /**
  * What one asking of a watched call became: the engine's `answer`; its `failure`; or the engine `broke`, `absent`
@@ -74,41 +66,23 @@ export type Link = { readonly timer: Timer; readonly transport: Transport };
 // value: what is hung up and stopped before the first call is asked: nothing.
 const nothing = (): undefined => undefined;
 
-// value: the most failures one failure is read holding, one inside the other, past which the rest is not read.
-const DEEPEST = 8;
-
-// invariant: a failure is read with its code and its sentence, or not at all; one it holds is read the same way, and one
-// it holds that cannot be read, or lies past `DEEPEST`, is left out, never the failure that holds it.
-function failed(failure: unknown, depth: number): Failure | undefined {
+function failureOf(failure: unknown): Told {
     if (
         typeof failure !== 'object' ||
         failure === null ||
         !('code' in failure) ||
         !('when' in failure)
     ) {
-        return undefined;
+        return { kind: 'lost', said: SAID };
     }
     const { code, when } = failure;
     if (typeof code !== 'string' || typeof when !== 'string') {
-        return undefined;
+        return { kind: 'lost', said: SAID };
     }
-    return { code, ...besides(failure, depth), when };
-}
-
-// value: what a failure says beside its code and its sentence: what it is about, and the failure it holds.
-function besides(failure: object, depth: number): Pick<Failure, 'holds' | 'subject'> {
     const subject = 'subject' in failure ? failure.subject : undefined;
-    const holds =
-        'holds' in failure && depth < DEEPEST ? failed(failure.holds, depth + 1) : undefined;
-    return {
-        ...(holds === undefined ? {} : { holds }),
-        ...(typeof subject === 'string' && subject !== '' ? { subject } : {}),
-    };
-}
-
-function failureOf(failure: unknown): Told {
-    const read = failed(failure, 0);
-    return read === undefined ? { kind: 'lost', said: SAID } : { failure: read, kind: 'failure' };
+    return typeof subject === 'string' && subject !== ''
+        ? { failure: { code, subject, when }, kind: 'failure' }
+        : { failure: { code, when }, kind: 'failure' };
 }
 
 function parsed(line: string): Told | undefined {
