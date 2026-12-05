@@ -13,6 +13,7 @@ import {
     count,
     measured,
     notice,
+    ok,
     pressed,
     quantity,
     said,
@@ -77,15 +78,25 @@ function readOf(needs: Around['needs']): readonly Need[] | undefined {
     return 'unread' in needs ? undefined : needs;
 }
 
+// value: the first row of This Mac's Health, true by construction: the engine reading it answers there.
+const answering = [
+    badge({ text: 'Engine running', tone: ok }),
+    text({ quiet: true, text: 'answers on this Mac' }),
+    text({ quiet: true, text: '' }),
+];
+
 function health(machine: string, needs: Around['needs']): Block {
     return table({
         columns: ['Check', 'What was read', ''],
         none: 'unread' in needs ? needs.unread : `Nothing needs you on ${machine}.`,
-        rows: (readOf(needs) ?? []).map((need) => [
-            badge({ text: kept(need.says), tone: need.tone === 'bad' ? bad : warn }),
-            text({ quiet: true, text: kept(need.repair) }),
-            fixable(need) ? pressed({ action: fixing(need) }) : text({ quiet: true, text: '' }),
-        ]),
+        rows: [
+            ...(machine === thisMac ? [answering] : []),
+            ...(readOf(needs) ?? []).map((need) => [
+                badge({ text: kept(need.says), tone: need.tone === 'bad' ? bad : warn }),
+                text({ quiet: true, text: kept(need.repair) }),
+                fixable(need) ? pressed({ action: fixing(need) }) : text({ quiet: true, text: '' }),
+            ]),
+        ],
         title: 'Health',
     });
 }
@@ -140,8 +151,14 @@ function needsTile(around: Around['needs']): ReturnType<typeof tile> {
 // the approved demo draws it (plan amendment 145 (a), D8 and D9): the first thing it needs as a notice above all, a
 // tile "Needs you" after the place's own, then the table Health, one row per need, then the extensions a switch turns
 // on it, each a card with its switch, then the rest of the place. It says nothing what it was handed did not give.
+// This Mac's home (plan amendment 145 (b), D3) keeps the cards of the machines it runs under its tiles, opens its Health
+// on the engine that answers there, and draws no switch: no extension is turned off on the Mac the engine runs on.
 export function placed(machine: string, place: Document, around: Around): Document {
-    const [first, ...rest] = place.blocks;
+    const [first, ...after] = place.blocks;
+    const hosted = after.findIndex((block) => block.kind !== 'cards');
+    const own = hosted === -1 ? after : after.slice(0, hosted);
+    const rest = after.slice(own.length);
+    const switches = machine === thisMac ? [] : around.extensions;
     const opening: Block[] =
         first?.kind === 'tiles'
             ? [{ ...first, tiles: [...first.tiles, needsTile(around.needs)] }]
@@ -155,8 +172,9 @@ export function placed(machine: string, place: Document, around: Around): Docume
         blocks: [
             ...(need === undefined ? [] : [needed(need)]),
             ...opening,
+            ...own,
             health(machine, around.needs),
-            ...(around.extensions.length === 0 ? [] : [switched(machine, around.extensions)]),
+            ...(switches.length === 0 ? [] : [switched(machine, switches)]),
             ...rest,
         ],
     };

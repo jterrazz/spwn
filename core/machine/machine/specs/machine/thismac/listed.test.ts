@@ -60,6 +60,13 @@ async function ended(asked: Promise<unknown>): Promise<unknown> {
     }
 }
 
+// value: the calls the head of a place makes: on This Mac, a machine made and a terminal, never a gesture of its life.
+function calledBy(document: Document): string[] {
+    return (document.actions ?? []).map((action) =>
+        action.kind === 'call' ? action.call : action.page,
+    );
+}
+
 afterAll(cleaned);
 
 describe('listed', () => {
@@ -88,7 +95,10 @@ describe('listed', () => {
 
         // Then - This Mac then dev; This Mac's place has no Start, Stop nor Delete; dev's is the fleet's own
         expect(names).toStrictEqual(['This Mac', 'dev']);
-        expect([here.actions, here.says]).toStrictEqual([[], 'This Mac · the Mac Spwn runs on']);
+        expect([calledBy(here), here.says]).toStrictEqual([
+            ['machines.create', 'machines.ssh'],
+            'Apple silicon · the engine runs here',
+        ]);
         expect(dev).toBe(placed);
     });
 
@@ -119,7 +129,10 @@ describe('listed', () => {
             ['This Mac'],
             [],
         ]);
-        expect([here.actions, here.says]).toStrictEqual([[], 'This Mac · the Mac Spwn runs on']);
+        expect([calledBy(here), here.says]).toStrictEqual([
+            ['machines.create', 'machines.ssh'],
+            'Apple silicon · the engine runs here',
+        ]);
     });
 
     test('off a Mac, the fleet is handed as it is: no This Mac, no refusal added', async () => {
