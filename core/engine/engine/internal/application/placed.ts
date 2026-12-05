@@ -1,3 +1,4 @@
+import { applies } from '../../../../extension/adapter.ts';
 import { machineSpace } from '../../../../extension/extension.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
@@ -28,7 +29,8 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { off, on } from '../../contract/switches.ts';
-import { appliesTo } from './kinds.ts';
+import type { Known } from './facts.ts';
+import type { Told } from './lists.ts';
 import type { Fleet } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
@@ -188,17 +190,22 @@ export type Homed = {
     readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
+    readonly told: Told;
     readonly turnedOn: (context: Context, machine: string, name: string) => Promise<boolean>;
 };
 
-// invariant: a switch is drawn only for an extension of the Machine space with a page that applies to the machine's
-// kind, the ones a navigation lists there.
-function turnable(extension: Extension, machine: string): boolean {
-    return (
-        extension.space === machineSpace &&
-        (extension.pages ?? []).length > 0 &&
-        appliesTo(extension, machine)
-    );
+// invariant: a switch is drawn only for an extension of the Machine space with a page that applies to the machine, as
+// its facts resolve the extension's adapters: the ones a navigation lists there.
+async function turnable(
+    given: Homed,
+    context: Context,
+    extension: Extension,
+    machine: string,
+): Promise<boolean> {
+    if (extension.space !== machineSpace || (extension.pages ?? []).length === 0) {
+        return false;
+    }
+    return extension.adapters === undefined || applies(extension, await given.told(context, machine));
 }
 
 async function needsOf(given: Homed, context: Context, machine: string): Promise<Around['needs']> {
@@ -224,15 +231,17 @@ export function homeOf(
         const document = await place(context, machine);
         const needs = await needsOf(given, context, machine);
         const extensions: Turnable[] = [];
-        for (const extension of given.extensions.filter((one) => turnable(one, machine))) {
-            const [shown] = extension.pages ?? [];
-            extensions.push({
-                icon: shown?.icon ?? 'grid',
-                line: extension.summary,
-                name: extension.name,
-                on: await given.turnedOn(context, machine, extension.name),
-                title: shown?.title ?? extension.name,
-            });
+        for (const extension of given.extensions) {
+            if (await turnable(given, context, extension, machine)) {
+                const [shown] = extension.pages ?? [];
+                extensions.push({
+                    icon: shown?.icon ?? 'grid',
+                    line: extension.summary,
+                    name: extension.name,
+                    on: await given.turnedOn(context, machine, extension.name),
+                    title: shown?.title ?? extension.name,
+                });
+            }
         }
         return placed(machine, document, {
             extensions: extensions.toSorted((one, other) => one.title.localeCompare(other.title)),
@@ -248,15 +257,22 @@ export function homedOver(
     needs: Homed['needs'],
     fleet: () => Pick<Fleet, 'place' | 'stopped'>,
     switches: Pick<Switches, 'turnedOn'>,
+    known: Pick<Known, 'of' | 'stopped'>,
 ): Homed['place'] {
     return homeOf({
         extensions,
         needs,
         place: fleet().place,
-        stopped: async (context, machine) =>
-            await (fleet().stopped?.(context, machine) ?? Promise.resolve(false)).catch(
-                () => false,
-            ),
+        stopped: async (context, machine) => {
+            const stopped = await (
+                fleet().stopped?.(context, machine) ?? Promise.resolve(false)
+            ).catch(() => false);
+            if (stopped) {
+                known.stopped(machine);
+            }
+            return stopped;
+        },
+        told: async (context, machine) => await known.of(context, machine),
         turnedOn: async (context, machine, name) => await switches.turnedOn(context, machine, name),
     });
 }
