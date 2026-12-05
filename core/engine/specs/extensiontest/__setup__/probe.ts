@@ -6,9 +6,14 @@ import type { Machine } from '../../../../extension/machine.ts';
 export function probe(): { readonly machine: Machine; readonly reached: Grant[] } {
     const reached: Grant[] = [];
     const machine: Machine = {
+        address: async () => {
+            reached.push(runOnMachine);
+            return await Promise.resolve('');
+        },
         configuration: () => new Map(),
         engine: () => 0,
         entries: async () => await Promise.resolve([]),
+        facts: () => ({ arch: '', distro: '', like: [], role: 'host', system: '', version: '' }),
         guest: () => false,
         history: async () => await Promise.resolve([]),
         home: async () => {

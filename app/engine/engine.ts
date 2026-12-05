@@ -7,7 +7,8 @@ import { join } from 'node:path';
 
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
-import { endGrace, turnWait } from './bounded.ts';
+import { beating } from './beating.ts';
+import { endGrace, turnWait, within } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded } from './guarded.ts';
@@ -31,6 +32,8 @@ import type { Bound } from './unbound.ts';
 // whose end closes it, the system it opens, the agent it serves, the reader of a connection's peer, and its log.
 export type Fields = Acts & {
     readonly agent?: Agent | undefined;
+    // value: the engine's own beat of its jobs, ticked on the clock of the system it opens; none ticks nothing.
+    readonly beats?: Parameters<typeof beating>[1];
     readonly calls: readonly Handler[];
     readonly data?: string | undefined;
     // value: what the parts let go as the engine ends; none lets go nothing.
@@ -214,6 +217,7 @@ export class Process {
         const ending = signalledEnd(local, lived.letGo, grace.grace);
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
+        const beaten = beating(lived.watching, this.fields.beats, local, log);
         try {
             await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
             await besideAgent(lived.serving, folder, bound.listener, {
@@ -238,6 +242,7 @@ export class Process {
         } finally {
             await ending(async () => {
                 lived.letGo();
+                await within(beaten, grace);
                 await letGo(this.fields.end, context, { bound: grace, log, now });
                 await unbound(folder, bound.listener, bound.made);
                 await bound.listener.drained();

@@ -13,8 +13,13 @@ export const keeps: readonly Kept[] = [
 ];
 
 // invariant: a free empties only the folders of this table, by their path from the home, each one named and none
-// matched by a pattern: what its tools fetch or build again at their next run.
-export const rebuilt: readonly string[] = ['.cache'];
+// matched by a pattern: what its tools fetch or build again at their next run. It holds every cache the page lists,
+// so a free removes what the page says it frees (plan amendment 158 (S3)), and the home's `.cache` last.
+export const rebuilt: readonly string[] = [
+    'Library/Developer/Xcode/DerivedData',
+    '.npm/_cacache',
+    '.cache',
+];
 
 // value: a folder a plugin's tool kept in the home before it was told to keep it elsewhere, and where the tool reads
 // where it keeps it now: the file of its settings in the home, and the key that names the place.

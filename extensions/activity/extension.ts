@@ -45,6 +45,7 @@ export function activity(): Extension {
         ],
         jobs: [
             {
+                every: 2,
                 name: 'sample',
                 run: async (context, machine, at) => {
                     await work.sample(context, machine, at);

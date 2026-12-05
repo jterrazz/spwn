@@ -1,5 +1,6 @@
-const SOURCES: [(&str, &str); 9] = [
+const SOURCES: [(&str, &str); 10] = [
     ("main.rs", include_str!("main.rs")),
+    ("login.rs", include_str!("login.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
     ("next.rs", include_str!("next.rs")),
@@ -91,7 +92,11 @@ fn the_process_writes_the_opener_of_a_terminal_and_no_other_file() {
     assert_eq!(said_times("written(", reach), 3);
 }
 
-const PANEL: [(&str, &str); 10] = [
+const PANEL: [(&str, &str); 11] = [
+    (
+        "Login.swift",
+        include_str!("../macos/menubar/sources/panel/Login.swift"),
+    ),
     (
         "Notices.swift",
         include_str!("../macos/menubar/sources/panel/Notices.swift"),
@@ -285,6 +290,91 @@ fn the_permissions_are_read_and_never_asked() {
     assert!(read.contains("getNotificationSettings"));
     assert!(body(window, "pub async fn window_permissions()", "").contains("permissions()"));
     assert!(include_str!("main.rs").contains("window::window_permissions"));
+}
+
+#[test]
+fn the_login_item_is_switched_from_one_place_only_the_owners_press() {
+    // Given - the panel's door to the login item, the process's, and its entry
+    let swift = include_str!("../macos/menubar/sources/panel/Login.swift");
+    let login = include_str!("login.rs");
+    let main = include_str!("main.rs");
+
+    // When - every source is read for what registers or unregisters a login item, and for what reaches it
+    let switching: Vec<&str> = PANEL
+        .iter()
+        .filter(|(_, source)| source.contains(".register(") || source.contains(".unregister("))
+        .map(|(name, _)| *name)
+        .collect();
+    let reaching: Vec<&str> = SOURCES
+        .iter()
+        .filter(|(_, source)| source.contains("spwn_login_switch"))
+        .map(|(name, _)| *name)
+        .collect();
+    let commanded: Vec<&str> = SOURCES
+        .iter()
+        .filter(|(_, source)| source.contains("login_show"))
+        .map(|(name, _)| *name)
+        .collect();
+
+    // Then - the panel switches the app's own item, `mainApp`, in one function its export alone calls; the process
+    // reaches it from the trait's two presses, which `show` alone makes, and only the window's command `login_show`
+    // calls `show`: nothing registers the app at launch or on its own
+    assert_eq!(switching, ["Login.swift"]);
+    assert_eq!(said_times(".register(", swift), 1);
+    assert_eq!(said_times(".unregister(", swift), 1);
+    assert!(body(swift, "    static func switched(", "    ").contains("SMAppService.mainApp"));
+    assert!(!swift.contains("loginItem(identifier"));
+    assert_eq!(said_times("Login.switched(", swift), 1);
+    assert!(body(swift, "public func spwnLoginSwitch(", "").contains("Login.switched("));
+    assert_eq!(reaching, ["login.rs"]);
+    assert_eq!(said_times("spwn_login_switch(", login), 3);
+    assert_eq!(said_times(" show(", login), 2);
+    assert!(body(login, "pub fn login_show(", "").contains("show(item().as_ref(), shown)"));
+    assert_eq!(commanded, ["main.rs", "login.rs"]);
+    assert!(main.contains("login::login_show,"));
+}
+
+#[test]
+fn the_app_leaves_the_dock_with_its_window_and_returns_with_it() {
+    // Given - the module that shows and hides the window, and the entry that wires it
+    let window = include_str!("window.rs");
+    let main = include_str!("main.rs");
+
+    // When - it is read for where the app stands in the Dock
+    let standing = said_times("stand(", window);
+
+    // Then - the app stands out of the Dock when the window closes and at a login launch, and back in it whenever
+    // the window is shown; the entry reads the launch at setup and hands the close and the Dock's click to them
+    assert_eq!(standing, 5);
+    assert!(body(window, "pub fn closing(", "").contains("stand(window.app_handle(), docked(false));"));
+    assert!(body(window, "fn reveal(", "").contains("stand(window.app_handle(), docked(true));"));
+    assert!(body(window, "pub fn launched_at_login(", "").contains("stand(app, dock);"));
+    assert!(body(window, "pub fn launched_at_login(", "").contains("crate::login::at_login()"));
+    assert!(body(window, "pub fn reopened(", "").contains("reveal(&window);"));
+    assert!(body(window, "pub fn window_ready(", "").contains("reveal(&window);"));
+    assert!(main.contains("window::closing(window, api);"));
+    assert!(main.contains("window::reopened(app);"));
+    assert!(main.contains("window::launched_at_login(app.handle());"));
+}
+
+#[test]
+fn the_permissions_read_the_login_item_through_its_one_door() {
+    // Given - the panel's read of the permissions, and the door to the login item
+    let read = include_str!("../macos/menubar/sources/panel/Permissions.swift");
+    let swift = include_str!("../macos/menubar/sources/panel/Login.swift");
+
+    // When - each is read for what reads the state of the app's login item
+    let reading: Vec<&str> = PANEL
+        .iter()
+        .filter(|(_, source)| source.contains("SMAppService.mainApp.status"))
+        .map(|(name, _)| *name)
+        .collect();
+
+    // Then - the state is read in `Login.status`, which a process that is no app bundle never reaches, and the
+    // permissions say it from there
+    assert_eq!(reading, ["Login.swift"]);
+    assert!(body(swift, "    static func status(", "    ").contains("guard Notices.bundled()"));
+    assert!(read.contains("login(Login.status())"));
 }
 
 #[test]

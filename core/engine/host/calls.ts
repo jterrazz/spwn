@@ -36,8 +36,10 @@ function absent(): never {
 // value: the machine a call is bound to while only its declaration is read, where Go hands nil: it reaches nothing,
 // and every reach of it is an error.
 export const nowhere: Machine = {
+    address: absent,
     configuration: absent,
     engine: absent,
+    facts: absent,
     entries: absent,
     guest: absent,
     history: absent,

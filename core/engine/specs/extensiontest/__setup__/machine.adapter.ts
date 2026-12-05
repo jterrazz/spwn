@@ -9,7 +9,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Exit } from '../../../../kernel/failure/failure.ts';
 import { calls, entries, homeless, noMachine, scoped, section } from '../../../host/host.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
-import { doorOf, heldAt, laid } from './home.ts';
+import { doorOf, heldAt, laid, roleOnly } from './home.ts';
 import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';
 import { servedLine } from './served.ts';
@@ -151,6 +151,10 @@ export class Machine implements Handle {
     readonly engine = (): number => this.#engine;
 
     readonly guest = (): boolean => this.#guest;
+
+    readonly facts: Handle['facts'] = () => roleOnly(this.#guest);
+    readonly address = async (context: Context, machine: string): Promise<string> =>
+        await scoped(this.#of, this.#door()).address(context, machine);
 
     readonly home = async (): Promise<Home> => {
         if (this.#home === '') {

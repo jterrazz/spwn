@@ -15,6 +15,7 @@ import type { Mode } from './kernel/failure/mode.ts';
 import type { Store } from './kernel/record/record.ts';
 import { showing, tart } from './machine/hypervisor/composition.ts';
 import type { Given as Tart } from './machine/hypervisor/composition.ts';
+import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
@@ -272,6 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, home, {
+        address: async (context, name) => await leaseOf(open, context, name),
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => {
             await said(name, located(context, name));
@@ -287,6 +289,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         },
         spell: marked.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
+        system: async (context, name) => await fleet.system(context, name),
         unled: owned.unled,
     });
 }

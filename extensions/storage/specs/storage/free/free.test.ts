@@ -5,10 +5,16 @@ import { settled } from '@spwn/test/double';
 import { rebuilt } from '../../../contract/acts.ts';
 import { free } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
+import { caches } from '../../../internal/domain/disk.ts';
 import { mac } from '../__setup__/homes.ts';
 
+const listed = caches.map((cache) => cache.folder);
+
 // value: the one line a free runs, each folder of the table a word of its own below the home.
-const line = 'sh -c for folder; do rm -rf -- "$HOME/$folder"; done sh .cache';
+const line = `sh -c for folder; do rm -rf -- "$HOME/$folder"; done sh ${listed.join(' ')} .cache`;
+
+// value: the one line a free runs on This Mac: the home's `.cache` alone, the one folder its owner typed.
+const macLine = 'sh -c for folder; do rm -rf -- "$HOME/$folder"; done sh .cache';
 
 const half =
     'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
@@ -16,6 +22,7 @@ const half =
 // value: a machine of that name, told what its disk holds and that the free it runs ends well.
 function answered(name: string): Machine {
     return newMachine(name, storage())
+        .answer('Linux\n', 0, 'uname', '-s')
         .answer(half, 0, 'df', '-Pk', '/')
         .answer(
             '',
@@ -24,7 +31,7 @@ function answered(name: string): Machine {
             '-c',
             'for folder; do rm -rf -- "$HOME/$folder"; done',
             'sh',
-            ...rebuilt,
+            ...(name === mac ? ['.cache'] : rebuilt),
         );
 }
 
@@ -44,9 +51,21 @@ describe('free', () => {
         // When - the machine is freed
         await dev.command('storage', 'free', '--on', 'dev', '--yes');
 
-        // Then - the table names the home's cache alone, and the free ran that one line first
-        expect(rebuilt).toStrictEqual(['.cache']);
+        // Then - the table names the caches the page lists and the home's cache, and the free ran that one line first
+        expect(rebuilt).toStrictEqual([
+            'Library/Developer/Xcode/DerivedData',
+            '.npm/_cacache',
+            '.cache',
+        ]);
         expect(dev.ran[0]).toBe(line);
+    });
+
+    test('a free removes what the page lists: every cache the read sizes is a folder of the table a free empties', () => {
+        // Given - the caches the read sizes and the page lists as what can be rebuilt (plan amendment 158 (S3))
+        const sized = listed;
+
+        // Then - each is a folder a free empties
+        expect(sized.filter((folder) => !rebuilt.includes(folder))).toStrictEqual([]);
     });
 
     test("on This Mac a yes alone empties nothing: the home's .cache is emptied only once the owner types its name", async () => {
@@ -65,11 +84,11 @@ describe('free', () => {
             said.push(told(await mine.command('storage', 'free', '--on', mac, ...words), mine));
         }
 
-        // Then - only the free whose folder was typed and confirmed ran, and the others say what they need
+        // Then - only the free whose folder was typed and confirmed ran, on that folder alone; the others say their need
         const freed = {
             answer: '{"machine":"This Mac","free":5120}\n',
             exit: 0,
-            ran: [line, 'df -Pk /'],
+            ran: [macLine, 'uname -s', 'df -Pk /'],
             refused: '',
         };
         const refused = { answer: '', exit: 2, ran: [], refused: 'storage.home-cache' };
@@ -96,7 +115,7 @@ describe('free', () => {
         const freed = {
             answer: '{"machine":"dev","free":5120}\n',
             exit: 0,
-            ran: [line, 'df -Pk /'],
+            ran: [line, 'uname -s', 'df -Pk /'],
             refused: '',
         };
         expect(said).toStrictEqual([

@@ -70,8 +70,10 @@ export function watching(
 ): Watched {
     const holds: Context[] = [];
     return {
+        address: held.address,
         configuration: held.configuration,
         engine: held.engine,
+        facts: held.facts,
         entries: held.entries,
         guest: held.guest,
         held,

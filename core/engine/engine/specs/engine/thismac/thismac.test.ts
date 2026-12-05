@@ -69,17 +69,18 @@ function healthOf(document: Document): Extract<Block, { readonly kind: 'table' }
 }
 
 describe('thismac', () => {
-    test('the home of This Mac is drawn as the demo draws it: its tiles and Needs you, the machines it runs, Health, Facts, and no switch (D3)', () => {
-        // Given - This Mac's place, nothing needed, one extension a switch could turn
+    test('the home of This Mac is drawn as the demo draws it: its tiles and Needs you, the machines it runs, Health, its switches, Facts (D3, amendment 158 X)', () => {
+        // Given - This Mac's place, nothing needed, one extension a switch turns
 
         // When - the engine lays in what it alone knows
         const home = placed(thisMac, here, { extensions: switchable, needs: [] });
 
-        // Then - its tiles end on Needs you, its machines stay under them, then Health and its facts; no Extensions
+        // Then - its tiles end on Needs you, its machines stay under them, then Health, its Extensions and its facts
         expect(shape(home)).toStrictEqual([
             'tiles',
             'cards:Machines on This Mac',
             'table:Health',
+            'cards:Extensions',
             'facts:Facts',
         ]);
         const [tiles] = home.blocks;

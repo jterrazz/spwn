@@ -51,10 +51,11 @@ export function seeded(home: string): void {
 }
 
 // value: every read the pages of This Mac ask of it while it is only looked at, by its words, each a read that changes
-// nothing: the signed-in accounts, the disk, the power, the clock, the home, the jobs, the kernel, the listeners, the
-// processors, the load, the memory and the disks' counters. The old program's list of its machines is no read of the
-// port: the old program is no concept of it (plan amendment 71); nor are the oracle's logins into `dev`, a machine the
-// port never names without the marker, which reaches its own machines through Spwn's ssh files alone.
+// nothing: the signed-in accounts, the disk, the power, the clock, the home, the jobs, the kernel, the architecture,
+// the version of macOS, the listeners, the processors, the load, the memory and the disks' counters; the facts of This
+// Mac are three of them (plan amendment 159). The old program's list of its machines is no read of the port: the old
+// program is no concept of it (plan amendment 71); nor are the oracle's logins into `dev`, a machine the port never
+// names without the marker, which reaches its own machines through Spwn's ssh files alone.
 export const readsOnAMac: readonly (readonly string[])[] = [
     ['gh', 'api', 'user', '--jq', '.login'],
     ['npm', 'whoami', '--logs-max=0'],
@@ -65,6 +66,8 @@ export const readsOnAMac: readonly (readonly string[])[] = [
     ['printenv', 'HOME'],
     ['launchctl', 'list'],
     ['uname', '-s'],
+    ['uname', '-m'],
+    ['sw_vers', '-productVersion'],
     ['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn'],
     ['sysctl', '-n', 'hw.ncpu'],
     ['sysctl', '-n', 'vm.loadavg'],

@@ -41,9 +41,11 @@ function hungOn(hung: string): { readonly handle: Handle; readonly machine: Mach
         .answer('{}', 0, ...served)
         .answer('https://box.tail0.ts.net:3000/\n', 0, ...serve);
     const handle: Handle = {
+        address: machine.address,
         configuration: machine.configuration,
         engine: machine.engine,
         entries: machine.entries,
+        facts: () => ({ arch: '', distro: '', like: [], role: 'guest', system: '', version: '' }),
         guest: machine.guest,
         history: machine.history,
         home: machine.home,

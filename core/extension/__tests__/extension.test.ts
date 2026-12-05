@@ -98,14 +98,22 @@ const beyond = new Set([
 ]);
 // value: the fields a type of the port gives beyond its Go struct, each raising the API's number by one:
 // `Page.emptyWhen`, the refusals of its call a page reads as its empty state (divergences.md, "The two APIs", plan
-// amendment 143 (a)) in the rise to 32, and `Extension.runsOn`, the kinds of machine an extension applies to
-// (divergences.md, "The two APIs", plan amendments 149 (a) and 155) in the rise to 33; the rise to 34 is the field
-// `remedy` of an unread read and of an unread group, display types no Go list holds (plan amendment 163).
+// amendment 143 (a)) in the rise to 32; and in the one rise to 34 (divergences.md, "The two APIs", plan amendment 159,
+// `design/EXTENSION-ADAPTERS.md`), which took back the rise to 33's `Extension.runsOn`: `Extension.adapters`, the parts
+// that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, and
+// `Machine.facts`, what a machine says it is; and in the rise to 35 (plan amendments 159 and 170), `Machine.address`, where
+// This Mac's hypervisor runs a machine of its fleet. The rise to 36 is the field `remedy` of an unread read and of an
+// unread group, display types no Go list holds (plan amendments 163 and 169).
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
-    ['Extension', ['runsOn']],
+    ['Extension', ['adapters', 'leaves']],
+    ['Job', ['every']],
+    ['Machine', ['address', 'facts']],
 ]);
-const raisedApi = 34;
+// value: the types the port gives beyond the Go's, in the same rise to 34 (plan amendment 159): what a machine says it
+// is and its role, and an adapted part, its adapters and where each is placed.
+const typesBeyond = new Set(['Adapted', 'Adapter', 'Adapting', 'On', 'Role', 'Traits']);
+const raisedApi = 36;
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));
@@ -120,7 +128,9 @@ const renamed = renamesOf(readFileSync(join(lists, 'renamed.txt'), 'utf8'));
 const portName = (name: string): string => renamed.get(name) ?? camel(name);
 // value: the type the face names beyond the Go's: `Context`, which every function of a concept is handed, and which Go
 // took from its standard library.
-const port = sources.flatMap((source) => ported(source)).filter((one) => one.name !== 'Context');
+const port = sources
+    .flatMap((source) => ported(source))
+    .filter((one) => one.name !== 'Context' && !typesBeyond.has(one.name));
 
 // value: the modules of the API, each loaded whole, so that every value it exports is read; `strict.ts` aside, the
 // reader `bind.go` keeps to itself, which no extension is handed.
@@ -160,9 +170,10 @@ describe('extension', () => {
 
         // Then - the port says the one after it, raised by the field beyond the Go's; the files loaded are the zone's
         expect([number?.kind === 'value' ? number.literal : undefined, api]).toStrictEqual([
-            31, 34,
+            31, 36,
         ]);
         expect(files).toStrictEqual([
+            'adapter.ts',
             'bind.ts',
             'blocks.ts',
             'closed.ts',

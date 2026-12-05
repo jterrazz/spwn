@@ -1,11 +1,16 @@
 import AppKit
 import MenuBar
+import ServiceManagement
 
 // invariant: the stories are the panel's suite: each `<id>.json` holds what the engine answered and which machines are
 // invariant: unfolded, and `<id>.drawn` every word the panel draws of it. A story whose drawing differs, a story with no
 // invariant: drawing and a drawing with no story each fail the run; `--write` rewrites the drawings instead. Beside
-// invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else, and the item's
-// invariant: mark fails it when it strays from the renders of its SVG at 1x or 2x.
+// invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else, each form of
+// invariant: the item's mark fails it when it strays from the renders of its SVG at 18 or 16 pt, 1x or 2x, an item
+// invariant: that says a number fails it, and so does a story's item whose dressed button holds a title or whose mark
+// invariant: is lit otherwise than the item says. A story may name the `last` mark the item showed before it. A launch
+// invariant: read at login that macOS did not make at login, or the reverse, fails the run too, and so does a state of
+// invariant: the login item read as another.
 
 let folder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -21,12 +26,16 @@ func heard(_ raw: Any) -> Heard {
     return Heard.fromLine(line)
 }
 
-func drawn(_ story: URL) throws -> String {
+func drawing(_ story: URL) throws -> Drawn {
     let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: story)) as? [String: Any] ?? [:]
     let answers = (raw["heard"] as? [String: Any] ?? [:]).mapValues(heard)
     let unfolded = raw["unfolded"] as? [String] ?? []
-    let drawing = Drawn.of(name: "Spwn Next", heard: answers, unfolded: unfolded, zone: TimeZone(identifier: "UTC")!)
-    return drawing.written().joined(separator: "\n") + "\n"
+    let last = (raw["last"] as? String).flatMap(Glyph.Form.init(rawValue:)) ?? .plain
+    return Drawn.of(name: "Spwn Next", heard: answers, unfolded: unfolded, last: last, zone: TimeZone(identifier: "UTC")!)
+}
+
+func drawn(_ story: URL) throws -> String {
+    try drawing(story).written().joined(separator: "\n") + "\n"
 }
 
 let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
@@ -104,29 +113,42 @@ func alphas(_ rep: NSBitmapImageRep) -> [Int] {
     return values
 }
 
-func drawnGlyph(_ pixels: Int) -> NSBitmapImageRep? {
+func rendered(_ image: NSImage, side: CGFloat, pixels: Int) -> NSBitmapImageRep? {
     guard let rep = NSBitmapImageRep(
         bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
     ) else { return nil }
-    rep.size = NSSize(width: Glyph.side, height: Glyph.side)
+    rep.size = NSSize(width: side, height: side)
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    Glyph.image(label: "Spwn Next").draw(in: NSRect(x: 0, y: 0, width: Glyph.side, height: Glyph.side))
+    image.draw(in: NSRect(x: 0, y: 0, width: side, height: side))
     NSGraphicsContext.restoreGraphicsState()
     return rep
 }
 
-let marks: [(String, Int)] = [("glyph.png", 18), ("glyph@2x.png", 36)]
-for (file, pixels) in marks {
-    let image = Glyph.image(label: "Spwn Next")
-    guard image.isTemplate, image.size == NSSize(width: 18, height: 18) else {
-        print("FAIL mark \(file): the item's mark is no 18 pt template")
+func drawnGlyph(_ form: Glyph.Form, side: CGFloat, pixels: Int, phase: Int = 0) -> NSBitmapImageRep? {
+    rendered(Glyph.image(form, side: side, phase: phase, label: "Spwn Next"), side: side, pixels: pixels)
+}
+
+// value: each form's renders, named as `build-icons.sh` writes them: `glyph<form>[-16][@2x].png`.
+let suffixes: [Glyph.Form: String] = [.plain: "", .need: "-need", .wave: "-wave", .slashed: "-slashed"]
+var marks: [(String, Glyph.Form, CGFloat, Int)] = []
+for form in Glyph.Form.allCases {
+    for side in [Glyph.side, Glyph.panel] {
+        let base = "glyph\(suffixes[form] ?? "?")\(side == Glyph.side ? "" : "-\(Int(side))")"
+        marks.append(("\(base).png", form, side, Int(side)))
+        marks.append(("\(base)@2x.png", form, side, Int(side) * 2))
+    }
+}
+for (file, form, side, pixels) in marks {
+    let image = Glyph.image(form, side: side, label: "Spwn Next")
+    guard image.isTemplate, image.size == NSSize(width: side, height: side) else {
+        print("FAIL mark \(file): the item's mark is no \(Int(side)) pt template")
         failed += 1
         continue
     }
     guard let data = try? Data(contentsOf: icons.appendingPathComponent(file)), let expected = NSBitmapImageRep(data: data),
-          expected.pixelsWide == pixels, let drawnRep = drawnGlyph(pixels)
+          expected.pixelsWide == pixels, let drawnRep = drawnGlyph(form, side: side, pixels: pixels)
     else {
         print("FAIL mark \(file): no render of \(pixels) px to hold the mark to")
         failed += 1
@@ -143,5 +165,117 @@ for (file, pixels) in marks {
     }
 }
 
-print("\(stories.count) stories, \(placements.count) placements, \(marks.count) marks, \(failed) failed")
+// value: the events that may open the app, each with whether it is a launch macOS made at login.
+func opening(_ id: AEEventID, said: OSType?) -> NSAppleEventDescriptor {
+    let event = NSAppleEventDescriptor(
+        eventClass: kCoreEventClass, eventID: id, targetDescriptor: nil,
+        returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID)
+    )
+    if let said {
+        event.setParam(NSAppleEventDescriptor(enumCode: said), forKeyword: keyAEPropData)
+    }
+    return event
+}
+
+let launches: [(String, NSAppleEventDescriptor?, Bool)] = [
+    ("an open at login", opening(AEEventID(kAEOpenApplication), said: OSType(keyAELaunchedAsLogInItem)), true),
+    ("an open by hand", opening(AEEventID(kAEOpenApplication), said: nil), false),
+    ("an open as a service", opening(AEEventID(kAEOpenApplication), said: OSType(keyAELaunchedAsServiceItem)), false),
+    ("a reopen said at login", opening(AEEventID(kAEReopenApplication), said: OSType(keyAELaunchedAsLogInItem)), false),
+    ("no event", nil, false),
+]
+for (name, event, expected) in launches {
+    let read = Login.atLogin(event)
+    if read == expected {
+        print("ok launch: \(name)")
+    } else {
+        print("FAIL launch: \(name): expected \(expected), read \(read)")
+        failed += 1
+    }
+}
+
+// value: what macOS answers for the app's own login item, each with the code the process reads; macOS 26 says an app
+// value: it never registered, or one turned off, not found (MB-M7's VM proof), and the owner may still turn that one on.
+let statuses: [(String, SMAppService.Status, Int32)] = [
+    ("enabled", .enabled, 0),
+    ("not registered", .notRegistered, 1),
+    ("never registered, said not found", .notFound, 1),
+    ("held for approval", .requiresApproval, 2),
+]
+for (name, status, expected) in statuses {
+    let read = Login.said(status)
+    if read == expected {
+        print("ok status: \(name)")
+    } else {
+        print("FAIL status: \(name): expected \(expected), read \(read)")
+        failed += 1
+    }
+}
+
+// value: the wave's phases light the same three dots in turn: each phase differs from the others, and none adds or
+// value: takes ink, so its total alpha stays within 1 % of phase 0's.
+var waves = 0
+if let first = drawnGlyph(.wave, side: Glyph.side, pixels: 36).map(alphas) {
+    var seen = [first]
+    for phase in 1..<Glyph.phases {
+        waves += 1
+        guard let next = drawnGlyph(.wave, side: Glyph.side, pixels: 36, phase: phase).map(alphas) else { continue }
+        let ink = Double(next.reduce(0, +)) / Double(first.reduce(0, +))
+        if seen.contains(next) || abs(ink - 1) > 0.01 {
+            print("FAIL wave phase \(phase): it repeats another phase or changes the ink (\(String(format: "%.3f", ink)))")
+            failed += 1
+        } else {
+            print("ok wave phase \(phase): ink \(String(format: "%.3f", ink))")
+        }
+        seen.append(next)
+    }
+}
+
+// invariant: the item never says a number, in its mark or in its words (the owner, 2026-12-05: "pas de chiffre").
+var numbered = 0
+for name in stories {
+    guard let line = (try? drawn(folder.appendingPathComponent(name)))?.split(separator: "\n").first else { continue }
+    if line.contains(where: \.isNumber) {
+        print("FAIL \(name): the item says a number: \(line)")
+        numbered += 1
+    }
+}
+failed += numbered
+
+// invariant: each story's item is dressed on a button by the one path the host dresses its status button with: the
+// invariant: button carries the mark and no title, so nothing but the mark is ever written in the bar, and a dimmed
+// invariant: item's mark has no pixel past the dimmed ink while a lit one reaches full ink (design/MENUBAR.md
+// invariant: section 7, the panel's states: not answering is the last mark dimmed, slashed only when the engine is down).
+var dressed = 0
+MainActor.assumeIsolated {
+    for name in stories {
+        guard let item = (try? drawing(folder.appendingPathComponent(name)))?.item else { continue }
+        dressed += 1
+        let button = NSButton(frame: NSRect(x: 0, y: 0, width: 34, height: 22))
+        button.title = "Spwn Next"
+        item.dress(button)
+        if !button.title.isEmpty || button.attributedTitle.length > 0 {
+            print("FAIL \(name): the item's button says \"\(button.title)\"")
+            failed += 1
+            continue
+        }
+        guard let image = button.image, image.isTemplate,
+              let rep = rendered(image, side: Glyph.side, pixels: Int(Glyph.side) * 2)
+        else {
+            print("FAIL \(name): the item's button carries no template mark")
+            failed += 1
+            continue
+        }
+        let ink = alphas(rep).max() ?? 0
+        let lit = item.dimmed ? ink <= Int((Glyph.dimmed * 255).rounded()) + 2 : ink >= 250
+        if lit {
+            print("ok dressed \(name): \(item.dimmed ? "dimmed" : "lit"), ink \(ink)")
+        } else {
+            print("FAIL \(name): the item's mark is \(item.dimmed ? "dimmed" : "lit") and its ink reaches \(ink)")
+            failed += 1
+        }
+    }
+}
+
+print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)

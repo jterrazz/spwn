@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../../native/icons"
 # invariant: the icons are drawn from the three SVGs of `source/` and from nothing else: `png` renders them by
 # rsvg-convert, on any host that has it; `icns` packs the rendered set by macOS's iconutil. Below 64 px the Dock
 # icon is the one redrawn at 32, `spwn-icon-32.svg`, never the master shrunk; the menu bar glyph is black on alpha,
-# 18 pt at 1x and 2x, the template macOS tints.
+# in its four forms (plain, need, wave, slashed), at 18 and 16 pt, each at 1x and 2x, the template macOS tints.
 
 render() {
     rsvg-convert --width "$2" --height "$2" --format png --output "$3" "source/$1"
@@ -33,8 +33,12 @@ png)
     cp spwn.iconset/icon_128x128.png 128x128.png
     cp spwn.iconset/icon_128x128@2x.png 128x128@2x.png
     cp spwn.iconset/icon_512x512@2x.png icon.png
-    render spwn-glyph.svg 18 glyph.png
-    render spwn-glyph.svg 36 glyph@2x.png
+    for form in "" -need -wave -slashed; do
+        render "spwn-glyph$form.svg" 18 "glyph$form.png"
+        render "spwn-glyph$form.svg" 36 "glyph$form@2x.png"
+        render "spwn-glyph$form.svg" 16 "glyph$form-16.png"
+        render "spwn-glyph$form.svg" 32 "glyph$form-16@2x.png"
+    done
     ;;
 icns)
     iconutil --convert icns --output icon.icns spwn.iconset

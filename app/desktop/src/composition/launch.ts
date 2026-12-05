@@ -185,6 +185,7 @@ function permittedBy(shell: Shell, work: Work): Permitted | undefined {
     let reached: Reached = 'untried';
     return {
         allow: shell.allow,
+        ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,
         reach: async () => {
             reached = await network.reach();

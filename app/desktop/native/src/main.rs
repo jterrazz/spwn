@@ -2,6 +2,7 @@
 
 mod engine_child;
 mod link;
+mod login;
 mod machines;
 mod menubar;
 mod next;
@@ -79,13 +80,15 @@ fn panel(_app: &AppHandle) {}
 // invariant: this process holds a window, the menu bar of macOS, their links to the engine, and its own engine as a
 // invariant: child. Beside it, it starts only what the owner asks of a machine from the window (plan amendment 140
 // invariant: (c)): Terminal by macOS's `open`, on the one opener it writes, and one command by the bundle's command line. It
-// invariant: installs nothing, updates nothing and writes no other file; `footprint_test.rs` holds it to that.
+// invariant: installs nothing, updates nothing and writes no other file; it registers itself to open at login only at
+// invariant: the owner's press of that switch. `footprint_test.rs` holds it to that.
 fn main() {
     tauri::Builder::default()
         .manage(Arc::new(engine_child::Engine::default()))
         .manage(Arc::new(next::Calls::default()))
         .manage(window::Shown::default())
         .invoke_handler(tauri::generate_handler![
+            login::login_show,
             next::next_ask,
             next::next_hang,
             notices::notices_allow,
@@ -101,6 +104,7 @@ fn main() {
         ])
         .on_window_event(on_window)
         .setup(|app| {
+            window::launched_at_login(app.handle());
             child(app.handle());
             window::sized(app.handle());
             window::backstop(app.handle().clone());
