@@ -92,34 +92,43 @@ export class One {
 
     async under<T>(keys: readonly Key[], work: () => Promise<T>, asking?: Asking): Promise<T> {
         const holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
-        const taken = this.#locks.asked(keys, holder);
-        if (!(await within(taken, asking?.turn))) {
+        await this.#taken(keys, holder, asking?.turn);
+        try {
+            const cancel = turning(keys) ? undefined : asking?.cancel;
+            return await this.#ran(labelOf(holder.name, keys), cancel, work);
+        } finally {
+            this.#locks.free(keys, holder);
+        }
+    }
+
+    async #taken(keys: readonly Key[], holder: Holder, bound: Bound | undefined): Promise<void> {
+        if (!(await within(this.#locks.asked(keys, holder), bound))) {
             const blocking = this.#locks.blocking(keys);
             this.#locks.left(keys, holder);
-            throw busy.of(waited(blocking, asking?.turn?.grace ?? 0));
+            throw busy.of(waited(blocking, bound?.grace ?? 0));
         }
         if (this.#closed !== undefined) {
             this.#locks.free(keys, holder);
             throw busy.of(this.#closed);
         }
-        const act =
-            asking?.cancel === undefined || turning(keys)
-                ? undefined
-                : { cancel: asking.cancel, cancelled: false, label: labelOf(holder.name, keys) };
-        if (act !== undefined) {
-            this.#running.add(act);
+    }
+
+    async #ran<T>(
+        label: string,
+        cancel: (() => void) | undefined,
+        work: () => Promise<T>,
+    ): Promise<T> {
+        if (cancel === undefined) {
+            return await work();
         }
+        const act: Running = { cancel, cancelled: false, label };
+        this.#running.add(act);
         try {
             return await work();
         } catch (error) {
-            throw act?.cancelled === true
-                ? interrupted.of(`${act.label}: ${this.#closed ?? ''}`)
-                : error;
+            throw act.cancelled ? interrupted.of(`${label}: ${this.#closed ?? ''}`) : error;
         } finally {
-            if (act !== undefined) {
-                this.#running.delete(act);
-            }
-            this.#locks.free(keys, holder);
+            this.#running.delete(act);
         }
     }
 

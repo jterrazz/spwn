@@ -120,8 +120,7 @@ describe('fetched', () => {
         const ended = await endedWithin(engine);
         writeFileSync(release, '', { mode: 0o600 });
 
-        // Then - the plan and the question named the fetch, the quit answered, the fetch was told it was interrupted,
-        // and Spwn closed
+        // Then - the plan and the question named the fetch, the quit answered, the fetch was interrupted, Spwn closed
         expect([
             held,
             plan.includes('cancel the operations that run now, each told it was interrupted: images.update of macos'),
@@ -155,8 +154,7 @@ describe('fetched', () => {
         const ended = await endedWithin(engine);
         writeFileSync(release, '', { mode: 0o600 });
 
-        // Then - the question named the fetch, the restart answered, the fetch was told it was interrupted, and the
-        // engine answered again
+        // Then - the question named the fetch, the restart answered, the fetch was interrupted, the engine answers again
         expect([
             held,
             codeOf(asked),
