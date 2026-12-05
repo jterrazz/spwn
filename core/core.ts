@@ -14,7 +14,7 @@ import { from } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import type { Store } from './kernel/record/record.ts';
 import { opener, showing } from './machine/hypervisor/composition.ts';
-import type { Given as Tart } from './machine/hypervisor/composition.ts';
+import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
@@ -95,6 +95,17 @@ export const questions: readonly Question[] = [
 
 // value: the user every machine Spwn made is reached as, and the most kept of each stream of a command run by sshd.
 const guestLogin = { most: 1_048_576, user: 'admin' };
+
+// value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
+function tartOf(grounds: Grounds): Opening {
+    return {
+        data: grounds.data,
+        folder: grounds.folder,
+        hosting: grounds.hosting,
+        installs: grounds.system.installs,
+        runner: grounds.system.programs,
+    };
+}
 
 // invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
 // state, opened by its path each time they are written, and through one block led in his ssh configuration, written
@@ -214,8 +225,7 @@ type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[
 // reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const home = homeOf(grounds.home);
-    const { installs: installed, programs: runner } = grounds.system;
-    const open = behindTheMarker(home, opener({ ...grounds, installs: installed, runner }));
+    const open = behindTheMarker(home, opener(tartOf(grounds)));
     const owned = own({
         carries: [...reach.carries, pluginsCarried],
         clock: reach.now,
