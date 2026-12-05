@@ -92,7 +92,7 @@ fn the_process_writes_the_opener_of_a_terminal_and_no_other_file() {
     assert_eq!(said_times("written(", reach), 3);
 }
 
-const PANEL: [(&str, &str); 10] = [
+const PANEL: [(&str, &str); 11] = [
     (
         "Login.swift",
         include_str!("../macos/menubar/sources/panel/Login.swift"),
@@ -116,6 +116,10 @@ const PANEL: [(&str, &str); 10] = [
     (
         "Drawn.swift",
         include_str!("../macos/menubar/sources/panel/Drawn.swift"),
+    ),
+    (
+        "Glyph.swift",
+        include_str!("../macos/menubar/sources/panel/Glyph.swift"),
     ),
     (
         "Heard.swift",
