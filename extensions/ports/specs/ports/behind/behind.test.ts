@@ -122,6 +122,57 @@ describe('behind', () => {
         expect(servedBy(mac)).toStrictEqual([`40001 http://${neighbour}:3000`]);
     });
 
+    test('testHttpsOffServesAGuestShareWhereItsMacRunsItNow', async () => {
+        // Given - two guests' ports shared through their Mac, then the first run at another address, the second bridged
+        const mac = signedInMac();
+        const p = await openedOn(mac);
+        const guest = guestOf('dev');
+        const other = guestOf('other');
+        await share(p, guest, '9000', audience.private);
+        await share(p, other, '3000', audience.private);
+        mac.guests.set('dev', '192.168.64.7');
+        mac.guests.set('other', '192.168.1.20');
+
+        // When - both guests' shares are switched to plain http
+        await p.https(background(), guest, { state: 'off' });
+        const refused = await failure(p.https(background(), other, { state: 'off' }));
+
+        // Then - the first is served again where the Mac runs it now; the second is refused and left as it was served
+        expect(refused).toMatch(/^ports\.unreadable: other: 192\.168\.1\.20/u);
+        expect(servedBy(mac)).toStrictEqual([
+            '40000 http://192.168.64.7:9000 http',
+            `40001 http://${neighbour}:3000`,
+        ]);
+    });
+
+    test('testAGuestHandedAsTheEngineOpensIsNeverTakenForItsMac', async () => {
+        // Given - the engine opened on This Mac, then handed a guest as it opens
+        const mac = signedInMac();
+        const p = await openedOn(mac);
+        await p.opens(background(), guestOf('other'));
+
+        // When - a guest's port is shared
+        await share(p, guestOf('dev'), '9000', audience.private);
+
+        // Then - This Mac serves it
+        expect(servedBy(mac)).toStrictEqual([`40000 ${target}`]);
+    });
+
+    test('testAGuestShareIsCarriedByItsMacBeforeItIsServed', async () => {
+        // Given - a Mac whose memory refuses to write anything
+        const mac = signedInMac();
+        const p = await openedOn(mac);
+        const refusing: typeof mac.handle.remember = async () =>
+            await Promise.reject(new Error('the memory is full'));
+        Object.assign(mac.handle, { remember: refusing });
+
+        // When - a guest's port is shared through it
+        const refused = await failure(share(p, guestOf('dev'), '9000', audience.private));
+
+        // Then - refused, and nothing served that no beat would take back
+        expect([refused === '', servedBy(mac)]).toStrictEqual([false, []]);
+    });
+
     test('testTheMacsBeatKeepsWhatItCannotReadOrTakeBack', async () => {
         // Given - a guest's port shared through its Mac, the guest then deleted, and the Mac signed out
         const mac = signedInMac();

@@ -11,7 +11,7 @@ import type { Files } from '../../../../system/contract/files.ts';
 import type { RootPort } from '../../../../system/contract/root.ts';
 import type { Histories, Place } from '../gateway/histories.ts';
 import { handle, homedOf, noFleet } from '../handle.ts';
-import type { Port } from '../handle.ts';
+import type { Fleet, Port } from '../handle.ts';
 import { openSwitches, Switches } from '../switches.ts';
 
 function key(at: Place): string {
@@ -38,6 +38,7 @@ function heldHistories(): Histories {
 // value: the engine's own handle of a part on a machine, over the histories and the home given, and the port of root
 // when one is handed.
 function handed(given: {
+    readonly fleet?: Fleet;
     readonly histories: Histories;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly machine: string;
@@ -52,7 +53,7 @@ function handed(given: {
         opted: [],
     });
     return handle({
-        fleet: noFleet,
+        fleet: given.fleet ?? noFleet,
         histories: given.histories,
         homed: given.homed,
         machine: given.machine,
@@ -118,6 +119,41 @@ function noting(name: string): Extension {
 }
 
 describe('handle', () => {
+    test("the address of a machine is the one the fleet says by its name; This Mac answers none, its fleet never asked, and nothing runs", async () => {
+        // Given - the engine's own handle on dev, over a fleet that writes down what it is asked
+        const asked: string[] = [];
+        const fleet: Fleet = {
+            address: async (_context, name) => {
+                asked.push(`address ${name}`);
+                return await Promise.resolve('192.168.64.7');
+            },
+            locate: async (_context, name) => {
+                asked.push(`locate ${name}`);
+                await Promise.resolve();
+            },
+            run: async (_context, name, command) => {
+                asked.push(`run ${name} ${command.join(' ')}`);
+                return await Promise.resolve({ exit: 0, output: '' });
+            },
+        };
+        const machined = handed({
+            fleet,
+            histories: heldHistories(),
+            homed: undefined,
+            machine: 'dev',
+            of: example(),
+        });
+
+        // When - it asks where dev runs, then This Mac
+        const said = [
+            await machined.address(background(), 'dev'),
+            await machined.address(background(), thisMac),
+        ];
+
+        // Then - the fleet's address for dev, none for This Mac, and the fleet asked dev's address alone
+        expect([said, asked]).toStrictEqual([['192.168.64.7', ''], ['address dev']]);
+    });
+
     test('the engine hands the home of This Mac alone, below any scope of the API', async () => {
         // Given - the engine's own handle on dev and on This Mac, over a home that is handed
 
