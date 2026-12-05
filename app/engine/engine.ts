@@ -1,3 +1,4 @@
+import { idOf, pinned } from '@spwn/core';
 import type { Held, Hold, Identity, Local, Peer, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { lock as lockName, socket as socketName } from '@spwn/core/kernel/configuration/place';
@@ -11,6 +12,7 @@ import { endGrace, turnWait } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded } from './guarded.ts';
+import { holds } from './held.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
 import { living } from './life.ts';
@@ -226,6 +228,7 @@ export class Process {
                     clock,
                     ended,
                     keep,
+                    keyed: holds({ idOf, pinned }),
                     log,
                     now,
                     turn: { ...grace, grace: turnWait },

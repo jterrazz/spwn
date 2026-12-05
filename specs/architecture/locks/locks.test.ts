@@ -1,4 +1,4 @@
-import { pinned } from '@spwn/core';
+import { idOf, pinned } from '@spwn/core';
 import { join } from 'node:path';
 
 import { holds, keyed, turn, turned } from '../../../app/engine/held.ts';
@@ -33,6 +33,9 @@ async function resources(): Promise<readonly Resource[]> {
 const image = pinned[0] ?? '';
 const sample = { image, machine: image, machinefile: '', name: image };
 
+// value: the engine's lock table, over the core's own names.
+const table = holds({ idOf, pinned });
+
 // invariant: a writer covers a resource when it takes one of the keys the row names: the guest of the sample's image
 // in any way, or the image store exclusive where the row says `images!`.
 function covers(keys: readonly Key[], row: Resource): boolean {
@@ -48,7 +51,7 @@ function covers(keys: readonly Key[], row: Resource): boolean {
 }
 
 function narrowed(name: string): boolean {
-    return !holds(name, sample).some((key) => key.name === turn);
+    return !table(name, sample).some((key) => key.name === turn);
 }
 
 // invariant: the lock table's structural promises (LONG-ACTIONS section 7 test 7, as JUDGEMENT-2026-12-05 section 1.4
@@ -82,7 +85,7 @@ describe('locks', () => {
                 .filter((row) => row.writers.some((name) => narrow.includes(name)))
                 .flatMap((row) =>
                     row.writers
-                        .filter((name) => !covers(holds(name, sample), row))
+                        .filter((name) => !covers(table(name, sample), row))
                         .map((name) => `${row.name}: ${name}`),
                 ),
         }).toStrictEqual({ narrow: ['images.update'], uncovered: [], unlisted: [] });

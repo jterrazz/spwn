@@ -1,4 +1,6 @@
-import { idOf, pinned } from '@spwn/core';
+// value: what the table reads of the core, handed by the engine: the images this build fetches alone, by name, and the
+// id a make derives from a name.
+export type Named = { readonly idOf: (name: string) => string; readonly pinned: readonly string[] };
 
 // value: one key of the engine's lock table, by its name, taken shared or exclusive.
 export type Key = { readonly name: string; readonly shared: boolean };
@@ -35,7 +37,7 @@ function word(input: Given, field: string): string {
 // invariant: a fetch of an image this build pins by digest is narrowed out of the turn: it holds its guest's name
 // exclusive and the image store shared, and nothing else, so an act on any other guest runs beside it. An update of
 // any other image is a build, and a bare update fetches every image held: both keep the turn.
-function updated(input: Given): readonly Key[] {
+function updated(pinned: readonly string[], input: Given): readonly Key[] {
     const image = word(input, 'image');
     if (image === '') {
         return [alone, exclusive(images)];
@@ -46,21 +48,22 @@ function updated(input: Given): readonly Key[] {
 
 // invariant: a make takes the guest of the id its name derives exclusive, and its image's guest shared, so it never
 // runs beside a fetch of an image of that name or of its own image.
-function made(input: Given): readonly Key[] {
-    const id = idOf(word(input, 'name'));
+function made(id: string, input: Given): readonly Key[] {
     return [alone, exclusive(guest(id)), shared(guest(word(input, 'image'))), shared(images)];
 }
 
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
-const rows: Readonly<Record<string, Hold>> = {
-    'engine.uninstall': () => [alone, exclusive(images)],
-    'images.build': () => [alone, exclusive(images)],
-    'images.delete': (input) => [alone, exclusive(guest(word(input, 'image'))), shared(images)],
-    'images.update': updated,
-    'machines.create': made,
-    'memory.reset': () => [alone, exclusive(images)],
-};
+function rowsOf(named: Named): Readonly<Record<string, Hold>> {
+    return {
+        'engine.uninstall': () => [alone, exclusive(images)],
+        'images.build': () => [alone, exclusive(images)],
+        'images.delete': (input) => [alone, exclusive(guest(word(input, 'image'))), shared(images)],
+        'images.update': (input) => updated(named.pinned, input),
+        'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
+        'memory.reset': () => [alone, exclusive(images)],
+    };
+}
 
 // value: every other act the program declares, each holding the turn alone, as the oracle's one mutex held it.
 export const turned: readonly string[] = [
@@ -124,12 +127,19 @@ export const turned: readonly string[] = [
 ];
 
 // value: the names of the acts the table holds a row of beyond the turn.
-export const keyed: readonly string[] = Object.keys(rows).toSorted();
+export const keyed: readonly string[] = Object.keys(rowsOf({ idOf: String, pinned: [] })).toSorted();
+
+// value: the keys an act takes, by its name, from its input.
+export type Holds = (name: string, input: Given) => readonly Key[];
 
 // invariant: an act with no row, a call the table does not know among them, takes the turn exclusive.
-export function holds(name: string, input: Given): readonly Key[] {
-    return rows[name]?.(input) ?? [alone];
+export function holds(named: Named): Holds {
+    const rows = rowsOf(named);
+    return (name, input) => rows[name]?.(input) ?? [alone];
 }
+
+// value: the table of an engine handed no names of the core: every act takes the turn, as before the table.
+export const unnamed: Holds = () => [alone];
 
 // invariant: a line whose input is no object of words is read as no words, so its act keeps the turn or names keys of
 // empty words, never fewer keys than its row says.

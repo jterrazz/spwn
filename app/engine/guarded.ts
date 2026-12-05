@@ -10,8 +10,8 @@ import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
-import { beaten, given, holds, turn } from './held.ts';
-import type { Given, Key } from './held.ts';
+import { beaten, given, turn, unnamed } from './held.ts';
+import type { Holds, Key } from './held.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { closedOn, write } from './serve.ts';
@@ -25,7 +25,7 @@ export type Guards = Acts &
     Logged & {
         readonly bound?: Bound | undefined;
         readonly calls: readonly Handler[];
-        readonly keyed?: ((name: string, input: Given) => readonly Key[]) | undefined;
+        readonly keyed?: Holds | undefined;
         readonly turn?: Bound | undefined;
     };
 
@@ -62,8 +62,9 @@ export class One {
         const holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
         const taken = this.#locks.asked(keys, holder);
         if (!(await within(taken, asking?.turn))) {
-            void this.#freed(taken, keys, holder);
-            throw busy.of(waited(this.#locks.blocking(keys), asking?.turn?.grace ?? 0));
+            const blocking = this.#locks.blocking(keys);
+            this.#locks.left(keys, holder);
+            throw busy.of(waited(blocking, asking?.turn?.grace ?? 0));
         }
         if (this.#closed !== undefined) {
             this.#locks.free(keys, holder);
@@ -85,11 +86,6 @@ export class One {
         return () => {
             this.#locks.free(keys, holder);
         };
-    }
-
-    async #freed(taken: Promise<void>, keys: readonly Key[], holder: Holder): Promise<void> {
-        await taken;
-        this.#locks.free(keys, holder);
     }
 
     // invariant: a read takes no turn: it runs beside the call that holds the engine, at once, and is refused
@@ -139,7 +135,7 @@ function logging(handler: Handler, logged: Logged): Handler {
 function alone(handler: Handler, one: One, asked: Guards): Handler {
     const { name } = handler.meta();
     const asking = { name, now: asked.now, turn: asked.turn };
-    const keys = asked.keyed ?? holds;
+    const keys = asked.keyed ?? unnamed;
     return {
         invoke: async (context, input, each) =>
             await one.under(

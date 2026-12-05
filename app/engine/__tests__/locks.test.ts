@@ -3,6 +3,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from '../bounded.ts';
 import { beat, guarded, One } from '../guarded.ts';
+import { holds } from '../held.ts';
 import { kept } from './__setup__/ground.ts';
 import { naming, read, settled } from './__setup__/specimens.ts';
 
@@ -23,6 +24,9 @@ async function timed(handler: Handler | undefined): Promise<readonly [unknown, b
     const answer = await asked(handler, '{}');
     return [answer, Bun.nanoseconds() - start < 200_000_000];
 }
+
+// value: the lock table of an engine whose build pins macos alone, whose make derives an id by lowercasing its name.
+const keyed = holds({ idOf: (name) => name.toLowerCase(), pinned: ['macos'] });
 
 // value: a wait of 50 ms for the keys of a call.
 const brief: Bound = {
@@ -76,6 +80,7 @@ describe('locks', () => {
                 quick('machines.stop', ['machine'], ran),
                 quick('machines.create', ['name', 'image'], ran),
             ],
+            keyed,
             log: kept(),
             now: () => 86_400_000,
             turn: brief,
@@ -113,6 +118,7 @@ describe('locks', () => {
                 holding('images.update', ['image'], letGo.promise, ran),
                 quick('machines.stop', ['machine'], ran),
             ],
+            keyed,
             log: kept(),
             now: () => 86_400_000,
             turn: brief,
@@ -137,6 +143,7 @@ describe('locks', () => {
                 holding('machines.create', ['name', 'image'], letGo.promise, ran),
                 quick('machines.delete', ['name'], ran),
             ],
+            keyed,
             log: kept(),
             now: () => 0,
         });
@@ -169,6 +176,7 @@ describe('locks', () => {
                 quick('machines.start', ['name'], ran),
                 holding('images.update', ['image'], fetched.promise, ran),
             ],
+            keyed,
             log: kept(),
             now: () => 86_400_000,
             turn: { ...brief, grace: 1000 },
@@ -208,6 +216,7 @@ describe('locks', () => {
                 holding('images.update', ['image'], fetched.promise, ran),
                 quick('machines.stop', ['machine'], ran),
             ],
+            keyed,
             log: kept(),
             now: () => 0,
         });

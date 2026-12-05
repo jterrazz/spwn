@@ -8,6 +8,7 @@ type Hands = { readonly shared: Holder[]; sole: Holder | undefined };
 
 // value: a call waiting for its keys: the keys, who asks, and what lets it go once it holds them all.
 type Waiter = {
+    gone: boolean;
     readonly grant: () => void;
     readonly holder: Holder;
     readonly keys: readonly Key[];
@@ -36,6 +37,7 @@ export class Locks {
     async asked(keys: readonly Key[], holder: Holder): Promise<void> {
         const { promise, resolve } = Promise.withResolvers<undefined>();
         this.#waiting.push({
+            gone: false,
             grant: () => {
                 resolve(undefined);
             },
@@ -55,6 +57,17 @@ export class Locks {
         }
         this.#take(keys, holder);
         return true;
+    }
+
+    // invariant: a call that stops waiting keeps its place until its keys would be its own, then takes nothing, so no
+    // call asked after it passes it; one already let go frees what it took.
+    left(keys: readonly Key[], holder: Holder): void {
+        const waiting = this.#waiting.find((one) => one.holder === holder);
+        if (waiting === undefined) {
+            this.free(keys, holder);
+            return;
+        }
+        waiting.gone = true;
     }
 
     free(keys: readonly Key[], holder: Holder): void {
@@ -114,8 +127,10 @@ export class Locks {
         for (const one of this.#waiting) {
             const crossed = still.some((before) => crosses(before.keys, one.keys));
             if (!crossed && one.keys.every((key) => this.#fits(key))) {
-                this.#take(one.keys, one.holder);
-                one.grant();
+                if (!one.gone) {
+                    this.#take(one.keys, one.holder);
+                    one.grant();
+                }
             } else {
                 still.push(one);
             }
