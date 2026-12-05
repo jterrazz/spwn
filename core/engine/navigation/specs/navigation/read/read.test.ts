@@ -1,7 +1,17 @@
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { document } from '../../../../../kernel/page/page.ts';
 import { compose } from '../../../composition.ts';
-import { asked, asleep, fleet, given, spaces, these, two, unlisted } from '../__setup__/given.ts';
+import {
+    asked,
+    asleep,
+    fleet,
+    given,
+    opening,
+    spaces,
+    these,
+    two,
+    unlisted,
+} from '../__setup__/given.ts';
 
 const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
 const lab =
@@ -341,6 +351,45 @@ describe('read', () => {
                 `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"},${groups}],"os":[],` +
                 `"places":[{"back":${back},"entry":${dev},"groups":[]}],"waiting":{"inbox":0,"settings":0}}`,
             unlistedTree: `{"agent":[],"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}},${groups}],"os":[]}`,
+        });
+    });
+
+    test('a list that opens a thing is read with the rest of a name longer than a page of a machine, and listed once (D6)', async () => {
+        // Given - a list that opens a thing under its name, beside a list that opens none, and a machine there
+        const handlers = compose(opening(these('dev')));
+
+        // When - the list, a thing under it, a thing under the other list and a name as long as a machine's page are read
+        const [listed] = await asked(handlers, 'pages.list', '');
+        const read = await reads(
+            handlers,
+            [
+                'machine/shelf',
+                'machine/shelf/yours/plugin/tools',
+                'machine/shelf/@studio/pack/web tools',
+                'machine/images/yours/plugin/tools',
+                'machine/shelf/yours',
+                'machine/shelf/yours/../x',
+            ].map(page),
+        );
+
+        // Then - the list is read with what its name holds past it, none for the list alone; a list that opens none, a
+        // name a page of a machine could hold, and a name with a step back, are absent; the list is listed once
+        expect({ listed, read }).toStrictEqual({
+            listed: '{"pages":[{"page":"machine/shelf","title":"Shelf"},{"page":"machine/images","title":"Images"}]}',
+            read: [
+                ['{"document":{"blocks":[],"says":"opened \\"\\""},"kept":false,"state":"read"}', undefined],
+                [
+                    '{"document":{"blocks":[],"says":"opened \\"yours/plugin/tools\\""},"kept":false,"state":"read"}',
+                    undefined,
+                ],
+                [
+                    '{"document":{"blocks":[],"says":"opened \\"@studio/pack/web tools\\""},"kept":false,"state":"read"}',
+                    undefined,
+                ],
+                ['{"state":"absent"}', undefined],
+                ['{"state":"absent"}', undefined],
+                ['{"state":"absent"}', undefined],
+            ],
         });
     });
 
