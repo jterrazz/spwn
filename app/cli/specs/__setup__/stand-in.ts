@@ -211,7 +211,11 @@ fi
 // that start it (the program's hidden `internal engine` for the oracle, the engine's own program for the port), holds
 // its stdin, runs the command once the engine answers, then closes that stdin and waits for the engine to end. In any
 // other ground the command runs with Spwn Next closed.
-const opened = (engine: string, node: string, oracle: boolean): string => `if [ ! -e spwn-next-open ]; then
+const opened = (
+    engine: string,
+    node: string,
+    oracle: boolean,
+): string => `if [ ! -e spwn-next-open ]; then
     told "$@"
     exit $?
 fi
