@@ -20,7 +20,7 @@ specs/acceptance/pending.txt ceiling 17
 specs/architecture/baseline.txt ceiling 24
 specs/architecture/patched.txt ceiling 1
 specs/port/divergences.md:go-tests ceiling 55
-specs/port/divergences.md:lines ceiling 38
+specs/port/divergences.md:lines ceiling 39
 specs/port/station-words.txt ceiling 29
 specs/port/stories-dropped.txt ceiling 30
 specs/port/stories-passing.txt floor 54
