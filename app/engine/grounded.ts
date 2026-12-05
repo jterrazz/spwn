@@ -25,6 +25,7 @@ export function grounded(
         readonly guests: NonNullable<Grounds['guests']>;
         readonly home: Home;
         readonly kernel: Kernel;
+        readonly lists?: NonNullable<Grounds['lists']>;
         readonly mac: boolean;
         readonly project: Grounds['project'];
         readonly state: string;
@@ -53,6 +54,7 @@ export function grounded(
             },
         },
         kernel: given.kernel,
+        ...(given.lists === undefined ? {} : { lists: given.lists }),
         mac: given.mac,
         project: given.project,
         self: given.kernel.self.executable,

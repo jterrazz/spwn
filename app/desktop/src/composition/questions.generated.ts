@@ -79,8 +79,13 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'plugins.remove': {
         detail: 'What its install added is removed from the machine.',
-        loses: 'What its install added. What you changed by hand in its files stays.',
+        loses: 'What its install added. What you changed by hand in its files stays. Type the plugin again to give the word.',
         title: 'Remove this plugin?',
+    },
+    'plugins.update': {
+        detail: 'Its manager installs the newest version it holds, as the plan says before anything runs.',
+        loses: 'Nothing is removed. Type the plugin again to give the word, or the machine to update every plugin it holds.',
+        title: 'Update this plugin?',
     },
     'ports.share': {
         detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.',

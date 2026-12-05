@@ -74,6 +74,7 @@ export type {
     Spaces,
 } from './internal/application/spaces.ts';
 export type { Sections } from './internal/application/gateway/configuration.ts';
+export type { List } from './internal/application/lists.ts';
 export type { Declared } from './internal/application/switches.ts';
 export type { Source, Sources } from './contract/sources.ts';
 export { errTaken } from './contract/sources.ts';

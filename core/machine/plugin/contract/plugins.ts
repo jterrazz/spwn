@@ -1,7 +1,14 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
-import { carries, changed, shown } from './documents.ts';
-import type { Carries, Changed, Shown } from './documents.ts';
-import { listInput, moveInput, pluginsInput, showInput, updateInput } from './inputs.ts';
+import { carries, changed, planned, shown } from './documents.ts';
+import type { Carries, Changed, Planned, Shown } from './documents.ts';
+import {
+    installInput,
+    listInput,
+    moveInput,
+    pluginsInput,
+    showInput,
+    updateInput,
+} from './inputs.ts';
 import {
     cycle,
     escalates,
@@ -9,6 +16,7 @@ import {
     noSuchPackage,
     notInstalled,
     noWay,
+    planChanged,
     recordUnreadable,
     recordUnwritten,
     rootKept,
@@ -67,14 +75,27 @@ export const show: Reads<typeof showInput, Shown> = {
         'Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.',
 };
 
-export const installOf: Confirms<typeof pluginsInput, Changed> = {
+const planning = [unknown, unfit, cycle, noMethod, recordUnreadable, sourceChanged, noSuchPackage];
+
+export const plan: Reads<typeof pluginsInput, Planned> = {
+    answers: planned,
+    errors: planning,
+    example: 'plugins plan @spwn/git',
+    inputs: pluginsInput,
+    mark: 'reads',
+    name: 'plugins.plan',
+    summary:
+        'Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as its lists stand, a fetched script by its address and the plugin sum, and the digest that names them; it reads the lists alone, fetches nothing, runs no step and asks no root.',
+};
+
+export const installOf: Confirms<typeof installInput, Changed> = {
     answers: changed,
     confirm: (input) => ({
         consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
     }),
-    errors: acting,
+    errors: [...acting, planChanged],
     example: 'plugins install @spwn/git --confirm @spwn/git',
-    inputs: pluginsInput,
+    inputs: installInput,
     mark: 'confirm',
     name: 'plugins.install',
     names: 'plugin',
@@ -82,14 +103,24 @@ export const installOf: Confirms<typeof pluginsInput, Changed> = {
         'Install plugins on a machine, with what each requires, saying each step and each file written before it happens.',
 };
 
-export const update: Acts<typeof updateInput, Changed> = {
+// invariant: an update runs on the name typed again, the engine's word: the plugins it names, or, none named, the
+// machine's, since it then updates every plugin the machine holds; a yes never runs it (plan amendment 150 (b)).
+export const update: Confirms<typeof updateInput, Changed> = {
     answers: changed,
+    confirm: (input) => ({
+        consequence:
+            (input.plugin ?? '') === ''
+                ? 'every plugin the machine holds is updated, each to the version its manager answers'
+                : `${input.plugin} is updated, each to the version its manager answers`,
+    }),
     errors: acting,
-    example: 'plugins update',
+    example: 'plugins update @spwn/git --confirm @spwn/git',
     inputs: updateInput,
-    mark: 'acts',
+    mark: 'confirm',
     name: 'plugins.update',
-    summary: 'Update the plugins that have a newer version; bare, all of them.',
+    names: 'plugin',
+    summary:
+        'Update the plugins that have a newer version; bare, all of them, on the machine named again.',
 };
 
 export const remove: Confirms<typeof pluginsInput, Changed> = {
@@ -98,10 +129,11 @@ export const remove: Confirms<typeof pluginsInput, Changed> = {
         consequence: `what ${input.plugin} installed is removed from the machine`,
     }),
     errors: acting,
-    example: 'plugins remove @spwn/zed --yes',
+    example: 'plugins remove @spwn/zed --confirm @spwn/zed',
     inputs: pluginsInput,
     mark: 'confirm',
     name: 'plugins.remove',
+    names: 'plugin',
     summary: 'Uninstall plugins from a machine. What you changed by hand in their files stays.',
 };
 

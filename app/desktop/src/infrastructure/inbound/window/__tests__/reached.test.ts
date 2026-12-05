@@ -32,6 +32,7 @@ function engineOf(line: EngineLine, calls: Call[]): Engine {
         },
         list: () => () => undefined,
         navigate: () => () => undefined,
+        plan: async () => await Promise.resolve({ state: 'refused', why: 'no plan is read' }),
         read: (_page, _asked, heard) => {
             heard({ state: 'absent' });
             return () => undefined;

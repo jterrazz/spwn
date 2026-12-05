@@ -74,11 +74,12 @@ export function simulates(dev: Machine, name: string): void {
     dev.answer(`Remv ${name} [1.0]\n`, 0, 'apt-get', '-s', 'remove', name);
 }
 
-// value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
-export function archived(dev: Machine, ...names: readonly string[]): void {
+// value: what apt-cache answers of a name the archive holds as exactly one package, at a version, on a machine of the
+// proofs; a refresh of the lists that moved it is this said again at another version.
+export function archivedAt(dev: Machine, version: string, ...names: readonly string[]): void {
     for (const name of names) {
         dev.answer(
-            `Package: ${name}\nVersion: 1.0\n`,
+            `Package: ${name}\nVersion: ${version}\n`,
             0,
             'apt-cache',
             'show',
@@ -86,6 +87,11 @@ export function archived(dev: Machine, ...names: readonly string[]): void {
             name,
         );
     }
+}
+
+// value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
+export function archived(dev: Machine, ...names: readonly string[]): void {
+    archivedAt(dev, '1.0', ...names);
 }
 
 // value: what Homebrew answers of a cask asked by a name: the token and the full token it holds it under.
@@ -219,4 +225,14 @@ export function serve(dev: Machine, body: string): void {
 // value: the install of a plugin on dev, on the owner's word typed again.
 export function installing(...named: readonly string[]): readonly string[] {
     return ['plugins', 'install', '--on', 'dev', ...named, '--confirm', named.join(' ')];
+}
+
+// value: an update on dev, the plugins named typed again, or dev's name when none is (amendment 150 (b)).
+export function updating(...named: readonly string[]): readonly string[] {
+    return ['plugins', 'update', '--on', 'dev', ...named, '--confirm', named.join(' ') || 'dev'];
+}
+
+// value: the removal of a plugin from dev, on the owner's word typed again (plan amendments 143 (b), 146).
+export function removal(...named: readonly string[]): readonly string[] {
+    return ['plugins', 'remove', '--on', 'dev', ...named, '--confirm', named.join(' ')];
 }

@@ -30,6 +30,8 @@ export {
     errTaken,
 } from './contract/ports.ts';
 export { Library } from './internal/application/library.ts';
+export { tree } from './contract/documents.ts';
+export { list } from './contract/library.ts';
 export { badName, noFile, noSource } from './contract/modes.ts';
 
 // value: what a program hands the Library: what ships with it; the folder of the project, where it lies and held by

@@ -57,6 +57,7 @@ function spoken(): Spoken {
                     navigations.delete(heard);
                 };
             },
+            plan: async () => await Promise.resolve({ state: 'refused', why: 'no plan is read' }),
             read: (page, _asked, heard) => {
                 read.push(page);
                 heard({ state: 'loading' });

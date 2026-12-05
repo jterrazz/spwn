@@ -1,0 +1,1 @@
+api 32 raised by PLAN-TS-2026-12-01.md amendment 143 (a): the optional field `emptyWhen` of a page

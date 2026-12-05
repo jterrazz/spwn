@@ -30,6 +30,8 @@ function quiet(calls: Call[]): Engine {
             return () => undefined;
         },
         navigate: () => () => undefined,
+        plan: async () =>
+            await Promise.resolve({ state: 'refused' as const, why: 'no plan is read here' }),
         read: (_page, _asked, heard) => {
             heard({ state: 'absent' });
             return () => undefined;

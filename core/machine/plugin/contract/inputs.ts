@@ -12,6 +12,17 @@ export const pluginsInput = {
     plugin: { help: 'Library names', how: 'words' },
 } as const;
 
+export const installInput = {
+    plugin: { help: 'Library names', how: 'words' },
+    // value: the digest of the plan a person read, which `plugins plan` answers; null when none was read, and then the
+    // install carries the plan it reads, as the command line's does.
+    seen: {
+        held: 'optional',
+        help: 'the digest of the plan you read; only that plan runs, and the install is refused when the plan is no longer that one',
+        how: 'flag',
+    },
+} as const;
+
 export const updateInput = {
     plugin: { held: 'optional', help: 'only these', how: 'words' },
     manager: { help: 'update everything one installer holds; not with names', how: 'flag' },
@@ -25,5 +36,6 @@ export const moveInput = {
 export type ListInput = InputOf<typeof listInput>;
 export type ShowInput = InputOf<typeof showInput>;
 export type PluginsInput = InputOf<typeof pluginsInput>;
+export type InstallInput = InputOf<typeof installInput>;
 export type UpdateInput = InputOf<typeof updateInput>;
 export type MoveInput = InputOf<typeof moveInput>;

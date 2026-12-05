@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, installing, laid, recordOf, simulates } from '../__setup__/bench.ts';
+import { bench, installing, laid, recordOf, removal, simulates } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
@@ -114,7 +114,7 @@ describe('begun', () => {
         simulates(dev, 'tool');
 
         // When - tool is removed
-        const told = await dev.command('plugins', 'remove', '--on', 'dev', 'tool', '--yes');
+        const told = await dev.command(...removal('tool'));
         const record = await recordOf(shelf, context, 'tool');
 
         // Then - the begun record holds tool alone; the removal took tool, and the owner's tool-data stays
@@ -211,7 +211,7 @@ describe('begun', () => {
         dev.answer('', 0, 'dpkg-query', '--show', format, 'plain');
 
         // When - plain is removed
-        const told = await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
+        const told = await dev.command(...removal('plain'));
         const record = await recordOf(shelf, context, 'plain');
 
         // Then - nothing was simulated or removed, and the record is gone

@@ -13,6 +13,7 @@ import { carried } from '@spwn/store';
 import { join } from 'node:path';
 
 import type { Keep } from './ended.ts';
+import { journalPage, libraryPage } from './lists.ts';
 import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 
@@ -64,6 +65,7 @@ export type Beside = { readonly [Each in keyof Besides]-?: NonNullable<Besides[E
 export type Program = {
     readonly beside: (given: Given) => Beside;
     readonly keep: Keep;
+    readonly lists: NonNullable<Grounded['lists']>;
     readonly stores: readonly Store[];
 };
 
@@ -126,6 +128,7 @@ export function program(grounds: Grounds): Program {
         keep: async (context, name, ended) => {
             await journal?.keep(context, name, ended);
         },
+        lists: [libraryPage, journalPage],
         stores: [journalStore],
     };
 }

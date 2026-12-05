@@ -45,21 +45,32 @@ const ALSO: Readonly<Record<string, readonly Typed[]>> = {
     ],
 };
 
+// value: the calls made on nothing named whose name the engine holds as their word: the sheet asks it typed, then typed
+// again, and the second is the word, so a name typed once never confirms itself (plan amendment 143 (b)).
+const RETYPED: ReadonlySet<string> = new Set(['plugins.install']);
+
+// value: the input of the field a name is typed again in, to confirm: it fills no input of the call.
+const AGAIN = '';
+
 /**
  * The fields a sheet asks, in their order: none for a yes; the name typed to confirm a call made on a thing named; or
- * the name a call made on nothing named asks, under its input, then what its call asks beside it.
+ * the name a call made on nothing named asks, under its input, then what its call asks beside it, then, for a call
+ * whose name is its word, that name typed again.
  */
 export function fieldsOf(action: Calling): readonly Typed[] {
     if (action.asks.kind !== 'name') {
         return [];
     }
     if (action.target !== undefined) {
-        return [{ hint: action.target, input: '', label: 'The name, typed to confirm' }];
+        return [{ hint: action.target, input: AGAIN, label: 'The name, typed to confirm' }];
     }
     const { input } = action.asks;
     return [
         { input, ...(NAMES[action.call] ?? { hint: '', label: `The ${input}` }) },
         ...(ALSO[action.call] ?? []),
+        ...(RETYPED.has(action.call)
+            ? [{ hint: '', input: AGAIN, label: `The ${input}, typed again to confirm` }]
+            : []),
     ];
 }
 
@@ -71,7 +82,10 @@ export function filled(
     return fields.every((each) => (values[each.input] ?? '') !== '');
 }
 
-/** What a sheet answers once pressed: a yes, or the name typed and, beside it, what its further fields hold. */
+/**
+ * What a sheet answers once pressed: a yes; or the name typed and, beside it, what its further fields hold; or, for a
+ * name typed again, that second name as the word, the first under its input beside it.
+ */
 export function confirmedOf(
     fields: readonly Typed[],
     values: Readonly<Record<string, string>>,
@@ -80,11 +94,15 @@ export function confirmedOf(
     if (first === undefined) {
         return { kind: 'yes' };
     }
-    const name = values[first.input] ?? '';
-    return rest.length === 0
+    const again = first.input !== AGAIN && rest.some((each) => each.input === AGAIN);
+    const name = values[again ? AGAIN : first.input] ?? '';
+    const beside = (again ? fields : rest).filter((each) => each.input !== AGAIN);
+    return beside.length === 0
         ? { kind: 'name', name }
         : {
-              also: Object.fromEntries(rest.map((each) => [each.input, values[each.input] ?? ''])),
+              also: Object.fromEntries(
+                  beside.map((each) => [each.input, values[each.input] ?? '']),
+              ),
               kind: 'name',
               name,
           };

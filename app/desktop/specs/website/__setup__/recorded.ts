@@ -43,10 +43,41 @@ const UNKNOWN = {
     failure: { code: 'call.unknown', when: 'the recording holds no answer to this call' },
 };
 
+const JUDGE = 'engine.judge';
+
+function apiOf(input: unknown): number {
+    return typeof input === 'object' && input !== null && 'api' in input
+        ? Number(input.api)
+        : Number.NaN;
+}
+
+/** The extension API the engine of the recording spoke: the one it judged compatible. */
+export const recordedAPI: number = apiOf(
+    ASKINGS.find((asking) => {
+        const verdict =
+            typeof asking.told === 'object' && asking.told !== null && 'answer' in asking.told
+                ? asking.told.answer
+                : undefined;
+        return (
+            asking.call === JUDGE &&
+            typeof verdict === 'object' &&
+            verdict !== null &&
+            'compatible' in verdict &&
+            verdict.compatible === true
+        );
+    })?.input,
+);
+
+function judged(input: unknown): unknown {
+    return { api: String(apiOf(input) - api + recordedAPI) };
+}
+
 // invariant: a call is answered by the line the engine wrote for the same call, input and word: what it is made on,
-// invariant: the yes and the name typed; a word the recording does not hold is a call it holds no line for.
+// invariant: the yes and the name typed; a word the recording does not hold is a call it holds no line for. The
+// invariant: recording plays an engine of the API this desktop speaks: a face is judged as far from the recording's
+// invariant: own API as it is from this desktop's, in the recording's own words.
 function told(call: string, input: unknown, word: Word = {}): unknown {
-    const asked = JSON.stringify(input);
+    const asked = JSON.stringify(call === JUDGE ? judged(input) : input);
     return (
         ASKINGS.find(
             (asking) =>
@@ -101,7 +132,7 @@ export const lostTransport: Transport = playing((call, input) =>
  * know; its status and its tree are answered as recorded.
  */
 export const olderTransport: Transport = playing((call, input) => {
-    if (call === 'engine.judge') {
+    if (call === JUDGE) {
         return written(told(call, { api: String(api + 1) }));
     }
     return call === 'pages.read'
@@ -157,6 +188,8 @@ export function recordingEngine(): Engine {
             }
             return none;
         },
+        plan: async () =>
+            await Promise.resolve({ state: 'refused', why: 'A recording reads no plan.' }),
         read: (page, asked, heard) => {
             const read = answered('pages.read', {
                 page,

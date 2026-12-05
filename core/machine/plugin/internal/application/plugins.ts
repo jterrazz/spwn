@@ -1,15 +1,16 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { App, Method } from '../../../../plugin/manifest.ts';
-import type { Carries, Changed, Install, Shown } from '../../contract/documents.ts';
+import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
 import type {
+    InstallInput,
     ListInput,
     MoveInput,
     PluginsInput,
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
-import { notInstalled, noWay, recordUnwritten, unknown } from '../../contract/modes.ts';
+import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
 import { acted, exactly, still } from './exact.ts';
@@ -18,9 +19,10 @@ import type { Act } from './planning.ts';
 import { read, recordsOf, systemOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
-import { asked, finished, run } from './running.ts';
+import { asked, doneOf, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
-import { cut, movedTo, settle } from './settling.ts';
+import { digestOf, seenOf } from './seen.ts';
+import { cut, movedTo, put, settle } from './settling.ts';
 import { updated } from './updating.ts';
 
 function words(given: string): readonly string[] {
@@ -65,16 +67,6 @@ async function settled(
         throw carried.failed;
     }
     return carried.changed;
-}
-
-async function put(context: Context, handed: Handed, records: readonly Install[]): Promise<void> {
-    for (const record of records) {
-        try {
-            await handed.records.put(context, record);
-        } catch (error) {
-            throw recordUnwritten.because(record.plugin, error);
-        }
-    }
 }
 
 // value: the method of the manager a move names that fits the machine's system and asks it for a name; none refuses
@@ -144,6 +136,22 @@ export class Plugins {
         };
     }
 
+    // invariant: a plan reads the records and each manager's lists as the user, and answers the steps the install would
+    // carry, in order, the refresh first; it refreshes, fetches, runs and writes nothing and asks no root, so a version
+    // is read from the lists as they stand (139 (Q2)) and a fetched script named by its address and the plugin's sum.
+    async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
+        const records = await recordsOf(context, this.#handed, machine);
+        const wanted = words(input.plugin);
+        const planned = await installs(context, this.#handed, machine, {
+            fetches: false,
+            named: wanted,
+            records,
+            wanted,
+        });
+        const steps = refreshed(planned.acts).map(doneOf);
+        return { digest: digestOf(machine.name(), steps), machine: machine.name(), steps };
+    }
+
     // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
     // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
     // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
@@ -154,17 +162,20 @@ export class Plugins {
     // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
     // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
     // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
-    // record is written. A script's record is kept only once its script ran to its end.
-    async install(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
+    // record is written. A script's record is kept only once its script ran to its end. Handed the digest of a plan
+    // shown, it runs that plan or nothing (`seenOf`).
+    async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = words(input.plugin);
         const plan = await installs(context, this.#handed, machine, {
+            fetches: true,
             named: wanted,
             records,
             wanted,
         });
-        asked(context, plan.acts);
         const acts = refreshed(plan.acts);
+        seenOf(input.seen, machine.name(), acts.map(doneOf));
+        asked(context, plan.acts);
         const carried = await run(context, this.#handed, machine, {
             acts,
             ready: async () => {
@@ -256,12 +267,16 @@ export class Plugins {
         const to = methodTo(app, input, await systemOf(context, machine));
         const by = way(to);
         const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
-        const acts = acted(input.plugin, installing(input.plugin, app, to, { body: '', held }), {
-            fetched: false,
-            held,
-            names: names(to),
-            way: by,
-        });
+        const acts = acted(
+            input.plugin,
+            installing(input.plugin, app, to, { body: '', held, source }),
+            {
+                fetched: false,
+                held,
+                names: names(to),
+                way: by,
+            },
+        );
         const removed = await this.remove(context, machine, { plugin: input.plugin });
         const started: Install[] = [];
         const carrying = refreshed(acts);

@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bench, installing } from '../__setup__/bench.ts';
+import { bench, installing, updating } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
@@ -12,7 +12,7 @@ const keys =
 // value: what an update and the key `plugins` answer for tool on dev, and how many commands root ran since `ran`.
 async function refusals(benched: Bench, ran: number): Promise<readonly unknown[]> {
     const { dev, part, root } = benched;
-    const updated = await dev.command('plugins', 'update', '--on', 'dev', 'tool');
+    const updated = await dev.command(...updating('tool'));
     const keyed = await part.keys?.[0]?.prepare?.(context, dev, '["tool"]', []).then(
         () => '',
         (error: unknown) => (error instanceof Error ? error.message : ''),

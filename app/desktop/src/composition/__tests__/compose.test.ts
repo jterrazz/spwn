@@ -27,6 +27,7 @@ function saying(...lines: EngineLine[]): Engine {
         },
         list: () => () => undefined,
         navigate: () => () => undefined,
+        plan: async () => await Promise.resolve({ state: 'refused', why: 'no plan is read' }),
         read: () => () => undefined,
     };
 }

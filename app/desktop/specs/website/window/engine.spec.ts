@@ -1,7 +1,7 @@
 import { button, content, dialog, disabled, field, heading, table, within } from '@jterrazz/test';
-import { api } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
+import { recordedAPI } from '../__setup__/recorded.ts';
 import { website } from '../website.specification.ts';
 
 // value: the desktop as a build of development draws it with `--source engine`: the adapter of the engine of this
@@ -241,7 +241,7 @@ describe('engine', () => {
 
     test('an engine that judges the desktop of a newer extension API says so in its own words, and draws nothing of what it answers', async () => {
         // Given - an engine's verdict on a desktop one extension API newer, and a page in a shape of its own
-        const older = `The engine speaks extension API ${String(api)}, older than the ${String(api + 1)} this app speaks. Nothing is read until they match: update Spwn.`;
+        const older = `The engine speaks extension API ${String(recordedAPI)}, older than the ${String(recordedAPI + 1)} this app speaks. Nothing is read until they match: update Spwn.`;
         const result = await website.visit(`${ENGINE}&older`, async (visitor) => {
             // When - the page is opened
             await visitor.see(content(older));

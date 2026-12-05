@@ -95,18 +95,30 @@ type Apped = {
     readonly source: string;
 };
 
-type Against = { readonly records: readonly Install[]; readonly named: readonly string[] };
+// value: the records a plan is read against, the plugins named again, and whether it fetches the scripts it runs:
+// an install does, a plan shown before it never does (plan amendment 150 (c)).
+type Against = {
+    readonly records: readonly Install[];
+    readonly named: readonly string[];
+    readonly fetches: boolean;
+};
 
-// value: the body a script fetched from its address, and its digest; none for every other way.
+// value: the body a script fetched from its address, and its digest; none for every other way. A plan that fetches
+// nothing reads the body as the one its record ran, so it shows what an install whose script is served unchanged
+// carries, and an install whose body changed since is a plan its digest no longer names.
 async function bodyFor(
     context: Context,
     machine: Machine,
     one: Apped,
+    against: Against & { readonly at: Install | undefined },
 ): Promise<readonly [body: string, digest: string]> {
     const { script } = one.method;
-    return way(one.method) === 'script' && (script?.run ?? '') === ''
+    if (way(one.method) !== 'script' || (script?.run ?? '') !== '') {
+        return ['', ''];
+    }
+    return against.fetches
         ? await fetched(context, machine, one.name, script?.url ?? '')
-        : ['', ''];
+        : ['', against.at?.body ?? ''];
 }
 
 // value: the record an install of one plugin begins, from what the machine holds now, over the record it had.
@@ -149,8 +161,8 @@ async function plannedOne(
     one: Apped,
     against: Against,
 ): Promise<readonly [readonly Act[], Install | undefined]> {
-    const [body, digest] = await bodyFor(context, machine, one);
     const at = against.records.find((record) => record.plugin === one.name);
+    const [body, digest] = await bodyFor(context, machine, one, { ...against, at });
     const same = at?.source === one.source && (at.body ?? '') === digest;
     if (same && at?.begun !== true) {
         return [[], undefined];
@@ -164,7 +176,8 @@ async function plannedOne(
     const by = way(one.method);
     const asking = managed(one.method);
     const held = await exactly(context, machine, { plugin: one.name, way: by }, asking);
-    const acts = acted(one.name, installing(one.name, one.app, one.method, { body, held }), {
+    const confirmed = { body, held, source: one.source };
+    const acts = acted(one.name, installing(one.name, one.app, one.method, confirmed), {
         fetched: body !== '',
         held,
         names: asking,

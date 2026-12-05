@@ -838,6 +838,37 @@ svg {
     line-height: 16px;
 }
 
+.planned {
+    display: grid;
+    gap: 6px;
+    max-height: 280px;
+    margin: 12px 0;
+    padding: 8px 10px 8px 28px;
+    overflow: auto;
+    border-radius: var(--radius);
+    background: var(--s2);
+    color: var(--t1);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.planned li {
+    display: grid;
+    gap: 2px;
+}
+
+.planned-root {
+    color: var(--t2);
+    font-weight: 600;
+}
+
+.planned-writes,
+.planned-none {
+    color: var(--t3);
+    font-size: 12px;
+    line-height: 16px;
+}
+
 .n {
     flex: none;
     color: var(--t3);
