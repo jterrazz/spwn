@@ -6,10 +6,10 @@ import type { Bridges } from '../domain/behind.ts';
 import { onMac, reaching } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import { Table } from '../domain/table.ts';
-import type { Tailnet } from '../domain/tailnet.ts';
 import type { Carried } from '../domain/table.ts';
-import { save, tableOf } from './table.ts';
+import type { Tailnet } from '../domain/tailnet.ts';
 import type { Runner } from './runner.ts';
+import { save, tableOf } from './table.ts';
 import { off, placed, throughMac } from './tailscale.ts';
 
 // value: an entry a network now serves, and the link it printed.
@@ -24,7 +24,8 @@ function aimed(entry: Entry, address: string, bridges: Bridges): boolean {
 }
 
 async function carry(context: Context, mac: Machine, row: Carried, kept: boolean): Promise<void> {
-    await save(context, mac, (await tableOf(context, mac)).carrying(row, kept));
+    const table = await tableOf(context, mac);
+    await save(context, mac, table.carrying(row, kept));
 }
 
 // value: the networks the ports of a machine are served on: its own Tailscale, and, for a guest, its Mac's, the Mac
