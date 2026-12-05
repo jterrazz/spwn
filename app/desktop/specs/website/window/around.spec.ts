@@ -1,19 +1,21 @@
-import { button, content, dialog, focused, within } from '@jterrazz/test';
+import { button, content, dialog, focused, heading, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 
-// value: the Guide of a home with no marker, drawn from the engine of this tree on its setup step, and the sheet its
-// value: button asks the owner's yes in.
-const UNMARKED = '/proof.html?source=engine&unmarked&page=around/guide/machines';
+// value: the Guide of a home with no marker, drawn from the engine of this tree on its name step, the one before its
+// value: setup step, and the sheet the setup's button asks the owner's yes in.
+const UNMARKED = '/proof.html?source=engine&unmarked&page=around/guide/name';
 const OWNING = dialog('Run machines in this account?');
 
 describe('around', () => {
     test("the setup step's yes is asked over the Guide and holds the keyboard: Escape leaves it, and its button is pressed", async () => {
         // Given - the setup step of the Guide in a home with no marker
         const result = await website.visit(UNMARKED, async (visitor) => {
-            // When - Set up this Mac is pressed, its sheet is left by Escape, then asked again and answered yes
-            await visitor.see(content('Machines on This Mac'));
+            // When - the name is skipped, Set up this Mac pressed, its sheet left by Escape, then by Cancel, then answered yes
+            await visitor.see(content('Step 5 of 7'));
+            await visitor.click(button('Skip'));
+            await visitor.see(heading('Machines on This Mac'));
             await visitor.click(button('Set up this Mac'));
             await visitor.see(focused(OWNING));
             await visitor.press('Escape');
