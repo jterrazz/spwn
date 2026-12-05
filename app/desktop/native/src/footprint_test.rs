@@ -335,6 +335,49 @@ fn the_login_item_is_switched_from_one_place_only_the_owners_press() {
 }
 
 #[test]
+fn the_app_leaves_the_dock_with_its_window_and_returns_with_it() {
+    // Given - the module that shows and hides the window, and the entry that wires it
+    let window = include_str!("window.rs");
+    let main = include_str!("main.rs");
+
+    // When - it is read for where the app stands in the Dock
+    let standing = said_times("stand(", window);
+
+    // Then - the app stands out of the Dock when the window closes and at a login launch, and back in it whenever
+    // the window is shown; the entry reads the launch at setup and hands the close and the Dock's click to them
+    assert_eq!(standing, 5);
+    assert!(body(window, "pub fn closing(", "").contains("stand(window.app_handle(), docked(false));"));
+    assert!(body(window, "fn reveal(", "").contains("stand(window.app_handle(), docked(true));"));
+    assert!(body(window, "pub fn launched_at_login(", "").contains("stand(app, dock);"));
+    assert!(body(window, "pub fn launched_at_login(", "").contains("crate::login::at_login()"));
+    assert!(body(window, "pub fn reopened(", "").contains("reveal(&window);"));
+    assert!(body(window, "pub fn window_ready(", "").contains("reveal(&window);"));
+    assert!(main.contains("window::closing(window, api);"));
+    assert!(main.contains("window::reopened(app);"));
+    assert!(main.contains("window::launched_at_login(app.handle());"));
+}
+
+#[test]
+fn the_permissions_read_the_login_item_through_its_one_door() {
+    // Given - the panel's read of the permissions, and the door to the login item
+    let read = include_str!("../macos/menubar/sources/panel/Permissions.swift");
+    let swift = include_str!("../macos/menubar/sources/panel/Login.swift");
+
+    // When - each is read for what reads the state of the app's login item
+    let reading: Vec<&str> = PANEL
+        .iter()
+        .filter(|(_, source)| source.contains("SMAppService.mainApp.status"))
+        .map(|(name, _)| *name)
+        .collect();
+
+    // Then - the state is read in `Login.status`, which a process that is no app bundle never reaches, and the
+    // permissions say it from there
+    assert_eq!(reading, ["Login.swift"]);
+    assert!(body(swift, "    static func status(", "    ").contains("guard Notices.bundled()"));
+    assert!(read.contains("login(Login.status())"));
+}
+
+#[test]
 fn every_source_of_the_process_is_read() {
     // Given - the modules the process declares, in its entry
     let declared = include_str!("main.rs")

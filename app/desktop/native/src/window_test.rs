@@ -2,8 +2,8 @@ use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 use super::{
-    capped, docked, floored, free_at, launched_as, measure, size_asked, touch_id, worded, Dock,
-    Shown, FLOOR, HARD_CAP,
+    capped, docked, floored, free_at, launched_as, measure, size_asked, touch_id, unswitched,
+    worded, Dock, Shown, FLOOR, HARD_CAP,
 };
 
 #[test]
@@ -185,6 +185,29 @@ fn a_launch_by_hand_leaves_the_window_to_the_page_and_the_app_in_the_dock() {
     // Then - the app is in the Dock and the page still shows its window
     assert_eq!(dock, Dock::Regular);
     assert!(shown.claim());
+}
+
+#[test]
+fn a_build_that_switches_no_login_item_reads_it_unavailable() {
+    // Given - the permissions as the panel read them, the login item not registered
+    let read = || {
+        serde_json::json!({ "login": "not-asked", "touch-id": "granted" })
+            .as_object()
+            .cloned()
+            .unwrap_or_default()
+    };
+
+    // When - a build that switches none and a build that switches it each say them
+    let mut absent = read();
+    unswitched(&mut absent, false);
+    let mut switching = read();
+    unswitched(&mut switching, true);
+
+    // Then - the build with no item says it unavailable, so no page offers a Turn on that always refuses; the other
+    // says what macOS holds; the rest is kept
+    assert_eq!(absent["login"], "unavailable");
+    assert_eq!(absent["touch-id"], "granted");
+    assert_eq!(switching, read());
 }
 
 #[test]

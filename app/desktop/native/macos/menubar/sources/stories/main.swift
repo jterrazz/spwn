@@ -5,7 +5,8 @@ import MenuBar
 // invariant: unfolded, and `<id>.drawn` every word the panel draws of it. A story whose drawing differs, a story with no
 // invariant: drawing and a drawing with no story each fail the run; `--write` rewrites the drawings instead. Beside
 // invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else, and the item's
-// invariant: mark fails it when it strays from the renders of its SVG at 1x or 2x.
+// invariant: mark fails it when it strays from the renders of its SVG at 1x or 2x; a launch read at login that macOS did
+// invariant: not make at login, or the reverse, fails it too.
 
 let folder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -143,5 +144,34 @@ for (file, pixels) in marks {
     }
 }
 
-print("\(stories.count) stories, \(placements.count) placements, \(marks.count) marks, \(failed) failed")
+// value: the events that may open the app, each with whether it is a launch macOS made at login.
+func opening(_ id: AEEventID, said: OSType?) -> NSAppleEventDescriptor {
+    let event = NSAppleEventDescriptor(
+        eventClass: kCoreEventClass, eventID: id, targetDescriptor: nil,
+        returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID)
+    )
+    if let said {
+        event.setParam(NSAppleEventDescriptor(enumCode: said), forKeyword: keyAEPropData)
+    }
+    return event
+}
+
+let launches: [(String, NSAppleEventDescriptor?, Bool)] = [
+    ("an open at login", opening(AEEventID(kAEOpenApplication), said: OSType(keyAELaunchedAsLogInItem)), true),
+    ("an open by hand", opening(AEEventID(kAEOpenApplication), said: nil), false),
+    ("an open as a service", opening(AEEventID(kAEOpenApplication), said: OSType(keyAELaunchedAsServiceItem)), false),
+    ("a reopen said at login", opening(AEEventID(kAEReopenApplication), said: OSType(keyAELaunchedAsLogInItem)), false),
+    ("no event", nil, false),
+]
+for (name, event, expected) in launches {
+    let read = Login.atLogin(event)
+    if read == expected {
+        print("ok launch: \(name)")
+    } else {
+        print("FAIL launch: \(name): expected \(expected), read \(read)")
+        failed += 1
+    }
+}
+
+print("\(stories.count) stories, \(placements.count) placements, \(marks.count) marks, \(launches.count) launches, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)
