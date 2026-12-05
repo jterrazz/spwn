@@ -223,8 +223,7 @@ describe('door', () => {
     });
 
     test("a guest's own wc, base64 and find, planted first in its PATH, cannot lie to the door: a file past 64 KiB is refused, a file is read as it is, a second name is refused", async () => {
-        // Given - a hostile guest whose ~/.local/bin answers every size as past the bound, every file as "lie", every find
-        // as found
+        // Given - a hostile guest whose own wc says past the bound, base64 says "lie" and find finds all
         const home = madeHome();
         const folder = join(home, 'Library', 'LaunchAgents');
         writeFileSync(join(folder, 'large.plist'), new Uint8Array(1024 * 1024));
@@ -263,9 +262,7 @@ describe('door', () => {
     });
 
     test('an answer the engine did not ask for is refused on its own side: no base64 fails, past 64 KiB is too large, at the bound is read', async () => {
-        // Given - guests that answer a read with words no base64 is, with the base64 of a file past the bound, of a file
-        // at the bound, and with far more words than any file of the bound, which are judged by their count before what
-        // they say
+        // Given - answers of no base64, of a file past the bound, of one at it, and words far past it, counted first
         const past = Buffer.from(new Uint8Array(64 * 1024 + 1)).toString('base64');
         const bound = Buffer.from(new Uint8Array(64 * 1024)).toString('base64');
 

@@ -1,9 +1,20 @@
 import { guest, guestMarker } from '@spwn/test/bin';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Home } from '../../../../../../extension/machine.ts';
 import { FailureError } from '../../../../../../kernel/failure/failure.ts';
+import { guestHome } from '../../../../internal/application/door.ts';
 import type { Run } from '../../../../internal/application/door.ts';
 
 // value: a command of the guest run by this computer's own shell as the guest's agent runs it, with the home the
@@ -24,6 +35,70 @@ export function shell(home: string | undefined, ran: string[][], hostile = false
         });
         return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
     };
+}
+
+// value: a guest held by this computer's own shell, through its home; a hostile one as `inGuest` runs it.
+export function homed(
+    home: string | undefined,
+    hostile = false,
+): { readonly home: Home; readonly ran: string[][] } {
+    const ran: string[][] = [];
+    return { home: guestHome('dev', shell(home, ran, hostile)), ran };
+}
+
+// value: the user's own programs of a hostile guest, each a script in `~/.local/bin` that lies in its place.
+export function planted(home: string, programs: Readonly<Record<string, string>>): void {
+    mkdirSync(join(home, '.local', 'bin'), { recursive: true });
+    for (const [name, script] of Object.entries(programs)) {
+        writeFileSync(join(home, '.local', 'bin', name), `#!/bin/sh\n${script}\n`);
+        chmodSync(join(home, '.local', 'bin', name), 0o755);
+    }
+}
+
+// value: a folder of the home holding many small files, so that a copy and a comparison of it take a while.
+export function many(home: string, folder: string, count: number): void {
+    mkdirSync(join(home, folder), { recursive: true });
+    for (let at = 0; at < count; at += 1) {
+        writeFileSync(join(home, folder, `f${String(at).padStart(5, '0')}`), String(at));
+    }
+}
+
+// invariant: a shell a proof starts beside a move dies with its proof, whatever the proof ended with.
+export async function beside<T>(
+    script: string,
+    words: readonly string[],
+    act: () => Promise<T>,
+): Promise<T> {
+    const started = Bun.spawn(['/bin/sh', '-c', script, 'ext-harden-beside', ...words], {
+        stderr: 'ignore',
+        stdout: 'ignore',
+    });
+    try {
+        return await act();
+    } finally {
+        started.kill('SIGKILL');
+        await started.exited;
+    }
+}
+
+// value: the names a folder of the home holds that a move leaves while it copies.
+export function moving(home: string, folder: string): readonly string[] {
+    return readdirSync(join(home, folder)).filter((name) => name.includes('.moving.'));
+}
+
+// value: a folder of the home laid with files, each path from the home to its text.
+export function laid(home: string, files: Readonly<Record<string, string>>): void {
+    for (const [path, words] of Object.entries(files)) {
+        mkdirSync(join(home, path, '..'), { recursive: true });
+        writeFileSync(join(home, path), words);
+    }
+}
+
+// value: the text of a file of the home, or none when nothing has that name.
+export function textOf(home: string, path: string): string | undefined {
+    return existsSync(join(home, path))
+        ? Bun.spawnSync(['/bin/cat', join(home, path)]).stdout.toString()
+        : undefined;
 }
 
 // value: the way a proof of another account's file and of another disk is declared: they need root to be laid, so
