@@ -27,6 +27,7 @@ const sshPrint = 'SHA256:os3JQj8ET+cPmlk6Ip3o8h9Pct7TFHgPmR11HFff6KQ';
 const order: Order = {
     ephemeral: false,
     image: 'base',
+    id: 'dev',
     mounts: [],
     name: 'dev',
     size: { cpus: 0, disk: 0, memory: 0 },
@@ -159,7 +160,7 @@ describe('keyed', () => {
         // When - its record pins a key, it is dialed stopped, then started and dialed
         await host.book.amend(context, 'dev', (kept) =>
             written({
-                ...(kept ?? { image: '', made: '', name: 'dev', system: '' }),
+                ...(kept ?? { id: 'dev', image: '', made: '', name: 'dev', system: '' }),
                 host_key: pinned,
             }),
         );

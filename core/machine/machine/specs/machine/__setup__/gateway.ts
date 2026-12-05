@@ -149,7 +149,7 @@ function makes(open: Open): readonly Case[] {
                 };
                 const refused = await code(host.create(context, tiny));
                 const fleet = await host.machines(context);
-                const read = fleet.map((one) => [one.name, one.ephemeral === true, one.disk ?? 0]);
+                const read = fleet.map((one) => [one.id, one.ephemeral === true, one.disk ?? 0]);
                 return [
                     [refused, read],
                     [

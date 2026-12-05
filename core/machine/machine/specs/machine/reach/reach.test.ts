@@ -68,7 +68,7 @@ describe('reach', () => {
         // Then - it is stopped again, never left running half kept
         expect([told, await host.machines()]).toStrictEqual([
             [1, '', 'machine.unreached: dev, so it was stopped'],
-            [{ name: 'dev', state: 'stopped', system: 'linux' }],
+            [{ id: 'dev', name: 'dev', state: 'stopped', system: 'linux' }],
         ]);
     });
 
@@ -114,8 +114,8 @@ describe('reach', () => {
             mac.asked,
         ]).toStrictEqual([
             [
-                [0, '{"name":"dev","state":"running"}\n', ''],
-                [0, '{"name":"mac","state":"running"}\n', ''],
+                [0, '{"id":"dev","name":"dev","state":"running"}\n', ''],
+                [0, '{"id":"mac","name":"mac","state":"running"}\n', ''],
             ],
             'spwn-next 0.2.0\n',
             'spwn-next 0.1.0\n',
@@ -137,7 +137,7 @@ describe('reach', () => {
         const told = await program.told(context, ['machines', 'delete', 'dev', '--confirm', 'dev']);
 
         // Then - it is gone, and the files were written again once
-        expect([told, asked]).toStrictEqual([[0, '{"name":"dev"}\n', ''], ['spell']]);
+        expect([told, asked]).toStrictEqual([[0, '{"id":"dev","name":"dev"}\n', ''], ['spell']]);
     });
 
     test('a machine named as an option of ssh is refused by its name before any pin is read', async () => {

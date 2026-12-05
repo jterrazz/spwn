@@ -80,79 +80,85 @@ function hosts() {
     };
 }
 
-// value: every outcome, in the order it is asked: `call | outcome | calls | words | exit | answered | refused`.
+// value: a word no machine is called by, a code point past the most a name holds.
+const long = 'x'.repeat(65);
+
+// value: every outcome, in the order it is asked: `call | outcome | calls | words | exit | answered | refused`. A word
+// finds a machine by its id or its name in any case, so a bad name is one no machine could be called by.
 const lines = [
-    'machines.logs | done | onHost | machines logs dev | 0 | {"name":"dev","lines":["boot 1","boot 2","login: ready"]} | ',
-    'machines.logs | done, its last lines | onHost | machines logs dev --lines 1 | 0 | {"name":"dev","lines":["login: ready"]} | ',
-    'machines.logs | done, a machine that never ran | onHost | machines logs lab | 0 | {"name":"lab","lines":[]} | ',
+    'machines.logs | done | onHost | machines logs dev | 0 | {"id":"dev","name":"dev","lines":["boot 1","boot 2","login: ready"]} | ',
+    'machines.logs | done, its last lines | onHost | machines logs dev --lines 1 | 0 | {"id":"dev","name":"dev","lines":["login: ready"]} | ',
+    'machines.logs | done, a machine that never ran | onHost | machines logs LAB | 0 | {"id":"lab","name":"lab","lines":[]} | ',
     'machines.logs | machine.bad-lines | onHost | machines logs dev --lines 10001 | 2 |  | machine.bad-lines: 10001',
     'machines.logs | machine.no-machine | onHost | machines logs ghost | 2 |  | machine.no-machine: ghost',
-    'machines.logs | machine.bad-name | onHost | machines logs Dev | 2 |  | machine.bad-name: Dev',
+    `machines.logs | machine.bad-name | onHost | machines logs ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.logs | machine.host-failed | offHost | machines logs dev | 1 |  | machine.host-failed: dev: the host is unplugged',
-    'machines.show | done | onHost | machines show dev | 0 | {"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","icon":"layers","order":1,"pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","icon":"pulse","order":2,"pattern":"dashboard","call":"graph.read","code":"graph"}]} | ',
+    'machines.show | done | onHost | machines show Dev | 0 | {"id":"dev","name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","icon":"layers","order":1,"pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","icon":"pulse","order":2,"pattern":"dashboard","call":"graph.read","code":"graph"}]} | ',
     'machines.show | machine.no-machine | onHost | machines show ghost | 2 |  | machine.no-machine: ghost',
-    'machines.show | machine.bad-name | onHost | machines show Dev | 2 |  | machine.bad-name: Dev',
+    `machines.show | machine.bad-name | onHost | machines show ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.show | machine.host-failed | offHost | machines show dev | 1 |  | machine.host-failed: dev: the host is unplugged',
-    'machines.list | done | onHost | machines list | 0 | {"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]} | ',
+    'machines.list | done | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.list | machine.host-failed | offHost | machines list | 1 |  | machine.host-failed: the host is unplugged',
-    'machines.start | done | onHost | machines start dev | 0 | {"name":"dev","state":"running"} | ',
+    'machines.start | done | onHost | machines start dev | 0 | {"id":"dev","name":"dev","state":"running"} | ',
     'machines.start | machine.already-running | onHost | machines start dev | 2 |  | machine.already-running: dev',
     'machines.start | machine.already-running, of another | onHost | machines start lab | 2 |  | machine.already-running: lab',
     'machines.start | machine.no-machine | onHost | machines start ghost | 2 |  | machine.no-machine: ghost',
-    'machines.start | machine.bad-name | onHost | machines start Dev | 2 |  | machine.bad-name: Dev',
+    `machines.start | machine.bad-name | onHost | machines start ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.start | machine.host-failed | offHost | machines start dev | 1 |  | machine.host-failed: dev: the host is unplugged',
-    'machines.watch | done | onHost | machines watch | 0 | {"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"running"}]}\n{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]} | ',
+    'machines.watch | done | onHost | machines watch | 0 | {"machines":[{"id":"dev","name":"dev","state":"running"},{"id":"lab","name":"lab","state":"running"}]}\n{"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.watch | machine.host-failed | offHost | machines watch | 1 |  | machine.host-failed: the host is unplugged',
     'machines.start | machine.two-macs | onMacs | machines start three | 2 |  | machine.two-macs: three: one and two run',
     'machines.start | machine.unlocked | onUnlocked | machines start mac-1 | 1 |  | machine.unlocked: mac-1',
     'machines.start | machine.unpinned | onUnkept | machines start pinless | 2 |  | machine.unpinned: pinless',
     'machines.start | machine.unreached | onUnkept | machines start keyless | 1 |  | machine.unreached: keyless',
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
-    'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]} | ',
+    'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: spwn machines delete <name> [--confirm <name>] [--json]',
     'machines.delete | another name typed | onHost | machines delete lab --confirm dev | 2 |  | confirmation.mismatch: dev',
-    'machines.list | nothing was deleted without the name | onHost | machines list | 0 | {"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]} | ',
+    'machines.list | nothing was deleted without the name | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | machine.running | onHost | machines delete lab --confirm lab | 2 |  | machine.running: lab',
     'machines.stop | confirmation.needed | onHost | machines stop lab | 2 |  | confirmation.needed: what runs on the machine lab and was not saved',
-    'machines.stop | done | onHost | machines stop lab --yes | 0 | {"name":"lab","state":"stopped"} | ',
+    'machines.stop | done | onHost | machines stop lab --yes | 0 | {"id":"lab","name":"lab","state":"stopped"} | ',
     'machines.stop | machine.no-machine | onHost | machines stop ghost --yes | 2 |  | machine.no-machine: ghost',
-    'machines.stop | machine.bad-name | onHost | machines stop Dev --yes | 2 |  | machine.bad-name: Dev',
+    `machines.stop | machine.bad-name | onHost | machines stop ${long} --yes | 2 |  | machine.bad-name: ${long}`,
     'machines.stop | machine.host-failed | offHost | machines stop dev --yes | 1 |  | machine.host-failed: dev: the host is unplugged',
-    'machines.delete | done | onHost | machines delete lab --confirm lab | 0 | {"name":"lab"} | ',
+    'machines.delete | done | onHost | machines delete lab --confirm lab | 0 | {"id":"lab","name":"lab"} | ',
     'machines.delete | machine.no-machine | onHost | machines delete ghost --confirm ghost | 2 |  | machine.no-machine: ghost',
-    'machines.delete | machine.bad-name | onHost | machines delete Dev --confirm Dev | 2 |  | machine.bad-name: Dev',
+    `machines.delete | machine.bad-name | onHost | machines delete ${long} --confirm ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.delete | machine.host-failed | offHost | machines delete dev --confirm dev | 1 |  | machine.host-failed: dev: the host is unplugged',
-    'machines.create | done | onHost | machines create new --image base | 0 | {"name":"new","state":"stopped","disk":50} | ',
-    'machines.create | machine.taken | onHost | machines create dev --image base | 2 |  | machine.taken: dev',
+    'machines.create | done | onHost | machines create new --image base | 0 | {"id":"new","name":"new","state":"stopped","disk":50} | ',
+    'machines.create | machine.taken | onHost | machines create Dev --image base | 2 |  | machine.taken: Dev',
     'machines.create | machine.no-image | onHost | machines create box --image ghost | 2 |  | machine.no-image: ghost',
-    'machines.create | machine.bad-name | onHost | machines create Dev --image base | 2 |  | machine.bad-name: Dev',
+    `machines.create | machine.bad-name | onHost | machines create ${long} --image base | 2 |  | machine.bad-name: ${long}`,
+    'machines.create | machine.this-mac | onHost | machines create thismac --image base | 2 |  | machine.this-mac: thismac',
     'machines.create | machine.host-failed | offHost | machines create box --image base | 1 |  | machine.host-failed: box: the host is unplugged',
-    'machines.list | the fleet after the makes | onHost | machines list | 0 | {"machines":[{"name":"dev","state":"stopped"},{"name":"new","state":"stopped","disk":50}]} | ',
+    'machines.list | the fleet after the makes | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"new","name":"new","state":"stopped","disk":50}]} | ',
     'machines.create | machine.bad-size | onHost | machines create box --image base --memory 8X | 2 |  | machine.bad-size: 8X',
     'machines.create | machine.bad-mount | onHost | machines create box --image base --mount .ssh | 2 |  | machine.bad-mount: .ssh',
     'machines.create | machine.small-disk | onHost | machines create box --image base --disk 10G | 2 |  | machine.small-disk: box: 10G asked, 50G at least',
-    'machines.create | done, a throwaway | onHost | machines create tmp --image base --ephemeral | 0 | {"name":"tmp","state":"stopped","disk":50,"ephemeral":true} | ',
-    'machines.edit | done | onHost | machines edit dev --disk 60G | 0 | {"name":"dev","state":"stopped","disk":60} | ',
+    'machines.create | done, a throwaway | onHost | machines create tmp --image base --ephemeral | 0 | {"id":"tmp","name":"tmp","state":"stopped","disk":50,"ephemeral":true} | ',
+    'machines.edit | done | onHost | machines edit dev --disk 60G | 0 | {"id":"dev","name":"dev","state":"stopped","disk":60} | ',
     'machines.edit | machine.small-disk | onHost | machines edit dev --disk 55G | 2 |  | machine.small-disk: dev: 55G asked, 60G at least',
-    'machines.edit | machine.taken | onHost | machines edit dev --name new | 2 |  | machine.taken: new',
+    'machines.edit | machine.taken | onHost | machines edit dev --name NEW | 2 |  | machine.taken: NEW',
+    'machines.edit | machine.this-mac | onHost | machines edit dev --name this-mac | 2 |  | machine.this-mac: this-mac',
     'machines.edit | machine.bad-size | onHost | machines edit dev --cpus zero | 2 |  | machine.bad-size: zero',
     'machines.edit | machine.no-machine | onHost | machines edit ghost --memory 8G | 2 |  | machine.no-machine: ghost',
-    'machines.edit | machine.bad-name | onHost | machines edit Dev --memory 8G | 2 |  | machine.bad-name: Dev',
+    `machines.edit | machine.bad-name | onHost | machines edit ${long} --memory 8G | 2 |  | machine.bad-name: ${long}`,
     'machines.edit | machine.running | onMacs | machines edit one --memory 8G | 2 |  | machine.running: one',
     'machines.edit | machine.host-failed | offHost | machines edit dev --memory 8G | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.restart | confirmation.needed | onHost | machines restart dev | 2 |  | confirmation.needed: what runs on the machine dev and was not saved',
-    'machines.restart | done | onHost | machines restart dev --yes | 0 | {"name":"dev","state":"running"} | ',
+    'machines.restart | done | onHost | machines restart dev --yes | 0 | {"id":"dev","name":"dev","state":"running"} | ',
     'machines.restart | machine.no-machine | onHost | machines restart ghost --yes | 2 |  | machine.no-machine: ghost',
-    'machines.restart | machine.bad-name | onHost | machines restart Dev --yes | 2 |  | machine.bad-name: Dev',
+    `machines.restart | machine.bad-name | onHost | machines restart ${long} --yes | 2 |  | machine.bad-name: ${long}`,
     'machines.restart | machine.host-failed | offHost | machines restart dev --yes | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.restart | machine.two-macs | onMacs | machines restart three --yes | 2 |  | machine.two-macs: three: one and two run',
     'machines.cleanup | confirmation.needed | onHost | machines cleanup | 2 |  | confirmation.needed: every throwaway machine that is stopped, its disk and everything on it',
     'machines.cleanup | machine.kept | onHost | machines cleanup dev --yes | 2 |  | machine.kept: dev',
     'machines.cleanup | machine.no-machine | onHost | machines cleanup ghost --yes | 2 |  | machine.no-machine: ghost',
-    'machines.cleanup | machine.bad-name | onHost | machines cleanup Dev --yes | 2 |  | machine.bad-name: Dev',
+    `machines.cleanup | machine.bad-name | onHost | machines cleanup ${long} --yes | 2 |  | machine.bad-name: ${long}`,
     'machines.cleanup | machine.host-failed | offHost | machines cleanup --yes | 1 |  | machine.host-failed: the host is unplugged',
     'machines.cleanup | done | onHost | machines cleanup --yes | 0 | {"deleted":["tmp"],"running":[]} | ',
-    'machines.list | the fleet at the end: the kept machines alone | onHost | machines list | 0 | {"machines":[{"name":"dev","state":"running","disk":60},{"name":"new","state":"stopped","disk":50}]} | ',
+    'machines.list | the fleet at the end: the kept machines alone | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"running","disk":60},{"id":"new","name":"new","state":"stopped","disk":50}]} | ',
 ];
 
 const reachedBox = '{"machine":"box","address":"192.168.64.9","config":"/state/ssh/config"}';
@@ -255,11 +261,11 @@ describe('machines', () => {
 
         // Then - dev carries its size after its state, as it is at each showing; lab and the unread one carry none
         expect([
-            dev[1].startsWith('{"name":"dev","state":"stopped","cpus":4,"memory":8192,"pages":['),
-            lab[1].startsWith('{"name":"lab","state":"stopped","pages":['),
-            again[1].startsWith('{"name":"dev","state":"stopped","cpus":2,"memory":4096,"pages":['),
+            dev[1].startsWith('{"id":"dev","name":"dev","state":"stopped","cpus":4,"memory":8192,"pages":['),
+            lab[1].startsWith('{"id":"lab","name":"lab","state":"stopped","pages":['),
+            again[1].startsWith('{"id":"dev","name":"dev","state":"stopped","cpus":2,"memory":4096,"pages":['),
             failed[0],
-            failed[1].startsWith('{"name":"dev","state":"stopped","pages":['),
+            failed[1].startsWith('{"id":"dev","name":"dev","state":"stopped","pages":['),
         ]).toStrictEqual([true, true, true, 0, true]);
     });
 
@@ -280,10 +286,10 @@ describe('machines', () => {
             'This Mac',
         ]);
 
-        // Then - each is refused by its name, and the machine keeps its own
+        // Then - each is refused in its own mode, one sentence, and the machine keeps its own
         expect([made, renamed]).toStrictEqual([
-            [2, '', 'machine.bad-name: This Mac: This Mac is the computer itself, not a machine'],
-            [2, '', 'machine.bad-name: This Mac: This Mac is the computer itself, not a machine'],
+            [2, '', 'machine.this-mac: This Mac'],
+            [2, '', 'machine.this-mac: This Mac'],
         ]);
     });
 });

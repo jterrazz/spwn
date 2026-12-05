@@ -26,8 +26,9 @@ const context = background();
 // value: the owner's own ssh configuration of the proofs, which declares `build` with settings of his.
 const hisBuild = 'Host build\n  HostName 10.0.0.9\n  ForwardAgent yes\n';
 
-const order = (name: string): Order => ({
+const order = (id: string, name: string): Order => ({
     ephemeral: false,
+    id,
     image: 'base',
     mounts: [],
     name,
@@ -46,8 +47,9 @@ function tree(folder: string, below = ''): readonly string[] {
         });
 }
 
-// value: the engine's own machines `build` and `other`, both pinned, keeping Spwn's own ssh files in a folder of the
-// program's state, and a home of the owner whose own file declares `build`; where each lies.
+// value: the engine's own machines `build` and `other`, named `Build` and `Other Box`, both pinned, keeping Spwn's own
+// ssh files in a folder of the program's state, and a home of the owner whose own file declares `build`; where each
+// lies.
 async function spelling(): Promise<readonly [Host, string, string]> {
     const [state, at] = await fresh();
     const [home, his] = await fresh();
@@ -62,10 +64,13 @@ async function spelling(): Promise<readonly [Host, string, string]> {
         state: async () => await Promise.resolve(state),
         unlead: (text, body) => (text.startsWith(`${body}\n`) ? text.slice(body.length + 1) : text),
     };
-    for (const name of ['build', 'other']) {
-        await host.create(context, order(name));
-        await host.book.amend(context, name, (kept) =>
-            written({ ...(kept ?? { image: '', made: '', name, system: '' }), host_key: pinned }),
+    for (const [id, name] of [
+        ['build', 'Build'],
+        ['other', 'Other Box'],
+    ] as const) {
+        await host.create(context, order(id, name));
+        await host.book.amend(context, id, (kept) =>
+            written({ ...(kept ?? { id, image: '', made: '', name, system: '' }), host_key: pinned }),
         );
     }
     return [host, at, his];
@@ -84,9 +89,11 @@ describe('spell', () => {
         const config = readFileSync(join(at, 'ssh/config'), 'utf8');
         const included = readFileSync(join(at, 'ssh/included'), 'utf8');
 
-        // Then - Spwn's file pins both and ends closed; his Include reads other alone, ending bare; his file leads it
+        // Then - Spwn's file pins both by their ids alone and ends closed; his Include reads other alone, ending bare;
+        // his file leads it
         expect([
             host.ssh?.path === undefined ? '' : `${host.ssh.path}/ssh/config`,
+            [config.includes('Other Box'), config.includes('Build')],
             [
                 'Host build\n',
                 'Host other\n',
@@ -103,6 +110,7 @@ describe('spell', () => {
             readFileSync(join(his, '.ssh/config'), 'utf8'),
         ]).toStrictEqual([
             '/state/ssh/config',
+            [false, false],
             [true, true, true, true, true],
             [false, true, true],
             `build ${pinned}\nother ${pinned}\n`,

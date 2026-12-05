@@ -86,8 +86,7 @@ describe('own', () => {
         const gone = await code(host.create(context, ordered('lab', 'gone')));
         const lab = await host.made(context, 'lab');
 
-        // Then - the first is recorded as Spwn's by its id and its name, with the system read; the failed make leaves
-        // no record
+        // Then - the first is recorded as Spwn's by its id and name, with the system read; the failed make leaves none
         expect([spwns, kept, gone, lab]).toStrictEqual([
             true,
             {

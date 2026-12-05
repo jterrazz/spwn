@@ -4,11 +4,13 @@ import {
     badName,
     noMachine,
     running,
+    taken,
     thisMacName,
     twoMacs,
 } from '../../../contract/modes.ts';
-import { deletable, find, free, idOf, macOS, named, room, start } from '../machine.ts';
+import { deletable, find, macOS, room, start } from '../machine.ts';
 import type { Machine } from '../machine.ts';
+import { free, idFor, idOf, named, unheld } from '../name.ts';
 
 function code(thrown: () => unknown): string {
     try {
@@ -28,6 +30,15 @@ function said(thrown: () => unknown): string {
     }
 }
 
+// value: the words with that character between two halves, so no invisible character is written in this file.
+function hiding(point: number, before: string, after: string): string {
+    return `${before}${String.fromCodePoint(point)}${after}`;
+}
+
+// value: Été as typed composed, and as typed with each accent apart from its letter.
+const ete = 'Été';
+const eteApart = ete.normalize('NFD');
+
 describe('machine', () => {
     test('testARunningMachineCannotBeStarted', () => {
         // Given - a machine that is stopped
@@ -41,20 +52,28 @@ describe('machine', () => {
         expect(code(() => start(started))).toBe(alreadyRunning.code);
     });
 
-    test("a machine's name is the owner's words as typed, 1 to 64 characters with no control character", () => {
+    test("a machine's name is the owner's words, NFC, its spaces tidied, 1 to 64 code points with nothing invisible", () => {
         // Given - names a machine may take, and names it may not
         const names: [string, string][] = [
             ['Test', 'Test'],
             ['Dev Linux', 'Dev Linux'],
             ['Été à Paris', 'Été à Paris'],
+            [eteApart, ete],
             ['build-2', 'build-2'],
-            ['  Dev  ', 'Dev'],
+            ['  Dev   Linux  ', 'Dev Linux'],
             ['x'.repeat(64), 'x'.repeat(64)],
+            ['😀'.repeat(64), '😀'.repeat(64)],
+            ['é'.normalize('NFD').repeat(64), 'é'.repeat(64)],
             ['', badName.code],
             ['   ', badName.code],
             ['x'.repeat(65), badName.code],
             ['Dev\nLinux', badName.code],
             ['Dev\u0000', badName.code],
+            [hiding(0x20_28, 'Dev', 'Linux'), badName.code],
+            [hiding(0x20_2E, 'Dev', 'xunil'), badName.code],
+            [hiding(0x20_66, 'Dev', 'Linux'), badName.code],
+            [hiding(0x20_0B, 'Dev', 'Linux'), badName.code],
+            [hiding(0xFE_FF, '', 'Dev'), badName.code],
         ];
 
         // When - each is read as a name
@@ -66,7 +85,7 @@ describe('machine', () => {
             }
         });
 
-        // Then - the valid ones read as typed, their outer spaces aside, every other is refused
+        // Then - the valid ones read tidied, composed, every other is refused
         expect(read).toStrictEqual(names);
     });
 
@@ -98,18 +117,26 @@ describe('machine', () => {
     });
 
     test('testAMachineIsFoundByItsName', () => {
-        // Given - a fleet of two machines, the name of the second the id of the first
+        // Given - a fleet of two machines, each named apart from its id
         const fleet: readonly Machine[] = [
             { id: 'dev', name: 'Dev Linux', state: 'stopped' },
-            { id: 'lab', name: 'dev', state: 'stopped' },
+            { id: 'lab', name: ete, state: 'stopped' },
         ];
 
-        // When - machines are looked for by id, by exact name, by a name in another case, and outside it
-        const found = [find(fleet, 'lab').id, find(fleet, 'Dev Linux').id, find(fleet, 'dev').id];
+        // When - machines are looked for by id and by name, each in any case, spacing or composition
+        const found = [
+            'dev',
+            'DEV',
+            'Dev Linux',
+            'dev linux',
+            ' DEV   LINUX ',
+            'lab',
+            'été',
+            eteApart.toUpperCase(),
+        ].map((word) => find(fleet, word).id);
 
-        // Then - the id is read first, then the exact name; any other is no machine
-        expect(found).toStrictEqual(['lab', 'dev', 'dev']);
-        expect(code(() => find(fleet, 'dev linux'))).toBe(noMachine.code);
+        // Then - each word names one machine; any other is no machine
+        expect(found).toStrictEqual(['dev', 'dev', 'dev', 'dev', 'dev', 'lab', 'lab', 'lab']);
         expect(code(() => find(fleet, 'box'))).toBe(noMachine.code);
     });
 
@@ -161,9 +188,18 @@ describe('machine', () => {
         expect([refused, allowed]).toStrictEqual([running.code, '']);
     });
 
-    test("the name This Mac is the computer itself, never a machine's, in any case or spacing, refused in one sentence", () => {
+    test('every name whose slug is this-mac or thismac is the computer itself, refused in one sentence', () => {
         // Given - the name of the computer itself, written every way a person might
-        const spelled = ['This Mac', 'this mac', 'THIS MAC', 'thismac', ' This  Mac ', 'This\tMac'];
+        const spelled = [
+            'This Mac',
+            'this mac',
+            'THIS MAC',
+            'thismac',
+            ' This  Mac ',
+            'This-Mac',
+            'this_mac!',
+            'Thîs Mäc',
+        ];
 
         // When - each is read as the name of a machine
         const refusals = spelled.map((raw) => said(() => named(raw)));
@@ -172,7 +208,47 @@ describe('machine', () => {
         expect(refusals).toStrictEqual(spelled.map((raw) => `${thisMacName.code}: ${raw}`));
         expect(thisMacName.when).toBe('This Mac is the computer itself, so no machine takes its name');
         expect(badName.when).toBe(
-            "a machine's name is 1 to 64 characters, with no control character",
+            "a machine's name is 1 to 64 characters, with no control character and no invisible mark",
         );
+    });
+
+    test("a name that folds to another machine's id or name is taken, at create and at rename", () => {
+        // Given - a fleet whose names are not their ids
+        const fleet: readonly Machine[] = [
+            { id: 'dev', name: 'Dev Linux', state: 'stopped' },
+            { id: 'lab', name: ete, state: 'stopped' },
+        ];
+
+        // When - names are judged for a new machine, then for dev renamed
+        const judged = [
+            ['DEV', ''],
+            ['dev  linux', ''],
+            [eteApart, ''],
+            ['Lab', 'dev'],
+            ['DEV LINUX', 'dev'],
+            ['Dev Box', ''],
+        ].map(([name = '', own = '']) =>
+            code(() => {
+                unheld(fleet, name, own);
+            }),
+        );
+
+        // Then - an id or a name in any case or composition is taken; a machine keeps its own in another case
+        expect(judged).toStrictEqual([taken.code, taken.code, taken.code, taken.code, '', '']);
+    });
+
+    test("a derived id never equals an image, a held id or another machine's folded name", () => {
+        // Given - a fleet whose names are not their ids, and the images of this Mac
+        const fleet: readonly Machine[] = [
+            { id: 'box', name: 'Test', state: 'stopped' },
+            { id: 'test-2', name: 'Other', state: 'stopped' },
+        ];
+        const images = ['base-ubuntu'];
+
+        // When - ids are given to names whose slug is held one way or another
+        const ids = ['Test!', 'Base Ubuntu', 'Dev'].map((name) => idFor(fleet, images, name));
+
+        // Then - each skips what holds its slug, the number counting on
+        expect(ids).toStrictEqual(['test-3', 'base-ubuntu-2', 'dev']);
     });
 });

@@ -2,8 +2,9 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { noImage, noMachine, running, unlocked } from '../../../contract/modes.ts';
 import type { Host as Port, Ran, Sized } from '../../../internal/application/gateway/host.ts';
-import { free, disk as sizedDisk } from '../../../internal/domain/machine.ts';
+import { disk as sizedDisk } from '../../../internal/domain/machine.ts';
 import type { Machine, Order, Size } from '../../../internal/domain/machine.ts';
+import { free } from '../../../internal/domain/name.ts';
 
 function byId(one: Machine, other: Machine): number {
     return one.id < other.id ? -1 : one.id > other.id ? 1 : 0;
