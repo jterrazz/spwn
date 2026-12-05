@@ -276,4 +276,44 @@ describe('switches', () => {
         // Then - the dump differs by the one row of the switch alone
         expect([before, after]).toStrictEqual([[], ['dev/example']]);
     });
+
+    test('a beat runs no job of an extension switched off on the machine, nor of one that does not run on its kind', async () => {
+        // Given - the engine over the specimen and a part of This Mac alone, example turned off for dev
+        const { run } = await composed(none());
+        await run('extensions', 'off', 'example', '--machine', 'dev');
+
+        // When - dev is beaten, then example is turned on again and dev beaten again
+        const off = await toldOf(run, 'engine', 'beat', 'dev');
+        const quiet = keysOf(await dumped(run));
+        await run('extensions', 'on', 'example', '--machine', 'dev');
+        const on = await toldOf(run, 'engine', 'beat', 'dev');
+        const greeted = keysOf(await dumped(run));
+
+        // Then - off, no job runs and nothing is kept but the switch; on, example greets and keeps it; local never runs
+        expect([off, quiet]).toStrictEqual([
+            [0, '{"machine":"dev","jobs":[]}', ''],
+            ['dev/example'],
+        ]);
+        expect(on).toStrictEqual([0, '{"machine":"dev","jobs":["example.greet"]}', '']);
+        expect(greeted.length).toBeGreaterThan(1);
+    });
+
+    test('the engine’s own clock beats a machine whose page was read every 2 s, and not one whose extension is off', async () => {
+        // Given - the engine over the specimen, dev's page of example read, then example turned off for dev
+        const { beats, run } = await composed(none());
+        await beats.tick(background(), 0);
+        await run('pages', 'read', exampleOnDev);
+        await beats.tick(background(), 2000);
+        const once = keysOf(await dumped(run));
+        await run('extensions', 'off', 'example', '--machine', 'dev');
+        const turned = keysOf(await dumped(run));
+
+        // When - the clock ticks again 2 s later
+        await beats.tick(background(), 4000);
+        const after = keysOf(await dumped(run));
+
+        // Then - the first tick greeted dev once, and once off, the next kept nothing more
+        expect(once.length).toBeGreaterThan(0);
+        expect(after).toStrictEqual(turned);
+    });
 });

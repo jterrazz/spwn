@@ -57,6 +57,33 @@ describe('beat', () => {
         ]);
     });
 
+    test('a beat runs no job that does not apply to the machine, and names only the ones it ran', async () => {
+        // Given - three jobs, the second not applying to dev
+        const ran: string[] = [];
+        const skipped: Job = {
+            ...job(ran, 'second', false),
+            applies: async () => await Promise.resolve(false),
+        };
+
+        // When - dev is beaten
+        const calls = lifeCalls(
+            { clock: { now: () => new Date(0) }, pid: 41 },
+            { jobs: [job(ran, 'first', false), skipped, job(ran, 'third', false)], machines: reachable },
+        );
+        const [exit, answered] = await new Program({ calls, name: 'spwn' }).told(background(), [
+            'engine',
+            'beat',
+            'dev',
+        ]);
+
+        // Then - the first and the third ran, and the beat names them alone
+        expect([exit, answered.trim(), ran]).toStrictEqual([
+            0,
+            '{"machine":"dev","jobs":["first","third"]}',
+            ['first', 'third'],
+        ]);
+    });
+
     test('a beat of a machine that cannot be reached runs no job, refused extension.machine-unreachable', async () => {
         // Given - one job, over a machine that cannot be reached
         const ran: string[] = [];
