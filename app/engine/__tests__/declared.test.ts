@@ -121,9 +121,7 @@ describe('declared', () => {
                 'needs.fix',
                 'sources.add',
                 'storage.erase',
-            ].filter(
-                (one) => !acts.includes(one),
-            ),
+            ].filter((one) => !acts.includes(one)),
         ).toStrictEqual([]);
         expect([...new Set(acts)].toSorted()).toStrictEqual([...acts]);
     });
