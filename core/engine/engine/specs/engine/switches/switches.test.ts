@@ -1,6 +1,14 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { nowhere } from '../../../../host/calls.ts';
-import { answerOf, composed, dumped, keysOf, listedOn, toldOf } from './__setup__/composed.ts';
+import {
+    answerOf,
+    composed,
+    dumped,
+    keysOf,
+    listedOn,
+    toldOf,
+    watched,
+} from './__setup__/composed.ts';
 import type { Ground } from './__setup__/composed.ts';
 
 const none = (): Ground => ({ declared: '', follows: '' });
@@ -289,12 +297,17 @@ describe('switches', () => {
         const on = await toldOf(run, 'engine', 'beat', 'dev');
         const greeted = keysOf(await dumped(run));
 
-        // Then - off, no job runs and nothing is kept but the switch; on, example greets and keeps it; local never runs
+        // Then - off, no job of example runs and nothing is kept but the switch; on, example greets and keeps it; local
+        // never runs
         expect([off, quiet]).toStrictEqual([
-            [0, '{"machine":"dev","jobs":[]}', ''],
+            [0, '{"machine":"dev","jobs":["watcher.watch"]}', ''],
             ['dev/example'],
         ]);
-        expect(on).toStrictEqual([0, '{"machine":"dev","jobs":["example.greet"]}', '']);
+        expect(on).toStrictEqual([
+            0,
+            '{"machine":"dev","jobs":["example.greet","watcher.watch"]}',
+            '',
+        ]);
         expect(greeted.length).toBeGreaterThan(1);
     });
 
@@ -315,5 +328,27 @@ describe('switches', () => {
         // Then - the first tick greeted dev once, and once off, the next kept nothing more
         expect(once.length).toBeGreaterThan(0);
         expect(after).toStrictEqual(turned);
+    });
+
+    test('a switch off is absent and idle: its check is not read, its job not run by the clock, and what it holds is let go once', async () => {
+        // Given - the engine over a part that watches dev, its page read, dev beaten once and what needs the owner listed
+        const { beats, run } = await composed(none());
+        await beats.tick(background(), 0);
+        await run('pages', 'read', exampleOnDev);
+        await beats.tick(background(), 2000);
+        await run('needs', 'list');
+        const on = [...watched];
+
+        // When - the part is turned off for dev, then the clock ticks twice and the needs are listed again
+        watched.splice(0);
+        const off = await toldOf(run, 'extensions', 'off', 'watcher', '--machine', 'dev');
+        await run('pages', 'read', exampleOnDev);
+        await beats.tick(background(), 4000);
+        await beats.tick(background(), 6000);
+        await run('needs', 'list');
+
+        // Then - on, its job ran and its check was read; off, it let go what it held once, and nothing of it ran since
+        expect(on).toStrictEqual(['job dev', 'check dev']);
+        expect([off[0], watched]).toStrictEqual([0, ['leaves dev']]);
     });
 });

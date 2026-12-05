@@ -3,6 +3,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { adapted, on as placedOn } from '../../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../../extension/extension.ts';
@@ -134,11 +135,50 @@ function reach(): Extension {
 // value: a part of This Mac alone, whose one job does nothing.
 function local(): Extension {
     return {
+        adapters: [adapted('power', [placedOn('macos.host')])],
         jobs: [{ name: 'tick', run: async () => await Promise.resolve() }],
         name: 'local',
-        runsOn: ['this-mac'],
         space: machineSpace,
         summary: 'A part of the proofs that runs on This Mac alone.',
+    };
+}
+
+// value: what the watcher did, in its order: `check <machine>` for a check read, `job <machine>` for a job run, and
+// `leaves <machine>` for what it let go.
+export const watched: string[] = [];
+
+// value: a part that holds something alive on a machine: its check and its job each write down that they ran, and it
+// lets go what it holds as its switch turns off there.
+function watcher(): Extension {
+    return {
+        checks: [
+            {
+                name: 'watching',
+                read: async (_context, machine) => {
+                    watched.push(`check ${machine.name()}`);
+                    return await Promise.resolve([
+                        { repair: 'look at it', says: `${machine.name()} is watched` },
+                    ]);
+                },
+            },
+        ],
+        jobs: [
+            {
+                every: 2,
+                name: 'watch',
+                run: async (_context, machine) => {
+                    watched.push(`job ${machine.name()}`);
+                    await Promise.resolve();
+                },
+            },
+        ],
+        leaves: async (_context, machine) => {
+            watched.push(`leaves ${machine.name()}`);
+            await Promise.resolve();
+        },
+        name: 'watcher',
+        space: machineSpace,
+        summary: 'A part of the proofs that holds something alive on a machine.',
     };
 }
 
@@ -208,7 +248,9 @@ export async function composed(on: Ground): Promise<{
         chosen(),
         reach(),
         local(),
+        watcher(),
     );
+    watched.splice(0);
     const temporary = realpathSync(tmpdir());
     const scratch = mkdtempSync(join(temporary, 'switches-'));
     made.push(scratch);
