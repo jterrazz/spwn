@@ -39,9 +39,10 @@ function gesture(
     };
 }
 
-// value: what a machine that runs is reached by from its place, as the approved demo offers it: a terminal on it, and
-// one command run there with its output shown, each asking nothing; the window makes both through its own command
-// line, `machines ssh` and `machines exec`, which the engine judges as it judges the terminal's (plan amendment 140 (c)).
+// value: what a machine that runs is reached by from the body of its place: one command run there with its output
+// shown, asking nothing; the window makes it through its own command line, `machines exec`, which the engine judges as
+// it judges the terminal's (plan amendment 140 (c)). Its terminal is the main button of the head, as the approved demo
+// draws it (plan amendment 145 (a), D24).
 function reached(machine: string): Block {
     const reach = (call: string, label: string, weight: string): Ask =>
         ask({ asks: asks({ kind: asksNothing }), call, label, target: machine, weight });
@@ -49,10 +50,6 @@ function reached(machine: string): Block {
         columns: ['Reach it', ''],
         none: 'Nothing reaches this machine.',
         rows: [
-            [
-                text({ quiet: true, text: 'A terminal on it, as its user' }),
-                pressed({ action: reach(ssh.name, 'Open terminal', 'primary') }),
-            ],
             [
                 text({ quiet: true, text: 'One command, its output shown here' }),
                 pressed({ action: reach(exec.name, 'Run a command', 'plain') }),
@@ -88,6 +85,12 @@ export function place(detail: Detail): Document {
     }
     if (detail.state === running) {
         actions.push(
+            gesture(detail.name, {
+                asks: { kind: 'none' },
+                call: ssh.name,
+                label: 'Open terminal',
+                weight: 'primary',
+            }),
             gesture(detail.name, {
                 asks: { kind: 'yes' },
                 call: stop.name,

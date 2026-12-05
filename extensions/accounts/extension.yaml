@@ -54,7 +54,7 @@ keys:
     - signins
 pages:
     - id: sign-ins
-      title: 'Sign-ins'
+      title: 'Accounts'
       icon: key
       order: 4
       pattern: table

@@ -1,7 +1,6 @@
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/core/engine/extensiontest/systems';
 import { strict } from '@spwn/core/extension';
-
 import { accounts } from '@spwn/extensions/accounts';
 
 import { signIns } from '../../../contract/signins.ts';
@@ -153,11 +152,11 @@ describe('secrets', () => {
         const says = '"says":"Who is signed in on each machine, and what the vault granted"';
 
         // Then - the tree names it Accounts, its head says who is signed in and what the vault granted, its table is Sign-ins
-        expect([page?.title, drawn(answered).includes(says), drawn(answered).includes('"title":"Sign-ins"')]).toStrictEqual([
-            'Accounts',
-            true,
-            true,
-        ]);
+        expect([
+            page?.title,
+            drawn(answered).includes(says),
+            drawn(answered).includes('"title":"Sign-ins"'),
+        ]).toStrictEqual(['Accounts', true, true]);
     });
 
     test('testThePageDrawsTheMachineAsTheCoreDrawsIt: the machine of a sign-in is drawn as every machine is, never as a Mac', async () => {
