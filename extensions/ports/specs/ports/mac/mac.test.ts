@@ -22,9 +22,10 @@ describe('mac', () => {
     });
 
     test('testAReservationIsStickyAndTakesTheLowestFreePort', async () => {
-        // Given - a Mac whose tailnet already serves its first reserved port for something else
+        // Given - a Mac serving its first reserved port for something else, a program of its own on its third
         const mac = signedInMac();
         mac.served.set(40_000, { funnel: false, plain: false, target: 'http://127.0.0.1:8000' });
+        mac.listening.add(40_002);
         const p = await openedOn(mac);
         const guest = guestOf('dev');
 
@@ -33,15 +34,15 @@ describe('mac', () => {
         await share(p, guest, '3000', audience.private);
         const again = shared(await share(p, guest, '9000', audience.private));
 
-        // Then - each takes the lowest port nothing serves, and the share asked again keeps its own
+        // Then - each takes the lowest port nothing serves nor listens on, and the share asked again keeps its own
         expect(again).toStrictEqual([
-            '3000 private https://mac.tail0.ts.net:40002/',
+            '3000 private https://mac.tail0.ts.net:40003/',
             '9000 private https://mac.tail0.ts.net:40001/',
         ]);
         expect(servedBy(mac)).toStrictEqual([
             '40000 http://127.0.0.1:8000',
             `40001 ${target}`,
-            `40002 http://${address}:3000`,
+            `40003 http://${address}:3000`,
         ]);
     });
 
