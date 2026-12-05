@@ -162,8 +162,9 @@ describe('behind', () => {
         // Given - a Mac whose memory refuses to write anything
         const mac = signedInMac();
         const p = await openedOn(mac);
-        const refusing: typeof mac.handle.remember = async () =>
-            await Promise.reject(new Error('the memory is full'));
+        const refusing: typeof mac.handle.remember = async () => {
+            throw new Error('the memory is full');
+        };
         Object.assign(mac.handle, { remember: refusing });
 
         // When - a guest's port is shared through it
