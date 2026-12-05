@@ -24,7 +24,10 @@ function pulling(runs: string, release: string): string {
 }
 
 // value: whether a line asked of the engine answered, and within 500 ms of being asked.
-async function quickly(place: ReturnType<typeof placed>, line: string): Promise<readonly boolean[]> {
+async function quickly(
+    place: ReturnType<typeof placed>,
+    line: string,
+): Promise<readonly boolean[]> {
     const asked = Bun.nanoseconds();
     const answer = await Promise.race([call(place, line), heldPast(3000)]);
     return [answer.startsWith('{"answer":'), Bun.nanoseconds() - asked < 500_000_000];

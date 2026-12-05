@@ -99,7 +99,11 @@ export function change(
 
 // value: a call marked `acts` under the whole name it is declared by, taking the words named as its input, so the lock
 // table reads the keys it takes from them.
-export function naming(name: string, words: readonly string[], run: () => Promise<unknown>): Handler {
+export function naming(
+    name: string,
+    words: readonly string[],
+    run: () => Promise<unknown>,
+): Handler {
     return bind(
         {
             answers: anything,

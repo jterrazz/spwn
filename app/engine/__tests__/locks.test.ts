@@ -37,7 +37,12 @@ const fetchHolds =
     'engine.busy: images.update holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it';
 
 // value: a call that answers what it is given once the promise is let go, saying in `ran` when it starts and ends.
-function holding(name: string, words: readonly string[], letGo: Promise<unknown>, ran: string[]): Handler {
+function holding(
+    name: string,
+    words: readonly string[],
+    letGo: Promise<unknown>,
+    ran: string[],
+): Handler {
     return naming(name, words, async () => {
         ran.push(`${name} starts`);
         await letGo;
