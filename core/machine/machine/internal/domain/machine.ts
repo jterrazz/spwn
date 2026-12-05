@@ -1,10 +1,8 @@
-import { thisMac } from '../../../../extension/machine.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import {
     alreadyRunning,
     badLines,
     badMount,
-    badName,
     badSize,
     kept,
     noImage,
@@ -14,15 +12,18 @@ import {
     smallDisk,
     twoMacs,
 } from '../../contract/modes.ts';
+import { called, folded } from './name.ts';
 
 export type State = 'running' | 'stopped';
 
-// value: a machine as a host holds it: its name, its state, the system it runs, `macos` or `linux`, left out when it
-// is not known here; the size of its disk in gigabytes, left out when the host said none; and whether it is a
-// throwaway, which `machines cleanup` deletes once it is stopped, any other being kept.
+// value: a machine as a host holds it: its id, which every program knows it by, and its name, as the owner typed it;
+// its state, the system it runs, `macos` or `linux`, left out when it is not known here; the size of its disk in
+// gigabytes, left out when the host said none; and whether it is a throwaway, which `machines cleanup` deletes once it
+// is stopped, any other being kept.
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
+    readonly id: string;
     readonly name: string;
     readonly state: State;
     readonly system?: string;
@@ -32,10 +33,11 @@ export type Machine = {
 // image or the machine has it.
 export type Size = { readonly cpus: number; readonly disk: number; readonly memory: number };
 
-// value: a machine to make: its name, the image it is made from, the size it is given, whether it is a throwaway, and
-// the folders of the owner's home it shares, each by its path from the home.
+// value: a machine to make: the id it is asked under, its name, the image it is made from, the size it is given,
+// whether it is a throwaway, and the folders of the owner's home it shares, each by its path from the home.
 export type Order = {
     readonly ephemeral: boolean;
+    readonly id: string;
     readonly image: string;
     readonly mounts: readonly string[];
     readonly name: string;
@@ -158,7 +160,7 @@ function chosen(fleet: readonly Machine[], given: readonly string[]): readonly M
         return fleet;
     }
     return given.map((raw) => {
-        const machine = find(fleet, named(raw));
+        const machine = find(fleet, called(raw));
         if (machine.ephemeral !== true) {
             throw kept.of(machine.name);
         }
@@ -167,12 +169,13 @@ function chosen(fleet: readonly Machine[], given: readonly string[]): readonly M
 }
 
 // invariant: a cleanup touches throwaways alone: every one that is stopped is deleted and every one that runs is left
-// and named; a name given that is not a throwaway is refused, and so the whole cleanup, before anything is deleted.
+// and named, each by its id; a machine given that is not a throwaway is refused, and so the whole cleanup, before
+// anything is deleted.
 export function clean(fleet: readonly Machine[], given: readonly string[]): Cleanup {
     const throwaways = chosen(fleet, given).filter((one) => one.ephemeral === true);
     return {
-        deleted: throwaways.filter((one) => one.state !== 'running').map((one) => one.name),
-        running: throwaways.filter((one) => one.state === 'running').map((one) => one.name),
+        deleted: throwaways.filter((one) => one.state !== 'running').map((one) => one.id),
+        running: throwaways.filter((one) => one.state === 'running').map((one) => one.id),
     };
 }
 
@@ -227,23 +230,6 @@ export function ends(poweroff: Answer, down: Answer | undefined): Ending {
 // value: how many virtual machines running macOS a Mac runs at once: the most macOS lets one Mac run.
 export const mostMacs = 2;
 
-const name = /^[a-z0-9][a-z0-9-]{0,62}$/u;
-
-// value: the name of the computer itself as a person may write it, in any case and with any spacing.
-const computer = thisMac.toLowerCase().replaceAll(/\s/gu, '');
-
-// invariant: a name is a machine's, lowercase letters, digits and dashes; This Mac is the computer itself, never a
-// machine, so its name, written in any case or spacing, is refused saying so.
-export function named(raw: string): string {
-    if (raw.toLowerCase().replaceAll(/\s/gu, '') === computer) {
-        throw badName.of(`${raw}: This Mac is the computer itself, not a machine`);
-    }
-    if (!name.test(raw)) {
-        throw badName.of(raw);
-    }
-    return raw;
-}
-
 // invariant: an image is judged by the hypervisor's grammar of an image (amendment 118), before the hypervisor is asked.
 export function imageNamed(raw: string): string {
     if (anImage(raw)) {
@@ -252,8 +238,13 @@ export function imageNamed(raw: string): string {
     throw noImage.of(raw);
 }
 
+// invariant: a machine is found by its id or by its name, each in any case, through the one fold; since no name folds
+// to another machine's id or name, a word finds one machine at most.
 export function find(fleet: readonly Machine[], wanted: string): Machine {
-    const found = fleet.find((one) => one.name === wanted);
+    const fold = folded(wanted);
+    const found =
+        fleet.find((one) => one.id === wanted || one.id === fold) ??
+        fleet.find((one) => folded(one.name) === fold);
     if (found === undefined) {
         throw noMachine.of(wanted);
     }
@@ -275,9 +266,7 @@ export function room(fleet: readonly Machine[], machine: Machine): void {
         return;
     }
     const others = fleet
-        .filter(
-            (one) => one.name !== machine.name && one.system === macOS && one.state === 'running',
-        )
+        .filter((one) => one.id !== machine.id && one.system === macOS && one.state === 'running')
         .map((one) => one.name);
     if (others.length >= mostMacs) {
         throw twoMacs.of(`${machine.name}: ${others.join(' and ')} run`);

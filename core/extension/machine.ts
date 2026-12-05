@@ -1,8 +1,8 @@
 import type { Context } from '../kernel/confirmation/context.ts';
 import type { Step, Values } from './vocabulary.ts';
 
-// value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
-// it: a machine's name has no capital and no space.
+// value: the id of the computer the program runs on, listed first among the machines it runs. No machine can take
+// it: a machine's id is a slug, which has no capital and no space, and a name whose slug is This Mac's is refused.
 export const thisMac = 'This Mac';
 
 export type Ran = {

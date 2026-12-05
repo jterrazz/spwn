@@ -48,6 +48,7 @@ import {
     running,
     smallDisk,
     taken,
+    thisMacName,
     twoMacs,
     unlocked,
     unpinned,
@@ -122,8 +123,8 @@ export const start: Acts<typeof nameInput, Machine> = {
 
 export const create: Acts<typeof createInput, Machine> = {
     answers: machine,
-    errors: [badName, badSize, smallDisk, badMount, taken, noImage, hostFailed],
-    example: 'machines create dev --image base-ubuntu --disk 100G',
+    errors: [badName, thisMacName, badSize, smallDisk, badMount, taken, noImage, hostFailed],
+    example: "machines create 'Dev Linux' --image base-ubuntu --disk 100G",
     inputs: createInput,
     mark: 'acts',
     name: 'machines.create',
@@ -132,13 +133,13 @@ export const create: Acts<typeof createInput, Machine> = {
 
 export const edit: Acts<typeof editInput, Machine> = {
     answers: machine,
-    errors: [badName, noMachine, badSize, smallDisk, taken, running, hostFailed],
+    errors: [badName, thisMacName, noMachine, badSize, smallDisk, taken, running, hostFailed],
     example: 'machines edit dev --memory 16G',
     inputs: editInput,
     mark: 'acts',
     name: 'machines.edit',
     summary:
-        'Rename or resize a stopped machine: its name, its processors, its memory, its disk, which only grows.',
+        'Rename a machine, its id kept, or resize a stopped one: its processors, its memory, its disk, which only grows.',
 };
 
 export const restart: Confirms<typeof machineInput, Machine> = {

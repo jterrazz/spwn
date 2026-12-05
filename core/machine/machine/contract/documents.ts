@@ -1,17 +1,20 @@
 import { wire } from '../../../kernel/schema/schema.ts';
 
-// value: a machine as every reader sees it: its name, its state, the size of its disk in gigabytes, left out when the
-// host said none, whether it is a throwaway, left out for a machine that is kept, and its kind, left out for a machine
-// of the fleet and `this-mac` for the Mac the engine runs on.
+// value: a machine as every reader sees it: its id, which every program knows it by and which never changes, its name,
+// as the owner typed it, its state, the size of its disk in gigabytes, left out when the host said none, whether it is
+// a throwaway, left out for a machine that is kept, and its kind, left out for a machine of the fleet and `this-mac`
+// for the Mac the engine runs on.
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
+    readonly id: string;
     readonly kind?: string;
     readonly name: string;
     readonly state: string;
 };
 
 export const machine = wire.document('Machine', {
+    id: wire.text(),
     name: wire.text(),
     state: wire.text(),
     disk: wire.sometimes(wire.integer()),
@@ -31,9 +34,9 @@ export type Fleet = { readonly machines: readonly Machine[] };
 
 export const fleet = wire.document('Fleet', { machines: wire.list(machine) });
 
-export type Deleted = { readonly name: string };
+export type Deleted = { readonly id: string; readonly name: string };
 
-export const deleted = wire.document('Deleted', { name: wire.text() });
+export const deleted = wire.document('Deleted', { id: wire.text(), name: wire.text() });
 
 // value: one page of a machine, as a face draws it: every field is an open string or number, given by whoever adds the
 // page, and this contract names none of them. A page that says no code has a body of blocks; a face draws its icon
@@ -58,10 +61,11 @@ const page = wire.document('Page', {
     code: wire.sometimes(wire.text()),
 });
 
-// value: a machine shown: its name and state, the processors and the memory in megabytes what runs it holds now, each
-// left out when it says none or could not be read (plan amendment 151), and its pages.
+// value: a machine shown: its id, its name and state, the processors and the memory in megabytes what runs it holds
+// now, each left out when it says none or could not be read (plan amendment 151), and its pages.
 export type Detail = {
     readonly cpus?: number;
+    readonly id: string;
     readonly memory?: number;
     readonly name: string;
     readonly pages: readonly Page[];
@@ -69,6 +73,7 @@ export type Detail = {
 };
 
 export const detail = wire.document('Detail', {
+    id: wire.text(),
     name: wire.text(),
     state: wire.text(),
     cpus: wire.sometimes(wire.integer()),
@@ -81,9 +86,14 @@ export type Ran = { readonly exit: number; readonly output: string };
 
 // value: what a machine's last run wrote on its console, then what ran it said of that run, each line screened: a
 // secret of a shape the program knows reads as its marker.
-export type Console = { readonly lines: readonly string[]; readonly name: string };
+export type Console = {
+    readonly id: string;
+    readonly lines: readonly string[];
+    readonly name: string;
+};
 
 export const screened = wire.document('Console', {
+    id: wire.text(),
     name: wire.text(),
     lines: wire.list(wire.text()),
 });

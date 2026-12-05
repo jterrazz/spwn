@@ -41,6 +41,8 @@ describe('here', () => {
             ['bu\0ild:a', true],
             ['Build:a', true],
             ['This Mac:/etc/passwd', true],
+            ['Dev Linux:a', true],
+            ['dev-linux:a', false],
             ['mini/build:a', true],
             ['-build:a', true],
         ];

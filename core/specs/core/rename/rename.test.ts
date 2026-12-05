@@ -46,35 +46,9 @@ const planted = [
     store: store ?? '',
 }));
 
-function names(row: Row, document: string, name: string): boolean {
-    return (
-        row.key === name ||
-        row.key.endsWith(` on ${name}`) ||
-        row.key.startsWith(`${name}/`) ||
-        document.includes(`"${name}"`)
-    );
-}
-
-// value: every row that still names dev, or keeps the clear of box under another id than its need's, and how many
-// rows name box and lab.
-function read(
-    rows: readonly Row[],
-): readonly [readonly string[], Readonly<Record<string, number>>] {
-    const stale: string[] = [];
-    const named = { box: 0, lab: 0 };
-    const cleared = needID('box', 'example.check', 'it is down');
-    for (const row of rows) {
-        const document = decoder.decode(row.document);
-        if (row.key.includes('dev') || document.includes('"dev"')) {
-            stale.push(`${row.store}/${row.key}`);
-        }
-        named.box += names(row, document, 'box') ? 1 : 0;
-        named.lab += names(row, document, 'lab') ? 1 : 0;
-        if (row.store === 'findings.cleared' && document.includes('"box"') && row.key !== cleared) {
-            stale.push(`the clear of box under ${row.key}`);
-        }
-    }
-    return [stale, named];
+// value: each row as `<store>/<key>: <document>`, in the order the memory lists them.
+function read(rows: readonly Row[]): readonly string[] {
+    return rows.map((row) => `${row.store}/${row.key}: ${decoder.decode(row.document)}`);
 }
 
 afterEach(settled);
@@ -82,7 +56,7 @@ afterEach(settled);
 describe('rename', () => {
     afterEach(released);
 
-    test('testARenameLeavesNoRowOfTheOldName: a machine renamed leaves no row that names it by its old name, through every store the program carries, and the rows of another machine stay', async () => {
+    test('testARenameLeavesNoRowOfTheOldName: a rename writes the name in the machine record alone; every row of every store the program carries stays under the id', async () => {
         // Given - the core over dev and lab, both stopped, every store holding a row of each
         const on = await fleet(
             [
@@ -91,17 +65,26 @@ describe('rename', () => {
             ],
             { extensions: [example()], planted },
         );
+        const before = read(await on.rows());
 
-        // When - dev is renamed box
-        const [exit, , refused] = await on.run('machines', 'edit', 'dev', '--name', 'box');
+        // When - dev is named Build Box
+        const [exit, , refused] = await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
 
-        // Then - no row names dev, six name box and six lab, and the clear of box is kept under the id its need has
-        const [stale, named] = read(await on.rows());
-        expect([exit, refused, stale, named, on.unanswered]).toStrictEqual([
+        // Then - the one row that changed is dev's record, which holds the new name under the id dev
+        const after = read(await on.rows());
+        expect([
+            exit,
+            refused,
+            after.filter((row) => !before.includes(row)),
+            before.filter((row) => !after.includes(row)).length,
+            on.unanswered,
+        ]).toStrictEqual([
             0,
             '',
-            [],
-            { box: 6, lab: 6 },
+            [
+                'machine.machines/dev: {"kind":"machine-record","id":"dev","name":"Build Box","image":"base","system":"linux","made":"2026-11-30T00:00:00Z"}',
+            ],
+            1,
             [],
         ]);
     });

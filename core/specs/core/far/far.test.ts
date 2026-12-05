@@ -23,9 +23,9 @@ const served: Readonly<Record<string, readonly [input: unknown, answered: string
         { destination: 'lab:~/', source: 'dev:~/notes.txt' },
         'link.answered: studio: machine.',
     ],
-    'machines.list': [{}, '{"machines":[{"name":"dev","state":"running"}'],
+    'machines.list': [{}, '{"machines":[{"id":"dev","name":"dev","state":"running"}'],
     'machines.logs': [{ lines: '10', machine: 'dev' }, ''],
-    'machines.show': [{ name: 'dev' }, '{"name":"dev"'],
+    'machines.show': [{ name: 'dev' }, '{"id":"dev","name":"dev"'],
     'overview.read': [{ machine: 'dev' }, '{"machine":"dev","needs":[],"lines":[]}'],
     'settings.set': [
         { machine: 'dev', name: 'editor', value: 'vim' },

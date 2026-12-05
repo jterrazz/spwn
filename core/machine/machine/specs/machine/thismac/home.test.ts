@@ -69,8 +69,8 @@ function laid(given: {
                 }
                 return await Promise.resolve({
                     machines: [
-                        { name: 'dev', state: 'running' },
-                        { ephemeral: true, name: 'lab', state: 'stopped' },
+                        { id: 'dev', name: 'Dev Box', state: 'running' },
+                        { ephemeral: true, id: 'lab', name: 'lab', state: 'stopped' },
                     ],
                 });
             }),
@@ -176,10 +176,17 @@ describe('home', () => {
                 one.opens,
             ]),
         ).toStrictEqual([
-            ['dev', 'on This Mac', { text: 'Running', tone: 'ok' }, 'blue', true, 'machine/dev'],
+            [
+                'Dev Box',
+                'dev · on This Mac',
+                { text: 'Running', tone: 'ok' },
+                'blue',
+                true,
+                'machine/dev',
+            ],
             [
                 'lab',
-                'on This Mac · a throwaway',
+                'lab · on This Mac · a throwaway',
                 { text: 'Stopped', tone: 'plain' },
                 'purple',
                 true,

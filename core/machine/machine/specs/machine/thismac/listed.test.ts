@@ -40,7 +40,9 @@ async function laid(
             bind(
                 list,
                 async () =>
-                    await Promise.resolve({ machines: [{ name: 'dev', state: 'stopped' }] }),
+                    await Promise.resolve({
+                        machines: [{ id: 'dev', name: 'Dev', state: 'stopped' }],
+                    }),
             ),
         ],
         names: async () => await Promise.resolve(marked ? ['dev'] : []),
@@ -79,8 +81,8 @@ describe('listed', () => {
 
         // Then - This Mac first, running, its kind said; dev as the fleet answered it
         expect(listed.machines).toStrictEqual([
-            { kind: 'this-mac', name: 'This Mac', state: 'running' },
-            { name: 'dev', state: 'stopped' },
+            { id: 'This Mac', kind: 'this-mac', name: 'This Mac', state: 'running' },
+            { id: 'dev', name: 'Dev', state: 'stopped' },
         ]);
     });
 
@@ -144,6 +146,9 @@ describe('listed', () => {
         const names = await fleet.listed(context);
 
         // Then - the fleet's answer alone, and the names as every reader meets them
-        expect([listed.machines, names]).toStrictEqual([[{ name: 'dev', state: 'stopped' }], []]);
+        expect([listed.machines, names]).toStrictEqual([
+            [{ id: 'dev', name: 'Dev', state: 'stopped' }],
+            [],
+        ]);
     });
 });

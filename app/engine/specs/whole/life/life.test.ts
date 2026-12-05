@@ -226,12 +226,12 @@ describe('life', () => {
         expect([opening, said, ended]).toStrictEqual([
             true,
             [
-                '{"answer":{"name":"dev","state":"stopped","disk":50}}',
-                '{"answer":{"name":"dev","state":"running"}}',
-                listedHere('{"name":"dev","state":"running","disk":50}'),
-                '{"answer":{"name":"dev","state":"stopped"}}',
-                listedHere('{"name":"dev","state":"stopped","disk":50}'),
-                '{"answer":{"name":"dev"}}',
+                '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+                '{"answer":{"id":"dev","name":"dev","state":"running"}}',
+                listedHere('{"id":"dev","name":"dev","state":"running","disk":50}'),
+                '{"answer":{"id":"dev","name":"dev","state":"stopped"}}',
+                listedHere('{"id":"dev","name":"dev","state":"stopped","disk":50}'),
+                '{"answer":{"id":"dev","name":"dev"}}',
                 listedHere(),
             ],
             0,
@@ -315,7 +315,7 @@ describe('life', () => {
                 [true, true],
             ],
             true,
-            '{"answer":{"name":"dev","state":"stopped","disk":50}}',
+            '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
             0,
         ]);
     }, 60_000);

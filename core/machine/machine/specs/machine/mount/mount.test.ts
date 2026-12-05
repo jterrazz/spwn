@@ -21,6 +21,7 @@ const ordered = (shared: readonly string[]): Order => ({
     ephemeral: false,
     image: 'base',
     mounts: shared,
+    id: 'dev',
     name: 'dev',
     size: { cpus: 0, disk: 0, memory: 0 },
 });

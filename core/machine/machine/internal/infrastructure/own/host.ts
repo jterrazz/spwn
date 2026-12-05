@@ -2,7 +2,7 @@ import type { Ran as Said } from '../../../../../engine/system/contract/local.ts
 import type { GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { open } from '../../../../../kernel/record/record.ts';
-import type { Book, Carry, Shelf } from '../../../../../kernel/record/record.ts';
+import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import {
     running as guestRunning,
@@ -14,15 +14,15 @@ import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed, macOS } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
+import { unheld } from '../../domain/name.ts';
 import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
 import { created, marked } from './create.ts';
 import { stopped } from './ending.ts';
 import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { document, seen, store, systemOf } from './record.ts';
+import { document, seen, store, systemOf, written } from './record.ts';
 import type { Record } from './record.ts';
-import { putBack, renamed } from './rename.ts';
-import { is, watched, withoutCancel } from './said.ts';
+import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
@@ -56,16 +56,11 @@ export class Host {
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
-    // value: the shelf of the records, and the carry of every other store whose keys or documents name a machine.
+    // value: the shelf of the records.
     readonly shelf: Shelf;
-    carries: readonly Carry[] = [];
-    // value: what follows a rename done outside the memory, told once the machine is whole under the new name.
-    follow: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
     // value: the files Spwn keeps for the owner's own ssh; none keeps none.
     ssh: SSH | undefined;
     readonly watch = watched;
-    // value: the names a rename of this engine is moving now, which no read puts back.
-    readonly #moving = new Set<string>();
 
     constructor(given: {
         readonly boot?: number;
@@ -117,17 +112,9 @@ export class Host {
     // is never listed, and a record whose guest is gone is not listed either.
     async machines(context: Context): Promise<readonly Machine[]> {
         const opened = await this.open(context);
-        let guests = await opened.guests(context);
+        const guests = await opened.guests(context);
         const [records] = await this.book.list(context);
-        const made = new Map<string, Record>();
-        for (const { document: kept, key } of records) {
-            made.set(key, kept);
-            const to = kept.renaming ?? '';
-            if (to !== '' && !this.#moving.has(key)) {
-                await putBack(context, this.book, guests, { from: key, opened, to });
-                guests = await opened.guests(context);
-            }
-        }
+        const made = new Map<string, Record>(records.map(({ document: kept, key }) => [key, kept]));
         return guests.flatMap((guest) => {
             const kept = made.get(guest.name);
             return kept === undefined ? [] : [seen(guest, kept)];
@@ -182,9 +169,9 @@ export class Host {
 
     // invariant: an image name outside the machines' grammar is refused before the hypervisor is opened, so no word
     // handed to it ever carries one.
-    async create(context: Context, order: Order): Promise<void> {
+    async create(context: Context, order: Order): Promise<string> {
         imageNamed(order.image);
-        await created(context, this, await this.open(context), order);
+        return await created(context, this, await this.open(context), order);
     }
 
     async resize(context: Context, name: string, size: Size): Promise<void> {
@@ -249,16 +236,21 @@ export class Host {
         await rooted(context, this, { name, opened: await this.open(context) }, [sealed]);
     }
 
-    // invariant: once whole under the new name, what follows a rename outside the memory is told it.
-    async rename(context: Context, from: string, to: string): Promise<void> {
-        const opened = await this.open(context);
-        this.#moving.add(from);
-        try {
-            await renamed(context, this, { from, opened, to });
-        } finally {
-            this.#moving.delete(from);
-        }
-        await this.follow?.(withoutCancel(context), from, to);
+    // invariant: a rename writes the new name in the machine's record alone: its id, its guest and every row the memory
+    // keeps of it under the id stay as they are. Every other record is judged, its guest made or not.
+    async rename(context: Context, id: string, name: string): Promise<void> {
+        const [records] = await this.book.list(context);
+        unheld(
+            records.map((row) => row.document),
+            name,
+            id,
+        );
+        await this.book.amend(context, id, (kept, found) => {
+            if (!found || kept === undefined) {
+                throw noMachine.of(id);
+            }
+            return written({ ...kept, name });
+        });
     }
 
     // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.

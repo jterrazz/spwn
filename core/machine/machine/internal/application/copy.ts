@@ -181,7 +181,7 @@ export class Copier {
         }
         const found = await this.machines.machine(context, end.machine);
         runs(found);
-        return { machine: found.name, path: homed(raw, end.path) };
+        return { machine: found.id, path: homed(raw, end.path) };
     }
 
     private async mac(context: Context, raw: string): Promise<End> {

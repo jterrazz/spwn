@@ -311,9 +311,9 @@ describe('root', () => {
 
         // Then - started with the key's steps, a running machine not deleted, the poweroff at the stop, then deleted with no step
         expect([started, running.includes('machine.running'), stopped]).toStrictEqual([
-            '{"name":"lab","state":"running"}',
+            '{"id":"lab","name":"lab","state":"running"}',
             true,
-            '{"name":"lab","state":"stopped"}',
+            '{"id":"lab","name":"lab","state":"stopped"}',
         ]);
         expect([lines(atStart), atStop, rooted.length]).toStrictEqual([
             keyed.map((step) => `lab: ${step}`),

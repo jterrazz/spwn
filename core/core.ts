@@ -39,18 +39,14 @@ import {
     resolved,
 } from './machine/machinefile/composition.ts';
 import { compose as overview } from './machine/overview/composition.ts';
-import {
-    store as installs,
-    compose as plugin,
-    carried as pluginsCarried,
-} from './machine/plugin/composition.ts';
+import { store as installs, compose as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { lead, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
 // value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for.
-export { type Guest, login, named, reaches } from './machine/machine/composition.ts';
+export { type Guest, identified, login, reaches } from './machine/machine/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
 // journal; the readers of the plugins, the store's files, the Library's files and its images' names (amendment 112).
@@ -233,9 +229,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const home = homeOf(grounds.home);
     const open = behindTheMarker(home, opener(grounds));
     const owned = own({
-        carries: [...reach.carries, pluginsCarried],
         clock: reach.now,
-        follow: reach.follow,
         home,
         key: reach.own,
         locks: locks(reach.shelf),
