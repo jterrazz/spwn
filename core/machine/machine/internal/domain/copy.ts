@@ -1,5 +1,5 @@
 import { badPath } from '../../contract/modes.ts';
-import { named } from './machine.ts';
+import { identified } from './name.ts';
 import { clean, isAbsolute } from './paths.ts';
 
 // value: the most bytes the files a copy carries may hold, the most files and folders a folder copied may hold, and
@@ -18,14 +18,14 @@ export const aFile = 23;
 export type End = { readonly mac: string } | { readonly machine: string; readonly path: string };
 
 // invariant: an end is a machine's when it holds a colon and no slash before its first one, as the oracle reads it
-// (`copy.go:97`): its machine is then named by the machines' grammar, so `Dev:.` is a bad name. Every other end is a
-// path of this Mac.
+// (`copy.go:97`): its machine is then named by its id alone, never its name, so `Dev:.` is a bad name.
+// Every other end is a path of this Mac.
 export function ended(raw: string): End {
     const colon = raw.indexOf(':');
     if (colon === -1 || raw.slice(0, colon).includes('/')) {
         return { mac: raw };
     }
-    return { machine: named(raw.slice(0, colon)), path: raw.slice(colon + 1) };
+    return { machine: identified(raw.slice(0, colon)), path: raw.slice(colon + 1) };
 }
 
 // invariant: a path of a machine holds something, no NUL, climbs by no `..` and is no address of a URL (`//`), so

@@ -148,6 +148,7 @@ publishes:
         machines.create:
             [
                 machine.bad-name,
+                machine.this-mac,
                 machine.bad-size,
                 machine.small-disk,
                 machine.bad-mount,
@@ -161,6 +162,7 @@ publishes:
         machines.edit:
             [
                 machine.bad-name,
+                machine.this-mac,
                 machine.no-machine,
                 machine.bad-size,
                 machine.small-disk,

@@ -152,7 +152,7 @@ function fleetOf(
         made,
         names: async (context) => {
             const fleet = await machines.list(context, {});
-            return fleet.machines.map((one) => one.name);
+            return fleet.machines.map((one) => one.id);
         },
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
         run: async (context, name, command) => await machines.run(context, name, command),

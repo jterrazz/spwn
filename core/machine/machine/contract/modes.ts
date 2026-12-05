@@ -24,9 +24,16 @@ export const exists = new Mode({
 
 export const badName = new Mode({
     code: 'machine.bad-name',
-    repair: 'name it like `dev` or `build-2`',
+    repair: 'name it in 1 to 64 characters, like `Dev Linux`',
     type: refused,
-    when: "the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first; This Mac is the computer itself, not a machine",
+    when: "a machine's name is 1 to 64 characters, with no control character and no invisible mark",
+});
+
+export const thisMacName = new Mode({
+    code: 'machine.this-mac',
+    repair: 'name the machine another way',
+    type: refused,
+    when: 'This Mac is the computer itself, so no machine takes its name',
 });
 
 export const noMachine = new Mode({
@@ -59,9 +66,9 @@ export const running = new Mode({
 
 export const taken = new Mode({
     code: 'machine.taken',
-    repair: 'name the new machine another way, or delete the one there first',
+    repair: 'name the machine another way, or delete the one there first',
     type: refused,
-    when: 'a machine of that name is there already, so none is made over it',
+    when: 'another machine is already known by that name or that id, case aside',
 });
 
 export const noImage = new Mode({

@@ -1,6 +1,6 @@
 import type { Reached } from '../../contract/documents.ts';
 import { badCommand } from '../../contract/modes.ts';
-import { named } from './machine.ts';
+import { identified } from './name.ts';
 
 // value: the one ssh a login runs, the system's own, by its path and never through a PATH.
 export const ssh = '/usr/bin/ssh';
@@ -15,7 +15,7 @@ function quoted(words: readonly string[]): string {
 // asks none and crosses as one line, each word quoted whole. The machine is read by the machines' grammar first, and a
 // command that is empty or holds a NUL, which no shell carries, is refused; nothing is run here.
 export function login(reached: Reached, words: readonly string[] | undefined): readonly string[] {
-    const machine = named(reached.machine);
+    const machine = identified(reached.machine);
     const head = [ssh, '-F', reached.config];
     if (words === undefined) {
         return [...head, '-t', '--', machine];

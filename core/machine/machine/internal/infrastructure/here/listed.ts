@@ -13,7 +13,12 @@ import type { Seen } from '../../application/thismac.ts';
 export const thisMacKind = 'this-mac';
 
 // value: This Mac as `machines.list` answers it on a Mac: running while its engine answers, of its own kind.
-export const thisMacListed: Machine = { kind: thisMacKind, name: thisMac, state: 'running' };
+export const thisMacListed: Machine = {
+    id: thisMac,
+    kind: thisMacKind,
+    name: thisMac,
+    state: 'running',
+};
 
 // value: the two reads This Mac's place asks of This Mac, each one the footprint of a Mac already pins: its memory, as
 // Activity asks it, and its data volume.

@@ -2,12 +2,17 @@ import type { InputOf } from '../../../kernel/call/call.ts';
 
 export const fleetInput = {} as const;
 
-export const nameInput = { name: { help: 'the machine', how: 'argument' } } as const;
+export const nameInput = { name: { help: 'the machine, by its id or its name', how: 'argument' } } as const;
 
-export const machineInput = { machine: { help: 'the machine', how: 'argument' } } as const;
+export const machineInput = {
+    machine: { help: 'the machine, by its id or its name', how: 'argument' },
+} as const;
 
 export const createInput = {
-    name: { help: 'the new machine', how: 'argument' },
+    name: {
+        help: 'the name of the new machine, as you write it; its id is made from it',
+        how: 'argument',
+    },
     image: { help: 'the image it is made from, an image of this Mac', how: 'flag' },
     ephemeral: {
         help: 'a throwaway machine: machines cleanup deletes it once stopped',
@@ -26,8 +31,11 @@ export const createInput = {
 } as const;
 
 export const editInput = {
-    machine: { help: 'the machine', how: 'argument' },
-    name: { help: 'its new name, which no machine holds; unchanged when left out', how: 'flag' },
+    machine: { help: 'the machine, by its id or its name', how: 'argument' },
+    name: {
+        help: 'its new name, which no other machine holds; its id stays; unchanged when left out',
+        how: 'flag',
+    },
     cpus: { help: 'processors; unchanged when left out', how: 'flag' },
     memory: { help: 'memory, like 16G; unchanged when left out', how: 'flag' },
     disk: { help: 'disk, like 300G; it only grows', how: 'flag' },
