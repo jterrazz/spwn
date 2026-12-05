@@ -290,8 +290,10 @@ describe('facts', () => {
         }
 
         // Then - the macOS one is refused in the engine's words and never ran; the Debian one ran
-        expect([told[0]?.startsWith(`${notHere.code}: macs on dev`), told[1], ran.length]).toStrictEqual(
-            [true, '', 1],
-        );
+        expect([
+            told[0]?.startsWith(`${notHere.code}: macs on dev`),
+            told[1],
+            ran.length,
+        ]).toStrictEqual([true, '', 1]);
     });
 });
