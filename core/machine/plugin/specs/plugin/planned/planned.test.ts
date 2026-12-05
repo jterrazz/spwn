@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import {
     archivedAt,
+    archiveRead,
     bench,
     fetchedPlugin,
     installing,
@@ -57,11 +58,11 @@ describe('planned', () => {
         const told = await dev.command(...planning('tool'));
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - the refresh first, then each package at the version the lists stand at, all as root; nothing ran as root, nothing was refreshed, installed or recorded
+        // Then - the refresh first, then each package at the version apt's archive holds, all as root; nothing ran as root, nothing was installed or recorded, and apt refreshed only the plan's own folder, as the user
         expect([told[0], told[2]]).toStrictEqual([0, '']);
         expect(stepsOf(told[1])).toStrictEqual([
             [
-                'refresh the lists of apt: each version shown below was read from them as they stood, and one that moved since refuses the rest',
+                "refresh the lists of apt: each version shown below was read from apt's archive when the plan was read, and one that moved since refuses the rest",
                 true,
             ],
             ['install tool (1.0) with apt for tool', true],
@@ -72,7 +73,7 @@ describe('planned', () => {
             root.asked,
             dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('sh ')),
             record,
-        ]).toStrictEqual([[], [], undefined]);
+        ]).toStrictEqual([[], [archiveRead.update], undefined]);
     });
 
     test('a plan is the plan its install then carries, step for step', async () => {
@@ -128,7 +129,7 @@ describe('planned', () => {
         const told = await dev.command(...seeing(shown, 'tool'));
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - refused as a plan that changed, naming the digest he read; root never asked, nothing ran or recorded
+        // Then - refused as a plan that changed, naming the digest he read; root never asked, nothing ran or recorded, apt run only on the folders of the two plans read
         expect([
             told[0],
             told[1],
@@ -138,7 +139,7 @@ describe('planned', () => {
             root.asked,
             dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('sh ')),
             record,
-        ]).toStrictEqual([[], [], undefined]);
+        ]).toStrictEqual([[], [archiveRead.update, archiveRead.update], undefined]);
     });
 
     test('an install handed a digest that names no plan of it is refused before anything runs', async () => {

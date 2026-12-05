@@ -22,6 +22,24 @@ import type { Permitting } from './framed.fixtures.ts';
 
 const NETWORK = 'around/guide/local-network';
 
+// value: a page not read, for a drawing a proof did not hear.
+const NONE_READ: PageRead = { state: 'loading' };
+
+// value: what the field of a step holds, none on a page that draws no step.
+function field(answer: PageRead | undefined): unknown {
+    const walk = answer?.state === 'read' ? answer.document.blocks[0] : undefined;
+    return walk?.kind === 'steps' ? walk.on.field?.text : undefined;
+}
+
+// value: the tone the walk of Ready draws the name step behind in, as an engine framed draws it.
+function behind(engine: ReturnType<typeof framed>): unknown {
+    const ready = read(engine, 'around/guide/ready');
+    const walk = ready.state === 'read' ? ready.document.blocks[0] : undefined;
+    return walk?.kind === 'steps'
+        ? walk.steps.find((one) => one.label === "This Mac's name")?.tone
+        : undefined;
+}
+
 // value: the step Local Network, open while its Ask is pressed and the try answers `tried`; the outcome of the press.
 async function triedOnce(tried: Reached): Promise<{
     readonly answer: PageRead;
@@ -78,6 +96,51 @@ describe('guide', () => {
             text.includes('waits'),
             text.includes('"field":{"argument":"name","label":"The name of this Mac","text":""}'),
         ]).toStrictEqual([true, false, true]);
+    });
+
+    // invariant: a name the engine kept is drawn on its step: done, its field holding it, Next to go on; a name the
+    // engine refused draws nothing saved (QA-FINAL's R9).
+    test('the name step, once the engine kept the name, says it is saved, holds it and goes on; a refused name saves nothing', async () => {
+        // Given - the engine path open on the name step, an engine that keeps a name and one that refuses it
+        const keeping = framed(asking().engine, apple, unknown);
+        const refusing = framed(
+            {
+                ...asking().engine,
+                act: async () =>
+                    await Promise.resolve({ state: 'refused', why: 'Not a name: Qaf Mini' }),
+            },
+            apple,
+            unknown,
+        );
+        const drawn = [keeping, refusing].map((engine) => {
+            let answer: PageRead = { state: 'loading' };
+            engine.read('around/guide/name', {}, (heard) => {
+                answer = heard;
+            });
+            return () => answer;
+        });
+
+        // When - Save the name is pressed on each, with a name typed
+        const press = {
+            ...pressing(actions(drawn[0]?.() ?? NONE_READ)[0]),
+            arguments: { name: 'qaf-mini' },
+        };
+        await keeping.act(press);
+        await refusing.act({ ...press, arguments: { name: 'Qaf Mini' } });
+        const [kept, refused] = drawn.map((answer) => answer());
+
+        // Then - kept: saved, in its field, Next first, and behind in the tone of a step done; refused: nothing saved
+        expect([
+            detail(kept ?? NONE_READ),
+            field(kept),
+            actions(kept ?? NONE_READ)[0],
+        ]).toStrictEqual([
+            'Saved: Spwn calls this Mac qaf-mini.',
+            'qaf-mini',
+            expect.objectContaining({ kind: 'open', label: 'Next' }),
+        ]);
+        expect([behind(keeping), behind(refusing)]).toStrictEqual(['ok', undefined]);
+        expect([detail(refused ?? NONE_READ), field(refused)]).toStrictEqual(['', '']);
     });
 
     test('the step Local Network before any try says it was not tried, never granted, its Ask open', async () => {

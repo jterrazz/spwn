@@ -18,6 +18,8 @@ import {
     simulation,
     widened,
 } from '../domain/steps.ts';
+import { reading } from './archive.ts';
+import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
 import type { Exact } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
@@ -159,7 +161,7 @@ async function plannedOne(
     context: Context,
     machine: Machine,
     one: Apped,
-    against: Against,
+    against: Against & { readonly lists: Lists },
 ): Promise<readonly [readonly Act[], Install | undefined]> {
     const at = against.records.find((record) => record.plugin === one.name);
     const [body, digest] = await bodyFor(context, machine, one, { ...against, at });
@@ -175,7 +177,7 @@ async function plannedOne(
     }
     const by = way(one.method);
     const asking = managed(one.method);
-    const held = await exactly(context, machine, { plugin: one.name, way: by }, asking);
+    const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
     const confirmed = { body, held, source: one.source };
     const acts = acted(one.name, installing(one.name, one.app, one.method, confirmed), {
         fetched: body !== '',
@@ -190,34 +192,36 @@ async function plannedOne(
 // the record each begins, read against the records of the machine: a recorded plugin whose source or fetched body is the
 // one it ran plans nothing once its record is settled, and every step again while it is begun; one whose plugin or
 // body changed since refuses the whole plan unless named holds it. The names answered last are every plugin read, the
-// ones required included.
+// ones required included; apt is asked from an archive read for this plan alone (`reading`).
 export async function installs(
     context: Context,
     handed: Handed,
     machine: Machine,
     given: Against & { readonly wanted: readonly string[] },
 ): Promise<Planned> {
-    const acts: Act[] = [];
-    const records: Install[] = [];
-    const needed: string[] = [];
-    for (const one of await read(context, handed, machine, {
-        requiring: true,
-        wanted: given.wanted,
-    })) {
-        needed.push(one.name);
-        const { app } = one.manifest;
-        if (one.method !== undefined && app !== undefined) {
-            const [steps, record] = await plannedOne(
-                context,
-                machine,
-                { app, method: one.method, name: one.name, source: one.source },
-                given,
-            );
-            acts.push(...steps);
-            records.push(...(record === undefined ? [] : [record]));
+    return await reading(context, machine, async (lists) => {
+        const acts: Act[] = [];
+        const records: Install[] = [];
+        const needed: string[] = [];
+        for (const one of await read(context, handed, machine, {
+            requiring: true,
+            wanted: given.wanted,
+        })) {
+            needed.push(one.name);
+            const { app } = one.manifest;
+            if (one.method !== undefined && app !== undefined) {
+                const [steps, record] = await plannedOne(
+                    context,
+                    machine,
+                    { app, method: one.method, name: one.name, source: one.source },
+                    { ...given, lists },
+                );
+                acts.push(...steps);
+                records.push(...(record === undefined ? [] : [record]));
+            }
         }
-    }
-    return { acts, needed, records };
+        return { acts, needed, records };
+    });
 }
 
 // value: a plugin's manifest as the Library gives it now, none when it holds none or cannot read it.

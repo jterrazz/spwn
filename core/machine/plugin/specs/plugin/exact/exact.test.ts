@@ -1,10 +1,12 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { own } from '../../../internal/application/archive.ts';
 import { exactly } from '../../../internal/application/exact.ts';
 import { source } from '../../../internal/application/source.ts';
 import {
     aMac,
+    aptAnswers,
     archived,
     bench,
     bunned,
@@ -63,7 +65,7 @@ describe('exact', () => {
             // Given - a plugin that asks apt, as root, for a name the archive does not hold as exactly one package
             const { dev, root, shelf } = bench();
             root.library.set('evil', asking(name));
-            dev.answer(answer, exit, 'apt-cache', 'show', '--no-all-versions', name);
+            aptAnswers(dev, answer, exit, name);
 
             // When - it is installed on the owner's word
             const told = await dev.command(...installing('evil'));
@@ -86,14 +88,7 @@ describe('exact', () => {
     test('the plan of an install names each package as apt holds it, at the version apt-cache answered', async () => {
         // Given - dev, whose archive holds tool at one version and its data at another
         const { dev } = bench();
-        dev.answer(
-            'Package: tool\nVersion: 2:1.4+dfsg-3~ubuntu1\n',
-            0,
-            'apt-cache',
-            'show',
-            '--no-all-versions',
-            'tool',
-        );
+        aptAnswers(dev, 'Package: tool\nVersion: 2:1.4+dfsg-3~ubuntu1\n', 0, 'tool');
 
         // When - tool is installed on the owner's word
         const [exit, answered] = await dev.command(...installing('tool'));
@@ -118,14 +113,7 @@ describe('exact', () => {
         // Given - tool installed, then its data gone from the archive, where a pattern now answers for it
         const { dev, root } = bench();
         await dev.command(...installing('tool'));
-        dev.answer(
-            'Package: tool-database\nVersion: 1.0\n',
-            0,
-            'apt-cache',
-            'show',
-            '--no-all-versions',
-            'tool-data',
-        );
+        aptAnswers(dev, 'Package: tool-database\nVersion: 1.0\n', 0, 'tool-data');
         const asked = root.asked.length;
 
         // When - it is updated
@@ -326,14 +314,7 @@ describe('exact', () => {
         // Given - tool installed, then its data gone from the archive, where a pattern now answers for it
         const { dev, root, shelf } = bench();
         await dev.command(...installing('tool'));
-        dev.answer(
-            'Package: tool-database\nVersion: 1.0\n',
-            0,
-            'apt-cache',
-            'show',
-            '--no-all-versions',
-            'tool-data',
-        );
+        aptAnswers(dev, 'Package: tool-database\nVersion: 1.0\n', 0, 'tool-data');
         const ran = root.ran.length;
 
         // When - it is moved to apt
@@ -366,7 +347,9 @@ describe('exact', () => {
             dev.ran.splice(0);
 
             // When - the name is confirmed for a plugin
-            const refused = await exactly(context, dev, { plugin: 'evil', way }, [name]).then(
+            const refused = await exactly(context, dev, { lists: own, plugin: 'evil', way }, [
+                name,
+            ]).then(
                 () => '',
                 (error: unknown) => (error instanceof Error ? error.message : ''),
             );
