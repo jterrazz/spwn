@@ -9,6 +9,9 @@ const none = (): Ground => ({ declared: '', follows: '' });
 
 const exampleOnDev = 'machine/dev/example';
 
+// value: what the probe's call answers on dev while it is off there: refused before it runs (plan amendment 159).
+const probeOff = [2, '', 'engine.off: probe on dev'];
+
 describe('switches', () => {
     test('testAnExtensionIsTurnedOffAndOnForOneMachine', async () => {
         // Given - the engine over the specimen and the probe, on the machine dev, before any switch
@@ -37,7 +40,7 @@ describe('switches', () => {
             ['dev/example'],
             ['dev/example'],
         ]);
-        expect(probe).toStrictEqual([2, '', 'engine.off: probe on dev']);
+        expect(probe).toStrictEqual(probeOff);
     });
 
     test('testASwitchRefusesWhatItCannotTurn', async () => {
@@ -76,18 +79,19 @@ describe('switches', () => {
         const unwritten = await dumped(run);
         const other = await toldOf(run, 'extensions', 'off', 'probe', '--machine', 'dev');
         const after = [
-            await answerOf(run, 'probe', 'turned', '--on', 'dev'),
+            await toldOf(run, 'probe', 'turned', '--on', 'dev'),
             keysOf(await dumped(run)),
         ];
 
-        // Then - the file hides example and leaves the probe on; what it names is refused with the line to write, the rest written
+        // Then - the file hides example and leaves the probe on; what it names is refused with the line to write, the rest
+        // written, and the probe off is refused its call (amendment 159)
         expect(before).toStrictEqual([false, '{"on":true}']);
         expect([named, other]).toStrictEqual([
             [2, '', 'engine.declared: Machinefile: example: on'],
             [0, '{"extension":"probe","machine":"dev","on":false}', ''],
         ]);
         expect(unwritten).not.toContain('extensions.switches');
-        expect(after).toStrictEqual(['{"on":false}', ['dev/probe']]);
+        expect(after).toStrictEqual([probeOff, ['dev/probe']]);
     });
 
     test('testTheFileThenTheMemoryThenTheDefaultSayWhatIsOn', async () => {
@@ -97,21 +101,23 @@ describe('switches', () => {
         await run('extensions', 'off', 'probe', '--machine', 'dev');
 
         // When - dev follows a file that says each thing in turn, then the memory turns the probe on and the file names nothing
-        const said: string[] = [];
+        const said: (readonly [number, string, string])[] = [];
         for (const declared of ['{"example":"off"}', '{"probe":"on"}', '{"probe":"off"}']) {
             on.follows = 'Machinefile';
             on.declared = declared;
-            said.push(await answerOf(run, 'probe', 'turned', '--on', 'dev'));
+            said.push(await toldOf(run, 'probe', 'turned', '--on', 'dev'));
         }
         on.follows = '';
         await run('extensions', 'on', 'probe', '--machine', 'dev');
         on.follows = 'Machinefile';
         on.declared = '{}';
-        said.push(await answerOf(run, 'probe', 'turned', '--on', 'dev'));
+        said.push(await toldOf(run, 'probe', 'turned', '--on', 'dev'));
         const listed = await listedOn(run, exampleOnDev);
 
-        // Then - the file wins where it names the probe, the memory where it does not, and example, never turned, is listed
-        expect(said).toStrictEqual(['{"on":false}', '{"on":true}', '{"on":false}', '{"on":true}']);
+        // Then - the file wins where it names the probe, the memory where it does not, the probe off refused its call
+        // (amendment 159), and example, never turned, is listed
+        const probeOn = [0, '{"on":true}', ''];
+        expect(said).toStrictEqual([probeOff, probeOn, probeOff, probeOn]);
         expect(listed).toBe(true);
     });
 
@@ -362,12 +368,10 @@ describe('switches', () => {
         await run('extensions', 'on', 'probe', '--machine', 'dev');
         const again = await toldOf(run, 'probe', 'turned', '--on', 'dev');
 
-        // Then - each is refused before it runs, naming the extension and the machine, and the probe on answers
-        expect([page, ...calls]).toStrictEqual([
-            [2, '', 'engine.off: example on dev'],
-            [2, '', 'engine.off: probe on dev'],
-            [2, '', `engine.off: probe on ${thisMac}`],
-        ]);
+        // Then - each is refused before it runs, naming the extension and the machine, the page drawn unread by the
+        // refusal as a page draws every refusal of its call, and the probe on answers
+        expect(page[1]).toContain('"marked":"engine.off"');
+        expect(calls).toStrictEqual([probeOff, [2, '', `engine.off: probe on ${thisMac}`]]);
         expect(again).toStrictEqual([0, '{"on":true}', '']);
     });
 
