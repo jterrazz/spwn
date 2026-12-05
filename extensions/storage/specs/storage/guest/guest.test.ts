@@ -71,12 +71,28 @@ describe('guest', () => {
         const dev = newMachine('dev', storage()).hosted();
 
         // When - npm's data is erased and moved there
-        const erased = await dev.command('storage', 'erase', '--on', 'dev', 'npm', '--confirm', 'npm');
-        const moved = await dev.command('storage', 'move', '--on', 'dev', 'npm', '--confirm', 'npm');
+        const erased = await dev.command(
+            'storage',
+            'erase',
+            '--on',
+            'dev',
+            'npm',
+            '--confirm',
+            'npm',
+        );
+        const moved = await dev.command(
+            'storage',
+            'move',
+            '--on',
+            'dev',
+            'npm',
+            '--confirm',
+            'npm',
+        );
 
         // Then - each refused in the words of a machine with no home, and nothing ran
-        expect([erased[0], erased[2].startsWith('storage.no-home: dev')]).toStrictEqual([1, true]);
-        expect([moved[0], moved[2].startsWith('storage.no-home: dev')]).toStrictEqual([1, true]);
+        expect([erased[0], erased[2].startsWith('storage.no-home: dev')]).toStrictEqual([2, true]);
+        expect([moved[0], moved[2].startsWith('storage.no-home: dev')]).toStrictEqual([2, true]);
         expect(dev.ran).toStrictEqual([]);
     });
 });

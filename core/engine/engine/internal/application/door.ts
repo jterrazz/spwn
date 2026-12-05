@@ -224,7 +224,10 @@ export function guestHome(machine: string, run: Run): Home {
         erase: async (context, folder) => {
             await act(context, 'erase', folder);
         },
-        holds: async (context, folder) => (await act(context, 'holds', folder)).exit === 0,
+        holds: async (context, folder) => {
+            const ran = await act(context, 'holds', folder);
+            return ran.exit === 0;
+        },
         make: async (context, folder) => {
             await act(context, 'make', folder);
         },
@@ -236,7 +239,7 @@ export function guestHome(machine: string, run: Run): Home {
             return ran.exit === 0 ? [decoded(ran.output), true] : [new Uint8Array(), false];
         },
         within: async (context, path) => {
-            const home = (await act(context, 'home')).output;
+            const { output: home } = await act(context, 'home');
             const prefix = `${home === '/' ? '' : home}/`;
             if (!clean(path) || !path.startsWith(prefix) || path === prefix) {
                 return ['', false];

@@ -118,16 +118,15 @@ function noting(name: string): Extension {
 }
 
 describe('handle', () => {
-    test('the engine hands the home of This Mac alone, below any scope of the API', async () => {
+    test("the engine hands This Mac the home it opened, and a guest its own door, never This Mac's, below any scope of the API", async () => {
         // Given - the engine's own handle on dev and on This Mac, over a home that is handed
 
         // When - each asks its home
         const [dev, devOpened] = await asked('dev');
         const [, macOpened] = await asked(thisMac);
 
-        // Then - dev is refused and the home is never opened for it; This Mac's is opened
-        expect(dev.startsWith('extension.no-home: dev')).toBe(true);
-        expect([devOpened, macOpened]).toStrictEqual([0, 1]);
+        // Then - dev is handed its own home and This Mac's is never opened for it; This Mac's is opened
+        expect([dev, devOpened, macOpened]).toStrictEqual(['', 0, 1]);
     });
 
     test('a history of one part is never read by another that declares a history of the same name', async () => {

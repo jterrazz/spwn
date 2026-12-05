@@ -55,8 +55,9 @@ export type Handed = {
 // the engine cannot open is refused in the words of a machine with no home, with why.
 async function homeOf(given: Handed): Promise<Home> {
     if (given.machine !== thisMac) {
-        return guestHome(given.machine, async (context, command) =>
-            await given.fleet.run(context, given.machine, command),
+        return guestHome(
+            given.machine,
+            async (context, command) => await given.fleet.run(context, given.machine, command),
         );
     }
     if (given.homed === undefined) {
