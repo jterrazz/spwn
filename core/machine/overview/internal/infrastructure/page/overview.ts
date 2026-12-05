@@ -25,6 +25,8 @@ import {
 } from '../../../../../extension/page.ts';
 import { everywhere } from '../../../../../extension/scoped.ts';
 import { strict } from '../../../../../extension/strict.ts';
+import { machineMarked, macMarked } from '../../../../../kernel/page/navigation.ts';
+import type { Marked } from '../../../../../kernel/page/navigation.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { kept } from '../../../../../kernel/secret/screen.ts';
 import { overviewDocument } from '../../../contract/overview.ts';
@@ -179,40 +181,51 @@ function counting(counts: Counts): readonly Tile[] {
     ];
 }
 
+// value: the mark of the machine at `at` of the scope, as the tree marks it: This Mac by its icon, flat, and each machine
+// it runs by the dot of the next colour, nested, counted among the machines before it that are not This Mac (D23).
+function markOf(targets: readonly string[], at: number): Marked {
+    if (targets[at] === thisMac) {
+        return macMarked;
+    }
+    return machineMarked(targets.slice(0, at).filter((one) => one !== thisMac).length);
+}
+
 // invariant: the Overview of every machine folds each row of the scope, in its order: each need of a machine read is
 // a notice under its machine's name, in its tone and rank, with the one button `needs fix` of a need this Mac fixes;
 // then the tiles as the approved demo draws them (plan amendment 145 (a), D12): "Running", the machines read and not
 // stopped of the machines listed, and "Needs you", what the machines read need; then the table "Fleet", one row per
-// machine: its Kind, This Mac or a virtual machine, its count of needs, or, for a machine that could not be read, why,
-// marked "Not read" and never counted as needing nothing, its why screened; a machine stopped that needs nothing is
-// "Stopped", not read while it is (plan amendment 140 (c)). The head counts the needs of the machines read, then how
-// many could not be read. The columns CPU and Memory say what runs each machine holds at this reading, its processors
-// and its memory, a dash for a machine that holds none or could not be read (plan amendment 151); the demo's tiles CPU,
-// Memory and Disk wait for a sample of use no page of the core holds.
+// machine, named with the mark of its kind as the tree marks it (`markOf`, D23); then its Kind, This Mac or a virtual
+// machine, its count of needs, or, for a machine that could not be read, why, marked "Not read" and never counted as
+// needing nothing, its why screened; a machine stopped that needs nothing is "Stopped", not read while it is (plan
+// amendment 140 (c)). The head counts the needs of the machines read, then how many could not be read. The columns CPU
+// and Memory say what runs each machine holds at this reading, its processors and its memory, a dash for a machine that
+// holds none or could not be read (plan amendment 151); the demo's tiles CPU, Memory and Disk wait for a sample of use
+// no page of the core holds.
 export function every(scoped: string): Document {
     const read = strict(scoped, scopedDocument);
     const notices: Block[] = [];
-    const rows = read.rows.map((row) => {
-        const machine = named({ label: row.target, mark: 'blue', opens: machinePlace(row.target) });
-        const kind = text({ quiet: true, text: row.target === thisMac ? thisMac : guestKind });
+    const targets = read.rows.map((row) => row.target);
+    const rows = read.rows.map((row, at) => {
+        const marked = markOf(targets, at);
+        const machine = named({ label: row.target, ...marked, opens: machinePlace(row.target) });
+        const kind = text({ quiet: true, text: marked.nested ? guestKind : thisMac });
+        const sized = [coresOf(row.answer?.cpus), gigabytesOf(row.answer?.memory)];
         if (row.answer === undefined) {
             return [
                 machine,
                 kind,
-                coresOf(undefined),
-                gigabytesOf(undefined),
+                ...sized,
                 text({ quiet: true, text: kept(row.missed?.why ?? 'not read') }),
                 badge({ text: 'Not read', tone: warn }),
             ];
         }
-        const { cpus, memory, needs } = row.answer;
+        const { needs } = row.answer;
         notices.push(...noticed(needs, `${row.target} · `));
         if (row.answer.stopped === true && needs.length === 0) {
             return [
                 machine,
                 kind,
-                coresOf(cpus),
-                gigabytesOf(memory),
+                ...sized,
                 text({ quiet: true, text: 'not read while stopped' }),
                 badge({ text: 'Stopped', tone: ok }),
             ];
@@ -220,8 +233,7 @@ export function every(scoped: string): Document {
         return [
             machine,
             kind,
-            coresOf(cpus),
-            gigabytesOf(memory),
+            ...sized,
             text({ text: counted(needs.length) }),
             needs.length > 0
                 ? badge({ text: 'Needs you', tone: warn })

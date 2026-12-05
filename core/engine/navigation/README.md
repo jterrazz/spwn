@@ -41,7 +41,7 @@ A face draws a tree and opens a page; it never knows which part of the program g
 
 ## What is a seed here
 
-- Every machine says the mark `machine`, which is no icon a page may say: a machine declares no icon yet.
+- A machine is marked by its kind alone, never by an icon it declares: a machine always there, This Mac, says the icon `mac`, flat, and every other is a machine a Mac runs, the dot of the next data colour, nested (`machineMarked`, D23). A paired Mac is no machine always there, so it is dotted as a machine a Mac runs.
 - The Machine tree holds one group of its own, Extensions: the pages read over every machine and the pages of outlines, which nothing reads yet, so their names read `absent`. Its other groups are the ones its lists name; its opening group, its Overview and its Library, is given by nothing yet.
 - A page is read once: `pages.read` does not answer again when what it holds changes, and it takes none of `tabs`, `sought` and `unfolded` yet, which are declared as owed.
 - The tree waits on the checks of every machine, since `findings` keeps nothing between two readings, and it is said once: `navigation.read` does not answer again when a machine comes or goes.

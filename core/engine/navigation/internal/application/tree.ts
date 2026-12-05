@@ -1,6 +1,6 @@
 import { from } from '../../../../kernel/failure/mode.ts';
 import { machines as machineSpace } from '../../../../kernel/page/navigation.ts';
-import type { Entry, Group } from '../../../../kernel/page/navigation.ts';
+import type { Entry, Group, Marked } from '../../../../kernel/page/navigation.ts';
 import {
     entry,
     group,
@@ -18,8 +18,7 @@ import type { Shown } from './shown.ts';
 // value: the title of the group the pages of every machine are listed under, in the tree of each space.
 const everyTitle = 'Extensions';
 
-// value: the mark of the entry of a machine, and the words of its groups. The entry of a page says the icon of its page.
-const machineMark = 'machine';
+// value: the words of the groups of the machines. The entry of a page says the icon of its page.
 export const fleetTitle = 'Machines';
 
 // invariant: the tree holds the three spaces the desktop switches between, and the Agent and OS spaces hold no page in
@@ -35,11 +34,12 @@ export function emptyTrees(): Trees {
     return { agent: [], machine: [], os: [] };
 }
 
-// value: the entry of a machine in the tree, with what waits on it beside it, urgent, when anything does.
-export function machineEntry(machine: string, count: number): Entry {
+// value: the entry of a machine in the tree, marked as its kind is, with what waits on it beside it, urgent, when
+// anything does.
+export function machineEntry(machine: string, count: number, marked: Marked): Entry {
     return entry({
         label: machine,
-        mark: machineMark,
+        ...marked,
         page: machinePlace(machine),
         ...(count > 0
             ? { note: note({ amount: quantity({ unit: 'count', value: count }), urgent: true }) }

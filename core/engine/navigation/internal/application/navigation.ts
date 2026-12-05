@@ -10,7 +10,9 @@ import {
     group,
     inbox,
     listed,
+    machineMarked,
     machinePlace,
+    macMarked,
     navigation,
     place,
     refusal,
@@ -107,7 +109,8 @@ export class Navigation {
     // invariant: the tree is built from what the parts gave and from the machines that are there, and it never fails
     // on what could not be read: machines that were not listed are a group that says why, after the group of the ones
     // there whatever the others answer, when there are any. A machine that needs its owner says how many things beside
-    // its entry, urgent, and is an entry of the inbox, which opens its place.
+    // its entry, urgent, and is an entry of the inbox, which opens its place. A machine always there, This Mac on a Mac,
+    // is marked as a Mac; every other is a machine a Mac runs, each marked by the next colour, nested (D23).
     async tree(context: Context): Promise<Tree> {
         const there = await this.#listed(context);
         if (there.refused && there.names.length === 0) {
@@ -119,9 +122,12 @@ export class Navigation {
         const needs: Entry[] = [];
         const places: Place[] = [];
         let waits = 0;
+        let guests = 0;
         for (const machine of there.names) {
             const count = this.#needs === undefined ? 0 : await this.#needs(context, machine);
-            const opens = machineEntry(machine, count);
+            const mac = this.#here.includes(machine);
+            const opens = machineEntry(machine, count, mac ? macMarked : machineMarked(guests));
+            guests += mac ? 0 : 1;
             if (count > 0) {
                 needs.push(opens);
                 waits += count;

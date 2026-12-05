@@ -22,7 +22,9 @@ export {
     inbox,
     line,
     listed,
+    machineMarked,
     machinePlace,
+    macMarked,
     navigation,
     note,
     place,
@@ -30,7 +32,7 @@ export {
     unread,
     waiting,
 } from './navigation.ts';
-export type { Navigation } from './navigation.ts';
+export type { Marked, Navigation } from './navigation.ts';
 export { holds, patterns } from './pattern.ts';
 export { quantity } from './quantity.ts';
 export type { Quantity } from './quantity.ts';

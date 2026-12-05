@@ -14,6 +14,21 @@ export function machinePlace(machine: string): string {
     return `${machines}/${machine}`;
 }
 
+// value: how a machine is marked where it is named, in a tree or a table: the name of its mark and whether it is nested
+// under the one above it.
+export type Marked = { readonly mark: string; readonly nested: boolean };
+
+// value: a Mac, by the icon the window draws a Mac by, flat.
+export const macMarked: Marked = { mark: 'mac', nested: false };
+
+// value: the data colours a machine a Mac runs is known by, in the window's order of its data colours.
+const machineColours = ['blue', 'purple', 'teal', 'indigo', 'pink', 'sky', 'lilac', 'slate'];
+
+// invariant: the machine at `at` among those a Mac runs is the dot of the colour at `at`, cycling, nested (D23).
+export function machineMarked(at: number): Marked {
+    return { mark: machineColours[at % machineColours.length] ?? 'blue', nested: true };
+}
+
 // value: a count or a size said at the end of an entry's row, as a number in its unit, urgent when it waits for the
 // owner.
 export type Note = { readonly amount: Quantity; readonly urgent: boolean };

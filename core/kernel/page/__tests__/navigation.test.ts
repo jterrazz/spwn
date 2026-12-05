@@ -128,21 +128,23 @@ describe('navigation', () => {
         const marked = Array.from({ length: 10 }, (_, at) => machineMarked(at));
 
         // Then - a Mac says its icon; the machines take the eight data colours in the window's order, then start again
-        expect([macMarked, marked.map((one) => `${one.mark}:${String(one.nested)}`)]).toStrictEqual([
-            { mark: 'mac', nested: false },
+        expect([macMarked, marked.map((one) => `${one.mark}:${String(one.nested)}`)]).toStrictEqual(
             [
-                'blue:true',
-                'purple:true',
-                'teal:true',
-                'indigo:true',
-                'pink:true',
-                'sky:true',
-                'lilac:true',
-                'slate:true',
-                'blue:true',
-                'purple:true',
+                { mark: 'mac', nested: false },
+                [
+                    'blue:true',
+                    'purple:true',
+                    'teal:true',
+                    'indigo:true',
+                    'pink:true',
+                    'sky:true',
+                    'lilac:true',
+                    'slate:true',
+                    'blue:true',
+                    'purple:true',
+                ],
             ],
-        ]);
+        );
     });
 
     test.each(refused)(
