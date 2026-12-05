@@ -32,6 +32,29 @@ export type Door = {
 // value: the most bytes a file of a guest is read at, as a file of a home is.
 const most = 64 * 1024;
 
+// value: the most characters the base64 of a file at the bound takes, its line breaks aside.
+const mostWords = 4 * Math.ceil(most / 3);
+
+// value: the programs the door's words run, each at its absolute path on the guest's system, never found through the
+// guest's PATH, whose first folders are its user's own.
+const system = {
+    base64: '/usr/bin/base64',
+    basename: '/usr/bin/basename',
+    cp: '/bin/cp',
+    diff: '/usr/bin/diff',
+    dirname: '/usr/bin/dirname',
+    find: '/usr/bin/find',
+    head: '/usr/bin/head',
+    id: '/usr/bin/id',
+    mkdir: '/bin/mkdir',
+    mv: '/bin/mv',
+    rm: '/bin/rm',
+    wc: '/usr/bin/wc',
+} as const;
+
+// value: how the door's words end when a program is not at the path asked: a status of its own, never a run's 1.
+const notHeld = 69;
+
 // value: the name the guest's shell gives the door's words, as `$0`.
 const said = 'spwn-door';
 
@@ -47,17 +70,18 @@ const walked = [
     'if [ -L "$f" ]; then exit 71; fi',
     'if [ ! -e "$f" ]; then exit 73; fi',
     'if [ ! -f "$f" ]; then exit 74; fi',
-    'if [ -z "$(find "$f" -prune -type f -links 1 -print)" ]; then exit 75; fi',
+    `if [ -z "$(${system.find} "$f" -prune -type f -links 1 -print)" ]; then exit 75; fi`,
 ].join('\n');
 
 // value: the read: past the bound is 76, else the bytes, in base64 so no byte is lost on the way.
-const reading = `${walked}\nn=$(wc -c < "$f"); if [ $((n)) -gt ${String(most)} ]; then exit 76; fi\nbase64 < "$f"`;
+const reading = `${walked}\nn=$(${system.wc} -c < "$f"); if [ $((n)) -gt ${String(most)} ]; then exit 76; fi\n${system.base64} < "$f"`;
 
 // value: the removal of the plain file the walk reached, and of nothing else.
-const removing = `${walked}\nrm -f "$f"`;
+const removing = `${walked}\n${system.rm} -f "$f"`;
 
-// value: whether a program is at the path, its links followed: a plain file the user may run is 0, anything else 1.
-const holding = 'if [ -f "$1" ] && [ -x "$1" ]; then exit 0; fi; exit 1';
+// value: whether a program is at the path, its links followed: a plain file the user may run is 0, anything else is
+// the door's own status for none.
+const holding = `if [ -f "$1" ] && [ -x "$1" ]; then exit 0; fi; exit ${String(notHeld)}`;
 
 // value: what each status of the walk is refused as.
 const walkedRefusals: ReadonlyMap<number, Mode> = new Map([
@@ -77,8 +101,20 @@ function plain(name: string): boolean {
     return name !== '' && name !== '.' && name !== '..' && !/[/\\\0]/u.test(name);
 }
 
-function decoded(output: string): Uint8Array {
-    const bytes = atob(output.replaceAll(/\s/gu, ''));
+// invariant: what a guest answers a read with is judged by the engine before it is decoded: words past the base64 of
+// the bound are too large, words no base64 is fail, and bytes past the bound are too large, whatever the guest said.
+function decoded(where: string, output: string): Uint8Array {
+    const words = output.replaceAll(/\s/gu, '');
+    if (words.length > mostWords) {
+        throw tooLarge.of(where);
+    }
+    if (words.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(words)) {
+        throw failed.of(`${where} answered no base64`);
+    }
+    const bytes = atob(words);
+    if (bytes.length > most) {
+        throw tooLarge.of(where);
+    }
     return Uint8Array.from(bytes, (one) => one.codePointAt(0) ?? 0);
 }
 
@@ -110,12 +146,13 @@ export function guestDoor(machine: string, run: Run): Door {
                 throw outside.of(`${machine}: ${path}`);
             }
             const ran = await run(context, ['/bin/sh', '-c', holding, said, path]);
-            if (ran.exit === 0 || ran.exit === 1) {
+            if (ran.exit === 0 || ran.exit === notHeld) {
                 return ran.exit === 0;
             }
             throw failed.of(`${machine}: ${path} answered exit ${String(ran.exit)}`);
         },
-        read: async (context, folder, name) => decoded(await walk(context, reading, folder, name)),
+        read: async (context, folder, name) =>
+            decoded(`${machine}: ${folder}/${name}`, await walk(context, reading, folder, name)),
         remove: async (context, folder, name) => {
             await walk(context, removing, folder, name);
         },
@@ -138,34 +175,35 @@ const opened = [
 // value: each act of a guest's home, after the words it opens with. A folder not there is 72, a name not there 73, no
 // plain file 74, a file of a second name 75, a file past 64 KiB 76, a file of another account 78, a folder of another
 // disk 79, a place that holds something 80, a folder that changed while it was copied 81, a change that failed 82.
+const { base64, basename, cp, diff, dirname, find, head, id, mkdir, mv, rm, wc } = system;
 const acts = {
     erase: [
         'w "$1" || exit 72; [ -d "$p" ] || exit 72; f=$p; c "$1"',
-        'u=$(id -u); [ -z "$(find "$f" ! -user "$u" -print | head -n 1)" ] || exit 78',
-        '[ "$(find "$f" | wc -l)" -eq "$(find "$f" -xdev | wc -l)" ] || exit 79',
-        'd="$(dirname -- "$f")/.$(basename -- "$f").erased.$$"',
-        'mv -- "$f" "$d" || exit 82; rm -rf -- "$d"',
+        `u=$(${id} -u); [ -z "$(${find} "$f" ! -user "$u" -print | ${head} -n 1)" ] || exit 78`,
+        `[ "$(${find} "$f" | ${wc} -l)" -eq "$(${find} "$f" -xdev | ${wc} -l)" ] || exit 79`,
+        `d="$(${dirname} -- "$f")/.$(${basename} -- "$f").erased.$$"`,
+        `${mv} -- "$f" "$d" || exit 82; ${rm} -rf -- "$d"`,
     ],
     holds: ['w "$1" || exit 1; [ -d "$p" ] || exit 1; exit 0'],
     home: ['printf %s "$h"'],
     claims: ['c "$1"'],
-    make: ['w "$1"; c "$1"; mkdir -p -- "$h/$1" || exit 82'],
+    make: [`w "$1"; c "$1"; ${mkdir} -p -- "$h/$1" || exit 82`],
     move: [
         'w "$1" || exit 72; [ -d "$p" ] || exit 72; f=$p; c "$1"; c "$2"',
         'if w "$2"; then exit 80; fi; t=$h/$2',
-        '[ -z "$(find "$f" -type l -print | head -n 1)" ] || exit 71',
-        '[ -z "$(find "$f" ! -type d -links +1 -print | head -n 1)" ] || exit 75',
-        'g=$(dirname -- "$t"); [ -d "$g" ] || exit 72; n="$g/.$(basename -- "$t").moving.$$"',
-        'cp -Rp -- "$f" "$n" && diff -r -- "$f" "$n" > /dev/null || { rm -rf -- "$n"; exit 81; }',
-        'if [ -e "$t" ] || [ -L "$t" ]; then rm -rf -- "$n"; exit 80; fi',
-        'mv -- "$n" "$t" || { rm -rf -- "$n"; exit 82; }',
-        'diff -r -- "$f" "$t" > /dev/null || exit 81',
-        'rm -rf -- "$f"',
+        `[ -z "$(${find} "$f" -type l -print | ${head} -n 1)" ] || exit 71`,
+        `[ -z "$(${find} "$f" ! -type d -links +1 -print | ${head} -n 1)" ] || exit 75`,
+        `g=$(${dirname} -- "$t"); [ -d "$g" ] || exit 72; n="$g/.$(${basename} -- "$t").moving.$$"`,
+        `${cp} -Rp -- "$f" "$n" && ${diff} -r -- "$f" "$n" > /dev/null || { ${rm} -rf -- "$n"; exit 81; }`,
+        `if [ -e "$t" ] || [ -L "$t" ]; then ${rm} -rf -- "$n"; exit 80; fi`,
+        `${mv} -- "$n" "$t" || { ${rm} -rf -- "$n"; exit 82; }`,
+        `${diff} -r -- "$f" "$t" > /dev/null || exit 81`,
+        `${rm} -rf -- "$f"`,
     ],
     read: [
         'w "$1" || exit 73; [ -f "$p" ] || exit 74',
-        '[ -z "$(find "$p" -links +1 -print)" ] || exit 75',
-        `n=$(wc -c < "$p"); if [ $((n)) -gt ${String(most)} ]; then exit 76; fi; base64 < "$p"`,
+        `[ -z "$(${find} "$p" -links +1 -print)" ] || exit 75`,
+        `n=$(${wc} -c < "$p"); if [ $((n)) -gt ${String(most)} ]; then exit 76; fi; ${base64} < "$p"`,
     ],
 } as const;
 
@@ -236,7 +274,9 @@ export function guestHome(machine: string, run: Run): Home {
         },
         read: async (context, file) => {
             const ran = await act(context, 'read', file);
-            return ran.exit === 0 ? [decoded(ran.output), true] : [new Uint8Array(), false];
+            return ran.exit === 0
+                ? [decoded(`${machine}: ${file}`, ran.output), true]
+                : [new Uint8Array(), false];
         },
         within: async (context, path) => {
             const { output: home } = await act(context, 'home');
