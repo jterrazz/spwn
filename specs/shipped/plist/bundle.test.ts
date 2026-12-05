@@ -71,9 +71,10 @@ describe('bundle', () => {
 
         // When - codesign reads the Team ID of each signed part
         const teams = [app, engine, guard, commandLine].map(teamOf);
+        const [first = 'not set'] = teams;
 
         // Then - all carry the app's, and it is set exactly when the keychain is held
-        expect(teams).toStrictEqual([teams[0], teams[0], teams[0], teams[0]]);
-        expect(teams[0] !== 'not set').toBe(kept);
+        expect(teams).toStrictEqual([first, first, first, first]);
+        expect(first !== 'not set').toBe(kept);
     });
 });
