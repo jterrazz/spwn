@@ -5,8 +5,8 @@ import type {
     Engine,
     Space,
 } from '../../../application/gateway/engine.ts';
-import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
+import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
 import { PAIRED, PERMITTED } from './around.ts';
 import { call, READ } from './cells.ts';
 import { housed, HOUSES } from './houses.ts';
