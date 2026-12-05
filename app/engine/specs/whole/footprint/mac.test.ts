@@ -76,12 +76,16 @@ function pinnedRead(line: string): boolean {
 
 // invariant: the recorder stands in for the one door every program of the engine is run through: it writes each run
 // down as `recorded` says it, and runs nothing it was handed but a pinned read, through the real door and on a Mac
-// alone; any other run, and every run off a Mac, ends 127 with nothing said, as a program no folder holds.
+// alone; off a Mac, `uname -s` says Linux, as the kernel it runs on would, so a page that asks the system first goes on
+// to its reads; any other run, and every other run off a Mac, ends 127 with nothing said, as a program no folder holds.
 function recorder(real: Runner, runs: string[]): Runner {
     return {
         run: async (context, command) => {
             const line = recorded([command.program, ...(command.args ?? [])]);
             runs.push(line);
+            if (process.platform !== 'darwin' && line === recorded(['uname', '-s'])) {
+                return { errors: '', exit: 0, output: 'Linux\n' };
+            }
             if (process.platform !== 'darwin' || !pinnedRead(line)) {
                 return { errors: '', exit: 127, output: '' };
             }
@@ -178,14 +182,11 @@ describe('mac', () => {
         // When - the engine composed as a Mac is told every looking call, a recorder standing in for its door
         const ran = await lookedAtByARecorder(home);
 
-        // Then - every run is a pinned read, Sign-ins, Automations, Awake and Storage ran theirs, df on a Mac alone
+        // Then - every run is a pinned read, and Storage, Sign-ins, Automations and Awake ran their programs
         const programs = new Set(ran.map((line) => line.split(' ')[0]));
-        const theirs = ['gh', 'launchctl', 'npm', 'pmset', 'uname'];
         expect([
             ran.filter((line) => !pinnedRead(line)),
-            [...theirs, ...(process.platform === 'darwin' ? ['df'] : [])].filter(
-                (one) => !programs.has(one),
-            ),
+            ['df', 'gh', 'launchctl', 'npm', 'pmset', 'uname'].filter((one) => !programs.has(one)),
         ]).toStrictEqual([[], []]);
     }, 60_000);
 

@@ -13,6 +13,9 @@ const listed = caches.map((cache) => cache.folder);
 // value: the one line a free runs, each folder of the table a word of its own below the home.
 const line = `sh -c for folder; do rm -rf -- "$HOME/$folder"; done sh ${listed.join(' ')} .cache`;
 
+// value: the one line a free runs on This Mac: the home's `.cache` alone, the one folder its owner typed.
+const macLine = 'sh -c for folder; do rm -rf -- "$HOME/$folder"; done sh .cache';
+
 const half =
     'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
 
@@ -28,7 +31,7 @@ function answered(name: string): Machine {
             '-c',
             'for folder; do rm -rf -- "$HOME/$folder"; done',
             'sh',
-            ...rebuilt,
+            ...(name === mac ? ['.cache'] : rebuilt),
         );
 }
 
@@ -81,11 +84,11 @@ describe('free', () => {
             said.push(told(await mine.command('storage', 'free', '--on', mac, ...words), mine));
         }
 
-        // Then - only the free whose folder was typed and confirmed ran, and the others say what they need
+        // Then - only the free whose folder was typed and confirmed ran, on that folder alone; the others say their need
         const freed = {
             answer: '{"machine":"This Mac","free":5120}\n',
             exit: 0,
-            ran: [line, 'uname -s', 'df -Pk /'],
+            ran: [macLine, 'uname -s', 'df -Pk /'],
             refused: '',
         };
         const refused = { answer: '', exit: 2, ran: [], refused: 'storage.home-cache' };
