@@ -271,7 +271,7 @@ export function composeParts(given: Holding): Parts {
         checks: checksOf(parts, opened),
         configuration,
         ends: endsOf(parts),
-        jobs: jobsOf(parts, opened),
+        jobs: jobsOf(parts, opened, switches),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, switches),

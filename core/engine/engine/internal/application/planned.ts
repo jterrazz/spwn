@@ -9,7 +9,9 @@ import { Effect, said } from '../../../../plugin/plugin.ts';
 import { refused } from '../../../host/host.ts';
 import { escalates } from '../../../system/composition.ts';
 import { escalates as escalating, notAdmin } from '../../../system/contract/errors.ts';
+import { appliesTo } from './kinds.ts';
 import type { Job } from './life.ts';
+import type { Switches } from './switches.ts';
 
 // value: the handle of a part on the machine of that name, scoped by what the part declared.
 export type Opened = (part: Extension) => (context: Context, machine: string) => Promise<Machine>;
@@ -36,9 +38,25 @@ export function checksOf(parts: readonly Extension[], open: Opened): readonly Ch
 }
 
 // invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared.
-export function jobsOf(parts: readonly Extension[], open: Opened): readonly Job[] {
+// It applies to a machine where its part runs on the machine's kind and is switched on there, as the tree lists its
+// pages: a part of a space, which no switch turns, everywhere its kind allows; a switch that cannot be read lets it run
+// (plan amendment 158: a switch off stops its extension's work).
+export function jobsOf(
+    parts: readonly Extension[],
+    open: Opened,
+    switches: Pick<Switches, 'holds' | 'turnedOn'>,
+): readonly Job[] {
     return parts.flatMap((part) =>
         (part.jobs ?? []).map((job): Job => ({
+            applies: async (context, machine) => {
+                if (!appliesTo(part, machine)) {
+                    return false;
+                }
+                if (!switches.holds(part.name)) {
+                    return true;
+                }
+                return await switches.turnedOn(context, machine, part.name).catch(() => true);
+            },
             name: `${part.name}.${job.name}`,
             run: async (context, machine, at) => {
                 await job.run(context, await open(part)(context, machine), at);

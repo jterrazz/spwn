@@ -22,6 +22,7 @@ import type { Held, Runner } from '../system/contract/local.ts';
 import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
 import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
+import { beatsOf, watching } from './internal/application/beats.ts';
 import { judged } from './internal/application/channels.ts';
 import { doorsOf } from './internal/application/doors.ts';
 import type { Doors } from './internal/application/doors.ts';
@@ -129,6 +130,9 @@ export type Core = {
     // each once and in the order of their names: the acts a face may let through to the engine.
     readonly acts: readonly string[];
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
+    // value: the engine's own beat of its jobs, which the process that holds the engine ticks on its clock, telling
+    // each tick the moment of that clock; a read of a page marks its machine watched, so it is beaten faster.
+    readonly beats: { readonly tick: (context: Context, at: number) => Promise<void> };
     readonly calls: readonly Handler[];
     // value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
     // it ran in milliseconds, and what it ended on, none when it answered; the engine judges which one to tell the
@@ -210,7 +214,8 @@ export function over(
     const notices = composeNotices(peers);
     Object.assign(late, { devices, needs, notices });
     const bricks = { devices, held, needs, notices, remembered, secrets };
-    const program = listed(listing(world, spaces), bricks);
+    const beats = beatsOf(clock, held);
+    const program = watching(listed(listing(world, spaces), bricks), beats);
     families = judged(held.parts, program);
     peers.list(...program.map(peered));
     return {
@@ -221,6 +226,7 @@ export function over(
             pinned: held.pinned,
         }),
         acts: actsOf(held.parts, spaces?.lists),
+        beats,
         calls: program,
         end: held.ends,
         ended: notices.ended,
