@@ -67,7 +67,8 @@ describe('bundle', () => {
     // amendment 128 (b), QA-FINAL's N1).
     test('the app, its engine, its guard and its command line carry one Team ID, set where the HOME holds the signing keychain', () => {
         // Given - whether this HOME holds the signing keychain
-        const kept = Bun.file(join(homedir(), 'Library/Keychains/spwn-signing.keychain-db')).size > 0;
+        const kept =
+            Bun.file(join(homedir(), 'Library/Keychains/spwn-signing.keychain-db')).size > 0;
 
         // When - codesign reads the Team ID of each signed part
         const teams = [app, engine, guard, commandLine].map(teamOf);

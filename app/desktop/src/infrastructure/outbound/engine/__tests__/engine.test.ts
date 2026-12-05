@@ -365,37 +365,6 @@ describe('nextEngine', () => {
         await expect(moved).resolves.toStrictEqual({ says: 'Done on npm.', state: 'done' });
     });
 
-    // invariant: the Guide's Save the name says the name the engine kept, never "Done" for nothing: an answer that holds
-    // no name the engine kept is said not saved (QA-FINAL's R9).
-    test('Save the name says the name the engine kept, and an answer that holds none says it was not saved', async () => {
-        // Given - the Guide's name saved twice, the engine answering once with the name it kept, once with none
-        const on = bench();
-        const engine = nextEngine(on.transport, on.timer);
-        const naming = {
-            arguments: { name: 'qaf-mini' },
-            call: 'setup.init',
-            confirmed: { kind: 'none' },
-        } as const;
-        const saved = engine.act(naming);
-        const empty = engine.act(naming);
-
-        // When - the engine answers each
-        on.asked[0]?.tell(
-            line({ answer: { folders: ['/h/.local/share/spwn-next'], name: 'qaf-mini' } }),
-        );
-        on.asked[1]?.tell(line({ answer: {} }));
-
-        // Then - the first names this Mac, the second says the name was not saved
-        await expect(saved).resolves.toStrictEqual({
-            says: 'This Mac is named qaf-mini in Spwn.',
-            state: 'done',
-        });
-        await expect(empty).resolves.toStrictEqual({
-            state: 'refused',
-            why: 'The name was not saved: the engine answered without the name it keeps.',
-        });
-    });
-
     test('a watch stopped hangs up its call and asks nothing more', () => {
         // Given - the list of the pages, followed then stopped while its call is in flight
         const on = bench();

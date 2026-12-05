@@ -25,6 +25,21 @@ const NETWORK = 'around/guide/local-network';
 // value: a page not read, for a drawing a proof did not hear.
 const NONE_READ: PageRead = { state: 'loading' };
 
+// value: what the field of a step holds, none on a page that draws no step.
+function field(answer: PageRead | undefined): unknown {
+    const walk = answer?.state === 'read' ? answer.document.blocks[0] : undefined;
+    return walk?.kind === 'steps' ? walk.on.field?.text : undefined;
+}
+
+// value: the tone the walk of Ready draws the name step behind in, as an engine framed draws it.
+function behind(engine: ReturnType<typeof framed>): unknown {
+    const ready = read(engine, 'around/guide/ready');
+    const walk = ready.state === 'read' ? ready.document.blocks[0] : undefined;
+    return walk?.kind === 'steps'
+        ? walk.steps.find((one) => one.label === "This Mac's name")?.tone
+        : undefined;
+}
+
 // value: the step Local Network, open while its Ask is pressed and the try answers `tried`; the outcome of the press.
 async function triedOnce(tried: Reached): Promise<{
     readonly answer: PageRead;
@@ -113,17 +128,6 @@ describe('guide', () => {
         await keeping.act(press);
         await refusing.act({ ...press, arguments: { name: 'Qaf Mini' } });
         const [kept, refused] = drawn.map((answer) => answer());
-        const field = (answer: PageRead | undefined): unknown => {
-            const walk = answer?.state === 'read' ? answer.document.blocks[0] : undefined;
-            return walk?.kind === 'steps' ? walk.on.field?.text : undefined;
-        };
-        const behind = (engine: typeof keeping): unknown => {
-            const ready = read(engine, 'around/guide/ready');
-            const walk = ready.state === 'read' ? ready.document.blocks[0] : undefined;
-            return walk?.kind === 'steps'
-                ? walk.steps.find((one) => one.label === "This Mac's name")?.tone
-                : undefined;
-        };
 
         // Then - kept: saved, in its field, Next first, and behind in the tone of a step done; refused: nothing saved
         expect([

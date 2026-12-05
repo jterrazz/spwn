@@ -89,7 +89,10 @@ const known: readonly (readonly [RegExp, Ran])[] = [
     [/ssh_host_ed25519_key\.pub$/u, said(`${hostKey}\n`)],
     [/^mktemp -d$/u, said('/tmp/spwn-apt.proof\n')],
     [/^mkdir -p \/tmp\/spwn-apt\.proof\//u, said('')],
-    [/^apt-get -qq -o Dir::State::Lists=\/tmp\/spwn-apt\.proof\/lists -o Dir::Cache=\/tmp\/spwn-apt\.proof\/cache update$/u, said('')],
+    [
+        /^apt-get -qq -o Dir::State::Lists=\/tmp\/spwn-apt\.proof\/lists -o Dir::Cache=\/tmp\/spwn-apt\.proof\/cache update$/u,
+        said(''),
+    ],
     [/^rm -rf -- \/tmp\/spwn-apt\.proof$/u, said('')],
     [/^apt-cache (?:-o \S+ -o \S+ )?show /u, said('Package: tool\nVersion: 1.0\n')],
     [/^dpkg-query /u, said('', 1)],

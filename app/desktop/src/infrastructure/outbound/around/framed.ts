@@ -120,6 +120,33 @@ function drawsPermissions(page: string, asked: Asked): boolean {
     return page !== AROUND.settings || asked.tabs !== 'hypervisor';
 }
 
+// value: the name the engine kept for this Mac once the Guide saved one, and the open pages of the desktop's own, each
+// value: drawn again when it changes.
+type Naming = { named: string | undefined; readonly drawnAgain: Set<() => void> };
+
+// invariant: the window answers the permissions' buttons through the shell and every other call through the engine;
+// invariant: a name the engine kept is held and every open page of the desktop's own drawn again with it.
+function acting(
+    engine: Engine,
+    permitted: Permitted | undefined,
+    rereadAll: () => void,
+    naming: Naming,
+): Engine['act'] {
+    return async (call) => {
+        const outcome =
+            (permitted === undefined ? undefined : await permitting(call, permitted, rereadAll)) ??
+            (await engine.act(call));
+        const kept = keptName(call, outcome);
+        if (kept !== undefined) {
+            naming.named = kept;
+            for (const redraw of naming.drawnAgain) {
+                redraw();
+            }
+        }
+        return outcome;
+    };
+}
+
 /**
  * The engine of this tree, framed by the pages of the desktop's own: the Guide, its step This Mac checked from the
  * `mac` the shell read, and Settings, each drawn at once; the step This Mac and the tab Hypervisor are drawn again
@@ -136,8 +163,7 @@ export function framed(
     permitted?: Permitted,
 ): Engine {
     const open = new Set<() => void>();
-    const drawnAgain = new Set<() => void>();
-    let named: string | undefined;
+    const naming: Naming = { drawnAgain: new Set(), named: undefined };
     const rereadAll = (): void => {
         for (const reread of open) {
             reread();
@@ -145,30 +171,17 @@ export function framed(
     };
     return {
         ...engine,
-        act: async (call) => {
-            const outcome =
-                (permitted === undefined
-                    ? undefined
-                    : await permitting(call, permitted, rereadAll)) ?? (await engine.act(call));
-            const kept = keptName(call, outcome);
-            if (kept !== undefined) {
-                named = kept;
-                for (const redraw of drawnAgain) {
-                    redraw();
-                }
-            }
-            return outcome;
-        },
+        act: acting(engine, permitted, rereadAll, naming),
         read: (page, asked, heard) => {
             let known: Known = { permissions: undefined, shown: undefined };
-            const first = own(page, asked, mac, { ...known, named });
+            const first = own(page, asked, mac, { ...known, named: naming.named });
             if (first === undefined) {
                 return engine.read(page, asked, heard);
             }
             heard(drawn(first));
             const again = (now: Known): void => {
                 known = now;
-                const document = own(page, asked, mac, { ...known, named });
+                const document = own(page, asked, mac, { ...known, named: naming.named });
                 if (document !== undefined) {
                     heard(drawn(document));
                 }
@@ -176,7 +189,7 @@ export function framed(
             const redraw = (): void => {
                 again(known);
             };
-            drawnAgain.add(redraw);
+            naming.drawnAgain.add(redraw);
             const shownStop = drawsHypervisor(page, asked)
                 ? hypervisor((shown) => {
                       if (shown !== undefined) {
@@ -191,7 +204,7 @@ export function framed(
                           again({ ...known, permissions });
                       });
             return () => {
-                drawnAgain.delete(redraw);
+                naming.drawnAgain.delete(redraw);
                 shownStop?.();
                 readStop?.();
             };

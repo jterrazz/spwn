@@ -122,7 +122,9 @@ export async function exactly(
     }
     for (const name of new Set(names)) {
         const options =
-            of.way === 'apt' && named(of.way, name) ? await of.lists.options(context, of.plugin) : [];
+            of.way === 'apt' && named(of.way, name)
+                ? await of.lists.options(context, of.plugin)
+                : [];
         const ran = named(of.way, name)
             ? await machine.run(context, ...manager.asks(name, options)).catch(() => undefined)
             : undefined;

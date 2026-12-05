@@ -201,7 +201,9 @@ function namedOf(answer: unknown): Acted {
 function outcomeOf(call: Call, told: Told): Acted {
     switch (told.kind) {
         case 'answer': {
-            return call.call === NAMING ? namedOf(told.answer) : { says: done(call), state: 'done' };
+            return call.call === NAMING
+                ? namedOf(told.answer)
+                : { says: done(call), state: 'done' };
         }
         case 'failure': {
             const { field, why: said } = refusedOf(told.failure);

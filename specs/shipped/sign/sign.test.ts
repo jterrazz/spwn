@@ -104,7 +104,11 @@ describe('sign', () => {
                 ['make', '--no-print-directory', '-s', '-C', tree, 'sign', `CLI=${program}`],
                 { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
             );
-            return { exitCode: run.exitCode, said: run.stderr.toString(), told: run.stdout.toString() };
+            return {
+                exitCode: run.exitCode,
+                said: run.stderr.toString(),
+                told: run.stdout.toString(),
+            };
         });
 
         // Then - the first is refused by the switch it names, the second goes to the signature, ad hoc here
