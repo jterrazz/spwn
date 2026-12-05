@@ -119,7 +119,7 @@ describe('library', () => {
             'machine',
             'document',
             true,
-            ['library.copy'],
+            ['library.copy', 'library.new', 'sources.add'],
         ]);
     });
 
@@ -156,6 +156,34 @@ describe('library', () => {
             'A file appears here as soon as one is written.',
             'Find a file',
             'No file has that name, and none holds it.',
+        ]);
+    });
+
+    test('the Library heads its page with New file and Add a source, as the demo does, each waiting for its sheet (D6)', () => {
+        // Given - a Library of the owner's and of Spwn, a file open
+        const page = drawn([git]);
+
+        // When - the acts of its head are read
+        const head = page.actions;
+
+        // Then - New file then Add a source, each the call the Library answers, drawn and taking no press until its sheet is built
+        expect(head).toStrictEqual([
+            {
+                asks: { kind: 'none' },
+                call: 'library.new',
+                kind: 'call',
+                label: 'New file',
+                waits: 'Waits for the sheet that picks the kind of the file and types its name.',
+                weight: 'primary',
+            },
+            {
+                asks: { kind: 'none' },
+                call: 'sources.add',
+                kind: 'call',
+                label: 'Add a source',
+                waits: 'Waits for the sheet that types the name of the source and its git address.',
+                weight: 'plain',
+            },
         ]);
     });
 

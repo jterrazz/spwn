@@ -114,7 +114,14 @@ describe('declared', () => {
 
         // Then - an act of the core's parts, of the extensions and of the Library are there, none twice, in name order
         expect(
-            ['library.copy', 'machinefile.apply', 'needs.fix', 'storage.erase'].filter(
+            [
+                'library.copy',
+                'library.new',
+                'machinefile.apply',
+                'needs.fix',
+                'sources.add',
+                'storage.erase',
+            ].filter(
                 (one) => !acts.includes(one),
             ),
         ).toStrictEqual([]);
