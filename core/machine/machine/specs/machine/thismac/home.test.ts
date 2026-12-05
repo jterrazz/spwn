@@ -233,7 +233,9 @@ describe('home', () => {
         // Given - a Mac whose memory read ends 1 though it printed, and whose disk read says nothing it can read
         const fleet = laid({
             answer: (command) =>
-                command[0] === 'df' ? { exit: 0, output: 'Filesystem\n' } : { exit: 1, output: memorySaid },
+                command[0] === 'df'
+                    ? { exit: 0, output: 'Filesystem\n' }
+                    : { exit: 1, output: memorySaid },
         });
 
         // When - the place of This Mac is read
