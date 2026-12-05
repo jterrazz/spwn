@@ -35,7 +35,12 @@ import type { Disk as Read, Sized } from '../domain/disk.ts';
 import type { Bound } from './gateway/bound.ts';
 import type { Images } from './gateway/images.ts';
 
-const clean = ['sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...rebuilt];
+// value: the one line a free runs, each folder a word of its own below the home: every folder of the table, or on This
+// Mac the home's `.cache` alone, the one folder its owner typed (plan amendment 97).
+function clean(machine: Machine): readonly string[] {
+    const folders = machine.name() === thisMac ? [cacheFolder] : rebuilt;
+    return ['sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...folders];
+}
 
 function within(home: string, folder: string): string {
     return home === '/' ? `/${folder}` : `${home}/${folder}`;
@@ -165,8 +170,8 @@ export class Disk {
 }
 
 // invariant: on This Mac the home's `.cache` holds the caches of every program of its owner, so a free empties it only
-// when the owner types its name as `--folder .cache`, beside the yes the call asks; a yes alone empties nothing there.
-// A folder named is `.cache` on every machine, the one a free empties.
+// when the owner types its name as `--folder .cache`, beside the yes the call asks, and nothing but it goes; a yes alone
+// empties nothing there. Another machine empties every folder of the table, its `.cache` named or not.
 export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
     const named = input.folder === cacheFolder;
     if ((input.folder !== '' && !named) || (machine.name() === thisMac && !named)) {
@@ -176,7 +181,7 @@ export async function free(context: Context, machine: Machine, input: FolderInpu
     }
     let exit: number;
     try {
-        ({ exit } = await machine.run(context, ...clean));
+        ({ exit } = await machine.run(context, ...clean(machine)));
     } catch (error) {
         throw notFreed.because(machine.name(), error);
     }
@@ -199,7 +204,13 @@ export async function plan(
         return [];
     }
     const does = `free the caches of ${machine.name()}: ${String(disk.free)} MB free, ${String(wanted.free)} wanted`;
-    return [writesUnknown(does, clean, 'the caches it frees are whatever the system holds then')];
+    return [
+        writesUnknown(
+            does,
+            clean(machine),
+            'the caches it frees are whatever the system holds then',
+        ),
+    ];
 }
 
 export async function nearlyFull(context: Context, machine: Machine): Promise<readonly Finding[]> {
