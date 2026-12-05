@@ -1,6 +1,54 @@
+import { createSystem, realKernel } from '@spwn/core/engine/system';
 import type { Browser, Document } from '@spwn/core/extension';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { libraryPage, openedFile } from '../library.ts';
+import { anew, composing } from '../shipped.ts';
+
+const homes: string[] = [];
+
+afterAll(() => {
+    for (const home of homes) {
+        rmSync(home, { force: true, recursive: true });
+    }
+});
+
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+
+// value: the engine as it ships, composed in a fresh home of the proof's own, its memory open there as the engine
+// opens it: what its page of `page` answers, and the acts it lets a face make.
+async function shippedRead(page: string): Promise<readonly [string, readonly string[]]> {
+    const home = realpathSync(mkdtempSync('/tmp/l'));
+    homes.push(home);
+    const shipping = { cwd: home, executable: join(home, 'spwn-next'), home, kernel, mac: false };
+    const made = anew(shipping);
+    const core = await composing(shipping, made, made.world, Promise.resolve([]));
+    if (core instanceof FailureError) {
+        throw core;
+    }
+    const state = join(home, '.local', 'state', 'spwn-next');
+    const told = await createSystem(kernel).opened(state, home);
+    if ('refused' in told) {
+        throw new Error(told.refused);
+    }
+    const folder = await told.local.held(state);
+    if (typeof folder === 'string') {
+        throw new TypeError(folder);
+    }
+    const forget = await core.remember(folder, told.local.uid);
+    try {
+        const pages = core.calls.find((one) => one.meta().name === 'pages.read');
+        const read = await pages?.invoke(background(), JSON.stringify({ page }));
+        return [typeof read === 'string' ? read : JSON.stringify(read), core.acts];
+    } finally {
+        await forget();
+    }
+}
 
 // value: a Library of a plugin and a pack of the owner, an image and a plugin of Spwn, as `library list` answers it.
 const sources = [
@@ -187,5 +235,23 @@ describe('library', () => {
             undefined,
         ]);
         expect(openedFile([], '')).toBeUndefined();
+    });
+
+    test('the engine as it ships reads a file of Spwn under the Library with its copy to Yours, an act it lets through', async () => {
+        // Given - the engine as it ships, in a fresh home
+
+        // When - the page of the plugin git of Spwn is read under the Library, as a face reads it
+        const [read, acts] = await shippedRead('machine/library/spwn/plugin/git');
+
+        // Then - read, its button copies that file to Yours, and the engine lets that act through
+        expect(
+            [
+                '"state":"read"',
+                '"call":"library.copy"',
+                '"label":"Copy to Yours"',
+                '"target":"@spwn/git"',
+            ].map((one) => read.includes(one)),
+        ).toStrictEqual([true, true, true, true]);
+        expect(acts.includes('library.copy')).toBe(true);
     });
 });

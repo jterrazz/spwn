@@ -112,9 +112,9 @@ describe('declared', () => {
         // When - the program's acts are declared
         const acts = declaredActs(under);
 
-        // Then - an act of a part of the core and of the extensions are there, none twice, in the order of their names
+        // Then - an act of the core's parts, of the extensions and of the Library are there, none twice, in name order
         expect(
-            ['machinefile.apply', 'needs.fix', 'storage.erase'].filter(
+            ['library.copy', 'machinefile.apply', 'needs.fix', 'storage.erase'].filter(
                 (one) => !acts.includes(one),
             ),
         ).toStrictEqual([]);
