@@ -149,8 +149,8 @@ describe('mac', () => {
 
     test('testAnAddressNoGuestHasBehindItsMacIsNeverCarried', async () => {
         // Given - a Mac whose hypervisor runs a guest at 0.0.0.0, the Mac's own, around it, the bridge's ends, nowhere
-        const ends = ['192.168.64.0', '192.168.64.255'];
-        const saids = ['0.0.0.0', macAddress, bridgeAddress, '192.168.1.20', '127.0.0.1', ...ends, ''];
+        const ends = ['192.168.64.0', '192.168.64.255', '127.0.0.1', ''];
+        const saids = ['0.0.0.0', macAddress, bridgeAddress, '192.168.1.20', ...ends];
         const refusals: string[] = [];
         for (const said of saids) {
             const mac = signedInMac();
