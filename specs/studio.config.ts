@@ -7,6 +7,8 @@ export default defineConfig({
     typescript: {
         knip: {
             entry: {
+                'port/ssh-settle/__setup__/settle.ts':
+                    'the throwaway harness of lot T0-SSH, which run.sh runs on a bench; deleted when T1-LINK lands',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },

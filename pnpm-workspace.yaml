@@ -16,3 +16,6 @@ minimumReleaseAgeExclude:
 onlyBuiltDependencies:
     - sharp
     - unrs-resolver
+
+patchedDependencies:
+    ssh2@1.17.0: specs/port/ssh-settle/ssh2@1.17.0.patch
