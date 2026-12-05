@@ -368,7 +368,10 @@ describe('switches', () => {
 
         // Then - each refused before it runs, the page drawn unread by its refusal, and the probe on answers again
         expect(page[1]).toContain('"marked":"engine.off"');
-        expect(calls).toStrictEqual([probeOff, [2, '', `engine.off: probe on ${thisMac}`] as const]);
+        expect(calls).toStrictEqual([
+            probeOff,
+            [2, '', `engine.off: probe on ${thisMac}`] as const,
+        ]);
         expect(again).toStrictEqual([0, '{"on":true}', '']);
     });
 
