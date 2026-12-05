@@ -121,7 +121,7 @@ describe('read', () => {
 
         // Then - the machine there is an entry and a place, the refusal a group beside it; its pages are listed and read
         expect([tree, treeError]).toStrictEqual([
-            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${mac}],"title":"Machines"},{"entries":[],"unread":{"why":"the machine is asleep"}}],"os":[],` +
+            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${mac}],"title":"Machines"},{"entries":[],"unread":{"why":"the machine is asleep"}},${disk}],"os":[],` +
                 `"places":[{"back":${back},"entry":${mac},"groups":[` +
                 '{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/mac/overview"},{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/mac/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/mac/disk"}]}]}],"waiting":{"inbox":0,"settings":0}}',
             undefined,
