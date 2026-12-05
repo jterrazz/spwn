@@ -11,11 +11,11 @@ import {
     reaching,
     summed,
     tryingAll,
-    turning,
     UNREAD,
     WAITS,
 } from './granted.ts';
 import type { Guided, State, Walk } from './granted.ts';
+import { proposedAtEnd, proposedFirst } from './login.ts';
 
 // value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
 // value: Tart unpacks to about 50 GB.
@@ -162,16 +162,15 @@ function leading(at: number, next: string, given: Guided): readonly Action[] {
             ? [call('Save the name', NAMING, { weight: 'primary' }), skip]
             : [opening('Next', next, 'primary'), call('Save the name', NAMING)];
     }
-    const login = granting(WALK[0]?.[0] ?? '', given);
     if (id === 'ready') {
         return [
             opening('Open Spwn', first('machine'), 'primary'),
-            ...(login === 'not-asked' ? [turning(true, 'Turn on Open at login', 'plain')] : []),
+            ...proposedAtEnd(granting('login', given)),
             opening('Open Permissions', AROUND.settings),
         ];
     }
-    if (id === 'login' && login === 'not-asked') {
-        return [turning(true, 'Turn on', 'primary'), skip];
+    if (id === 'login') {
+        return proposedFirst(granting(id, given), next, skip);
     }
     return [opening('Next', next, 'primary'), skip];
 }

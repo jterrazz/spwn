@@ -1,8 +1,8 @@
 import type { Action, Cell, PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
+import type { Engine } from '../../../../application/gateway/engine.ts';
 import type { Granted, Granting, Switched } from '../../../../application/gateway/shell.ts';
-import { switchedOf } from '../../shell/macos.ts';
 import { framed } from '../framed.ts';
 import type { Permitted } from '../framed.ts';
 import {
@@ -64,8 +64,14 @@ function logged(login: Granting): Granted {
     return { ...NONE, login };
 }
 
-describe('open at login', () => {
-    test('Settings offers Turn on for a login item not registered and Turn off for one registered', async () => {
+// value: Local Network's Ask pressed once on the Guide's step, so Ready sums what the try found.
+async function tried(engine: Engine): Promise<void> {
+    const ask = actions(await readSettled(engine, 'around/guide/local-network'))[0];
+    await engine.act(pressing(ask));
+}
+
+describe('login', () => {
+    test('settings offers Turn on for a login item not registered and Turn off for one registered', async () => {
         // Given - Settings over a login item not registered, then one registered
         const off = framed(asking().engine, undefined, unknown, switching(NONE, []).permitted);
         const on = framed(
@@ -93,7 +99,7 @@ describe('open at login', () => {
         });
     });
 
-    test('Settings offers no switch for a login item macOS holds for approval or that is not on this Mac', async () => {
+    test('settings offers no switch for a login item macOS holds for approval or that is not on this Mac', async () => {
         // Given - a login item held for approval, and one this build has not
         const held = framed(
             asking().engine,
@@ -132,12 +138,12 @@ describe('open at login', () => {
         const onStep = await readSettled(on, 'around/guide');
 
         // Then - Turn on is the primary press, on by default, Skip beside it; once on, Next
-        expect(labels(offStep)).toEqual(['Turn on', 'Skip']);
+        expect(labels(offStep)).toStrictEqual(['Turn on', 'Skip']);
         expect(actions(offStep)[0]).toMatchObject({
             arguments: { login: 'on' },
             weight: 'primary',
         });
-        expect(labels(onStep)).toEqual(['Next', 'Skip']);
+        expect(labels(onStep)).toStrictEqual(['Next', 'Skip']);
     });
 
     test('the Guide’s end proposes Open at login again while it is off, and not once it is on', async () => {
@@ -154,20 +160,24 @@ describe('open at login', () => {
             unknown,
             switching(logged('granted'), [], ['allowed']).permitted,
         );
-        await off.act(pressing(actions(await readSettled(off, 'around/guide/local-network'))[0]));
-        await on.act(pressing(actions(await readSettled(on, 'around/guide/local-network'))[0]));
+        await tried(off);
+        await tried(on);
 
         // When - Ready is read
         const offReady = await readSettled(off, 'around/guide/ready');
         const onReady = await readSettled(on, 'around/guide/ready');
 
         // Then - the end of the walk offers Turn on Open at login beside Open Spwn while it is off
-        expect(labels(offReady)).toEqual(['Open Spwn', 'Turn on Open at login', 'Open Permissions']);
+        expect(labels(offReady)).toStrictEqual([
+            'Open Spwn',
+            'Turn on Open at login',
+            'Open Permissions',
+        ]);
         expect(actions(offReady)[1]).toMatchObject({
             arguments: { login: 'on' },
             target: 'Open at login',
         });
-        expect(labels(onReady)).toEqual(['Open Spwn', 'Open Permissions']);
+        expect(labels(onReady)).toStrictEqual(['Open Spwn', 'Open Permissions']);
     });
 
     test('a press switches the login item through the shell and says what macOS then holds', async () => {
@@ -189,8 +199,8 @@ describe('open at login', () => {
         ];
 
         // Then - each press reached the shell, once, and says the state macOS read back
-        expect(shell.pressed).toEqual([true, true, false]);
-        expect(outcomes).toEqual([
+        expect(shell.pressed).toStrictEqual([true, true, false]);
+        expect(outcomes).toStrictEqual([
             { says: 'Spwn opens when you log in, in the menu bar.', state: 'done' },
             {
                 says: 'macOS holds it for your approval: System Settings → General → Login Items.',
@@ -213,33 +223,9 @@ describe('open at login', () => {
         const outcomes = [await engine.act(turnOn), await engine.act(turnOn)];
 
         // Then - refused in macOS's words, then refused as having nothing to switch
-        expect(outcomes).toEqual([
+        expect(outcomes).toStrictEqual([
             { state: 'refused', why: 'SMAppServiceErrorDomain 1: Operation not permitted' },
             { state: 'refused', why: 'This build of Spwn has no login item to switch.' },
-        ]);
-    });
-
-    test('the process’s answer to a press is read in the words the window knows', () => {
-        // Given - each word `login_show` answers, then a refusal and an answer of no shape
-
-        // When - each is read
-        const read = [
-            switchedOf({ kind: 'shown' }),
-            switchedOf({ kind: 'hidden' }),
-            switchedOf({ kind: 'approval' }),
-            switchedOf({ kind: 'unsupported' }),
-            switchedOf({ kind: 'other' }),
-            switchedOf(undefined),
-        ];
-
-        // Then - shown is granted, hidden not asked, approval denied, unsupported not on this Mac, the rest not read
-        expect(read).toEqual([
-            { login: 'granted', state: 'switched' },
-            { login: 'not-asked', state: 'switched' },
-            { login: 'denied', state: 'switched' },
-            { login: 'unavailable', state: 'switched' },
-            { login: 'unread', state: 'switched' },
-            { login: 'unread', state: 'switched' },
         ]);
     });
 });

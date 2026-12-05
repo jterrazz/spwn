@@ -1,4 +1,4 @@
-import type { Action, Tone } from '@spwn/core/extension/display';
+import type { Action, Cell, Tone } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
 import type {
@@ -8,7 +8,8 @@ import type {
     Permissions,
     Reached,
 } from '../../../application/gateway/shell.ts';
-import { call, opening } from '../demo/cells.ts';
+import { call, opening, pressed, quiet } from '../demo/cells.ts';
+import { switchOf } from './login.ts';
 
 /** What a step of the Guide says it is in: a tone, and the words of its badge. */
 export type State = readonly [tone: Tone, text: string];
@@ -155,17 +156,18 @@ export function granted(walk: Walk, given: Guided): undefined | Walk {
     ];
 }
 
-/** The target the switch Open at login names, and the argument that says whether a press turns it on or off. */
-export const LOGIN = 'Open at login';
-export const TURNS = 'login';
-
-/** The switch Open at login: a press that turns the app's login item on, or off. */
-export function turning(on: boolean, label: string, weight: Action['weight']): Action {
-    return call(label, 'permissions.ask', {
-        arguments: { [TURNS]: on ? 'on' : 'off' },
-        target: LOGIN,
-        weight,
-    });
+/**
+ * The button of a permission's row in Settings: the switch Open at login (`login.ts`), and Allow for Notifications
+ * never asked, which this window asks itself; none for any other.
+ */
+export function pressedFor(permission: Permission, state: Granting): Cell {
+    const turned = permission === 'login' ? switchOf(state) : undefined;
+    if (turned !== undefined) {
+        return pressed(turned);
+    }
+    return permission === 'notifications' && state === 'not-asked'
+        ? pressed(call('Allow', 'permissions.ask', { target: 'Notifications' }))
+        : quiet('');
 }
 
 /** The button that tries Local Network, or tries it again. */

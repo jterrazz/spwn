@@ -6,16 +6,11 @@ import type {
     Hypervisor,
     HypervisorRead,
 } from '../../../application/gateway/engine.ts';
-import type {
-    Granting,
-    Mac,
-    Permissions,
-    Reached,
-    Switched,
-} from '../../../application/gateway/shell.ts';
+import type { Mac, Permissions, Reached, Switched } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { LOGIN, NETWORK, NO_MACHINE, NOT_ALLOWED, PANE, TURNS } from './granted.ts';
+import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
 import { guided, NAMING } from './guide.ts';
+import { LOGIN, switching } from './login.ts';
 import { settings } from './settings.ts';
 
 /**
@@ -54,37 +49,6 @@ const PANED: Outcome = {
     state: 'done',
 };
 
-// value: what a press of Open at login says, by the state macOS then holds of the app's login item; a build with none
-// value: has nothing to switch.
-const LOGGED: Readonly<Record<Exclude<Granting, 'unavailable'>, string>> = {
-    denied: 'macOS holds it for your approval: System Settings → General → Login Items.',
-    granted: 'Spwn opens when you log in, in the menu bar.',
-    'not-asked': 'Spwn no longer opens when you log in.',
-    unread: 'Switched: what macOS now holds is read again.',
-};
-const UNSWITCHED = 'This build of Spwn has no login item to switch.';
-
-// invariant: a press of Open at login switches the app's login item through the shell, once, on or off as its
-// invariant: argument says, then every open page that says the permissions reads them again; a refusal keeps
-// invariant: macOS's words, and a shell with no login item refuses it.
-async function switching(
-    call: Call,
-    permitted: Permitted,
-    again: () => void,
-): Promise<Outcome> {
-    if (permitted.login === undefined) {
-        return { state: 'refused', why: UNSWITCHED };
-    }
-    const switched = await permitted.login(call.arguments[TURNS] !== 'off');
-    again();
-    if (switched.state === 'refused') {
-        return switched;
-    }
-    return switched.login === 'unavailable'
-        ? { state: 'refused', why: UNSWITCHED }
-        : { says: LOGGED[switched.login], state: 'done' };
-}
-
 // invariant: on the engine path the window answers the permissions' buttons itself, through the shell: Allow for the
 // invariant: notifications, Local Network's Ask, which tries it once, its button to System Settings, and the switch
 // invariant: Open at login; any other call is the engine's. Once a try answered, every open page that says the
@@ -98,7 +62,7 @@ async function permitting(
         return undefined;
     }
     if (call.target === LOGIN) {
-        return await switching(call, permitted, again);
+        return await switching(call, permitted.login, again);
     }
     if (call.target === 'Notifications') {
         permitted.allow();

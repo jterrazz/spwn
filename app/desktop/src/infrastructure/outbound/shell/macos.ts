@@ -9,9 +9,9 @@ import type {
     Ran,
     Reached,
     Shell,
-    Switched,
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
+import { login } from './login.ts';
 
 // value: the one key the desktop writes in what its own webview keeps, before the HOME it is kept under.
 const KEPT = 'spwn.desktop';
@@ -129,42 +129,6 @@ async function permitted(): Promise<Granted | undefined> {
         return permissionsOf(await invoke('window_permissions'));
     } catch {
         return undefined;
-    }
-}
-
-// value: the words `login_show` answers a press in (`native/src/login.rs`, `Read`), each as the window says it.
-const SWITCHED: Readonly<Record<string, Granting>> = {
-    approval: 'denied',
-    hidden: 'not-asked',
-    shown: 'granted',
-    unsupported: 'unavailable',
-};
-
-/**
- * A press of Open at login as `login_show` answers it, `{ kind }`: a word the window knows is the state macOS then
- * holds, and any other answer is switched with its state not read.
- */
-export function switchedOf(said: unknown): Switched {
-    const read: object = typeof said === 'object' && said !== null ? said : {};
-    const kind: unknown = Reflect.get(read, 'kind');
-    const login = typeof kind === 'string' ? SWITCHED[kind] : undefined;
-    return { login: login ?? 'unread', state: 'switched' };
-}
-
-// invariant: a refusal of the process is said in macOS's words, its `message`, or in the process's own.
-function switchRefused(error: unknown): string {
-    const message: unknown =
-        typeof error === 'object' && error !== null ? Reflect.get(error, 'message') : error;
-    return refusedOf(message);
-}
-
-// invariant: the login item is switched by the process alone, at the owner's press; outside that process nothing
-// invariant: answers, and the press is refused.
-async function login(on: boolean): Promise<Switched> {
-    try {
-        return switchedOf(await invoke('login_show', { shown: on }));
-    } catch (error) {
-        return { state: 'refused', why: switchRefused(error) };
     }
 }
 
@@ -299,13 +263,11 @@ function kept(store: Store, key: string): string | undefined {
 }
 
 /**
- * The shell of macOS: the process of the desktop shows its window once the page has drawn, and what the desktop
- * keeps is one text its own webview holds; `allow` reaches the process's one ask of the notifications; `mac` is what
- * the process read of this Mac at the launch, if anything, and `home` the HOME it runs with, which what it keeps is
- * kept under: the webview macOS lends keeps its store under the real user's Library whatever HOME says, so a run
- * under another HOME, a test's, reads nothing another run kept and opens as at first (QA-REAL's finding 14). What it
- * asks of the process is begun in the `work` the desktop holds; `store` is the webview's own, unless a proof hands one.
- * Local Network is tried and its pane opened by the process, and the window's returns to the front are its focus.
+ * The shell of macOS: the process shows the window once the page has drawn; what the desktop keeps is one text its
+ * webview holds; `allow` reaches the process's one ask of the notifications, `login` its switch Open at login; `mac`
+ * is what it read of this Mac at the launch, and `home` its HOME, which what it keeps is kept under, since the webview
+ * keeps its store under the real user's Library, so a test's run reads nothing another kept (QA-REAL's finding 14).
+ * What it asks is begun in `work`; `store` is the webview's unless a proof hands one; Local Network is the process's.
  */
 export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = webview): Shell {
     const key = keptUnder(home);

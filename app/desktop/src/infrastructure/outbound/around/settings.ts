@@ -9,7 +9,7 @@ import type {
 } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { badge, call, opening, plain, pressed, quiet } from '../demo/cells.ts';
-import { NETWORK, NOT_ALLOWED, paning, triedAs, trying, turning } from './granted.ts';
+import { NETWORK, NOT_ALLOWED, paning, pressedFor, triedAs, trying } from './granted.ts';
 
 // value: the hypervisor in use and the programs its copy is placed with, as the hypervisor brick's `tart/place.ts`
 // value: runs them; a face reaches no brick of a space (rules I-04 and I-15): the name is the one `hypervisor.show`
@@ -228,23 +228,8 @@ function networkRow(lets: string, found: Reached): Cell[] {
     ];
 }
 
-// invariant: the switch Open at login turns the app's login item on where it is not registered and off where it is;
-// invariant: an item macOS holds for approval is granted in System Settings, and one not read or not on this Mac has
-// invariant: no switch. Notifications never asked offers Allow, which this window asks itself.
-function pressedFor(permission: Permission, state: Granting): Cell {
-    if (permission === 'login' && (state === 'not-asked' || state === 'granted')) {
-        return pressed(
-            state === 'granted' ? turning(false, 'Turn off', 'plain') : turning(true, 'Turn on', 'plain'),
-        );
-    }
-    return permission === 'notifications' && state === 'not-asked'
-        ? pressed(call('Allow', 'permissions.ask', { target: 'Notifications' }))
-        : quiet('');
-}
-
 // invariant: a permission is said as macOS said it, and Local Network as the last try found it; the buttons left are
-// invariant: Allow for Notifications never asked, which this window asks itself, the switch Open at login, and Local
-// invariant: Network's.
+// invariant: Allow for Notifications never asked, the switch Open at login (`pressedFor`), and Local Network's.
 function readPage(permissions: Permissions): PageDocument {
     const found = permissions['local-network'];
     const missing = found === 'dropped';
