@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 /**
@@ -113,7 +114,8 @@ export function Head({
 
 /**
  * A sheet over what it is asked about, which waits for an answer: what is asked, what an answer costs, a field
- * when something is typed, and its buttons. A press beside it, or Escape, leaves it.
+ * when something is typed, and its buttons. It takes the keyboard as it opens, its first field when it has one, so
+ * Escape leaves it as a press beside it does.
  */
 export function Sheet({
     actions,
@@ -128,6 +130,12 @@ export function Sheet({
     readonly leave: () => void;
     readonly title: string;
 }): ReactElement {
+    const sheet = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const asked = sheet.current;
+        const first = asked?.querySelector<HTMLElement>('input, select, textarea');
+        (first ?? asked)?.focus({ preventScroll: true });
+    }, []);
     return (
         <div
             className="ui-veil"
@@ -143,7 +151,14 @@ export function Sheet({
             }}
             role="presentation"
         >
-            <div aria-label={title} aria-modal="true" className="ui-sheet" role="dialog">
+            <div
+                aria-label={title}
+                aria-modal="true"
+                className="ui-sheet"
+                ref={sheet}
+                role="dialog"
+                tabIndex={-1}
+            >
                 <h4>{title}</h4>
                 <p>{detail}</p>
                 {field}

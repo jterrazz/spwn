@@ -182,7 +182,9 @@ describe('sheet', () => {
         // Then - the bar and the page are out of reach, and the veil is drawn over the whole window, not the page alone
         expect(asked).toMatch(/<aside class="nav" aria-hidden="true" inert=""/u);
         expect(asked).toMatch(/<section class="main" aria-hidden="true" inert=""/u);
-        expect(asked).toMatch(/<\/section><div class="ui-veil"/u);
+        expect(asked).toMatch(
+            /<\/section><div class="beside" aria-hidden="true" inert=""><\/div><div class="ui-veil"/u,
+        );
     });
 
     const create = {

@@ -84,28 +84,34 @@ function named(state: Navigated, dragging: boolean): string {
         .join(' ');
 }
 
+// value: what is out of reach of a pointer and of a reader.
+type Veiled = { readonly 'aria-hidden'?: true; readonly inert?: true };
+
+const VEILED: Veiled = { 'aria-hidden': true, inert: true };
+
 // invariant: while the open page is drawn over another, the window is drawn where that other is, from what was read
 // invariant: of it, and takes no press and no key: it is `veiled`, out of reach of a pointer and of a reader. So is it
-// invariant: while a sheet asks: the sheet is drawn over the whole window, and a press beside it only leaves it.
+// invariant: while a sheet asks: the sheet is drawn over the whole window, the page drawn over it included, which is
+// invariant: `asked` out of reach too, and a press beside it only leaves it (QA-FINAL-B's F1).
 function useBeneath(all: Held): {
+    readonly asked: Veiled;
     readonly covered: boolean;
     readonly read: Held['read'];
     readonly state: Navigated;
-    readonly veiled: { readonly 'aria-hidden'?: true; readonly inert?: true };
+    readonly veiled: Veiled;
 } {
     const covered = over(all.state.page);
     const state = useMemo(
         () => (covered ? { ...all.state, page: beneath(all.state) } : all.state),
         [all.state, covered],
     );
+    const asking = all.asking !== undefined || all.command !== undefined;
     return {
+        asked: asking ? VEILED : {},
         covered,
         read: covered ? (all.beneath ?? all.read) : all.read,
         state,
-        veiled:
-            covered || all.asking !== undefined || all.command !== undefined
-                ? { 'aria-hidden': true, inert: true }
-                : {},
+        veiled: covered || asking ? VEILED : {},
     };
 }
 
@@ -139,7 +145,7 @@ export function Desktop({
 }): ReactElement {
     const all = useSyncExternalStore(held.watch, held.held, held.held);
     const { line, navigation, pending, told } = all;
-    const { covered, read, state, veiled } = useBeneath(all);
+    const { asked, covered, read, state, veiled } = useBeneath(all);
     const hands = useMemo(
         () => ({ act: held.make, again: held.again, pending, pick: held.pick }),
         [held, pending],
@@ -174,10 +180,12 @@ export function Desktop({
                 <Top {...top} />
                 <Page hands={hands} line={line} navigation={navigation} read={read} state={state} />
             </section>
+            <div className="beside" {...asked}>
+                {covered ? <Over hands={hands} read={all.read} /> : undefined}
+            </div>
             <Confirming {...sheet} />
             <Command command={all.command} run={held.run} />
             <Staging stages={held.stages} />
-            {covered ? <Over hands={hands} read={all.read} /> : undefined}
             <Told dismiss={held.dismiss} told={told} />
         </div>
     );
