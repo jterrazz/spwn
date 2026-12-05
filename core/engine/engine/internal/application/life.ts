@@ -30,8 +30,12 @@ export type Machines = {
     readonly stop: (context: Context, machine: string) => Promise<boolean>;
 };
 
-// value: one job as the engine holds it: named after the part that gives it, and run for the machine of that name.
+// value: one job as the engine holds it: named after the part that gives it, and run for the machine of that name;
+// `applies` says whether its part is active on that machine now, none saying it always is; `every` is the seconds at
+// least between two of its runs on one machine that the engine's clock keeps, 60 when it says none.
 export type Job = {
+    readonly applies?: (context: Context, machine: string) => Promise<boolean>;
+    readonly every?: number;
     readonly name: string;
     readonly run: (context: Context, machine: string, at: Date) => Promise<void>;
 };
@@ -221,7 +225,9 @@ async function logs(
 }
 
 // invariant: one beat reads the clock once and tells every job the same time, in the order the parts were listed. A
-// job that fails stops no other: the beat fails after all of them ran, in the words of the first that failed.
+// job whose part is not active on the machine, off or not applying there, is not run and not named (plan amendments
+// 158 and 159); the call runs every other, due or not, as a proof asks it. A job that fails stops no other: the beat
+// fails after all of them ran, in the words of the first that failed.
 async function beat(
     context: Context,
     input: { readonly machine: string },
@@ -232,6 +238,9 @@ async function beat(
     const jobs: string[] = [];
     let failed: FailureError | undefined;
     for (const job of life.jobs) {
+        if (job.applies !== undefined && !(await job.applies(context, input.machine))) {
+            continue;
+        }
         try {
             await job.run(context, input.machine, at);
         } catch (error) {

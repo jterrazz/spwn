@@ -1,8 +1,10 @@
 extension: automations
 summary: 'See what a machine runs with no window, and remove what should not.'
-api: 34
+api: 35
 status: living
 space: machine
+adapters:
+    jobs: [macos]
 grants:
     - run-on-machine
     - home-files

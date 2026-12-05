@@ -1,3 +1,4 @@
+import { selectorOf } from '../../extension/adapter.ts';
 import type { Command, Input } from '../../extension/command.ts';
 import { api } from '../../extension/extension.ts';
 import type { Extension } from '../../extension/extension.ts';
@@ -204,6 +205,20 @@ function living(e: Extension): string {
     ].join('');
 }
 
+// value: the parts an extension adapts, each by its name with the selectors of its adapters, `<system>` or
+// `<system>.<role>`, and marked optional when it is (plan amendment 159): the data of where it applies.
+function adapters(e: Extension): string {
+    const parts = e.adapters ?? [];
+    return parts.length === 0
+        ? ''
+        : `adapters:\n${parts
+              .map((part) => {
+                  const by = `[${part.by.map((one) => selectorOf(one.on)).join(', ')}]`;
+                  return `    ${part.name}: ${part.optional === true ? `{ optional: true, by: ${by} }` : by}\n`;
+              })
+              .join('')}`;
+}
+
 // value: the `extension.yaml` of an extension: what a store lists without running it, written from the value and
 // never by hand. An absent list is an absent contribution.
 export function manifest(e: Extension): string {
@@ -211,7 +226,7 @@ export function manifest(e: Extension): string {
         `extension: ${e.name}\nsummary: ${single(e.summary)}\napi: ${String(api)}\nstatus: ${status(e)}\n`,
         e.space === undefined ? '' : `space: ${e.space}\n`,
         e.opt === true ? 'opt: true\n' : '',
-        list('runsOn', e.runsOn ?? []),
+        adapters(e),
     ].join('');
     return head + (e.outline === undefined ? living(e) : outlined(e));
 }

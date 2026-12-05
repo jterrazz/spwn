@@ -11,7 +11,7 @@ public enum Gesture {
     public static let quit: UInt32 = 1
 }
 
-// value: how often the item reads the engine while nothing else asks it to, so a need that appears reaches its count.
+// value: how often the item reads the engine while nothing else asks it to, so a need that appears reaches its mark.
 let cadence: TimeInterval = 30
 
 // value: the panel's place under its item: 5 pt under the bar, 8 pt inside the screen at least.
@@ -40,6 +40,18 @@ public enum Hanging {
     }
 }
 
+// invariant: the one path a status button is dressed by: the item's mark, lit or dimmed as the item says, its words
+// invariant: for a reader of the screen, and never a title, so the bar shows the mark alone and never a number.
+extension Item {
+    @MainActor
+    public func dress(_ button: NSButton) {
+        button.image = Glyph.image(form, dimmed: dimmed, label: label)
+        button.title = ""
+        button.setAccessibilityLabel(label)
+        button.toolTip = label
+    }
+}
+
 final class Glass: NSPanel {
     override var canBecomeKey: Bool { true }
 }
@@ -58,6 +70,7 @@ final class Host: NSObject {
     let hosting: NSHostingView<PanelView>
     let scroll = NSScrollView()
     var heard: [String: Heard] = [:]
+    var last: Glyph.Form = .plain
     var unfolded: [String]
     var acting: String?
     var waiting: [UInt64: (Heard) -> Void] = [:]
@@ -123,7 +136,7 @@ final class Host: NSObject {
     }
 
     func draw() {
-        let drawn = Drawn.of(name: name, heard: heard, unfolded: unfolded)
+        let drawn = Drawn.of(name: name, heard: heard, unfolded: unfolded, last: last)
         hosting.rootView = PanelView(drawn: drawn, acting: acting, gestures: Gestures(
             act: { [weak self] act, id in self?.act(act, id) },
             fold: { [weak self] machine in self?.fold(machine) },
@@ -133,15 +146,11 @@ final class Host: NSObject {
             },
             quit: { [weak self] in self?.doing(Gesture.quit) }
         ))
+        if !drawn.item.dimmed {
+            last = drawn.item.form
+        }
         if let button = item.button {
-            let mark: NSImage? = drawn.item.symbol == Glyph.name
-                ? Glyph.image(label: drawn.item.label)
-                : NSImage(systemSymbolName: drawn.item.symbol, accessibilityDescription: drawn.item.label)
-            mark?.isTemplate = true
-            button.image = mark
-            button.title = drawn.item.count ?? ""
-            button.setAccessibilityLabel(drawn.item.label)
-            button.toolTip = drawn.item.label
+            drawn.item.dress(button)
         }
         fit()
     }

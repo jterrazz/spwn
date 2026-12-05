@@ -56,7 +56,7 @@ const configured = ['activity:', '    every: 0', 'storage:', '    nearly-full: 8
 
 // value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
 const beat =
-    '{"data":{"machine":"dev","jobs":["machinefile.nightly","activity.sample","awake.guard","ports.tailnet"]},"citation":null,"machine":null}\n';
+    '{"data":{"machine":"dev","jobs":["machinefile.nightly","activity.sample","ports.tailnet"]},"citation":null,"machine":null}\n';
 
 // value: the line of every page that says one, as the menu bar reads it.
 const lines =
