@@ -270,7 +270,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         address: async (context, name) =>
             anImage(name)
                 ? await open(context)
-                      .then(async (opened) => await opened.located(context, name))
+                      .then(async (opened) => await opened.leased(context, name))
                       .catch(() => '')
                 : '',
         calls: [...fleet.calls, ...built, ...macCalls(macs)],

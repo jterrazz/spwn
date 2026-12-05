@@ -92,7 +92,8 @@ export type Start = {
 //
 // invariant: a command that ran in the guest and failed is an answer, with its exit status; a failure is a command that
 // could not run there. The address a guest that runs is reached at is the one on the network when it runs there, else
-// behind the Mac, empty when it leased none; it proves nothing of who answers at it.
+// behind the Mac, empty when it leased none; it proves nothing of who answers at it. The address a share reaches is the
+// lease list's alone, for a guest that runs, never the wire's.
 //
 // invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
@@ -103,6 +104,7 @@ export type Hypervisor = {
     readonly exec: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
     readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
+    readonly leased: (context: Context, name: string) => Promise<string>;
     readonly located: (context: Context, name: string) => Promise<string>;
     readonly opened: (
         context: Context,

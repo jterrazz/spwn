@@ -196,6 +196,16 @@ export class Hypervisor implements Contract {
         return '';
     }
 
+    // invariant: the address a share of This Mac reaches a guest at is the lease list's alone, never the wire's, which a
+    // guest can answer in a neighbour's name (plan amendment 141), and none for a guest that is not running, whose lease
+    // outlives it.
+    async leased(context: Context, name: string): Promise<string> {
+        if (!(await this.#running(context, name))) {
+            return '';
+        }
+        return await this.technology.address(context, name, behind, foundWait);
+    }
+
     async #halt(context: Context, name: string): Promise<void> {
         let asked: unknown;
         for (let tried = 0; tried < stopTries; tried += 1) {

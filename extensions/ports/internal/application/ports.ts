@@ -274,13 +274,14 @@ export class Ports {
         moving: { readonly one: Served; readonly plain: boolean; readonly table: Table },
     ): Promise<Table> {
         const { one, plain, table } = moving;
+        const aimed = await this.#networks.aimedAgain(context, machine, one.entry);
         const at = await this.#networks.takenBack(context, machine, one.entry);
         if (at === undefined) {
             throw still(machine.name(), one.port, one.to);
         }
         const left = table.without(one.port);
         await save(context, machine, left);
-        const { plain: _was, ...rest } = one.entry;
+        const { plain: _was, ...rest } = aimed;
         const entry: Entry = plain ? { ...rest, plain: true } : rest;
         const said = await this.#networks.serve(context, machine, at, entry);
         const next = left.with({ entry, link: said, port: one.port, to: one.to });

@@ -104,13 +104,24 @@ export class Networks {
         return (await this.takenBack(context, machine, entry)) !== undefined;
     }
 
-    // value: an entry served again by the network that served it, carried for the guest when that is its Mac.
+    // invariant: an entry served by a guest's Mac is carried for the guest before the Mac serves it, so none is ever
+    // served that no beat of the Mac would take back; one carried but never served is forgotten at the Mac's next beat.
     async serve(context: Context, machine: Machine, at: Machine, entry: Entry): Promise<string> {
-        const said = await this.#runner.serve(context, at, entry);
         if (at !== machine) {
             await carry(context, at, { entry, guest: machine.name() }, true);
         }
-        return said;
+        return await this.#runner.serve(context, at, entry);
+    }
+
+    // invariant: an entry a guest's Mac serves again proxies to where the Mac's hypervisor runs the guest now, read
+    // before anything is taken back: a guest no longer behind the Mac is refused, and its entry left as it is served.
+    async aimedAgain(context: Context, machine: Machine, entry: Entry): Promise<Entry> {
+        const mac = this.at(machine, entry);
+        if (!onMac(entry) || mac === undefined || mac === machine) {
+            return entry;
+        }
+        const address = await this.#address(context, machine, mac);
+        return { ...entry, target: reaching(address, entry.port) };
     }
 
     // invariant: a share is placed on the network of the machine that serves it, read before a port is taken: on its
