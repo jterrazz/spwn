@@ -1,6 +1,7 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { tracked } from './serve.ts';
+import { tracked, write } from './serve.ts';
+import type { Log } from './serve.ts';
 
 // value: how often the engine ticks its beats, in milliseconds: every second, as the oracle's engine stepped
 // (`E/engine/process/engine.go:310`), so a machine watched every 2 s is beaten on time.
@@ -14,16 +15,29 @@ export type Ticking = {
 
 // invariant: while the engine runs, its beats are ticked every `tickEvery` on the clock of the process, each told the
 // moment it was ticked at; a tick is never waited for before the next, so a machine that hangs holds no other back.
-// Once the context ends, no tick starts, and the run ends once every tick it started ended. No beats tick nothing.
+// Once the context ends, no tick starts, and the run ends once every tick it started ended. No beats tick nothing. What
+// a tick tells of a job that failed or was cut is a line of the engine's log, about the beat, at the clock's moment.
 export async function beating(
     context: Context,
-    beats: undefined | { readonly tick: (context: Context, at: number) => Promise<void> },
+    beats:
+        | undefined
+        | {
+              readonly tick: (
+                  context: Context,
+                  at: number,
+                  tell: (said: string) => void,
+              ) => Promise<void>;
+          },
     clock: Ticking,
+    log: Log = { write: () => undefined },
 ): Promise<void> {
     if (beats === undefined) {
         return;
     }
     const started = new Set<Promise<void>>();
+    const tell = (says: string): void => {
+        write(log, clock.now(), { about: 'beat', says });
+    };
     for (;;) {
         await clock.wait(tickEvery, context.signal);
         if (context.signal.aborted) {
@@ -31,7 +45,7 @@ export async function beating(
         }
         const at = clock.now();
         tracked(started, async () => {
-            await beats.tick(context, at);
+            await beats.tick(context, at, tell);
         });
     }
     await Promise.all(started);

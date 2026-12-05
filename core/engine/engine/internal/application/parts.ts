@@ -163,7 +163,7 @@ function openers(given: Holding, settled: Settled, switches: Switches): Openers 
         };
     return {
         known,
-        open: hereOnly(handed),
+        open: hereOnly(handed, switches),
         opened: (part) => async (context, machine) =>
             scoped(part, await handed(part)(context, machine)),
     };

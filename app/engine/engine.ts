@@ -217,7 +217,7 @@ export class Process {
         const ending = signalledEnd(local, lived.letGo, grace.grace);
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
-        const beaten = beating(lived.watching, this.fields.beats, local);
+        const beaten = beating(lived.watching, this.fields.beats, local, log);
         try {
             await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
             await besideAgent(lived.serving, folder, bound.listener, {
