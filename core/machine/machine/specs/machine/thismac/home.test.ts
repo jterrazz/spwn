@@ -230,10 +230,10 @@ describe('home', () => {
     });
 
     test('a fact of This Mac its read did not give is said not read, never made up', async () => {
-        // Given - a Mac whose memory read fails and whose disk read says nothing it can read
+        // Given - a Mac whose memory read ends 1 though it printed, and whose disk read says nothing it can read
         const fleet = laid({
             answer: (command) =>
-                command[0] === 'df' ? { exit: 0, output: 'Filesystem\n' } : { exit: 1, output: '' },
+                command[0] === 'df' ? { exit: 0, output: 'Filesystem\n' } : { exit: 1, output: memorySaid },
         });
 
         // When - the place of This Mac is read
