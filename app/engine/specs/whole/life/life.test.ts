@@ -307,7 +307,8 @@ describe('life', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - This Mac then the refusal on a Mac; an empty group of machines elsewhere
+        // Then - after the pages that open the tree, This Mac then the refusal on a Mac; an empty group of machines
+        // Then - elsewhere
         const mac = process.platform === 'darwin';
         const why =
             '"unread":{"why":"the engine runs machines of its own, on its own tart, only in an account';

@@ -4,7 +4,8 @@
         { "method": "navigate", "document": "Navigation", "call": "navigation.read" },
         { "method": "list", "document": "ListedPage[]", "call": "pages.list" },
         { "method": "read", "document": "PageRead", "call": "pages.read" },
-        { "method": "act", "document": "Outcome", "call": "" }
+        { "method": "act", "document": "Outcome", "call": "" },
+        { "method": "plan", "document": "Planned", "call": "plugins.plan" }
     ],
     "pages": [
         { "pages": "machine/overview", "call": "overview.read" },

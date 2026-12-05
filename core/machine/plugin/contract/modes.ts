@@ -57,6 +57,13 @@ export const noSuchPackage = new Mode({
     when: 'a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran',
 });
 
+export const planChanged = new Mode({
+    code: 'plugins.plan-changed',
+    repair: 'read the plan again with `spwn plugins plan`, then install with the digest it answers',
+    type: refused,
+    when: "the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran",
+});
+
 export const scriptTooLarge = new Mode({
     code: 'plugins.script-too-large',
     repair: 'install what the script installs by another method of the plugin, or run the script yourself on the machine',

@@ -6,7 +6,13 @@ import type {
     PageRead,
 } from '@spwn/core/extension/display';
 
-import type { Call, Contribution, Engine, Space } from '../../../application/gateway/engine.ts';
+import type {
+    Call,
+    Contribution,
+    Engine,
+    Planned,
+    Space,
+} from '../../../application/gateway/engine.ts';
 import type { Mac, Shell } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { guided } from '../around/guide.ts';
@@ -31,6 +37,12 @@ type Written = (asked: Asked) => PageDocument | undefined;
 type Memory = { readonly fresh: Set<string>; readonly mac: Mac | undefined };
 
 const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
+
+// value: what the demo answers a plan: no machine of it is real, so nothing is planned, and no word follows.
+const UNPLANNED: Planned = {
+    state: 'refused',
+    why: 'a demonstration plans nothing, since none of its machines is real',
+};
 
 // invariant: a page of a Mac or a machine is its first, or one under it by the name of a page of its own; it can
 // invariant: turn on or off the extensions of the program that have a page on one machine.
@@ -265,6 +277,7 @@ export function demoEngine(
             heard(navigation(contributions, standIns));
             return () => undefined;
         },
+        plan: async () => await Promise.resolve(UNPLANNED),
         read: (page, asked, heard) => {
             const document = written(page, contributions, standIns, memory)?.(asked);
             const how =

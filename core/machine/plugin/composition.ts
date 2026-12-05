@@ -6,7 +6,7 @@ import { listing, plugIcon } from '../../extension/page.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
-import { installOf, list, move, remove, show, update } from './contract/plugins.ts';
+import { installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { listed, prepare } from './internal/application/key.ts';
 import { Plugins } from './internal/application/plugins.ts';
@@ -77,6 +77,10 @@ export function compose(given: Given): Extension {
             defineCall({
                 declaration: show,
                 run: async (context, machine, input) => await plugins.show(context, machine, input),
+            }),
+            defineCall({
+                declaration: plan,
+                run: async (context, machine, input) => await plugins.plan(context, machine, input),
             }),
             defineCall({
                 declaration: installOf,

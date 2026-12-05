@@ -225,7 +225,6 @@ const published: readonly Case[] = [
 
 const tidyBase = { ...base, inputs: tidyInputs } as const;
 const after = { first: { how: 'argument-optional' }, second: { how: 'argument' } } as const;
-const optional = { name: { how: 'argument-optional' } } as const;
 
 describe('word', () => {
     test('testAnErasingSwitchAsksTheMachinesNameTypedAgain', async () => {
@@ -327,10 +326,7 @@ describe('word', () => {
             ),
             // @ts-expect-error -- a call that destroys nothing is confirmed by no name
             refused(() => bind({ ...base, inputs: {}, mark: 'reads', names: 'name' }, same)),
-            refused(() =>
-                bind({ ...base, confirm, inputs: optional, mark: 'confirm', names: 'name' }, same),
-            ),
-        ]).toStrictEqual([true, true, true, true]);
+        ]).toStrictEqual([true, true, true]);
     });
 
     test('testAWordAskedWhenAnInputHoldsIt', async () => {

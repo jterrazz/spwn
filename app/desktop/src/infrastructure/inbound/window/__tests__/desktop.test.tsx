@@ -107,6 +107,7 @@ function spoken(): Spoken {
                     navigations.delete(heard);
                 };
             },
+            plan: async () => await Promise.resolve({ state: 'refused', why: 'no plan is read' }),
         },
         following: () => lines.size + navigations.size + pages.size,
         line: (line) => {
@@ -339,8 +340,7 @@ describe('desktop', () => {
         held.make({ kind: 'open', label: 'Open Agent', page: 'agent/overview', weight: 'plain' });
 
         // Then - the desktop is on that page, and nothing is pending
-        expect(held.held().state.page).toBe('agent/overview');
-        expect(held.held().pending).toStrictEqual([]);
+        expect([held.held().state.page, held.held().pending]).toStrictEqual(['agent/overview', []]);
     });
 
     test('a span or a scope picked reads the page again under it, and is left with its page', async () => {

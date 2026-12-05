@@ -193,6 +193,7 @@ describe('launch', () => {
             },
             list: () => () => undefined,
             navigate: () => () => undefined,
+            plan: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
             read: () => () => undefined,
         };
 
@@ -247,6 +248,7 @@ describe('launch', () => {
             },
             list: () => () => undefined,
             navigate: () => () => undefined,
+            plan: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
             read: () => () => undefined,
         };
 

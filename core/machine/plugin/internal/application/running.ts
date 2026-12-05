@@ -126,6 +126,19 @@ async function ranOf(
     return await given.machine.run(context, ...act.step.run());
 }
 
+// value: one step as an answer says it, a plan's and a step that ran alike: the words a person approves, whether it
+// runs as root, and the files it may change, or why it cannot say them.
+export function doneOf(act: Act): Done {
+    const [why, unknown] = act.step.unknown();
+    return {
+        does: act.step.does(),
+        plugin: act.plugin,
+        writes: act.step.files(),
+        ...(act.step.root() ? { root: true } : {}),
+        ...(unknown ? { unknown: why } : {}),
+    };
+}
+
 // invariant: a step of Homebrew, which installs no cask at a version, asks Homebrew again just before it runs: a cask
 // no longer held at the version the plan named refuses it, and nothing runs after it.
 async function stillHeld(context: Context, machine: Machine, act: Act): Promise<Error | undefined> {
@@ -179,14 +192,7 @@ export async function carry(
                 stepFailed.of(`${act.plugin}: ${act.step.does()} (exit ${String(ran.exit)})`),
             );
         }
-        const [why, unknown] = act.step.unknown();
-        steps.push({
-            does: act.step.does(),
-            plugin: act.plugin,
-            writes: act.step.files(),
-            ...(act.step.root() ? { root: true } : {}),
-            ...(unknown ? { unknown: why } : {}),
-        });
+        steps.push(doneOf(act));
         outputs.push(ran.output.trim());
     }
     return answer(undefined);

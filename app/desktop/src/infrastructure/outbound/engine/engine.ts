@@ -8,6 +8,7 @@ import type {
     EngineLine,
     Space,
 } from '../../../application/gateway/engine.ts';
+import { plannedOf } from './planned.ts';
 import { refusedOf } from './refused.ts';
 import { done, unmade } from './said.ts';
 import { unreadTree, why } from './unread.ts';
@@ -212,7 +213,7 @@ function outcomeOf(call: Call, told: Told): Acted {
  * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
  * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
  * a page never read is unread, with why. A call a document declares is asked once, with its target and the word the
- * owner gave, and what it became is the engine's.
+ * owner gave, and what it became is the engine's; the plan a call would carry is asked once, as a read.
  */
 export function nextEngine(transport: Transport, timer: Timer): Engine {
     const link = { timer, transport };
@@ -251,6 +252,7 @@ export function nextEngine(transport: Transport, timer: Timer): Engine {
                 }
             });
         },
+        plan: async (call) => plannedOf(await once(transport, call.call, call.arguments, {})),
         read: (page, asked, heard) => reading(link, input(page, asked), heard),
     };
 }

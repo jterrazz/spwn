@@ -142,8 +142,8 @@ export type Shape = {
     readonly word?: string;
 };
 
-function argumentNeeded(inputs: readonly Input[], name: string): boolean {
-    return inputs.some((one) => one.name === name && one.argument && !one.optional);
+function argumentTaken(inputs: readonly Input[], name: string): boolean {
+    return inputs.some((one) => one.name === name && one.argument);
 }
 
 function switchTaken(inputs: readonly Input[], name: string): boolean {
@@ -154,10 +154,12 @@ function flagTaken(inputs: readonly Input[], name: string): boolean {
     return inputs.some((one) => one.name === name && !one.argument && !one.switch && !one.on);
 }
 
+// invariant: a call confirmed by a name names an argument it takes; one it may leave out is confirmed, when it is left
+// out, by the name of the machine the call acts on (`confirmedBy`, plan amendment 150 (b)).
 function namesRefusal(d: Shape, inputs: readonly Input[]): string {
     const names = d.names ?? '';
-    if (names !== '' && (!d.confirms || !argumentNeeded(inputs, names))) {
-        return `is confirmed by ${JSON.stringify(names)}, which is no argument it needs, or it destroys nothing`;
+    if (names !== '' && (!d.confirms || !argumentTaken(inputs, names))) {
+        return `is confirmed by ${JSON.stringify(names)}, which is no argument it takes, or it destroys nothing`;
     }
     return '';
 }
@@ -187,7 +189,7 @@ function whenRefusal(d: Shape, inputs: readonly Input[]): string {
     return '';
 }
 
-// invariant: a call that asks a word asks it one way, and only of what it takes: a name of an argument it needs, a word
+// invariant: a call that asks a word asks it one way, and only of what it takes: a name of an argument it takes, a word
 // one types alone, the switch it takes, a flag that holds the word. A call that destroys nothing asks none.
 export function wordRefusal(d: Shape, inputs: readonly Input[]): string {
     return (

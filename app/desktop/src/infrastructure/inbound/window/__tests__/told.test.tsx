@@ -31,6 +31,7 @@ const engine: Engine = {
     follow: () => () => undefined,
     list: () => () => undefined,
     navigate: () => () => undefined,
+    plan: async () => await Promise.resolve({ state: 'refused', why: 'no plan is read' }),
     read: (page, _asked, heard) => {
         heard(page === AROUND.guide ? GUIDE : { state: 'absent' });
         return () => undefined;
