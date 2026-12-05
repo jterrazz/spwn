@@ -22,6 +22,19 @@ export function fleetParsed(name: string): readonly [space: string, id: string, 
     return [space, id, true];
 }
 
+// invariant: a thing a page of every machine opens is named `<space>/<id>/<what>`, `<what>` two names at least, so a
+// name no longer than a page of a machine is never one; a name that is empty, `.` or `..` is no part of it.
+export function openedParsed(
+    name: string,
+): readonly [space: string, id: string, opened: string, known: boolean] {
+    const [space = '', id = '', ...rest] = name.split('/');
+    const sound = rest.every((one) => one !== '' && one !== '.' && one !== '..');
+    if (rest.length < 2 || !sound || space === '' || id === '') {
+        return ['', '', '', false];
+    }
+    return [space, id, rest.join('/'), true];
+}
+
 // value: the machine and the id a name of a page holds; false for a name this build did not write.
 export function parsed(name: string): readonly [machine: string, id: string, known: boolean] {
     const [space = '', machine = '', id = '', ...rest] = name.split('/');

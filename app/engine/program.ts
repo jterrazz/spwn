@@ -13,7 +13,8 @@ import { carried } from '@spwn/store';
 import { join } from 'node:path';
 
 import type { Keep } from './ended.ts';
-import { journalPage, libraryPage } from './lists.ts';
+import { libraryPage } from './library.ts';
+import { journalPage } from './lists.ts';
 import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 

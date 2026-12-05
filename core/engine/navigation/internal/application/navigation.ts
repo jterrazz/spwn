@@ -20,7 +20,7 @@ import {
 import type { Document, Read, Navigation as Tree } from '../../../../kernel/page/page.ts';
 import { unlisted, unread, unsound } from '../../contract/navigation.ts';
 import type { Asked, Pages } from '../../contract/navigation.ts';
-import { first, fleet, fleetParsed, named, parsed } from '../domain/name.ts';
+import { first, fleet, fleetParsed, named, openedParsed, parsed } from '../domain/name.ts';
 import { across } from './across.ts';
 import { isOn, spaceOf } from './shown.ts';
 import type { Shown } from './shown.ts';
@@ -183,6 +183,19 @@ export class Navigation {
         if (isFleet) {
             return await this.#fleet(context, space, id, input);
         }
+        const [listSpace, listId, opened, isOpened] = openedParsed(input.page);
+        if (isOpened) {
+            const whole = this.#pages.find(
+                (shown) =>
+                    shown.id === listId &&
+                    spaceOf(shown) === listSpace &&
+                    shown.opens === true &&
+                    shown.whole !== undefined,
+            )?.whole;
+            return whole === undefined
+                ? absent()
+                : await readOf(input.page, async () => await whole(context, opened));
+        }
         const [machine, pageId, known] = parsed(input.page);
         const reads = this.#pages.find((shown) => shown.id === pageId)?.read;
         if (!known || reads === undefined) {
@@ -213,7 +226,7 @@ export class Navigation {
             (shown) => shown.id === id && spaceOf(shown) === space && shown.whole !== undefined,
         )?.whole;
         if (whole !== undefined) {
-            return await readOf(input.page, async () => await whole(context));
+            return await readOf(input.page, async () => await whole(context, ''));
         }
         const at = this.#pages.find(
             (shown) => shown.id === id && spaceOf(shown) === space && shown.every !== undefined,

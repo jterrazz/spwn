@@ -13,13 +13,17 @@ import type { Switches } from './switches.ts';
 // id, its title, the mark of its entry, its place in its group, the space and the group of its tree that list it, the
 // pattern it is laid out in, the call that answers it, asked as any brick asks another, and the presenter that folds
 // that answer into its document. A list whose brick does not answer it yet says no call: its entry is listed and
-// nothing reads it.
+// nothing reads it. A list that `opens` a thing under its name, as the Library opens one of its files, is asked with
+// what a longer name holds past its own, none for its own page; and the calls its buttons make are the `acts` it
+// declares, none when it offers no act.
 export type List = {
-    readonly answer?: (context: Context, peers: Router) => Promise<unknown>;
+    readonly acts?: readonly string[];
+    readonly answer?: (context: Context, peers: Router, opened: string) => Promise<unknown>;
     readonly blocks: (answer: string) => Document;
     readonly group: string;
     readonly id: string;
     readonly mark: string;
+    readonly opens?: boolean;
     readonly order: number;
     readonly pattern: string;
     readonly space: string;
@@ -32,14 +36,14 @@ function wordsOf(error: unknown): string {
 
 // invariant: a list is read as a page of a part is: its call is asked, its answer is written as the wire writes it,
 // and its presenter is handed those bytes alone; a document that is not sound, that its pattern does not hold, or
-// whose button makes a call, since a list declares no act, is refused here and reaches no face.
+// whose button makes a call the list does not declare as an act, is refused here and reaches no face.
 function whole(list: List, peers: Router): Shown['whole'] {
     const { answer } = list;
     if (answer === undefined) {
         return undefined;
     }
-    return async (context) => {
-        const written = marshal(await answer(context, peers));
+    return async (context, opened) => {
+        const written = marshal(await answer(context, peers, opened));
         let document: Document;
         try {
             document = list.blocks(written);
@@ -52,7 +56,7 @@ function whole(list: List, peers: Router): Shown['whole'] {
         if (wrong !== '') {
             throw new Error(`the page ${list.id}: ${wrong}`);
         }
-        const refusal = offers(list.id, [], document);
+        const refusal = offers(list.id, list.acts ?? [], document);
         if (refusal !== undefined) {
             throw refusal;
         }
@@ -122,7 +126,13 @@ export function listed(lists: readonly List[], peers: Router): readonly Shown[] 
             order: list.order,
             space: list.space,
             title: list.title,
+            ...(list.opens === true ? { opens: true } : {}),
             ...(read === undefined ? {} : { whole: read }),
         };
     });
+}
+
+// value: the calls the lists of the spaces declare as acts, each once and in the order of their names.
+export function listActs(lists: readonly List[]): readonly string[] {
+    return [...new Set(lists.flatMap((list) => list.acts ?? []))].toSorted();
 }
