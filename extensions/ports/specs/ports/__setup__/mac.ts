@@ -1,0 +1,155 @@
+import { background, newMachine } from '@spwn/core/engine/extensiontest';
+import type { Machine } from '@spwn/core/engine/extensiontest';
+import type { Machine as Handle, Ran } from '@spwn/core/extension';
+
+import { declared } from '../../../internal/application/declaration.ts';
+import { Ports } from '../../../internal/application/ports.ts';
+import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
+import { unbounded } from './machines.ts';
+
+// value: the name the Mac of the proofs is reached at on its tailnet.
+const node = 'mac.tail0.ts.net';
+
+// value: the address a guest of the proofs has on the network its Mac gives it.
+export const address = '192.168.64.5';
+
+// value: what the fake Tailscale of a Mac serves on one port: its target, whether the internet reaches it, and whether
+// it is served over plain http.
+type Served = { readonly funnel: boolean; readonly plain: boolean; readonly target: string };
+
+const funnels = new Set([443, 8443, 10_000]);
+
+// value: a Mac signed in to a tailnet, whose Tailscale is a fake that serves any target it is told, its own loopback or
+// the address of a guest, on a port nothing serves yet, and prints the link it is reached at; `served` is what it
+// serves, `ran` every command asked of it, and `signOut` signs it out.
+export type Mac = {
+    readonly handle: Handle;
+    readonly ran: string[];
+    readonly served: Map<number, Served>;
+    readonly signOut: () => void;
+};
+
+function said(output: string, exit = 0): Ran {
+    return { exit, output };
+}
+
+function status(served: ReadonlyMap<number, Served>): string {
+    const at = (port: number): string => `${node}:${String(port)}`;
+    const ports = [...served.keys()].toSorted((a, b) => a - b);
+    return JSON.stringify({
+        TCP: Object.fromEntries(
+            ports.map((port) => [
+                String(port),
+                served.get(port)?.plain === true ? { HTTP: true } : { HTTPS: true },
+            ]),
+        ),
+        Web: Object.fromEntries(
+            ports.map((port) => [
+                at(port),
+                { Handlers: { '/': { Proxy: served.get(port)?.target ?? '' } } },
+            ]),
+        ),
+        AllowFunnel: Object.fromEntries(
+            ports.filter((port) => served.get(port)?.funnel === true).map((port) => [at(port), true]),
+        ),
+    });
+}
+
+function tailscale(served: Map<number, Served>, words: readonly string[]): Ran {
+    const [verb = '', ...rest] = words;
+    if (verb === 'status') {
+        return said('100.64.0.1  mac  admin@  macOS  -\n');
+    }
+    if (rest.join(' ') === 'status --json') {
+        return said(status(served));
+    }
+    const funnel = verb === 'funnel';
+    const background = rest[0] === '--bg';
+    const [scheme = '', port = '', target = ''] = background ? rest.slice(1) : rest;
+    const plain = scheme === '--http';
+    const number = Number(port);
+    if (target === 'off') {
+        const was = served.get(number);
+        if (was === undefined || was.funnel !== funnel || was.plain !== plain) {
+            return said('error: no such serve\n', 1);
+        }
+        served.delete(number);
+        return said('');
+    }
+    if (served.has(number) || (funnel && !funnels.has(number))) {
+        return said('error: port taken\n', 1);
+    }
+    served.set(number, { funnel, plain, target });
+    const link = `${plain ? 'http' : 'https'}://${node}${number === 443 ? '' : `:${port}`}/`;
+    return said(`Available within your tailnet:\n\n${link}\n|-- proxy ${target}\n`);
+}
+
+// value: This Mac signed in to a tailnet that serves what `served` holds.
+export function signedInMac(): Mac {
+    const machine = newMachine('This Mac', declared({ bound: unbounded, drawn }));
+    const served = new Map<number, Served>();
+    const ran: string[] = [];
+    let out = false;
+    const handle: Handle = {
+        configuration: machine.configuration,
+        engine: machine.engine,
+        entries: machine.entries,
+        guest: () => false,
+        history: machine.history,
+        home: machine.home,
+        installed: machine.installed,
+        name: machine.name,
+        read: machine.read,
+        remember: machine.remember,
+        remove: machine.remove,
+        root: machine.root,
+        run: async (_context, ...command) => {
+            ran.push(command.join(' '));
+            if (command[0] !== 'tailscale') {
+                return await Promise.resolve(said('', 127));
+            }
+            if (out) {
+                return await Promise.resolve(said('Logged out.\n', 1));
+            }
+            return await Promise.resolve(tailscale(served, command.slice(1)));
+        },
+        turn: machine.turn,
+        turnedOn: machine.turnedOn,
+    };
+    return {
+        handle,
+        ran,
+        served,
+        signOut: () => {
+            out = true;
+        },
+    };
+}
+
+// value: each port the fake Tailscale of the Mac serves, one line: its port, its target, `funnel` when the internet
+// reaches it, and `http` when it is served over plain http.
+export function servedBy(mac: Mac): readonly string[] {
+    return [...mac.served.entries()]
+        .toSorted(([a], [b]) => a - b)
+        .map(
+            ([port, one]) =>
+                `${String(port)} ${one.target}${one.funnel ? ' funnel' : ''}${one.plain ? ' http' : ''}`,
+        );
+}
+
+// value: a Linux guest of the Mac, at its address, with no Tailscale of its own, unless `own` says what its own
+// answers to `tailscale status`.
+export function guestOf(name: string, own?: Ran): Machine {
+    const guest = newMachine(name, declared({ bound: unbounded, drawn }))
+        .hosted()
+        .answer('Linux\n', 0, 'uname', '-s')
+        .answer(`${address} 172.17.0.1 \n`, 0, 'hostname', '-I');
+    return own === undefined ? guest : guest.answer(own.output, own.exit, 'tailscale', 'status');
+}
+
+// value: the ports of the engine opened on that Mac, as the engine opens them: before any call, on This Mac.
+export async function openedOn(mac: Mac): Promise<Ports> {
+    const p = new Ports(unbounded);
+    await p.opens(background(), mac.handle);
+    return p;
+}
