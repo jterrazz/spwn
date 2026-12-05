@@ -184,6 +184,7 @@ export function declared(handed: Handed): Extension {
                 title: 'Ports',
             },
         ],
+        runsOn: ['this-mac', 'macos-guest', 'linux-guest'],
         space: machineSpace,
         summary: 'See what listens on a machine, and share a port beyond it.',
     });

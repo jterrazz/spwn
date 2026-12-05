@@ -65,6 +65,7 @@ export function activity(): Extension {
                 title: 'Activity',
             },
         ],
+        runsOn: ['this-mac', 'macos-guest', 'linux-guest'],
         space: machineSpace,
         summary: 'See how hard a machine works, now and over the last hours.',
     });

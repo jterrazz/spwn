@@ -21,6 +21,8 @@ import type { Sections } from './gateway/configuration.ts';
 import type { Histories } from './gateway/histories.ts';
 import { handle, noFleet } from './handle.ts';
 import type { Fleet as Reached } from './handle.ts';
+import { systemsOf } from './kinds.ts';
+import type { Systems } from './kinds.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
@@ -216,12 +218,13 @@ function pagesOf(
     parts: readonly Extension[],
     open: (part: Extension) => Open,
     switches: Switches,
+    systems: Systems,
 ): readonly Shown[] | undefined {
     if (given.spaces === undefined) {
         return undefined;
     }
     return [
-        ...parts.flatMap((part) => shownOf(part, open(part), switches)),
+        ...parts.flatMap((part) => shownOf(part, open(part), switches, systems)),
         ...listed(given.spaces.lists ?? [], given.peers),
     ];
 }
@@ -274,7 +277,7 @@ export function composeParts(given: Holding): Parts {
         jobs: jobsOf(parts, opened),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
-        pages: pagesOf(given, parts, open, switches),
+        pages: pagesOf(given, parts, open, switches, systemsOf(() => settled.fleet)),
         parts,
         pinned: settled.fleet.pinned ?? unpinned,
         place: homedOver(held, given.needs, () => settled.fleet, switches),

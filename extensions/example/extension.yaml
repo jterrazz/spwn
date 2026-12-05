@@ -1,8 +1,12 @@
 extension: example
 summary: 'The smallest extension that gives one of everything.'
-api: 33
+api: 34
 status: living
 space: machine
+runsOn:
+    - this-mac
+    - macos-guest
+    - linux-guest
 grants:
     - run-on-machine
 kinds:

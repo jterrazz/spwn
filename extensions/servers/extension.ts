@@ -88,6 +88,7 @@ export function servers(): Extension {
                 title: 'Servers',
             },
         ],
+        runsOn: ['this-mac', 'macos-guest', 'linux-guest'],
         space: machineSpace,
         summary:
             'Make a machine a server: one that is kept, reached from outside and brought back when it stops.',

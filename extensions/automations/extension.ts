@@ -51,6 +51,7 @@ export function automations(): Extension {
     return defineExtension({
         name: 'automations',
         summary: 'See what a machine runs with no window, and remove what should not.',
+        runsOn: ['this-mac', 'macos-guest'],
         space: machineSpace,
         grants: [runOnMachine, homeFiles],
         home: [folder],

@@ -1,8 +1,12 @@
 extension: storage
 summary: 'See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.'
-api: 33
+api: 34
 status: living
 space: machine
+runsOn:
+    - this-mac
+    - macos-guest
+    - linux-guest
 grants:
     - run-on-machine
     - host-files

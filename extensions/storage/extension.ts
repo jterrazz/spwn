@@ -121,6 +121,7 @@ export function storage(): Extension {
                 title: 'Storage',
             },
         ],
+        runsOn: ['this-mac', 'macos-guest', 'linux-guest'],
         space: machineSpace,
         summary:
             'See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.',

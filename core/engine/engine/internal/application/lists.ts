@@ -8,6 +8,7 @@ import { every, offers, reads } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { appliesTo } from './kinds.ts';
+import type { Systems } from './kinds.ts';
 import type { Switches } from './switches.ts';
 
 // value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
@@ -71,14 +72,18 @@ function whole(list: List, peers: Router): Shown['whole'] {
 function switched(
     switches: Switches,
     part: Extension,
+    systems: Systems,
 ): { readonly on?: (context: Context, machine: string) => Promise<boolean> } {
     if (!switches.holds(part.name)) {
         return part.runsOn === undefined
             ? {}
-            : { on: async (_context, machine) => await Promise.resolve(appliesTo(part, machine)) };
+            : {
+                  on: async (context, machine) =>
+                      await appliesTo(context, part, machine, systems),
+              };
     }
     const turned = async (context: Context, machine: string): Promise<boolean> => {
-        if (!appliesTo(part, machine)) {
+        if (!(await appliesTo(context, part, machine, systems))) {
             return false;
         }
         try {
@@ -96,7 +101,12 @@ function spaced(part: Extension): { readonly space?: string } {
 
 // value: the pages of one part, each read through the handle of who gave it and listed where its part is on, and the
 // pages of its outline, listed and read by nothing.
-export function shownOf(part: Extension, open: Open, switches: Switches): readonly Shown[] {
+export function shownOf(
+    part: Extension,
+    open: Open,
+    switches: Switches,
+    systems: Systems,
+): readonly Shown[] {
     const given = (part.pages ?? []).map((page): Shown => {
         const read = reads(part, page, open);
         const across = every(part, page, open);
@@ -105,7 +115,7 @@ export function shownOf(part: Extension, open: Open, switches: Switches): readon
             id: page.id,
             order: page.order,
             title: page.title,
-            ...switched(switches, part),
+            ...switched(switches, part, systems),
             ...spaced(part),
             ...(read === undefined ? {} : { read }),
             ...(across === undefined ? {} : { every: across }),

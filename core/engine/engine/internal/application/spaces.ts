@@ -52,6 +52,9 @@ export type Fleet = Partial<Reached> & {
     // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking (plan
     // amendment 151); none says it holds none.
     readonly sized?: (context: Context, machine: string) => Promise<Sized>;
+    // value: the system a machine runs, `linux` or `macos`, which tells the kinds of machine an extension runs on
+    // apart (plan amendment 158); none says no system is read.
+    readonly system?: (context: Context, machine: string) => Promise<string>;
     // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
     readonly unled?: (context: Context) => Promise<void>;
 };

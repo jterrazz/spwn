@@ -64,6 +64,8 @@ export type Fleet = {
     readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
     // value: whether the machine ran and is stopped now, its disk kept; one that does not run is left as it is.
     readonly stop: (context: Context, name: string) => Promise<boolean>;
+    // value: the system the machine runs, `linux` or `macos`, as its host holds it; empty when the host says none.
+    readonly system: (context: Context, name: string) => Promise<string>;
 };
 
 // value: how a machine that just started is brought to the program this build ships for its system.
@@ -157,6 +159,7 @@ function fleetOf(
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
         run: async (context, name, command) => await machines.run(context, name, command),
         stop: async (context, name) => await machines.stop(context, name),
+        system: async (context, name) => (await machines.machine(context, name)).system ?? '',
     };
 }
 

@@ -1,9 +1,13 @@
 extension: servers
 summary: 'Make a machine a server: one that is kept, reached from outside and brought back when it stops.'
-api: 33
+api: 34
 status: living
 space: machine
 opt: true
+runsOn:
+    - this-mac
+    - macos-guest
+    - linux-guest
 grants:
     - run-on-machine
 calls:

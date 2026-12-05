@@ -1,8 +1,12 @@
 extension: activity
 summary: 'See how hard a machine works, now and over the last hours.'
-api: 33
+api: 34
 status: living
 space: machine
+runsOn:
+    - this-mac
+    - macos-guest
+    - linux-guest
 grants:
     - run-on-machine
 calls:

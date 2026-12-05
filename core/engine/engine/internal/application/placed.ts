@@ -28,7 +28,8 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { off, on } from '../../contract/switches.ts';
-import { appliesTo } from './kinds.ts';
+import { appliesTo, systemsOf } from './kinds.ts';
+import type { Systems } from './kinds.ts';
 import type { Fleet } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
@@ -181,23 +182,29 @@ export function placed(machine: string, place: Document, around: Around): Docume
     };
 }
 
-// value: what the home of a machine is read with: its place, what it needs, whether it is stopped, the extensions the
-// program listed, and whether each is on for it.
+// value: what the home of a machine is read with: its place, what it needs, whether it is stopped, the system it runs,
+// the extensions the program listed, and whether each is on for it.
 export type Homed = {
     readonly extensions: readonly Extension[];
     readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
+    readonly systems: Systems;
     readonly turnedOn: (context: Context, machine: string, name: string) => Promise<boolean>;
 };
 
 // invariant: a switch is drawn only for an extension of the Machine space with a page that applies to the machine's
 // kind, the ones a navigation lists there.
-function turnable(extension: Extension, machine: string): boolean {
+async function turnable(
+    context: Context,
+    extension: Extension,
+    machine: string,
+    systems: Systems,
+): Promise<boolean> {
     return (
         extension.space === machineSpace &&
         (extension.pages ?? []).length > 0 &&
-        appliesTo(extension, machine)
+        (await appliesTo(context, extension, machine, systems))
     );
 }
 
@@ -224,7 +231,10 @@ export function homeOf(
         const document = await place(context, machine);
         const needs = await needsOf(given, context, machine);
         const extensions: Turnable[] = [];
-        for (const extension of given.extensions.filter((one) => turnable(one, machine))) {
+        for (const extension of given.extensions) {
+            if (!(await turnable(context, extension, machine, given.systems))) {
+                continue;
+            }
             const [shown] = extension.pages ?? [];
             extensions.push({
                 icon: shown?.icon ?? 'grid',
@@ -246,7 +256,7 @@ export function homeOf(
 export function homedOver(
     extensions: readonly Extension[],
     needs: Homed['needs'],
-    fleet: () => Pick<Fleet, 'place' | 'stopped'>,
+    fleet: () => Pick<Fleet, 'place' | 'stopped' | 'system'>,
     switches: Pick<Switches, 'turnedOn'>,
 ): Homed['place'] {
     return homeOf({
@@ -257,6 +267,7 @@ export function homedOver(
             await (fleet().stopped?.(context, machine) ?? Promise.resolve(false)).catch(
                 () => false,
             ),
+        systems: systemsOf(fleet),
         turnedOn: async (context, machine, name) => await switches.turnedOn(context, machine, name),
     });
 }

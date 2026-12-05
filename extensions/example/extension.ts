@@ -223,6 +223,7 @@ export function example(): Extension {
                 title: 'Example',
             },
         ],
+        runsOn: ['this-mac', 'macos-guest', 'linux-guest'],
         space: machineSpace,
         summary: 'The smallest extension that gives one of everything.',
     });

@@ -112,6 +112,7 @@ export function accounts(): Extension {
                 title: 'Accounts',
             },
         ],
+        runsOn: ['this-mac', 'macos-guest', 'linux-guest'],
         space: machineSpace,
         summary: 'Sign a machine in to the services its tools need.',
     });
