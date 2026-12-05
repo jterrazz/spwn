@@ -3,6 +3,8 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { named, quoted } from '../domain/places.ts';
+import { own } from './archive.ts';
+import type { Lists } from './archive.ts';
 
 // value: a version as a manager prints one: letters, digits and `.+~:_-`, which a sentence of a plan may hold.
 const version = /^[\w.+~:-]+$/u;
@@ -62,12 +64,12 @@ function bunHolds(name: string, output: string): string {
 }
 
 // value: a manager a step may ask for a name: how a sentence names it and one of its packages, what it is asked, as
-// the user, to learn whether it holds a name, and how its answer is read: the version it holds that very name at, or
-// none.
+// the user, to learn whether it holds a name, given the options that say which lists it reads, and how its answer is
+// read: the version it holds that very name at, or none.
 type Manager = {
     readonly says: string;
     readonly one: string;
-    readonly asks: (name: string) => readonly string[];
+    readonly asks: (name: string, options: readonly string[]) => readonly string[];
     readonly holds: (name: string, output: string) => string;
 };
 
@@ -75,7 +77,7 @@ const managers = new Map<string, Manager>([
     [
         'apt',
         {
-            asks: (name) => ['apt-cache', 'show', '--no-all-versions', name],
+            asks: (name, options) => ['apt-cache', ...options, 'show', '--no-all-versions', name],
             holds: aptHolds,
             one: 'package',
             says: 'apt',
@@ -105,11 +107,12 @@ const managers = new Map<string, Manager>([
 // one package of that very name, and at which version: the plan then names the package it installs. A name the
 // manager would read otherwise (a pattern, another package, a removal), one it does not hold, one it answers with
 // no version or a version no manager prints, or a name that is none for its way refuses the plan, before any record
-// is written and any step runs. A way with no manager confirms nothing.
+// is written and any step runs. A way with no manager confirms nothing. apt is asked from the lists given: a plan's
+// archive, or the machine's own at the carry.
 export async function exactly(
     context: Context,
     machine: Machine,
-    of: { readonly plugin: string; readonly way: string },
+    of: { readonly plugin: string; readonly way: string; readonly lists: Lists },
     names: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
     const confirmed = new Map<string, string>();
@@ -118,8 +121,10 @@ export async function exactly(
         return confirmed;
     }
     for (const name of new Set(names)) {
+        const options =
+            of.way === 'apt' && named(of.way, name) ? await of.lists.options(context, of.plugin) : [];
         const ran = named(of.way, name)
-            ? await machine.run(context, ...manager.asks(name)).catch(() => undefined)
+            ? await machine.run(context, ...manager.asks(name, options)).catch(() => undefined)
             : undefined;
         const at = ran?.exit === 0 ? manager.holds(name, ran.output) : '';
         if (!version.test(at)) {
@@ -178,9 +183,12 @@ export async function still(
     for (const act of acts) {
         const shown = act.exact;
         if (shown !== undefined) {
-            const asked = await exactly(context, machine, { plugin: act.plugin, way: shown.way }, [
-                shown.name,
-            ]);
+            const asked = await exactly(
+                context,
+                machine,
+                { lists: own, plugin: act.plugin, way: shown.way },
+                [shown.name],
+            );
             const now = asked.get(shown.name) ?? '';
             if (now !== shown.version) {
                 const says = managers.get(shown.way)?.says ?? shown.way;

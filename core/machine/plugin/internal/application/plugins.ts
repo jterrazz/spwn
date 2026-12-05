@@ -13,6 +13,7 @@ import type {
 import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
+import { reading } from './archive.ts';
 import { acted, exactly, still } from './exact.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
@@ -136,9 +137,10 @@ export class Plugins {
         };
     }
 
-    // invariant: a plan reads the records and each manager's lists as the user, and answers the steps the install would
-    // carry, in order, the refresh first; it refreshes, fetches, runs and writes nothing and asks no root, so a version
-    // is read from the lists as they stand (139 (Q2)) and a fetched script named by its address and the plugin's sum.
+    // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
+    // in order, the refresh first; it fetches no script, runs no step, writes no record, asks no root and never touches
+    // the machine's lists of apt: a version is read from apt's archive as it stands now, refreshed into a folder of the
+    // plan's own and removed after (156, QA-FINAL's N2), and a fetched script named by its address and the plugin's sum.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = words(input.plugin);
@@ -198,15 +200,18 @@ export class Plugins {
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const only = words(input.plugin ?? '');
-        const acts: Act[] = [];
-        for (const record of records) {
-            if (
-                (only.length === 0 || only.includes(record.plugin)) &&
-                (input.manager === '' || manager(record.way) === input.manager)
-            ) {
-                acts.push(...(await updated(context, this.#handed, machine, record)));
+        const acts = await reading(context, machine, async (lists) => {
+            const each: Act[] = [];
+            for (const record of records) {
+                if (
+                    (only.length === 0 || only.includes(record.plugin)) &&
+                    (input.manager === '' || manager(record.way) === input.manager)
+                ) {
+                    each.push(...(await updated(context, this.#handed, machine, record, lists)));
+                }
             }
-        }
+            return each;
+        });
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             ready: async () => {
@@ -266,7 +271,12 @@ export class Plugins {
         }
         const to = methodTo(app, input, await systemOf(context, machine));
         const by = way(to);
-        const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
+        const held = await reading(
+            context,
+            machine,
+            async (lists) =>
+                await exactly(context, machine, { lists, plugin: input.plugin, way: by }, names(to)),
+        );
         const acts = acted(
             input.plugin,
             installing(input.plugin, app, to, { body: '', held, source }),

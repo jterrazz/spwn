@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged } from '../../contract/modes.ts';
 import { updates } from '../domain/steps.ts';
+import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './planning.ts';
 import type { Act } from './planning.ts';
@@ -12,12 +13,13 @@ import type { Handed } from './reading.ts';
 // invariant: the steps that update one record by the manager it was installed by, for the names it holds, each at the
 // version its manager holds it at; a plugin changed since its install (a byte of its file, or of a file it takes from
 // the store), or a script whose body is no longer the one it ran, refuses the update first, and so does a name its
-// manager no longer holds as exactly one package of that name.
+// manager no longer holds as exactly one package of that name. apt is asked from the lists given, the update's archive.
 export async function updated(
     context: Context,
     handed: Handed,
     machine: Machine,
     record: Install,
+    lists: Lists,
 ): Promise<readonly Act[]> {
     const chosen = await read(context, handed, machine, {
         requiring: false,
@@ -41,7 +43,7 @@ export async function updated(
     const held = await exactly(
         context,
         machine,
-        { plugin: record.plugin, way: record.way },
+        { lists, plugin: record.plugin, way: record.way },
         record.names,
     );
     return acted(one.name, updates(one.name, app, one.method, { held, names: record.names }), {
