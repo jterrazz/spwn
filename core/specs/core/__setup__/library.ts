@@ -82,11 +82,19 @@ function said(output: string, exit = 0): Ran {
     return { errors: '', exit, output };
 }
 
-// value: what a Debian guest answers each command the bricks run in it, none run as root.
+// value: what a Debian guest answers each command the bricks run in it, none run as root: a plan's read of apt's
+// archive into a folder of its own included (QA-FINAL's N2).
 const known: readonly (readonly [RegExp, Ran])[] = [
     [/^uname -s$/u, said('Linux\n')],
     [/ssh_host_ed25519_key\.pub$/u, said(`${hostKey}\n`)],
-    [/^apt-cache show /u, said('Package: tool\nVersion: 1.0\n')],
+    [/^mktemp -d$/u, said('/tmp/spwn-apt.proof\n')],
+    [/^mkdir -p \/tmp\/spwn-apt\.proof\//u, said('')],
+    [
+        /^apt-get -qq -o Dir::State::Lists=\/tmp\/spwn-apt\.proof\/lists -o Dir::Cache=\/tmp\/spwn-apt\.proof\/cache update$/u,
+        said(''),
+    ],
+    [/^rm -rf -- \/tmp\/spwn-apt\.proof$/u, said('')],
+    [/^apt-cache (?:-o \S+ -o \S+ )?show /u, said('Package: tool\nVersion: 1.0\n')],
     [/^dpkg-query /u, said('', 1)],
 ];
 

@@ -34,6 +34,7 @@ export type Walk = readonly [
 export type Guided = {
     readonly hypervisor?: 'unread' | Hypervisor;
     readonly mac: Mac | undefined;
+    readonly named?: string;
     readonly permissions: 'reference' | 'unread' | Permissions;
 };
 

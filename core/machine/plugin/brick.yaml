@@ -81,6 +81,7 @@ publishes:
                 plugins.record-unreadable,
                 plugins.source-changed,
                 plugins.no-such-package,
+                plugins.step-failed,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

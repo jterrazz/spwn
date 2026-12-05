@@ -128,6 +128,9 @@ function hypervised(detail: string, hypervisor: Guided['hypervisor']): string {
     return `${detail} Machines run on ${named}, ${HELD[hypervisor.trust]}.`;
 }
 
+// value: the call the name step saves the name of this Mac by, which the engine answers with the name it kept.
+export const NAMING = 'setup.init';
+
 function stepped(id: string): string {
     return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;
 }
@@ -138,7 +141,8 @@ function stepped(id: string): string {
 // invariant: what it waits for; a permission read granted or denied offers Next in place of its Ask, and Local Network
 // invariant: the buttons of what its last try found (`granted.ts`). The name is saved on either path, the process
 // invariant: letting `setup.init` through, and on the engine path its field starts empty, since the engine refuses
-// invariant: "This Mac" as a name (plan amendment 140 (a), R9).
+// invariant: "This Mac" as a name (plan amendment 140 (a), R9). Once the engine kept a name, the step goes on by Next
+// invariant: and still offers to save another (QA-FINAL's R9).
 function leading(at: number, next: string, given: Guided): readonly Action[] {
     const [id, label] = WALK[at] ?? ['', ''];
     const skip = opening('Skip', next);
@@ -151,7 +155,9 @@ function leading(at: number, next: string, given: Guided): readonly Action[] {
         return ask === undefined ? [opening('Next', next, 'primary'), skip] : [ask, skip];
     }
     if (id === 'name') {
-        return [call('Save the name', 'setup.init', { weight: 'primary' }), skip];
+        return given.named === undefined
+            ? [call('Save the name', NAMING, { weight: 'primary' }), skip]
+            : [opening('Next', next, 'primary'), call('Save the name', NAMING)];
     }
     if (id === 'ready') {
         return [
@@ -197,8 +203,8 @@ function ready(walk: Walk, mac: State, given: Guided): Walk {
 
 // invariant: the step that checks this Mac takes its state from what the shell read, and is left in that tone once
 // invariant: behind; a step of a permission not read says so, says why its Ask is closed, and is left in no tone; the
-// invariant: name, which the window cannot save there, is left in no tone either; Ready follows both (QA-REAL's
-// invariant: findings 7 and 8).
+// invariant: name, until the engine said it kept one, is left in no tone either, then in the tone of a step done, saying
+// invariant: the name kept; Ready follows both (QA-REAL's findings 7 and 8, QA-FINAL's R9).
 function walked(walk: Walk, given: Guided): Walk {
     const [id, label, says, detail] = walk;
     const needed = walk[6];
@@ -218,6 +224,10 @@ function walked(walk: Walk, given: Guided): Walk {
     const read = granted(walk, given);
     if (read !== undefined) {
         return read;
+    }
+    if (id === 'name' && given.named !== undefined) {
+        const saved = `Saved: Spwn calls this Mac ${given.named}.`;
+        return [id, label, says, saved, 'ok', ['ok', given.named], needed];
     }
     if (given.permissions !== 'reference' && id === 'name') {
         return [id, label, says, detail, undefined, walk[5], needed];
@@ -256,7 +266,9 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
                               field: {
                                   argument: 'name',
                                   label: 'The name of this Mac',
-                                  text: given.permissions === 'reference' ? 'This Mac' : '',
+                                  text:
+                                      given.named ??
+                                      (given.permissions === 'reference' ? 'This Mac' : ''),
                               },
                           }
                         : { badge: { text, tone } }),
