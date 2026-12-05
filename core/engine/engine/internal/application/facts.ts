@@ -151,7 +151,8 @@ export class Known {
 
     async #answer(context: Context, machine: string): Promise<string> {
         if (machine !== thisMac) {
-            return (await this.#reading.run(context, machine, asked)).output;
+            const ran = await this.#reading.run(context, machine, asked);
+            return ran.output;
         }
         const [kernel, arch, version] = await Promise.all(
             askedOfAMac.map(async (read) => {

@@ -222,7 +222,7 @@ describe('facts', () => {
         ]);
     });
 
-    test('This Mac is asked by three pinned reads, each its argv alone, and says what a Mac is', async () => {
+    test('the Mac the engine runs on is asked by three pinned reads, each its argv alone, and says what a Mac is', async () => {
         // Given - This Mac, which answers its kernel, its architecture and its version, one read each
         const ran: string[] = [];
         const answers = new Map([
@@ -284,7 +284,8 @@ describe('facts', () => {
             const call = core.calls.find((one) => one.meta().name === name);
             told.push(
                 await refusedOf(async () => {
-                    ran.push(String(await call?.invoke(background(), '{"machine":"dev"}')));
+                    await call?.invoke(background(), '{"machine":"dev"}');
+                    ran.push(name);
                 }),
             );
         }
