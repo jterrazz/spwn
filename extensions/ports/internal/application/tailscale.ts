@@ -69,15 +69,19 @@ export function placed(asked: Asked): Entry {
     return table.plain ? { ...entry, plain: true } : entry;
 }
 
-// value: where a guest's share is asked of its Mac: the share as `placed` takes it, the guest's address, and the Mac's
-// name.
-export type Through = Asked & { readonly address: string; readonly mac: string };
+// value: where a guest's share is asked of its Mac: the share as `placed` takes it, the guest's address, the Mac's
+// name, and the ports a program of the Mac itself listens on.
+export type Through = Asked & {
+    readonly address: string;
+    readonly busy: ReadonlySet<number>;
+    readonly mac: string;
+};
 
 // invariant: a guest's share is served by its Mac, proxied to the guest's address: a public one on the first port the
 // internet reaches that nothing serves, over https; a private one on the lowest port of the Mac's range that nothing
-// serves, by the guest's scheme, a guest holding twenty such ports at most.
+// serves and no program of the Mac listens on, by the guest's scheme, a guest holding twenty such ports at most.
 export function throughMac(asked: Through): Entry {
-    const { address, mac, name, net, shared, table, to } = asked;
+    const { address, busy, mac, name, net, shared, table, to } = asked;
     const proxied = { port: shared, target: reaching(address, shared) };
     const said = `${name}: ${String(shared)}`;
     if (to === audience.public) {
@@ -93,7 +97,7 @@ export function throughMac(asked: Through): Entry {
             `${said}, ${String(mostPerGuest)} ports shared through ${mac}, the most a guest may`,
         );
     }
-    const free = macPorts.find((one) => !net.holds(one));
+    const free = macPorts.find((one) => !net.holds(one) && !busy.has(one));
     if (free === undefined) {
         const [low = 0] = macPorts;
         const high = macPorts.at(-1) ?? 0;

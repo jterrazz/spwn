@@ -78,9 +78,16 @@ export class Networks {
                 : throughMac({
                       ...asked,
                       address: await this.#runner.address(context, machine),
+                      busy: await this.#busy(context, server),
                       mac: server.name(),
                   });
         return { entry, said: await this.#runner.serve(context, server, entry) };
+    }
+
+    // value: the ports a program of the Mac itself listens on, which a guest's share never takes (`reserve.go`'s busy).
+    async #busy(context: Context, mac: Machine): Promise<ReadonlySet<number>> {
+        const heard = await this.#runner.listeners(context, mac);
+        return new Set(heard.map((one) => one.port));
     }
 
     // value: whether each entry of the table is still served once every entry owed is asked again of the network
