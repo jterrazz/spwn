@@ -4,6 +4,7 @@ status: living
 language: go
 needs:
     - core/kernel/call
+    - core/kernel/effect
     - core/kernel/failure
 publishes:
     calls:

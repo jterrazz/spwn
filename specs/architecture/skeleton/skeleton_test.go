@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -112,7 +113,69 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	fresh(t, "core/extension/api.txt", skeleton.Report(surface, extension.API))
+	if tree, err = skeleton.Load(os.DirFS(root)); err != nil {
+		t.Fatal(err)
+	}
 	fresh(t, tree.Product.Laws+"/borders.md", page(t, tree))
+	fresh(t, skeleton.MapPage, skeleton.Map(tree))
+}
+
+// invariant: the map answers for every unit: each one the tree declares is listed with its status and its purpose,
+// and each old unit has a line that says what became of it.
+func TestTheMapListsEveryUnitAndEveryOldUnit(t *testing.T) {
+	tree, err := skeleton.Load(os.DirFS(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := skeleton.Map(tree)
+	listed := 0
+	for _, units := range tree.Listing() {
+		for _, unit := range units {
+			listed++
+			if unit.Purpose == "" || unit.Status == "" || !strings.Contains(page, "| `"+unit.Path+"` ") {
+				t.Errorf("%s: the map does not list it with its status and its purpose", unit.Path)
+			}
+		}
+	}
+	if declared := len(tree.Bricks) + len(tree.Hosts) + len(tree.Units); listed <= declared {
+		t.Errorf("the map lists %d units, and the tree declares %d bricks, hosts and units beside the API and the kinds of the shelf", listed, declared)
+	}
+	for _, folder := range skeleton.Replaced {
+		entries, err := os.ReadDir(root + "/" + folder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range entries {
+			old := folder + "/" + entry.Name()
+			if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") || slices.Contains(skeleton.Replaced, old) {
+				continue
+			}
+			if !strings.Contains(page, "| `"+old+"` ") || regexp.MustCompile("`"+regexp.QuoteMeta(old)+"` +\\| no row").MatchString(page) {
+				t.Errorf("%s: an old unit, and the map does not say what became of it", old)
+			}
+		}
+	}
+}
+
+// invariant: the reverse check bites: an old unit with no row is said to have none, and one whose rows all delete it
+// is said dropped.
+func TestTheMapSaysAnOldUnitHasNoRow(t *testing.T) {
+	files := sound()
+	files["__legacy__/packages/world/x.go"] = "package world\n"
+	fsys := fstest.MapFS{}
+	for name, content := range files {
+		fsys[name] = &fstest.MapFile{Data: []byte(content)}
+	}
+	tree, err := skeleton.Load(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := skeleton.Map(tree)
+	for _, want := range []string{"`__legacy__/packages/world` +\\| no row", "`__legacy__/apps/cli` +\\| dropped", "`core/machine/image` +\\| core +\\| outline"} {
+		if !regexp.MustCompile(want).MatchString(page) {
+			t.Errorf("the map of the fixture does not say %q:\n%s", want, page)
+		}
+	}
 }
 
 // value: the displays of the window, written from the program's list: one import per tab a part of the program
@@ -197,8 +260,9 @@ func page(t *testing.T, tree skeleton.Tree) string {
 	}
 	b.WriteString("\n## Configuration, setting, key: who owns what\n\nThree things hold a value and are kept apart, by name and by rule. A unit that wants one declares it in the concept that owns it, and a configuration key that takes the name of a setting or of a Machinefile key is refused, when the tree is judged and again when the program is composed.\n\n")
 	b.WriteString("- **Configuration**: how the PROGRAM runs. Declared as a section by each unit, in its own folder; read once at the start by the one adapter of the engine, from the defaults, `configuration.yaml`, then the environment; handed to each unit as its own section and no other. Reference: `docs/reference/configuration.md`, generated.\n")
-	b.WriteString("- **Setting**: a state of the owner's MACHINE, set, read and taken back by `setting`, in the core; an extension gives one as a `Setting`, and the store declares the ones that are data.\n")
+	b.WriteString("- **Setting**: a state of the owner's MACHINE, set, read and taken back by `setting`, in the core; it is a plugin of the store, never given by an extension, and the store declares theones that are data.\n")
 	b.WriteString("- **Machinefile key**: what a machine SHOULD be, written in the Machinefile of a project; an extension gives one as a `Key`, whose plan the core shows and runs.\n")
+	b.WriteString("\n" + skeleton.Split())
 	b.WriteString("\n## What breaks if you cross a border\n\nEach message below is what the rule printed on a tree with that one thing wrong.\n")
 	for _, fixture := range fixtures {
 		if fixture.shown == "" {
@@ -221,8 +285,16 @@ func bordered(title, purpose string) string {
 	return readme(title, purpose) + "\n## Owns\n\n- Its own nouns.\n\n## Never\n\n- A neighbour's noun: it goes to the neighbour.\n"
 }
 
-func brick(name, state string, more ...string) string {
-	return "brick: " + name + "\npurpose: 'It is " + name + ".'\nstate: " + state + "\nlanguage: go\n" + strings.Join(more, "")
+func outlined(title, purpose string) string {
+	return readme(title, purpose) + "\n## Contract\n\n- Owns: its own nouns.\n- Imports: the kernel.\n- Imported by: a program.\n"
+}
+
+func brick(name, status string, more ...string) string {
+	return "brick: " + name + "\npurpose: 'It is " + name + ".'\nstatus: " + status + "\nlanguage: go\n" + strings.Join(more, "")
+}
+
+func hostOf(name, status string) string {
+	return "host: " + name + "\npurpose: 'It is " + name + ".'\nstatus: " + status + "\nlanguage: go\n"
 }
 
 func zone(name string, more ...string) string {
@@ -230,25 +302,27 @@ func zone(name string, more ...string) string {
 }
 
 func manifest(name string, more ...string) string {
-	return "extension: " + name + "\nsummary: 'It is " + name + ".'\napi: 0\n" + strings.Join(more, "")
+	return "extension: " + name + "\nsummary: 'It is " + name + ".'\napi: 0\nstatus: living\n" + strings.Join(more, "")
 }
 
 const (
 	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\ntabs:\n    - {id: sign-ins, title: Sign-ins, display: signins, call: accounts.list}\n"
 	accountsValue    = "package accounts\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts/internal/application\"\n\t_ \"spwn.sh/extensions/accounts/internal/infrastructure/local\"\n)\n\nfunc Extension() {}\n"
 	engineBrick      = "composes: true\nneeds: [core/machine/machine, core/machine/setting]\n"
-	programBrick     = "programs: [spwn]\nneeds: [core/kernel/command, core/machine/engine, core/machine/machine, primitives/board]\n"
+	programBrick     = "hosts: [cli, window]\nneeds: [core/kernel/command, core/machine/engine, core/machine/machine, primitives/board]\n"
 )
 
 // value: the smallest tree that keeps every rule: each fixture below is this one with a single thing wrong.
 func sound() map[string]string {
 	return map[string]string{
 		"go.mod":                         "module spwn.sh\n\ngo 1.27.3\n\nrequire go.yaml.in/yaml/v3 v3.0.5\n",
-		"product.yaml":                   "product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/machine, core/agent, primitives, extensions, ui, store, apps]\nlaws: laws\nparts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n",
+		"product.yaml":                   "product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/machine, core/agent, primitives, extensions, ui, store, apps]\nlaws: laws\nbeside: [docs]\nparts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n",
 		"studio.config.ts":               "export default { roots: { __legacy__: 'set aside' } };\n",
 		"README.md":                      "# spwn\n",
 		"docs/README.md":                 "# The manual\n",
-		"__legacy__/MIGRATION.md":        "| Path | Destination |\n| --- | --- |\n| `__legacy__/machines` | `core/machine/machine` |\n| `__legacy__/ports` | `extensions/ports` |\n| `__legacy__/apps/cli` | `deleted` |\n",
+		"docs/guides/README.md":          readme("guides", "It is guides."),
+		"docs/guides/unit.yaml":          "unit: guides\npurpose: 'It is guides.'\nstatus: living\n",
+		"__legacy__/MIGRATION.md":        "| Path | Destination | Because |\n| --- | --- | --- |\n| `__legacy__/machines` | `core/machine/machine` | |\n| `__legacy__/ports` | `extensions/storage` | |\n| `__legacy__/apps/cli` | `deleted` | one program replaces it |\n",
 		"__legacy__/machines/x.go":       "package machines\n",
 		"__legacy__/ports/x.go":          "package ports\n",
 		"__legacy__/apps/cli/main.go":    "package main\n\nimport _ \"spwn.sh/packages/world\"\n",
@@ -279,7 +353,7 @@ func sound() map[string]string {
 		"core/machine/machine/contract/list.go":                          "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"core/machine/machine/composition.go":                            "package machine\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n",
 		"core/machine/machine/standin/standin.go":                        "package standin\n\nimport _ \"os\"\n",
-		"core/machine/image/README.md":                                   readme("image", "It is image."),
+		"core/machine/image/README.md":                                   outlined("image", "It is image."),
 		"core/machine/image/brick.yaml":                                  brick("image", "outline", "needs: [core/machine/machine]\n"),
 		"core/machine/setting/README.md":                                 bordered("setting", "It is setting."),
 		"core/machine/setting/brick.yaml":                                brick("setting", "living", "needs: [core/kernel/call, core/machine/machine]\n"),
@@ -301,7 +375,7 @@ func sound() map[string]string {
 
 		"primitives/README.md":                                       bordered("primitives", "It is primitives."),
 		"primitives/zone.yaml":                                       zone("primitives", "imports: [core/kernel]\n", "standalone: true\n"),
-		"primitives/flow/README.md":                                  readme("flow", "It is flow.") + "\n## Never\n\n- A board: `board`.\n",
+		"primitives/flow/README.md":                                  outlined("flow", "It is flow."),
 		"primitives/flow/brick.yaml":                                 brick("flow", "outline"),
 		"primitives/board/README.md":                                 bordered("board", "It is board."),
 		"primitives/board/brick.yaml":                                brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n"),
@@ -344,6 +418,9 @@ func sound() map[string]string {
 		"extensions/accounts/display/contract.ts":                    "export interface SignIns {}\n",
 		"extensions/accounts/display/signins.ts":                     "import { defineDisplay } from '@spwn/extension';\nimport type { SignIns } from './contract';\n",
 		"extensions/accounts/store/sign-in/gh/entry.yaml":            "kind: sign-in\nname: gh\n",
+		"extensions/awake/README.md":                                 outlined("awake", "It is awake."),
+		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\n"), "living", "outline", 1),
+		"extensions/awake/extension.go":                              "package awake\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n",
 		"extensions/storage/README.md":                               bordered("storage", "It is storage."),
 		"extensions/storage/extension.yaml":                          manifest("storage"),
 		"extensions/storage/extension.go":                            "package storage\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n",
@@ -354,8 +431,11 @@ func sound() map[string]string {
 		"ui/theme/brick.yaml":               strings.Replace(brick("theme", "living"), "language: go", "language: typescript", 1),
 		"ui/theme/package/src/tone.ts":      "export const tone = 'calm';\n",
 		"store/README.md":                   bordered("store", "It is store."),
-		"store/zone.yaml":                   zone("store", "kinds: [setting]\n"),
-		"store/setting/timezone/entry.yaml": "kind: setting\nname: timezone\n",
+		"store/zone.yaml":                   zone("store", "imports: [core/kernel]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, purpose: 'It is plugins.', owner: core/machine/setting, status: living}\n"),
+		"store/store.go":                    "package store\n\nimport (\n\t_ \"spwn.sh/core/kernel/effect\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n",
+		"store/plugins/README.md":           readme("plugins", "It is plugins."),
+		"store/plugins/timezone/entry.yaml": "kind: plugin\nname: timezone\nsettings:\n    - {name: timezone}\n",
+		"store/plugins/timezone/effect.go":  "package timezone\n\nimport _ \"spwn.sh/core/kernel/effect\"\n",
 
 		"apps/README.md":                             bordered("apps", "It is apps."),
 		"apps/zone.yaml":                             zone("apps", "imports: [core/kernel, core/extension, core/machine, core/agent, primitives, extensions, ui, store]\n"),
@@ -363,8 +443,12 @@ func sound() map[string]string {
 		"apps/spwn/brick.yaml":                       brick("spwn", "living", programBrick),
 		"apps/spwn/extensions.go":                    "package spwn\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/extensions/storage\"\n)\n",
 		"apps/spwn/program.go":                       "package spwn\n\nimport (\n\t_ \"spwn.sh/core/machine/engine\"\n\t_ \"spwn.sh/primitives/board\"\n)\n",
-		"apps/spwn/cli/main.go":                "package main\n\nimport (\n\t_ \"spwn.sh/apps/spwn\"\n\t_ \"spwn.sh/core/kernel/command\"\n)\n",
+		"apps/spwn/cli/main.go":                      "package main\n\nimport (\n\t_ \"spwn.sh/apps/spwn\"\n\t_ \"spwn.sh/core/kernel/command\"\n)\n",
 		"apps/spwn/specs/story_test.go":              "package specs_test\n\nimport _ \"spwn.sh/core/machine/machine/standin\"\n\nconst story = \"accounts list dev\"\n",
+		"apps/spwn/cli/README.md":                    bordered("cli", "It is cli."),
+		"apps/spwn/cli/host.yaml":                    hostOf("cli", "living"),
+		"apps/spwn/window/README.md":                 bordered("window", "It is window."),
+		"apps/spwn/window/host.yaml":                 strings.Replace(hostOf("window", "living"), "language: go", "language: typescript", 1),
 		"apps/spwn/window/vitest.config.ts":          "import { vitestConfig } from '@jterrazz/test/vitest';\n",
 		"apps/spwn/window/src/window.ts":             "import type { Ask } from '@spwn/extension';\nimport { displays } from './displays.generated';\n",
 		"apps/spwn/window/src/displays.generated.ts": "import { signins } from '../../../../extensions/accounts/display/signins';\n",
@@ -399,7 +483,8 @@ func judge(t *testing.T, files map[string]string) map[string][]string {
 const (
 	described    = "a folder is its README and its declaration"
 	anatomy      = "a brick holds only the names of the anatomy"
-	emptiness    = "an empty brick is empty, a live brick holds code"
+	emptiness    = "an outline is its README and its declaration, a living unit holds code"
+	placed       = "everything that is replaced has a row"
 	zoneOrder    = "zones import downward only"
 	standalone   = "a primitive needs no brick"
 	acyclic      = "no cycle of needs"
@@ -419,6 +504,10 @@ const (
 	hosts        = "a host holds no rule"
 	scriptLayers = "TypeScript keeps the same layers"
 	shelf        = "the store is entries, each declared"
+	packages     = "a plugin is a document, and its effect speaks the vocabulary of effects alone"
+	features     = "an extension is a feature, never a thing a machine can have"
+	nested       = "the store nests one way"
+	worded       = "the store says plugin"
 	apart        = "the skeleton imports nothing it replaces"
 	silent       = "the skeleton never points back"
 	owners       = "the migration map gives every path one owner"
@@ -441,9 +530,21 @@ var fixtures = []fixture{
 	{described, "a README that says something else than the declaration", func(f map[string]string) {
 		f["primitives/flow/README.md"] = readme("flow", "It is something else.")
 	}, "primitives/flow/README.md: does not open with its title and its purpose, word for word", ""},
-	{described, "an empty brick whose README carries a plan", func(f map[string]string) {
-		f["core/machine/image/README.md"] += "\nAnd a plan.\n"
-	}, "core/machine/image/README.md: says more than its purpose and what it never does", ""},
+	{described, "an outline that does not say its contract", func(f map[string]string) {
+		f["core/machine/image/README.md"] = readme("image", "It is image.") + "\nAnd a plan.\n"
+	}, "core/machine/image/README.md: an outline says its contract in three lines", "An outline says no contract"},
+	{described, "a host with no declaration", func(f map[string]string) {
+		delete(f, "apps/spwn/window/host.yaml")
+	}, `apps/spwn/window/host.yaml: declares the host ""`, ""},
+	{described, "a home decided by no one the rule knows", func(f map[string]string) {
+		f["core/machine/image/brick.yaml"] += "decided-by: someone\n"
+	}, `core/machine/image/brick.yaml: decided-by "someone"`, ""},
+	{described, "a kind of the shelf with no README", func(f map[string]string) {
+		delete(f, "store/plugins/README.md")
+	}, "store/plugins/README.md: does not open with its title and its purpose", ""},
+	{described, "a unit beside the zones whose README says something else", func(f map[string]string) {
+		f["docs/guides/README.md"] = readme("guides", "It is something else.")
+	}, "docs/guides/README.md: does not open with its title and its purpose", ""},
 	{described, "a live brick that does not say what it never does", func(f map[string]string) {
 		f["primitives/board/README.md"] = readme("board", "It is board.") + "\n## Owns\n\n- Channels.\n"
 	}, "primitives/board/README.md: does not say what it owns and what it never does", ""},
@@ -461,7 +562,7 @@ var fixtures = []fixture{
 	}, "core/README.md: a folder of zones opens with its title", ""},
 	{described, "a state outside the closed list", func(f map[string]string) {
 		f["primitives/flow/brick.yaml"] = brick("flow", "soon")
-	}, `primitives/flow/brick.yaml: state "soon"`, ""},
+	}, `primitives/flow/brick.yaml: status "soon"`, ""},
 	{described, "a brick of the kernel with no ring", func(f map[string]string) {
 		f["core/kernel/call/brick.yaml"] = brick("call", "living")
 	}, "core/kernel/call/brick.yaml: a brick of the kernel, and only one, declares its ring", ""},
@@ -493,13 +594,16 @@ var fixtures = []fixture{
 
 	{emptiness, "code in a brick declared empty", func(f map[string]string) {
 		f["primitives/flow/contract/run.go"] = "package contract\n"
-	}, "primitives/flow/contract/run.go: inside a brick declared empty", ""},
-	{emptiness, "a brick declared live with no code", func(f map[string]string) {
+	}, "primitives/flow/contract/run.go: inside an outline, which holds its README and its declaration alone", "Code enters an outline"},
+	{emptiness, "a brick declared living with no code", func(f map[string]string) {
 		f["primitives/flow/brick.yaml"] = brick("flow", "living")
-	}, "primitives/flow: declared live, and holds no code", ""},
-	{emptiness, "an empty brick that already publishes", func(f map[string]string) {
-		f["primitives/flow/brick.yaml"] = brick("flow", "outline", "publishes:\n    calls: [flow.run]\n")
-	}, "primitives/flow/brick.yaml: an empty brick publishes nothing yet", ""},
+	}, "primitives/flow: declared living, and holds no code", ""},
+	{emptiness, "an outline of an extension that holds a layer", func(f map[string]string) {
+		f["extensions/awake/internal/domain/guard.go"] = "package domain\n"
+	}, "extensions/awake/internal/domain/guard.go: inside an outline", ""},
+	{emptiness, "a host declared living with no code", func(f map[string]string) {
+		delete(f, "apps/spwn/cli/main.go")
+	}, "apps/spwn/cli: declared living, and holds no code", ""},
 
 	{zoneOrder, "a Machine brick that needs an Agent brick", func(f map[string]string) {
 		f["core/machine/setting/brick.yaml"] = brick("setting", "living", "needs: [core/kernel/call, core/agent/agent]\n")
@@ -675,10 +779,9 @@ var fixtures = []fixture{
 	{configured, "a configuration key named like a key of a Machinefile", func(f map[string]string) {
 		f["extensions/accounts/extension.yaml"] += "configuration: [signins]\n"
 	}, "extensions/accounts/extension.yaml: the configuration key signins has the name of the Machinefile key of extensions/accounts", "A configuration key takes the name of a Machinefile key"},
-	{configured, "a configuration key named like a setting of another extension", func(f map[string]string) {
-		f["extensions/storage/extension.yaml"] += "settings: [reserve]\n"
-		f["extensions/accounts/extension.yaml"] += "configuration: [reserve]\n"
-	}, "extensions/accounts/extension.yaml: the configuration key reserve has the name of the setting of extensions/storage", ""},
+	{configured, "a configuration key named like a setting of the store", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] += "configuration: [timezone]\n"
+	}, "extensions/accounts/extension.yaml: the configuration key timezone has the name of the setting timezone of store/plugins/timezone", ""},
 
 	{displayed, "a display that calls the engine", func(f map[string]string) {
 		f["extensions/accounts/display/signins.ts"] += "await fetch('/accounts');\n"
@@ -708,18 +811,55 @@ var fixtures = []fixture{
 	}, "primitives/spec/package/src/helpers/x.ts: in no layer of the brick", ""},
 
 	{shelf, "an entry with no manifest", func(f map[string]string) {
-		delete(f, "store/setting/timezone/entry.yaml")
-		f["store/setting/timezone/notes.md"] = "soon\n"
-	}, "store/setting/timezone: an entry is a folder with an entry.yaml that declares its own kind and name", ""},
+		delete(f, "store/plugins/timezone/entry.yaml")
+		f["store/plugins/timezone/notes.md"] = "soon\n"
+	}, "store/plugins/timezone: an entry is a folder with an entry.yaml that declares its own kind and name", ""},
 	{shelf, "an entry shelved under another kind", func(f map[string]string) {
-		f["store/setting/timezone/entry.yaml"] = "kind: kit\nname: timezone\n"
-	}, "store/setting/timezone: an entry is a folder with an entry.yaml that declares its own kind and name", ""},
+		f["store/plugins/timezone/entry.yaml"] = "kind: kit\nname: timezone\n"
+	}, "store/plugins/timezone: an entry is a folder with an entry.yaml that declares its own kind and name", ""},
 	{shelf, "an entry an extension ships under another name", func(f map[string]string) {
 		f["extensions/accounts/store/sign-in/gh/entry.yaml"] = "kind: sign-in\nname: github\n"
 	}, "extensions/accounts/store/sign-in/gh: an entry is a folder with an entry.yaml that declares its own kind and name", ""},
 	{shelf, "an extension that ships entries of a kind it does not declare", func(f map[string]string) {
 		f["extensions/accounts/store/setting/timezone/entry.yaml"] = "kind: setting\nname: timezone\n"
 	}, "extensions/accounts/store/setting: an extension ships entries of the kinds it declares alone", ""},
+
+	{packages, "a plugin that imports the API of extensions", func(f map[string]string) {
+		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"spwn.sh/core/extension\"\n"
+	}, "store/plugins/timezone/effect.go: imports spwn.sh/core/extension: a plugin of the store imports the vocabulary of effects (core/kernel/effect) and the standard library", "A plugin imports the API of extensions"},
+	{packages, "a plugin that imports an extension", func(f map[string]string) {
+		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"spwn.sh/extensions/storage\"\n"
+	}, "store/plugins/timezone/effect.go: imports spwn.sh/extensions/storage: a plugin of the store imports the vocabulary of effects", ""},
+	{packages, "an effect the list of the store does not list", func(f map[string]string) {
+		f["store/store.go"] = "package store\n"
+	}, "store/plugins/timezone/effect.go: an effect no line of store/store.go lists", "An effect is listed nowhere"},
+	{packages, "code of the store beside no plugin", func(f map[string]string) {
+		f["store/helpers/apply.go"] = "package helpers\n"
+	}, "store/helpers/apply.go: code of the store is the list, `store/store.go`, and an `effect.go` beside the document of a plugin", ""},
+	{packages, "a second file of code in a plugin", func(f map[string]string) {
+		f["store/plugins/timezone/apply.go"] = "package timezone\n"
+	}, "store/plugins/timezone/apply.go: code of the store is the list", ""},
+
+	{features, "an extension named after a thing a machine can have", func(f map[string]string) {
+		f["store/plugins/docker/entry.yaml"] = "kind: plugin\nname: docker\n"
+		f["extensions/docker/README.md"] = bordered("docker", "It is docker.")
+		f["extensions/docker/extension.yaml"] = manifest("docker")
+		f["extensions/docker/extension.go"] = "package docker\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n"
+	}, "extensions/docker: has the name of what the plugin store/plugins/docker gives a machine: an extension adds a capability to the program, and a thing a machine can have is a plugin of the store", "An extension is named after a technology"},
+	{features, "an extension named after a command a plugin provides", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] += "provides: [storage]\n"
+	}, "extensions/storage: has the name of what the plugin store/plugins/timezone gives a machine", ""},
+
+	{nested, "a plugin that names a kit", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] += "kits: [web]\n"
+	}, "store/plugins/timezone: names web under `kits`, which an entry of plugins never does", "A plugin names what is above it"},
+	{nested, "a plugin that requires a plugin the store does not hold", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] += "requires: [ghost]\n"
+	}, "store/plugins/timezone: names ghost under `requires`, which is no entry of store/plugins", ""},
+
+	{worded, "a document of the store that says the retired word", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] += "summary: 'The package of the clock.'\n"
+	}, "store/plugins/timezone/entry.yaml: says `package`: a thing a machine can have is a plugin", "The store says the retired word"},
 
 	{apart, "an import of what is replaced", func(f map[string]string) {
 		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"spwn.sh/__legacy__/machines\"\n"
@@ -757,20 +897,33 @@ var fixtures = []fixture{
 	}, "primitives/board/composition.go: names __legacy__", ""},
 
 	{owners, "a path that does not exist", func(f map[string]string) {
-		f["__legacy__/MIGRATION.md"] += "| `__legacy__/tunnels` | `deleted` |\n"
+		f["__legacy__/MIGRATION.md"] += "| `__legacy__/tunnels` | `deleted` | gone |\n"
 	}, "__legacy__/MIGRATION.md: __legacy__/tunnels does not exist", ""},
 	{owners, "a path with two owners", func(f map[string]string) {
-		f["__legacy__/MIGRATION.md"] += "| `__legacy__/ports` | `deleted` |\n"
+		f["__legacy__/MIGRATION.md"] += "| `__legacy__/ports` | `deleted` | gone |\n"
 	}, "__legacy__/MIGRATION.md: __legacy__/ports is listed twice", ""},
 	{owners, "a path that is the skeleton", func(f map[string]string) {
-		f["__legacy__/MIGRATION.md"] += "| `primitives/board/contract` | `deleted` |\n"
+		f["__legacy__/MIGRATION.md"] += "| `primitives/board/contract` | `deleted` | gone |\n"
 	}, "__legacy__/MIGRATION.md: primitives/board/contract is not a path outside the skeleton", ""},
 	{owners, "a path that leaves the repository", func(f map[string]string) {
-		f["__legacy__/MIGRATION.md"] += "| `../elsewhere` | `deleted` |\n"
+		f["__legacy__/MIGRATION.md"] += "| `../elsewhere` | `deleted` | gone |\n"
 	}, "__legacy__/MIGRATION.md: ../elsewhere is not a path outside the skeleton", ""},
 	{owners, "a destination that is no brick", func(f map[string]string) {
-		f["__legacy__/MIGRATION.md"] += "| `__legacy__/ports/x.go` | `core/machine/tunnels` |\n"
+		f["__legacy__/MIGRATION.md"] += "| `__legacy__/ports/x.go` | `core/machine/tunnels` | |\n"
 	}, "__legacy__/MIGRATION.md: __legacy__/ports/x.go goes to core/machine/tunnels, which is no brick", ""},
+	{owners, "a path deleted with no reason", func(f map[string]string) {
+		f["__legacy__/MIGRATION.md"] += "| `__legacy__/ports/x.go` | `deleted` | |\n"
+	}, "__legacy__/MIGRATION.md: __legacy__/ports/x.go is deleted, and the row does not say why", ""},
+	{owners, "a path that goes to a host of the program", func(f map[string]string) {
+		f["__legacy__/MIGRATION.md"] += "| `__legacy__/ports/x.go` | `apps/spwn/menubar` | |\n"
+	}, "__legacy__/MIGRATION.md: __legacy__/ports/x.go goes to apps/spwn/menubar, which is no brick", ""},
+
+	{placed, "an old unit with no row", func(f map[string]string) {
+		f["__legacy__/packages/world/x.go"] = "package world\n"
+	}, "__legacy__/MIGRATION.md: __legacy__/packages has no row", "An old unit has no home"},
+	{placed, "an old folder with a row for one half of it", func(f map[string]string) {
+		f["__legacy__/apps/gate/main.go"] = "package main\n"
+	}, "__legacy__/MIGRATION.md: __legacy__/apps/gate has no row", ""},
 }
 
 // invariant: every rule bites: one wrong thing in the sound tree is refused, by the rule that owns it, in its words.

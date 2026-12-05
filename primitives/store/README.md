@@ -2,7 +2,8 @@
 
 Finds an entry of the store by its kind and its name, the repository of the owner first.
 
-## Never
+## Contract
 
-- An entry: the zone `store/`, at the root, which holds data and no code.
-- What an entry means once found: the unit that owns its kind.
+- Owns: how an entry is found, read strictly and locked to a version; never an entry, which is data of the zone `store/`, nor what one means, which is its kind's owner's.
+- Imports: `core/kernel`.
+- Imported by: a program, which hands it to the units that own a kind; no brick.

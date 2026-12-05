@@ -1,0 +1,7 @@
+kind: kit
+name: agent-ready
+summary: 'What a machine needs before an agent works on it.'
+plugins:
+    - git
+    - git-signing
+    - agent-browser

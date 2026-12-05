@@ -1,9 +1,0 @@
-kind: kit
-name: web
-summary: 'What a machine needs to build and serve a web application.'
-apps:
-    - node
-    - pnpm
-    - chromium
-settings:
-    timezone: utc

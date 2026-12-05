@@ -1,15 +1,23 @@
 # extensions
 
-Everything the product can lose, each one a folder that gives the core one value through the API.
+Every feature of the program that is not the core, each one a folder that gives the core one value through the API.
 
-| Extension  | Shows                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `accounts` | the full form: a tab, three calls, a Machinefile key, a check, a kind of store entry whose entries are data                        |
-| `storage`  | the same form on another shape: numbers, a call that destroys, a section of the configuration, a port of its own with two adapters |
-| `git`      | the smallest real one: one setting, a domain and nothing else                                                                      |
-| `example`  | the specimen: one of everything, in one file, for the proofs of the core and of the hosts; no program lists it                     |
+An extension adds a capability to spwn itself: it extends the engine and the window, and structures one big domain. The list is short, and none is named after a technology: what a machine can have (an app, a setting, a skill) is held by a plugin of [the store](../store/README.md), never an extension.
 
-To write one: copy `accounts/`, change the value in `extension.go`, add its line to `apps/spwn/extensions.go`, run `make skeleton-generate`. To delete one: its folder and its line.
+| Extension    | Status  | The domain it structures                                             |
+| ------------ | ------- | -------------------------------------------------------------------- |
+| `accounts`   | living  | the accounts a machine is signed in to                               |
+| `storage`    | living  | the disk of a machine: what fills it, what can be reclaimed          |
+| `activity`   | outline | what a machine is doing: its load now, and over time                 |
+| `ports`      | outline | the ports a machine listens on, and how each is shared               |
+| `awake`      | outline | whether the host is kept awake while machines work                   |
+| `background` | outline | the jobs a machine keeps running                                     |
+| `devices`    | outline | the devices of the owner that may reach a machine                    |
+| `example`    | living  | the specimen: one of everything, for the proofs; no program lists it |
+
+An outline is its README and an `extension.go` whose value carries an `Outline`: the names of what it will give and what it waits for from the API. A program lists it like the others, the core keeps its names from every other extension, and nothing of it runs.
+
+To write one: copy `accounts/`, change the value in `extension.go`, add its line to `apps/spwn/extensions.go`, run `make skeleton-generate`. To bring an outline to life: write its layers, replace its `Outline` by what it gives. To delete one: its folder and its line.
 
 ## Owns
 
@@ -17,6 +25,7 @@ To write one: copy `accounts/`, change the value in `extension.go`, add its line
 
 ## Never
 
+- A technology for a name: a thing a machine can have is a plugin of the store.
 - An import but `core/extension`, the standard library and its own folder.
 - Another extension: two that must meet are joined by a concept of the core.
 - A second exported name: an extension is the `Extension` its `extension.go` answers.

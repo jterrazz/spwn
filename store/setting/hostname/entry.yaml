@@ -1,4 +1,0 @@
-kind: setting
-name: hostname
-summary: 'The name the machine answers to on the network.'
-values: []

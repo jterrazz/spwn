@@ -15,7 +15,7 @@ func Picture(t Tree) string {
 		fmt.Fprintf(&b, "    subgraph %s[\"%s\"]\n", band(zonePath), zonePath)
 		held := 0
 		for _, brickPath := range t.brickPaths() {
-			if brick := t.Bricks[brickPath]; brick.Zone == zonePath && brick.State == "living" {
+			if brick := t.Bricks[brickPath]; brick.Zone == zonePath && brick.Status == "living" {
 				fmt.Fprintf(&b, "        %s_%s[\"%s\"]\n", band(zonePath), band(brick.Name), brick.Name)
 				held++
 			}

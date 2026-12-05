@@ -1,7 +1,0 @@
-extension: git
-summary: 'Set how a machine signs what it commits.'
-api: 0
-grants:
-    - run-on-machine
-settings:
-    - git-signing

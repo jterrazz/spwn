@@ -3,3 +3,7 @@ purpose: 'What happened, one line per act, kept and read back by time and by sub
 status: outline
 language: go
 needs: []
+publishes:
+    calls:
+        - journal.read
+        - journal.kept

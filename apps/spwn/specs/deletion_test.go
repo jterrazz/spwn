@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -29,6 +30,17 @@ func listed(t *testing.T) []string {
 		}
 	}
 	return names
+}
+
+// value: whether an extension is written: an outline holds nothing that runs, so it is deleted with all of them at
+// once and not alone.
+func living(t *testing.T, name string) bool {
+	t.Helper()
+	manifest, err := os.ReadFile(filepath.Join(root, "extensions", name, "extension.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Contains(string(manifest), "\nstatus: living\n")
 }
 
 func clone(t *testing.T) string {
@@ -135,7 +147,12 @@ func TestEveryExtensionCanBeDeleted(t *testing.T) {
 	}
 	cases := map[string][]string{"all of them": names}
 	for _, name := range names {
-		cases[name] = []string{name}
+		if living(t, name) {
+			cases[name] = []string{name}
+		}
+	}
+	if len(cases) < 3 {
+		t.Fatalf("of %v, fewer than two are living: the manifests are not read", names)
 	}
 	for title, gone := range cases {
 		t.Run(title, func(t *testing.T) {
@@ -164,6 +181,65 @@ func TestEveryExtensionCanBeDeleted(t *testing.T) {
 			for name := range after {
 				if _, was := before[name]; !was {
 					t.Errorf("without %v, %s appeared", gone, name)
+				}
+			}
+		})
+	}
+}
+
+const effects = "store/store.go"
+
+var effectLine = regexp.MustCompile(`(?m)^\t(\w+) "spwn\.sh/(store/[a-z-]+/[a-z0-9-]+)"$`)
+
+// invariant: the deletion test, for the effect of every plugin of the store that has one: with its folder and its
+// line gone, what is generated is written again, the program builds, the proofs of the core pass, and no file written
+// by hand in the core, the primitives, ui or the hosts has changed by a byte.
+func TestEveryEffectOfAPluginCanBeDeleted(t *testing.T) {
+	if testing.Short() {
+		t.Skip("copies the tree and builds it once per effect")
+	}
+	raw, err := os.ReadFile(filepath.Join(root, effects))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := effectLine.FindAllStringSubmatch(string(raw), -1)
+	if len(found) == 0 {
+		t.Fatalf("%s lists no effect: the list is not read", effects)
+	}
+	for _, effect := range found {
+		name, folder := effect[1], effect[2]
+		t.Run(folder, func(t *testing.T) {
+			t.Parallel()
+			tree := clone(t)
+			before := handwritten(t, tree)
+			if err := os.RemoveAll(filepath.Join(tree, folder)); err != nil {
+				t.Fatal(err)
+			}
+			kept := slices.DeleteFunc(strings.Split(string(raw), "\n"), func(line string) bool {
+				return strings.Contains(line, folder+`"`) || strings.TrimSpace(line) == name+".Effect(),"
+			})
+			if err := os.WriteFile(filepath.Join(tree, effects), []byte(strings.Join(kept, "\n")), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			for _, step := range [][]string{
+				{"go", "test", "-count=1", "-run", "TestWhatIsGeneratedIsFresh", "./specs/architecture/skeleton", "-update"},
+				{"go", "build", "-o", filepath.Join(t.TempDir(), "spwn"), "./apps/spwn/cli"},
+				{"go", "vet", "./core/...", "./store/...", "./apps/spwn/..."},
+				{"go", "test", "-count=1", "./core/...", "./store/..."},
+			} {
+				if out, err := in(t, tree, step...); err != nil {
+					t.Fatalf("without %s, `%s` fails: %v\n%s", folder, strings.Join(step, " "), err, out)
+				}
+			}
+			after := handwritten(t, tree)
+			for name, sum := range before {
+				if changed, kept := after[name]; !kept || changed != sum {
+					t.Errorf("without %s, %s changed: the deletion of an effect touches no file written by hand", folder, name)
+				}
+			}
+			for name := range after {
+				if _, was := before[name]; !was {
+					t.Errorf("without %s, %s appeared", folder, name)
 				}
 			}
 		})

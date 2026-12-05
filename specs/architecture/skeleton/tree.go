@@ -29,7 +29,12 @@ type Product struct {
 	Program string   `yaml:"program"`
 	Zones   []string `yaml:"zones"`
 	// value: the folder of these laws, which is the skeleton's and no zone.
-	Laws  string `yaml:"laws"`
+	Laws string `yaml:"laws"`
+	// value: the folders of the root that are no zone: each folder of one that holds a `unit.yaml` is a unit.
+	Beside []string `yaml:"beside"`
+	// value: the units declared here, each by its path, because their folder is laid out by another law: the chapters
+	// of the manual.
+	Units []Unit `yaml:"units"`
 	Parts []Part `yaml:"parts"`
 }
 
@@ -49,7 +54,9 @@ type Zone struct {
 	// value: the folders of the zone that are no brick.
 	Holds []string `yaml:"holds"`
 	// value: the kinds of entry a zone of data shelves, each a folder of entries.
-	Kinds []string `yaml:"kinds"`
+	Kinds []Kind `yaml:"kinds"`
+	// value: what the code of a shelf is: the effect a plugin holds beside its document.
+	Effects *Effects `yaml:"effects"`
 	// value: the zone that is the API: one package at its root, and the folders it declares.
 	API bool `yaml:"api"`
 	// value: a zone whose folders are extensions, each declared by the `extension.yaml` its value generates; and the
@@ -58,14 +65,56 @@ type Zone struct {
 	Specimen   string `yaml:"specimen"`
 }
 
+type Effects struct {
+	Purpose   string `yaml:"purpose"`
+	DecidedBy string `yaml:"decided-by"`
+}
+
+// value: one kind of entry of the shelf: its name, what an entry of it is, the unit that reads its entries.
+type Kind struct {
+	Name      string `yaml:"kind"`
+	Purpose   string `yaml:"purpose"`
+	Owner     string `yaml:"owner"`
+	Status    string `yaml:"status"`
+	DecidedBy string `yaml:"decided-by"`
+}
+
+func (z Zone) kind(name string) bool {
+	return slices.ContainsFunc(z.Kinds, func(kind Kind) bool { return kind.Name == name })
+}
+
+// value: one face of a program: a folder of it, declared by its `host.yaml`.
+type Host struct {
+	Name      string `yaml:"host"`
+	Purpose   string `yaml:"purpose"`
+	Status    string `yaml:"status"`
+	Language  string `yaml:"language"`
+	DecidedBy string `yaml:"decided-by"`
+	Path      string `yaml:"-"`
+}
+
+// value: one unit of a folder beside the zones, declared by its `unit.yaml`.
+type Unit struct {
+	Name      string `yaml:"unit"`
+	Purpose   string `yaml:"purpose"`
+	Status    string `yaml:"status"`
+	DecidedBy string `yaml:"decided-by"`
+	Path      string `yaml:"-"`
+	// value: a unit the product declares itself, which holds no declaration of its own.
+	Inline bool `yaml:"-"`
+}
+
 type Brick struct {
-	Name     string   `yaml:"brick"`
-	Purpose  string   `yaml:"purpose"`
-	State    string   `yaml:"state"`
-	Language string   `yaml:"language"`
-	Ring     string   `yaml:"ring"`
-	Programs []string `yaml:"programs"`
-	Needs    []string `yaml:"needs"`
+	Name     string `yaml:"brick"`
+	Purpose  string `yaml:"purpose"`
+	Status   string `yaml:"status"`
+	Language string `yaml:"language"`
+	Ring     string `yaml:"ring"`
+	// value: the faces of a program, each a folder of it.
+	Hosts []string `yaml:"hosts"`
+	Needs []string `yaml:"needs"`
+	// value: who placed the unit here, when its home was a choice the owner has not confirmed.
+	DecidedBy string `yaml:"decided-by"`
 	// value: the brick that composes its zone: it links the bricks it needs whole, as a program does.
 	Composes bool `yaml:"composes"`
 	// value: the border as data: what the brick offers.
@@ -76,21 +125,56 @@ type Brick struct {
 	Extension *Manifest `yaml:"-"`
 }
 
+// value: what a brick offers, by name. A living brick is held to its calls by what its composition root answers; an
+// outline says what it will offer.
 type Published struct {
-	Calls []string `yaml:"calls"`
+	Calls         []string `yaml:"calls"`
+	Kinds         []string `yaml:"kinds"`
+	Keys          []string `yaml:"keys"`
+	Tabs          []string `yaml:"tabs"`
+	Checks        []string `yaml:"checks"`
+	Configuration []string `yaml:"configuration"`
+}
+
+// value: every contribution of a declaration, each said with its concept, in the order of the API.
+func contributions(grants, kinds, calls, keys, tabs, checks, configuration, awaits []string) string {
+	var said []string
+	for _, concept := range []struct {
+		name  string
+		names []string
+	}{{"grants", grants}, {"kinds", kinds}, {"calls", calls}, {"keys", keys}, {"tabs", tabs}, {"checks", checks}, {"configuration", configuration}, {"awaits", awaits}} {
+		if len(concept.names) > 0 {
+			said = append(said, concept.name+": "+strings.Join(concept.names, ", "))
+		}
+	}
+	return strings.Join(said, "; ")
+}
+
+func (b Brick) Contributes() string {
+	if m := b.Extension; m != nil {
+		tabs := make([]string, len(m.Tabs))
+		for i, tab := range m.Tabs {
+			tabs[i] = tab.ID
+		}
+		return contributions(m.Grants, m.Kinds, m.Calls, m.Keys, tabs, m.Checks, m.Configuration, m.Awaits)
+	}
+	p := b.Publishes
+	return contributions(nil, p.Kinds, p.Calls, p.Keys, p.Tabs, p.Checks, p.Configuration, nil)
 }
 
 // value: the `extension.yaml` of an extension, generated from its value.
 type Manifest struct {
-	Name     string   `yaml:"extension"`
-	Summary  string   `yaml:"summary"`
-	API      int      `yaml:"api"`
-	Grants   []string `yaml:"grants"`
-	Kinds    []string `yaml:"kinds"`
-	Calls    []string `yaml:"calls"`
-	Keys     []string `yaml:"keys"`
-	Settings []string `yaml:"settings"`
-	Tabs     []struct {
+	Name    string `yaml:"extension"`
+	Summary string `yaml:"summary"`
+	API     int    `yaml:"api"`
+	Status  string `yaml:"status"`
+	// value: what an outline will give that no concept of the API holds yet, each in a few words.
+	Awaits []string `yaml:"awaits"`
+	Grants []string `yaml:"grants"`
+	Kinds  []string `yaml:"kinds"`
+	Calls  []string `yaml:"calls"`
+	Keys   []string `yaml:"keys"`
+	Tabs   []struct {
 		ID      string `yaml:"id"`
 		Title   string `yaml:"title"`
 		Display string `yaml:"display"`
@@ -102,10 +186,11 @@ type Manifest struct {
 
 // value: every name an extension gives the program, which nothing but its own folder and the list of a program says.
 func (m Manifest) Names() []string {
-	names := slices.Concat([]string{m.Name}, m.Keys, m.Settings)
+	names := slices.Concat([]string{m.Name}, m.Keys)
 	for _, tab := range m.Tabs {
 		names = append(names, tab.ID, tab.Display)
 	}
+	names = slices.DeleteFunc(names, func(name string) bool { return name == "" })
 	slices.Sort(names)
 	return slices.Compact(names)
 }
@@ -114,6 +199,8 @@ func (m Manifest) Names() []string {
 type Origin struct {
 	Path        string
 	Destination string
+	// value: why, in a few words: owed by a path that is deleted, and by one whose destination is not obvious.
+	Because string
 }
 
 type Tree struct {
@@ -121,22 +208,42 @@ type Tree struct {
 	Product Product
 	Zones   map[string]Zone
 	Bricks  map[string]Brick
+	Hosts   map[string]Host
+	Units   map[string]Unit
 	Origins []Origin
 }
 
-var row = regexp.MustCompile("(?m)^\\| `([^`]+)` +\\| `([^`]+)` +\\|$")
+var row = regexp.MustCompile("(?m)^\\| `([^`]+)` +\\| `([^`]+)` +\\| ([^|\n]*)\\|$")
 
 // invariant: the tree is read from its declarations alone: `product.yaml` lists the zones, a zone's `zone.yaml`
 // declares it, a folder of a zone is a brick when it holds a `brick.yaml`, and every folder of the zone of
 // extensions is one. What the skeleton replaces is known from the migration map alone, which sits outside every zone.
 func Load(fsys fs.FS) (Tree, error) {
-	t := Tree{FS: fsys, Zones: map[string]Zone{}, Bricks: map[string]Brick{}}
+	t := Tree{FS: fsys, Zones: map[string]Zone{}, Bricks: map[string]Brick{}, Hosts: map[string]Host{}, Units: map[string]Unit{}}
 	if err := decode(fsys, "product.yaml", &t.Product); err != nil {
 		return t, err
 	}
 	table, _ := fs.ReadFile(fsys, Migration)
 	for _, cells := range row.FindAllStringSubmatch(string(table), -1) {
-		t.Origins = append(t.Origins, Origin{Path: cells[1], Destination: cells[2]})
+		t.Origins = append(t.Origins, Origin{Path: cells[1], Destination: cells[2], Because: strings.TrimSpace(cells[3])})
+	}
+	for _, unit := range t.Product.Units {
+		unit.Path, unit.Name, unit.Inline = unit.Name, path.Base(unit.Name), true
+		t.Units[unit.Path] = unit
+	}
+	for _, folder := range t.Product.Beside {
+		for _, entry := range t.entries(folder) {
+			unit := Unit{Path: folder + "/" + entry.Name()}
+			if !entry.IsDir() {
+				continue
+			}
+			if err := decode(fsys, unit.Path+"/unit.yaml", &unit); errors.Is(err, fs.ErrNotExist) {
+				continue
+			} else if err != nil {
+				return t, err
+			}
+			t.Units[unit.Path] = unit
+		}
 	}
 	for _, zonePath := range t.Product.Zones {
 		var zone Zone
@@ -154,7 +261,7 @@ func Load(fsys fs.FS) (Tree, error) {
 				if err := decode(fsys, brick.Path+"/extension.yaml", &manifest); err != nil && !errors.Is(err, fs.ErrNotExist) {
 					return t, err
 				}
-				brick.Name, brick.Purpose, brick.State, brick.Language, brick.Extension = manifest.Name, manifest.Summary, "living", "go", &manifest
+				brick.Name, brick.Purpose, brick.Status, brick.Language, brick.Extension = manifest.Name, manifest.Summary, manifest.Status, "go", &manifest
 				brick.Publishes.Calls = manifest.Calls
 				t.Bricks[brick.Path] = brick
 				continue
@@ -165,6 +272,13 @@ func Load(fsys fs.FS) (Tree, error) {
 				return t, err
 			}
 			t.Bricks[brick.Path] = brick
+			for _, name := range brick.Hosts {
+				host := Host{Path: brick.Path + "/" + name}
+				if err := decode(fsys, host.Path+"/host.yaml", &host); err != nil && !errors.Is(err, fs.ErrNotExist) {
+					return t, err
+				}
+				t.Hosts[host.Path] = host
+			}
 		}
 	}
 	return t, nil
@@ -201,6 +315,8 @@ func (t Tree) entries(dir string) []fs.DirEntry {
 	return slices.DeleteFunc(entries, func(entry fs.DirEntry) bool { return artefact(entry.Name()) })
 }
 
+func (t Tree) hostPaths() []string  { return slices.Sorted(maps.Keys(t.Hosts)) }
+func (t Tree) unitPaths() []string  { return slices.Sorted(maps.Keys(t.Units)) }
 func (t Tree) zonePaths() []string  { return slices.Sorted(maps.Keys(t.Zones)) }
 func (t Tree) brickPaths() []string { return slices.Sorted(maps.Keys(t.Bricks)) }
 

@@ -1,7 +1,32 @@
 zone: store
-purpose: 'The shelf of everything installable by name, as data and never beside code.'
-imports: []
+purpose: 'The shelf of what a machine or an agent can have, in four sizes that nest: an image, a plugin, a kit, a template.'
+imports:
+    - core/kernel
+effects:
+    purpose: 'What a setting of a plugin does that its document cannot say: one file in the folder of the plugin, listed by one line of the store.'
+    decided-by: chair, to confirm
 kinds:
-    - setting
-    - kit
-    - template
+    - kind: images
+      purpose: 'What a machine starts from: a system, and what is cooked in it.'
+      owner: core/machine/image
+      status: outline
+    - kind: plugins
+      purpose: 'One installable thing, which may mix an app, settings and skills, and says what it requires.'
+      owner: core/machine/app
+      status: living
+    - kind: kits
+      purpose: 'A set of plugins for a use, which stays linked to them.'
+      owner: core/machine/machinefile
+      status: outline
+    - kind: templates
+      purpose: 'A whole machine to start from: an image and kits.'
+      owner: core/machine/machinefile
+      status: outline
+    - kind: agents
+      purpose: 'An agent to start from: its role, its skills, what it may reach.'
+      owner: core/agent/agent
+      status: outline
+    - kind: teams
+      purpose: 'A team to start from: its agents, and how they work together.'
+      owner: core/agent/team
+      status: outline

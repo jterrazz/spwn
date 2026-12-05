@@ -2,7 +2,9 @@
 
 The contract of what runs a virtual machine, below images and machines.
 
-## Never
+## Contract
 
-- The fleet, or the rule of what a machine may do in which state: `machines`.
-- The disk a machine is cut from: `images`.
+- Owns: the closed port a virtual machine is created, started, stopped and removed through, and its one adapter per technology that runs machines.
+- Imports: `core/kernel`.
+- Imported by: `image` and `machine`, through its contract.
+- For an extension: nothing; the list of what runs a machine is closed, and no extension adds to it.

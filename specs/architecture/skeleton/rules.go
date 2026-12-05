@@ -23,8 +23,8 @@ type Rule struct {
 var Rules = []Rule{
 	{"a folder is its README and its declaration", "a reader learns what a unit is for from one sentence, and the sentence cannot drift from the declaration", Tree.described},
 	{"a brick holds only the names of the anatomy", "every brick reads the same way, in Go and in TypeScript", Tree.anatomy},
-	{"an empty brick is empty, a live brick holds code", "code enters a brick in a pull request that flips its state, never unseen", Tree.emptiness},
-	{"zones import downward only", "core/kernel <- core/extension <- core/machine <- core/agent <- apps; a primitive sees the kernel alone, an extension the API alone, and ui and store see nothing", Tree.zoneOrder},
+	{"an outline is its README and its declaration, a living unit holds code", "code enters a unit in a pull request that flips its status, never unseen", Tree.emptiness},
+	{"zones import downward only", "core/kernel <- core/extension <- core/machine <- core/agent <- apps; a primitive and the store see the kernel alone, an extension the API alone, and ui sees nothing", Tree.zoneOrder},
 	{"a primitive needs no brick", "a primitive stands alone: it can be used, and judged, with nothing else of the product", Tree.standalone},
 	{"no cycle of needs", "every brick can be built, proved and read before the bricks that need it", Tree.acyclic},
 	{"one noun, one owner", "a call is answered by exactly one unit, the one it is named after", Tree.nouns},
@@ -43,21 +43,31 @@ var Rules = []Rule{
 	{"a host holds no rule", "a page of the web and the window of the app are thin: a display, ui, and the asking", Tree.hosts},
 	{"TypeScript keeps the same layers", "a brick reads the same in both languages: the same folder names, the same direction", Tree.scriptLayers},
 	{"the store is entries, each declared", "everything installable by name is a folder and a manifest, of a kind the shelf lists", Tree.shelf},
+	{"a plugin is a document, and its effect speaks the vocabulary of effects alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its document, listed by one line of the store, that knows no extension, no API and no brick but the one that says what an effect is", Tree.packages},
+	{"an extension is a feature, never a thing a machine can have", "the list of extensions stays the short list of what spwn can do: an app, a setting or a skill is held by a plugin of the store", Tree.features},
+	{"the store nests one way", "the four sizes of the store are read alone and compose upward: an image, a plugin, a kit of plugins, a template of an image and kits; nothing names what is above it, or beside it but a plugin it requires", Tree.nested},
+	{"the store says plugin", "one word for the one installable thing, in every document and page of the store", Tree.worded},
 	{"the skeleton imports nothing it replaces", "the new tree builds and is read with the old one deleted", Tree.apart},
 	{"the skeleton never points back", "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain excepted", Tree.silent},
 	{"the migration map gives every path one owner", "what is replaced has exactly one destination, and the map cannot rot", Tree.owners},
+	{"everything that is replaced has a row", "nothing of the product is left without a home: every unit of the code set aside goes to a unit of the skeleton, or is deleted with its reason", Tree.placed},
 }
 
 var (
-	states    = []string{"outline", "living"}
-	languages = []string{"go", "typescript", "swift"}
-	rings     = []string{"vocabulary", "machinery"}
+	statuses  = []string{"outline", "living"}
+	languages = []string{"go", "typescript", "swift", "shell", "markdown"}
+	// value: the one way a unit says its home was a choice the owner has not confirmed.
+	chair = "chair, to confirm"
+	// value: the names of the anatomy an extension may carry too. A text cannot tell the layer from the extension, so
+	// the rule that reads names does not read these.
+	shared = []string{"ports"}
+	rings  = []string{"vocabulary", "machinery"}
 	// value: the names a brick's folder may hold, and nothing else.
 	facets = []string{"README.md", "brick.yaml", "contract", "internal", "composition.go", "specs", "standin", "skill", "display", "web", "package"}
 	// value: the names the folder of an extension may hold: the same anatomy, declared by its one value.
 	extensionFacets = []string{"README.md", "extension.yaml", "extension.go", "contract", "internal", "specs", "skill", "display", "store"}
 	// value: the names the folder of a program may hold, beside its binaries.
-	programFacets = []string{"README.md", "brick.yaml", "extensions.go", "program.go", "specs", "window"}
+	programFacets = []string{"README.md", "brick.yaml", "extensions.go", "program.go", "specs"}
 	// value: the layers of a brick, each importing only the ones before it; the last two are proofs.
 	layers = []string{"contract", "internal/domain", "internal/application", "internal/infrastructure", ".", "specs", "standin"}
 	// value: the libraries the module may require, and the places that import each.
@@ -88,11 +98,47 @@ const (
 	scriptAPI    = "@spwn/extension"
 	hostFiles    = "host-files"
 	programsList = "extensions.go"
+	// value: what a plugin of the store is written with, the one file of the store that lists the effects, the
+	// file an effect is, and the kind of the settings.
+	effects     = "core/kernel/effect"
+	storesList  = "store.go"
+	effectFile  = "effect.go"
+	settingKind = "setting"
 	// value: the one folder that reads the file of the configuration and the environment.
 	configurationAdapter = "core/machine/engine/internal/infrastructure/process"
 	// value: the one file outside the folder of what is replaced that names it: the toolchain is told to leave it.
 	toolchain = "studio.config.ts"
+	// value: the one page that says where each unit comes from, generated from the migration map.
+	MapPage = "docs/reference/map.md"
 )
+
+// value: how much a README owes: its purpose alone, what it owns and never does, or the contract of an outline.
+type form int
+
+const (
+	bare form = iota
+	bordered
+	outlined
+)
+
+func formOf(status string, living form) form {
+	if status == "outline" {
+		return outlined
+	}
+	return living
+}
+
+// value: what is wrong with a declaration every unit makes: its status, and who placed it.
+func (t Tree) declared(file, status, decidedBy string) []string {
+	var v []string
+	if !slices.Contains(statuses, status) {
+		v = append(v, fmt.Sprintf("%s: status %q is not one of %v", file, status, statuses))
+	}
+	if decidedBy != "" && decidedBy != chair {
+		v = append(v, fmt.Sprintf("%s: decided-by %q: a home the owner has not confirmed is said `%s`", file, decidedBy, chair))
+	}
+	return v
+}
 
 func (t Tree) described() []string {
 	var v []string
@@ -101,7 +147,7 @@ func (t Tree) described() []string {
 		if zone.Path != zonePath {
 			v = append(v, fmt.Sprintf("%s/zone.yaml: declares the zone %q", zonePath, zone.Path))
 		}
-		v = append(v, t.readme(zonePath, zonePath, zone.Purpose, true)...)
+		v = append(v, t.readme(zonePath, zonePath, zone.Purpose, bordered)...)
 	}
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
@@ -109,19 +155,61 @@ func (t Tree) described() []string {
 			if brick.Name != path.Base(brickPath) {
 				v = append(v, fmt.Sprintf("%s/extension.yaml: declares the extension %q: run `make skeleton-generate`", brickPath, brick.Name))
 			}
-			v = append(v, t.readme(brickPath, path.Base(brickPath), brick.Purpose, true)...)
+			v = append(v, t.declared(brickPath+"/extension.yaml", brick.Status, "")...)
+			v = append(v, t.readme(brickPath, path.Base(brickPath), brick.Purpose, formOf(brick.Status, bordered))...)
 			continue
 		}
 		if brick.Name != path.Base(brickPath) {
 			v = append(v, fmt.Sprintf("%s/brick.yaml: declares the brick %q", brickPath, brick.Name))
 		}
-		if !slices.Contains(states, brick.State) || !slices.Contains(languages, brick.Language) {
-			v = append(v, fmt.Sprintf("%s/brick.yaml: state %q or language %q is not one of %v and %v", brickPath, brick.State, brick.Language, states, languages))
+		v = append(v, t.declared(brickPath+"/brick.yaml", brick.Status, brick.DecidedBy)...)
+		if !slices.Contains(languages, brick.Language) {
+			v = append(v, fmt.Sprintf("%s/brick.yaml: language %q is not one of %v", brickPath, brick.Language, languages))
 		}
 		if (brick.Zone == kernel) != slices.Contains(rings, brick.Ring) {
 			v = append(v, fmt.Sprintf("%s/brick.yaml: a brick of the kernel, and only one, declares its ring, one of %v", brickPath, rings))
 		}
-		v = append(v, t.readme(brickPath, brick.Name, brick.Purpose, brick.State == "living" && brick.Zone != kernel)...)
+		living := bordered
+		if brick.Zone == kernel {
+			living = bare
+		}
+		v = append(v, t.readme(brickPath, brick.Name, brick.Purpose, formOf(brick.Status, living))...)
+	}
+	for _, hostPath := range t.hostPaths() {
+		host := t.Hosts[hostPath]
+		if host.Name != path.Base(hostPath) {
+			v = append(v, fmt.Sprintf("%s/host.yaml: declares the host %q", hostPath, host.Name))
+		}
+		v = append(v, t.declared(hostPath+"/host.yaml", host.Status, host.DecidedBy)...)
+		if !slices.Contains(languages, host.Language) {
+			v = append(v, fmt.Sprintf("%s/host.yaml: language %q is not one of %v", hostPath, host.Language, languages))
+		}
+		v = append(v, t.readme(hostPath, host.Name, host.Purpose, formOf(host.Status, bordered))...)
+	}
+	for _, unitPath := range t.unitPaths() {
+		unit := t.Units[unitPath]
+		if unit.Inline {
+			v = append(v, t.declared("product.yaml: the unit "+unitPath, unit.Status, unit.DecidedBy)...)
+			if _, err := fs.Stat(t.FS, unitPath); err != nil && unit.Status == "living" {
+				v = append(v, fmt.Sprintf("product.yaml: the unit %s is declared living, and is no folder", unitPath))
+			}
+			continue
+		}
+		if unit.Name != path.Base(unitPath) {
+			v = append(v, fmt.Sprintf("%s/unit.yaml: declares the unit %q", unitPath, unit.Name))
+		}
+		v = append(v, t.declared(unitPath+"/unit.yaml", unit.Status, unit.DecidedBy)...)
+		v = append(v, t.readme(unitPath, unit.Name, unit.Purpose, formOf(unit.Status, bare))...)
+	}
+	for _, zonePath := range t.zonePaths() {
+		for _, kind := range t.Zones[zonePath].Kinds {
+			_, isBrick := t.Bricks[kind.Owner]
+			if !isBrick {
+				v = append(v, fmt.Sprintf("%s/zone.yaml: the kind %s is read by %q, which is no brick", zonePath, kind.Name, kind.Owner))
+			}
+			v = append(v, t.declared(zonePath+"/zone.yaml: the kind "+kind.Name, kind.Status, kind.DecidedBy)...)
+			v = append(v, t.readme(zonePath+"/"+kind.Name, kind.Name, kind.Purpose, bare)...)
+		}
 	}
 	for _, parent := range t.parents() {
 		if raw, _ := fs.ReadFile(t.FS, parent+"/README.md"); !strings.HasPrefix(string(raw), "# "+parent+"\n\n") {
@@ -145,9 +233,9 @@ func (t Tree) described() []string {
 	return v
 }
 
-// invariant: a README opens with its title and its purpose. A zone and a live brick then say what they own and
-// what they never do; an empty brick and a brick of core say nothing more, but what they never do.
-func (t Tree) readme(dir, title, purpose string, borders bool) []string {
+// invariant: a README opens with its title and its purpose. A zone and a living unit then say what they own and
+// what they never do; an outline says its contract in three lines: what it owns, what it imports, what imports it.
+func (t Tree) readme(dir, title, purpose string, owes form) []string {
 	var v []string
 	if end := strings.TrimSuffix(purpose, "."); purpose == "" || end == purpose || strings.ContainsAny(end, "\n?!") || strings.Contains(end, ". ") {
 		v = append(v, dir+": its purpose is not one sentence")
@@ -158,13 +246,15 @@ func (t Tree) readme(dir, title, purpose string, borders bool) []string {
 	switch {
 	case !opens:
 		v = append(v, dir+"/README.md: does not open with its title and its purpose, word for word")
-	case borders && (!strings.Contains(rest, "\n## Owns\n\n- ") || !strings.Contains(rest, "\n## Never\n\n- ")):
+	case owes == bordered && (!strings.Contains(rest, "\n## Owns\n\n- ") || !strings.Contains(rest, "\n## Never\n\n- ")):
 		v = append(v, dir+"/README.md: does not say what it owns and what it never does, under `## Owns` and `## Never`")
-	case !borders && rest != "" && !strings.HasPrefix(rest, "\n## Never\n\n- "):
-		v = append(v, dir+"/README.md: says more than its purpose and what it never does")
+	case owes == outlined && !contract.MatchString(rest):
+		v = append(v, dir+"/README.md: an outline says its contract in three lines, under `## Contract`: `- Owns:`, `- Imports:`, `- Imported by:`")
 	}
 	return v
 }
+
+var contract = regexp.MustCompile(`^\n## Contract\n\n- Owns: [^\n]+\n- Imports: [^\n]+\n- Imported by: [^\n]+\n`)
 
 // value: the folders that hold zones and are none: `core`, which holds four.
 func (t Tree) parents() []string {
@@ -185,7 +275,8 @@ func (t Tree) anatomy() []string {
 			name := entry.Name()
 			_, isBrick := t.Bricks[zonePath+"/"+name]
 			ofTheAPI := zone.API && !entry.IsDir() && (isGo(name) || name == "api.txt")
-			if !isBrick && !ofTheAPI && name != "README.md" && name != "zone.yaml" && !slices.Contains(zone.Holds, name) && !slices.Contains(zone.Kinds, name) {
+			ofTheShelf := zone.Effects != nil && name == storesList
+			if !isBrick && !ofTheAPI && !ofTheShelf && name != "README.md" && name != "zone.yaml" && !slices.Contains(zone.Holds, name) && !zone.kind(name) {
 				v = append(v, fmt.Sprintf("%s/%s: neither a brick nor a name its zone declares", zonePath, name))
 			}
 		}
@@ -208,7 +299,7 @@ func (t Tree) anatomy() []string {
 			case brick.Zone == kernel:
 				known = name == "README.md" || name == "brick.yaml" || !entry.IsDir() && isGo(name)
 			case brick.Zone == "apps":
-				known = slices.Contains(programFacets, name) || slices.Contains(brick.Programs, name)
+				known = slices.Contains(programFacets, name) || slices.Contains(brick.Hosts, name)
 			}
 			if !known {
 				v = append(v, fmt.Sprintf("%s/%s: not a name of the anatomy", brickPath, name))
@@ -225,22 +316,35 @@ func (t Tree) anatomy() []string {
 
 func (t Tree) emptiness() []string {
 	var v []string
+	outline := func(dir string, declaration ...string) {
+		for _, name := range t.files(dir, func(string) bool { return true }) {
+			if name != dir+"/README.md" && !slices.Contains(declaration, strings.TrimPrefix(name, dir+"/")) {
+				v = append(v, name+": inside an outline, which holds its README and its declaration alone")
+			}
+		}
+	}
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
-		switch held := t.files(brickPath, func(string) bool { return true }); brick.State {
-		case "outline":
-			for _, name := range held {
-				if name != brickPath+"/README.md" && name != brickPath+"/brick.yaml" {
-					v = append(v, name+": inside a brick declared empty")
-				}
-			}
-			if len(brick.Publishes.Calls) > 0 {
-				v = append(v, brickPath+"/brick.yaml: an empty brick publishes nothing yet")
-			}
-		case "living":
-			if !slices.ContainsFunc(held, isCode) {
-				v = append(v, brickPath+": declared live, and holds no code")
-			}
+		switch held := t.files(brickPath, func(string) bool { return true }); {
+		case brick.Status == "outline" && brick.Extension != nil:
+			outline(brickPath, "extension.yaml", "extension.go")
+		case brick.Status == "outline":
+			outline(brickPath, "brick.yaml")
+		case brick.Status == "living" && !slices.ContainsFunc(held, isCode):
+			v = append(v, brickPath+": declared living, and holds no code")
+		}
+	}
+	for _, hostPath := range t.hostPaths() {
+		switch held := t.files(hostPath, isCode); {
+		case t.Hosts[hostPath].Status == "outline":
+			outline(hostPath, "host.yaml")
+		case t.Hosts[hostPath].Status == "living" && len(held) == 0:
+			v = append(v, hostPath+": declared living, and holds no code")
+		}
+	}
+	for _, unitPath := range t.unitPaths() {
+		if unit := t.Units[unitPath]; unit.Status == "outline" && !unit.Inline {
+			outline(unitPath, "unit.yaml")
 		}
 	}
 	return v
@@ -381,7 +485,7 @@ func (t Tree) throughContracts() []string {
 func (t Tree) layered() []string {
 	return slices.DeleteFunc(t.brickPaths(), func(brickPath string) bool {
 		brick := t.Bricks[brickPath]
-		return brick.State != "living" || brick.Language != "go" || brick.Zone == kernel || brick.Zone == "apps"
+		return brick.Status != "living" || brick.Language != "go" || brick.Zone == kernel || brick.Zone == "apps"
 	})
 }
 
@@ -567,10 +671,12 @@ func (t Tree) environment() []string {
 func (t Tree) configured() []string {
 	var v []string
 	owners := map[string]string{}
-	for _, brickPath := range t.extensions() {
-		for _, setting := range t.Bricks[brickPath].Extension.Settings {
-			owners[setting] = "the setting of " + brickPath
+	for _, entryPath := range t.entryPaths() {
+		for _, setting := range t.document(entryPath).Settings {
+			owners[setting.Name] = "the setting " + setting.Name + " of " + entryPath
 		}
+	}
+	for _, brickPath := range t.extensions() {
 		for _, key := range t.Bricks[brickPath].Extension.Keys {
 			owners[key] = "the Machinefile key of " + brickPath
 		}
@@ -599,7 +705,9 @@ func (t Tree) unnamed() []string {
 			continue
 		}
 		for _, given := range brick.Extension.Names() {
-			names = append(names, name{brickPath, given, word(given)})
+			if !slices.Contains(shared, given) {
+				names = append(names, name{brickPath, given, word(given)})
+			}
 		}
 	}
 	for _, file := range t.zoneFiles(func(string) bool { return true }) {
@@ -626,8 +734,10 @@ func (t Tree) entryPaths() []string {
 	var entries []string
 	for _, zonePath := range t.zonePaths() {
 		for _, kind := range t.Zones[zonePath].Kinds {
-			for _, entry := range t.entries(zonePath + "/" + kind) {
-				entries = append(entries, zonePath+"/"+kind+"/"+entry.Name())
+			for _, entry := range t.entries(zonePath + "/" + kind.Name) {
+				if entry.Name() != "README.md" {
+					entries = append(entries, zonePath+"/"+kind.Name+"/"+entry.Name())
+				}
 			}
 		}
 	}
@@ -656,8 +766,146 @@ func (t Tree) shelf() []string {
 			Name string `yaml:"name"`
 		}
 		raw, _ := fs.ReadFile(t.FS, entryPath+"/entry.yaml")
-		if err := decodeLoose(raw, &entry); err != nil || entry.Kind != path.Base(path.Dir(entryPath)) || entry.Name != path.Base(entryPath) {
+		if err := decodeLoose(raw, &entry); err != nil || !slices.Contains([]string{entry.Kind, entry.Kind + "s"}, path.Base(path.Dir(entryPath))) || entry.Name != path.Base(entryPath) {
 			v = append(v, fmt.Sprintf("%s: an entry is a folder with an entry.yaml that declares its own kind and name", entryPath))
+		}
+	}
+	return v
+}
+
+// value: what the document of an entry of the store names: the sizes it is made of, and what it holds.
+type document struct {
+	Image    string   `yaml:"image"`
+	Kits     []string `yaml:"kits"`
+	Plugins  []string `yaml:"plugins"`
+	Requires []string `yaml:"requires"`
+	Provides []string `yaml:"provides"`
+	Settings []struct {
+		Name string `yaml:"name"`
+	} `yaml:"settings"`
+}
+
+func (t Tree) document(entryPath string) document {
+	var d document
+	raw, _ := fs.ReadFile(t.FS, entryPath+"/entry.yaml")
+	_ = decodeLoose(raw, &d)
+	return d
+}
+
+// value: the sizes of the store, the smallest first, and what each may name: the shelf it reaches, by the key that
+// names it. A template names an image and kits, a kit names plugins, a plugin names the plugins it requires.
+var nesting = map[string]map[string]string{
+	"images":    {},
+	"plugins":   {"requires": "plugins"},
+	"kits":      {"plugins": "plugins"},
+	"templates": {"image": "images", "kits": "kits"},
+}
+
+// invariant: the store nests one way. An entry names only what its size may name, and every name it gives is an
+// entry of the shelf below.
+func (t Tree) nested() []string {
+	var v []string
+	for _, entryPath := range t.entryPaths() {
+		shelf := path.Dir(entryPath)
+		allowed, sized := nesting[path.Base(shelf)]
+		if !sized || t.Bricks[t.brickOf(entryPath)].Extension != nil {
+			continue
+		}
+		d := t.document(entryPath)
+		named := map[string][]string{"kits": d.Kits, "plugins": d.Plugins, "requires": d.Requires}
+		if d.Image != "" {
+			named["image"] = []string{d.Image}
+		}
+		for _, key := range []string{"image", "kits", "plugins", "requires"} {
+			below, may := allowed[key]
+			for _, name := range named[key] {
+				if !may {
+					v = append(v, fmt.Sprintf("%s: names %s under `%s`, which an entry of %s never does: a template names an image and kits, a kit names plugins, a plugin names the plugins it requires", entryPath, name, key, path.Base(shelf)))
+				} else if !slices.Contains(t.entryPaths(), path.Dir(shelf)+"/"+below+"/"+name) {
+					v = append(v, fmt.Sprintf("%s: names %s under `%s`, which is no entry of %s/%s", entryPath, name, key, path.Dir(shelf), below))
+				}
+			}
+		}
+	}
+	return v
+}
+
+var retired = regexp.MustCompile(`(?i)(^|[^/\w-])packages?($|[^/.\w-])`)
+
+// invariant: the store says plugin: the word it replaced is in no document and no page of a shelf.
+func (t Tree) worded() []string {
+	var v []string
+	for _, zonePath := range t.shelves() {
+		for _, file := range t.files(zonePath, func(name string) bool { return !isGo(name) }) {
+			if raw, _ := fs.ReadFile(t.FS, file); retired.Match(raw) {
+				v = append(v, file+": says `package`: a thing a machine can have is a plugin")
+			}
+		}
+	}
+	return v
+}
+
+// value: the zones that are a shelf: the ones that list kinds.
+func (t Tree) shelves() []string {
+	return slices.DeleteFunc(t.zonePaths(), func(zonePath string) bool { return len(t.Zones[zonePath].Kinds) == 0 })
+}
+
+// invariant: the code of a shelf is its list and the effects it lists. An effect is one file beside the document of
+// its plugin, imports the vocabulary of effects and the standard library, and is listed.
+func (t Tree) packages() []string {
+	var v []string
+	for _, zonePath := range t.shelves() {
+		list := zonePath + "/" + storesList
+		listed := t.imports(list)
+		for _, file := range t.files(zonePath, isGo) {
+			dir := path.Dir(file)
+			isEntry := slices.Contains(t.entryPaths(), dir)
+			isEffect := isEntry && (path.Base(file) == effectFile || proof(file))
+			if isEffect && t.Zones[zonePath].Effects == nil {
+				v = append(v, fmt.Sprintf("%s: an effect, in a shelf whose `zone.yaml` declares no effects", file))
+			}
+			if file != list && !isEffect {
+				v = append(v, fmt.Sprintf("%s: code of the store is the list, `%s`, and an `%s` beside the document of a plugin", file, list, effectFile))
+				continue
+			}
+			for _, imported := range t.imports(file) {
+				inside, isLocal := local(imported)
+				first, _, _ := strings.Cut(imported, "/")
+				switch {
+				case !isLocal && !strings.Contains(first, "."), inside == effects, inside == dir && proof(file):
+				case file == list && slices.Contains(t.entryPaths(), inside):
+				default:
+					v = append(v, fmt.Sprintf("%s: imports %s: a plugin of the store imports the vocabulary of effects (%s) and the standard library, never the API of extensions, an extension or a brick", file, imported, effects))
+				}
+			}
+			if isEffect && !proof(file) && !slices.Contains(listed, Module+"/"+dir) {
+				v = append(v, fmt.Sprintf("%s: an effect no line of %s lists", file, list))
+			}
+		}
+	}
+	return v
+}
+
+// invariant: no extension has the name of a plugin of the store, or of a command a plugin provides.
+func (t Tree) features() []string {
+	var v []string
+	had := map[string]string{}
+	for _, entryPath := range t.entryPaths() {
+		if t.Bricks[t.brickOf(entryPath)].Extension != nil {
+			continue
+		}
+		var entry struct {
+			Provides []string `yaml:"provides"`
+		}
+		raw, _ := fs.ReadFile(t.FS, entryPath+"/entry.yaml")
+		_ = decodeLoose(raw, &entry)
+		for _, name := range append(entry.Provides, path.Base(entryPath)) {
+			had[name] = entryPath
+		}
+	}
+	for _, brickPath := range t.extensions() {
+		if entryPath, isPackage := had[path.Base(brickPath)]; isPackage {
+			v = append(v, fmt.Sprintf("%s: has the name of what the plugin %s gives a machine: an extension adds a capability to the program, and a thing a machine can have is a plugin of the store", brickPath, entryPath))
 		}
 	}
 	return v
@@ -820,7 +1068,7 @@ func (t Tree) silent() []string {
 	}
 	for _, file := range slices.Concat(t.zoneFiles(func(string) bool { return true }), outside) {
 		raw, _ := fs.ReadFile(t.FS, file)
-		if strings.Contains(string(raw), Legacy) {
+		if file != MapPage && strings.Contains(string(raw), Legacy) {
 			v = append(v, fmt.Sprintf("%s: names %s: nothing outside the folder of what is replaced imports it or points to it", file, Legacy))
 		}
 	}
@@ -833,10 +1081,6 @@ func (t Tree) owners() []string {
 	for _, origin := range t.Origins {
 		p := origin.Path
 		_, err := fs.Stat(t.FS, p)
-		_, isZone := t.Zones[origin.Destination]
-		_, isBrick := t.Bricks[origin.Destination]
-		// invariant: an extension may be a destination before it is born: its folder is all it takes.
-		isBrick = isBrick || t.Zones[path.Dir(origin.Destination)].Extensions
 		switch other, taken := owner[p]; {
 		case taken:
 			v = append(v, fmt.Sprintf("%s: %s is listed twice, for %s and for %s", Migration, p, other, origin.Destination))
@@ -844,10 +1088,89 @@ func (t Tree) owners() []string {
 			v = append(v, fmt.Sprintf("%s: %s is not a path outside the skeleton, from the root", Migration, p))
 		case err != nil && !strings.HasPrefix(p, "@"):
 			v = append(v, fmt.Sprintf("%s: %s does not exist", Migration, p))
-		case !isZone && !isBrick && origin.Destination != "deleted" && origin.Destination != "unplaced":
-			v = append(v, fmt.Sprintf("%s: %s goes to %s, which is no brick, no zone, and neither `deleted` nor `unplaced`", Migration, p, origin.Destination))
+		case origin.Destination == Deleted && origin.Because == "":
+			v = append(v, fmt.Sprintf("%s: %s is deleted, and the row does not say why", Migration, p))
+		case origin.Destination != Deleted && t.Kind(origin.Destination) == "":
+			v = append(v, fmt.Sprintf("%s: %s goes to %s, which is no brick, no zone, no host, no unit of the skeleton, and not `%s`", Migration, p, origin.Destination, Deleted))
 		}
 		owner[p] = origin.Destination
+	}
+	return v
+}
+
+// value: the destination of what goes nowhere.
+const Deleted = "deleted"
+
+// value: what a path of the skeleton is, as the map says it; empty for a path that is no unit.
+func (t Tree) Kind(p string) string {
+	if brick, isBrick := t.Bricks[p]; isBrick {
+		switch {
+		case brick.Extension != nil:
+			return "extension"
+		case brick.Zone == "apps":
+			return "app"
+		case brick.Zone == "primitives":
+			return "primitive"
+		case strings.HasPrefix(brick.Zone, "core/"):
+			return "core"
+		}
+		return brick.Zone
+	}
+	if _, isHost := t.Hosts[p]; isHost {
+		return "host"
+	}
+	if _, isUnit := t.Units[p]; isUnit {
+		return path.Dir(p)
+	}
+	if zone, isZone := t.Zones[p]; isZone {
+		if zone.API {
+			return "core"
+		}
+		return "zone"
+	}
+	if zone, isZone := t.Zones[path.Dir(p)]; isZone && zone.kind(path.Base(p)) {
+		return "kind"
+	}
+	return ""
+}
+
+// value: the row of the migration map a path has, and whether it has one.
+func (t Tree) Row(p string) (Origin, bool) {
+	i := slices.IndexFunc(t.Origins, func(o Origin) bool { return o.Path == p })
+	if i < 0 {
+		return Origin{}, false
+	}
+	return t.Origins[i], true
+}
+
+// value: every folder of what is replaced that has no row: a folder is placed by its own row, or by a row for every
+// folder it holds; a file follows its folder.
+func (t Tree) unplaced(p string) []string {
+	if _, placed := t.Row(p); placed {
+		return nil
+	}
+	var missing []string
+	whole := true
+	for _, entry := range t.entries(p) {
+		if entry.IsDir() {
+			child := p + "/" + entry.Name()
+			found := t.unplaced(child)
+			whole = whole && slices.Equal(found, []string{child})
+			missing = append(missing, found...)
+		}
+	}
+	if whole {
+		return []string{p}
+	}
+	return missing
+}
+
+func (t Tree) placed() []string {
+	var v []string
+	for _, p := range t.unplaced(Legacy) {
+		if _, err := fs.Stat(t.FS, p); err == nil {
+			v = append(v, fmt.Sprintf("%s: %s has no row: it goes to a unit of the skeleton, or it is `%s` with its reason", Migration, p, Deleted))
+		}
 	}
 	return v
 }

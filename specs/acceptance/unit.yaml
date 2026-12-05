@@ -1,0 +1,4 @@
+unit: acceptance
+purpose: 'The built program on a real machine, story by story, before a release.'
+status: outline
+decided-by: chair, to confirm

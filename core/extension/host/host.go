@@ -65,15 +65,44 @@ func Validate(extensions ...extension.Extension) error {
 		}
 	}
 	for _, e := range extensions {
-		for _, key := range e.Configuration.Keys {
-			for _, concept := range []string{"the setting ", "the key "} {
-				if other, taken := owners[concept+key.Name]; taken {
-					return Refused.Of(fmt.Sprintf("%s: the configuration key %s has the name of %s%s given by %s: how the program runs is neither a state of a machine nor what a machine should be", e.Name, key.Name, concept, key.Name, other))
-				}
+		for _, key := range configured(e) {
+			if other, taken := owners["the key "+key]; taken {
+				return Refused.Of(fmt.Sprintf("%s: the configuration key %s has the name of the key %s given by %s: how the program runs is not what a machine should be", e.Name, key, key, other))
 			}
 		}
 	}
 	return nil
+}
+
+// value: the keys of the configuration an extension declares, or will.
+func configured(e extension.Extension) []string {
+	if e.Outline != nil {
+		return e.Outline.Configuration
+	}
+	keys := make([]string, len(e.Configuration.Keys))
+	for i, key := range e.Configuration.Keys {
+		keys[i] = key.Name
+	}
+	return keys
+}
+
+// value: what is wrong with an outline: it gives names alone, each one a name its concept could carry.
+func outlined(e extension.Extension) string {
+	if len(e.Kinds)+len(e.Calls)+len(e.Keys)+len(e.Tabs)+len(e.Checks)+len(e.Configuration.Keys) > 0 {
+		return "it is an outline and gives more than names: an outline holds nothing that runs"
+	}
+	for _, named := range e.Outline.Calls {
+		if brick, verb, _ := strings.Cut(named, "."); brick != e.Name || !noun.MatchString(verb) {
+			return fmt.Sprintf("the call %s is not named %s.<verb>", named, e.Name)
+		}
+	}
+	o := e.Outline
+	for _, named := range slices.Concat(o.Kinds, o.Keys, o.Tabs, o.Checks, o.Configuration) {
+		if !noun.MatchString(named) {
+			return fmt.Sprintf("the name %q is not lowercase letters, digits and dashes", named)
+		}
+	}
+	return ""
 }
 
 // value: the section of the configuration an extension declares, named after it: the one name a section can have.
@@ -86,14 +115,19 @@ func Section(e extension.Extension) extension.Section {
 // value: every noun an extension gives the program, each said with its concept.
 func Nouns(e extension.Extension) []string {
 	nouns := []string{"the name " + e.Name}
+	if o := e.Outline; o != nil {
+		for concept, names := range map[string][]string{"the kind ": o.Kinds, "the key ": o.Keys, "the tab ": o.Tabs} {
+			for _, named := range names {
+				nouns = append(nouns, concept+named)
+			}
+		}
+		slices.Sort(nouns[1:])
+	}
 	for _, kind := range e.Kinds {
 		nouns = append(nouns, "the kind "+kind.Name)
 	}
 	for _, key := range e.Keys {
 		nouns = append(nouns, "the key "+key.Name)
-	}
-	for _, setting := range e.Settings {
-		nouns = append(nouns, "the setting "+setting.Name)
 	}
 	for _, tab := range e.Tabs {
 		nouns = append(nouns, "the tab "+tab.ID)
@@ -113,6 +147,9 @@ func refusal(e extension.Extension) string {
 		if !slices.Contains(grants, grant) || slices.Contains(e.Grants[:i], grant) {
 			return fmt.Sprintf("the grant %q is unknown, or declared twice", grant)
 		}
+	}
+	if e.Outline != nil {
+		return outlined(e)
 	}
 	runs := slices.Contains(e.Grants, extension.RunOnMachine)
 	var calls []string
@@ -140,16 +177,6 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the key %q has no name or no plan", key.Name)
 		case !runs:
 			return fmt.Sprintf("the key %s needs the grant %s: its steps run on the machine", key.Name, extension.RunOnMachine)
-		}
-	}
-	for _, setting := range e.Settings {
-		switch {
-		case !noun.MatchString(setting.Name) || setting.Set == nil:
-			return fmt.Sprintf("the setting %q has no name or no set", setting.Name)
-		case len(setting.Undo) == 0:
-			return fmt.Sprintf("the setting %s has no undo: every contribution has its taking back", setting.Name)
-		case !runs:
-			return fmt.Sprintf("the setting %s needs the grant %s: its steps run on the machine", setting.Name, extension.RunOnMachine)
 		}
 	}
 	for _, tab := range e.Tabs {

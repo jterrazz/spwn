@@ -7,11 +7,19 @@ import (
 	"spwn.sh/core/extension"
 )
 
+// value: whether an extension is written, or is the names of what it will give.
+func Status(e extension.Extension) string {
+	if e.Outline != nil {
+		return "outline"
+	}
+	return "living"
+}
+
 // value: the `extension.yaml` of an extension: what a store lists without running it, written from the value and
 // never by hand. An absent list is an absent contribution.
 func Manifest(e extension.Extension) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "extension: %s\nsummary: '%s'\napi: %d\n", e.Name, strings.ReplaceAll(e.Summary, "'", "''"), extension.API)
+	fmt.Fprintf(&b, "extension: %s\nsummary: '%s'\napi: %d\nstatus: %s\n", e.Name, strings.ReplaceAll(e.Summary, "'", "''"), extension.API, Status(e))
 	list := func(name string, items []string) {
 		if len(items) == 0 {
 			return
@@ -21,9 +29,30 @@ func Manifest(e extension.Extension) string {
 			b.WriteString("    - " + item + "\n")
 		}
 	}
-	var grants, kinds, calls, keys, settings, checks []string
+	var grants, kinds, calls, keys, checks []string
 	for _, grant := range e.Grants {
 		grants = append(grants, string(grant))
+	}
+	if o := e.Outline; o != nil {
+		list("grants", grants)
+		list("kinds", o.Kinds)
+		list("calls", o.Calls)
+		list("keys", o.Keys)
+		if len(o.Tabs) > 0 {
+			b.WriteString("tabs:\n")
+		}
+		for _, tab := range o.Tabs {
+			b.WriteString("    - id: " + tab + "\n")
+		}
+		list("checks", o.Checks)
+		list("configuration", o.Configuration)
+		if len(o.Awaits) > 0 {
+			b.WriteString("awaits:\n")
+		}
+		for _, awaited := range o.Awaits {
+			b.WriteString("    - '" + strings.ReplaceAll(awaited, "'", "''") + "'\n")
+		}
+		return b.String()
 	}
 	for _, kind := range e.Kinds {
 		kinds = append(kinds, kind.Name)
@@ -34,9 +63,6 @@ func Manifest(e extension.Extension) string {
 	for _, key := range e.Keys {
 		keys = append(keys, key.Name)
 	}
-	for _, setting := range e.Settings {
-		settings = append(settings, setting.Name)
-	}
 	for _, check := range e.Checks {
 		checks = append(checks, check.Name)
 	}
@@ -44,7 +70,6 @@ func Manifest(e extension.Extension) string {
 	list("kinds", kinds)
 	list("calls", calls)
 	list("keys", keys)
-	list("settings", settings)
 	if len(e.Tabs) > 0 {
 		b.WriteString("tabs:\n")
 	}

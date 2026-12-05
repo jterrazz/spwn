@@ -72,7 +72,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 			`{"machine":"dev","findings":[` +
 				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +
 				`{"check":"nearly-full","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `"}]}` + "\n", ""},
-		{"a setting an extension gives is set by the core", []string{"setting", "set", "dev", "git-signing", "on"}, 0,
+		{"the effect of a plugin of the store is run by the core", []string{"setting", "set", "dev", "git-signing", "on"}, 0,
 			"machine: dev\nname: git-signing\nvalue: on\neffect: sign with the machine's own key, then sign every commit\n", ""},
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "usage", "ghost"}, 2, "",
 			"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machine list` to read the names\n"},

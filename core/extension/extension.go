@@ -8,12 +8,13 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/confirmation"
+	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/failure"
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of this package
 // changes.
-const API = 0
+const API = 1
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.
@@ -21,25 +22,38 @@ type Extension struct {
 	// invariant: lowercase, and the prefix of every call it binds.
 	Name string
 	// invariant: one sentence.
-	Summary  string
-	Grants   []Grant
-	Kinds    []Kind
-	Calls    []Call
-	Keys     []Key
-	Settings []Setting
-	Tabs     []Tab
-	Checks   []Check
+	Summary string
+	Grants  []Grant
+	Kinds   []Kind
+	Calls   []Call
+	Keys    []Key
+	Tabs    []Tab
+	Checks  []Check
 	// value: how the program runs this extension: the section of the configuration it declares, named after it. It
 	// is not a setting, which is a state of a machine, nor a key, which is what a machine should be.
 	Configuration Section
+	// value: what the extension will give, by name, while nothing of it is written. An extension that carries one is
+	// an outline: a program lists it, the core keeps its names from every other, and holds nothing else of it.
+	Outline *Outline
+}
+
+// value: the names an outline will give, concept by concept, and what it waits for: each thing it will give that no
+// concept of the API holds yet, in a few words.
+type Outline struct {
+	Kinds         []string
+	Calls         []string
+	Keys          []string
+	Tabs          []string
+	Checks        []string
+	Configuration []string
+	Awaits        []string
 }
 
 // value: what an extension reaches beyond the documents it is handed. What it does not declare is refused.
 type Grant string
 
 const (
-	// value: run a command on the machine, through the handle; a key and a setting need it, since their steps run
-	// there.
+	// value: run a command on the machine, through the handle; a key needs it, since its steps run there.
 	RunOnMachine Grant = "run-on-machine"
 	// value: read and write files of the host, in its adapters alone.
 	HostFiles Grant = "host-files"
@@ -77,21 +91,6 @@ type Key struct {
 	Plan func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
 }
 
-// value: one thing to do on a machine, as a document: the words a person approves, and the command the core runs.
-type Step struct {
-	Does string   `json:"does"`
-	Run  []string `json:"run"`
-}
-
-// value: one named value of a machine. Set answers the steps a value takes and refuses a value it does not; Undo
-// takes it back. The core keeps the value: a setting holds no state.
-type Setting struct {
-	Name    string
-	Summary string
-	Set     func(value string) ([]Step, error)
-	Undo    []Step
-}
-
 // value: a place on every machine: the call that answers its document, and the name of the display that draws it.
 type Tab struct {
 	ID      string
@@ -127,6 +126,8 @@ type (
 	Action                   = confirmation.Action
 	Section                  = configuration.Section
 	Values                   = configuration.Values
+	// value: one thing to do on a machine, as a document: the words a person approves, and the command the core runs.
+	Step = effect.Step
 )
 
 const (

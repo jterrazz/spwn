@@ -1,0 +1,4 @@
+unit: adapters
+purpose: 'Every adapter against the real technology it speaks to, run where that technology is.'
+status: outline
+decided-by: chair, to confirm

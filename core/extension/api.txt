@@ -1,4 +1,4 @@
-api: 0
+api: 1
 
 const (
 	Refused		= failure.Refused
@@ -12,7 +12,7 @@ const (
 	HostFiles	Grant	= "host-files"
 )
 
-const API = 0
+const API = 1
 
 func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
 
@@ -33,6 +33,8 @@ type (
 	Action				= confirmation.Action
 	Section				= configuration.Section
 	Values				= configuration.Values
+
+	Step	= effect.Step
 )
 
 type Call func(Machine) Handler
@@ -50,16 +52,17 @@ type Entry struct {
 type Extension struct {
 	Name	string
 
-	Summary		string
-	Grants		[]Grant
-	Kinds		[]Kind
-	Calls		[]Call
-	Keys		[]Key
-	Settings	[]Setting
-	Tabs		[]Tab
-	Checks		[]Check
+	Summary	string
+	Grants	[]Grant
+	Kinds	[]Kind
+	Calls	[]Call
+	Keys	[]Key
+	Tabs	[]Tab
+	Checks	[]Check
 
 	Configuration	Section
+
+	Outline	*Outline
 }
 
 type Finding struct {
@@ -90,21 +93,19 @@ type Machine interface {
 	Configuration() Values
 }
 
+type Outline struct {
+	Kinds		[]string
+	Calls		[]string
+	Keys		[]string
+	Tabs		[]string
+	Checks		[]string
+	Configuration	[]string
+	Awaits		[]string
+}
+
 type Ran struct {
 	Output	string	`json:"output"`
 	Exit	int	`json:"exit"`
-}
-
-type Setting struct {
-	Name	string
-	Summary	string
-	Set	func(value string) ([]Step, error)
-	Undo	[]Step
-}
-
-type Step struct {
-	Does	string		`json:"does"`
-	Run	[]string	`json:"run"`
 }
 
 type Tab struct {

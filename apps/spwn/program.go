@@ -9,6 +9,7 @@ import (
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/machine/engine"
 	"spwn.sh/primitives/board"
+	"spwn.sh/store"
 )
 
 // value: the name the specimen program answers to.
@@ -27,7 +28,7 @@ type Composed struct {
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
 // linked.
 func Compose() (Composed, error) {
-	return Over(engine.World{}, Extensions...)
+	return Over(engine.World{Effects: store.Effects}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or

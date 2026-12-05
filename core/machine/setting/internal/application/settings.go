@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/setting/contract"
 	"spwn.sh/core/machine/setting/internal/application/ports"
 	"spwn.sh/core/machine/setting/internal/domain"
@@ -13,8 +14,9 @@ import (
 type Settings struct {
 	Shelf  ports.Shelf
 	Values ports.Values
-	// invariant: the settings given by code are found by their name, and no name is written in this brick.
-	Given []extension.Setting
+	// invariant: the effects of the plugins of the store are found by their name, and no name is written in this
+	// brick.
+	Given []effect.Effect
 }
 
 func (s Settings) Set(ctx context.Context, machine extension.Machine, in contract.SetInput) (contract.Applied, error) {
@@ -75,7 +77,7 @@ func (s Settings) Unset(ctx context.Context, machine extension.Machine, in contr
 
 // value: what makes a name a setting: a setting given by code under that name, or else an entry of the store,
 // whose value is accepted by the rule and kept.
-func (s Settings) find(raw string) (*extension.Setting, domain.Declared, error) {
+func (s Settings) find(raw string) (*effect.Effect, domain.Declared, error) {
 	name, err := domain.Named(raw)
 	if err != nil {
 		return nil, domain.Declared{}, err

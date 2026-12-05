@@ -3,7 +3,6 @@ package example
 import (
 	"context"
 	"embed"
-	"errors"
 	"strings"
 
 	"spwn.sh/core/extension"
@@ -57,14 +56,8 @@ func Extension() extension.Extension {
 		Kinds:   []extension.Kind{extension.KindOf[greeting]("greeting", shipped)},
 		Calls:   []extension.Call{extension.Bind(read, answer)},
 		Keys:    []extension.Key{extension.KeyOf("example", plan)},
-		Settings: []extension.Setting{{
-			Name:    "example-mode",
-			Summary: "Whether the machine says its word of welcome.",
-			Set:     mode,
-			Undo:    []extension.Step{{Does: "say it one last time", Run: welcome}},
-		}},
-		Tabs:   []extension.Tab{{ID: "example", Title: "Example", Answers: read.Name, Display: "example"}},
-		Checks: []extension.Check{{Name: "welcomed", Read: welcomed}},
+		Tabs:    []extension.Tab{{ID: "example", Title: "Example", Answers: read.Name, Display: "example"}},
+		Checks:  []extension.Check{{Name: "welcomed", Read: welcomed}},
 
 		Configuration: extension.Configured[configured]("How the specimen runs."),
 	}
@@ -91,13 +84,6 @@ func plan(_ context.Context, _ extension.Machine, wanted string) ([]extension.St
 		return nil, nil
 	}
 	return []extension.Step{{Does: "say " + wanted, Run: welcome}}, nil
-}
-
-func mode(value string) ([]extension.Step, error) {
-	if value != "on" {
-		return nil, errors.New("it is `on`")
-	}
-	return []extension.Step{{Does: "say the word of welcome", Run: welcome}}, nil
 }
 
 func welcomed(ctx context.Context, machine extension.Machine) ([]extension.Finding, error) {

@@ -22,11 +22,18 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 	build := contract.Build{API: extension.API, Extensions: make([]contract.Extension, len(e.Extensions))}
 	for i, given := range e.Extensions {
 		listed := contract.Extension{
-			Name: given.Name, Summary: given.Summary,
-			Grants: []string{}, Kinds: []string{}, Calls: []string{}, Keys: []string{}, Settings: []string{}, Tabs: []contract.Tab{}, Checks: []string{},
+			Name: given.Name, Summary: given.Summary, Status: host.Status(given),
+			Grants: []string{}, Kinds: []string{}, Calls: []string{}, Keys: []string{}, Tabs: []contract.Tab{}, Checks: []string{},
 		}
 		for _, grant := range given.Grants {
 			listed.Grants = append(listed.Grants, string(grant))
+		}
+		if o := given.Outline; o != nil {
+			listed.Kinds, listed.Calls, listed.Keys = append(listed.Kinds, o.Kinds...), append(listed.Calls, o.Calls...), append(listed.Keys, o.Keys...)
+			listed.Checks = append(listed.Checks, o.Checks...)
+			for _, tab := range o.Tabs {
+				listed.Tabs = append(listed.Tabs, contract.Tab{ID: tab})
+			}
 		}
 		for _, kind := range given.Kinds {
 			listed.Kinds = append(listed.Kinds, kind.Name)
@@ -36,9 +43,6 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 		}
 		for _, key := range given.Keys {
 			listed.Keys = append(listed.Keys, key.Name)
-		}
-		for _, setting := range given.Settings {
-			listed.Settings = append(listed.Settings, setting.Name)
 		}
 		for _, tab := range given.Tabs {
 			listed.Tabs = append(listed.Tabs, contract.Tab{ID: tab.ID, Title: tab.Title, Display: tab.Display, Call: tab.Answers})

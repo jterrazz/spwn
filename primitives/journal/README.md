@@ -2,6 +2,8 @@
 
 What happened, one line per act, kept and read back by time and by subject.
 
-## Never
+## Contract
 
-- A measure of load (processor, memory, battery): `core/machine/activity`.
+- Owns: a line of the journal, how long lines are kept, and the reading of them by time and by subject.
+- Imports: `core/kernel`.
+- Imported by: a program, which lists it and hands it every call that ended; no brick.

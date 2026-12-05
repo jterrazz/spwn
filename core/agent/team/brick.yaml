@@ -4,3 +4,7 @@ status: outline
 language: go
 needs:
     - core/agent/project
+publishes:
+    calls:
+        - team.list
+        - team.show

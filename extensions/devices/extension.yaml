@@ -1,0 +1,13 @@
+extension: devices
+summary: 'Say which devices may reach a machine, and forget one.'
+api: 1
+status: outline
+grants:
+    - run-on-machine
+    - host-files
+calls:
+    - devices.list
+    - devices.add
+    - devices.forget
+awaits:
+    - 'a secret kept by the host, which it holds and never reads back in clear'

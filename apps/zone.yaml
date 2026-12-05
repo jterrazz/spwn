@@ -1,5 +1,5 @@
 zone: apps
-purpose: 'The programs, each one the core, the primitives it lists and its list of extensions.'
+purpose: 'What the repository ships: the one program with its faces, and the tools that are not the program.'
 imports:
     - core/kernel
     - core/extension

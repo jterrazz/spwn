@@ -1,6 +1,11 @@
 brick: permissions
-purpose: 'The consents macOS gives Spwn on a machine, each one checked and asked for.'
+purpose: 'The consents the system of a machine gives Spwn, each one checked and asked for.'
 status: outline
 language: go
 needs:
     - core/machine/machine
+publishes:
+    calls:
+        - permissions.list
+    checks:
+        - permissions

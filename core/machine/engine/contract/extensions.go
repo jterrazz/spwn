@@ -12,15 +12,16 @@ type Tab struct {
 // value: one extension of this build, as a host or a person reads it: every name is an open string given by the
 // extension itself, and this contract names none.
 type Extension struct {
-	Name     string   `json:"name"`
-	Summary  string   `json:"summary"`
-	Grants   []string `json:"grants"`
-	Kinds    []string `json:"kinds"`
-	Calls    []string `json:"calls"`
-	Keys     []string `json:"keys"`
-	Settings []string `json:"settings"`
-	Tabs     []Tab    `json:"tabs"`
-	Checks   []string `json:"checks"`
+	Name    string `json:"name"`
+	Summary string `json:"summary"`
+	// value: `living`, or `outline` for one that is listed and not written: its names are what it will give.
+	Status string   `json:"status"`
+	Grants []string `json:"grants"`
+	Kinds  []string `json:"kinds"`
+	Calls  []string `json:"calls"`
+	Keys   []string `json:"keys"`
+	Tabs   []Tab    `json:"tabs"`
+	Checks []string `json:"checks"`
 }
 
 type Build struct {

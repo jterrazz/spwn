@@ -67,15 +67,6 @@ func Conforms(t *testing.T, e extension.Extension) {
 			}
 		}
 	})
-	t.Run("a setting: its undo is steps a person can read and the core can run", func(t *testing.T) {
-		for _, setting := range e.Settings {
-			for _, step := range setting.Undo {
-				if step.Does == "" || len(step.Run) == 0 {
-					t.Errorf("the setting %s undoes with a step that says or runs nothing", setting.Name)
-				}
-			}
-		}
-	})
 	t.Run("a check: it answers on a machine that answers nothing", func(t *testing.T) {
 		for _, check := range e.Checks {
 			if _, err := check.Read(ctx, &probe{}); err != nil {

@@ -6,3 +6,21 @@ needs:
     - core/machine/machinefile
     - core/machine/machine
     - core/machine/setting
+publishes:
+    calls:
+        - app.list
+        - app.show
+        - app.install
+        - app.update
+        - app.move
+        - app.remove
+        - app.matrix
+    kinds:
+        - app
+        - manager
+    keys:
+        - apps
+    tabs:
+        - apps
+    checks:
+        - apps

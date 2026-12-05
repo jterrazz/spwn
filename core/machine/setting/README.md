@@ -2,7 +2,7 @@
 
 The settings of a machine, each one a named value that is set, read and taken back.
 
-It is the example of a core concept that is extended: what makes a name a setting comes from outside, as data (an entry of the store) or as code (a `Setting` an extension gives through `core/extension`), and this brick knows neither by name.
+What makes a name a setting comes from outside, from a plugin of the store: its document, and for the few that need a procedure, the effect beside it. This brick knows neither by name.
 
 ```sh
 .artifacts/go/spwn setting set dev timezone utc
@@ -14,17 +14,17 @@ It is the example of a core concept that is extended: what makes a name a settin
 
 1. `contract/settings.go`, `errors.go`: three calls and the ways they fail. None names a machine: the core reads it first.
 2. `internal/domain/setting.go`: the rule: a setting that lists its values takes no other.
-3. `internal/application/settings.go`: `find` is the whole dispatch: a setting given by code, found by its name, else an entry of the store. `run` applies the steps through the handle, in order.
+3. `internal/application/settings.go`: `find` is the whole dispatch: the effect of a plugin, found by its name, else the document of one. `run` applies the steps through the handle, in order.
 4. `internal/application/ports/ports.go`: the shelf and the values; `files/` and `fake/` pass the one suite of `portstest/`.
 5. `composition.go`: the brick gives its calls as an `extension.Extension`, the form every part of the program takes.
-6. `specs/settings_test.go`: every declared outcome, a setting declared both ways, and the conformance suite of the API.
+6. `specs/settings_test.go`: every declared outcome, a setting with an effect and one without, and the conformance suite of the API.
 
-## A setting, declared twice
+## A setting is held by a plugin of the store
 
-| Declared by | Where                                           | What it takes to add one                            |
-| ----------- | ----------------------------------------------- | --------------------------------------------------- |
-| data        | `store/setting/<name>/entry.yaml`               | a folder and a file: no code, no rebuild            |
-| code        | the `Settings` of an extension, in `extensions` | its rule in that extension, its line in the program |
+| What it is      | Where                                              | What it takes to add one                       |
+| --------------- | -------------------------------------------------- | ---------------------------------------------- |
+| data            | `settings:` in `store/plugins/<plugin>/entry.yaml` | a few lines of a document: no code, no rebuild |
+| data, an effect | `effect.go` in the folder of the plugin            | its one file, and its line in `store/store.go` |
 
 Adding either leaves this brick untouched.
 
@@ -36,10 +36,10 @@ Adding either leaves this brick untouched.
 
 ## Never
 
-- The name of a setting, or what one does: an entry of the store, or the extension that gives it.
+- The name of a setting, or what one does: a plugin of the store, and its effect.
 - Whether the machine exists or runs: the core opens it before this brick is called, and hands it the machine.
 - Running a command by itself: a step runs through the handle, so the core sees every one.
-- The entries of the store: `store/setting/`, as data.
+- The plugins of the store: `store/plugins/`, as data.
 
 ## What is a seed here
 

@@ -12,24 +12,39 @@ import (
 	"spwn.sh/core/machine/setting/internal/domain"
 )
 
-// value: the settings of a project folder: what its `store/setting/<name>/entry.yaml` files declare, and the
-// values kept in `.spwn/settings/<machine>.json`. The zero value is the current folder.
+// value: the settings of a project folder: the ones the plugins of its store hold, each declared in the
+// `store/plugins/<plugin>/entry.yaml` of the plugin that holds it, and the values kept in
+// `.spwn/settings/<machine>.json`. The zero value is the current folder.
 type Store struct {
 	Root string
 }
 
 func (s Store) Setting(name string) (domain.Declared, bool, error) {
-	raw, err := os.ReadFile(filepath.Join(s.Root, "store", "setting", name, "entry.yaml"))
-	if errors.Is(err, fs.ErrNotExist) {
-		return domain.Declared{}, false, nil
+	plugins, err := filepath.Glob(filepath.Join(s.Root, "store", "plugins", "*", "entry.yaml"))
+	if err != nil {
+		return domain.Declared{}, false, err
 	}
-	var entry struct {
-		Values []string `yaml:"values"`
+	for _, plugin := range plugins {
+		var entry struct {
+			Settings []struct {
+				Name   string   `yaml:"name"`
+				Values []string `yaml:"values"`
+			} `yaml:"settings"`
+		}
+		raw, err := os.ReadFile(plugin)
+		if err == nil {
+			err = yaml.Unmarshal(raw, &entry)
+		}
+		if err != nil {
+			return domain.Declared{}, false, err
+		}
+		for _, held := range entry.Settings {
+			if held.Name == name {
+				return domain.Declared{Name: name, Values: held.Values}, true, nil
+			}
+		}
 	}
-	if err == nil {
-		err = yaml.Unmarshal(raw, &entry)
-	}
-	return domain.Declared{Name: name, Values: entry.Values}, err == nil, err
+	return domain.Declared{}, false, nil
 }
 
 func (s Store) Set(machine, name, value string) error {

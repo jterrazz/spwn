@@ -11,6 +11,22 @@ zones:
     - store
     - apps
 laws: specs/architecture/skeleton
+beside:
+    - specs
+    - docs
+units:
+    - unit: docs/concepts
+      purpose: 'What the tree is, and why it is so.'
+      status: living
+    - unit: docs/guides
+      purpose: 'How a change is made, and what proves it.'
+      status: living
+    - unit: docs/reference
+      purpose: 'What is generated from the declarations, and never edited by hand.'
+      status: living
+    - unit: docs/decisions
+      purpose: 'The decisions the repository took alone, one record each.'
+      status: outline
 parts:
     - name: Machines
       space: machine

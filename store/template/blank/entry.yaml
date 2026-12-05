@@ -1,5 +1,0 @@
-kind: template
-name: blank
-summary: 'A machine with nothing installed, the start of every other template.'
-image: macos
-kits: []

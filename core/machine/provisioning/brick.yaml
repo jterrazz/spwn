@@ -7,3 +7,10 @@ needs:
     - core/machine/machine
     - core/machine/setting
     - core/machine/app
+publishes:
+    calls:
+        - provisioning.drift
+        - provisioning.upgrade
+        - provisioning.nightly
+    checks:
+        - drift

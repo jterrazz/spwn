@@ -1,7 +1,0 @@
-kind: setting
-name: timezone
-summary: 'The time zone the clock of the machine is set to.'
-values:
-    - utc
-    - europe/paris
-    - america/new-york

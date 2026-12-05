@@ -3,3 +3,13 @@ purpose: 'The project an agent works in, its declaration at the root of a reposi
 status: outline
 language: go
 needs: []
+publishes:
+    calls:
+        - project.show
+        - project.create
+        - project.plan
+        - project.apply
+        - project.drift
+    kinds:
+        - project
+        - tool

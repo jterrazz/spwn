@@ -6,6 +6,7 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/extension/extensiontest"
+	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/setting"
 	"spwn.sh/core/machine/setting/internal/domain"
 	"spwn.sh/core/machine/setting/internal/infrastructure/fake"
@@ -20,7 +21,7 @@ func (full) Get(string, string) (string, bool, error) { return "", false, errFul
 func (full) Unset(string, string) error               { return errFull }
 
 // value: a setting of the proofs, given by code under a name the brick has never heard of.
-var wallpaper = extension.Setting{
+var wallpaper = effect.Effect{
 	Name:    "wallpaper",
 	Summary: "The colour of the wall.",
 	Set: func(value string) ([]extension.Step, error) {
@@ -43,7 +44,7 @@ type outcome struct {
 }
 
 const (
-	unknown      = "error: setting.unknown-setting: volume\n  no entry of the store and no part of the program declares this setting\n  repair: add `store/setting/<name>/entry.yaml`, or check the name\n"
+	unknown      = "error: setting.unknown-setting: volume\n  no plugin of the store holds this setting\n  repair: declare it in the `entry.yaml` of a plugin, under `settings`, or check the name\n"
 	notSet       = "error: setting.not-set: timezone\n  the setting was never set on this machine\n  repair: set it first with `setting set`\n"
 	storeFailed  = "error: setting.store-failed: timezone: the disk is full\n  the settings could not be read or written\n  repair: check the rights of the `.spwn/` and `store/` folders, then run it again\n"
 	badValueTail = "\n  the setting does not take this value\n  repair: give one of the values the setting declares\n"
@@ -55,7 +56,7 @@ const (
 // code. The streams are exact.
 func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 	store := fake.New(domain.Declared{Name: "timezone", Values: []string{"utc", "europe/paris"}})
-	given := []extension.Setting{wallpaper}
+	given := []effect.Effect{wallpaper}
 	kept, unkept := setting.Over(store, store, given), setting.Over(store, full{}, given)
 	dev := extensiontest.NewMachine("dev", kept).Answer("", 0, "paint", "blue").Answer("", 0, "strip")
 	lab := extensiontest.NewMachine("lab", kept).Answer("", 0, "paint", "blue")

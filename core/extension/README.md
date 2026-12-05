@@ -9,7 +9,6 @@ An extension is one value, `extension.Extension{...}`, and each field of it is a
 | `Call`          | one declared act on a machine; its command, wire and skill are derived         | `engine`, through `host.Calls` |
 | `Tab`           | a place on every machine: the call that answers it, the display that draws it  | `machine`                      |
 | `Key`           | a top-level key of a Machinefile, and the plan that brings a machine to it     | `machinefile`                  |
-| `Setting`       | one named value of a machine: the steps that set it, the steps that undo it    | `setting`                      |
 | `Check`         | a read that says what is wrong on a machine, with the repair                   | `overview`                     |
 | `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one | `host.Entries`                 |
 | `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret   | `engine`, resolved once        |
@@ -36,3 +35,4 @@ An extension is one value, `extension.Extension{...}`, and each field of it is a
 - The name of an extension: a program lists them, in its `extensions.go`.
 - A way to load code while the program runs: an extension is compiled in and listed, or it is not there.
 - A concept no living extension needs: one is added when an example forces it, with `API` raised.
+- A thing a machine can have: an app, a setting, a skill is held by a plugin of the store, and an extension gives at most the kind of one.

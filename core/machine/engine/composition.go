@@ -12,6 +12,7 @@ import (
 	"spwn.sh/core/extension/host"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/engine/contract"
 	"spwn.sh/core/machine/engine/internal/application"
@@ -28,6 +29,8 @@ import (
 // is its configuration.
 type World struct {
 	Project string
+	// value: the effects of the plugins of the store, as the list of the store gives them; the core names none.
+	Effects []effect.Effect
 }
 
 // value: the Machine core, composed: its calls, the calls a brick above may ask, every part that gives through the
@@ -69,12 +72,20 @@ func Over(source ports.Configuration, world World, extensions ...extension.Exten
 		}
 	}
 	var (
-		keys     []extension.Key
-		settings []extension.Setting
-		checks   []extension.Check
+		keys   []extension.Key
+		checks []extension.Check
 	)
+	held := map[string]bool{}
+	for _, given := range world.Effects {
+		if err := given.Sound(); err != nil {
+			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
+		}
+		if held[given.Name] {
+			return Core{}, host.Refused.Of("the effect " + given.Name + ": it is listed twice")
+		}
+		held[given.Name] = true
+	}
 	for _, given := range extensions {
-		settings = append(settings, given.Settings...)
 		for _, key := range given.Keys {
 			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
 				own, err := open(given)(ctx, m.Name())
@@ -96,7 +107,7 @@ func Over(source ports.Configuration, world World, extensions ...extension.Exten
 	}
 	parts := append([]extension.Extension{
 		overview.Compose(checks),
-		setting.Compose(project, settings),
+		setting.Compose(project, world.Effects),
 		machinefile.Compose(project, keys),
 	}, extensions...)
 	if err := host.Validate(parts...); err != nil {

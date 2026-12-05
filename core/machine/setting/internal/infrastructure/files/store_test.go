@@ -16,11 +16,11 @@ func TestTheFilesAreAShelfAndItsValues(t *testing.T) {
 	portstest.Ports(t, func(t *testing.T, declared ...domain.Declared) (ports.Shelf, ports.Values) {
 		root := t.TempDir()
 		for _, setting := range declared {
-			folder := filepath.Join(root, "store", "setting", setting.Name)
+			folder := filepath.Join(root, "store", "plugins", setting.Name)
 			if err := os.MkdirAll(folder, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			entry := "kind: setting\nname: " + setting.Name + "\nvalues: [" + strings.Join(setting.Values, ", ") + "]\n"
+			entry := "kind: plugin\nname: " + setting.Name + "\nsettings:\n    - name: " + setting.Name + "\n      values: [" + strings.Join(setting.Values, ", ") + "]\n"
 			if err := os.WriteFile(filepath.Join(folder, "entry.yaml"), []byte(entry), 0o644); err != nil {
 				t.Fatal(err)
 			}

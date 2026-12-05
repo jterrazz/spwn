@@ -4,3 +4,11 @@ status: outline
 language: go
 needs:
     - core/machine/hypervisor
+publishes:
+    calls:
+        - image.list
+        - image.build
+        - image.update
+        - image.delete
+    tabs:
+        - images

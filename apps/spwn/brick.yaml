@@ -1,9 +1,12 @@
 brick: spwn
-purpose: 'The one program, as the core, its primitives and the list of its extensions, and the specimen binary that runs them.'
+purpose: 'The one program: the core, the primitives it lists and its list of extensions, behind four faces.'
 status: living
 language: go
-programs:
-    - spwn
+hosts:
+    - cli
+    - engine
+    - window
+    - menubar
 needs:
     - core/kernel/call
     - core/kernel/command

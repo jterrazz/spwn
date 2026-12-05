@@ -1,0 +1,4 @@
+host: window
+purpose: 'The window of the program: it asks a machine for its tabs and draws each with the display its tab names.'
+status: living
+language: typescript

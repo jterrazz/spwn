@@ -1,0 +1,15 @@
+kind: plugin
+name: git
+summary: 'Distributed version control system.'
+provides:
+    - git
+app:
+    methods:
+        - os: macos
+          script:
+              run: xcode-select -p >/dev/null 2>&1 || xcode-select --install
+        - family: debian
+          needs:
+              - sudo
+          apt:
+              - git

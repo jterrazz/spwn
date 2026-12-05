@@ -2,14 +2,19 @@
 
 The Machine core: a machine, what it is made of, and the engine that composes them and holds the extensions.
 
-| Brick                                                       | State | Is                                                                                           |
-| ----------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------- |
-| `machine`                                                   | live  | the fleet: list, read with its tabs, start, delete, watch; a command run on one              |
-| `setting`                                                   | live  | the named values of a machine, set, read and taken back                                      |
-| `machinefile`                                               | live  | the file that says what a machine should be: its keys ordered, planned, applied              |
-| `overview`                                                  | live  | one read of everything a machine needs from its owner; the core's own tab                    |
-| `engine`                                                    | live  | the Machine core as one thing: its bricks composed, the API honoured, the configuration read |
-| `hypervisor`, `image`, `provisioning`, `app`, `permissions` | empty | declared, with their purpose and what they never do                                          |
+| Brick          | Status  | Is                                                                                           |
+| -------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `machine`      | living  | the fleet: list, read with its tabs, start, delete, watch; a command run on one              |
+| `setting`      | living  | the named values of a machine, set, read and taken back                                      |
+| `machinefile`  | living  | the file that says what a machine should be: its keys ordered, planned, applied              |
+| `overview`     | living  | one read of everything a machine needs from its owner; the core's own tab                    |
+| `engine`       | living  | the Machine core as one thing: its bricks composed, the API honoured, the configuration read |
+| `hypervisor`   | outline | the closed contract of what runs a virtual machine                                           |
+| `image`        | outline | the images a virtual machine is born from                                                    |
+| `provisioning` | outline | the one loop of plan, apply and drift over a Machinefile                                     |
+| `app`          | outline | the software installed on a machine, by the method its store entry names                     |
+| `permissions`  | outline | the consents the system of a machine gives the program                                       |
+| `setup`        | outline | the first run on a machine                                                                   |
 
 ## Owns
 

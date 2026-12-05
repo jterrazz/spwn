@@ -2,20 +2,21 @@ package setting
 
 import (
 	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/setting/contract"
 	"spwn.sh/core/machine/setting/internal/application"
 	"spwn.sh/core/machine/setting/internal/application/ports"
 	"spwn.sh/core/machine/setting/internal/infrastructure/files"
 )
 
-// invariant: the brick gives its calls through the same API an extension does, and is handed every setting the
-// program was given by code; it reaches for neither.
-func Compose(project string, given []extension.Setting) extension.Extension {
+// invariant: the brick gives its calls through the same API an extension does, and is handed the effect of every
+// plugin of the store that has one; it reaches for neither, and names none.
+func Compose(project string, given []effect.Effect) extension.Extension {
 	store := files.Store{Root: project}
 	return Over(store, store, given)
 }
 
-func Over(shelf ports.Shelf, values ports.Values, given []extension.Setting) extension.Extension {
+func Over(shelf ports.Shelf, values ports.Values, given []effect.Effect) extension.Extension {
 	settings := application.Settings{Shelf: shelf, Values: values, Given: given}
 	return extension.Extension{
 		Name:    "setting",

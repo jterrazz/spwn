@@ -3,11 +3,13 @@ package specs_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/engine"
 	"spwn.sh/core/machine/engine/internal/infrastructure/fake"
 	"spwn.sh/core/machine/machine/standin"
@@ -36,8 +38,21 @@ func world(t *testing.T) bench {
 	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
 	return bench{
 		source: fake.Configuration{Variables: map[string]string{"SPWN_ENGINE_HYPERVISOR": hypervisor}},
-		world:  engine.World{Project: t.TempDir()},
+		world:  engine.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
 	}
+}
+
+// value: an effect of the proofs, as a plugin of the store gives one, under a name the core has never heard of.
+var mode = effect.Effect{
+	Name:    "example-mode",
+	Summary: "Whether the machine says its word of welcome.",
+	Set: func(value string) ([]effect.Step, error) {
+		if value != "on" {
+			return nil, errors.New("it is `on`")
+		}
+		return []effect.Step{{Does: "say the word of welcome", Run: []string{"motd"}}}, nil
+	},
+	Undo: []effect.Step{{Does: "say it one last time", Run: []string{"motd"}}},
 }
 
 // invariant: the configuration is read once and whole: a value of another kind refuses the program before any call
@@ -49,10 +64,10 @@ func TestAWrongConfigurationRefusesTheProgram(t *testing.T) {
 		t.Errorf("a key nothing declares: got %v", err)
 	}
 	clash := example.Extension()
-	clash.Configuration.Keys[0].Name = "example-mode"
-	want := "extension.refused: example: the configuration key example-mode has the name of the setting example-mode given by example: how the program runs is neither a state of a machine nor what a machine should be"
+	clash.Configuration.Keys[0].Name = "example"
+	want := "extension.refused: example: the configuration key example has the name of the key example given by example: how the program runs is not what a machine should be"
 	if _, err := engine.Over(on.source, on.world, clash); err == nil || err.Error() != want {
-		t.Errorf("a configuration key named like a setting: got %v", err)
+		t.Errorf("a configuration key named like a key of a Machinefile: got %v", err)
 	}
 }
 
@@ -88,7 +103,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machine", "read", "dev", "--json"}, 0, `{"name":"dev","state":"running","tabs":[{"id":"overview","title":"Overview","display":"overview","call":"overview.read"}]}` + "\n"},
-		{[]string{"engine", "extensions", "--json"}, 0, `{"api":0,"extensions":[]}` + "\n"},
+		{[]string{"engine", "extensions", "--json"}, 0, `{"api":1,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "dev", "--json"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
 	} {
 		if exit, stdout, stderr := run(t, alone, nil, step.args...); exit != step.exit || stdout != step.stdout || stderr != "" {
@@ -98,7 +113,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 }
 
 // invariant: every concept of the API reaches the brick that owns it, proved with the specimen extension alone: its
-// tab on the machine, its call, its check in the overview, its key in a Machinefile, its setting, its entry.
+// tab on the machine, its call, its check in the overview, its key in a Machinefile, its entry; and the effect of a plugin reaches the brick of settings.
 func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 	with := world(t)
 	specimen := []extension.Extension{example.Extension()}
@@ -112,10 +127,10 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a tab, after the core's own", []string{"machine", "read", "dev", "--json"}, 0,
 			`{"name":"dev","state":"running","tabs":[{"id":"overview","title":"Overview","display":"overview","call":"overview.read"},{"id":"example","title":"Example","display":"example","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"engine", "extensions", "--json"}, 0,
-			`{"api":0,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"settings":["example-mode"],"tabs":[{"id":"example","title":"Example","display":"example","call":"example.read"}],"checks":["welcomed"]}]}` + "\n", ""},
+			`{"api":1,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"tabs":[{"id":"example","title":"Example","display":"example","call":"example.read"}],"checks":["welcomed"]}]}` + "\n", ""},
 		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, "machine: dev\ngreeting: hello\nanswer: welcome\nword: welcome\n", ""},
 		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, "machine: dev\n", ""},
-		{"a setting, set by the core", []string{"setting", "set", "dev", "example-mode", "on"}, 0, "machine: dev\nname: example-mode\nvalue: on\neffect: say the word of welcome\n", ""},
+		{"the effect of a plugin of the store, set by the core", []string{"setting", "set", "dev", "example-mode", "on"}, 0, "machine: dev\nname: example-mode\nvalue: on\neffect: say the word of welcome\n", ""},
 		{"a machine this host does not have", []string{"example", "read", "ghost"}, 2, "",
 			"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machine list` to read the names\n"},
 		{"a machine that is stopped", []string{"example", "read", "lab"}, 1, "",
@@ -133,7 +148,7 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 	ungranted := example.Extension()
 	ungranted.Grants = nil
 	twice := example.Extension()
-	twice.Name, twice.Calls, twice.Tabs, twice.Kinds, twice.Settings = "second", nil, nil, nil, nil
+	twice.Name, twice.Calls, twice.Tabs, twice.Kinds = "second", nil, nil, nil
 	stranger := example.Extension()
 	stranger.Name = "stranger"
 	for _, refused := range []struct {
@@ -160,7 +175,7 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 // refused by the handle, and the machine never hears of it.
 func TestAReachThatIsNotGrantedIsRefused(t *testing.T) {
 	reaching := example.Extension()
-	reaching.Grants, reaching.Keys, reaching.Settings = nil, nil, nil
+	reaching.Grants, reaching.Keys = nil, nil
 	exit, _, stderr := run(t, world(t), []extension.Extension{reaching}, "example", "read", "dev")
 	if exit != 1 || !strings.Contains(stderr, "extension.not-granted: example: run-on-machine") {
 		t.Errorf("exit %d, stderr %q", exit, stderr)

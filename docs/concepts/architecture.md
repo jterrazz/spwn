@@ -1,21 +1,30 @@
 # The architecture
 
-Spwn is a strong core extended through one API: the core is what the product is with nothing added, and everything else is an extension that gives it one value.
+Spwn is a strong core extended through one API: the core is what the product is with nothing added, an extension adds a feature of the program, and what a machine can have is a plugin of the store.
+
+Every unit, living or outline, is listed in [the map](../reference/map.md), generated.
 
 ```text
 apps/spwn ── extensions.go ── the only file that names an extension
     │
-    ├── extensions/   accounts · storage · git      (and example, the specimen of the proofs)
-    │        │  imports core/extension, the standard library, itself
+    ├── extensions/   accounts · storage · activity · ports · awake · background · devices
+    │        │  a FEATURE each; imports core/extension, the standard library, itself
     │        ▼
-    ├── core/extension    THE API: Extension{Calls, Tabs, Keys, Settings, Checks, Kinds, Configuration, Grants}
+    ├── core/extension    THE API: Extension{Calls, Tabs, Keys, Checks, Kinds, Configuration, Grants}
     │        ▲  the core's own bricks give through it too
     ├── core/machine      machine · setting · machinefile · overview · engine
     ├── core/agent        agent
-    ├── core/kernel       call · failure · confirmation · configuration · command · generator
+    ├── core/kernel       call · failure · confirmation · configuration · effect · command · generator
+    │        ▲
+    ├── store/            images · plugins · kits · templates: four sizes that nest, each a document;
+    │                     store.go lists the few plugins that hold an effect, written with core/kernel/effect
     │
     └── primitives/       board · spec       (stand alone: the kernel and nothing else)
 ```
+
+## Extension or plugin
+
+Does it add a capability to spwn? It is an extension: `accounts`, `storage`, `ports`. Is it something a machine can have? It is a plugin of the store: `git`, `zed`, `agent-browser`, `git-signing`. The table of the border is in [the map](../reference/map.md) and in `specs/architecture/skeleton/borders.md`, and two rules hold it: an extension never has the name of a plugin, and a plugin never imports the API.
 
 ## To understand X, open Y
 
@@ -24,7 +33,7 @@ apps/spwn ── extensions.go ── the only file that names an extension
 | the whole API                            | `core/extension/extension.go`                       |
 | what an extension looks like             | `extensions/accounts/extension.go`                  |
 | the same form on another shape           | `extensions/storage/extension.go`                   |
-| the smallest real extension              | `extensions/git/extension.go`                       |
+| a plugin of the store with an effect     | `store/plugins/git-signing/`, then `store/store.go` |
 | where the core honours the API           | `core/machine/engine/composition.go`                |
 | the core using its own API               | `core/machine/overview/composition.go`              |
 | what the core refuses, and when          | `core/extension/host/host.go`                       |
@@ -41,7 +50,6 @@ apps/spwn ── extensions.go ── the only file that names an extension
 | `Call`          | one declared act on a machine                               | `accounts.sign-in`, `storage.free`           |
 | `Tab`           | a place on every machine: a call and the name of a display  | `sign-ins`, `storage`; the core's `overview` |
 | `Key`           | a key of a Machinefile and its plan, as steps the core runs | `signins`, `storage`                         |
-| `Setting`       | one named value of a machine: steps to set, steps to undo   | `git-signing`                                |
 | `Check`         | what is wrong on a machine, with the repair                 | `expired`, `nearly-full`                     |
 | `Kind`          | a kind of store entry, and the entries it ships             | `sign-in`: `gh`, `npm`                       |
 | `Configuration` | its section of how the program runs                         | `storage.images`, `storage.nearly-full`      |
@@ -74,16 +82,17 @@ func Register(host extension.Host) {
 
 The value is what the tree holds: it can be read, compared, validated whole before anything runs, printed as a manifest, and it cannot act while it is declared. The function reads as well and can branch, which is the reason it was not taken.
 
-## Three tests of what a unit is
+## Four tests of what a unit is
 
 - **Core**: the program composes and passes its proofs with no extension. `TestTheCoreComposesWithNoExtension`.
-- **Extension**: its folder and its line can be deleted, and nothing written by hand in the core, the primitives, ui or the hosts changes. `TestEveryExtensionCanBeDeleted`, once per extension and once for all.
+- **Extension**: its folder and its line can be deleted, and nothing written by hand in the core, the primitives, ui or the hosts changes. `TestEveryExtensionCanBeDeleted`, once per living extension and once for all.
+- **Plugin**: its folder can be deleted, and with an effect its line of `store/store.go`, with the same empty diff. `TestEveryEffectOfAPluginCanBeDeleted`.
 - **Primitive**: it needs the kernel and no other brick. The rule "a primitive needs no brick".
 
 ## Configuration, setting, key
 
 - **Configuration** is how the PROGRAM runs. Each unit declares its section; the engine reads everything once, from the defaults, `configuration.yaml`, then the environment, in one adapter; each unit is handed its own section. A host reads it through `engine.configuration`, where a secret says only that it is set.
-- **Setting** is a state of the owner's MACHINE.
+- **Setting** is a state of the owner's MACHINE. It is a plugin of the store, never given by an extension.
 - **Machinefile key** is what a machine SHOULD be.
 
 A configuration key that takes the name of a setting or a key is refused.

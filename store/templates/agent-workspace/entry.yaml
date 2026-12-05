@@ -1,0 +1,6 @@
+kind: template
+name: agent-workspace
+summary: 'A Linux machine an agent can work on from its first minute.'
+image: ubuntu-24.04
+kits:
+    - agent-ready

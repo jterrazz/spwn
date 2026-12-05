@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 # invariant: the repository is one Go module, `spwn.sh`, and one pnpm workspace of the members that hold TypeScript.
-FOLDERS := core primitives extensions apps specs
+FOLDERS := core primitives extensions store apps specs
 GO      := $(FOLDERS:%=./%/...)
 
 .PHONY: help install build fix lint test check skeleton skeleton-borders skeleton-generate skeleton-build
@@ -37,7 +37,7 @@ skeleton: ## The Go of the tree: gofmt, vet, the rules with their fixtures, ever
 skeleton-borders: ## Print every border: its verdict, its fixtures, what it protects; then run the proofs that build the program
 	@go run ./specs/architecture/skeleton/borders
 
-skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface of the API, the page of the borders
+skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface of the API, the page of the borders, the map of every unit
 	go test -count=1 -run TestWhatIsGeneratedIsFresh ./specs/architecture/skeleton -update
 
 skeleton-build: ## Build the specimen binary into .artifacts/go/spwn

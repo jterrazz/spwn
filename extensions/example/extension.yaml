@@ -1,6 +1,7 @@
 extension: example
 summary: 'The smallest extension that gives one of everything.'
-api: 0
+api: 1
+status: living
 grants:
     - run-on-machine
 kinds:
@@ -9,8 +10,6 @@ calls:
     - example.read
 keys:
     - example
-settings:
-    - example-mode
 tabs:
     - id: example
       title: 'Example'

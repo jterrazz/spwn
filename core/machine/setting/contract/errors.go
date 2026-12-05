@@ -6,8 +6,8 @@ var (
 	UnknownSetting = failure.Mode{
 		Code:   "setting.unknown-setting",
 		Type:   failure.NotFound,
-		When:   "no entry of the store and no part of the program declares this setting",
-		Repair: "add `store/setting/<name>/entry.yaml`, or check the name",
+		When:   "no plugin of the store holds this setting",
+		Repair: "declare it in the `entry.yaml` of a plugin, under `settings`, or check the name",
 	}
 	BadValue = failure.Mode{
 		Code:   "setting.bad-value",
