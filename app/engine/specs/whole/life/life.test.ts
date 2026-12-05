@@ -310,7 +310,8 @@ describe('life', () => {
         // Then - after the pages that open the tree, This Mac then the refusal on a Mac; an empty group of machines
         // Then - elsewhere
         const mac = process.platform === 'darwin';
-        const why = '"why":"the engine runs machines of its own, on its own tart, only in an account';
+        const why =
+            '"why":"the engine runs machines of its own, on its own tart, only in an account';
         const remedy =
             '"unread":{"remedy":{"kind":"call","asks":{"kind":"yes"},"call":"setup.own","label":"Set up this Mac","weight":"primary"},';
         const said = mac
