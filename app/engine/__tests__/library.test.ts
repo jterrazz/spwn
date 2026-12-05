@@ -275,6 +275,6 @@ describe('library', () => {
                 '"target":"@spwn/git"',
             ].map((one) => read.includes(one)),
         ).toStrictEqual([true, true, true, true]);
-        expect(acts.includes('library.copy')).toBe(true);
+        expect(acts).toContain('library.copy');
     });
 });
