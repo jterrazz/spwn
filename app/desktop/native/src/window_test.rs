@@ -2,7 +2,8 @@ use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 use super::{
-    capped, floored, free_at, measure, size_asked, touch_id, worded, Shown, FLOOR, HARD_CAP,
+    capped, docked, floored, free_at, launched_as, measure, size_asked, touch_id, worded, Dock,
+    Shown, FLOOR, HARD_CAP,
 };
 
 #[test]
@@ -154,4 +155,45 @@ fn the_hard_cap_shows_nothing_once_the_page_showed_it() {
 fn the_hard_cap_comes_after_the_pages_own() {
     assert!(HARD_CAP > Duration::from_millis(800));
     assert!(HARD_CAP <= Duration::from_secs(2));
+}
+
+#[test]
+fn a_login_launch_claims_the_window_so_neither_the_page_nor_the_cap_shows_it() {
+    // Given - a launch macOS made at login
+    let shown = Shown::default();
+
+    // When - the launch is read, then the page and the cap each try to show the window
+    let dock = launched_as(true, &shown);
+    let shows = Cell::new(0);
+    let page = shown.claim();
+    capped(|_| {}, || shown.claim(), || shows.set(shows.get() + 1));
+
+    // Then - the app keeps out of the Dock and its window stays hidden: the menu bar alone shows
+    assert_eq!(dock, Dock::Accessory);
+    assert!(!page);
+    assert_eq!(shows.get(), 0);
+}
+
+#[test]
+fn a_launch_by_hand_leaves_the_window_to_the_page_and_the_app_in_the_dock() {
+    // Given - a launch the owner made
+    let shown = Shown::default();
+
+    // When - the launch is read
+    let dock = launched_as(false, &shown);
+
+    // Then - the app is in the Dock and the page still shows its window
+    assert_eq!(dock, Dock::Regular);
+    assert!(shown.claim());
+}
+
+#[test]
+fn the_app_is_in_the_dock_while_its_window_shows_and_leaves_it_when_the_window_closes() {
+    // Given - the window shown, then hidden
+
+    // When - each is read for the Dock
+    let ends = [docked(true), docked(false)];
+
+    // Then - Regular while shown, Accessory once closed
+    assert_eq!(ends, [Dock::Regular, Dock::Accessory]);
 }

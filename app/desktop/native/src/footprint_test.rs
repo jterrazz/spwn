@@ -1,5 +1,6 @@
-const SOURCES: [(&str, &str); 9] = [
+const SOURCES: [(&str, &str); 10] = [
     ("main.rs", include_str!("main.rs")),
+    ("login.rs", include_str!("login.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
     ("next.rs", include_str!("next.rs")),
@@ -91,7 +92,11 @@ fn the_process_writes_the_opener_of_a_terminal_and_no_other_file() {
     assert_eq!(said_times("written(", reach), 3);
 }
 
-const PANEL: [(&str, &str); 9] = [
+const PANEL: [(&str, &str); 10] = [
+    (
+        "Login.swift",
+        include_str!("../macos/menubar/sources/panel/Login.swift"),
+    ),
     (
         "Notices.swift",
         include_str!("../macos/menubar/sources/panel/Notices.swift"),
@@ -281,6 +286,48 @@ fn the_permissions_are_read_and_never_asked() {
     assert!(read.contains("getNotificationSettings"));
     assert!(body(window, "pub async fn window_permissions()", "").contains("permissions()"));
     assert!(include_str!("main.rs").contains("window::window_permissions"));
+}
+
+#[test]
+fn the_login_item_is_switched_from_one_place_only_the_owners_press() {
+    // Given - the panel's door to the login item, the process's, and its entry
+    let swift = include_str!("../macos/menubar/sources/panel/Login.swift");
+    let login = include_str!("login.rs");
+    let main = include_str!("main.rs");
+
+    // When - every source is read for what registers or unregisters a login item, and for what reaches it
+    let switching: Vec<&str> = PANEL
+        .iter()
+        .filter(|(_, source)| source.contains(".register(") || source.contains(".unregister("))
+        .map(|(name, _)| *name)
+        .collect();
+    let reaching: Vec<&str> = SOURCES
+        .iter()
+        .filter(|(_, source)| source.contains("spwn_login_switch"))
+        .map(|(name, _)| *name)
+        .collect();
+    let commanded: Vec<&str> = SOURCES
+        .iter()
+        .filter(|(_, source)| source.contains("login_show"))
+        .map(|(name, _)| *name)
+        .collect();
+
+    // Then - the panel switches the app's own item, `mainApp`, in one function its export alone calls; the process
+    // reaches it from the trait's two presses, which `show` alone makes, and only the window's command `login_show`
+    // calls `show`: nothing registers the app at launch or on its own
+    assert_eq!(switching, ["Login.swift"]);
+    assert_eq!(said_times(".register(", swift), 1);
+    assert_eq!(said_times(".unregister(", swift), 1);
+    assert!(body(swift, "    static func switched(", "    ").contains("SMAppService.mainApp"));
+    assert!(!swift.contains("loginItem(identifier"));
+    assert_eq!(said_times("Login.switched(", swift), 1);
+    assert!(body(swift, "public func spwnLoginSwitch(", "").contains("Login.switched("));
+    assert_eq!(reaching, ["login.rs"]);
+    assert_eq!(said_times("spwn_login_switch(", login), 3);
+    assert_eq!(said_times(" show(", login), 2);
+    assert!(body(login, "pub fn login_show(", "").contains("show(item().as_ref(), shown)"));
+    assert_eq!(commanded, ["main.rs", "login.rs"]);
+    assert!(main.contains("login::login_show,"));
 }
 
 #[test]
