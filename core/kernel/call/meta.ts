@@ -28,6 +28,8 @@ export type Meta = {
     // call's document is said to. Undefined for a call that never names one.
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
+    // value: `operation` for an act that lasts (declaration.ts, `Lasting`); absent for every other call.
+    readonly lasts?: 'operation';
     readonly name: string;
     readonly names: string;
     readonly plans: boolean;
@@ -134,6 +136,7 @@ export type Shape = {
     readonly far?: boolean;
     readonly here: boolean;
     readonly inputs: Inputs;
+    readonly lasts?: 'operation' | undefined;
     readonly mark?: string;
     readonly name: string;
     readonly names?: string;
@@ -276,5 +279,6 @@ export function metaOf(
         watch: how.watch,
         when: d.when ?? '',
         word: d.word ?? '',
+        ...(d.lasts === undefined ? {} : { lasts: d.lasts }),
     };
 }

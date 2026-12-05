@@ -41,6 +41,7 @@ export const update: Acts<typeof updateInput, Updated> = {
     example: 'images update macos',
     far: true,
     inputs: updateInput,
+    lasts: 'operation',
     mark: 'acts',
     name: 'images.update',
     summary:

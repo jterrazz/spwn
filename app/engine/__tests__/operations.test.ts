@@ -2,7 +2,7 @@ import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { operatingOn } from '@spwn/core/kernel/command/wire';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
-import { background } from '@spwn/core/kernel/confirmation/context';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
@@ -283,6 +283,30 @@ describe('operations', () => {
             'confirmation.needed',
             'operations.unknown',
         ]);
+    });
+
+    test('operations.watch tells each operation held, then each change', async () => {
+        // Given - a fetch running, and a watch asked in a context that ends once the fetch ended
+        const registry = new Operations({ now: () => 1 });
+        const fetch = lasting('images.update', false);
+        const calls = engine([fetch.handler], registry);
+        const fetching = found(calls, 'images.update').invoke(asker([]), '{"image":"macos"}');
+        await tick();
+        const [watching, stop] = withCancel(background());
+        const seen: unknown[] = [];
+
+        // When - the watch runs while the fetch ends
+        const watch = found(calls, 'operations.watch').invoke(watching, '{}', (one) => {
+            seen.push(one);
+        });
+        await tick();
+        fetch.release();
+        await fetching;
+        stop();
+        await watch;
+
+        // Then - the fetch held, running, then its end
+        expect(seen.map((one) => (one as Operation).state)).toStrictEqual(['running', 'done']);
     });
 
     test('operations.follow hands each change of one operation, and ends once it ended', async () => {

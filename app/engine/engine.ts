@@ -22,8 +22,11 @@ import { marked } from './marked.ts';
 import type { Marking } from './marked.ts';
 import { foreign, held, socketBytes, unplaced } from './modes.ts';
 import { letGo, setRight } from './opening.ts';
+import { Operations, operationsCalls } from './operations.ts';
+import type { Kept } from './operations.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
+import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 import { signalledEnd } from './signalled.ts';
 import { same, stale, unbound } from './unbound.ts';
@@ -54,6 +57,9 @@ export type Fields = Acts & {
     // value: the core's names the lock table keys its acts by; none keeps every act on the turn.
     readonly named?: Named | undefined;
     readonly open?: Parameters<typeof setRight>[0];
+    // value: the memory's store of the operations, which an engine reopened reads them back from; none keeps them for
+    // the run alone.
+    readonly operations?: Kept | undefined;
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
@@ -222,6 +228,10 @@ export class Process {
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
         const beaten = beating(lived.watching, this.fields.beats, local, log);
+        const operations = new Operations({ kept: this.fields.operations, now });
+        await operations.opened((name) => {
+            write(log, now(), { about: 'engine', says: `${name} was interrupted when Spwn stopped` });
+        });
         try {
             await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
             await besideAgent(lived.serving, folder, bound.listener, {
@@ -230,13 +240,14 @@ export class Process {
                 bound: grace,
                 calls: guarded(lived.one, lived.watching, {
                     bound: grace,
-                    calls,
+                    calls: [...calls, ...operationsCalls(operations)],
                     clock,
                     ended,
                     keep,
                     keyed: this.fields.named === undefined ? undefined : holds(this.fields.named),
                     log,
                     now,
+                    operations,
                     turn: { ...grace, grace: turnWait },
                 }),
                 log,

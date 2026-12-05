@@ -49,16 +49,26 @@ type NoWord = {
 
 type Destroys<I extends Inputs> = (input: InputOf<I>) => Action;
 
+// value: how long an act lasts (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4): `operation` is an act that can
+// take longer than about a second, registered as an operation and told on the wire by its lines before its answer; an
+// act that says nothing is quick.
+type Lasting = { readonly lasts?: 'operation' };
+
 // invariant: a declaration says what it does to a machine by its mark, and the mark is part of its type (ACTS-MARKED):
 // `reads` changes nothing; `confirm` destroys what `confirm` says and runs only once the word is given; `plans`
 // answers its plan instead in a context that plans, and is bound with that plan; `acts` changes the machine it is
 // asked on though it asks no word and answers no plan. A declaration with no mark does not compile.
-export type Reads<I extends Inputs, Out> = NoWord & Stated<I, Out> & { readonly mark: 'reads' };
-export type Confirms<I extends Inputs, Out> = Stated<I, Out> &
+export type Reads<I extends Inputs, Out> = NoWord &
+    Stated<I, Out> & { readonly lasts?: never; readonly mark: 'reads' };
+export type Confirms<I extends Inputs, Out> = Lasting &
+    Stated<I, Out> &
     Worded & { readonly confirm: Destroys<I>; readonly mark: 'confirm' };
-export type Plans<I extends Inputs, Out> = Stated<I, Out> &
+export type Plans<I extends Inputs, Out> = Lasting &
+    Stated<I, Out> &
     Worded & { readonly confirm?: Destroys<I>; readonly mark: 'plans' };
-export type Acts<I extends Inputs, Out> = NoWord & Stated<I, Out> & { readonly mark: 'acts' };
+export type Acts<I extends Inputs, Out> = Lasting &
+    NoWord &
+    Stated<I, Out> & { readonly mark: 'acts' };
 
 export type Declaration<I extends Inputs, Out> =
     | Acts<I, Out>
