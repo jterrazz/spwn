@@ -75,7 +75,6 @@ describe('guest', () => {
         const dev = guest([
             ['', 0, scripts.holds, '.npm'],
             [npmrc, 0, scripts.read, '.npmrc'],
-            ['', 0, scripts.claim, '.cache/npm'],
             ['', 1, scripts.holds, '.cache/npm'],
             ['', 0, scripts.make, '.cache'],
             ['', 0, scripts.move, '.npm', '.cache/npm'],
@@ -102,7 +101,6 @@ describe('guest', () => {
             line(scripts.holds, '.npm'),
             line(scripts.read, '.npmrc'),
             'printenv HOME',
-            line(scripts.claim, '.cache/npm'),
             line(scripts.holds, '.cache/npm'),
             line(scripts.make, '.cache'),
             line(scripts.move, '.npm', '.cache/npm'),
@@ -118,13 +116,11 @@ describe('guest', () => {
         const held = guest([
             ['', 0, scripts.holds, '.npm'],
             [npmrc, 0, scripts.read, '.npmrc'],
-            ['', 0, scripts.claim, '.cache/npm'],
             ['', 0, scripts.holds, '.cache/npm'],
         ]).answer('/home/dev\n', 0, 'printenv', 'HOME');
         const failing = guest([
             ['', 0, scripts.holds, '.npm'],
             [npmrc, 0, scripts.read, '.npmrc'],
-            ['', 0, scripts.claim, '.cache/npm'],
             ['', 1, scripts.holds, '.cache/npm'],
             ['', 0, scripts.make, '.cache'],
             ['.npm was not copied whole\n', 9, scripts.move, '.npm', '.cache/npm'],
@@ -151,31 +147,6 @@ describe('guest', () => {
         ).toStrictEqual([false, false, true]);
     });
 
-    test("a place another program keeps in a virtual machine's home is refused before anything is made", async () => {
-        // Given - settings that name a folder of another program's state
-        const dev = guest([
-            ['', 0, scripts.holds, '.npm'],
-            ['cache=/home/dev/.local/share/other/npm\n', 0, scripts.read, '.npmrc'],
-            [
-                '.local/share/other/npm is kept by other\n',
-                12,
-                scripts.claim,
-                '.local/share/other/npm',
-            ],
-        ]).answer('/home/dev\n', 0, 'printenv', 'HOME');
-
-        // When - npm's folder is moved
-        const said = await dev.command('storage', 'move', '--on', 'dev', 'npm', '--confirm', 'npm');
-
-        // Then - it is refused, and nothing was made or moved
-        expect(said).toStrictEqual([
-            1,
-            '',
-            'storage.unsaid: npm: .npmrc sets cache: .local/share/other/npm is kept by other',
-        ]);
-        expect(dev.ran.some((ran) => ran.startsWith(line(scripts.make)))).toBe(false);
-    });
-
     test('every script of a home starts in the home the machine names and names its folders as words, never in its text', () => {
         // Given - the first words a script runs, and every script of a home
         const opens = "case $HOME in /*) ;; *) echo 'the machine named no home'; exit 4;; esac;";
@@ -184,6 +155,6 @@ describe('guest', () => {
         // Then - each script refuses a machine that names no whole home, and reads its folders from its words alone
         expect(all.filter((script) => !script.startsWith(opens))).toStrictEqual([]);
         expect(all.filter((script) => script.includes('.npm'))).toStrictEqual([]);
-        expect(all.length).toBe(6);
+        expect(all).toHaveLength(5);
     });
 });

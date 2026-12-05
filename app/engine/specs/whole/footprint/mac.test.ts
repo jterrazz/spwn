@@ -178,11 +178,14 @@ describe('mac', () => {
         // When - the engine composed as a Mac is told every looking call, a recorder standing in for its door
         const ran = await lookedAtByARecorder(home);
 
-        // Then - every run is a pinned read, and Storage, Sign-ins, Automations and Awake ran their programs
+        // Then - every run is a pinned read, Sign-ins, Automations, Awake and Storage ran theirs, df on a Mac alone
         const programs = new Set(ran.map((line) => line.split(' ')[0]));
+        const theirs = ['gh', 'launchctl', 'npm', 'pmset', 'uname'];
         expect([
             ran.filter((line) => !pinnedRead(line)),
-            ['df', 'gh', 'launchctl', 'npm', 'pmset'].filter((one) => !programs.has(one)),
+            [...theirs, ...(process.platform === 'darwin' ? ['df'] : [])].filter(
+                (one) => !programs.has(one),
+            ),
         ]).toStrictEqual([[], []]);
     }, 60_000);
 

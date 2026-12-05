@@ -7,10 +7,11 @@ import { free } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { caches } from '../../../internal/domain/disk.ts';
 import { mac } from '../__setup__/homes.ts';
-import { npm, xcode } from '../__setup__/systems.ts';
+
+const listed = caches.map((cache) => cache.folder);
 
 // value: the one line a free runs, each folder of the table a word of its own below the home.
-const line = `sh -c for folder; do rm -rf -- "$HOME/$folder"; done sh ${xcode} ${npm} .cache`;
+const line = `sh -c for folder; do rm -rf -- "$HOME/$folder"; done sh ${listed.join(' ')} .cache`;
 
 const half =
     'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
@@ -48,16 +49,20 @@ describe('free', () => {
         await dev.command('storage', 'free', '--on', 'dev', '--yes');
 
         // Then - the table names the caches the page lists and the home's cache, and the free ran that one line first
-        expect(rebuilt).toStrictEqual([xcode, npm, '.cache']);
+        expect(rebuilt).toStrictEqual([
+            'Library/Developer/Xcode/DerivedData',
+            '.npm/_cacache',
+            '.cache',
+        ]);
         expect(dev.ran[0]).toBe(line);
     });
 
     test('a free removes what the page lists: every cache the read sizes is a folder of the table a free empties', () => {
         // Given - the caches the read sizes and the page lists as what can be rebuilt (plan amendment 158 (S3))
-        const listed = caches.map((cache) => cache.folder);
+        const sized = listed;
 
         // Then - each is a folder a free empties
-        expect(listed.filter((folder) => !rebuilt.includes(folder))).toStrictEqual([]);
+        expect(sized.filter((folder) => !rebuilt.includes(folder))).toStrictEqual([]);
     });
 
     test("on This Mac a yes alone empties nothing: the home's .cache is emptied only once the owner types its name", async () => {

@@ -10,31 +10,24 @@ const opens = [
     `case $r in */*) r=\${r#*/};; *) r=;; esac;`,
     String.raw`if [ -L "$a" ]; then printf '%s is a link\n' "$a"; exit 3; fi;`,
     '[ -e "$a" ] || return 1; done; return 0; };',
-    "c() { if [ -L .local/state ]; then echo '.local/state is a link'; exit 12; fi;",
-    `for o in .local/state/* .local/state/.[!.]*; do [ -e "$o" ] || continue; n=\${o#.local/state/};`,
-    'for k in .local/state .local/share .config .cache; do case "$1/" in "$k/$n/"*)',
-    String.raw`printf '%s is kept by %s\n' "$1" "$n"; exit 12;; esac; done; done; };`,
 ].join(' ');
 
 // invariant: the scripts a virtual machine's home is reached by, each run by `sh` in the home the machine names, its
 // folders handed as words and never written in its text. `w` walks a path from the home and refuses a link on its
-// way (exit 3); `c` refuses a name in a folder another program keeps in the home, each program named by its folder of
-// state (exit 12). Every judgement comes before the first change.
+// way (exit 3). Every judgement comes before the first change.
 export const scripts = {
-    claim: `${opens} c "$1"`,
     erase: [
         opens,
-        'w "$1" || exit 0; [ -d "$1" ] || exit 0; c "$1"; u=$(id -u);',
+        'w "$1" || exit 0; [ -d "$1" ] || exit 0; u=$(id -u);',
         `[ -z "$(find "$1" ! -user "$u" -print | head -n 1)" ] || { printf '%s holds a file of another account\\n' "$1"; exit 5; };`,
         `[ "$(find "$1" | wc -l)" -eq "$(find "$1" -xdev | wc -l)" ] || { printf '%s holds a folder of another disk\\n' "$1"; exit 6; };`,
         'd="$(dirname -- "$1")/.$(basename -- "$1").erased.$$";',
         'mv -- "$1" "$d" || exit 2; rm -rf -- "$d"',
     ].join(' '),
     holds: `${opens} w "$1" || exit 1; [ -d "$1" ] || exit 1; exit 0`,
-    make: `${opens} c "$1"; w "$1"; mkdir -p -- "$1"`,
+    make: `${opens} w "$1"; mkdir -p -- "$1"`,
     move: [
         opens,
-        'c "$1"; c "$2";',
         `w "$1" || { printf '%s is not there\\n' "$1"; exit 1; }; [ -d "$1" ] || exit 1;`,
         `if w "$2"; then printf '%s holds something\\n' "$2"; exit 8; fi;`,
         `[ -z "$(find "$1" -type l -print | head -n 1)" ] || { printf '%s holds a link\\n' "$1"; exit 3; };`,
@@ -127,9 +120,7 @@ export function commanded(machine: Machine): Home {
             if (!rooted(path) || !path.startsWith(prefix) || path === prefix) {
                 return ['', false];
             }
-            const name = path.slice(prefix.length);
-            await done(context, machine, 'claim', name);
-            return [name, true];
+            return [path.slice(prefix.length), true];
         },
     };
 }
