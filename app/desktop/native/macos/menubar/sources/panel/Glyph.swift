@@ -1,7 +1,7 @@
 import AppKit
 
 // invariant: the item's mark is the ghost of the app's icon, drawn from the SVGs of `icons/source/` point for point:
-// invariant: its body stroked at 6.6 and its eye filled at 8.6 on the ghost's 96 grid, leaning back 9°, in an 18 pt
+// invariant: its body stroked at 9 and its eye filled at 10 on the ghost's 96 grid, leaning back 9°, in an 18 pt
 // invariant: frame, black on alpha, a template macOS tints for the bar it sits in. It has four forms and never a
 // invariant: number: the ghost alone; with a dot at its corner when something needs you, whatever the count; with three
 // invariant: dots lit in turn in place of its eye while an operation runs; dimmed and slashed when no engine answers.
@@ -25,13 +25,13 @@ public enum Glyph {
 
     // value: the need's dot at the ghost's top right corner, and the room cut around it so it reads apart from the head.
     static let dot = NSPoint(x: 14.8, y: 3.2)
-    static let dotRadius: CGFloat = 2.5
-    static let room: CGFloat = 3.9
+    static let dotRadius: CGFloat = 2.7
+    static let room: CGFloat = 4.3
 
     // value: the slash from bottom left to top right, the gap cut along it, and how much of the ghost is left under it.
     static let slash = (from: NSPoint(x: 3, y: 15), to: NSPoint(x: 15, y: 3))
-    static let slashWidth: CGFloat = 1.7
-    static let gap: CGFloat = 4.1
+    static let slashWidth: CGFloat = 2
+    static let gap: CGFloat = 4.6
     public static let dimmed: CGFloat = 0.45
 
     // value: a dimmed mark is the form drawn whole, then its ink cut to `dimmed`: the engine may be alive and silent.
@@ -67,10 +67,10 @@ public enum Glyph {
             circle(dot, dotRadius).fill()
         case .wave:
             ghost(eye: false)
-            for (at, x) in ([36, 48, 60] as [CGFloat]).enumerated() {
+            for (at, x) in ([35.6, 48, 60.4] as [CGFloat]).enumerated() {
                 let level = levels[(at + phases - phase % phases) % phases]
                 NSColor.black.withAlphaComponent(level).setFill()
-                let one = circle(NSPoint(x: x, y: 50), 5.5)
+                let one = circle(NSPoint(x: x, y: 50), 5.8)
                 one.transform(using: grid as AffineTransform)
                 one.fill()
             }
@@ -110,13 +110,13 @@ public enum Glyph {
         }
         body.close()
         body.transform(using: grid as AffineTransform)
-        body.lineWidth = 6.6 * 0.235
+        body.lineWidth = 9 * 0.235
         body.lineCapStyle = .round
         body.lineJoinStyle = .round
         NSColor.black.set()
         body.stroke()
         if eye {
-            let eye = circle(NSPoint(x: 55, y: 45), 8.6)
+            let eye = circle(NSPoint(x: 55, y: 45), 10)
             eye.transform(using: grid as AffineTransform)
             eye.fill()
         }
