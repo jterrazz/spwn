@@ -65,7 +65,7 @@ function laid(mac: boolean | undefined): {
                 if (name !== 'dev') {
                     throw new Error(`no machine ${name}`);
                 }
-                await Promise.resolve();
+                return await Promise.resolve(name);
             },
             run: async (_context, name, command) => {
                 asked.push(`run ${name} ${command.join(' ')}`);

@@ -164,9 +164,7 @@ describe('parts', () => {
             extensions: [noting()],
             spaces: {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                 }),
             },
         });
@@ -187,9 +185,7 @@ describe('parts', () => {
             extensions: [],
             spaces: {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                 }),
                 here: (shelf) => {
                     shelves.push(shelf);
@@ -221,9 +217,7 @@ describe('parts', () => {
             extensions: [prying()],
             spaces: {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                     run: async (_context, machine, command) => {
                         ran.push(`${machine}: ${command.join(' ')}`);
                         return await Promise.resolve({ exit: 0, output: 'uid=0(root)' });

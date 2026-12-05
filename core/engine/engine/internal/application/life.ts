@@ -22,10 +22,10 @@ import { doctor } from './doctor.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
 
-// value: the machines as the calls of the engine's life ask them: their names, one found, and one stopped, its disk
-// kept, answering whether it ran.
+// value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
+// stopped, its disk kept, answering whether it ran.
 export type Machines = {
-    readonly locate: (context: Context, machine: string) => Promise<void>;
+    readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly stop: (context: Context, machine: string) => Promise<boolean>;
 };
@@ -233,16 +233,16 @@ async function beat(
     input: { readonly machine: string },
     life: Life,
 ): Promise<Beat> {
-    await life.machines.locate(context, input.machine);
+    const machine = await life.machines.locate(context, input.machine);
     const at = life.clock.now();
     const jobs: string[] = [];
     let failed: FailureError | undefined;
     for (const job of life.jobs) {
-        if (job.applies !== undefined && !(await job.applies(context, input.machine))) {
+        if (job.applies !== undefined && !(await job.applies(context, machine))) {
             continue;
         }
         try {
-            await job.run(context, input.machine, at);
+            await job.run(context, machine, at);
         } catch (error) {
             failed ??= jobFailed.because(job.name, error);
         }
@@ -251,7 +251,7 @@ async function beat(
     if (failed !== undefined) {
         throw failed;
     }
-    return { machine: input.machine, jobs };
+    return { machine, jobs };
 }
 
 // value: the calls of the engine's own life: the beat of the jobs, the quit and the restart, which ask the process to

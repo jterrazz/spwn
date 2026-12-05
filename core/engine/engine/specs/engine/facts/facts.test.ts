@@ -276,9 +276,7 @@ describe('facts', () => {
             { started: { pid: 0, since: '', socket: '' } },
             {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                     names: async () => await Promise.resolve(['dev']),
                     run: async () => await Promise.resolve({ exit: 0, output: debian }),
                 }),

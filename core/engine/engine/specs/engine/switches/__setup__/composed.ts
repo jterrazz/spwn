@@ -189,7 +189,7 @@ function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
                 if (name !== 'dev' && name !== thisMac) {
                     throw noMachine.of(name);
                 }
-                await Promise.resolve();
+                return await Promise.resolve(name);
             },
             names: async () => await Promise.resolve(['dev']),
         }),

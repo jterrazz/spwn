@@ -181,7 +181,7 @@ export function markedAlone(
                 throw noMachine.of(name);
             }
             const { find: located } = fleet;
-            await located(context, name);
+            return await located(context, name);
         },
         names: async (context) => ((await marked(context)) ? await fleet.names(context) : []),
         spell: async (context) => {

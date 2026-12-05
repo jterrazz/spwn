@@ -86,9 +86,8 @@ const undeclared: Declared = async () => await Promise.resolve(['', '', false] a
 // after the switches it is handed the key of; a machine the space says nothing of is one Spwn did not make.
 function reachedOf(fleet: () => Fleet): Reached & { readonly made: Made } {
     return {
-        locate: async (context, machine) => {
-            await (fleet().locate ?? noFleet.locate)(context, machine);
-        },
+        locate: async (context, machine) =>
+            await (fleet().locate ?? noFleet.locate)(context, machine),
         made: async (context, machine) =>
             await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
         run: async (context, machine, command) =>
@@ -146,8 +145,8 @@ function openers(given: Holding, settled: Settled, switches: Switches): Openers 
     const port = given.spaces?.root?.(reached.made);
     const handed =
         (part: Extension): Open =>
-        async (context, machine) => {
-            await reached.locate(context, machine);
+        async (context, word) => {
+            const machine = await reached.locate(context, word);
             return handle({
                 facts: await known.seen(context, machine, part.adapters !== undefined),
                 fleet: reached,

@@ -83,7 +83,7 @@ function handed(...effects: readonly Effect[]): Given {
                     if (name !== 'dev') {
                         throw noMachine.of(name);
                     }
-                    await Promise.resolve();
+                    return await Promise.resolve(name);
                 },
                 made: async (_context, name) => await Promise.resolve(name === 'dev'),
                 names: async () => await Promise.resolve(['dev']),

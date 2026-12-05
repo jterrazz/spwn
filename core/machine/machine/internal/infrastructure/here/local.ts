@@ -37,7 +37,7 @@ export function inGuest(command: readonly string[]): readonly string[] {
 
 // value: what a fleet is asked of a machine by its name: whether it has it, and a command run on it.
 export type Reached = {
-    readonly find: (context: Context, name: string) => Promise<void>;
+    readonly find: (context: Context, name: string) => Promise<string>;
     readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
 };
 
@@ -61,11 +61,7 @@ export function beside(
     }
     const { find: located, run: running } = fleet;
     return {
-        find: async (context, name) => {
-            if (name !== thisMac) {
-                await located(context, name);
-            }
-        },
+        find: async (context, name) => (name === thisMac ? thisMac : await located(context, name)),
         run: async (context, name, command) => {
             if (name !== thisMac) {
                 return await running(context, name, inGuest(command));

@@ -23,10 +23,11 @@ import type { Switches } from './switches.ts';
 // value: the one port of root of a machine, reached through the handle the engine opened on it.
 export type Port = (context: Context, machine: Machine) => Promise<RootPort>;
 
-// value: the machines as a part of the program meets them: whether one is there, and a command run on one, each
-// refused in the words of the space that gave them; with no space, no machine is there.
+// value: the machines as a part of the program meets them: the id of the one a word names, its name or its id in any
+// case, and a command run on one, each refused in the words of the space that gave them; with no space, no machine is
+// there.
 export type Fleet = {
-    readonly locate: (context: Context, machine: string) => Promise<void>;
+    readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<Ran>;
 };
 
@@ -139,8 +140,6 @@ export function handle(given: Handed): Machine {
 
 // value: the machines when no space gave them: none is there, and nothing runs.
 export const noFleet: Fleet = {
-    locate: async (_context, machine) => {
-        await Promise.reject(noMachine.of(machine));
-    },
+    locate: async (_context, machine) => await Promise.reject(noMachine.of(machine)),
     run: async (_context, machine) => await Promise.reject(noMachine.of(machine)),
 };

@@ -261,9 +261,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
     return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(grounds, home, {
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
-        locate: async (context, name) => {
-            await said(name, located(context, name));
-        },
+        locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: marked.names,
         pinned: owned.pinnedKey,
