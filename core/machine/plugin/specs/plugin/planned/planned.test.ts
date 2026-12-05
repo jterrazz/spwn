@@ -1,7 +1,14 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { archivedAt, bench, installing, recordOf } from '../__setup__/bench.ts';
+import {
+    archivedAt,
+    bench,
+    fetchedPlugin,
+    installing,
+    recordOf,
+    serve,
+} from '../__setup__/bench.ts';
 
 const context = background();
 
@@ -161,6 +168,44 @@ describe('planned', () => {
         expect([told[0], told[2]]).toStrictEqual([0, '']);
         expect(told[1]).toContain('"unknown":"it runs a script, whose writes are not declared"');
         expect(dev.ran).not.toContain('sh -c install-it');
+    });
+
+    test('a plan of a fetched script names its address and the plugin sum, and runs nothing on the machine, not even the fetch', async () => {
+        // Given - dev, the plugin that fetches its script, and the body its address serves
+        const { dev, root } = bench();
+        root.library.set('fetched', fetchedPlugin);
+        serve(dev, 'echo fetched-body');
+
+        // When - its install is planned
+        const told = await dev.command(...planning('fetched'));
+
+        // Then - its one step names the address it is fetched from at the install and the plugin's sum; no curl ran, nothing as root
+        expect([told[0], told[2]]).toStrictEqual([0, '']);
+        expect(stepsOf(told[1]).map(([does]) => String(does))).toStrictEqual([
+            expect.stringMatching(
+                /^run the install script of fetched, fetched from https:\/\/get\.example\/install\.sh as the install runs, of the plugin sha256:[0-9a-f]{64}$/u,
+            ),
+        ]);
+        expect([dev.ran.filter((line) => line.startsWith('curl ')), root.asked]).toStrictEqual([[], []]);
+    });
+
+    test('an install handed the digest of a fetched script plan fetches the script as it runs, and runs the plan shown', async () => {
+        // Given - dev, the plugin that fetches its script, its plan shown
+        const { dev, root } = bench();
+        root.library.set('fetched', fetchedPlugin);
+        serve(dev, 'echo fetched-body');
+        const shown = await dev.command(...planning('fetched'));
+
+        // When - it is installed on the owner's word, handed the digest of that plan
+        const carried = await dev.command(...seeing(digestOf(shown), 'fetched'));
+
+        // Then - the very steps shown ran, the script fetched once at the install and run as fetched
+        expect([carried[0], carried[2]]).toStrictEqual([0, '']);
+        expect(stepsOf(carried[1])).toStrictEqual(stepsOf(shown[1]));
+        expect([
+            dev.ran.filter((line) => line.startsWith('curl ')).length,
+            dev.ran.includes('sh -c echo fetched-body'),
+        ]).toStrictEqual([1, true]);
     });
 
     test('a plan of a plugin the Library does not hold is refused as the install is', async () => {
