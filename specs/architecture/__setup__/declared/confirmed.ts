@@ -71,6 +71,8 @@ const marks = new Set(['acts', 'confirm', 'plans', 'reads']);
 export const readsThough: Readonly<Record<string, string>> = {
     'library.edit':
         'it answers the path of a file of yours, which the editor the face opens changes; the engine writes nothing',
+    'operations.follow':
+        'it hands each change of one operation as the registry tells it, until it ended; it follows, never takes up, and writes nothing',
 };
 
 function destroys(call: Declared): string {

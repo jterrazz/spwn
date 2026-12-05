@@ -31,3 +31,19 @@ export async function within(work: Promise<unknown>, bound: Bound | undefined): 
     }
     return done;
 }
+
+// value: what resolves once the signal is aborted, at once when it already is.
+export async function aborted(signal: AbortSignal): Promise<void> {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    signal.addEventListener(
+        'abort',
+        () => {
+            resolve(undefined);
+        },
+        { once: true },
+    );
+    if (signal.aborted) {
+        resolve(undefined);
+    }
+    await promise;
+}

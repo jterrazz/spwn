@@ -88,6 +88,7 @@ async function served(): Promise<FailureError | undefined> {
                   keep: made.keep,
                   life,
                   named: { idOf, pinned },
+                  operations: made.operations,
                   state: place.state,
                   system,
               }).run(background());

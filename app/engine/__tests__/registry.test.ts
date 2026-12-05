@@ -1,0 +1,200 @@
+import { given } from '@spwn/core/kernel/confirmation/confirmation';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { from } from '@spwn/core/kernel/failure/mode';
+
+import { Operations, week } from '../registry.ts';
+import type { Operation } from '../registry.ts';
+import { store } from './__setup__/kept.ts';
+import {
+    asker,
+    engine,
+    fieldOf,
+    found,
+    lasting,
+    made,
+    reached,
+    reading,
+    states,
+} from './__setup__/lasting.ts';
+import { settled } from './__setup__/specimens.ts';
+
+const left: Operation = {
+    by: 'owner',
+    call: 'images.update',
+    cancellable: true,
+    id: 'a'.repeat(32),
+    label: 'Fetching ubuntu',
+    started: 1,
+    state: 'running',
+    steps: [],
+    target: { kind: 'image', name: 'ubuntu' },
+};
+
+describe('registry', () => {
+    test('an operation still running when the engine stopped reads interrupted once it opens again', async () => {
+        // Given - a store that holds an operation left running and one done
+        const kept = store();
+        await kept.put(left);
+        await kept.put({ ...left, ended: 2, id: 'b'.repeat(32), state: 'done' });
+        const said: string[] = [];
+
+        // When - the engine opens over that store
+        const registry = new Operations({ kept, now: () => 9 });
+        await registry.opened((one) => {
+            said.push(one.call);
+        });
+
+        // Then - the one left running reads interrupted, ended when the engine opened, in the store too, and is told once
+        expect(registry.list().map((one) => [one.id[0], one.state, one.ended])).toStrictEqual([
+            ['a', 'interrupted', 9],
+            ['b', 'done', 2],
+        ]);
+        expect([kept.rows.get(left.id)?.state, said]).toStrictEqual([
+            'interrupted',
+            ['images.update'],
+        ]);
+    });
+
+    test('an operation that ended more than 7 days ago is let go, in the store too', async () => {
+        // Given - a store that holds one operation ended 8 days ago, and one ended yesterday
+        const kept = store();
+        const now = 10 * week;
+        await kept.put({ ...left, ended: now - week - 1, id: 'old', state: 'done' });
+        await kept.put({ ...left, ended: now - week + 1, id: 'recent', started: 2, state: 'done' });
+
+        // When - the engine opens over that store
+        const registry = new Operations({ kept, now: () => now });
+        await registry.opened(() => undefined);
+
+        // Then - the old one is gone from both
+        expect([registry.list().map((one) => one.id), [...kept.rows.keys()]]).toStrictEqual([
+            ['recent'],
+            ['recent'],
+        ]);
+    });
+
+    test('the registry keeps the last 100 operations that ended, in the store too', async () => {
+        // Given - a store that holds 110 operations ended today
+        const kept = store();
+        for (let at = 0; at < 110; at += 1) {
+            await kept.put({
+                ...left,
+                ended: 5,
+                id: `today-${String(at)}`,
+                started: at,
+                state: 'done',
+            });
+        }
+
+        // When - the engine opens over that store
+        const registry = new Operations({ kept, now: () => 5 });
+        await registry.opened(() => undefined);
+
+        // Then - the last 100 are kept, in the store too
+        const ids = registry.list().map((one) => one.id);
+        expect([ids.length, ids[0], ids.at(-1), kept.rows.size]).toStrictEqual([
+            100,
+            'today-10',
+            'today-109',
+            100,
+        ]);
+    });
+
+    test('operations.cancel ends an operation that can be cancelled, which reads cancelled', async () => {
+        // Given - a fetch running
+        const registry = new Operations({ now: () => 1 });
+        const fetch = lasting('images.update', false, made);
+        const calls = engine([fetch.handler], registry, {});
+        const fetching = settled(
+            found(calls, 'images.update').invoke(asker([], reading), '{"image":"macos"}'),
+        );
+        await fetch.started;
+        const { id } = await reached(registry, 'running');
+
+        // When - it is cancelled, with a plain yes
+        const said = await found(calls, 'operations.cancel').invoke(
+            given(background()),
+            JSON.stringify({ id }),
+        );
+        await fetching;
+
+        // Then - the cancel answers the operation cancelling, and it ends cancelled
+        expect(said).toMatchObject({ id, state: 'cancelling' });
+        expect(states(registry)).toStrictEqual(['images.update cancelled']);
+    });
+
+    test('operations.cancel of an id no operation holds is refused, and asks its word', async () => {
+        // Given - no operation
+        const calls = engine([], new Operations({ now: () => 1 }), {});
+        const worded = given(background());
+
+        // When - a cancel is asked with no word, then of an unknown id
+        const unasked = await settled(
+            found(calls, 'operations.cancel').invoke(background(), '{"id":"x"}'),
+        );
+        const unknown = await settled(
+            found(calls, 'operations.cancel').invoke(worded, '{"id":"x"}'),
+        );
+
+        // Then - each is refused, by its code
+        expect([from(unasked).mode.code, from(unknown).mode.code]).toStrictEqual([
+            'confirmation.needed',
+            'operations.unknown',
+        ]);
+    });
+
+    test('operations.watch tells each operation held, then each change', async () => {
+        // Given - a fetch running, and a watch asked in a context that ends once the fetch ended
+        const registry = new Operations({ now: () => 1 });
+        const fetch = lasting('images.update', false, made);
+        const calls = engine([fetch.handler], registry, {});
+        const fetching = found(calls, 'images.update').invoke(
+            asker([], reading),
+            '{"image":"macos"}',
+        );
+        await fetch.started;
+        const [watching, stop] = withCancel(background());
+        const seen: unknown[] = [];
+
+        // When - the watch runs while the fetch ends
+        const watch = found(calls, 'operations.watch').invoke(watching, '{}', (one) => {
+            seen.push(one);
+        });
+        fetch.release();
+        await fetching;
+        stop();
+        await watch;
+
+        // Then - the fetch held, running, then its end
+        expect(seen.map((one) => fieldOf(one, 'state'))).toStrictEqual(['running', 'done']);
+    });
+
+    test('operations.follow hands each change of one operation, and ends once it ended', async () => {
+        // Given - a fetch running
+        const registry = new Operations({ now: () => 1 });
+        const fetch = lasting('images.update', false, made);
+        const calls = engine([fetch.handler], registry, {});
+        const fetching = found(calls, 'images.update').invoke(
+            asker([], reading),
+            '{"image":"macos"}',
+        );
+        await fetch.started;
+        const { id } = await reached(registry, 'running');
+        const followed: unknown[] = [];
+
+        // When - it is followed, then ends
+        const following = found(calls, 'operations.follow').invoke(
+            background(),
+            JSON.stringify({ id }),
+            (one) => {
+                followed.push(one);
+            },
+        );
+        fetch.release();
+        await fetching;
+        await following;
+
+        // Then - the follow saw it running, then done
+        expect(followed.map((one) => fieldOf(one, 'state'))).toStrictEqual(['running', 'done']);
+    });
+});

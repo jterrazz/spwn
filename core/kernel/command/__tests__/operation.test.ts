@@ -2,7 +2,8 @@ import { bind } from '../../call/call.ts';
 import type { Handler } from '../../call/call.ts';
 import { background } from '../../confirmation/context.ts';
 import { wire } from '../../schema/schema.ts';
-import { heardOf, operating, toldLine } from '../wire.ts';
+import { operating } from '../operation.ts';
+import { heardOf, toldLine } from '../wire.ts';
 import { across, served } from './__setup__/connection.ts';
 
 // value: a call that tells two operation lines through its context before it answers.
@@ -38,8 +39,11 @@ describe('operation', () => {
     });
 
     test('a call declared to last tells its operation lines first, then its answer', async () => {
+        // Given - the line that asks the call
+        const line = '{"call":"specimen.fetch","input":{}}';
+
         // When - the call is served on a connection of its own
-        const written = await served([fetch], '{"call":"specimen.fetch","input":{}}');
+        const written = await served([fetch], line);
 
         // Then - the two operation lines precede the answer
         expect(written.split('\n')).toStrictEqual([
@@ -51,8 +55,10 @@ describe('operation', () => {
     });
 
     test('a reader that wants no operation line passes over each and reads the answer', async () => {
-        // When - the call is asked across a connection, as a client that knows no operation
+        // Given - the call, as a client that knows no operation reaches it across a connection
         const [asked] = across([fetch]);
+
+        // When - it is asked
         const answer = await asked?.invoke(background(), '{}');
 
         // Then - the answer is read whole
@@ -60,12 +66,18 @@ describe('operation', () => {
     });
 
     test('a line of a kind no reader knows is passed over', () => {
-        // Then - an unknown kind is none
-        expect(heardOf('{"progress":{"done":1}}')).toStrictEqual({ kind: 'none' });
+        // Given - a line of a kind the wire does not name
+        const line = '{"progress":{"done":1}}';
+
+        // Then - it is none
+        expect(heardOf(line)).toStrictEqual({ kind: 'none' });
     });
 
     test('a call that is not declared to last tells no operation line', () => {
-        // Then - the context of a call carries no teller unless the wire put one there
-        expect(operating(background())).toBeUndefined();
+        // Given - the context of a call the wire put no teller in
+        const context = background();
+
+        // Then - it carries none
+        expect(operating(context)).toBeUndefined();
     });
 });

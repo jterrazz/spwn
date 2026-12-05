@@ -1235,19 +1235,20 @@ export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 export type Unit = 'B' | 'cores' | 'count' | 'days' | 'GB' | 'h' | 'KB' | 'MB' | 'MB/s' | 'min' | 'ms' | 'percent' | 's' | 'TB';
 
 file core/kernel/call/declaration.ts
-export type Acts<I extends Inputs, Out> = NoWord & Stated<I, Out> & {
+export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
     readonly mark: 'acts';
 };
-export type Confirms<I extends Inputs, Out> = Stated<I, Out> & Worded & {
+export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
     readonly confirm: Destroys<I>;
     readonly mark: 'confirm';
 };
 export type Declaration<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Plans<I, Out> | Reads<I, Out>;
-export type Plans<I extends Inputs, Out> = Stated<I, Out> & Worded & {
+export type Plans<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
     readonly confirm?: Destroys<I>;
     readonly mark: 'plans';
 };
 export type Reads<I extends Inputs, Out> = NoWord & Stated<I, Out> & {
+    readonly lasts?: never;
     readonly mark: 'reads';
 };
 export type Unplanned<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Reads<I, Out>;
@@ -1260,6 +1261,9 @@ type Here<I extends Inputs> = [
     readonly here?: (input: InputOf<I>) => boolean;
 } : {
     readonly here: (input: InputOf<I>) => boolean;
+};
+type Lasting = {
+    readonly lasts?: 'operation';
 };
 type NoWord = {
     readonly confirm?: never;
@@ -1337,6 +1341,7 @@ export type Meta = {
     readonly follows: boolean;
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
+    readonly lasts?: 'operation';
     readonly name: string;
     readonly names: string;
     readonly plans: boolean;

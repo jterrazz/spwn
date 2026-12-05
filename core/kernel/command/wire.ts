@@ -2,7 +2,7 @@ import { badInput, isPanic, isPlanning, planning, unknown, writtenOnce } from '.
 import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
 import { isGiven, isNamed, namedOf, typedOf } from '../confirmation/confirmation.ts';
-import { value, withCancel, withValue } from '../confirmation/context.ts';
+import { withCancel } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
@@ -13,6 +13,7 @@ import { fieldsOf } from './document.ts';
 import { encoder, lines } from './lines.ts';
 import type { Connection, Dialled, Lines } from './lines.ts';
 import { broke, lost } from './modes.ts';
+import { operatingOn } from './operation.ts';
 import { worded } from './word.ts';
 
 // value: one line of what that program answers: a document of a watch, the answer, the failure, or none of them.
@@ -23,45 +24,16 @@ export type Heard =
     | { readonly kind: 'none' }
     | { readonly kind: 'operation'; readonly operation: unknown };
 
-// value: the key of a call's context that holds what tells its operation lines.
-const teller = Symbol('operating');
-
-class Teller {
-    constructor(readonly tell: (operation: unknown) => void) {}
-}
-
-// value: a context that tells each operation document handed to `tell` as a line of the wire.
-export function operatingOn(context: Context, tell: (operation: unknown) => void): Context {
-    return withValue(context, teller, new Teller(tell));
-}
-
-// value: what tells the operation lines of the call this context answers, none for a call that is not declared to
-// last (plan amendment 160, JUDGEMENT-2026-12-05 section 1.5).
-export function operating(context: Context): ((operation: unknown) => void) | undefined {
-    const held = value(context, teller);
-    return held instanceof Teller ? held.tell : undefined;
-}
-
-// invariant: a line answered is written as Go writes its struct: the one field it holds, a document as `marshal`
-// writes it and a failure whole, as `carry` crosses it.
+// invariant: a line answered is written as Go writes its struct: the one field it holds, a document as `marshal` writes it and a failure whole, as `carry` crosses it.
 export function toldLine(line: Heard): string {
-    switch (line.kind) {
-        case 'answer': {
-            return `{"answer":${marshal(line.answer)}}`;
-        }
-        case 'each': {
-            return `{"each":${marshal(line.each)}}`;
-        }
-        case 'failure': {
-            return `{"failure":${marshal(carry(line.failure))}}`;
-        }
-        case 'operation': {
-            return `{"operation":${marshal(line.operation)}}`;
-        }
-        default: {
-            return '{}';
-        }
+    if (line.kind === 'failure') {
+        return `{"failure":${marshal(carry(line.failure))}}`;
     }
+    if (line.kind === 'none') {
+        return '{}';
+    }
+    const told: Readonly<Record<string, unknown>> = line;
+    return `{"${line.kind}":${marshal(told[line.kind])}}`;
 }
 
 // value: a document read back as it was written, its keys in their order: the line is its type.
@@ -69,8 +41,7 @@ function parsed(raw: string): unknown {
     return JSON.parse(raw) as unknown;
 }
 
-// invariant: a line answered is read as Go reads it into its struct: a failure first, then an answer, then a document
-// of a watch, then an operation, each field matched in any case and a key it does not name passed over.
+// invariant: a line answered is read as Go reads it into its struct: a failure first, then an answer, then a document of a watch, then an operation, each field matched in any case and a key it does not name passed over.
 export function heardOf(line: string): Heard {
     const read = fieldsOf(line, ['each', 'answer', 'failure', 'operation'] as const);
     const failure = read.failure === undefined ? undefined : carriedOf(read.failure);

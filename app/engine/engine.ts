@@ -21,11 +21,9 @@ import { marked } from './marked.ts';
 import type { Marking } from './marked.ts';
 import { foreign, held, socketBytes, unplaced } from './modes.ts';
 import { letGo, setRight } from './opening.ts';
-import { Operations, operationsCalls } from './operations.ts';
-import type { Kept } from './operations.ts';
+import { reopened } from './operations.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
-import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 import { signalledEnd } from './signalled.ts';
 import { same, stale, unbound } from './unbound.ts';
@@ -54,9 +52,8 @@ export type Fields = Acts & {
     // value: the core's names the lock table keys its acts by; none keeps every act on the turn.
     readonly named?: Parameters<typeof holds>[0] | undefined;
     readonly open?: Parameters<typeof setRight>[0];
-    // value: the memory's store of the operations, which an engine reopened reads them back from; none keeps them for
-    // the run alone.
-    readonly operations?: Kept | undefined;
+    // value: the memory's store of the operations, which an engine reopened reads back; none keeps them for the run alone.
+    readonly operations?: Parameters<typeof reopened>[0];
     // value: the user a connection's peer runs as, as the kernel says; none given, the start reads the opened system's.
     readonly peer?: Peer | undefined;
     readonly remember?: Remember | undefined;
@@ -87,14 +84,10 @@ export class Process {
         return join(this.fields.state, socketName);
     }
 
-    // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
-    // whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
-    // way, its parts let go. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket
-    // whose path reaches `socketBytes` refuses it before anything else, since no one could dial it. It opens
-    // the system it is handed for its folder of state, which judges every folder from the home down and loads the door
-    // from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence. It holds that
-    // folder by its descriptor and never moves into it: its socket is bound by a bare name in it, by the system. What
-    // refused it is returned, for its face to tell.
+    // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds: whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
+    // way, its parts let go. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket whose path reaches `socketBytes` refuses it before anything else, since no one could dial it.
+    // It opens the system it is handed for its folder of state, which judges every folder from the home down and loads the door from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence.
+    // It holds that folder by its descriptor and never moves into it: its socket is bound by a bare name in it, by the system. What refused it is returned, for its face to tell.
     async run(context: Context): Promise<FailureError | undefined> {
         const { state, system } = this.fields;
         const kept = await forgotten(this.fields.forget);
@@ -203,11 +196,9 @@ export class Process {
         }
     }
 
-    // invariant: the socket is bound once the memory is open, and let go before it closes. Once the engine ends, what
-    // it took is waited for no longer than its grace, then what its parts let go, within the same grace, counted on the system's own wait, and every answer it closed
-    // with bytes waiting is handed whole to the system, or cut past its linger, before the run answers: the process
-    // ends at once after, so an answer still being written would be cut. A signal ends the run the same way, as
-    // `signalledEnd` says.
+    // invariant: the socket is bound once the memory is open, and let go before it closes; the operations are read back from the memory once it is open. Once the engine ends, what
+    // it took is waited for no longer than its grace, then what its parts let go, within the same grace, counted on the system's own wait, and every answer it closed with bytes waiting is handed whole to the system,
+    // or cut past its linger, before the run answers: the process ends at once after, so an answer still being written would be cut. A signal ends the run the same way, as `signalledEnd` says.
     private async served(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const bound = await this.opened(folder, place.lock, local.pid);
@@ -223,10 +214,6 @@ export class Process {
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
         const beaten = beating(lived.watching, this.fields.beats, local, log);
-        const operations = new Operations({ kept: this.fields.operations, now });
-        await operations.opened((name) => {
-            write(log, now(), { about: 'engine', says: `${name} was interrupted when Spwn stopped` });
-        });
         try {
             await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
             await besideAgent(lived.serving, folder, bound.listener, {
@@ -235,14 +222,14 @@ export class Process {
                 bound: grace,
                 calls: guarded(lived.one, lived.watching, {
                     bound: grace,
-                    calls: [...calls, ...operationsCalls(operations)],
+                    calls,
                     clock,
                     ended,
                     keep,
                     keyed: this.fields.named === undefined ? undefined : holds(this.fields.named),
                     log,
                     now,
-                    operations,
+                    operations: await reopened(this.fields.operations, { log, now }),
                     turn: { ...grace, grace: turnWait },
                 }),
                 log,

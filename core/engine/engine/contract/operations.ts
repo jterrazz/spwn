@@ -1,7 +1,19 @@
 import type { Confirms, Reads } from '../../../kernel/call/call.ts';
-import { notFound } from '../../../kernel/failure/failure.ts';
+import { notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
-import { wire } from '../../../kernel/schema/schema.ts';
+import { declare, refillable } from '../../../kernel/record/record.ts';
+import {
+    bool,
+    Document,
+    label,
+    list,
+    object,
+    optional,
+    pattern,
+    required,
+    string,
+    wire,
+} from '../../../kernel/schema/schema.ts';
 
 // value: what an operation acts on, `host`, `image` or `machine` by its kind, by the key of the lock table it holds,
 // never by what its call was handed.
@@ -30,6 +42,9 @@ export type Operation = {
     readonly target: Target;
 };
 
+const step = wire.document('Step', { name: wire.text(), state: wire.text() });
+const target = wire.document('Target', { kind: wire.text(), name: wire.text() });
+
 export const operation = wire.document('Operation', {
     by: wire.text(),
     call: wire.text(),
@@ -40,9 +55,73 @@ export const operation = wire.document('Operation', {
     label: wire.text(),
     started: wire.number(),
     state: wire.text(),
-    steps: wire.list(wire.document('Step', { name: wire.text(), state: wire.text() })),
-    target: wire.document('Target', { kind: wire.text(), name: wire.text() }),
+    steps: wire.list(step),
+    target,
 });
+
+// value: an operation as the memory keeps it: its moments written as the milliseconds since 1970 in decimal, the
+// memory's documents holding no number.
+export type Stored = Omit<Operation, 'ended' | 'started'> & {
+    readonly ended?: string;
+    readonly started: string;
+};
+
+const text = string();
+const flag = bool();
+const moment = string(pattern(String.raw`^\d+$`, 'the milliseconds since 1970'));
+const named = required(text, 'its name', label);
+const standing = required(text, 'where it stands', label);
+const stepKept = object('a step', 'One step of the operation.', { name: named, state: standing });
+const steps = list(stepKept);
+const targetKept = object('its target', 'What it acts on, by the key of the lock table it holds.', {
+    kind: required(text, 'host, image or machine', label),
+    name: named,
+});
+
+// value: an operation as the memory keeps it, judged by this description before it is written and when it is read.
+export const storedOperation = new Document<Stored>({
+    address: 'core/engine/engine/README.md',
+    kind: 'operation',
+    root: object(
+        'an operation',
+        'An act that lasts, as the engine keeps it: never its answer, nor its input.',
+        {
+            by: required(text, 'who asked it: owner or engine', label),
+            call: required(text, 'the call it is', label),
+            cancellable: required(flag, 'whether it can be cancelled', label),
+            ended: optional(moment, 'when it ended', label),
+            failure: optional(text, 'the code of the failure it ended on', label),
+            id: required(text, 'its random id', label),
+            label: required(text, 'what it is called in the window', label),
+            started: required(moment, 'when it was asked', label),
+            state: standing,
+            steps: required(steps, 'its steps', label),
+            target: required(targetKept, 'what it acts on', label),
+        },
+    ),
+});
+
+// value: the memory's store of the operations, one row per operation by its id, which a reset empties: the engine
+// fills it again as acts last (LONG-ACTIONS section 3.3, "Persisted").
+export const operationsStore = declare('engine.operations', refillable, storedOperation);
+
+export function stored(one: Operation): Stored {
+    const { ended, started, ...rest } = one;
+    return {
+        ...rest,
+        started: String(started),
+        ...(ended === undefined ? {} : { ended: String(ended) }),
+    };
+}
+
+export function readBack(one: Stored): Operation {
+    const { ended, started, ...rest } = one;
+    return {
+        ...rest,
+        started: Number(started),
+        ...(ended === undefined ? {} : { ended: Number(ended) }),
+    };
+}
 
 // value: an id no operation of this engine holds.
 export const unknownOperation = new Mode({
@@ -58,6 +137,14 @@ export const uncancellable = new Mode({
     repair: 'wait for the operation to end, or follow it with `spwn operations follow <id>`',
     type: notFound,
     when: 'the operation has ended, or cannot be cancelled now',
+});
+
+// value: an operation cancelled before its work ran, while it waited for its keys.
+export const cancelledOperation = new Mode({
+    code: 'operations.cancelled',
+    repair: 'ask the act again when you want it',
+    type: refused,
+    when: 'the operation was cancelled before it ran, so it did nothing',
 });
 
 const inputs = {} as const;
@@ -97,7 +184,9 @@ export const operationsFollowOf: Reads<typeof byId, Operation> = {
 
 export const operationsCancelOf: Confirms<typeof byId, Operation> = {
     answers: operation,
-    confirm: () => ({ consequence: 'the operation is cancelled, and what it did so far is undone where it can be' }),
+    confirm: () => ({
+        consequence: 'the operation is cancelled, and what it did so far is undone where it can be',
+    }),
     errors: [unknownOperation, uncancellable],
     example: 'operations cancel 0f3a --yes',
     inputs: byId,

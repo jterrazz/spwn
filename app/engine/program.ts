@@ -1,9 +1,18 @@
 import type { Besides, Grounds as Grounded } from '@spwn/core';
 import { sources as sourcesOf } from '@spwn/core/engine/engine';
+import {
+    operationsStore,
+    readBack,
+    stored,
+    storedOperation,
+} from '@spwn/core/engine/engine/contract/operations';
 import { git as gitOf } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
+import { marshal } from '@spwn/core/kernel/call/json';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { open } from '@spwn/core/kernel/record/record';
 import type { Store } from '@spwn/core/kernel/record/record';
 import { compose as composeJournal, store as journalStore } from '@spwn/primitives/journal';
 import type { Journal } from '@spwn/primitives/journal';
@@ -15,6 +24,8 @@ import { join } from 'node:path';
 import type { Keep } from './ended.ts';
 import { libraryPage } from './library.ts';
 import { journalPage } from './lists.ts';
+import { deferred } from './registry.ts';
+import type { Kept } from './registry.ts';
 import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
 import type { Carried } from './shelved.ts';
 
@@ -67,6 +78,8 @@ export type Program = {
     readonly beside: (given: Given) => Beside;
     readonly keep: Keep;
     readonly lists: NonNullable<Grounded['lists']>;
+    // value: the memory's store of the operations, which reads none and keeps none before the memory is given.
+    readonly operations: Kept;
     readonly stores: readonly Store[];
 };
 
@@ -84,6 +97,7 @@ function storeFile(store: Carried | undefined): Beside['file'] {
 // it every act that ended; before the memory is given, it keeps nothing.
 export function program(grounds: Grounds): Program {
     let journal: Journal | undefined;
+    let operations: Kept | undefined;
     const { store } = grounds;
     const opening = async (path: string): Promise<Folder> => {
         const opened = once(grounds.files, path);
@@ -93,6 +107,7 @@ export function program(grounds: Grounds): Program {
     return {
         beside: (given) => {
             journal = composeJournal(given.shelf, grounds.clock);
+            operations = keptOn(given.shelf);
             const copies = grounds.data === '' ? '' : join(grounds.data, 'sources');
             const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
             const locks = once(grounds.files, copies);
@@ -130,6 +145,29 @@ export function program(grounds: Grounds): Program {
             await journal?.keep(context, name, ended);
         },
         lists: [libraryPage, journalPage],
-        stores: [journalStore],
+        operations: deferred(() => operations),
+        stores: [journalStore, operationsStore],
     };
 }
+
+// invariant: the operations an engine registers are kept on the shelf of the memory, one document per operation by its
+// id, written whole as the registry hands it; a row that reads no more is passed over.
+function keptOn(shelf: Given['shelf']): Kept {
+    const book = open(operationsStore, storedOperation, shelf);
+    const at = background();
+    return {
+        all: async () => {
+            const [entries] = await book.list(at);
+            return entries.map((entry) => readBack(entry.document));
+        },
+        drop: async (id) => {
+            await book.delete(at, id);
+        },
+        put: async (one) => {
+            const written = marshal(stored(one));
+            await book.put(at, one.id, encoded.encode(written));
+        },
+    };
+}
+
+const encoded = new TextEncoder();

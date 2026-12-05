@@ -142,6 +142,35 @@ describe('fetched', () => {
         ]);
     }, 60_000);
 
+    test('a fetch whose engine was killed as its tart clone held reads interrupted once an engine opens the home again', async () => {
+        // Given - a marked home whose engine's own `tart` holds its pull of macos, asked
+        const { engine, fetching, held, place, release } = await fetchingMacos();
+        const before = await call(place, '{"call":"operations.list","input":{}}');
+
+        // When - the engine is killed, the pull let go, and an engine opens the home again
+        engine.kill('SIGKILL');
+        await engine.exited;
+        writeFileSync(release, '', { mode: 0o600 });
+        await fetching;
+        const again = opened(place.home, {
+            PATH: '/usr/bin:/bin',
+            SPWN_MACHINES_HYPERVISOR: 'tart',
+        });
+        const answering = await soon(async () => await answers(place.socket));
+        const listed = await call(place, '{"call":"operations.list","input":{}}');
+        await again.stdin.end();
+        const ended = await endedWithin(again);
+
+        // Then - the fetch was running in the first engine's memory, and the second reads it interrupted
+        expect([
+            held,
+            /"call":"images\.update".*"state":"running"/u.test(before),
+            answering,
+            /"call":"images\.update".*"state":"interrupted"/u.test(listed),
+            ended,
+        ]).toStrictEqual([[true, true], true, true, true, 0]);
+    }, 60_000);
+
     test('a restart asked while a held tart clone fetches macos names the fetch in its question, and confirmed, ends the fetch with an interrupted line and answers again', async () => {
         // Given - a marked home whose engine's own `tart` holds its pull of macos, asked, and never let go
         const { engine, fetching, held, place, release } = await fetchingMacos();
