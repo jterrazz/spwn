@@ -32,7 +32,8 @@ export {
 export { Library } from './internal/application/library.ts';
 export { shown, source, tree } from './contract/documents.ts';
 export type { Shown, Tree } from './contract/documents.ts';
-export { copy, list, show } from './contract/library.ts';
+export { copy, create, list, show } from './contract/library.ts';
+export { add } from './contract/sources.ts';
 export { badName, noFile, noSource } from './contract/modes.ts';
 
 // value: what a program hands the Library: what ships with it; the folder of the project, where it lies and held by

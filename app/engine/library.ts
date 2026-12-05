@@ -19,7 +19,7 @@ import type { Router } from '@spwn/core/kernel/call/call';
 import { ask as asked } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
-import { copy, list, show, shown, source } from '@spwn/primitives/library';
+import { add, copy, create, list, show, shown, source } from '@spwn/primitives/library';
 import type { Shown, Tree } from '@spwn/primitives/library';
 
 // value: the Library as its page reads it: every source as `library list` answers them, and the file open beside
@@ -203,11 +203,29 @@ function filed(sources: Tree['sources'], open: Shown): Panel {
     });
 }
 
+// invariant: the Library's page is headed as the demo heads it, by New file and Add a source, the calls the Library
+// answers; each types two inputs, which no sheet of a face types yet, so each is drawn waiting for its sheet and takes
+// no press.
+const headed = [
+    ask({
+        call: create.name,
+        label: 'New file',
+        waits: 'Waits for the sheet that picks the kind of the file and types its name.',
+        weight: 'primary',
+    }),
+    ask({
+        call: add.name,
+        label: 'Add a source',
+        waits: 'Waits for the sheet that types the name of the source and its git address.',
+        weight: 'plain',
+    }),
+];
+
 // value: the page the Library is read as, once for the whole Machine space (QA-REAL part 3, R6; the demo-parity audit,
 // D6): the tree of every file of every source, as `library list` answers them, beside the file its page names under
 // it, as `library show` answers it, read only and with its text; a file that is not the owner's offers its copy to his.
 export const libraryPage = {
-    acts: [copy.name],
+    acts: [copy.name, create.name, add.name],
     answer: async (context: Context, peers: Router, path: string): Promise<Opened> => {
         const read = await asked(context, peers, list, { kind: '', source: '' });
         const name = openedFile(read.sources, path);
@@ -221,6 +239,7 @@ export const libraryPage = {
         const read = strict(answer, opened);
         const [open] = read.opened;
         return document({
+            actions: headed,
             blocks: [
                 browser({
                     beside: open === undefined ? panel() : filed(read.sources, open),
