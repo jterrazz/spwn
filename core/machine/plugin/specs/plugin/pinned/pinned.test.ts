@@ -8,7 +8,9 @@ import {
     bunned,
     cask,
     confine,
+    inArchive,
     installing,
+    pointed,
     recordOf,
     simulates,
     updating,
@@ -16,9 +18,14 @@ import {
 
 const context = background();
 
-// value: how many times a machine of the proofs asked apt-cache for one name.
+// value: how many times a machine of the proofs asked apt-cache for one name, from the archive a plan reads or from
+// its own lists.
 function asks(ran: readonly string[], name: string): number {
-    return ran.filter((line) => line === `apt-cache show --no-all-versions ${name}`).length;
+    return ran.filter(
+        (line) =>
+            line === `apt-cache show --no-all-versions ${name}` ||
+            line === `apt-cache ${pointed.join(' ')} show --no-all-versions ${name}`,
+    ).length;
 }
 
 const names = ['tool', 'tool-data', 'git'];
@@ -231,16 +238,9 @@ describe('pinned', () => {
     });
 
     test('a version the archive moved between the plan and its refresh refuses the install after the refresh, before a record is written or apt installs anything', async () => {
-        // Given - dev, whose lists name tool at 0.9 until they are refreshed, when the archive holds 1.0
+        // Given - dev, whose archive holds tool at 0.9 when the plan reads it, and at 1.0 once the lists are refreshed
         const { dev, root, shelf } = bench();
-        dev.answer(
-            'Package: tool\nVersion: 0.9\n',
-            0,
-            'apt-cache',
-            'show',
-            '--no-all-versions',
-            'tool',
-        );
+        inArchive(dev, 'Package: tool\nVersion: 0.9\n', 0, 'tool');
         root.refreshing = () => {
             archived(dev, 'tool');
         };

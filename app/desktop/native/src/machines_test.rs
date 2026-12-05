@@ -2,7 +2,11 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use super::{exec_words, here_words, named, open_words, opener, run, ssh_words, OPENER, OPENERS, PROGRAM, THIS_MAC};
+use super::{
+    command_line, exec_words, here_words, named, open_words, opener, run, ssh_words, COMMAND_LINE, OPENER, OPENERS,
+    PROGRAM, THIS_MAC,
+};
+use crate::engine_child::UNDER_RESOURCES;
 use crate::next::REACHED;
 
 fn folder(name: &str) -> PathBuf {
@@ -44,6 +48,34 @@ fn a_session_and_a_command_are_the_words_of_the_command_line() {
     );
 }
 
+// invariant: a terminal and a command on a machine run the bundle's command line, `bin/spwn` under its resources, never
+// its engine, `bin/spwn-next`, which refuses every word but its own internal forms (QA-FINAL's N1); a bundle that holds
+// no command line reaches no machine, whatever engine it holds.
+#[test]
+fn a_machine_is_reached_by_the_command_line_of_the_bundle_never_its_engine() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("target")
+        .join(format!("bundle-cli-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let resources = root.join("Spwn Next.app/Contents/Resources");
+    std::fs::create_dir_all(resources.join("bin")).unwrap();
+    for under in [UNDER_RESOURCES, COMMAND_LINE] {
+        std::fs::write(resources.join(under), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(resources.join(under), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let placed = command_line(Some(resources.clone()));
+    std::fs::remove_file(resources.join(COMMAND_LINE)).unwrap();
+    let engine_alone = command_line(Some(resources.clone()));
+    let _ = std::fs::remove_dir_all(&root);
+
+    assert_eq!(COMMAND_LINE, "bin/spwn");
+    assert_ne!(COMMAND_LINE, UNDER_RESOURCES);
+    assert_eq!(placed, Some(resources.join("bin/spwn")));
+    assert_eq!(engine_alone, None);
+    assert_eq!(command_line(Some(PathBuf::from("Resources"))), None);
+}
+
 // invariant: the window reaches a machine by the two calls `REACHED` names, the ones a terminal and a command make.
 #[test]
 fn the_window_reaches_a_machine_by_a_session_and_a_command() {
@@ -58,13 +90,13 @@ fn the_window_reaches_a_machine_by_a_session_and_a_command() {
 #[test]
 fn the_opener_of_a_terminal_holds_no_value_the_window_gave() {
     let under = folder("opener");
-    let one = opener(&under, &PathBuf::from("/Applications/Spwn Next.app/Contents/Resources/bin/spwn-next"), "/Users/me", "qa3-linux").unwrap();
-    let other = opener(&under, &PathBuf::from("/x/spwn-next"), "/h", "dev").unwrap();
+    let one = opener(&under, &PathBuf::from("/Applications/Spwn Next.app/Contents/Resources/bin/spwn"), "/Users/me", "qa3-linux").unwrap();
+    let other = opener(&under, &PathBuf::from("/x/spwn"), "/h", "dev").unwrap();
     assert_eq!(one, under.join(OPENERS).join("qa3-linux.command"));
     assert_eq!(std::fs::read_to_string(&one).unwrap(), OPENER);
     assert_eq!(std::fs::read_to_string(&other).unwrap(), OPENER);
     assert!(!OPENER.contains("qa3") && !OPENER.contains("/Users") && !OPENER.contains("dev"));
-    assert_eq!(std::fs::read_to_string(under.join(OPENERS).join(PROGRAM)).unwrap(), "/x/spwn-next\n/h\n");
+    assert_eq!(std::fs::read_to_string(under.join(OPENERS).join(PROGRAM)).unwrap(), "/x/spwn\n/h\n");
     assert_eq!(std::fs::metadata(&one).unwrap().permissions().mode() & 0o777, 0o700);
     assert_eq!(std::fs::metadata(under.join(OPENERS)).unwrap().permissions().mode() & 0o777, 0o700);
     assert_eq!(open_words(&one), words(&["-b", "com.apple.Terminal", &one.display().to_string()]));

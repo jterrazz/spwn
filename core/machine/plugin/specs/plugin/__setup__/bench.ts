@@ -74,19 +74,58 @@ export function simulates(dev: Machine, name: string): void {
     dev.answer(`Remv ${name} [1.0]\n`, 0, 'apt-get', '-s', 'remove', name);
 }
 
+// value: the folder `mktemp -d` answers on a machine of the proofs, where a plan reads apt's archive as the user, and
+// the words that point apt at its lists and its cache there (QA-FINAL's N2).
+export const folder = '/tmp/spwn-apt.proof';
+export const pointed = [
+    '-o',
+    `Dir::State::Lists=${folder}/lists`,
+    '-o',
+    `Dir::Cache=${folder}/cache`,
+] as const;
+
+// value: the words of a plan's read of apt's archive, in their order, as the machine runs them.
+export const archiveRead = {
+    made: 'mktemp -d',
+    removed: `rm -rf -- ${folder}`,
+    room: `mkdir -p ${folder}/lists/partial ${folder}/cache/archives/partial`,
+    update: `apt-get -qq ${pointed.join(' ')} update`,
+} as const;
+
+// value: what apt-cache answers of a name from the archive a plan reads, whatever the machine's own lists say.
+export function inArchive(dev: Machine, answer: string, exit: number, name: string): void {
+    dev.answer(answer, exit, 'apt-cache', ...pointed, 'show', '--no-all-versions', name);
+}
+
+// value: what apt-cache answers of a name from the machine's own lists, which the carry reads after its refresh.
+export function inLists(dev: Machine, answer: string, exit: number, name: string): void {
+    dev.answer(answer, exit, 'apt-cache', 'show', '--no-all-versions', name);
+}
+
+// value: what apt-cache answers of a name on a machine of the proofs, from the archive a plan reads and from the
+// machine's own lists alike.
+export function aptAnswers(dev: Machine, answer: string, exit: number, name: string): void {
+    inArchive(dev, answer, exit, name);
+    inLists(dev, answer, exit, name);
+}
+
 // value: what apt-cache answers of a name the archive holds as exactly one package, at a version, on a machine of the
-// proofs; a refresh of the lists that moved it is this said again at another version.
+// proofs, from the archive a plan reads and from the machine's own lists alike; a refresh of the lists that moved it
+// is this said again at another version.
 export function archivedAt(dev: Machine, version: string, ...names: readonly string[]): void {
     for (const name of names) {
-        dev.answer(
-            `Package: ${name}\nVersion: ${version}\n`,
-            0,
-            'apt-cache',
-            'show',
-            '--no-all-versions',
-            name,
-        );
+        aptAnswers(dev, `Package: ${name}\nVersion: ${version}\n`, 0, name);
     }
+}
+
+// value: a machine of the proofs whose user reads apt's archive into a folder of a plan's own: `mktemp -d` answers
+// `folder`, which apt refreshes and the plan removes.
+export function readsTheArchive(dev: Machine): Machine {
+    return dev
+        .answer(`${folder}\n`, 0, 'mktemp', '-d')
+        .answer('', 0, ...archiveRead.room.split(' '))
+        .answer('', 0, ...archiveRead.update.split(' '))
+        .answer('', 0, 'rm', '-rf', '--', folder);
 }
 
 // value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
@@ -125,7 +164,7 @@ export function bench(): Bench {
         root: root.port,
         shelf,
     });
-    const dev = newMachine('dev', part)
+    const dev = readsTheArchive(newMachine('dev', part))
         .answer('Linux\n', 0, 'uname', '-s')
         .answer('', 0, 'sh', '-c', 'install-it');
     root.machine = dev;
