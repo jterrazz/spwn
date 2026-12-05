@@ -1,0 +1,75 @@
+import type { Extension } from '../../../../extension/extension.ts';
+import type { Home } from '../../../../extension/machine.ts';
+import type { Shelf } from '../../../../kernel/record/record.ts';
+import { scoped } from '../../../host/host.ts';
+import type { Here, Open } from '../../../host/host.ts';
+import type { Resolved } from './configuration.ts';
+import type { Histories } from './gateway/histories.ts';
+import { handle, noFleet } from './handle.ts';
+import type { Fleet as Reached } from './handle.ts';
+import { hereOnly, knownOver } from './here.ts';
+import type { Openers } from './here.ts';
+import type { Fleet, Made, Spaces } from './spaces.ts';
+import type { Declared, Switches } from './switches.ts';
+
+// value: what a part's handle is opened with: the histories and the shelf of the memory, each read once the memory is
+// composed, the home of This Mac, the process the engine runs as, and the spaces.
+export type Opening = {
+    readonly histories: () => Histories;
+    readonly homed: (() => Promise<Home>) | undefined;
+    readonly process: number;
+    readonly shelf: () => Shelf;
+    readonly spaces: Spaces | undefined;
+};
+
+// value: what the spaces give once the parts are judged: the configuration resolved, what a machine follows, and the
+// machines; each part's handle reads them as they are then.
+export type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet; here?: Here };
+
+// value: the machines a part meets: the space's, read when asked (it is composed after the switches); one it says
+// nothing of Spwn did not make.
+export function reachedOf(fleet: () => Fleet): Reached & { readonly made: Made } {
+    return {
+        address: async (context, machine) =>
+            await (fleet().address ?? noFleet.address)(context, machine),
+        locate: async (context, machine) => {
+            await (fleet().locate ?? noFleet.locate)(context, machine);
+        },
+        made: async (context, machine) =>
+            await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
+        run: async (context, machine, command) =>
+            await (fleet().run ?? noFleet.run)(context, machine, command),
+    };
+}
+
+// value: how a part reaches a machine: its handle opened on a machine the space gives, holding the values of the
+// section named after it, the histories, the home and the one port of root of the spaces; and that handle scoped by
+// what the part declared.
+export function openers(given: Opening, settled: Settled, switches: Switches): Openers {
+    const reached = reachedOf(() => settled.fleet);
+    const known = knownOver(() => settled.fleet, given.shelf);
+    const port = given.spaces?.root?.(reached.made);
+    const handed =
+        (part: Extension): Open =>
+        async (context, machine) => {
+            await reached.locate(context, machine);
+            return handle({
+                facts: await known.seen(context, machine, part.adapters !== undefined),
+                fleet: reached,
+                histories: given.histories(),
+                homed: given.homed,
+                machine,
+                of: part,
+                port,
+                process: given.process,
+                switches,
+                values: settled.configuration?.values(part.name) ?? new Map(),
+            });
+        };
+    return {
+        known,
+        open: hereOnly(handed, switches),
+        opened: (part) => async (context, machine) =>
+            scoped(part, await handed(part)(context, machine)),
+    };
+}
