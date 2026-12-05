@@ -170,7 +170,7 @@ describe('extension', () => {
 
         // Then - the port says the one after it, raised by the field beyond the Go's; the files loaded are the zone's
         expect([number?.kind === 'value' ? number.literal : undefined, api]).toStrictEqual([
-            31, 34,
+            31, 35,
         ]);
         expect(files).toStrictEqual([
             'adapter.ts',
