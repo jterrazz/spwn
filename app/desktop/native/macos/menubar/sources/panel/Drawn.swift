@@ -6,11 +6,18 @@ let thisMac = "This Mac"
 // value: the two tones a need has, and never another word (`core/engine/findings/contract/findings.go`).
 let tones = ["bad": "exclamationmark.octagon", "warn": "exclamationmark.triangle"]
 
-// value: the status item: its symbol, the count beside it, and the words a reader of the screen hears.
+// value: the status item: the form of its mark, whether it is dimmed, and the words a reader of the screen hears. It
+// value: holds no count: the item never says a number (plan amendment 164).
 public struct Item: Equatable {
-    public let symbol: String
-    public let count: String?
+    public let form: Glyph.Form
+    public let dimmed: Bool
     public let label: String
+
+    init(form: Glyph.Form, dimmed: Bool = false, label: String) {
+        self.form = form
+        self.dimmed = dimmed
+        self.label = label
+    }
 }
 
 // value: what the panel says of the engine at its top: one line, and the words under it.
@@ -58,11 +65,14 @@ public struct Drawn: Equatable {
     // invariant: the panel draws the answers it holds and nothing else: the engine ranks the needs, says their tone and
     // invariant: carries their fix; the panel keeps their order, draws a tone it does not know as a foreign answer, and
     // invariant: offers a fix only for a need read on this Mac that carries one, so a need of another Mac is never acted
-    // invariant: on from here.
+    // invariant: on from here. The item is slashed only when no engine is there to answer (absent, or another Spwn's);
+    // invariant: an engine that stopped answering or broke on the call may still be alive, so the item keeps its `last`
+    // invariant: lit mark, dimmed (design/MENUBAR.md section 7, the panel's states).
     public static func of(
         name: String,
         heard: [String: Heard],
         unfolded: [String],
+        last: Glyph.Form = .plain,
         zone: TimeZone = .current
     ) -> Drawn {
         let status = read(heard[Call.status], Status.shape, as: Status.self)
@@ -71,7 +81,7 @@ public struct Drawn: Equatable {
             needs = .foreign("its need \(foreign.id) has the tone \(foreign.tone), which this panel does not draw")
         }
         return Drawn(
-            item: item(name: name, status: status, needs: needs),
+            item: item(name: name, status: status, needs: needs, last: last),
             header: header(status, zone: zone),
             notice: notice(status, needs),
             rows: rows(needs),
@@ -79,35 +89,27 @@ public struct Drawn: Equatable {
         )
     }
 
-    static func item(name: String, status: Read<Status>, needs: Read<Needs>) -> Item {
-        let plain = Glyph.name
-        let troubled = "square.stack.3d.up.trianglebadge.exclamationmark"
+    static func item(name: String, status: Read<Status>, needs: Read<Needs>, last: Glyph.Form) -> Item {
         switch status {
         case .waiting:
-            return Item(symbol: plain, count: nil, label: "\(name): reading its engine")
+            return Item(form: .plain, label: "\(name): reading its engine")
         case .absent:
-            return Item(symbol: "square.stack.3d.up.slash", count: nil, label: "\(name): no engine answers")
+            return Item(form: .slashed, label: "\(name): no engine answers")
         case .foreign:
-            return Item(symbol: troubled, count: nil, label: "\(name): its engine answers in a form this panel does not read")
+            return Item(form: .slashed, label: "\(name): its engine answers in a form this panel does not read")
         case let .failed(said):
-            return Item(symbol: troubled, count: nil, label: "\(name): \(said.when)")
+            return Item(form: last, dimmed: true, label: "\(name): \(said.when)")
         case .lost:
-            return Item(symbol: troubled, count: nil, label: "\(name): its engine stopped answering")
+            return Item(form: last, dimmed: true, label: "\(name): its engine stopped answering")
         case .read:
             break
         }
         guard case let .read(document) = needs else {
-            return Item(symbol: plain, count: nil, label: "\(name): what needs you is not read")
+            return Item(form: .plain, label: "\(name): what needs you is not read")
         }
-        let count = document.needs.count
-        switch count {
-        case 0:
-            return Item(symbol: plain, count: nil, label: "\(name): nothing needs you")
-        case 1:
-            return Item(symbol: plain, count: "1", label: "\(name): 1 thing needs you")
-        default:
-            return Item(symbol: plain, count: "\(count)", label: "\(name): \(count) things need you")
-        }
+        return document.needs.isEmpty
+            ? Item(form: .plain, label: "\(name): nothing needs you")
+            : Item(form: .need, label: "\(name): something needs you")
     }
 
     static func header(_ status: Read<Status>, zone: TimeZone) -> Header {
@@ -206,7 +208,7 @@ public struct Drawn: Equatable {
     // value: the panel as lines of text, the form its stories are proved in: every word it draws, every symbol it
     // value: names, and what each row offers.
     public func written() -> [String] {
-        var lines = ["item: \(item.symbol)\(item.count.map { " · \($0)" } ?? "") · \"\(item.label)\""]
+        var lines = ["item: \(item.form.rawValue)\(item.dimmed ? ", dimmed" : "") · \"\(item.label)\""]
         lines.append("header: \(header.line)\(header.under.map { " · \($0)" } ?? "")")
         if let notice {
             lines.append("notice: \(notice)")
