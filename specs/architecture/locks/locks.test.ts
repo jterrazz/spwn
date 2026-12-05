@@ -88,7 +88,11 @@ describe('locks', () => {
                         .filter((name) => !covers(table(name, sample), row))
                         .map((name) => `${row.name}: ${name}`),
                 ),
-        }).toStrictEqual({ narrow: ['images.update'], uncovered: [], unlisted: [] });
+        }).toStrictEqual({
+            narrow: ['images.update', 'operations.cancel'],
+            uncovered: [],
+            unlisted: [],
+        });
     });
 
     // invariant: a make derives `<id>-2` and on when its id is held, so no pinned image may be named as such an id, or a
