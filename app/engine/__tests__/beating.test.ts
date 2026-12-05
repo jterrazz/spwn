@@ -181,6 +181,26 @@ describe('beating', () => {
         expect([before, ended]).toStrictEqual([[false, [1000, 2000, 3000]], true]);
     });
 
+    test('what a beat tells of a job that failed is a line of the engine’s log', async () => {
+        // Given - a clock that ends the run at 2 s, and beats whose job fails at each tick
+        const { clock, context } = clocked(2000);
+        const lines: string[] = [];
+
+        // When - the engine beats until it ends, its log held by the proof
+        const beats = {
+            tick: async (_context: unknown, _at: number, told: (said: string) => void) => {
+                told('example.greet on dev failed: dev could not be beaten');
+                await Promise.resolve();
+            },
+        };
+        await beating(context, beats, clock, { write: (line) => lines.push(line) });
+
+        // Then - one line, about the beat, saying the job, the machine and why
+        expect(lines.map((line) => line.split('\t').slice(1))).toStrictEqual([
+            ['beat', 'example.greet on dev failed: dev could not be beaten\n'],
+        ]);
+    });
+
     test('the engine’s own clock samples a running machine at each beat, and Activity draws its page from the samples', async () => {
         // Given - the engine over Activity and one Linux guest, seen at the start, never sampled
         const { samples, tick } = await sampling();

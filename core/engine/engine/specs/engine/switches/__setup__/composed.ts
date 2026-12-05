@@ -8,6 +8,7 @@ import { defineCall } from '../../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../../extension/extension.ts';
 import type { Key } from '../../../../../../extension/key.ts';
+import { thisMac } from '../../../../../../extension/machine.ts';
 import type { Handler } from '../../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../../kernel/command/command.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
@@ -173,7 +174,8 @@ const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
 
-// value: the space the proofs hand the engine: one machine, `dev`, and the file it follows as the ground says.
+// value: the space the proofs hand the engine: one machine, `dev`, This Mac found beside it, and the file it follows
+// as the ground says.
 function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
     return {
         declared: () => async (_context, _machine, key) =>
@@ -184,7 +186,7 @@ function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
             ),
         fleet: () => ({
             locate: async (_context, name) => {
-                if (name !== 'dev') {
+                if (name !== 'dev' && name !== thisMac) {
                     throw noMachine.of(name);
                 }
                 await Promise.resolve();

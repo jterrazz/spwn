@@ -224,4 +224,91 @@ describe('beats', () => {
         // Then - dev waited for its lane; ops did not wait for dev
         expect(given.beaten.toSorted()).toStrictEqual(['2000 ops', '4000 dev', '4000 ops']);
     });
+
+    test('the machines are asked one list at a time, cut at its bound, so a list that never answers piles no tick up', async () => {
+        // Given - a fleet whose list of machines never answers, each ask counted
+        let asked = 0;
+        const beats = new Beats({
+            jobs: [],
+            lane: { busy: () => false },
+            names: async () => {
+                asked += 1;
+                return await new Promise<readonly string[]>(() => undefined);
+            },
+            stopped: async () => await Promise.resolve(false),
+        });
+
+        // When - the clock ticks every second for 10 s, waiting for none, then once more at the bound
+        const ended: number[] = [];
+        const ticks = [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000].map(async (at) => {
+            await beats.tick(background(), at);
+            ended.push(at);
+        });
+        await settledTurns();
+        const waiting = [asked, ended.length];
+        const bound = beats.tick(background(), 10_000);
+        await Promise.all([...ticks, bound]);
+
+        // Then - one list was asked while it hung, no tick ended before the bound, and every one ended at it
+        expect([waiting, asked, ended.length]).toStrictEqual([[1, 0], 1, 10]);
+    });
+
+    test('a page read while the machines are being listed still watches its machine', async () => {
+        // Given - a fleet whose first list of machines answers only once let go
+        const listing = Promise.withResolvers<readonly string[]>();
+        const beaten: string[] = [];
+        const beats = new Beats({
+            jobs: [
+                {
+                    every: 2,
+                    name: 'sample',
+                    run: async (_context, machine) => {
+                        beaten.push(machine);
+                        await Promise.resolve();
+                    },
+                },
+            ],
+            lane: { busy: () => false },
+            names: async () => await listing.promise,
+            stopped: async () => await Promise.resolve(false),
+        });
+
+        // When - the first tick waits for the list, dev's page is read meanwhile, then the list answers and 2 s pass
+        const first = beats.tick(background(), 0);
+        await settledTurns();
+        beats.seen('machine/dev/activity', '');
+        listing.resolve(['dev', 'ops']);
+        await first;
+        await beats.tick(background(), 2000);
+
+        // Then - dev is watched, so beaten at 2 s; ops is not
+        expect(beaten).toStrictEqual(['dev']);
+    });
+
+    test('a job that fails or is cut is told by its name, its machine and why, and the beat goes on', async () => {
+        // Given - dev failing, ops that hangs, both watched, each with a job due every 2 s
+        const given = fleet((one) => [ran(one, 'sample', 2)]);
+        given.failing.add('dev');
+        given.hanging.add('ops');
+        const told: string[] = [];
+        await given.beats.tick(background(), 0);
+        given.beats.seen('machine/dev/activity', '');
+        given.beats.seen('machine/ops/activity', '');
+
+        // When - the clock ticks at 2 s without waiting for ops, then at 4 s, past the job's bound
+        given.moment.at = 2000;
+        const first = given.beats.tick(background(), 2000, (said) => told.push(said));
+        await settledTurns();
+        given.hanging.clear();
+        given.moment.at = 4000;
+        await given.beats.tick(background(), 4000, (said) => told.push(said));
+        await first;
+
+        // Then - dev's failure and ops's cut are each one line, and dev was beaten again at 4 s
+        expect(told.toSorted()).toStrictEqual([
+            'sample on dev failed: dev could not be beaten',
+            'sample on dev failed: dev could not be beaten',
+            'sample on ops was cut at its bound of 2 s',
+        ]);
+    });
 });
