@@ -3,9 +3,9 @@ set -eu
 
 cd "$(dirname "$0")/../../native/icons"
 
-# invariant: the icons are drawn from the three SVGs of `source/` and from nothing else: `png` renders them by
-# rsvg-convert, on any host that has it; `icns` packs the rendered set by macOS's iconutil. Below 64 px the Dock
-# icon is the one redrawn at 32, `spwn-icon-32.svg`, never the master shrunk; the menu bar glyph is black on alpha,
+# invariant: the icons are drawn from the SVGs of `source/` and from nothing else: `png` renders them by
+# rsvg-convert, on any host that has it; `icns` packs the rendered set by macOS's iconutil. Every size of the Dock
+# icon is B Écho's finished Default, `spwn-icon.svg`, rendered at that size; the menu bar glyph is black on alpha,
 # in its four forms (plain, need, wave, slashed), at 18 and 16 pt, each at 1x and 2x, the template macOS tints.
 
 render() {
@@ -16,9 +16,9 @@ case "${1:-}" in
 png)
     mkdir -p spwn.iconset
     for size in 16 32; do
-        render spwn-icon-32.svg "$size" "spwn.iconset/icon_${size}x${size}.png"
+        render spwn-icon.svg "$size" "spwn.iconset/icon_${size}x${size}.png"
     done
-    render spwn-icon-32.svg 32 spwn.iconset/icon_16x16@2x.png
+    cp spwn.iconset/icon_32x32.png spwn.iconset/icon_16x16@2x.png
     for size in 64 128 256 512 1024; do
         render spwn-icon.svg "$size" "spwn.iconset/master_${size}.png"
     done

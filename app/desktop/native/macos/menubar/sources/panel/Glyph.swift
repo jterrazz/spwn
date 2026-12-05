@@ -1,6 +1,6 @@
 import AppKit
 
-// invariant: the item's mark is the ghost of the app's icon, drawn from the SVGs of `icons/source/` point for point:
+// invariant: the item's mark is the ghost of version A, which the Dock icon no longer draws, drawn from the SVGs of `icons/source/` point for point:
 // invariant: its body stroked at 9 and its eye filled at 10 on the ghost's 96 grid, leaning back 9°, in an 18 pt
 // invariant: frame, black on alpha, a template macOS tints for the bar it sits in. It has four forms and never a
 // invariant: number: the ghost alone; with a dot at its corner when something needs you, whatever the count; with three
