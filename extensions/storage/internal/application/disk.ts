@@ -29,12 +29,11 @@ import {
     size as sizeOf,
     slow,
     nearlyFull as tight,
+    volume,
 } from '../domain/disk.ts';
 import type { Disk as Read, Sized } from '../domain/disk.ts';
 import type { Bound } from './gateway/bound.ts';
 import type { Images } from './gateway/images.ts';
-
-const measure = ['df', '-Pk', '/'];
 
 const clean = ['sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...rebuilt];
 
@@ -42,10 +41,30 @@ function within(home: string, folder: string): string {
     return home === '/' ? `/${folder}` : `${home}/${folder}`;
 }
 
-async function measured(context: Context, machine: Machine): Promise<Read> {
+// invariant: the system is asked before the disk, so a Mac's is read on the volume its data is on; a machine whose
+// system is not said, or is neither Linux nor a Mac, is unreadable and its disk is never read.
+async function volumeOf(context: Context, machine: Machine): Promise<string> {
     let ran: { readonly exit: number; readonly output: string };
     try {
-        ran = await machine.run(context, ...measure);
+        ran = await machine.run(context, 'uname', '-s');
+    } catch (error) {
+        throw unreadable.because(machine.name(), error);
+    }
+    if (ran.exit !== 0) {
+        throw unreadable.of(`${machine.name()}: \`uname -s\` answered exit ${String(ran.exit)}`);
+    }
+    const [at, known] = volume(ran.output);
+    if (!known) {
+        throw unreadable.of(`${machine.name()}: no disk is known of the system ${ran.output.trim()}`);
+    }
+    return at;
+}
+
+async function measured(context: Context, machine: Machine): Promise<Read> {
+    const at = await volumeOf(context, machine);
+    let ran: { readonly exit: number; readonly output: string };
+    try {
+        ran = await machine.run(context, 'df', '-Pk', at);
     } catch (error) {
         throw unreadable.because(machine.name(), error);
     }
@@ -92,12 +111,7 @@ export class Disk {
 
     readonly usage = async (context: Context, machine: Machine): Promise<Usage> => {
         const disk = await measured(context, machine);
-        let kept: number;
-        try {
-            kept = await this.#images.kept(context, configurationOf(configuration, machine).images);
-        } catch (error) {
-            throw unreadable.because('the images', error);
-        }
+        const kept = machine.guest() ? 0 : await this.#kept(context, machine);
         const home = await asked(context, machine);
         const rows: Rebuildable[] = [];
         const missed: Unread[] = [];
@@ -118,6 +132,17 @@ export class Disk {
             unread: missed,
         };
     };
+
+    // invariant: the images are the host's, read for a machine that is no virtual machine alone: a virtual machine
+    // keeps none of its own, so its read says none and the host's folder is never read for it (plan amendment 158
+    // (S1)).
+    async #kept(context: Context, machine: Machine): Promise<number> {
+        try {
+            return await this.#images.kept(context, configurationOf(configuration, machine).images);
+        } catch (error) {
+            throw unreadable.because('the images', error);
+        }
+    }
 
     // invariant: a folder is named by its whole path and sized by `du` on its own file system with no link followed, so
     // nothing outside the folder is counted as its; a size not answered within the bound is too slow, whatever came
