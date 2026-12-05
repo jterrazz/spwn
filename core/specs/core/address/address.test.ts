@@ -97,8 +97,11 @@ describe('address', () => {
         const [exit, out] = await on.run('example', 'located', '--on', 'lab');
 
         // Then - it answers none
-        expect([exit, out.includes('192.168.64.8'), out.includes('192.168.64.98'), out.includes('address')]).toStrictEqual(
-            [0, false, false, true],
-        );
+        expect([
+            exit,
+            out.includes('192.168.64.8'),
+            out.includes('192.168.64.98'),
+            out.includes('address'),
+        ]).toStrictEqual([0, false, false, true]);
     });
 });
