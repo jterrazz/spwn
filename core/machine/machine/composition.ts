@@ -52,6 +52,9 @@ export { login } from './internal/domain/login.ts';
 // value: a name judged a machine's, as every call of a machine judges it, This Mac refused.
 export { identified } from './internal/domain/name.ts';
 
+// value: the id a machine of a name is asked under, which the engine's lock table keys a make by (plan amendment 160).
+export { idOf } from './internal/domain/name.ts';
+
 // invariant: the declarations of the calls a face answers by running the system's own ssh at its terminal, after the
 // engine answered where to reach: a login to a machine, a command run in one, and the unlock of a paired Mac's disk.
 // No face answers one through here: each refuses, so a face that has no reach of its own never runs one.

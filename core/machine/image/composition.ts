@@ -21,6 +21,10 @@ export type { Builds } from './internal/infrastructure/own/store.ts';
 // value: the store of the images the engine fetched or built, kept in its memory.
 export const store = kept;
 
+// value: the names of the images this build fetches from a third party by digest, never builds: an update of one of
+// them is a fetch alone, which the engine's lock table narrows out of its turn (plan amendment 160).
+export const pinned: readonly string[] = fetched.map((one) => one.name);
+
 export function over(
     images: Store,
     recipes: Read | undefined,
