@@ -22,7 +22,7 @@ enum Permissions {
     }
 
     // invariant: the login item is said from `Login.status`'s code: enabled granted, held for approval denied, not
-    // invariant: registered not asked; one not found, or a process that is no app bundle, has none to grant.
+    // invariant: registered not asked; a process that is no app bundle has none to grant.
     static func login(_ status: Int32) -> String {
         switch status {
         case 0: return "granted"

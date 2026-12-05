@@ -2,15 +2,21 @@ import AppKit
 import ServiceManagement
 
 public enum Login {
-    // invariant: the app's own login item, `SMAppService.mainApp`, said as the process's `login.rs` reads it: 0
-    // invariant: enabled, 1 not registered, 2 held for approval, 3 not found; a process that is no app bundle has none.
+    // invariant: the app's own login item, `SMAppService.mainApp`, said as the process's `login.rs` reads it; a process
+    // invariant: that is no app bundle has none (3).
     static func status() -> Int32 {
         guard Notices.bundled() else { return 3 }
-        switch SMAppService.mainApp.status {
+        return said(SMAppService.mainApp.status)
+    }
+
+    // invariant: 0 enabled, 1 not registered, 2 held for approval, 3 none; macOS says an app it never registered, or
+    // invariant: one turned off, not found, and that one is the owner's to turn on, so it reads not registered.
+    public static func said(_ status: SMAppService.Status) -> Int32 {
+        switch status {
         case .enabled: return 0
-        case .notRegistered: return 1
+        case .notRegistered, .notFound: return 1
         case .requiresApproval: return 2
-        default: return 3
+        @unknown default: return 3
         }
     }
 
