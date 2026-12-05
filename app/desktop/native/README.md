@@ -6,7 +6,7 @@ It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, the menu ba
 
 ## Open at login
 
-The app registers itself as its own login item, `SMAppService.mainApp`, only when the owner presses the switch Open at login, in Settings under Permissions or in the Guide, whose step proposes it first and whose end proposes it again while it is off (`src/login.rs`, the legacy `LoginItem` trait on the app itself; `macos/menubar/sources/panel/Login.swift`, the one place that registers or unregisters). A launch macOS makes at login, told by the event that opened the app (`keyAELaunchedAsLogInItem`), shows no window and stands out of the Dock: the menu bar alone, until Open Spwn. A build of development or one off macOS switches nothing.
+The app registers itself as its own login item, `SMAppService.mainApp`, only when the owner presses the switch Open at login, in Settings under Permissions or in the Guide, whose step proposes it first and whose end proposes it again while it is off (`src/login.rs`, the legacy `LoginItem` trait on the app itself; `macos/menubar/sources/panel/Login.swift`, the one place that registers or unregisters). A launch macOS makes at login, told by the event that opened the app (`keyAELaunchedAsLogInItem`), shows no window and stands out of the Dock: the menu bar alone, until Open Spwn. A build of development or one off macOS switches nothing, and says the item unavailable, so no page offers its switch.
 
 ## The engine, a child of the app
 
@@ -42,7 +42,7 @@ The menu bar is a part of the one app, in its process: the Swift library is buil
 
 The panel draws what the engine answers to `engine.status`, `needs.list` and `overview.read`, and asks `needs.fix` and `needs.clear` by a need's id; `src/menubar.rs` refuses any other call. It ranks, colours and judges nothing: the engine's order and tone are kept, an answer with a word the panel does not read is said foreign and never drawn as stopped, and a fix is offered only for a need this Mac read that carries one. No need's call is ever drawn. It reads the engine when the app starts, at each opening, after each act, and every 30 seconds.
 
-Its suite is its stories and the panel's placements under its item, run on a Mac by `swift run -c release menubar-stories` in `macos/menubar/` (`--write` rewrites the drawings). A build of development draws one with `--menubar <story>`, and opens the panel at once with `--menubar-open`; a release reads no word, holds no story, and draws the engine alone.
+Its suite is its stories, the panel's placements under its item and the read of a launch at login from the event that opened the app, run on a Mac by `swift run -c release menubar-stories` in `macos/menubar/` (`--write` rewrites the drawings). A build of development draws one with `--menubar <story>`, and opens the panel at once with `--menubar-open`; a release reads no word, holds no story, and draws the engine alone.
 
 ## The notifications
 
