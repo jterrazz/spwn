@@ -5,7 +5,7 @@ import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
-import type { Facts } from '../../../../../extension/machine.ts';
+import type { Traits } from '../../../../../extension/machine.ts';
 import { listing, plugIcon } from '../../../../../extension/page.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { ask, asks } from '../../../../../kernel/page/button.ts';
@@ -125,10 +125,17 @@ const bound: Extension = {
 };
 
 // value: what This Mac and `dev`, an Ubuntu guest, say they are.
-const told = async (_context: unknown, machine: string): Promise<Facts> =>
+const said = async (_context: unknown, machine: string): Promise<Traits> =>
     await Promise.resolve(
         machine === thisMac
-            ? { arch: 'arm64', distro: 'macos', like: [], role: 'host', system: 'macos', version: '26.1' }
+            ? {
+                  arch: 'arm64',
+                  distro: 'macos',
+                  like: [],
+                  role: 'host',
+                  system: 'macos',
+                  version: '26.1',
+              }
             : {
                   arch: 'aarch64',
                   distro: 'ubuntu',
@@ -221,8 +228,8 @@ describe('lists', () => {
         });
 
         // When - the page of each is asked whether it is listed on This Mac and on a machine of the fleet
-        const [tied] = shownOf(bound, unused, unturned, told);
-        const [loose] = shownOf(free, unused, unturned, told);
+        const [tied] = shownOf(bound, unused, unturned, said);
+        const [loose] = shownOf(free, unused, unturned, said);
 
         // Then - the bound one is listed on This Mac alone, the free one carries no condition at all
         expect([
@@ -243,7 +250,7 @@ describe('lists', () => {
         });
 
         // When - its page is asked whether it is listed on This Mac and on a machine of the fleet
-        const [turned] = shownOf(bound, unused, switched, told);
+        const [turned] = shownOf(bound, unused, switched, said);
 
         // Then - listed on This Mac, never on a machine of the fleet
         expect([

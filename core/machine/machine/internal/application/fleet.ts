@@ -159,7 +159,10 @@ function fleetOf(
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
         run: async (context, name, command) => await machines.run(context, name, command),
         stop: async (context, name) => await machines.stop(context, name),
-        system: async (context, name) => (await machines.machine(context, name)).system ?? '',
+        system: async (context, name) => {
+            const record = await machines.machine(context, name);
+            return record.system ?? '';
+        },
     };
 }
 

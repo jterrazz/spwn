@@ -57,15 +57,36 @@ describe('facts', () => {
         // Then - each says its system, distribution, likeness, version and architecture, and its chain
         expect([...read, host].map((facts) => [facts, chainOf(facts)])).toStrictEqual([
             [
-                { arch: 'aarch64', distro: 'ubuntu', like: ['debian'], role: 'guest', system: 'linux', version: '24.04' },
+                {
+                    arch: 'aarch64',
+                    distro: 'ubuntu',
+                    like: ['debian'],
+                    role: 'guest',
+                    system: 'linux',
+                    version: '24.04',
+                },
                 ['ubuntu', 'debian', 'linux', 'unix', 'any'],
             ],
             [
-                { arch: 'aarch64', distro: 'debian', like: [], role: 'guest', system: 'linux', version: '12' },
+                {
+                    arch: 'aarch64',
+                    distro: 'debian',
+                    like: [],
+                    role: 'guest',
+                    system: 'linux',
+                    version: '12',
+                },
                 ['debian', 'linux', 'unix', 'any'],
             ],
             [
-                { arch: 'x86_64', distro: 'fedora', like: [], role: 'guest', system: 'linux', version: '41' },
+                {
+                    arch: 'x86_64',
+                    distro: 'fedora',
+                    like: [],
+                    role: 'guest',
+                    system: 'linux',
+                    version: '41',
+                },
                 ['fedora', 'linux', 'unix', 'any'],
             ],
             [
@@ -80,11 +101,25 @@ describe('facts', () => {
                 ['rocky', 'rhel', 'centos', 'fedora', 'linux', 'unix', 'any'],
             ],
             [
-                { arch: 'aarch64', distro: '', like: [], role: 'guest', system: 'linux', version: '' },
+                {
+                    arch: 'aarch64',
+                    distro: '',
+                    like: [],
+                    role: 'guest',
+                    system: 'linux',
+                    version: '',
+                },
                 ['linux', 'unix', 'any'],
             ],
             [
-                { arch: 'arm64', distro: 'macos', like: [], role: 'host', system: 'macos', version: '26.1' },
+                {
+                    arch: 'arm64',
+                    distro: 'macos',
+                    like: [],
+                    role: 'host',
+                    system: 'macos',
+                    version: '26.1',
+                },
                 ['macos', 'unix', 'any'],
             ],
         ]);

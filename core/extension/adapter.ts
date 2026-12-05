@@ -1,4 +1,5 @@
-import type { Facts, Machine, Role } from './machine.ts';
+import { closed } from './closed.ts';
+import type { Machine, Role, Traits } from './machine.ts';
 
 // value: where an adapter is placed (plan amendment 159): a layer of systems, `any`, `unix`, a system as `linux` or
 // `macos`, or a distribution as `ubuntu` or `debian`; and, when only one role of machine has it, that role.
@@ -22,7 +23,7 @@ export type Adapted<Port = unknown> = {
 
 // value: an adapted part as a handler reaches it: the port the most specific adapter makes for the machine, none where
 // no adapter resolves or the one that resolves makes nothing.
-export type Part<Port> = Adapted<Port> & {
+export type Adapting<Port> = Adapted<Port> & {
     readonly of: (machine: Machine) => Port | undefined;
 };
 
@@ -44,8 +45,8 @@ export function placeOf(written: string): On | undefined {
 }
 
 // value: the selector of a place, as `extension.yaml` writes it.
-export function selectorOf(on: On): string {
-    return on.role === undefined ? on.system : `${on.system}.${on.role}`;
+export function selectorOf(place: On): string {
+    return place.role === undefined ? place.system : `${place.system}.${place.role}`;
 }
 
 // invariant: a selector that is not one is refused as it is written, so a misspelt place never reads as none.
@@ -61,7 +62,7 @@ export function on<Port>(written: string, make?: (machine: Machine) => Port): Ad
 
 // value: the systems a machine's facts place it in, the most specific first: its distribution, the ones it is like, its
 // system, then `unix` and `any`; each once, an empty one dropped. A Mac is `macos`, `unix`, `any`.
-export function chainOf(facts: Facts): readonly string[] {
+export function chainOf(facts: Traits): readonly string[] {
     const chain: string[] = [];
     for (const system of [facts.distro, ...facts.like, facts.system, 'unix', 'any']) {
         if (system !== '' && !chain.includes(system)) {
@@ -76,7 +77,7 @@ export function chainOf(facts: Facts): readonly string[] {
 // none is placed there.
 export function resolve<Port>(
     by: readonly Adapter<Port>[],
-    facts: Facts,
+    facts: Traits,
 ): Adapter<Port> | undefined {
     const chain = chainOf(facts);
     const rank = (adapter: Adapter<Port>): number =>
@@ -94,7 +95,7 @@ export function resolve<Port>(
 // adapts nothing applies to every machine.
 export function applies(
     extension: { readonly adapters?: readonly Adapted[] },
-    facts: Facts,
+    facts: Traits,
 ): boolean {
     return (extension.adapters ?? []).every(
         (part) => part.optional === true || resolve(part.by, facts) !== undefined,
@@ -107,7 +108,7 @@ export function adapted<Port>(
     name: string,
     by: readonly Adapter<Port>[],
     options: { readonly optional?: boolean } = {},
-): Part<Port> {
+): Adapting<Port> {
     return {
         by,
         name,
@@ -116,10 +117,34 @@ export function adapted<Port>(
     };
 }
 
-// invariant: the adapted parts of an extension are sound: each named once in lowercase words, with one adapter at
-// least, no two of one part placed alike, and either every adapter of a part makes its port or none does. The sentence
-// names the maker and the part.
-export function soundParts(maker: string, parts: readonly Adapted[]): void {
+// invariant: one adapted part is sound: its fields and its adapters' are the ones the API names, it has one adapter at
+// least, no two placed alike, each placed on a selector, and either every adapter makes its port or none does.
+function soundPart(maker: string, part: Adapted): string | undefined {
+    closed(maker, 'an adapted part', part, adaptedFields);
+    for (const adapter of part.by) {
+        closed(maker, 'an adapter', adapter, adapterFields);
+    }
+    const places = part.by.map((adapter) => selectorOf(adapter.on));
+    const wrong = places.find((place) => placeOf(place) === undefined);
+    const twice = places.find((place, at) => places.indexOf(place) !== at);
+    const making = part.by.filter((adapter) => adapter.make !== undefined).length;
+    if (places.length === 0) {
+        return 'has no adapter';
+    }
+    if (wrong !== undefined) {
+        return `is placed on ${JSON.stringify(wrong)}, which is no selector`;
+    }
+    if (twice !== undefined) {
+        return `has two adapters on ${twice}`;
+    }
+    return making !== 0 && making !== part.by.length
+        ? 'makes its port on some adapters and not on others'
+        : undefined;
+}
+
+// invariant: the adapted parts of an extension are each sound and named once in lowercase words; the sentence names
+// the maker, the part and why.
+export function soundParts(maker: string, parts: readonly Adapted[] = []): void {
     const names = new Set<string>();
     for (const part of parts) {
         if (!/^[a-z][a-z0-9-]*$/u.test(part.name) || names.has(part.name)) {
@@ -128,29 +153,9 @@ export function soundParts(maker: string, parts: readonly Adapted[]): void {
             );
         }
         names.add(part.name);
-        const places = part.by.map((adapter) => selectorOf(adapter.on));
-        if (places.length === 0) {
-            throw new TypeError(`${maker}: the adapted part ${part.name} has no adapter`);
-        }
-        const wrong = part.by.find(
-            (adapter) => placeOf(selectorOf(adapter.on)) === undefined,
-        );
-        if (wrong !== undefined) {
-            throw new TypeError(
-                `${maker}: the adapted part ${part.name} is placed on ${JSON.stringify(selectorOf(wrong.on))}, which is no selector`,
-            );
-        }
-        const twice = places.find((place, at) => places.indexOf(place) !== at);
-        if (twice !== undefined) {
-            throw new TypeError(
-                `${maker}: the adapted part ${part.name} has two adapters on ${twice}`,
-            );
-        }
-        const making = part.by.filter((adapter) => adapter.make !== undefined).length;
-        if (making !== 0 && making !== part.by.length) {
-            throw new TypeError(
-                `${maker}: the adapted part ${part.name} makes its port on some adapters and not on others`,
-            );
+        const why = soundPart(maker, part);
+        if (why !== undefined) {
+            throw new TypeError(`${maker}: the adapted part ${part.name} ${why}`);
         }
     }
 }

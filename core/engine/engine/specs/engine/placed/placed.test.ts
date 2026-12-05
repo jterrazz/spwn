@@ -116,8 +116,22 @@ function given(overrides: Partial<Homed> = {}): Homed {
         told: async (_context, machine) =>
             await Promise.resolve(
                 machine === thisMac
-                    ? { arch: 'arm64', distro: 'macos', like: [], role: 'host', system: 'macos', version: '26.1' }
-                    : { arch: 'aarch64', distro: 'debian', like: [], role: 'guest', system: 'linux', version: '12' },
+                    ? {
+                          arch: 'arm64',
+                          distro: 'macos',
+                          like: [],
+                          role: 'host',
+                          system: 'macos',
+                          version: '26.1',
+                      }
+                    : {
+                          arch: 'aarch64',
+                          distro: 'debian',
+                          like: [],
+                          role: 'guest',
+                          system: 'linux',
+                          version: '12',
+                      },
             ),
         turnedOn: async (_context, _machine, name) => await Promise.resolve(name !== 'storage'),
         ...overrides,

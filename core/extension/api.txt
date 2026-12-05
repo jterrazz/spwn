@@ -1,7 +1,10 @@
-api: 33
+api: 34
 
 face core/extension/index.ts
     Action  core/kernel/confirmation/confirmation.ts
+    Adapted  core/extension/adapter.ts
+    Adapter  core/extension/adapter.ts
+    Adapting  core/extension/adapter.ts
     AdminPlan  core/extension/machine.ts
     Amount  core/kernel/page/cells.ts
     AsRoot  core/extension/key.ts
@@ -60,6 +63,7 @@ face core/extension/index.ts
     Mode  core/kernel/failure/mode.ts
     Named  core/kernel/page/cells.ts
     Notice  core/kernel/page/blocks.ts
+    On  core/extension/adapter.ts
     Open  core/kernel/page/button.ts
     Option  core/kernel/page/document.ts
     Outline  core/extension/extension.ts
@@ -80,6 +84,7 @@ face core/extension/index.ts
     Reading  core/kernel/page/tile.ts
     Removal  core/extension/key.ts
     Rest  core/kernel/page/cards.ts
+    Role  core/extension/machine.ts
     Rooted  core/extension/machine.ts
     Row  core/extension/scoped.ts
     Said  core/kernel/page/tile.ts
@@ -108,6 +113,7 @@ face core/extension/index.ts
     Tile  core/kernel/page/tile.ts
     Tiles  core/kernel/page/blocks.ts
     Tone  core/kernel/page/words.ts
+    Traits  core/extension/machine.ts
     Trend  core/kernel/page/cards.ts
     Twig  core/kernel/page/tree.ts
     Unit  core/kernel/page/words.ts
@@ -117,9 +123,11 @@ face core/extension/index.ts
     Word  core/kernel/page/files.ts
     Words  core/kernel/page/files.ts
     Written  core/kernel/page/files.ts
+    adapted  core/extension/adapter.ts
     addressGrammar  core/extension/command.ts
     amount  core/kernel/page/cells.ts
     api  core/extension/display.ts
+    applies  core/extension/adapter.ts
     arrowsIcon  core/extension/page.ts
     asArgument  core/extension/command.ts
     asOption  core/extension/command.ts
@@ -137,6 +145,7 @@ face core/extension/index.ts
     busy  core/extension/page.ts
     card  core/kernel/page/cards.ts
     cards  core/kernel/page/cards.ts
+    chainOf  core/extension/adapter.ts
     checklistIcon  core/extension/page.ts
     chip  core/kernel/page/files.ts
     choice  core/kernel/page/form.ts
@@ -196,6 +205,7 @@ face core/extension/index.ts
     notice  core/kernel/page/blocks.ts
     object  core/extension/page.ts
     ok  core/extension/page.ts
+    on  core/extension/adapter.ts
     onDevice  core/extension/command.ts
     onMachine  core/extension/command.ts
     open  core/kernel/page/button.ts
@@ -214,6 +224,7 @@ face core/extension/index.ts
     quantity  core/kernel/page/quantity.ts
     refused  core/kernel/failure/failure.ts
     remember  core/extension/bind.ts
+    resolve  core/extension/adapter.ts
     rest  core/kernel/page/cards.ts
     runAsRoot  core/extension/extension.ts
     runOnMachine  core/extension/extension.ts
@@ -319,6 +330,33 @@ face core/extension/display.ts
     definePage  core/extension/display.ts
     escaped  core/extension/display.ts
     isDocument  core/extension/display.ts
+
+file core/extension/adapter.ts
+export declare function adapted<Port>(name: string, by: readonly Adapter<Port>[], options?: {
+    readonly optional?: boolean;
+}): Adapting<Port>;
+export declare function applies(extension: {
+    readonly adapters?: readonly Adapted[];
+}, facts: Traits): boolean;
+export declare function chainOf(facts: Traits): readonly string[];
+export declare function on<Port>(written: string, make?: (machine: Machine) => Port): Adapter<Port>;
+export declare function resolve<Port>(by: readonly Adapter<Port>[], facts: Traits): Adapter<Port> | undefined;
+export type Adapted<Port = unknown> = {
+    readonly name: string;
+    readonly optional?: boolean;
+    readonly by: readonly Adapter<Port>[];
+};
+export type Adapter<Port> = {
+    readonly on: On;
+    readonly make?: (machine: Machine) => Port;
+};
+export type Adapting<Port> = Adapted<Port> & {
+    readonly of: (machine: Machine) => Port | undefined;
+};
+export type On = {
+    readonly system: string;
+    readonly role?: Role;
+};
 
 file core/extension/bind.ts
 export declare function configurationOf<F extends Fields>(section: Section<F>, machine: Machine): Shaped<F>;
@@ -664,6 +702,7 @@ export type History = {
 export type Job = {
     readonly name: string;
     readonly run: (context: Context, machine: Machine, at: Date) => Promise<void>;
+    readonly every?: number;
 };
 export type Kind = {
     readonly name: string;
@@ -672,8 +711,8 @@ export type Kind = {
 };
 
 file core/extension/display.ts
-export declare const api = 33;
-    = 33
+export declare const api = 34;
+    = 34
 export declare function definePage<Document>(code: string, is: (document: unknown) => document is Document, draw: (document: Document) => string): CodedPage;
 export declare function escaped(text: string): string;
 export declare function isDocument(value: unknown): value is object;
@@ -750,7 +789,7 @@ export type Extension = {
     readonly summary: string;
     readonly space?: Space;
     readonly opt?: boolean;
-    readonly runsOn?: readonly ('guest' | 'this-mac')[];
+    readonly adapters?: readonly Adapted[];
     readonly grants?: readonly Grant[];
     readonly admin?: readonly AdminPlan[];
     readonly home?: readonly string[];
@@ -764,6 +803,7 @@ export type Extension = {
     readonly histories?: readonly History[];
     readonly opens?: (context: Context, machine: Machine) => Promise<void>;
     readonly ends?: (context: Context) => Promise<void>;
+    readonly leaves?: (context: Context, machine: Machine) => Promise<void>;
     readonly configuration?: Section;
     readonly outline?: Outline;
 };
@@ -884,6 +924,7 @@ export type Home = {
 };
 export type Machine = {
     readonly name: () => string;
+    readonly facts: () => Traits;
     readonly run: (context: Context, ...command: readonly string[]) => Promise<Ran>;
     readonly entries: (context: Context, kind: string) => Promise<readonly Entry[]>;
     readonly configuration: () => Values;
@@ -903,9 +944,18 @@ export type Ran = {
     readonly output: string;
     readonly exit: number;
 };
+export type Role = 'guest' | 'host';
 export type Rooted = {
     readonly run: (context: Context) => Promise<void>;
     readonly end: (context: Context) => Promise<void>;
+};
+export type Traits = {
+    readonly role: Role;
+    readonly system: string;
+    readonly distro: string;
+    readonly like: readonly string[];
+    readonly version: string;
+    readonly arch: string;
 };
 
 file core/extension/navigation.ts

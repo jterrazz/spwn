@@ -1,6 +1,6 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
-import type { Facts, Home, Machine, Ran } from '../../../../extension/machine.ts';
+import type { Home, Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -37,7 +37,7 @@ export type Fleet = {
 // yet, so the handle refuses each in the words of what it lacks. Root is asked of the port alone, which refuses a far
 // call a paired device asked (`rooted`).
 export type Handed = {
-    readonly facts: Facts;
+    readonly facts: Traits;
     readonly fleet: Fleet;
     readonly histories: Histories;
     readonly homed: (() => Promise<Home>) | undefined;

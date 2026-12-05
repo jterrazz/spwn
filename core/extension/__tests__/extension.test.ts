@@ -110,7 +110,7 @@ const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
 ]);
 // value: the types the port gives beyond the Go's, in the same rise to 34 (plan amendment 159): what a machine says it
 // is and its role, and an adapted part, its adapters and where each is placed.
-const typesBeyond = new Set(['Adapted', 'Adapter', 'Facts', 'On', 'Part', 'Role']);
+const typesBeyond = new Set(['Adapted', 'Adapter', 'Adapting', 'On', 'Role', 'Traits']);
 const raisedApi = 34;
 const sources = files
     .filter((file) => !beside.has(file))

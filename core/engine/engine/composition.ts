@@ -46,8 +46,7 @@ import type { Late } from './internal/application/reach.ts';
 import { reporting } from './internal/application/reporting.ts';
 import { followed } from './internal/application/sources.ts';
 import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
-import { store as factsStore } from './internal/application/facts.ts';
-import { store as switchesStore } from './internal/application/switches.ts';
+import { extensionStores } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { linked } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
@@ -149,15 +148,7 @@ export type Core = {
 
 // value: the stores of the memory the engine's own bricks keep, and the record of the shared sources it keeps for the
 // Library a program lists beside it.
-const stores = [
-    deviceStore,
-    vaultStore,
-    findingsStore,
-    clearedStore,
-    switchesStore,
-    followed,
-    factsStore,
-];
+const stores = [deviceStore, vaultStore, findingsStore, clearedStore, ...extensionStores, followed];
 
 // value: what the needs read on the machines: every check, the machines there, and whether one is stopped.
 function readOn(held: Parts): Pick<Parts, 'checks' | 'machines' | 'stopped'> {

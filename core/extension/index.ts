@@ -2,7 +2,7 @@
 // every type its signatures name, and every value needed to build one, is given here, so an extension imports this
 // face, its display face and itself (I-09).
 export { adapted, applies, chainOf, on, resolve } from './adapter.ts';
-export type { Adapted, Adapter, On, Part } from './adapter.ts';
+export type { Adapted, Adapter, Adapting, On } from './adapter.ts';
 export * from './bind.ts';
 export * from './command.ts';
 export type * from './concepts.ts';

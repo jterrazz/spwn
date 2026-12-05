@@ -1,6 +1,5 @@
-import type { Facts, Role } from '../../../../extension/machine.ts';
 import { thisMac } from '../../../../extension/machine.ts';
-import type { Ran } from '../../../../extension/machine.ts';
+import type { Ran, Role, Traits } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { declare, open, refillable } from '../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../kernel/record/record.ts';
@@ -19,41 +18,60 @@ export const asked = [
     'uname -s; uname -m; cat /etc/os-release 2>/dev/null; sw_vers 2>/dev/null; true',
 ] as const;
 
-function unquoted(value: string): string {
-    const trimmed = value.trim();
-    return /^(["']).*\1$/u.test(trimmed) ? trimmed.slice(1, -1) : trimmed;
+// value: a word of the answer, lowercased, when it is lowercase words; empty when it is not one.
+function word(value: string | undefined): string {
+    const lowered = (value ?? '').toLowerCase();
+    return /^[a-z][a-z0-9-]*$/u.test(lowered) ? lowered : '';
+}
+
+// value: what the lines past the second say, `KEY=value` or `Key: value`, each key's first, its quotes taken off.
+function saidOf(lines: readonly string[]): ReadonlyMap<string, string> {
+    const said = new Map<string, string>();
+    for (const line of lines) {
+        const pair = /^(?<key>[A-Za-z_]+)\s*[=:]\s*(?<value>.*)$/u.exec(line)?.groups;
+        if (pair?.key !== undefined && !said.has(pair.key)) {
+            said.set(
+                pair.key,
+                (pair.value ?? '')
+                    .trim()
+                    .replace(/^(?<quote>["'])(?<inner>.*)\k<quote>$/u, '$<inner>'),
+            );
+        }
+    }
+    return said;
 }
 
 // invariant: the facts are read from the answer alone, by a pure reading: the first line is the kernel, Darwin said
 // `macos` and any other lowercased; the second is the architecture; a line `KEY=value` of the distribution gives its
 // ID, ID_LIKE and VERSION_ID; a Mac's `ProductVersion` gives its version and makes it the distribution `macos`. A system
 // the answer does not say is the one the record holds.
-export function factsOf(role: Role, answer: string, recorded: string): Facts {
+export function factsOf(role: Role, answer: string, recorded: string): Traits {
     const lines = answer.split('\n').map((line) => line.trim());
-    const kernel = (lines[0] ?? '').toLowerCase();
-    const said = new Map<string, string>();
-    for (const line of lines.slice(2)) {
-        const pair = /^(?<key>[A-Za-z_]+)\s*[=:]\s*(?<value>.*)$/u.exec(line)?.groups;
-        if (pair?.key !== undefined && pair.value !== undefined && !said.has(pair.key)) {
-            said.set(pair.key, unquoted(pair.value));
-        }
+    const kernel = word(lines[0]);
+    const said = saidOf(lines.slice(2));
+    const system = kernel === 'darwin' ? 'macos' : kernel || recorded;
+    const arch = /^[\w-]+$/u.test(lines[1] ?? '') ? (lines[1] ?? '') : '';
+    if (system === 'macos') {
+        return {
+            arch,
+            distro: 'macos',
+            like: [],
+            role,
+            system,
+            version: said.get('ProductVersion') ?? '',
+        };
     }
-    const system = kernel === 'darwin' ? 'macos' : /^[a-z][a-z0-9-]*$/u.test(kernel) ? kernel : recorded;
-    const mac = system === 'macos';
-    const word = (value: string | undefined): string =>
-        /^[a-z][a-z0-9-]*$/u.test((value ?? '').toLowerCase()) ? (value ?? '').toLowerCase() : '';
+    const like = (said.get('ID_LIKE') ?? '')
+        .split(/\s+/u)
+        .map(word)
+        .filter((one) => one !== '');
     return {
-        arch: /^[\w-]+$/u.test(lines[1] ?? '') ? (lines[1] ?? '') : '',
-        distro: mac ? 'macos' : word(said.get('ID')),
-        like: mac
-            ? []
-            : (said.get('ID_LIKE') ?? '')
-                  .split(/\s+/u)
-                  .map((one) => word(one))
-                  .filter((one) => one !== ''),
+        arch,
+        distro: word(said.get('ID')),
+        like,
         role,
         system,
-        version: (mac ? said.get('ProductVersion') : said.get('VERSION_ID')) ?? '',
+        version: said.get('VERSION_ID') ?? '',
     };
 }
 
@@ -84,8 +102,8 @@ function roleOf(machine: string): Role {
 // them, keeps what it said last; one never read says its role and the system its record holds, This Mac `macos`.
 export class Known {
     readonly #reading: Reading;
-    readonly #asked = new Map<string, Promise<Facts>>();
-    readonly #said = new Map<string, Facts>();
+    readonly #asked = new Map<string, Promise<Traits>>();
+    readonly #said = new Map<string, Traits>();
 
     constructor(reading: Reading) {
         this.#reading = reading;
@@ -106,9 +124,10 @@ export class Known {
         return await this.#reading.recorded(context, machine).catch(() => '');
     }
 
-    async #kept(context: Context, machine: string): Promise<Facts> {
-        const [row, found] = await (this.#book()?.get(context, machine) ??
-            Promise.resolve([undefined, false] as const)).catch(() => [undefined, false] as const);
+    async #kept(context: Context, machine: string): Promise<Traits> {
+        const [row, found] = await (
+            this.#book()?.get(context, machine) ?? Promise.resolve([undefined, false] as const)
+        ).catch(() => [undefined, false] as const);
         if (found && row !== undefined) {
             return {
                 arch: row.arch,
@@ -122,7 +141,7 @@ export class Known {
         return factsOf(roleOf(machine), '', await this.#recorded(context, machine));
     }
 
-    async #read(context: Context, machine: string): Promise<Facts> {
+    async #read(context: Context, machine: string): Promise<Traits> {
         let ran: Ran;
         try {
             ran = await this.#reading.run(context, machine, asked);
@@ -146,7 +165,7 @@ export class Known {
     }
 
     // invariant: what a machine is, read at its first asking since it last started and answered from then on.
-    async of(context: Context, machine: string): Promise<Facts> {
+    async of(context: Context, machine: string): Promise<Traits> {
         let reading = this.#asked.get(machine);
         if (reading === undefined) {
             reading = this.#read(context, machine);
@@ -155,15 +174,18 @@ export class Known {
         return await reading;
     }
 
-    // invariant: a machine seen stopped is asked again at its next asking, which follows its next start; what it said
-    // stays kept meanwhile.
+    // invariant: a machine seen stopped is asked again at its next asking, after its next start.
     stopped(machine: string): void {
         this.#asked.delete(machine);
     }
 
-    // invariant: what a machine said while the engine runs, never asking it: a part that adapts nothing is handed this,
-    // and its role alone where the machine was not read.
-    held(machine: string): Facts {
+    // invariant: a part that adapts is handed what the machine says, read; any other what it said, never asking it.
+    async seen(context: Context, machine: string, adapts: boolean): Promise<Traits> {
+        return adapts ? await this.of(context, machine) : this.held(machine);
+    }
+
+    // invariant: what a machine said while the engine runs, never asking it; its role alone where it was not read.
+    held(machine: string): Traits {
         return this.#said.get(machine) ?? factsOf(roleOf(machine), '', '');
     }
 }

@@ -16,7 +16,7 @@ describe('adapters', () => {
         ]);
     });
 
-    test('Debian is served as Ubuntu is, with no edit of the engine: each extension applies on both alike', async () => {
+    test('a Debian guest is served as Ubuntu is, with no edit of the engine: each extension applies on both alike', async () => {
         // Given - every extension of the build
         const all = await built();
 
@@ -27,10 +27,12 @@ describe('adapters', () => {
             .filter((line) => line !== '')
             .map((line) => line.split(/\s+/u).filter((cell) => cell !== ''));
 
-        // Then - Ubuntu, being like Debian, resolves as Debian does, and Debian applies wherever a Linux that says
-        // nothing of itself does
+        // Then - Ubuntu resolves as Debian, and Debian applies wherever a bare Linux does
         expect(
-            columns.map((cells) => [cells[3] === cells[4], cells[5] !== 'applies' || cells[4] === 'applies']),
+            columns.map((cells) => [
+                cells[3] === cells[4],
+                cells[5] !== 'applies' || cells[4] === 'applies',
+            ]),
         ).toStrictEqual(columns.map(() => [true, true]));
     });
 });

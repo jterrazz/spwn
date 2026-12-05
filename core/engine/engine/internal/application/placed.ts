@@ -205,7 +205,9 @@ async function turnable(
     if (extension.space !== machineSpace || (extension.pages ?? []).length === 0) {
         return false;
     }
-    return extension.adapters === undefined || applies(extension, await given.told(context, machine));
+    return (
+        extension.adapters === undefined || applies(extension, await given.told(context, machine))
+    );
 }
 
 async function needsOf(given: Homed, context: Context, machine: string): Promise<Around['needs']> {
@@ -256,9 +258,12 @@ export function homedOver(
     extensions: readonly Extension[],
     needs: Homed['needs'],
     fleet: () => Pick<Fleet, 'place' | 'stopped'>,
-    switches: Pick<Switches, 'turnedOn'>,
-    known: Pick<Known, 'of' | 'stopped'>,
+    turned: {
+        readonly known: Pick<Known, 'of' | 'stopped'>;
+        readonly switches: Pick<Switches, 'turnedOn'>;
+    },
 ): Homed['place'] {
+    const { known, switches } = turned;
     return homeOf({
         extensions,
         needs,

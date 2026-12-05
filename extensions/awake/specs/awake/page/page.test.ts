@@ -31,7 +31,13 @@ describe('page', () => {
     test('the extension of Awake applies to the Mac the engine runs on alone, so no machine of the fleet lists it', () => {
         // Given - the extension of Awake, and a Mac host, a macOS guest and a Linux guest
         const mac = { arch: 'arm64', distro: 'macos', like: [], system: 'macos', version: '26.1' };
-        const ubuntu = { arch: 'aarch64', distro: 'ubuntu', like: ['debian'], system: 'linux', version: '24.04' };
+        const ubuntu = {
+            arch: 'aarch64',
+            distro: 'ubuntu',
+            like: ['debian'],
+            system: 'linux',
+            version: '24.04',
+        };
 
         // When - each machine is asked whether Awake applies there
         const told = [
@@ -41,9 +47,9 @@ describe('page', () => {
         ];
 
         // Then - its one part is placed on `macos.host`, which the host alone resolves
-        expect(awake().adapters?.map((part) => [part.name, part.by.map((one) => one.on)])).toStrictEqual([
-            ['power', [{ role: 'host', system: 'macos' }]],
-        ]);
+        expect(
+            awake().adapters?.map((part) => [part.name, part.by.map((one) => one.on)]),
+        ).toStrictEqual([['power', [{ role: 'host', system: 'macos' }]]]);
         expect(told).toStrictEqual([true, false, false]);
     });
 

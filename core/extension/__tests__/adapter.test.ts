@@ -1,11 +1,11 @@
 import { adapted, applies, chainOf, on, resolve } from '../adapter.ts';
 import { defineExtension } from '../extension.ts';
-import type { Facts } from '../machine.ts';
-import { machine } from './__setup__/machine.ts';
+import type { Traits } from '../machine.ts';
+import { machineOf } from './__setup__/machine.ts';
 
 // value: what real machines say they are, as the engine reads them (plan amendment 159, `design/EXTENSION-ADAPTERS.md`
 // section 4.2): this Mac, a macOS guest, Ubuntu 24.04, Debian 12, Rocky 9, and a Linux that says no distribution.
-const thisMac: Facts = {
+const thisMac: Traits = {
     arch: 'arm64',
     distro: 'macos',
     like: [],
@@ -13,8 +13,8 @@ const thisMac: Facts = {
     system: 'macos',
     version: '26.1',
 };
-const macGuest: Facts = { ...thisMac, role: 'guest' };
-const ubuntu: Facts = {
+const macGuest: Traits = { ...thisMac, role: 'guest' };
+const ubuntu: Traits = {
     arch: 'aarch64',
     distro: 'ubuntu',
     like: ['debian'],
@@ -22,17 +22,17 @@ const ubuntu: Facts = {
     system: 'linux',
     version: '24.04',
 };
-const debian: Facts = { ...ubuntu, distro: 'debian', like: [], version: '12' };
-const rocky: Facts = {
+const debian: Traits = { ...ubuntu, distro: 'debian', like: [], version: '12' };
+const rocky: Traits = {
     ...ubuntu,
     distro: 'rocky',
     like: ['rhel', 'centos', 'fedora'],
     version: '9.4',
 };
-const bare: Facts = { ...ubuntu, distro: '', like: [], version: '' };
+const bare: Traits = { ...ubuntu, distro: '', like: [], version: '' };
 
 // value: the selector an adapter resolved is placed on, `-` where none resolved.
-function placed(by: Parameters<typeof resolve>[0], facts: Facts): string {
+function placed(by: Parameters<typeof resolve>[0], facts: Traits): string {
     const found = resolve(by, facts);
     if (found === undefined) {
         return '-';
@@ -95,7 +95,10 @@ describe('adapter', () => {
         const optional = { adapters: [adapted('power', [on('macos.host')], { optional: true })] };
 
         // When - each is asked on a Mac and on Ubuntu
-        const told = [jobs, optional, {}].map((one) => [applies(one, thisMac), applies(one, ubuntu)]);
+        const told = [jobs, optional, {}].map((one) => [
+            applies(one, thisMac),
+            applies(one, ubuntu),
+        ]);
 
         // Then - the required part decides, the optional one never does
         expect(told).toStrictEqual([
@@ -107,11 +110,14 @@ describe('adapter', () => {
 
     test('a handler reaches the port of the machine it is called for, and none where its part does not resolve', () => {
         // Given - a part whose two adapters each make a port that says its system
-        const meter = adapted<string>('meter', [on('linux', () => 'proc'), on('macos', () => 'sysctl')]);
+        const meter = adapted<string>('meter', [
+            on('linux', () => 'proc'),
+            on('macos', () => 'sysctl'),
+        ]);
 
         // When - its port is asked for a Mac, a Debian and a machine that says no system
         const ports = [thisMac, debian, { ...bare, system: '' }].map((facts) =>
-            meter.of({ ...machine(), facts: () => facts }),
+            meter.of({ ...machineOf(), facts: () => facts }),
         );
 
         // Then - each resolves the same way the engine lists the page

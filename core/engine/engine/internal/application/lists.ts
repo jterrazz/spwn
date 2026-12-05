@@ -1,6 +1,6 @@
 import { applies } from '../../../../extension/adapter.ts';
 import type { Extension } from '../../../../extension/extension.ts';
-import type { Facts } from '../../../../extension/machine.ts';
+import type { Traits } from '../../../../extension/machine.ts';
 import type { Router } from '../../../../kernel/call/call.ts';
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -67,7 +67,7 @@ function whole(list: List, peers: Router): Shown['whole'] {
 }
 
 // value: what a machine says it is, as the engine last read it (plan amendment 159).
-export type Told = (context: Context, machine: string) => Promise<Facts>;
+export type Told = (context: Context, machine: string) => Promise<Traits>;
 
 // invariant: a page is listed on a machine where its part applies, as the machine's facts resolve its adapters, and is
 // on; a part of a space, which no switch turns, is on wherever it applies; a switch that cannot be read lists the page,

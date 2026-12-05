@@ -1,5 +1,5 @@
 import type { Context } from '../kernel/confirmation/context.ts';
-import { adaptedFields, adapterFields, soundParts } from './adapter.ts';
+import { soundParts } from './adapter.ts';
 import type { Adapted } from './adapter.ts';
 import {
     adminFields,
@@ -159,12 +159,6 @@ export function defineExtension<const E extends Extension>(extension: E): E {
     for (const page of extension.pages ?? []) {
         closed('defineExtension', 'a page', page, pageFields);
     }
-    for (const part of extension.adapters ?? []) {
-        closed('defineExtension', 'an adapted part', part, adaptedFields);
-        for (const adapter of part.by) {
-            closed('defineExtension', 'an adapter', adapter, adapterFields);
-        }
-    }
-    soundParts('defineExtension', extension.adapters ?? []);
+    soundParts('defineExtension', extension.adapters);
     return extension;
 }
