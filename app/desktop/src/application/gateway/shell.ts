@@ -38,6 +38,14 @@ export type Network = {
     readonly reach: () => Promise<Reached>;
 };
 
+/**
+ * What a press of the switch Open at login became: switched, with the state macOS then holds of the app's login item,
+ * or refused in macOS's words.
+ */
+export type Switched =
+    | { readonly login: Granting; readonly state: 'switched' }
+    | { readonly state: 'refused'; readonly why: string };
+
 /** What a terminal opened on a machine became: done, or refused in the words of the process that refused it. */
 export type Opened =
     | { readonly state: 'done' }
@@ -71,7 +79,8 @@ export type Ran =
  * last before it ended on its own, the refusal of its start, none while it runs or where nothing is read. A machine
  * is reached through the bundle's own command line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs
  * one command there by its words, `machines exec`; neither is there where no process can reach a machine (plan
- * amendment 140 (c)).
+ * amendment 140 (c)). `login` registers the app to open at login, or unregisters it, only when the owner presses
+ * its switch; it is there only where a process holds a login item.
  */
 export type Shell = {
     readonly allow: () => void;
@@ -80,6 +89,7 @@ export type Shell = {
     readonly focused?: (heard: () => void) => () => void;
     readonly keep: (text: string) => void;
     readonly kept: () => string | undefined;
+    readonly login?: (on: boolean) => Promise<Switched>;
     readonly mac?: Mac;
     readonly network?: Network;
     readonly permissions?: () => Promise<Granted | undefined>;
