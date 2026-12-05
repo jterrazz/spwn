@@ -57,9 +57,7 @@ struct PanelView: View {
     }
 
     var mark: Image {
-        drawn.item.symbol == Glyph.name
-            ? Image(nsImage: Glyph.image(label: drawn.item.label)).renderingMode(.template)
-            : Image(systemName: drawn.item.symbol)
+        Image(nsImage: Glyph.image(drawn.item.form, side: Glyph.panel, label: drawn.item.label)).renderingMode(.template)
     }
 
     var header: some View {

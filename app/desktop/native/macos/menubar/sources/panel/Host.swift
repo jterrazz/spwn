@@ -11,7 +11,7 @@ public enum Gesture {
     public static let quit: UInt32 = 1
 }
 
-// value: how often the item reads the engine while nothing else asks it to, so a need that appears reaches its count.
+// value: how often the item reads the engine while nothing else asks it to, so a need that appears reaches its mark.
 let cadence: TimeInterval = 30
 
 // value: the panel's place under its item: 5 pt under the bar, 8 pt inside the screen at least.
@@ -134,12 +134,8 @@ final class Host: NSObject {
             quit: { [weak self] in self?.doing(Gesture.quit) }
         ))
         if let button = item.button {
-            let mark: NSImage? = drawn.item.symbol == Glyph.name
-                ? Glyph.image(label: drawn.item.label)
-                : NSImage(systemSymbolName: drawn.item.symbol, accessibilityDescription: drawn.item.label)
-            mark?.isTemplate = true
-            button.image = mark
-            button.title = drawn.item.count ?? ""
+            button.image = Glyph.image(drawn.item.form, label: drawn.item.label)
+            button.title = ""
             button.setAccessibilityLabel(drawn.item.label)
             button.toolTip = drawn.item.label
         }
