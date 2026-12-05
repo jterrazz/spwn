@@ -6,7 +6,9 @@ import {
     inbox,
     line,
     listed,
+    machineMarked,
     machinePlace,
+    macMarked,
     navigation,
     note,
     place,
@@ -117,6 +119,30 @@ describe('navigation', () => {
         expect(soundNavigation(navigation({ places: [shared] }))).toBe(
             'the entry machine/device of the place machine/dev is not named under machine/dev',
         );
+    });
+
+    test('a Mac is marked by its icon, flat, and each machine a Mac runs by the dot of the next data colour, nested, the first again after the last (D23)', () => {
+        // Given - ten machines a Mac runs, counted from the first
+
+        // When - each is marked
+        const marked = Array.from({ length: 10 }, (_, at) => machineMarked(at));
+
+        // Then - a Mac says its icon; the machines take the eight data colours in the window's order, then start again
+        expect([macMarked, marked.map((one) => `${one.mark}:${String(one.nested)}`)]).toStrictEqual([
+            { mark: 'mac', nested: false },
+            [
+                'blue:true',
+                'purple:true',
+                'teal:true',
+                'indigo:true',
+                'pink:true',
+                'sky:true',
+                'lilac:true',
+                'slate:true',
+                'blue:true',
+                'purple:true',
+            ],
+        ]);
     });
 
     test.each(refused)(

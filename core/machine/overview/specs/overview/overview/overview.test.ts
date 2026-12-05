@@ -220,9 +220,9 @@ describe('overview', () => {
                 '{"kind":"notice","action":{"kind":"call","asks":{"kind":"none"},"call":"needs.fix","label":"Fix","target":"aaaa0001","weight":"plain"},"detail":"give it in System Settings","title":"dev · Local Network is refused to Spwn","tone":"bad"},' +
                 '{"kind":"tiles","tiles":[{"line":"1 not read","reads":{"kind":"amount","amount":{"of":3,"things":"machines","unit":"count","value":2}},"title":"Running"},{"line":"see the notices above","reads":{"kind":"amount","amount":{"unit":"count","value":1}},"title":"Needs you"}]},' +
                 '{"kind":"table","columns":["Machine","Kind","CPU","Memory","Needs","State"],"none":"No machine is listed.","rows":[' +
-                '[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":false,"text":"4 cores"},{"kind":"text","quiet":false,"text":"1.5 GB"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],' +
-                '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":false,"text":"nothing needs you"},{"kind":"badge","text":"Fine","tone":"ok"}],' +
-                '[{"kind":"named","label":"far","mark":"blue","nested":false,"opens":"machine/far"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"the machine does not answer"},{"kind":"badge","text":"Not read","tone":"warn"}]],' +
+                '[{"kind":"named","label":"dev","mark":"blue","nested":true,"opens":"machine/dev"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":false,"text":"4 cores"},{"kind":"text","quiet":false,"text":"1.5 GB"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],' +
+                '[{"kind":"named","label":"lab","mark":"purple","nested":true,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":false,"text":"nothing needs you"},{"kind":"badge","text":"Fine","tone":"ok"}],' +
+                '[{"kind":"named","label":"far","mark":"teal","nested":true,"opens":"machine/far"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"the machine does not answer"},{"kind":"badge","text":"Not read","tone":"warn"}]],' +
                 '"title":"Fleet"}],' +
                 '"says":"All machines · 1 thing needs you · 1 machine not read"}',
         );
@@ -270,6 +270,28 @@ describe('overview', () => {
                 ? table.rows.map((row) => (row[1]?.kind === 'text' ? row[1].text : ''))
                 : [],
         ).toStrictEqual(['This Mac', 'Virtual machine', 'Virtual machine', 'Virtual machine']);
+    });
+
+    test('each machine of the Fleet is marked by its kind, as the demo draws it: This Mac by its icon, each machine it runs by the dot of its colour, nested (D23)', () => {
+        // Given - This Mac, then three machines it runs
+        const scoped =
+            '{"scope":"all","rows":[' +
+            '{"target":"This Mac","answer":{"machine":"This Mac","needs":[],"lines":[]}},' +
+            '{"target":"dev","answer":{"machine":"dev","needs":[],"lines":[]}},' +
+            '{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[],"stopped":true}},' +
+            '{"target":"far","missed":{"why":"the machine does not answer"}}]}';
+
+        // When - the page of every machine is drawn
+        const table = every(scoped).blocks.find((block) => block.kind === 'table');
+
+        // Then - This Mac flat by the icon of a Mac; dev, lab and far nested, each by the next data colour
+        expect(
+            table?.kind === 'table'
+                ? table.rows.map((row) =>
+                      row[0]?.kind === 'named' ? `${row[0].mark}:${String(row[0].nested)}` : '',
+                  )
+                : [],
+        ).toStrictEqual(['mac:false', 'blue:true', 'purple:true', 'teal:true']);
     });
 
     test('a machine read says the size what runs it holds at this reading, and nothing of one that holds none or could not be read', async () => {
@@ -325,7 +347,7 @@ describe('overview', () => {
             '',
         ]);
         expect(marshal(document.blocks)).toContain(
-            '[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
+            '[{"kind":"named","label":"lab","mark":"purple","nested":true,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
         );
         expect(document.says).toBe('All machines · nothing needs you');
     });

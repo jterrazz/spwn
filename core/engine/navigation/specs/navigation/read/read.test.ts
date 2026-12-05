@@ -3,9 +3,9 @@ import { document } from '../../../../../kernel/page/page.ts';
 import { compose } from '../../../composition.ts';
 import { asked, asleep, fleet, given, spaces, these, two, unlisted } from '../__setup__/given.ts';
 
-const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
+const dev = '{"label":"dev","mark":"blue","nested":true,"page":"machine/dev"}';
 const lab =
-    '{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}';
+    '{"label":"lab","mark":"purple","nested":true,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}';
 const back = '{"label":"All machines","page":"machine/overview"}';
 const disk =
     '{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/disk"}],"title":"Extensions"}';
@@ -102,9 +102,9 @@ describe('read', () => {
     });
 
     test('the machines always there are named first though the others could not be listed, the refusal said in a group beside them (R4)', async () => {
-        // Given - machines that could not be listed, beside one machine that is always there
+        // Given - machines that could not be listed, beside one machine that is always there, the Mac itself
         const handlers = compose({ ...given(unlisted), here: ['mac'] });
-        const mac = '{"label":"mac","mark":"machine","nested":false,"page":"machine/mac"}';
+        const mac = '{"label":"mac","mark":"mac","nested":false,"page":"machine/mac"}';
 
         // When - the tree and the pages are read, then a page of the machine there and one of a machine not listed
         const [tree, treeError] = await asked(handlers, 'navigation.read', '');

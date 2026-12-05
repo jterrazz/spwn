@@ -313,7 +313,7 @@ describe('life', () => {
         const why =
             '"unread":{"why":"the engine runs machines of its own, on its own tart, only in an account';
         const said = mac
-            ? `{"entries":[{"label":"This Mac","mark":"machine"`
+            ? `{"entries":[{"label":"This Mac","mark":"mac","nested":false`
             : '{"entries":[],"title":"Machines"}';
         expect([opening, tree.includes(said), tree.includes(why), ended]).toStrictEqual([
             true,

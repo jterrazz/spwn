@@ -34,8 +34,8 @@ const kept = { document: encoder.encode(history), key: 'dev', store: 'example.gr
 
 // value: the entries of the tree for dev, welcomed, and for lab, stopped, which needs nothing of its owner while it is
 // value: (plan amendment 140 (c)).
-const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
-const lab = '{"label":"lab","mark":"machine","nested":false,"page":"machine/lab"}';
+const dev = '{"label":"dev","mark":"blue","nested":true,"page":"machine/dev"}';
+const lab = '{"label":"lab","mark":"purple","nested":true,"page":"machine/lab"}';
 
 function placeOf(name: string, entry: string): string {
     return `{"back":{"label":"All machines","page":"machine/overview"},"entry":${entry},"groups":[{"entries":[{"label":"Home","mark":"grid","nested":false,"page":"machine/${name}"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/${name}/machinefile"},{"label":"Plugins","mark":"plug","nested":false,"page":"machine/${name}/plugins"}]},{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/${name}/example"}],"title":"Its extensions"}]}`;
