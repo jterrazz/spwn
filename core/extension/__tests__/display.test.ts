@@ -56,7 +56,7 @@ describe('display', () => {
         const asked: CallLine = { arguments: {}, call: 'example.free', target: 'dev' };
 
         // Then - its blocks say their kind, and its button names the call a typed action makes
-        expect(api).toBe(33);
+        expect(api).toBe(34);
         expect(kinds).toStrictEqual(['tiles']);
         expect(document.actions?.[0]).toMatchObject({ call: asked.call, target: asked.target });
     });
