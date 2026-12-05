@@ -1,0 +1,263 @@
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { background } from '@spwn/core/kernel/confirmation/context';
+
+import type { Bound } from '../bounded.ts';
+import { beat, guarded, One } from '../guarded.ts';
+import { kept } from './__setup__/ground.ts';
+import { naming, read, settled } from './__setup__/specimens.ts';
+
+// value: what a call was refused with, as its failure says it, or what it answered.
+function said(answer: unknown): unknown {
+    return answer instanceof Error ? answer.message : answer;
+}
+
+// value: what a call answered or was refused with, asked with that input and no word.
+async function asked(handler: Handler | undefined, input: string): Promise<unknown> {
+    const answer = await settled(handler?.invoke(background(), input));
+    return said(answer);
+}
+
+// value: what a call asked with no input answered, and whether it answered within 200 ms of being asked.
+async function timed(handler: Handler | undefined): Promise<readonly [unknown, boolean]> {
+    const start = Bun.nanoseconds();
+    const answer = await asked(handler, '{}');
+    return [answer, Bun.nanoseconds() - start < 200_000_000];
+}
+
+// value: a wait of 50 ms for the keys of a call.
+const brief: Bound = {
+    grace: 50,
+    wait: async (ms) => {
+        await Bun.sleep(ms);
+    },
+};
+
+// value: the refusal of a call that waited 50 ms for a key a fetch holds.
+const fetchHolds =
+    'engine.busy: images.update holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it';
+
+// value: a call that answers what it is given once the promise is let go, saying in `ran` when it starts and ends.
+function holding(name: string, words: readonly string[], letGo: Promise<unknown>, ran: string[]): Handler {
+    return naming(name, words, async () => {
+        ran.push(`${name} starts`);
+        await letGo;
+        ran.push(`${name} ends`);
+        return name;
+    });
+}
+
+// value: a call that answers its name at once, saying in `ran` that it ran.
+function quick(name: string, words: readonly string[], ran: string[]): Handler {
+    return naming(name, words, async () => {
+        ran.push(name);
+        return await Promise.resolve(name);
+    });
+}
+
+// invariant: the engine's lock table (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4, LONG-ACTIONS section 7
+// test 1 as L1b holds it): the fetch of a pinned image holds its guest alone, every other act keeps the turn, a make
+// and a delete of one machine never interleave, the beat is skipped while an act holds, and a waiting exclusive is
+// never overtaken.
+describe('locks', () => {
+    test('testAFetchHoldsItsImageAlone: while a fetch of macos holds, two reads and a stop of machine b answer within 200 ms, and a make of a machine whose id is macos, or from macos, is refused busy by the fetch', async () => {
+        // Given - a fetch of macos held until let go, and a wait of 50 ms for keys
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const [fetch, status, list, stop, create] = guarded(new One(), background(), {
+            calls: [
+                holding('images.update', ['image'], letGo.promise, ran),
+                read('status', async () => await Promise.resolve('read')),
+                read('list', async () => await Promise.resolve('listed')),
+                quick('machines.stop', ['machine'], ran),
+                quick('machines.create', ['name', 'image'], ran),
+            ],
+            log: kept(),
+            now: () => 86_400_000,
+            turn: brief,
+        });
+        const fetching = asked(fetch, '{"image":"macos"}');
+        await Bun.sleep(20);
+
+        // When - two reads, a stop of b, then a make of macos and a make from macos are asked while the fetch holds
+        const reads = await Promise.all([timed(status), timed(list)]);
+        const stopped = await timed(stop);
+        const named = await asked(create, '{"name":"macOS","image":"base"}');
+        const from = await asked(create, '{"name":"dev","image":"macos"}');
+        letGo.resolve(undefined);
+
+        // Then - the reads and the stop answered at once, both makes were refused by the fetch, and the fetch ended
+        expect([reads, stopped, named, from, await fetching, ran]).toStrictEqual([
+            [
+                ['read', true],
+                ['listed', true],
+            ],
+            ['machines.stop', true],
+            fetchHolds,
+            fetchHolds,
+            'images.update',
+            ['images.update starts', 'machines.stop', 'images.update ends'],
+        ]);
+    });
+
+    test('an update of an image built here keeps the turn, so a stop asked while it holds is refused busy', async () => {
+        // Given - an update of ubuntu-24.04, an image of the Library, held until let go
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const [update, stop] = guarded(new One(), background(), {
+            calls: [
+                holding('images.update', ['image'], letGo.promise, ran),
+                quick('machines.stop', ['machine'], ran),
+            ],
+            log: kept(),
+            now: () => 86_400_000,
+            turn: brief,
+        });
+        const updating = asked(update, '{"image":"ubuntu-24.04"}');
+        await Bun.sleep(20);
+
+        // When - a stop is asked
+        const stopped = await asked(stop, '{"machine":"b"}');
+        letGo.resolve(undefined);
+
+        // Then - it was refused by the update, which then ended
+        expect([stopped, await updating]).toStrictEqual([fetchHolds, 'images.update']);
+    });
+
+    test('a delete of a machine asked while its make holds runs only once the make ended', async () => {
+        // Given - a make of dev held until let go
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const [create, remove] = guarded(new One(), background(), {
+            calls: [
+                holding('machines.create', ['name', 'image'], letGo.promise, ran),
+                quick('machines.delete', ['name'], ran),
+            ],
+            log: kept(),
+            now: () => 0,
+        });
+        const making = asked(create, '{"name":"dev","image":"base"}');
+        await Bun.sleep(20);
+
+        // When - the delete is asked, then the make is let go
+        const deleting = asked(remove, '{"name":"dev"}');
+        await Bun.sleep(50);
+        const before = [...ran];
+        letGo.resolve(undefined);
+
+        // Then - the delete waited for the make's end, then ran
+        expect([before, await making, await deleting, ran]).toStrictEqual([
+            ['machines.create starts'],
+            'machines.create',
+            'machines.delete',
+            ['machines.create starts', 'machines.create ends', 'machines.delete'],
+        ]);
+    });
+
+    test('a start asked while an image is deleted runs once the delete ended, and a delete of macos while it is fetched is refused busy by the fetch', async () => {
+        // Given - a delete of base held until let go, then a fetch of macos held until let go
+        const deleted = Promise.withResolvers<undefined>();
+        const fetched = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const [remove, start, fetch] = guarded(new One(), background(), {
+            calls: [
+                holding('images.delete', ['image'], deleted.promise, ran),
+                quick('machines.start', ['name'], ran),
+                holding('images.update', ['image'], fetched.promise, ran),
+            ],
+            log: kept(),
+            now: () => 86_400_000,
+            turn: { ...brief, grace: 1000 },
+        });
+        const deleting = asked(remove, '{"image":"base"}');
+        await Bun.sleep(20);
+        const starting = asked(start, '{"name":"dev"}');
+        await Bun.sleep(20);
+        const before = [...ran];
+        deleted.resolve(undefined);
+        const done = [await deleting, await starting];
+        const fetching = asked(fetch, '{"image":"macos"}');
+        await Bun.sleep(20);
+
+        // When - macos is deleted while its fetch holds, past a bound of a second
+        const refused = await asked(remove, '{"image":"macos"}');
+        fetched.resolve(undefined);
+
+        // Then - the start ran after the delete, and the delete of macos was refused by the fetch
+        expect([before, done, refused, await fetching]).toStrictEqual([
+            ['images.delete starts'],
+            ['images.delete', 'machines.start'],
+            fetchHolds.replace('50 ms', '1000 ms'),
+            'images.update',
+        ]);
+    });
+
+    test('a beat is skipped on a machine while its delete holds, beats beside a fetch, and an act waits for a beat to end', async () => {
+        // Given - the lock table, and a delete of dev held until let go
+        const one = new One();
+        const deleted = Promise.withResolvers<undefined>();
+        const fetched = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const [remove, fetch, stop] = guarded(one, background(), {
+            calls: [
+                holding('machines.delete', ['name'], deleted.promise, ran),
+                holding('images.update', ['image'], fetched.promise, ran),
+                quick('machines.stop', ['machine'], ran),
+            ],
+            log: kept(),
+            now: () => 0,
+        });
+        const deleting = asked(remove, '{"name":"dev"}');
+        await Bun.sleep(20);
+
+        // When - dev is beaten while its delete holds, then beside a fetch, and dev is stopped while that beat holds
+        const skipped = beat(one, 'dev');
+        deleted.resolve(undefined);
+        await deleting;
+        const fetching = asked(fetch, '{"image":"macos"}');
+        await Bun.sleep(20);
+        const beating = beat(one, 'dev');
+        const stopping = asked(stop, '{"machine":"dev"}');
+        await Bun.sleep(20);
+        const before = ran.includes('machines.stop');
+        beating?.();
+        const stopped = await stopping;
+        fetched.resolve(undefined);
+
+        // Then - the first beat was skipped, the second ran beside the fetch, and the stop waited for it
+        expect([skipped, typeof beating, before, stopped, await fetching]).toStrictEqual([
+            undefined,
+            'function',
+            false,
+            'machines.stop',
+            'images.update',
+        ]);
+    });
+
+    test('a waiting exclusive is not overtaken by a later shared taker', async () => {
+        // Given - a key shared by a first call held until let go, then an exclusive and a shared taker asked in turn
+        const one = new One();
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const key = 'guest:base';
+        const taking = async (shared: boolean, name: string, until?: Promise<unknown>) => {
+            await one.under([{ name: key, shared }], async () => {
+                await until;
+                ran.push(name);
+            });
+        };
+        const all = Promise.all([
+            taking(true, 'first', letGo.promise),
+            taking(false, 'sole'),
+            taking(true, 'later'),
+        ]);
+        await Bun.sleep(20);
+        const before = [...ran];
+
+        // When - the first is let go
+        letGo.resolve(undefined);
+        await all;
+
+        // Then - the later shared taker waited behind the exclusive
+        expect([before, ran]).toStrictEqual([[], ['first', 'sole', 'later']]);
+    });
+});

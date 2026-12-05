@@ -48,6 +48,10 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 // value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for.
 export { type Guest, identified, login, reaches } from './machine/machine/composition.ts';
 
+// value: what the engine's lock table keys an act by: the id a make derives from a name, and the images fetched alone.
+export { idOf } from './machine/machine/composition.ts';
+export { pinned } from './machine/image/composition.ts';
+
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
 // journal; the readers of the plugins, the store's files, the Library's files and its images' names (amendment 112).
 export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {

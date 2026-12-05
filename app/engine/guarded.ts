@@ -9,8 +9,10 @@ import { kept } from '@spwn/core/kernel/secret/screen';
 import { within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
-import { beaten, given, held, turn } from './held.ts';
+import { beaten, given, holds, turn } from './held.ts';
 import type { Given, Key } from './held.ts';
+import { Locks } from './locks.ts';
+import type { Holder } from './locks.ts';
 import type { Acts } from './ended.ts';
 import { closedOn, write } from './serve.ts';
 import type { Logged } from './serve.ts';
@@ -23,12 +25,9 @@ export type Guards = Acts &
     Logged & {
         readonly bound?: Bound | undefined;
         readonly calls: readonly Handler[];
-        readonly held?: ((name: string, input: Given) => readonly Key[]) | undefined;
+        readonly keyed?: ((name: string, input: Given) => readonly Key[]) | undefined;
         readonly turn?: Bound | undefined;
     };
-
-// value: the call that holds the engine's turn, and the moment it took it.
-type Holder = { readonly name: string; readonly since: number };
 
 // value: the call that asks for the turn: its name, the clock its moment is read on, and how long it waits.
 type Asking = {
@@ -37,32 +36,18 @@ type Asking = {
     readonly turn: Bound | undefined;
 };
 
-// value: what holds one key of the table: the call that holds it exclusive, or the calls that share it.
-type Hands = { readonly shared: Holder[]; sole: Holder | undefined };
-
-// value: a call waiting for its keys: the keys, who asks, and what lets it go once it holds them all.
-type Waiter = {
-    readonly grant: () => void;
-    readonly holder: Holder;
-    readonly keys: readonly Key[];
-};
-
-// value: the engine's lock table, the old turn one key of it (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4): a
-// call takes every key it names at once, in the order it asked, and holds them to its own end.
-// invariant: a key is held exclusive by one call, or shared by any number; a call is let go only once every key it
-// names is free for it and no call that asked before it still waits for one of them in a way it would cross, so a
-// waiting exclusive is never overtaken and no call holds a key while it waits for another.
+// value: the engine's turn, one key of its lock table, `Locks` (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4):
+// an act takes the keys it names, the turn exclusive unless it is narrowed out of it, and holds them to its own end.
 // invariant: a call that waited the bound of its keys is refused `engine.busy`, by the name of the call that holds what
 // it waits for and the moment it took it, and keeps its place, so no call asked after it on those keys runs before the
 // holder ended. With no bound, the keys are waited for whole.
 // invariant: a table closed is taken by no call after: each is refused `engine.busy` in the words it was closed with.
 export class One {
-    readonly #keys = new Map<string, Hands>();
-    #waiting: Waiter[] = [];
+    readonly #locks = new Locks();
     #closed: string | undefined;
 
     held(): boolean {
-        return this.#keys.get(turn)?.sole !== undefined;
+        return this.#locks.sole(turn) !== undefined;
     }
 
     close(why: string): void {
@@ -75,107 +60,36 @@ export class One {
 
     async under<T>(keys: readonly Key[], work: () => Promise<T>, asking?: Asking): Promise<T> {
         const holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
-        const { promise, resolve } = Promise.withResolvers<undefined>();
-        const taken = promise.then(() => true);
-        this.#waiting.push({ grant: () => { resolve(undefined); }, holder, keys });
-        this.#let();
+        const taken = this.#locks.asked(keys, holder);
         if (!(await within(taken, asking?.turn))) {
-            void taken.then(() => {
-                this.#free(keys, holder);
-            });
-            throw busy.of(waited(this.#blocking(keys), asking?.turn?.grace ?? 0));
+            void this.#freed(taken, keys, holder);
+            throw busy.of(waited(this.#locks.blocking(keys), asking?.turn?.grace ?? 0));
         }
         if (this.#closed !== undefined) {
-            this.#free(keys, holder);
+            this.#locks.free(keys, holder);
             throw busy.of(this.#closed);
         }
         try {
             return await work();
         } finally {
-            this.#free(keys, holder);
+            this.#locks.free(keys, holder);
         }
     }
 
-    // invariant: a call that may not wait takes every key it names at once when each is free for it and no call waits
-    // for one in a way it would cross, and answers how to let them go; otherwise it takes nothing.
+    // invariant: a call that may not wait takes every key it names at once, or nothing, and answers how to let go.
     tried(keys: readonly Key[], name: string): (() => void) | undefined {
-        if (this.#closed !== undefined || this.#waiting.some((one) => crosses(one.keys, keys))) {
-            return undefined;
-        }
-        if (!keys.every((key) => this.#fits(key))) {
-            return undefined;
-        }
         const holder = { name, since: 0 };
-        this.#take(keys, holder);
+        if (this.#closed !== undefined || !this.#locks.tried(keys, holder)) {
+            return undefined;
+        }
         return () => {
-            this.#free(keys, holder);
+            this.#locks.free(keys, holder);
         };
     }
 
-    #fits(key: Key): boolean {
-        const hands = this.#keys.get(key.name);
-        if (hands === undefined) {
-            return true;
-        }
-        return key.shared ? hands.sole === undefined : hands.sole === undefined && hands.shared.length === 0;
-    }
-
-    #take(keys: readonly Key[], holder: Holder): void {
-        for (const key of keys) {
-            const hands = this.#keys.get(key.name) ?? { shared: [], sole: undefined };
-            if (key.shared) {
-                hands.shared.push(holder);
-            } else {
-                hands.sole = holder;
-            }
-            this.#keys.set(key.name, hands);
-        }
-    }
-
-    #free(keys: readonly Key[], holder: Holder): void {
-        for (const key of keys) {
-            const hands = this.#keys.get(key.name);
-            if (hands === undefined) {
-                continue;
-            }
-            if (key.shared) {
-                hands.shared.splice(hands.shared.indexOf(holder), 1);
-            } else if (hands.sole === holder) {
-                hands.sole = undefined;
-            }
-            if (hands.sole === undefined && hands.shared.length === 0) {
-                this.#keys.delete(key.name);
-            }
-        }
-        this.#let();
-    }
-
-    // invariant: the waiting calls are let go in the order they asked, each once every key it names fits and no call
-    // before it that still waits names one of them in a way it would cross.
-    #let(): void {
-        const still: Waiter[] = [];
-        for (const one of this.#waiting) {
-            const crossed = still.some((before) => crosses(before.keys, one.keys));
-            if (!crossed && one.keys.every((key) => this.#fits(key))) {
-                this.#take(one.keys, one.holder);
-                one.grant();
-            } else {
-                still.push(one);
-            }
-        }
-        this.#waiting = still;
-    }
-
-    // value: the call that holds a key named, exclusive first, for a refusal to name.
-    #blocking(keys: readonly Key[]): Holder | undefined {
-        for (const key of keys) {
-            const hands = this.#keys.get(key.name);
-            const holder = hands?.sole ?? (key.shared ? undefined : hands?.shared[0]);
-            if (holder !== undefined) {
-                return holder;
-            }
-        }
-        return undefined;
+    async #freed(taken: Promise<void>, keys: readonly Key[], holder: Holder): Promise<void> {
+        await taken;
+        this.#locks.free(keys, holder);
     }
 
     // invariant: a read takes no turn: it runs beside the call that holds the engine, at once, and is refused
@@ -188,18 +102,9 @@ export class One {
     }
 }
 
-// invariant: the clock's beat of a machine takes that machine's guest and the turn shared, and never waits: while an
-// act holds either, or waits for one exclusive, the beat is skipped and answers nothing to let go (EXT-A1's lane,
-// plan amendment 160).
+// value: the clock's beat of a machine, skipped while an act holds it (EXT-A1's lane, plan amendment 160).
 export function beat(one: One, machine: string): (() => void) | undefined {
     return one.tried(beaten(machine), 'engine.beat');
-}
-
-// invariant: two calls cross when they name one key and either takes it exclusive.
-function crosses(before: readonly Key[], after: readonly Key[]): boolean {
-    return before.some((one) =>
-        after.some((other) => one.name === other.name && !(one.shared && other.shared)),
-    );
 }
 
 function waited(holder: Holder | undefined, grace: number): string {
@@ -232,9 +137,9 @@ function logging(handler: Handler, logged: Logged): Handler {
 
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs.
 function alone(handler: Handler, one: One, asked: Guards): Handler {
-    const name = handler.meta().name;
+    const { name } = handler.meta();
     const asking = { name, now: asked.now, turn: asked.turn };
-    const keys = asked.held ?? held;
+    const keys = asked.keyed ?? holds;
     return {
         invoke: async (context, input, each) =>
             await one.under(

@@ -1,5 +1,4 @@
-import { pinned } from '@spwn/core/machine/image';
-import { idOf } from '@spwn/core/machine/machine';
+import { idOf, pinned } from '@spwn/core';
 
 // value: one key of the engine's lock table, by its name, taken shared or exclusive.
 export type Key = { readonly name: string; readonly shared: boolean };
@@ -45,6 +44,13 @@ function updated(input: Given): readonly Key[] {
     return pinned.includes(image) ? fetch : [alone, ...fetch];
 }
 
+// invariant: a make takes the guest of the id its name derives exclusive, and its image's guest shared, so it never
+// runs beside a fetch of an image of that name or of its own image.
+function made(input: Given): readonly Key[] {
+    const id = idOf(word(input, 'name'));
+    return [alone, exclusive(guest(id)), shared(guest(word(input, 'image'))), shared(images)];
+}
+
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
 const rows: Readonly<Record<string, Hold>> = {
@@ -52,12 +58,7 @@ const rows: Readonly<Record<string, Hold>> = {
     'images.build': () => [alone, exclusive(images)],
     'images.delete': (input) => [alone, exclusive(guest(word(input, 'image'))), shared(images)],
     'images.update': updated,
-    'machines.create': (input) => [
-        alone,
-        exclusive(guest(idOf(word(input, 'name')))),
-        shared(guest(word(input, 'image'))),
-        shared(images),
-    ],
+    'machines.create': made,
     'memory.reset': () => [alone, exclusive(images)],
 };
 
@@ -125,27 +126,26 @@ export const turned: readonly string[] = [
 // value: the names of the acts the table holds a row of beyond the turn.
 export const keyed: readonly string[] = Object.keys(rows).toSorted();
 
-// invariant: an act takes the keys its row names, from its input; an act with no row, a call the table does not know
-// among them, takes the turn exclusive, as every act took it before the table (JUDGEMENT-2026-12-05 section 1.4).
-export function held(name: string, input: Given): readonly Key[] {
+// invariant: an act with no row, a call the table does not know among them, takes the turn exclusive.
+export function holds(name: string, input: Given): readonly Key[] {
     return rows[name]?.(input) ?? [alone];
 }
 
 // invariant: a line whose input is no object of words is read as no words, so its act keeps the turn or names keys of
 // empty words, never fewer keys than its row says.
 export function given(raw: string): Given {
+    let parsed: unknown;
     try {
-        const parsed: unknown = JSON.parse(raw);
-        return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-            ? (parsed as Given)
-            : {};
+        parsed = JSON.parse(raw);
     } catch {
         return {};
     }
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+        ? Object.fromEntries(Object.entries(parsed))
+        : {};
 }
 
-// invariant: the beat of a machine takes its guest shared and the turn shared, never waiting: it is skipped while an
-// act holds either or waits for one exclusive (JUDGEMENT-2026-12-05 section 1.4, "The beat").
+// value: the keys of a machine's beat, its guest and the turn shared (JUDGEMENT-2026-12-05 section 1.4).
 export function beaten(machine: string): readonly Key[] {
     return [shared(guest(machine)), shared(turn)];
 }

@@ -1,7 +1,7 @@
-import { pinned } from '@spwn/core/machine/image';
+import { pinned } from '@spwn/core';
 import { join } from 'node:path';
 
-import { held, keyed, turn, turned } from '../../../app/engine/held.ts';
+import { holds, keyed, turn, turned } from '../../../app/engine/held.ts';
 import type { Key } from '../../../app/engine/held.ts';
 import { declaredIn } from '../__setup__/declared/declared.ts';
 
@@ -20,9 +20,9 @@ async function resources(): Promise<readonly Resource[]> {
         .split('\n')
         .filter((line) => line.trim() !== '' && !line.startsWith('#'))
         .map((line) => {
-            const [name = '', covers = '', writers = ''] = line.split('|').map((cell) => cell.trim());
+            const [name = '', keys = '', writers = ''] = line.split('|').map((cell) => cell.trim());
             return {
-                covers: covers.split(/\s+/u),
+                covers: keys.split(/\s+/u),
                 name,
                 writers: writers.split(/\s+/u).filter((word) => word !== ''),
             };
@@ -48,7 +48,7 @@ function covers(keys: readonly Key[], row: Resource): boolean {
 }
 
 function narrowed(name: string): boolean {
-    return !held(name, sample).some((key) => key.name === turn);
+    return !holds(name, sample).some((key) => key.name === turn);
 }
 
 // invariant: the lock table's structural promises (LONG-ACTIONS section 7 test 7, as JUDGEMENT-2026-12-05 section 1.4
@@ -82,7 +82,7 @@ describe('locks', () => {
                 .filter((row) => row.writers.some((name) => narrow.includes(name)))
                 .flatMap((row) =>
                     row.writers
-                        .filter((name) => !covers(held(name, sample), row))
+                        .filter((name) => !covers(holds(name, sample), row))
                         .map((name) => `${row.name}: ${name}`),
                 ),
         }).toStrictEqual({ narrow: ['images.update'], uncovered: [], unlisted: [] });
@@ -91,6 +91,9 @@ describe('locks', () => {
     // invariant: a make derives `<id>-2` and on when its id is held, so no pinned image may be named as such an id, or a
     // make could take a guest's name a fetch holds under a key it never names.
     test('no image this build pins is named as an id a clash derives', () => {
+        // Given - the images this build pins
+
+        // Then - none ends as a clash's number does
         expect(pinned.filter((name) => /-\d+$/u.test(name) || name === '')).toStrictEqual([]);
     });
 });
