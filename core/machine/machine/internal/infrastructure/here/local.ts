@@ -37,14 +37,15 @@ export function inGuest(command: readonly string[]): readonly string[] {
 
 // value: what a fleet is asked of a machine by its name: whether it has it, and a command run on it.
 export type Reached = {
-    readonly find: (context: Context, name: string) => Promise<void>;
+    readonly find: (context: Context, name: string) => Promise<string>;
     readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
 };
 
 // invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not, as the oracle's
 // `replaced.Local` held it: it is always found, and a command on it is its program and its words run through the
 // system's door as they were given, never through `ssh` nor a shell, with the owner's fixed folders as its PATH and
-// the home as its HOME, `npm` its notifier off; a command of no words is refused before anything runs, and a program those folders do not hold ends 127
+// the home as its HOME, `npm` its notifier off; a command of no words, to This Mac or a guest, is refused before
+// anything runs, and a program those folders do not hold ends 127
 // with nothing said, as a login's shell ends it on any other machine, so a page reads it as not installed alike. Any
 // other machine is the fleet's, its command run under the guest's own shell with the guest's fixed folders (`inGuest`).
 // Off a Mac, the fleet is handed as it is.
@@ -61,18 +62,14 @@ export function beside(
     }
     const { find: located, run: running } = fleet;
     return {
-        find: async (context, name) => {
-            if (name !== thisMac) {
-                await located(context, name);
-            }
-        },
+        find: async (context, name) => (name === thisMac ? thisMac : await located(context, name)),
         run: async (context, name, command) => {
-            if (name !== thisMac) {
-                return await running(context, name, inGuest(command));
-            }
             const [program, ...args] = command;
             if (program === undefined || program === '') {
                 throw badCommand.of(name);
+            }
+            if (name !== thisMac) {
+                return await running(context, name, inGuest(command));
             }
             try {
                 const ran = await here.system.programs.run(context, {

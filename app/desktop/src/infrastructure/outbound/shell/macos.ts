@@ -11,6 +11,7 @@ import type {
     Shell,
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
+import { login } from './login.ts';
 
 // value: the one key the desktop writes in what its own webview keeps, before the HOME it is kept under.
 const KEPT = 'spwn.desktop';
@@ -262,13 +263,11 @@ function kept(store: Store, key: string): string | undefined {
 }
 
 /**
- * The shell of macOS: the process of the desktop shows its window once the page has drawn, and what the desktop
- * keeps is one text its own webview holds; `allow` reaches the process's one ask of the notifications; `mac` is what
- * the process read of this Mac at the launch, if anything, and `home` the HOME it runs with, which what it keeps is
- * kept under: the webview macOS lends keeps its store under the real user's Library whatever HOME says, so a run
- * under another HOME, a test's, reads nothing another run kept and opens as at first (QA-REAL's finding 14). What it
- * asks of the process is begun in the `work` the desktop holds; `store` is the webview's own, unless a proof hands one.
- * Local Network is tried and its pane opened by the process, and the window's returns to the front are its focus.
+ * The shell of macOS: the process shows the window once the page has drawn; what the desktop keeps is one text its
+ * webview holds; `allow` reaches the process's one ask of the notifications, `login` its switch Open at login; `mac`
+ * is what it read of this Mac at the launch, and `home` its HOME, which what it keeps is kept under, since the webview
+ * keeps its store under the real user's Library, so a test's run reads nothing another kept (QA-REAL's finding 14).
+ * What it asks is begun in `work`; `store` is the webview's unless a proof hands one; Local Network is the process's.
  */
 export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = webview): Shell {
     const key = keptUnder(home);
@@ -286,6 +285,7 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
             keep(store, key, text);
         },
         kept: () => kept(store, key),
+        login,
         network: {
             open: () => {
                 work.begin(paned);

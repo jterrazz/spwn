@@ -33,6 +33,11 @@ export function folded(raw: string): string {
     return tidied(raw).toLowerCase().normalize('NFC');
 }
 
+// invariant: a word whose slug is This Mac's names the computer itself, never a machine.
+export function computerCalled(raw: string): boolean {
+    return computer.has(idOf(tidied(raw)));
+}
+
 // invariant: a word that calls a machine, its id or its name, is 1 to mostName code points with nothing unseen.
 export function called(raw: string): string {
     const length = points(raw.normalize('NFC'));

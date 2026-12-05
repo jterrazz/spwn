@@ -314,4 +314,39 @@ describe('beats', () => {
             'sample on ops was cut at its bound of 2 s',
         ]);
     });
+
+    test('a machine whose stop cannot be read is told it could not be beaten, and the others are beaten', async () => {
+        // Given - dev and ops watched, dev's stop unreadable
+        const beaten: string[] = [];
+        const beats = new Beats({
+            jobs: [
+                {
+                    every: 2,
+                    name: 'sample',
+                    run: async (_context, machine) => {
+                        beaten.push(machine);
+                        await Promise.resolve();
+                    },
+                },
+            ],
+            lane: { busy: () => false },
+            names: async () => await Promise.resolve(['dev', 'ops']),
+            stopped: async (_context, machine) =>
+                machine === 'dev'
+                    ? await Promise.reject(new Error('no answer'))
+                    : await Promise.resolve(false),
+        });
+        const told: string[] = [];
+        await beats.tick(background(), 0);
+        beats.seen('machine/dev/activity', '');
+        beats.seen('machine/ops/activity', '');
+
+        // When - the clock ticks at 2 s
+        await beats.tick(background(), 2000, (said) => {
+            told.push(said);
+        });
+
+        // Then - dev is told, ops beaten
+        expect([told, beaten]).toStrictEqual([['dev could not be beaten: no answer'], ['ops']]);
+    });
 });

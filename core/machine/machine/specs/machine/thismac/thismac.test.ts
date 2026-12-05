@@ -65,7 +65,7 @@ function laid(mac: boolean | undefined): {
                 if (name !== 'dev') {
                     throw new Error(`no machine ${name}`);
                 }
-                await Promise.resolve();
+                return await Promise.resolve(name);
             },
             run: async (_context, name, command) => {
                 asked.push(`run ${name} ${command.join(' ')}`);
@@ -152,6 +152,22 @@ describe('this Mac', () => {
             'machine.bad-command',
             'machine.bad-command',
             [],
+            [],
+        ]);
+    });
+
+    test("a command of no words on a guest is refused before anything runs, as machine.bad-command, and never starts the guest's bare shell", async () => {
+        // Given - a Mac beside a fleet that knows dev
+        const on = laid(true);
+
+        // When - dev is asked to run nothing, then a command whose program is empty
+        const none = await ended(on.reached.run(background(), 'dev', []));
+        const empty = await ended(on.reached.run(background(), 'dev', ['', 'x']));
+
+        // Then - both refused, the fleet never asked
+        expect([none, empty, on.asked]).toStrictEqual([
+            'machine.bad-command',
+            'machine.bad-command',
             [],
         ]);
     });

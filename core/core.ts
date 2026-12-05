@@ -15,6 +15,7 @@ import type { Mode } from './kernel/failure/mode.ts';
 import type { Store } from './kernel/record/record.ts';
 import { showing, tart } from './machine/hypervisor/composition.ts';
 import type { Given as Tart } from './machine/hypervisor/composition.ts';
+import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
@@ -264,10 +265,9 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
     const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
     return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(grounds, home, {
+        address: async (context, name) => await leaseOf(open, context, name),
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
-        locate: async (context, name) => {
-            await said(name, located(context, name));
-        },
+        locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: marked.names,
         pinned: owned.pinnedKey,

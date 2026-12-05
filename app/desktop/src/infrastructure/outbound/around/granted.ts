@@ -1,4 +1,4 @@
-import type { Action, Tone } from '@spwn/core/extension/display';
+import type { Action, Cell, Tone } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
 import type {
@@ -8,7 +8,8 @@ import type {
     Permissions,
     Reached,
 } from '../../../application/gateway/shell.ts';
-import { call, opening } from '../demo/cells.ts';
+import { call, opening, pressed, quiet } from '../demo/cells.ts';
+import { switchOf } from './login.ts';
 
 /** What a step of the Guide says it is in: a tone, and the words of its badge. */
 export type State = readonly [tone: Tone, text: string];
@@ -153,6 +154,20 @@ export function granted(walk: Walk, given: Guided): undefined | Walk {
         read,
         walk[6],
     ];
+}
+
+/**
+ * The button of a permission's row in Settings: the switch Open at login (`login.ts`), and Allow for Notifications
+ * never asked, which this window asks itself; none for any other.
+ */
+export function pressedFor(permission: Permission, state: Granting): Cell {
+    const turned = permission === 'login' ? switchOf(state) : undefined;
+    if (turned !== undefined) {
+        return pressed(turned);
+    }
+    return permission === 'notifications' && state === 'not-asked'
+        ? pressed(call('Allow', 'permissions.ask', { target: 'Notifications' }))
+        : quiet('');
 }
 
 /** The button that tries Local Network, or tries it again. */

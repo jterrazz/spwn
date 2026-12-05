@@ -54,8 +54,8 @@ export async function active(
 // invariant: a switch turned off lets go what its part keeps alive on the machine: the part's `leaves` runs once the
 // row is written, through the part's handle there, and is waited for; a part that does not apply there holds nothing
 // there and is not asked. It uninstalls nothing. The switch is off whatever it fails with, and nothing of the failure is
-// said, as of an end of the engine (`endsOf`).
-export function leaving<Answer>(
+// said, as of an end of the engine (`endsOf`). The machine is the one the switch answers, by its id.
+export function leaving<Answer extends { readonly machine: string }>(
     turn: (context: Context, input: Turned) => Promise<Answer>,
     parts: readonly Extension[],
     opened: (part: Extension) => (context: Context, machine: string) => Promise<Machine>,
@@ -68,10 +68,10 @@ export function leaving<Answer>(
         if (part === undefined || leaves === undefined) {
             return answer;
         }
-        if (!(await here(gate, context, part, input.machine))) {
+        if (!(await here(gate, context, part, answer.machine))) {
             return answer;
         }
-        await leaves(context, await opened(part)(context, input.machine)).catch(() => undefined);
+        await leaves(context, await opened(part)(context, answer.machine)).catch(() => undefined);
         return answer;
     };
 }

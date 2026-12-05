@@ -66,9 +66,7 @@ function counted(starts: string[], hosts: string[]): Root {
 function seamed(root: Root, ran: string[]): ReturnType<typeof rootCore> {
     return rootCore(undefined, lifter([runAsRoot], [raise('raise', 'pmset')]), {
         fleet: () => ({
-            locate: async () => {
-                await Promise.resolve();
-            },
+            locate: async (_context, machine) => await Promise.resolve(machine),
             made: async (_context, name) => await Promise.resolve(name === 'dev'),
             run: async (_context, machine, command) => {
                 ran.push(`${machine}: ${command.join(' ')}`);
@@ -158,9 +156,7 @@ async function plannedOnDev(part: Extension, name: string): Promise<string> {
         { started: { pid: 0, since: '', socket: '' } },
         {
             fleet: () => ({
-                locate: async () => {
-                    await Promise.resolve();
-                },
+                locate: async (_context, machine) => await Promise.resolve(machine),
             }),
             parts: ({ keys: handed }) => {
                 keys = handed;
@@ -229,9 +225,7 @@ describe('seam', () => {
         const ran: string[] = [];
         const core = rootCore(undefined, lifter([runAsRoot], [raise('raise', 'pmset')]), {
             fleet: () => ({
-                locate: async () => {
-                    await Promise.resolve();
-                },
+                locate: async (_context, machine) => await Promise.resolve(machine),
                 run: async (_context, machine, command) => {
                     ran.push(`${machine}: ${command.join(' ')}`);
                     return await Promise.resolve({ exit: 0, output: '' });
@@ -260,9 +254,7 @@ describe('seam', () => {
             lifter([runAsRoot], [raise('raise', 'pmset')], { far: true }),
             {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                     made: async (_context, name) => {
                         made.push(name);
                         return await Promise.resolve(true);
@@ -320,9 +312,7 @@ describe('seam', () => {
         const ran: string[] = [];
         const core = rootCore(undefined, reader(), {
             fleet: () => ({
-                locate: async () => {
-                    await Promise.resolve();
-                },
+                locate: async (_context, machine) => await Promise.resolve(machine),
                 run: async (_context, machine, command) => {
                     ran.push(
                         `${machine}: ${command.slice(0, 2).join(' ')} … ${command.slice(3).join(' ')}`,
@@ -353,9 +343,7 @@ describe('seam', () => {
             { started: { pid: 0, since: '', socket: '' } },
             {
                 fleet: () => ({
-                    locate: async () => {
-                        await Promise.resolve();
-                    },
+                    locate: async (_context, machine) => await Promise.resolve(machine),
                 }),
                 parts: ({ keys: handed }) => {
                     keys = handed;

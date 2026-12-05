@@ -50,7 +50,8 @@ export type Given = {
 // read a path of this Mac that is not absolute from the folder of a project.
 export type Fleet = {
     readonly calls: readonly Handler[];
-    readonly find: (context: Context, name: string) => Promise<void>;
+    // value: the id of the machine a word names, its name or its id in any case.
+    readonly find: (context: Context, name: string) => Promise<string>;
     readonly guests: Guests;
     readonly keep: (
         context: Context,
@@ -146,7 +147,8 @@ function fleetOf(
             bind(copy, async (context, input) => await copier.copy(context, input)),
         ],
         find: async (context, name) => {
-            await machines.machine(context, name);
+            const found = await machines.machine(context, name);
+            return found.id;
         },
         guests,
         keep: async (context, name, through, program) =>

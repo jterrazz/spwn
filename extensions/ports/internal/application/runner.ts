@@ -1,6 +1,8 @@
 import type { Context, Machine, Ran } from '@spwn/core/extension';
 
 import { noTailscale, refused, signedOut, unreadable } from '../../contract/ports.ts';
+import { bridgesOf } from '../domain/behind.ts';
+import type { Bridges } from '../domain/behind.ts';
 import { listeners, lists } from '../domain/listeners.ts';
 import type { Listener } from '../domain/listeners.ts';
 import { link, unanswered } from '../domain/ports.ts';
@@ -63,6 +65,23 @@ export class Runner {
         if (ran.exit !== 0) {
             throw signedOut.of(machine.name());
         }
+    }
+
+    // invariant: a machine has a Tailscale of its own only when its Tailscale says it is signed in; one with none, or
+    // signed out, has none.
+    async own(context: Context, machine: Machine): Promise<boolean> {
+        const ran = await this.#reading(context, machine, status);
+        return ran.exit === 0;
+    }
+
+    // invariant: the networks a Mac gives its guests and the addresses it holds, as its own `ifconfig` says them; one
+    // that cannot be read is unreadable, so nothing is carried to a guest by it.
+    async bridges(context: Context, mac: Machine): Promise<Bridges> {
+        const ran = await this.#reading(context, mac, ['ifconfig']);
+        if (ran.exit !== 0) {
+            throw unreadable.of(`${mac.name()}: \`ifconfig\` answered exit ${String(ran.exit)}`);
+        }
+        return bridgesOf(ran.output);
     }
 
     async tailnet(context: Context, machine: Machine): Promise<Tailnet> {

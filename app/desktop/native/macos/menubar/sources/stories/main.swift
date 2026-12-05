@@ -1,5 +1,6 @@
 import AppKit
 import MenuBar
+import ServiceManagement
 
 // invariant: the stories are the panel's suite: each `<id>.json` holds what the engine answered and which machines are
 // invariant: unfolded, and `<id>.drawn` every word the panel draws of it. A story whose drawing differs, a story with no
@@ -7,7 +8,9 @@ import MenuBar
 // invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else, each form of
 // invariant: the item's mark fails it when it strays from the renders of its SVG at 18 or 16 pt, 1x or 2x, an item
 // invariant: that says a number fails it, and so does a story's item whose dressed button holds a title or whose mark
-// invariant: is lit otherwise than the item says. A story may name the `last` mark the item showed before it.
+// invariant: is lit otherwise than the item says. A story may name the `last` mark the item showed before it. A launch
+// invariant: read at login that macOS did not make at login, or the reverse, fails the run too, and so does a state of
+// invariant: the login item read as another.
 
 let folder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -162,6 +165,53 @@ for (file, form, side, pixels) in marks {
     }
 }
 
+// value: the events that may open the app, each with whether it is a launch macOS made at login.
+func opening(_ id: AEEventID, said: OSType?) -> NSAppleEventDescriptor {
+    let event = NSAppleEventDescriptor(
+        eventClass: kCoreEventClass, eventID: id, targetDescriptor: nil,
+        returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID)
+    )
+    if let said {
+        event.setParam(NSAppleEventDescriptor(enumCode: said), forKeyword: keyAEPropData)
+    }
+    return event
+}
+
+let launches: [(String, NSAppleEventDescriptor?, Bool)] = [
+    ("an open at login", opening(AEEventID(kAEOpenApplication), said: OSType(keyAELaunchedAsLogInItem)), true),
+    ("an open by hand", opening(AEEventID(kAEOpenApplication), said: nil), false),
+    ("an open as a service", opening(AEEventID(kAEOpenApplication), said: OSType(keyAELaunchedAsServiceItem)), false),
+    ("a reopen said at login", opening(AEEventID(kAEReopenApplication), said: OSType(keyAELaunchedAsLogInItem)), false),
+    ("no event", nil, false),
+]
+for (name, event, expected) in launches {
+    let read = Login.atLogin(event)
+    if read == expected {
+        print("ok launch: \(name)")
+    } else {
+        print("FAIL launch: \(name): expected \(expected), read \(read)")
+        failed += 1
+    }
+}
+
+// value: what macOS answers for the app's own login item, each with the code the process reads; macOS 26 says an app
+// value: it never registered, or one turned off, not found (MB-M7's VM proof), and the owner may still turn that one on.
+let statuses: [(String, SMAppService.Status, Int32)] = [
+    ("enabled", .enabled, 0),
+    ("not registered", .notRegistered, 1),
+    ("never registered, said not found", .notFound, 1),
+    ("held for approval", .requiresApproval, 2),
+]
+for (name, status, expected) in statuses {
+    let read = Login.said(status)
+    if read == expected {
+        print("ok status: \(name)")
+    } else {
+        print("FAIL status: \(name): expected \(expected), read \(read)")
+        failed += 1
+    }
+}
+
 // value: the wave's phases light the same three dots in turn: each phase differs from the others, and none adds or
 // value: takes ink, so its total alpha stays within 1 % of phase 0's.
 var waves = 0
@@ -227,5 +277,5 @@ MainActor.assumeIsolated {
     }
 }
 
-print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(failed) failed")
+print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)

@@ -9,7 +9,7 @@ import type {
 } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { badge, call, opening, plain, pressed, quiet } from '../demo/cells.ts';
-import { NETWORK, NOT_ALLOWED, paning, triedAs, trying } from './granted.ts';
+import { NETWORK, NOT_ALLOWED, paning, pressedFor, triedAs, trying } from './granted.ts';
 
 // value: the hypervisor in use and the programs its copy is placed with, as the hypervisor brick's `tart/place.ts`
 // value: runs them; a face reaches no brick of a space (rules I-04 and I-15): the name is the one `hypervisor.show`
@@ -229,7 +229,7 @@ function networkRow(lets: string, found: Reached): Cell[] {
 }
 
 // invariant: a permission is said as macOS said it, and Local Network as the last try found it; the buttons left are
-// invariant: Allow for Notifications never asked, which this window asks itself, and Local Network's.
+// invariant: Allow for Notifications never asked, the switch Open at login (`pressedFor`), and Local Network's.
 function readPage(permissions: Permissions): PageDocument {
     const found = permissions['local-network'];
     const missing = found === 'dropped';
@@ -263,9 +263,7 @@ function readPage(permissions: Permissions): PageDocument {
                         quiet(lets),
                         quiet(required ? 'Required' : 'Optional'),
                         badge(tone, text),
-                        name === 'Notifications' && state === 'not-asked'
-                            ? pressed(call('Allow', 'permissions.ask', { target: name }))
-                            : quiet(''),
+                        pressedFor(permission, state),
                     ];
                 }),
                 title: '',

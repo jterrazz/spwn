@@ -55,12 +55,13 @@ function word(on: boolean): string {
 }
 
 // value: what the switches are handed: the extensions the program listed, none known here by name; the ones off for a
-// machine until its owner turns them on there, each marked `opt`; the machines; the book of the memory, opened once
-// the memory is; and what the file a machine follows declares, that it follows none when no space reads a file.
+// machine until its owner turns them on there, each marked `opt`; the id of the machine a word names; the book of the
+// memory, opened once the memory is; and what the file a machine follows declares, that it follows none when no space
+// reads a file.
 export type Given = {
     readonly book: () => Book<Switch>;
     readonly declared: Declared;
-    readonly locate: (context: Context, machine: string) => Promise<void>;
+    readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: readonly string[];
     readonly opted: readonly string[];
 };
@@ -146,9 +147,9 @@ export class Switches {
     }
 
     // invariant: a switch writes one row of the memory and nothing else: what the extension holds on the machine, its
-    // histories and its files, is never reached. A switch of an extension the file the machine follows names is
-    // refused with the line to write there, since the file wins, and nothing is written; any other is written as for a
-    // machine that follows no file.
+    // histories and its files, is never reached. The row is keyed by the machine's id, whatever word named it. A switch
+    // of an extension the file the machine follows names is refused with the line to write there, since the file wins,
+    // and nothing is written; any other is written as for a machine that follows no file.
     turn(on: boolean): (context: Context, input: Turned) => Promise<Switched> {
         return async (context, input) => {
             if (!this.#given.names.includes(input.extension)) {
@@ -157,12 +158,12 @@ export class Switches {
             if (input.machine === '') {
                 throw unnamed.of('');
             }
-            await this.#given.locate(context, input.machine);
-            const [file, written] = await this.#write(context, input.machine, input.extension, on);
+            const machine = await this.#given.locate(context, input.machine);
+            const [file, written] = await this.#write(context, machine, input.extension, on);
             if (!written) {
                 throw declaredMode.of(`${file}: ${input.extension}: ${word(on)}`);
             }
-            return { extension: input.extension, machine: input.machine, on };
+            return { extension: input.extension, machine, on };
         };
     }
 

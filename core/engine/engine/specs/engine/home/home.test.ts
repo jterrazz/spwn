@@ -80,7 +80,7 @@ describe('home', () => {
                         if (name !== thisMac && name !== 'dev') {
                             throw noMachine.of(name);
                         }
-                        await Promise.resolve();
+                        return await Promise.resolve(name);
                     },
                     names: async () => await Promise.resolve([thisMac, 'dev']),
                 }),
@@ -93,16 +93,17 @@ describe('home', () => {
         const mac = await run('homing', 'read', '--on', thisMac);
         const [exit, answered, refused] = await run('homing', 'read', '--on', 'dev');
 
-        // Then - This Mac's is its home, which holds kept and its file a alone; dev has no home to hand
+        // Then - This Mac's is its home, holding kept and its file a alone; dev's is its own commands, never This Mac's
         expect(mac).toStrictEqual([
             0,
             '{"holds":true,"below":"kept/a","reads":"a","other":false}',
             '',
         ]);
-        expect([exit === 0, answered, refused.startsWith('extension.no-home: dev')]).toStrictEqual([
-            false,
-            '',
-            true,
-        ]);
+        expect([
+            exit === 0,
+            answered,
+            refused.startsWith('extension.no-home'),
+            refused.includes('kept/a'),
+        ]).toStrictEqual([false, '', false, false]);
     });
 });

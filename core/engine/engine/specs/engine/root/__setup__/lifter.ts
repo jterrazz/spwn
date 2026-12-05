@@ -47,6 +47,7 @@ async function unreached(): Promise<never> {
 // value: the machine a key is planned for, of which the engine reads the name alone.
 export function named(name: string): Machine {
     return {
+        address: unreached,
         configuration: () => new Map(),
         engine: () => 0,
         entries: unreached,
@@ -146,9 +147,7 @@ export function rootCore(reach: Reach, part: Extension, spaces: Spaces = {}): Co
         { started: { pid: 0, since: '', socket: '' } },
         {
             fleet: () => ({
-                locate: async () => {
-                    await Promise.resolve();
-                },
+                locate: async (_context, machine) => await Promise.resolve(machine),
             }),
             root: () => reach,
             ...spaces,
