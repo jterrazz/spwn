@@ -1,4 +1,13 @@
-import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -19,8 +28,11 @@ function folder(): string {
 
 type Run = (...args: readonly string[]) => Promise<readonly unknown[]>;
 
+// value: the marker of the account whose engine runs machines of its own, below the home, as the machine brick reads it.
+const marker = '.config/spwn-next/own-machines';
+
 function runOf(shelf: Shelf, home: string, data: string): Run {
-    const calls = compose({ data, home, open: filesAt, shelf });
+    const calls = compose({ data, home, marker, open: filesAt, shelf });
     return async (...args) => {
         const [exit, answered, refused] = await new Program({
             calls,
@@ -91,6 +103,9 @@ describe('runs', () => {
             [0, `{"name":"macbook",${folders}}`, ''],
             [
                 '. folder',
+                '.config folder',
+                '.config/spwn-next folder',
+                '.config/spwn-next/own-machines file',
                 '.local folder',
                 '.local/share folder',
                 '.local/share/spwn-next folder',
@@ -145,6 +160,37 @@ describe('runs', () => {
 
         // Then - it says the name and the folders, and nothing is kept or made
         expect(received).toStrictEqual([0, true, true, [], ['. folder']]);
+    });
+
+    test('init makes the marker of the account whose engine runs machines of its own, empty and closed to others, keeps one there byte for byte, and its plan says it (plan amendment 156, R7)', async () => {
+        // Given - a fresh home, and a second home whose marker the owner made himself, holding words of his
+        const shelf = inProcess();
+        const [home, run] = program(shelf);
+        const [owned, runOwned] = program(inProcess());
+        mkdirSync(join(owned, '.config', 'spwn-next'), { recursive: true });
+        writeFileSync(join(owned, marker), 'mine\n', { mode: 0o644 });
+
+        // When - the plan of a first run is asked, then each home is set up
+        const [, planned] = await run('init', '--name', 'macbook', '--plan');
+        const before = existsSync(join(home, marker));
+        const made = await run('init', '--name', 'macbook');
+        const kept = await runOwned('init', '--name', 'studio');
+        const received: unknown[] = [
+            String(planned).includes('"~/.config/spwn-next/own-machines"'),
+            String(planned).includes(
+                'make the file ~/.config/spwn-next/own-machines, so the engine of this account runs machines of its own, and keep it when it is there',
+            ),
+            before,
+            made[0],
+            readFileSync(join(home, marker), 'utf8'),
+            statSync(join(home, marker)).mode % 0o1000,
+            kept[0],
+            readFileSync(join(owned, marker), 'utf8'),
+            statSync(join(owned, marker)).mode % 0o1000,
+        ];
+
+        // Then - the plan says the file and makes nothing; the run makes it empty at 0600; the owner's is kept as it was
+        expect(received).toStrictEqual([true, true, false, 0, '', 0o600, 0, 'mine\n', 0o644]);
     });
 
     test('testAFolderOfDataOutsideTheHomeIsRefused: a folder of data that is not below the home refuses the run', async () => {

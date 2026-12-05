@@ -1,7 +1,8 @@
-import { chmodSync, existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
+import { guests, ownTart } from '../__setup__/life.ts';
 import {
     answers,
     endedWithin,
@@ -98,5 +99,34 @@ describe('init', () => {
                 return existsSync(at) && lstatSync(at).isDirectory();
             }),
         ]).toStrictEqual([0, [], [true, true, true]]);
+    }, 60_000);
+
+    // invariant: the first run is the setup step the window draws in a home with no marker of its owner: it makes the
+    // marker, so the machines the engine refused to list before it are listed after it, with no restart (plan
+    // amendment 156, QA-FINAL's R7).
+    test('init in a home with no marker makes it: the machines refused machine.unmarked before it are listed after it', async () => {
+        // Given - an engine configured for its own tart, in a home with no marker
+        const place = placed();
+        ownTart(place, guests(join(place.home, 'runs')));
+        const engine = opened(place.home, { SPWN_MACHINES_HYPERVISOR: 'tart' });
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - the machines are listed, the first run asked, then the machines listed again
+        const before = await asked(place.socket, '{"call":"machines.list","input":{}}');
+        const init = await asked(place.socket, '{"call":"setup.init","input":{"name":"macbook"}}');
+        const after = await asked(place.socket, '{"call":"machines.list","input":{}}');
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+        const file = join(place.home, '.config', 'spwn-next', 'own-machines');
+
+        // Then - refused naming the marker before, the marker made empty and closed to others, and listed after
+        expect([
+            opening,
+            before.includes('"code":"machine.unmarked"'),
+            init.startsWith('{"answer":{"name":"macbook",'),
+            existsSync(file) ? [readFileSync(file, 'utf8'), lstatSync(file).mode % 0o1000] : [],
+            after.startsWith('{"answer":{"machines":['),
+            ended,
+        ]).toStrictEqual([true, true, true, ['', 0o600], true, 0]);
     }, 60_000);
 });

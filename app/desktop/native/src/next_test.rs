@@ -121,6 +121,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machinefile.apply",
             "machines.create",
             "machines.delete",
+            "machines.list",
             "machines.start",
             "machines.stop",
             "navigation.read",
@@ -156,6 +157,18 @@ fn the_images_are_read_and_fetched_deleted_and_this_mac_named_as_acts() {
     assert_eq!(refusal("images.delete", &json!({}), &deleted), None);
     assert_eq!(refusal("setup.init", &json!({ "name": "mac-mini" }), &none), None);
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
+}
+
+// invariant: the machines are listed as a read, with no word, so the window reads whether this account holds the
+// marker by the code of its refusal; a word on it is refused, as on every read (plan amendment 156, R7).
+#[test]
+fn the_machines_are_read_for_the_marker_with_no_word() {
+    let yes = Word { confirmed: true, target: None, typed: None };
+    assert_eq!(refusal("machines.list", &json!({}), &Word::default()), None);
+    assert_eq!(
+        refusal("machines.list", &json!({}), &yes),
+        Some(String::from("machines.list is a read, and a read carries no word"))
+    );
 }
 
 // invariant: a terminal and a command on a machine are reached through the bundle's command line alone: neither is

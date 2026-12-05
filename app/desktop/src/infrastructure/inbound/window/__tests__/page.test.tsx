@@ -97,14 +97,29 @@ describe('page', () => {
             RUNNING,
         );
 
-        // Then - the engine's reason, the step the owner makes, and the way to read it again; never an empty fleet
+        // Then - the engine's reason, and the setup step Spwn takes for him; never a command to type, nor an empty fleet
         expect(drawn).toContain('<b>Overview could not be read</b>');
         expect(drawn).toContain('this home holds none');
-        expect(drawn).toContain(
-            'in Terminal: mkdir -p ~/.config/spwn-next &amp;&amp; touch ~/.config/spwn-next/own-machines',
-        );
-        expect(drawn).toContain('Read again');
+        expect(drawn).toContain('Set up this Mac');
+        expect(drawn).not.toContain('Terminal');
         expect(drawn).not.toContain('lists nothing');
+    });
+
+    test('a refusal is keyed on its code, never its words: another code that names the marker offers no setup step (R7)', async () => {
+        // Given - the Overview refused under another code, its words naming the marker
+        const drawn = await page(
+            LISTED,
+            {
+                marked: 'host.failed',
+                state: 'unread',
+                why: 'tart said: ~/.config/spwn-next/own-machines is busy',
+            },
+            RUNNING,
+        );
+
+        // Then - the reason alone
+        expect(drawn).toContain('The engine said: tart said');
+        expect(drawn).not.toContain('Set up this Mac');
     });
 
     test('a refusal with no setup step is said alone, with no button of its own', async () => {
