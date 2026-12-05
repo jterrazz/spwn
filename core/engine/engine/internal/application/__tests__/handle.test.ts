@@ -121,18 +121,18 @@ function noting(name: string): Extension {
 describe('handle', () => {
     test("the address of a machine is the one the fleet says by its name; This Mac answers none, its fleet never asked, and nothing runs", async () => {
         // Given - the engine's own handle on dev, over a fleet that writes down what it is asked
-        const asked: string[] = [];
+        const heard: string[] = [];
         const fleet: Fleet = {
             address: async (_context, name) => {
-                asked.push(`address ${name}`);
+                heard.push(`address ${name}`);
                 return await Promise.resolve('192.168.64.7');
             },
             locate: async (_context, name) => {
-                asked.push(`locate ${name}`);
+                heard.push(`locate ${name}`);
                 await Promise.resolve();
             },
             run: async (_context, name, command) => {
-                asked.push(`run ${name} ${command.join(' ')}`);
+                heard.push(`run ${name} ${command.join(' ')}`);
                 return await Promise.resolve({ exit: 0, output: '' });
             },
         };
@@ -151,7 +151,7 @@ describe('handle', () => {
         ];
 
         // Then - the fleet's address for dev, none for This Mac, and the fleet asked dev's address alone
-        expect([said, asked]).toStrictEqual([['192.168.64.7', ''], ['address dev']]);
+        expect([said, heard]).toStrictEqual([['192.168.64.7', ''], ['address dev']]);
     });
 
     test('the engine hands the home of This Mac alone, below any scope of the API', async () => {

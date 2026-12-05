@@ -7,6 +7,11 @@ import { failure, listed, share, shared, unbounded } from '../__setup__/machines
 
 const target = `http://${address}:9000`;
 
+// value: a memory that refuses to write anything.
+async function refusing(): Promise<void> {
+    throw new Error('the memory is full');
+}
+
 describe('behind', () => {
     test('testUnsharingAGuestTakesItsEntryBackFromItsMac', async () => {
         // Given - a guest's port shared through its Mac
@@ -162,9 +167,6 @@ describe('behind', () => {
         // Given - a Mac whose memory refuses to write anything
         const mac = signedInMac();
         const p = await openedOn(mac);
-        const refusing: typeof mac.handle.remember = async () => {
-            throw new Error('the memory is full');
-        };
         Object.assign(mac.handle, { remember: refusing });
 
         // When - a guest's port is shared through it
