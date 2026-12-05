@@ -32,7 +32,7 @@ function handedOf(name: string, took: number, error: unknown): Handed {
     return { code: error === undefined ? '' : from(error).mode.code, name, took };
 }
 
-// value: a turn of the engine a proof holds until it lets it go.
+// value: a turn of the engine a proof holds until it lets it go, held by an act, since a read takes no turn.
 function holder(): {
     readonly call: Handler;
     readonly free: () => void;
@@ -41,7 +41,7 @@ function holder(): {
     const freed = Promise.withResolvers<undefined>();
     const began = Promise.withResolvers<undefined>();
     return {
-        call: read('hold', async () => {
+        call: change('specimen.hold', async () => {
             began.resolve(undefined);
             await freed.promise;
             return {};
@@ -142,7 +142,7 @@ describe('ended', () => {
     });
 
     test('an act answers as it ended whatever its journal and its hand do, and a journal that never answers holds no call back', async () => {
-        // Given - an act whose journal never answers, an act whose journal and hand throw, and a read
+        // Given - an act whose journal never answers, an act whose journal and hand throw, and an act that asks no word
         const journaled: string[] = [];
         const never = Promise.withResolvers<undefined>().promise;
         const keeps = [
@@ -158,7 +158,7 @@ describe('ended', () => {
             calls: [
                 act('stuck', async () => await Promise.resolve({ stuck: true })),
                 failing('throws', () => stalled.of(''), [stalled]),
-                read('read', async () => await Promise.resolve({ read: true })),
+                change('specimen.read', async () => await Promise.resolve({ read: true })),
             ],
             ended: () => {
                 throw new Error('the notices broke');
@@ -172,7 +172,8 @@ describe('ended', () => {
         const failed = await settled(throws?.invoke(yes, '{}'));
         const answered = await reads?.invoke(background(), '{}');
 
-        // Then - the act failed on its own failure, the read answered, and each act asked the journal once
+        // Then - the act failed on its own failure, the act after it answered, and each act that asks its word asked
+        // the journal once
         expect([from(failed).mode.code, answered, journaled]).toStrictEqual([
             stalled.code,
             { read: true },

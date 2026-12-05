@@ -11,7 +11,7 @@ import type { Fields } from '../engine.ts';
 import { Process } from '../engine.ts';
 import { guarded, One } from '../guarded.ts';
 import { asked, cleared, kept, real, short } from './__setup__/ground.ts';
-import { act, read, settled, watch } from './__setup__/specimens.ts';
+import { act, change, read, settled, watch } from './__setup__/specimens.ts';
 
 afterEach(() => {
     cleared();
@@ -188,19 +188,19 @@ describe('bounded', () => {
         ]).toStrictEqual([undefined, undefined, false]);
     });
 
-    test('a call asked while an act holds the engine waits a minute for its turn, whatever grace the engine ends within', async () => {
+    test('an act asked while an act holds the engine waits a minute for its turn, whatever grace the engine ends within', async () => {
         // Given - an engine of a 100 ms grace whose wait passes 200 ms at most, holding one act that never ends
         const one = engine({
             calls: [
                 stuck('stuck'),
-                read('after', async () => await Promise.resolve({ ran: true })),
+                change('specimen.after', async () => await Promise.resolve({ ran: true })),
             ],
             system: hurried(200),
         });
         const running = one.process.run(background());
         await begun(one.process.socket(), '{"call":"specimen.stuck","input":{},"confirmed":true}');
 
-        // When - a read is asked behind it
+        // When - an act is asked behind it
         const answer = await Promise.race([
             asked(one.process.socket(), '{"call":"specimen.after","input":{}}'),
             late(),
@@ -214,6 +214,33 @@ describe('bounded', () => {
             answer.includes('specimen.stuck holds the engine since'),
             answer.includes('and this call waited 60000 ms for it'),
         ]).toStrictEqual([true, true, true]);
+    });
+
+    test('a read asked on the socket while an act holds the engine answers at once, whatever the bound of the turn', async () => {
+        // Given - an engine whose turn is bounded by the 200 ms its wait passes at most, holding one act that never ends
+        const one = engine({
+            calls: [stuck('stuck'), read('list', async () => await Promise.resolve({ listed: true }))],
+            system: hurried(200),
+        });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '{"call":"specimen.stuck","input":{},"confirmed":true}');
+
+        // When - a read is asked behind it, and timed to its answer
+        const asking = Bun.nanoseconds();
+        const answer = await Promise.race([
+            asked(one.process.socket(), '{"call":"specimen.list","input":{}}'),
+            late(),
+        ]);
+        const quick = Bun.nanoseconds() - asking < 200_000_000;
+        one.end();
+        await endedOr(running);
+
+        // Then - it answered its document within 200 ms, never refused busy
+        expect([answer.includes('"listed":true'), answer.includes('engine.busy'), quick]).toStrictEqual([
+            true,
+            false,
+            true,
+        ]);
     });
 
     test('an act that never ends holds the engine no longer than its grace once its stream ended, and the log counts it', async () => {
@@ -297,7 +324,7 @@ describe('bounded', () => {
             },
             calls: [
                 act('quick', async () => await Promise.resolve({ quick: true })),
-                read('read', async () => await Promise.resolve({ read: true })),
+                change('specimen.read', async () => await Promise.resolve({ read: true })),
             ],
             keep: deaf,
             log,
