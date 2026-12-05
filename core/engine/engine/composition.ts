@@ -33,7 +33,7 @@ import type { Process } from './internal/application/gateway/process.ts';
 import { homedOf } from './internal/application/handle.ts';
 import { forgettingOf, keychainOf } from './internal/application/installed.ts';
 import type { Home, Installed } from './internal/application/installed.ts';
-import { listed } from './internal/application/listed.ts';
+import { beaten } from './internal/application/listed.ts';
 import type { Listing } from './internal/application/listed.ts';
 import { composeNotices } from './internal/application/notices.ts';
 import { actsOf } from './internal/application/pages.ts';
@@ -122,9 +122,9 @@ export type World = {
 // answers and their channels, and only once: its door answers those calls behind the book of devices. `agent` is the
 // ssh agent of that link the owner's own ssh signs a login to a machine of this Mac through, over one connection the
 // engine took: this Mac's device key alone, for a session bound to a host key the machines pin, and nothing else; it
-// answers nothing before the link is joined. `open` is what
-// the parts set right on This Mac as the engine opens, before it takes a call.
-export type Core = {
+// answers nothing before the link is joined. `open` is what the parts set right on This Mac as the engine opens, before
+// it takes a call; `beats`, the engine's own beat of its jobs, which the process that holds the engine ticks.
+export type Core = Pick<ReturnType<typeof beaten>, 'beats'> & {
     // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
     // each once and in the order of their names: the acts a face may let through to the engine.
     readonly acts: readonly string[];
@@ -210,9 +210,9 @@ export function over(
     const notices = composeNotices(peers);
     Object.assign(late, { devices, needs, notices });
     const bricks = { devices, held, needs, notices, remembered, secrets };
-    const program = listed(listing(world, spaces), bricks);
-    families = judged(held.parts, program);
-    peers.list(...program.map(peered));
+    const program = beaten(listing(world, spaces), bricks);
+    families = judged(held.parts, program.calls);
+    peers.list(...program.calls.map(peered));
     return {
         ...linked(devices, needs, {
             joined: (link) => {
@@ -221,7 +221,7 @@ export function over(
             pinned: held.pinned,
         }),
         acts: actsOf(held.parts, spaces?.lists),
-        calls: program,
+        ...program,
         end: held.ends,
         ended: notices.ended,
         open: held.opens,

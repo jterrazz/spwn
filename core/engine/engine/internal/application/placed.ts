@@ -29,8 +29,8 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { off, on } from '../../contract/switches.ts';
+import type { Told } from './active.ts';
 import type { Known } from './facts.ts';
-import type { Told } from './lists.ts';
 import type { Fleet } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
@@ -154,14 +154,15 @@ function needsTile(around: Around['needs']): ReturnType<typeof tile> {
 // the approved demo draws it (plan amendment 145 (a), D8 and D9): the first thing it needs as a notice above all, a
 // tile "Needs you" after the place's own, then the table Health, one row per need, then the extensions a switch turns
 // on it, each a card with its switch, then the rest of the place. It says nothing what it was handed did not give.
-// This Mac's home (plan amendment 145 (b), D3) keeps the cards of the machines it runs under its tiles, opens its Health
-// on the engine that answers there, and draws no switch: no extension is turned off on the Mac the engine runs on.
+// This Mac's home (plan amendment 145 (b), D3) keeps the cards of the machines it runs under its tiles and opens its
+// Health on the engine that answers there; it draws the switches of its extensions as a machine of the fleet does
+// (plan amendment 158, X).
 export function placed(machine: string, place: Document, around: Around): Document {
     const [first, ...after] = place.blocks;
     const hosted = after.findIndex((block) => block.kind !== 'cards');
     const own = hosted === -1 ? after : after.slice(0, hosted);
     const rest = after.slice(own.length);
-    const switches = machine === thisMac ? [] : around.extensions;
+    const switches = around.extensions;
     const opening: Block[] =
         first?.kind === 'tiles'
             ? [{ ...first, tiles: [...first.tiles, needsTile(around.needs)] }]

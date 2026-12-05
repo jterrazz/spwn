@@ -243,7 +243,7 @@ describe('placed', () => {
         ]);
     });
 
-    test('an extension placed on the Mac the engine runs on is a card on no machine of the fleet, and This Mac draws no switch', async () => {
+    test('an extension placed on the Mac the engine runs on is a card on This Mac alone, whose home draws its switches as a machine of the fleet does', async () => {
         // Given - the extensions of the program, one of them placed on `macos.host`
         const awake: Extension = {
             adapters: [adapted('power', [on('macos.host')])],
@@ -269,7 +269,10 @@ describe('placed', () => {
             home?.(background(), 'dev'),
         ]);
 
-        // Then - Awake is no card on dev, and This Mac draws no switch at all (plan amendment 145 (b), D3)
-        expect([cardsOf(mac), cardsOf(dev)]).toStrictEqual([[], ['Accounts', 'Storage']]);
+        // Then - Awake is no card on dev, and This Mac draws a switch for each of its extensions (plan amendment 158, X)
+        expect([cardsOf(mac), cardsOf(dev)]).toStrictEqual([
+            ['Accounts', 'Awake', 'Storage'],
+            ['Accounts', 'Storage'],
+        ]);
     });
 });

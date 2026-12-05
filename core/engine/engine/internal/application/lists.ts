@@ -1,6 +1,4 @@
-import { applies } from '../../../../extension/adapter.ts';
 import type { Extension } from '../../../../extension/extension.ts';
-import type { Traits } from '../../../../extension/machine.ts';
 import type { Router } from '../../../../kernel/call/call.ts';
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -9,6 +7,8 @@ import type { Document } from '../../../../kernel/page/document.ts';
 import { every, offers, reads } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
+import { active } from './active.ts';
+import type { Told } from './active.ts';
 import type { Switches } from './switches.ts';
 
 // value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
@@ -66,33 +66,19 @@ function whole(list: List, peers: Router): Shown['whole'] {
     };
 }
 
-// value: what a machine says it is, as the engine last read it (plan amendment 159).
-export type Told = (context: Context, machine: string) => Promise<Traits>;
-
-// invariant: a page is listed on a machine where its part applies, as the machine's facts resolve its adapters, and is
-// on; a part of a space, which no switch turns, is on wherever it applies; a switch that cannot be read lists the page,
-// since the tree never fails on what could not be read.
+// invariant: a page is listed on a machine where its part is active, by the one gate (`active.ts`); a part that no
+// switch turns and that adapts nothing is listed everywhere.
 function switched(
     switches: Switches,
     part: Extension,
     told: Told,
 ): { readonly on?: (context: Context, machine: string) => Promise<boolean> } {
-    const here = async (context: Context, machine: string): Promise<boolean> =>
-        part.adapters === undefined || applies(part, await told(context, machine));
-    if (!switches.holds(part.name)) {
-        return part.adapters === undefined ? {} : { on: here };
+    if (!switches.holds(part.name) && part.adapters === undefined) {
+        return {};
     }
-    const turned = async (context: Context, machine: string): Promise<boolean> => {
-        if (!(await here(context, machine))) {
-            return false;
-        }
-        try {
-            return await switches.turnedOn(context, machine, part.name);
-        } catch {
-            return true;
-        }
+    return {
+        on: async (context, machine) => await active({ switches, told }, context, part, machine),
     };
-    return { on: turned };
 }
 
 function spaced(part: Extension): { readonly space?: string } {

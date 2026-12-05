@@ -14,6 +14,8 @@ import type { Here, Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
 import { off, on } from '../../contract/switches.ts';
+import { gateOf, leaving } from './active.ts';
+import type { Told } from './active.ts';
 import { build, shownExtension } from './build.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
@@ -27,7 +29,6 @@ import type { Openers } from './here.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
-import type { Told } from './lists.ts';
 import { namedOf } from './named.ts';
 import { briefsOf, toldOf } from './pages.ts';
 import { homedOver } from './placed.ts';
@@ -162,7 +163,7 @@ function openers(given: Holding, settled: Settled, switches: Switches): Openers 
         };
     return {
         known,
-        open: hereOnly(handed),
+        open: hereOnly(handed, switches),
         opened: (part) => async (context, machine) =>
             scoped(part, await handed(part)(context, machine)),
     };
@@ -262,7 +263,7 @@ export function composeParts(given: Holding): Parts {
         calls: [
             ...(settled.fleet.calls ?? []),
             bind(on, switches.turn(true)),
-            bind(off, switches.turn(false)),
+            bind(off, leaving(switches.turn(false), parts, opened, gateOf(known, switches))),
             bind(extensionsOf, async () => await Promise.resolve(build(held))),
             bind(
                 extensionOf,
@@ -272,10 +273,10 @@ export function composeParts(given: Holding): Parts {
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
-        checks: checksOf(parts, opened),
+        checks: checksOf(parts, opened, gateOf(known, switches)),
         configuration,
         ends: endsOf(parts),
-        jobs: jobsOf(parts, opened),
+        jobs: jobsOf(parts, opened, gateOf(known, switches)),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),

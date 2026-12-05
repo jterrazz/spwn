@@ -3,10 +3,12 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { adapted, on as placedOn } from '../../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../../extension/extension.ts';
 import type { Key } from '../../../../../../extension/key.ts';
+import { thisMac } from '../../../../../../extension/machine.ts';
 import type { Handler } from '../../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../../kernel/command/command.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
@@ -14,7 +16,8 @@ import { wire } from '../../../../../../kernel/schema/schema.ts';
 import { noMachine, notGranted } from '../../../../../host/host.ts';
 import { createSystem, realKernel } from '../../../../../system/composition.ts';
 import { over } from '../../../../composition.ts';
-import type { Spaces } from '../../../../composition.ts';
+import type { Core, Spaces } from '../../../../composition.ts';
+import { watched, watcher } from './watcher.ts';
 
 // value: whether a probe is on for the machine it is asked of, as its handle says.
 const turned = wire.document('', { on: wire.bool() });
@@ -131,6 +134,24 @@ function reach(): Extension {
     };
 }
 
+// value: a part of This Mac alone, whose one job does nothing.
+function local(): Extension {
+    return {
+        adapters: [adapted('power', [placedOn('macos.host')])],
+        jobs: [
+            {
+                name: 'tick',
+                run: async () => {
+                    await Promise.resolve();
+                },
+            },
+        ],
+        name: 'local',
+        space: machineSpace,
+        summary: 'A part of the proofs that runs on This Mac alone.',
+    };
+}
+
 // value: one machine, `dev`, and what the file it follows declares: nothing when `follows` is empty.
 export type Ground = { follows: string; declared: string };
 
@@ -153,7 +174,8 @@ const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
 
-// value: the space the proofs hand the engine: one machine, `dev`, and the file it follows as the ground says.
+// value: the space the proofs hand the engine: one machine, `dev`, This Mac found beside it, and the file it follows
+// as the ground says.
 function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
     return {
         declared: () => async (_context, _machine, key) =>
@@ -164,7 +186,7 @@ function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
             ),
         fleet: () => ({
             locate: async (_context, name) => {
-                if (name !== 'dev') {
+                if (name !== 'dev' && name !== thisMac) {
                     throw noMachine.of(name);
                 }
                 await Promise.resolve();
@@ -181,6 +203,7 @@ function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
 // invariant: the engine is composed over the specimen, the probe and the chosen probe, its memory opened in a folder
 // of the proof's own, and asked as the command line asks it.
 export async function composed(on: Ground): Promise<{
+    readonly beats: Core['beats'];
     readonly calls: readonly Handler[];
     readonly key: () => Key;
     readonly run: Run;
@@ -195,7 +218,10 @@ export async function composed(on: Ground): Promise<{
         probe(),
         chosen(),
         reach(),
+        local(),
+        watcher(),
     );
+    watched.splice(0);
     const temporary = realpathSync(tmpdir());
     const scratch = mkdtempSync(join(temporary, 'switches-'));
     made.push(scratch);
@@ -212,6 +238,7 @@ export async function composed(on: Ground): Promise<{
     const program = new Program({ calls: core.calls, name: 'spwn' });
     const context = background();
     return {
+        beats: core.beats,
         calls: core.calls,
         key: () => {
             const found = keys.find((one) => one.name === 'extensions');
