@@ -10,8 +10,29 @@ import { unbounded } from './machines.ts';
 // value: the name the Mac of the proofs is reached at on its tailnet.
 const node = 'mac.tail0.ts.net';
 
-// value: the address a guest of the proofs has on the network its Mac gives it.
+// value: the address a guest of the proofs has on the network its Mac gives it, as the Mac's hypervisor says it.
 export const address = '192.168.64.5';
+
+// value: the address of a second guest of the same Mac.
+export const neighbour = '192.168.64.6';
+
+// value: the Mac's own addresses: on the network around it, and as the bridge of the network it gives its guests.
+export const macAddress = '192.168.1.10';
+export const bridgeAddress = '192.168.64.1';
+
+// value: what `ifconfig` says of the Mac of the proofs: its loopback, its address on the network around it, the
+// bridge of the network behind it, and its tailnet's tunnel.
+const interfaces = [
+    'lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384',
+    '\tinet 127.0.0.1 netmask 0xff000000',
+    'en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500',
+    `\tinet ${macAddress} netmask 0xffffff00 broadcast 192.168.1.255`,
+    'bridge100: flags=8a63<UP,BROADCAST,SMART,RUNNING,ALLMULTI,SIMPLEX,MULTICAST> mtu 1500',
+    `\tinet ${bridgeAddress} netmask 0xffffff00 broadcast 192.168.64.255`,
+    'utun4: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1280',
+    '\tinet 100.64.0.1 --> 100.64.0.1 netmask 0xffffffff',
+    '',
+].join('\n');
 
 // value: what the fake Tailscale of a Mac serves on one port: its target, whether the internet reaches it, and whether
 // it is served over plain http.
@@ -25,8 +46,9 @@ const funnels = new Set([443, 8443, 10_000]);
 // value: a Mac signed in to a tailnet, whose Tailscale is a fake that serves any target it is told, its own loopback or
 // the address of a guest, on a port nothing serves yet, and prints the link it is reached at; `served` is what it
 // serves, `listening` the ports a program of the Mac itself listens on, `ran` every command asked of it, and `signOut`
-// signs it out.
+// signs it out; `guests` is where its hypervisor says each guest runs, `dev` and `other` behind it until told.
 export type Mac = {
+    readonly guests: Map<string, string>;
     readonly handle: Handle;
     readonly listening: Set<number>;
     readonly ran: string[];
@@ -112,12 +134,19 @@ export function signedInMac(): Mac {
     const machine = newMachine('This Mac', declared({ bound: unbounded, drawn }));
     const served = new Map<number, Served>();
     const listening = new Set<number>();
+    const guests = new Map([
+        ['dev', address],
+        ['other', neighbour],
+    ]);
     const ran: string[] = [];
     let out = false;
     const run: Handle['run'] = async (_context, ...command) => {
         ran.push(command.join(' '));
         if (command[0] === 'uname') {
             return await Promise.resolve(said('Darwin\n'));
+        }
+        if (command[0] === 'ifconfig') {
+            return await Promise.resolve(said(interfaces));
         }
         if (command[0] === 'lsof') {
             return await Promise.resolve(said(lsof(listening)));
@@ -130,6 +159,7 @@ export function signedInMac(): Mac {
         );
     };
     const handle: Handle = {
+        address: async (_context, name) => await Promise.resolve(guests.get(name) ?? ''),
         configuration: machine.configuration,
         engine: machine.engine,
         entries: machine.entries,
@@ -147,6 +177,7 @@ export function signedInMac(): Mac {
         turnedOn: machine.turnedOn,
     };
     return {
+        guests,
         handle,
         listening,
         ran,
@@ -168,13 +199,12 @@ export function servedBy(mac: Mac): readonly string[] {
         );
 }
 
-// value: a Linux guest of the Mac, at its address, where nothing listens, with no Tailscale of its own unless `own`
-// says what its own answers to `tailscale status`.
+// value: a Linux guest of the Mac, where nothing listens, with no Tailscale of its own unless `own` says what its own
+// answers to `tailscale status`; where it runs is its Mac's to say.
 export function guestOf(name: string, own?: Ran): Machine {
     const guest = newMachine(name, declared({ bound: unbounded, drawn }))
         .hosted()
         .answer('Linux\n', 0, 'uname', '-s')
-        .answer(`${address} 172.17.0.1 \n`, 0, 'hostname', '-I')
         .answer('', 0, 'ss', '-Hltn');
     return own === undefined ? guest : guest.answer(own.output, own.exit, 'tailscale', 'status');
 }

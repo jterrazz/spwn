@@ -1,10 +1,25 @@
 import { audience } from '../../../contract/ports.ts';
 import { Ports } from '../../../internal/application/ports.ts';
-import { address, guestOf, openedOn, servedBy, signedInMac } from '../__setup__/mac.ts';
+import {
+    address,
+    bridgeAddress,
+    guestOf,
+    macAddress,
+    neighbour,
+    openedOn,
+    servedBy,
+    signedInMac,
+} from '../__setup__/mac.ts';
 import { failure, share, shared, unbounded } from '../__setup__/machines.ts';
 
 const guestPort = 9000;
 const target = `http://${address}:${String(guestPort)}`;
+
+// value: the refusal of a share whose guest its Mac runs at that address, none said as `no address`.
+function refused(said: string): string {
+    const where = said === '' ? 'no address' : said;
+    return `ports.unreadable: dev: ${where}, where This Mac runs it, is no guest's behind it`;
+}
 
 describe('mac', () => {
     test('testAGuestWithNoTailscaleIsSharedThroughItsMac', async () => {
@@ -112,6 +127,43 @@ describe('mac', () => {
         // Then - its own Tailscale serves it, and the Mac is asked nothing
         expect(answered).toStrictEqual(['9000 private https://dev.tail0.ts.net:9000/']);
         expect(mac.ran).toStrictEqual([]);
+    });
+
+    test('testAGuestIsReachedWhereItsMacSaysNeverWhereItSays', async () => {
+        // Given - a guest that says it is at another guest's address, at nothing and at the Mac's own
+        const mac = signedInMac();
+        const p = await openedOn(mac);
+        const guest = guestOf('dev')
+            .answer(`${neighbour} 0.0.0.0 ${macAddress} \n`, 0, 'hostname', '-I')
+            .answer(`${macAddress}\n`, 0, 'ipconfig', 'getifaddr', 'en0');
+
+        // When - its port 9000 is shared with the private network
+        await share(p, guest, '9000', audience.private);
+
+        // Then - the Mac proxies to where its hypervisor runs the guest, and the guest is never asked where it is
+        expect(servedBy(mac)).toStrictEqual([`40000 ${target}`]);
+        expect(guest.ran.filter((line) => /hostname|ipconfig|ifconfig/u.test(line))).toStrictEqual(
+            [],
+        );
+    });
+
+    test('testAnAddressNoGuestHasBehindItsMacIsNeverCarried', async () => {
+        // Given - a Mac whose hypervisor runs a guest at 0.0.0.0, at the Mac's own addresses, around it, or nowhere
+        const saids = ['0.0.0.0', macAddress, bridgeAddress, '192.168.1.20', '127.0.0.1', ''];
+        const refusals: string[] = [];
+        for (const said of saids) {
+            const mac = signedInMac();
+            mac.guests.set('dev', said);
+            const p = await openedOn(mac);
+
+            // When - the guest's port 9000 is shared, to its tailnet then to the internet
+            const tailnet = await failure(share(p, guestOf('dev'), '9000', audience.private));
+            const internet = await failure(share(p, guestOf('dev'), '9000', audience.public));
+            refusals.push(tailnet, internet, servedBy(mac).join(','));
+        }
+
+        // Then - each is refused, and the Mac serves nothing
+        expect(refusals).toStrictEqual(saids.flatMap((said) => [refused(said), refused(said), '']));
     });
 
     test('testAMacSignedOutRefusesTheShareOfItsGuest', async () => {
