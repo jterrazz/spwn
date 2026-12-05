@@ -1,5 +1,6 @@
-import { bind, bindFollow, bindPlan } from '../../../../kernel/call/call.ts';
+import { bind, bindFollow, bindPlan, isPlanning } from '../../../../kernel/call/call.ts';
 import type { Handler, Plan } from '../../../../kernel/call/call.ts';
+import { isGiven, needed } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { FailureError, refused } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
@@ -110,9 +111,46 @@ async function quit(
     return { stopped: machines };
 }
 
-function written(steps: readonly string[], log: Log): Plan {
-    const file = log.file();
-    return { steps, writes: file === '' ? [] : [file] };
+// value: the sentence of an end that cancels the operations that run, naming each; empty when none runs.
+function cancelling(life: Life): string {
+    const running = life.process.running?.() ?? [];
+    return running.length === 0
+        ? ''
+        : `cancel the operations that run now, each told it was interrupted: ${running.join(', ')}`;
+}
+
+// invariant: the plan of an end names the operations it cancels first, when any runs.
+function written(steps: readonly string[], life: Life): Plan {
+    const file = life.log.file();
+    const cancels = cancelling(life);
+    return {
+        steps: cancels === '' ? steps : [cancels, ...steps],
+        writes: file === '' ? [] : [file],
+    };
+}
+
+// invariant: an end asked while operations run asks its word first, a restart too, which asks none otherwise, and its
+// question names each operation it cancels; confirmed, it ends as asked, and the engine cancels them (plan amendments
+// 162, "quitting asks first", and 170).
+function asksFirst(handler: Handler, life: Life, ending: string): Handler {
+    const named = (context: Context): string => (isPlanning(context) ? '' : cancelling(life));
+    return {
+        invoke: async (context, raw, each) => {
+            const cancels = named(context);
+            try {
+                if (cancels !== '' && !isGiven(context) && !handler.meta().confirms) {
+                    throw needed.of(ending);
+                }
+                return await handler.invoke(context, raw, each);
+            } catch (error) {
+                const failure = from(error);
+                throw cancels !== '' && failure.mode.code === needed.code
+                    ? needed.of(`${failure.subject}; ${cancels}`)
+                    : error;
+            }
+        },
+        meta: () => handler.meta(),
+    };
 }
 
 // invariant: the plan of a quit is the quit said in its order, the machines stopped first only when it is asked to,
@@ -129,7 +167,7 @@ function quitPlan(input: { readonly 'stop-machines': string }, life: Life): Plan
             'end every watch',
             'release the socket and the lock, and end the engine',
         ],
-        life.log,
+        life,
     );
 }
 
@@ -149,7 +187,7 @@ function restartPlan(life: Life): Plan {
             'start the engine again in the same process, so the app that holds it never sees it end',
             'answer again on the same socket, the machines that run still running',
         ],
-        life.log,
+        life,
     );
 }
 
@@ -275,15 +313,23 @@ export function lifeCalls(
     };
     return [
         bind(beatOf, async (context, input) => await beat(context, input, life)),
-        bindPlan(
-            quitOf,
-            async (context, input) => await quit(context, input, life),
-            async (_context, input) => await Promise.resolve(quitPlan(input, life)),
+        asksFirst(
+            bindPlan(
+                quitOf,
+                async (context, input) => await quit(context, input, life),
+                async (_context, input) => await Promise.resolve(quitPlan(input, life)),
+            ),
+            life,
+            'Spwn closes',
         ),
-        bindPlan(
-            restartOf,
-            async () => await Promise.resolve(restart(life)),
-            async () => await Promise.resolve(restartPlan(life)),
+        asksFirst(
+            bindPlan(
+                restartOf,
+                async () => await Promise.resolve(restart(life)),
+                async () => await Promise.resolve(restartPlan(life)),
+            ),
+            life,
+            'Spwn starts again in the same process, and the machines that run keep running',
         ),
         bind(
             doctorOf,

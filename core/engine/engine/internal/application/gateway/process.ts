@@ -19,6 +19,9 @@ export type Process = {
     readonly foreign?: () => Promise<string>;
     // value: whether this process is the engine, held open by Spwn Next.
     readonly held?: () => boolean;
+    // value: the operations that run now beside the engine's turn, each by its call and the guests it holds, which an
+    // end cancels (plan amendments 162 and 170); none when it runs none.
+    readonly running?: () => readonly string[];
     // value: the socket left at the engine's place when no engine answers on it; empty when there is none.
     readonly stale?: () => Promise<string>;
 };

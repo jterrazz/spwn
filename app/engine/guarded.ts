@@ -1,4 +1,4 @@
-import { busy } from '@spwn/core/engine/engine/contract';
+import { busy, interrupted } from '@spwn/core/engine/engine/contract';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
@@ -29,12 +29,32 @@ export type Guards = Acts &
         readonly turn?: Bound | undefined;
     };
 
-// value: the call that asks for the turn: its name, the clock its moment is read on, and how long it waits.
+// value: the call that asks for the turn: its name, the clock its moment is read on, how long it waits, and what cancels
+// its work, none when nothing does.
 type Asking = {
+    readonly cancel?: (() => void) | undefined;
     readonly name: string;
     readonly now: () => number;
     readonly turn: Bound | undefined;
 };
+
+// value: an act that runs beside the turn: its label, from its name and the guests its keys name, what cancels it, and
+// whether an end of the engine did.
+type Running = { readonly cancel: () => void; cancelled: boolean; readonly label: string };
+
+// value: the label of an act, its name then the guests its keys name, never its raw input (JUDGEMENT-2026-12-05
+// section 1.4, the registry).
+function labelOf(name: string, keys: readonly Key[]): string {
+    const guests = keys
+        .filter((key) => key.name.startsWith('guest:'))
+        .map((key) => key.name.slice('guest:'.length));
+    return guests.length === 0 ? name : `${name} of ${guests.join(', ')}`;
+}
+
+// value: whether keys take the turn exclusive, as every act does that is not narrowed out of it.
+function turning(keys: readonly Key[]): boolean {
+    return keys.some((key) => key.name === turn && !key.shared);
+}
 
 // value: the engine's turn, one key of its lock table, `Locks` (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4):
 // an act takes the keys it names, the turn exclusive unless it is narrowed out of it, and holds them to its own end.
@@ -42,8 +62,12 @@ type Asking = {
 // it waits for and the moment it took it, and keeps its place, so no call asked after it on those keys runs before the
 // holder ended. With no bound, the keys are waited for whole.
 // invariant: a table closed is taken by no call after: each is refused `engine.busy` in the words it was closed with.
+// invariant: an act that runs beside the turn, narrowed out of it, is listed while it runs; a close cancels each, and
+// each that then fails is refused `engine.interrupted` by its label and the words of the close, so its caller is
+// answered, never left with an empty connection (plan amendments 162 and 170).
 export class One {
     readonly #locks = new Locks();
+    readonly #running = new Set<Running>();
     #closed: string | undefined;
 
     held(): boolean {
@@ -52,6 +76,14 @@ export class One {
 
     close(why: string): void {
         this.#closed ??= why;
+        for (const act of this.#running) {
+            act.cancelled = true;
+            act.cancel();
+        }
+    }
+
+    running(): readonly string[] {
+        return [...this.#running].map((act) => act.label).toSorted();
     }
 
     async alone<T>(work: () => Promise<T>, asking?: Asking): Promise<T> {
@@ -70,9 +102,23 @@ export class One {
             this.#locks.free(keys, holder);
             throw busy.of(this.#closed);
         }
+        const act =
+            asking?.cancel === undefined || turning(keys)
+                ? undefined
+                : { cancel: asking.cancel, cancelled: false, label: labelOf(holder.name, keys) };
+        if (act !== undefined) {
+            this.#running.add(act);
+        }
         try {
             return await work();
+        } catch (error) {
+            throw act?.cancelled === true
+                ? interrupted.of(`${act.label}: ${this.#closed ?? ''}`)
+                : error;
         } finally {
+            if (act !== undefined) {
+                this.#running.delete(act);
+            }
             this.#locks.free(keys, holder);
         }
     }
@@ -131,18 +177,20 @@ function logging(handler: Handler, logged: Logged): Handler {
     };
 }
 
-// invariant: an act takes the keys the lock table names for it, from its input, before it runs.
+// invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
+// the table cancels when the engine ends while it runs beside the turn.
 function alone(handler: Handler, one: One, asked: Guards): Handler {
     const { name } = handler.meta();
-    const asking = { name, now: asked.now, turn: asked.turn };
     const keys = asked.keyed ?? unnamed;
     return {
-        invoke: async (context, input, each) =>
-            await one.under(
+        invoke: async (context, input, each) => {
+            const [acting, cancel] = withCancel(context);
+            return await one.under(
                 keys(name, given(input)),
-                async () => await handler.invoke(context, input, each),
-                asking,
-            ),
+                async () => await handler.invoke(acting, input, each),
+                { cancel, name, now: asked.now, turn: asked.turn },
+            );
+        },
         meta: () => handler.meta(),
     };
 }
