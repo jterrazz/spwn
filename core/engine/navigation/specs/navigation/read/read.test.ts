@@ -133,6 +133,25 @@ describe('read', () => {
         ]);
     });
 
+    test('the machine always there is labelled by the name it was given, and its entry still opens it by its own (F3)', async () => {
+        // Given - a machine always there, the Mac itself, which the reader of names knows as qaf-mini, beside dev
+        const handlers = compose({
+            ...given(these('mac', 'dev')),
+            here: ['mac'],
+            titled: async (_context, machine) =>
+                await Promise.resolve(machine === 'mac' ? 'qaf-mini' : undefined),
+        });
+        const mac = '{"label":"qaf-mini","mark":"mac","nested":false,"page":"machine/mac"}';
+
+        // When - the tree is read
+        const [tree, error] = await asked(handlers, 'navigation.read', '');
+
+        // Then - the Mac's entry and place say qaf-mini and open machine/mac; dev keeps its own name
+        expect(error).toBeUndefined();
+        expect(tree).toContain(`"machine":[{"entries":[${mac},${dev}],"title":"Machines"}`);
+        expect(tree).toContain(`{"back":${back},"entry":${mac},"groups":`);
+    });
+
     test('testAPageIsReadByTheNameItsEntryOpens', async () => {
         // Given - the pages the parts gave, and two machines, one of which refuses
         const handlers = compose(given(two));

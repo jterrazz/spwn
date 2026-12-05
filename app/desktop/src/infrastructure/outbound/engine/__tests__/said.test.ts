@@ -53,6 +53,25 @@ describe('said', () => {
         ]);
     });
 
+    test('a call made on nothing named says what it did with no word of code, never "Done on This Mac" (F3)', () => {
+        // Given - the setup of this Mac and a call of an extension, each made on nothing named with a yes
+        const yes = (call: string): Call => ({ arguments: {}, call, confirmed: { kind: 'yes' } });
+
+        // When - each is said done, and each said not answered
+        const said = [
+            done(yes('setup.own')),
+            done(yes('ports.share')),
+            unmade(yes('ports.share'), 'no such file'),
+        ];
+
+        // Then - in the window's words, with no "This Mac" spelled as a name
+        expect(said).toStrictEqual([
+            'Set up: Spwn runs machines of its own in this account.',
+            'Done.',
+            'Nothing was done: the engine did not answer (no such file).',
+        ]);
+    });
+
     test('a call no engine answered says nothing was done, on what, and why', () => {
         // Given - a start of lab no engine answered
 

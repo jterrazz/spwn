@@ -164,6 +164,33 @@ describe('seams', () => {
         ]).toStrictEqual([true, true, 0, false]);
     });
 
+    test('on a Mac its first run named, This Mac is listed, put in the tree and in the Overview by that name, This Mac kept as its address and kind (F3)', async () => {
+        // Given - the composed core on a Mac, beside dev, This Mac named `studio` by its first run
+        const on = await fleet([{ name: 'dev', running: true }], { mac: true });
+        const [, before] = await on.run('machines', 'list');
+        await on.run('setup', 'init', '--name', 'studio', '--yes');
+
+        // When - the machines are listed, the tree read, and the Overview of every machine read
+        const [, listed] = await on.run('machines', 'list');
+        const [, tree] = await on.run('navigation', 'read');
+        const [, overview] = await on.run('pages', 'read', 'machine/overview');
+
+        // Then - before a name, This Mac as it was; after, its title, its entry and its row say studio and open This Mac
+        const entry = `{"label":"studio","mark":"mac","nested":false,"page":"machine/${thisMac}"}`;
+        const first = (said: string): unknown =>
+            (JSON.parse(said) as { readonly machines: readonly unknown[] }).machines[0];
+        expect([first(before), first(listed)]).toStrictEqual([
+            { kind: 'this-mac', name: thisMac, state: 'running' },
+            { kind: 'this-mac', name: thisMac, state: 'running', title: 'studio' },
+        ]);
+        expect([
+            tree.includes(`"entries":[${entry},`),
+            overview.includes(
+                `"label":"studio","mark":"mac","nested":false,"opens":"machine/${thisMac}"`,
+            ),
+        ]).toStrictEqual([true, true]);
+    });
+
     test("every machine is reached as its user admin, never as root: the owner's ssh files name admin, and the core's dial of a guest's sshd logs in as admin", async () => {
         // Given - the composed core behind the marker over lab, which a Debian guest boots, and the file that composes it
         const on = await fleet([{ name: 'lab', running: false }], { guests: debian([]) });

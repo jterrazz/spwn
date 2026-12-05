@@ -300,6 +300,89 @@ describe('sheet', () => {
         expect(result.html.text).toContain('value="uname -sm"');
     });
 
+    test('the sheet of a command that runs says so, and offers no Run until it ended (F4)', async () => {
+        // Given - a command running on dev while dev starts
+
+        // When - the sheet is drawn
+        const result = await component.render(
+            createElement(Command, {
+                command: {
+                    machine: 'dev',
+                    ran: undefined,
+                    running: true,
+                    says: 'dev is starting: the command runs once it is up.',
+                    typed: 'uname -a',
+                },
+                run: () => undefined,
+            }),
+        );
+
+        // Then - what it waits on is said as a status, and Run is closed
+        expect(result.html.text).toContain(
+            '<p class="ran-said" role="status">dev is starting: the command runs once it is up.</p>',
+        );
+        expect(result.html.text).toMatch(/<button[^>]*disabled=""[^>]*>Run<\/button>/u);
+    });
+
+    // invariant: a sheet asked from a page drawn over the window, the Guide, is drawn over that page, which takes no press
+    // invariant: and no key until the sheet is answered or left (QA-FINAL-B's F1).
+    test('a sheet asked from the Guide is drawn over it, and the Guide is out of reach until the sheet leaves (F1)', async () => {
+        // Given - a desk on the Guide, whose step offers a button that asks a yes
+        const own = {
+            asks: { kind: 'yes' as const },
+            call: 'setup.own',
+            kind: 'call' as const,
+            label: 'Set up this Mac',
+            weight: 'primary' as const,
+        };
+        const engine: Engine = {
+            ...quiet([]),
+            read: (page, _asked, heard) => {
+                heard(
+                    page === 'around/guide'
+                        ? {
+                              document: {
+                                  blocks: [
+                                      {
+                                          foot: '',
+                                          kind: 'steps',
+                                          on: {
+                                              actions: [own],
+                                              detail: '',
+                                              label: 'Machines on This Mac',
+                                              needed: 'Step 1 of 1',
+                                              says: '',
+                                          },
+                                          steps: [],
+                                          title: 'Welcome to Spwn',
+                                      },
+                                  ],
+                                  says: '',
+                              },
+                              kept: false,
+                              state: 'read',
+                          }
+                        : { state: 'absent' },
+                );
+                return () => undefined;
+            },
+        };
+        const held = desk(engine, shell, work);
+        held.act((state) => opened(state, 'around/guide'));
+
+        // When - its button is pressed, the desktop drawn with its sheet, then the sheet left
+        held.make(own);
+        const asked = await drawn(held);
+        held.answer(undefined);
+        const left = await drawn(held);
+
+        // Then - the Guide is veiled under the sheet, which comes after it; once left, the Guide takes presses again
+        expect(asked).toMatch(
+            /<div class="beside" aria-hidden="true" inert=""><div class="ui-veil ui-dim">[\s\S]*<\/div><div class="ui-veil"[^>]*><div aria-label="Set up this Mac\?" aria-modal="true"/u,
+        );
+        expect(left).toContain('<div class="beside"><div class="ui-veil ui-dim">');
+    });
+
     test('a command ended past its time, or refused before it ran, says so in the sheet', () => {
         // Given - a command ended after two minutes, one cut, and one refused
 

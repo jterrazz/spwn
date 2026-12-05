@@ -7,14 +7,20 @@ import { nextEngine } from '../../../src/infrastructure/outbound/engine/engine.t
 import { windowTimer } from '../../../src/infrastructure/outbound/engine/tauri.ts';
 import { macosShell } from '../../../src/infrastructure/outbound/shell/macos.ts';
 import { demoed } from './demoed.ts';
-import { lostTransport, olderTransport, recordedTransport, recordingEngine } from './recorded.ts';
+import {
+    lostTransport,
+    olderTransport,
+    recordedTransport,
+    recordingEngine,
+    unmarkedTransport,
+} from './recorded.ts';
 
 // invariant: a proof draws the demo, as a launch does, unless its page asks for a recording, played back in place of
 // invariant: an engine: `?source=recording` is the recording of the engine of this tree drawn as it is, with no socket
 // invariant: and no adapter; `?source=engine` is that engine through its adapter, over the socket its recording plays,
 // invariant: lost in the middle of every read of a page with `?lost`, one that judges the desktop of a newer extension
-// invariant: API than its own with `?older`. The build of the application never holds this file. The proof holds one
-// invariant: work, as the entry does.
+// invariant: API than its own with `?older`, one in a home with no marker with `?unmarked`. The build of the application
+// invariant: never holds this file. The proof holds one work, as the entry does.
 const work = working(failed);
 
 // value: the Mac a proof's shell says it read, since a browser has no process to read one: Apple silicon, with the
@@ -31,6 +37,9 @@ async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     }
     if (asked.has('lost')) {
         return nextEngine(lostTransport, windowTimer);
+    }
+    if (asked.has('unmarked')) {
+        return chosen(launch, undefined, { shell, transport: unmarkedTransport, work });
     }
     return nextEngine(asked.has('older') ? olderTransport : recordedTransport, windowTimer);
 }

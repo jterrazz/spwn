@@ -132,6 +132,68 @@ describe('reached', () => {
         expect(reaching.held().command).toBeUndefined();
     });
 
+    // invariant: a command is never run in silence: the sheet says at once that it runs, or that its machine is starting
+    // invariant: while the window's start of it is pending, and runs it only once that start was answered (QA-FINAL-B's
+    // invariant: F4).
+    test('a command asked while its machine starts says so at once, and runs once the start is answered (F4)', async () => {
+        // Given - a desk whose start of dev waits for the engine, over a shell that runs a command
+        const work = alone();
+        const ran: (readonly string[])[] = [];
+        const { promise: up, resolve: answered } = Promise.withResolvers<undefined>();
+        const engine: Engine = {
+            ...engineOf({ state: 'running' }, []),
+            act: async (call) => {
+                await up;
+                return { says: `made ${call.call}`, state: 'done' };
+            },
+        };
+        const shell = shellOf({
+            exec: async (machine, command) => {
+                ran.push([machine, ...command]);
+                return await Promise.resolve(RAN);
+            },
+        });
+        const reaching = desk(engine, shell, work, held);
+
+        // When - dev is started, then a command is run on it before the engine answered the start
+        reaching.make(pressed('machines.start', 'dev'));
+        reaching.make(pressed('machines.exec', 'dev'));
+        reaching.run('uname -a');
+        await Promise.resolve();
+        const waiting = reaching.held().command;
+        const before = [...ran];
+        answered(undefined);
+        await work.settled();
+        await work.settled();
+
+        // Then - the sheet said at once that dev is starting and ran nothing, then ran the command once dev was up
+        expect([waiting?.running, waiting?.says]).toStrictEqual([
+            true,
+            'dev is starting: the command runs once it is up.',
+        ]);
+        expect(before).toStrictEqual([]);
+        expect(ran).toStrictEqual([['dev', 'uname', '-a']]);
+        expect(reaching.held().command?.ran).toBe(RAN);
+        expect(reaching.held().command?.running).toBe(false);
+    });
+
+    test('a command on a machine that is not starting says at once that it runs (F4)', () => {
+        // Given - a desk over a shell whose command never ends
+        const reaching = desk(
+            engineOf({ state: 'running' }, []),
+            shellOf({ exec: async () => await new Promise(() => undefined) }),
+            alone(),
+            held,
+        );
+
+        // When - a command is run on dev
+        reaching.make(pressed('machines.exec', 'dev'));
+        reaching.run('uname -a');
+
+        // Then - the sheet says it runs, before anything answered
+        expect(reaching.held().command?.says).toBe('Running on dev…');
+    });
+
     test('in the demo, open terminal and run a command are calls of the demo, and reach no machine', () => {
         // Given - a desk on the demo, over a shell that could reach a machine
         const calls: Call[] = [];
