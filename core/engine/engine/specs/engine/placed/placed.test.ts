@@ -1,3 +1,4 @@
+import { adapted, on } from '../../../../../extension/adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Document } from '../../../../../extension/page.ts';
@@ -112,6 +113,12 @@ function given(overrides: Partial<Homed> = {}): Homed {
         needs: async () => await Promise.resolve([expired]),
         place: async () => await Promise.resolve(place),
         stopped: async () => await Promise.resolve(false),
+        told: async (_context, machine) =>
+            await Promise.resolve(
+                machine === thisMac
+                    ? { arch: 'arm64', distro: 'macos', like: [], role: 'host', system: 'macos', version: '26.1' }
+                    : { arch: 'aarch64', distro: 'debian', like: [], role: 'guest', system: 'linux', version: '12' },
+            ),
         turnedOn: async (_context, _machine, name) => await Promise.resolve(name !== 'storage'),
         ...overrides,
     };
@@ -222,9 +229,10 @@ describe('placed', () => {
         ]);
     });
 
-    test('an extension that runs on This Mac alone is a card on no machine of the fleet, and This Mac draws no switch', async () => {
-        // Given - the extensions of the program, one of them declaring it runs on This Mac
+    test('an extension placed on the Mac the engine runs on is a card on no machine of the fleet, and This Mac draws no switch', async () => {
+        // Given - the extensions of the program, one of them placed on `macos.host`
         const awake: Extension = {
+            adapters: [adapted('power', [on('macos.host')])],
             name: 'awake',
             pages: [
                 {
@@ -236,7 +244,6 @@ describe('placed', () => {
                     title: 'Awake',
                 },
             ],
-            runsOn: ['this-mac'],
             space: 'machine',
             summary: 'Keep a machine from sleeping.',
         };

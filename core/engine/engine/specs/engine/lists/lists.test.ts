@@ -1,9 +1,11 @@
 import { example } from '@spwn/extensions/example';
 
+import { adapted, on } from '../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
+import type { Facts } from '../../../../../extension/machine.ts';
 import { listing, plugIcon } from '../../../../../extension/page.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { ask, asks } from '../../../../../kernel/page/button.ts';
@@ -113,14 +115,29 @@ const sunPage = {
     title: 'Tally',
 } as const;
 
-// value: an extension that declares it runs on This Mac alone, and one that declares no kind.
+// value: an extension whose one part is placed on the Mac the engine runs on, and one that adapts nothing.
 const bound: Extension = {
+    adapters: [adapted('power', [on('macos.host')])],
     name: 'bound',
     pages: [sunPage],
-    runsOn: ['this-mac'],
     space: machineSpace,
     summary: 'Runs on the Mac.',
 };
+
+// value: what This Mac and `dev`, an Ubuntu guest, say they are.
+const told = async (_context: unknown, machine: string): Promise<Facts> =>
+    await Promise.resolve(
+        machine === thisMac
+            ? { arch: 'arm64', distro: 'macos', like: [], role: 'host', system: 'macos', version: '26.1' }
+            : {
+                  arch: 'aarch64',
+                  distro: 'ubuntu',
+                  like: ['debian'],
+                  role: 'guest',
+                  system: 'linux',
+                  version: '24.04',
+              },
+    );
 const free: Extension = {
     name: 'free',
     pages: [sunPage],
@@ -193,8 +210,8 @@ describe('lists', () => {
         );
     });
 
-    test('a page of an extension that runs on one kind of machine is listed on a machine of that kind alone', async () => {
-        // Given - one extension that declares it runs on This Mac, one that declares nothing, no switch turning either
+    test('a page of an extension is listed on a machine its adapters resolve on alone', async () => {
+        // Given - one extension placed on `macos.host`, one that adapts nothing, no switch turning either
         const unturned = new Switches({
             book: unused,
             declared: unused,
@@ -204,8 +221,8 @@ describe('lists', () => {
         });
 
         // When - the page of each is asked whether it is listed on This Mac and on a machine of the fleet
-        const [tied] = shownOf(bound, unused, unturned);
-        const [loose] = shownOf(free, unused, unturned);
+        const [tied] = shownOf(bound, unused, unturned, told);
+        const [loose] = shownOf(free, unused, unturned, told);
 
         // Then - the bound one is listed on This Mac alone, the free one carries no condition at all
         expect([
@@ -215,8 +232,8 @@ describe('lists', () => {
         expect(loose?.on).toBeUndefined();
     });
 
-    test('the kind decides before a switch does: a switched extension is listed on a machine of its kind alone', async () => {
-        // Given - the extension that runs on This Mac, which a switch turns, the switch unreadable
+    test('where it applies decides before a switch does: a switched extension is listed where it applies alone', async () => {
+        // Given - the extension placed on `macos.host`, which a switch turns, the switch unreadable
         const switched = new Switches({
             book: unused,
             declared: unused,
@@ -226,7 +243,7 @@ describe('lists', () => {
         });
 
         // When - its page is asked whether it is listed on This Mac and on a machine of the fleet
-        const [turned] = shownOf(bound, unused, switched);
+        const [turned] = shownOf(bound, unused, switched, told);
 
         // Then - listed on This Mac, never on a machine of the fleet
         expect([

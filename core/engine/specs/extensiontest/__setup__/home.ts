@@ -28,6 +28,7 @@ export function shut(name: string, base: Handle): Handle {
         configuration: base.configuration,
         engine: base.engine,
         entries: base.entries,
+        facts: base.facts,
         guest: base.guest,
         history: base.history,
         home: base.home,

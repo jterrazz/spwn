@@ -52,6 +52,7 @@ function handed(given: {
         opted: [],
     });
     return handle({
+        facts: { arch: '', distro: '', like: [], role: 'guest', system: '', version: '' },
         fleet: noFleet,
         histories: given.histories,
         homed: given.homed,

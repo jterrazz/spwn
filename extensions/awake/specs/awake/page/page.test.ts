@@ -1,3 +1,5 @@
+import { applies } from '@spwn/core/extension';
+
 import { followsItsMac, notAMac } from '../../../contract/awake.ts';
 import { awake } from '../../../extension.ts';
 
@@ -26,11 +28,23 @@ describe('page', () => {
         expect(drawn).toStrictEqual([keptPage, asleepPage]);
     });
 
-    test('the extension of Awake runs on This Mac alone, so no machine of the fleet lists it', () => {
-        // Given - the extension of Awake
+    test('the extension of Awake applies to the Mac the engine runs on alone, so no machine of the fleet lists it', () => {
+        // Given - the extension of Awake, and a Mac host, a macOS guest and a Linux guest
+        const mac = { arch: 'arm64', distro: 'macos', like: [], system: 'macos', version: '26.1' };
+        const ubuntu = { arch: 'aarch64', distro: 'ubuntu', like: ['debian'], system: 'linux', version: '24.04' };
 
-        // Then - it declares the one kind of machine it applies to
-        expect(awake().runsOn).toStrictEqual(['this-mac']);
+        // When - each machine is asked whether Awake applies there
+        const told = [
+            applies(awake(), { ...mac, role: 'host' }),
+            applies(awake(), { ...mac, role: 'guest' }),
+            applies(awake(), { ...ubuntu, role: 'guest' }),
+        ];
+
+        // Then - its one part is placed on `macos.host`, which the host alone resolves
+        expect(awake().adapters?.map((part) => [part.name, part.by.map((one) => one.on)])).toStrictEqual([
+            ['power', [{ role: 'host', system: 'macos' }]],
+        ]);
+        expect(told).toStrictEqual([true, false, false]);
     });
 
     test('a machine that follows its Mac, or is no Mac, draws the page empty, never a page that could not be read', () => {
