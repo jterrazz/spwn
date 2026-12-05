@@ -123,7 +123,9 @@ describe('fetched', () => {
         // Then - the plan and the question named the fetch, the quit answered, the fetch was interrupted, Spwn closed
         expect([
             held,
-            plan.includes('cancel the operations that run now, each told it was interrupted: images.update of macos'),
+            plan.includes(
+                'cancel the operations that run now, each told it was interrupted: images.update of macos',
+            ),
             codeOf(asked),
             asked.includes('images.update of macos'),
             quit,
@@ -146,7 +148,10 @@ describe('fetched', () => {
 
         // When - a restart is asked with no word, then confirmed, and the engine is asked again once it answers
         const asked = await call(place, '{"call":"engine.restart","input":{}}');
-        const restarted = await call(place, '{"call":"engine.restart","input":{},"confirmed":true}');
+        const restarted = await call(
+            place,
+            '{"call":"engine.restart","input":{},"confirmed":true}',
+        );
         const fetched = await Promise.race([fetching, heldPast(10_000)]);
         const again = await soon(async () => await answers(place.socket));
         const listed = await call(place, '{"call":"images.list","input":{}}');
