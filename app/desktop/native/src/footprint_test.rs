@@ -49,8 +49,8 @@ fn the_process_starts_its_bundled_engine_and_what_the_owner_asks_of_a_machine() 
 
     // Then - the engine, by the path of the bundle, which the entry places from the folder of the bundle's resources
     // and starts once; and, only when the owner asks it of a machine from the window, macOS's own `open` at its
-    // absolute path on the one opener, and the bundle's program for one command (plan amendment 140 (c)); no
-    // installer, no helper, nothing found on the PATH
+    // absolute path on the one opener, and the bundle's command line for one command (plan amendment 140 (c),
+    // QA-FINAL's N1); no installer, no helper, nothing found on the PATH
     assert_eq!(
         starting,
         [("engine_child.rs", vec!["Command::new"]), ("machines.rs", vec!["process::Command", "Command::new"])]
@@ -65,7 +65,8 @@ fn the_process_starts_its_bundled_engine_and_what_the_owner_asks_of_a_machine() 
     assert!(reach.contains("pub const OPEN: &str = \"/usr/bin/open\";"));
     assert!(body(reach, "pub fn reach_terminal(", "").contains("Command::new(OPEN)"));
     assert!(body(reach, "pub fn run(program: &Path", "").contains("Command::new(program)"));
-    assert!(body(reach, "fn program_of(", "").contains("bundled(app.path().resource_dir().ok())"));
+    assert!(body(reach, "fn program_of(", "").contains("command_line(app.path().resource_dir().ok())"));
+    assert!(body(reach, "pub fn command_line(", "").contains("bundled_at(resources, COMMAND_LINE)"));
 }
 
 #[test]

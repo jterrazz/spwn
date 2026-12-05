@@ -228,6 +228,7 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 	$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,spwn:app/cli/spwn.bin.ts)
 	$(GUARD) .artifacts/door/darwin-arm64.supervise .artifacts/bun/darwin-arm64
 	$(call signed,.artifacts/bun/darwin-arm64/engine)
+	$(call cli-signed,.artifacts/bun/darwin-arm64/spwn)
 
 # invariant: an engine built on a Mac is signed by the identity SPWN_SIGNING_IDENTITY names, with the one identifier
 # sh.spwn.next.engine, when it names a code-signing identity of the keychain search list: "Spwn Dev", whose key lives
@@ -255,6 +256,16 @@ define signed
 @$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.engine --options runtime --entitlements app/engine/engine.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
 endef
 
+# invariant: the command line the bundle ships beside its engine, `Resources/bin/spwn`, the program the window's
+# terminal and command run, is signed by the engine's identity under the hardened runtime, with its JIT alone
+# (`app/cli/spwn.entitlements`) and an identifier of its own, sh.spwn.next.cli, so a keychain item the engine keeps,
+# which trusts the engine's identifier, never opens to it. A command line that still names a switch of Bun is refused
+# before any signature, as the engine is (QA-FINAL's N1).
+define cli-signed
+@bun specs/shipped/__setup__/sealed.ts $(1)
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.cli --options runtime --entitlements app/cli/spwn.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
+endef
+
 # invariant: the door an engine embeds is signed by the engine's own identity before the engine is built from it, and
 # its sum written again, since the engine carries that sum: under the hardened runtime, library validation loads no
 # library of another Team ID than the program's, the door included, and the engine asks no entitlement that would let
@@ -274,16 +285,17 @@ endef
 # invariant: the desktop's application is signed whole by the engine's identity, under the hardened runtime and the
 # identifier its Info.plist names, once the engine inside it is signed: with no `--deep`, so each program inside keeps
 # its own signature and the bundle's seals them (plan amendments 111 and 125). With no identity it stays as Tauri
-# signed it, ad hoc, and says so. Signed by an identity, the bundle, its engine and its guard are read back and each
-# must carry a TeamIdentifier, or the build stops (plan amendment 128 (b)).
+# signed it, ad hoc, and says so. Signed by an identity, the bundle, its engine, its guard and its command line are read
+# back and each must carry a TeamIdentifier, or the build stops (plan amendment 128 (b), QA-FINAL's N1).
 define app-signed
-@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1) || exit 1; for part in $(1) $(1)/Contents/Resources/bin/spwn-next $(1)/Contents/Resources/bin/spwn-supervise; do team=$$(/usr/bin/codesign -dv "$$part" 2>&1 | sed -n 's/^TeamIdentifier=//p'); if [ -z "$$team" ] || [ "$$team" = "not set" ]; then echo "refused: $$part carries no TeamIdentifier inside an application signed by $$identity" >&2; exit 1; fi; echo "TeamIdentifier=$$team $$part"; done; else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1) || exit 1; for part in $(1) $(1)/Contents/Resources/bin/spwn-next $(1)/Contents/Resources/bin/spwn-supervise $(1)/Contents/Resources/bin/spwn; do team=$$(/usr/bin/codesign -dv "$$part" 2>&1 | sed -n 's/^TeamIdentifier=//p'); if [ -z "$$team" ] || [ "$$team" = "not set" ]; then echo "refused: $$part carries no TeamIdentifier inside an application signed by $$identity" >&2; exit 1; fi; echo "TeamIdentifier=$$team $$part"; done; else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
 endef
 
 sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, and DOOR=<door> before an engine embeds it, as make darwin signs its door: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
-	@test -n "$(PROGRAM)$(DOOR)" || { echo "refused: make sign is given PROGRAM=<the engine built>, or DOOR=<the door an engine embeds>" >&2; exit 2; }
+	@test -n "$(PROGRAM)$(DOOR)$(CLI)" || { echo "refused: make sign is given PROGRAM=<the engine built>, DOOR=<the door an engine embeds>, or CLI=<the command line built>" >&2; exit 2; }
 	$(if $(DOOR),$(call door-signed,$(DOOR)))
 	$(if $(PROGRAM),$(call signed,$(PROGRAM)))
+	$(if $(CLI),$(call cli-signed,$(CLI)))
 
 sign-app: ## Sign APP=<the desktop's .app> whole, by the identity make darwin signs its engine with, ad hoc where the Mac holds none
 	@test -n "$(APP)" || { echo "refused: make sign-app is given APP=<the desktop's .app>" >&2; exit 2; }

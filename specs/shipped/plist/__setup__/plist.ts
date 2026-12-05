@@ -5,7 +5,14 @@ const tree = fileURLToPath(new URL('../../../..', import.meta.url));
 // value: the template Tauri merges into the bundle's own, and the bundle `build-next.sh` leaves, by their paths.
 export const template = `${tree}app/desktop/native/Info.plist`;
 export const bundled = `${tree}.artifacts/desktop/target/release/bundle/macos/Spwn Next.app/Contents/Info.plist`;
-export const program = `${tree}.artifacts/desktop/target/release/bundle/macos/Spwn Next.app/Contents/MacOS/spwn-next`;
+export const app = `${tree}.artifacts/desktop/target/release/bundle/macos/Spwn Next.app`;
+export const program = `${app}/Contents/MacOS/spwn-next`;
+
+// value: the programs the bundle carries under its resources: its engine, the guard of its root steps, and the command
+// value: line the window's terminal and command run (QA-FINAL's N1).
+export const engine = `${app}/Contents/Resources/bin/spwn-next`;
+export const guard = `${app}/Contents/Resources/bin/spwn-supervise`;
+export const commandLine = `${app}/Contents/Resources/bin/spwn`;
 
 // value: a sentence of the window every build draws, the Guide's, and one the demo alone says, of each call it
 // value: acknowledges: the first proves the page is read in the program, the second that no demo is there.
