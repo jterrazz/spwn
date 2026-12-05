@@ -52,6 +52,17 @@ const read = {
     used: 4748,
 };
 
+// value: the volume each system's disk is read on: a Mac's is the volume its data is on, never its sealed root
+// (plan amendment 158 (S1)), and what the read says of it there.
+const volumes: Readonly<Record<string, readonly [string, { used: number; free: number }]>> = {
+    [macos.name]: ['/System/Volumes/Data', { free: 17_300, used: 12_288 }],
+    [ubuntu.name]: ['/', { free: 24_839, used: 4748 }],
+};
+
+function volumeOf(definition: SystemDefinition): readonly [string, { used: number; free: number }] {
+    return volumes[definition.name] ?? ['', { free: 0, used: 0 }];
+}
+
 describe('show', () => {
     afterEach(settled);
 
@@ -60,6 +71,7 @@ describe('show', () => {
         const machines = definitions.map((definition) => ({
             dev: devOn(cached(definition)),
             home: homeOf(definition),
+            volume: volumeOf(definition),
         }));
 
         // When - each is read
@@ -69,15 +81,61 @@ describe('show', () => {
         }
 
         // Then - one cache is a row, the other is named unread, and each was sized from the home named once
-        expect(answered).toStrictEqual(machines.map(() => read));
+        expect(answered).toStrictEqual(machines.map(({ volume }) => ({ ...read, ...volume[1] })));
         expect(machines.map(({ dev }) => dev.ran)).toStrictEqual(
-            machines.map(({ home }) => [
-                'df -Pk /',
+            machines.map(({ home, volume }) => [
+                'uname -s',
+                `df -Pk ${volume[0]}`,
                 'printenv HOME',
                 `du -skPx ${home}/${xcode}`,
                 `du -skPx ${home}/${npm}`,
             ]),
         );
+    });
+
+    test("a Mac's disk is the volume its data is on: df reads /System/Volumes/Data, never the sealed root, for the read, the key and the check", async () => {
+        // Given - a Mac whose sealed root holds 10 GB of 20 and whose data volume holds 18 GB of 20
+        const sealed =
+            'Filesystem     1024-blocks     Used Available Capacity  Mounted on\n/dev/disk3s1s1    20971520 10485760  10485760    50%    /\n';
+        const data =
+            'Filesystem     1024-blocks     Used Available Capacity  Mounted on\n/dev/disk3s5      20971520 18874368   2097152    90%    /System/Volumes/Data\n';
+        const mac = (): Machine =>
+            newMachine('dev', configured)
+                .answer('Darwin\n', 0, 'uname', '-s')
+                .answer(sealed, 0, 'df', '-Pk', '/')
+                .answer(data, 0, 'df', '-Pk', '/System/Volumes/Data')
+                .answer('/Users/admin\n', 0, 'printenv', 'HOME');
+
+        // When - it is read, its key planned for 4,000 MB free, and its check read
+        const shownThere = await shown(mac(), open);
+        const planned = await plan(context, mac(), { free: 4000 });
+        const found = await nearlyFull(context, mac());
+
+        // Then - each reads the data volume: 18,432 MB used, 2,048 free, a step to free, and nearly full
+        expect(shownThere).toMatchObject({ free: 2048, used: 18_432 });
+        expect(planned.map((step) => step.does())).toStrictEqual([
+            'free the caches of dev: 2048 MB free, 4000 wanted',
+        ]);
+        expect(found.map((one) => one.says)).toStrictEqual([
+            'dev is nearly full: 2048 MB free of 20480',
+        ]);
+    });
+
+    test('a machine whose system is not said, or is neither Linux nor a Mac, is unreadable and its disk is never read', async () => {
+        // Given - a machine whose uname fails, and one that names another system
+        const failing = newMachine('dev', configured).answer('', 1, 'uname', '-s');
+        const other = newMachine('dev', configured).answer('FreeBSD\n', 0, 'uname', '-s');
+
+        // When - each is read
+        const said1 = await shown(failing, open);
+        const said2 = await shown(other, open);
+
+        // Then - both are unreadable in their own words, and no df ran
+        expect([said1, said2]).toStrictEqual([
+            'storage.unreadable: dev: `uname -s` answered exit 1',
+            'storage.unreadable: dev: no disk is known of the system FreeBSD',
+        ]);
+        expect([...failing.ran, ...other.ran]).toStrictEqual(['uname -s', 'uname -s']);
     });
 
     test('testACommandThatStartsElsewhereThanTheHomeSizesTheSameCaches: the caches are sized from the home the machine named', async () => {
@@ -92,7 +150,9 @@ describe('show', () => {
         }
 
         // Then - the same caches are sized
-        expect(answered).toStrictEqual(machines.map(() => read));
+        expect(answered).toStrictEqual(
+            started.map((definition) => ({ ...read, ...volumeOf(definition)[1] })),
+        );
     });
 
     test('testAHomeThatCannotBeReadFailsTheReadAndSizesNoCache: no home named, the read fails in its own words and sizes nothing', async () => {
@@ -112,6 +172,7 @@ describe('show', () => {
     test('a home asked of a machine that answers a failing exit is unread, and no cache is sized', async () => {
         // Given - a machine whose disk is read and whose printenv names a home but fails
         const dev = newMachine('dev', configured)
+            .answer('Linux\n', 0, 'uname', '-s')
             .answer(
                 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/vda1         30298176   4862140  25436036      17% /\n',
                 0,
@@ -126,7 +187,7 @@ describe('show', () => {
 
         // Then - the read fails on the exit, and no cache was sized
         expect(answered).toBe('storage.unreadable: dev: `printenv HOME` answered exit 1');
-        expect(dev.ran).toStrictEqual(['df -Pk /', 'printenv HOME']);
+        expect(dev.ran).toStrictEqual(['uname -s', 'df -Pk /', 'printenv HOME']);
     });
 
     test('testACacheSizedPastTheBoundIsNamedTooSlow: a du not answered within the bound is too slow, never sized nor absent', async () => {
@@ -139,6 +200,7 @@ describe('show', () => {
         // Then - both caches are named too slow, and the read answers
         expect(answered).toStrictEqual({
             ...read,
+            ...volumeOf(macos)[1],
             rebuilt: [],
             unread: [
                 { folder: xcode, why: 'too-slow' },

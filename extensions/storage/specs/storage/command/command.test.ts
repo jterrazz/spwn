@@ -55,6 +55,7 @@ describe('command', () => {
         );
         process.chdir(project);
         const dev = newMachine('dev', storage())
+            .answer('Linux\n', 0, 'uname', '-s')
             .answer(
                 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/vda1         30298176   4862140  25436036      17% /\n',
                 0,
