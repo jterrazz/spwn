@@ -34,6 +34,12 @@ afterAll(async () => {
     await unmade();
 });
 
+// value: what a call still unanswered once the proof stopped waiting for it says.
+async function heldPast(ms: number): Promise<string> {
+    await Bun.sleep(ms);
+    return 'held';
+}
+
 describe('life', () => {
     // invariant: logs --follow answers the lines the engine wrote, then each line it writes after, as it comes, read
     // by the command line from the engine while it answers: the opening first, then a quit it refused while the follow
@@ -246,6 +252,71 @@ describe('life', () => {
                 'exec dev sudo -n -- systemctl --no-block poweroff',
                 'delete dev',
             ],
+        ]);
+    }, 60_000);
+
+    // invariant: the owner's case of LONG-ACTIONS, on the built engine: while a machine is made and its `tart clone`
+    // holds, the images, a page and the engine's status are each read within 500 ms, never refused busy, and the
+    // machine is made once the clone is let go (plan amendment 160, JUDGEMENT-2026-12-05 section 1.6, L1a).
+    test('testAReadAnswersWhileAMachineIsMade: the images, a page and the status each answer within 500 ms while a held tart clone makes a machine', async () => {
+        // Given - a marked home whose engine's own `tart` holds each clone until the proof lets it go, and an image
+        const place = placed();
+        const runs = join(homed(), 'tart-runs');
+        const release = join(place.machines, 'release');
+        marked(place.home);
+        ownTart(
+            place,
+            guests(runs).replace(
+                "case 'clone': {",
+                `case 'clone': { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); }`,
+            ),
+        );
+        const base = join(place.machines, 'vms', 'base');
+        mkdirSync(base, { mode: 0o700, recursive: true });
+        writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
+        const engine = opened(place.home, {
+            PATH: '/usr/bin:/bin',
+            SPWN_MACHINES_HYPERVISOR: 'tart',
+        });
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - a machine is made, and while its clone holds, three reads are asked, each timed to its answer
+        const making = call(
+            place,
+            '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
+        );
+        const cloning = await soon(
+            () => existsSync(runs) && readFileSync(runs, 'utf8').includes('clone base dev'),
+        );
+        const reads = await Promise.all(
+            [
+                '{"call":"images.list","input":{}}',
+                '{"call":"pages.read","input":{"page":"machine/overview"}}',
+                '{"call":"engine.status","input":{}}',
+            ].map(async (line) => {
+                const asked = Bun.nanoseconds();
+                const answer = await Promise.race([call(place, line), heldPast(3000)]);
+                return [answer.startsWith('{"answer":'), Bun.nanoseconds() - asked < 500_000_000];
+            }),
+        );
+        const held = !existsSync(join(place.machines, 'vms', 'dev', 'config.json'));
+        writeFileSync(release, '', { mode: 0o600 });
+        const made = await making;
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the clone held while each read answered within 500 ms, then the machine was made
+        expect([opening, cloning, reads, held, made, ended]).toStrictEqual([
+            true,
+            true,
+            [
+                [true, true],
+                [true, true],
+                [true, true],
+            ],
+            true,
+            '{"answer":{"name":"dev","state":"stopped","disk":50}}',
+            0,
         ]);
     }, 60_000);
 
