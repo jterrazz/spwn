@@ -29,8 +29,8 @@ import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import { off, on } from '../../contract/switches.ts';
+import type { Told } from './active.ts';
 import type { Known } from './facts.ts';
-import type { Told } from './lists.ts';
 import type { Fleet } from './spaces.ts';
 import type { Switches } from './switches.ts';
 

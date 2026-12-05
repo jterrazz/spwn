@@ -137,6 +137,7 @@ export function awake(): Extension {
         ],
         jobs: [
             {
+                every: 30,
                 name: 'guard',
                 run: async (context, machine, at) => {
                     await a.guard(context, machine, at);
@@ -149,6 +150,9 @@ export function awake(): Extension {
         },
         ends: async (context) => {
             await a.ends(context);
+        },
+        leaves: async (context, machine) => {
+            await a.leaves(context, machine);
         },
     });
 }

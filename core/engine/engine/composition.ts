@@ -214,7 +214,7 @@ export function over(
     const notices = composeNotices(peers);
     Object.assign(late, { devices, needs, notices });
     const bricks = { devices, held, needs, notices, remembered, secrets };
-    const beats = beatsOf(clock, held);
+    const beats = beatsOf(held);
     const program = watching(listed(listing(world, spaces), bricks), beats);
     families = judged(held.parts, program);
     peers.list(...program.map(peered));

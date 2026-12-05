@@ -145,6 +145,13 @@ export class Awake {
 
     // invariant: as the engine ends, every keep-awake ends whole before it returns: each hold is let go and, when it
     // held the lid, the lid sleeps again through the port of root, which the engine waits for before it exits.
+    // invariant: as its switch turns off on a machine, the keep-awake held there is let go, and nothing else.
+    async leaves(_context: Context, machine: Machine): Promise<void> {
+        if (this.#held.has(machine.name())) {
+            await this.#end(machine.name());
+        }
+    }
+
     async ends(_context: Context): Promise<void> {
         for (const name of this.#held.keys()) {
             await this.#end(name);

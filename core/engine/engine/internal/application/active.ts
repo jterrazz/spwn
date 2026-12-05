@@ -1,0 +1,70 @@
+import { applies } from '../../../../extension/adapter.ts';
+import type { Extension } from '../../../../extension/extension.ts';
+import type { Machine, Traits } from '../../../../extension/machine.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Turned } from '../../contract/switches.ts';
+import type { Switches } from './switches.ts';
+
+// value: what a machine says it is, as the engine last read it (plan amendment 159).
+export type Told = (context: Context, machine: string) => Promise<Traits>;
+
+// value: what the one gate reads: what a machine says it is, and the switches of the parts.
+export type Gate = {
+    readonly told: Told;
+    readonly switches: Pick<Switches, 'holds' | 'turnedOn'>;
+};
+
+// value: whether a part applies to a machine, as the machine's facts resolve its adapters; one that adapts nothing
+// applies everywhere.
+export async function here(
+    gate: Gate,
+    context: Context,
+    part: Extension,
+    machine: string,
+): Promise<boolean> {
+    return part.adapters === undefined || applies(part, await gate.told(context, machine));
+}
+
+// invariant: the one gate (plan amendment 159, `design/EXTENSION-ADAPTERS.md` section 5): a part is active on a machine
+// where it applies and is on there. A part of a space, which no switch turns, is active wherever it applies; a switch
+// that cannot be read lets the part be, since nothing fails on what could not be read. The tree, the jobs and the
+// checks read this one function: a part off or not applying lists no page, runs no job and reads no check there.
+export async function active(
+    gate: Gate,
+    context: Context,
+    part: Extension,
+    machine: string,
+): Promise<boolean> {
+    if (!(await here(gate, context, part, machine))) {
+        return false;
+    }
+    if (!gate.switches.holds(part.name)) {
+        return true;
+    }
+    return await gate.switches.turnedOn(context, machine, part.name).catch(() => true);
+}
+
+// invariant: a switch turned off lets go what its part keeps alive on the machine: the part's `leaves` runs once the
+// row is written, through the part's handle there, and is waited for; a part that does not apply there holds nothing
+// there and is not asked. It uninstalls nothing. The switch is off whatever it fails with, and nothing of the failure is
+// said, as of an end of the engine (`endsOf`).
+export function leaving<Answer>(
+    turn: (context: Context, input: Turned) => Promise<Answer>,
+    parts: readonly Extension[],
+    opened: (part: Extension) => (context: Context, machine: string) => Promise<Machine>,
+    gate: Gate,
+): (context: Context, input: Turned) => Promise<Answer> {
+    return async (context, input) => {
+        const answer = await turn(context, input);
+        const part = parts.find((one) => one.name === input.extension);
+        const { leaves } = part ?? {};
+        if (part === undefined || leaves === undefined) {
+            return answer;
+        }
+        if (!(await here(gate, context, part, input.machine))) {
+            return answer;
+        }
+        await leaves(context, await opened(part)(context, input.machine)).catch(() => undefined);
+        return answer;
+    };
+}

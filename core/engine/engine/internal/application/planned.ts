@@ -9,9 +9,9 @@ import { Effect, said } from '../../../../plugin/plugin.ts';
 import { refused } from '../../../host/host.ts';
 import { escalates } from '../../../system/composition.ts';
 import { escalates as escalating, notAdmin } from '../../../system/contract/errors.ts';
-import { appliesTo } from './kinds.ts';
+import { active } from './active.ts';
+import type { Gate } from './active.ts';
 import type { Job } from './life.ts';
-import type { Switches } from './switches.ts';
 
 // value: the handle of a part on the machine of that name, scoped by what the part declared.
 export type Opened = (part: Extension) => (context: Context, machine: string) => Promise<Machine>;
@@ -26,37 +26,28 @@ export type Check = {
 };
 
 // invariant: the checks of every part, each read through the handle the part is opened with on the machine named,
-// scoped by what the part declared: a check reaches no more than its part's grants.
-export function checksOf(parts: readonly Extension[], open: Opened): readonly Check[] {
+// scoped by what the part declared: a check reaches no more than its part's grants. A check of a part that is not
+// active on the machine, off or not applying there by the one gate, is not read and finds nothing (plan amendment 159).
+export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate): readonly Check[] {
     return parts.flatMap((part) =>
         (part.checks ?? []).map((check): Check => ({
             name: check.name,
             read: async (context, machine) =>
-                await check.read(context, await open(part)(context, machine)),
+                (await active(gate, context, part, machine))
+                    ? await check.read(context, await open(part)(context, machine))
+                    : [],
         })),
     );
 }
 
-// invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared.
-// It applies to a machine where its part runs on the machine's kind and is switched on there, as the tree lists its
-// pages: a part of a space, which no switch turns, everywhere its kind allows; a switch that cannot be read lets it run
-// (plan amendment 158: a switch off stops its extension's work).
-export function jobsOf(
-    parts: readonly Extension[],
-    open: Opened,
-    switches: Pick<Switches, 'holds' | 'turnedOn'>,
-): readonly Job[] {
+// invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared,
+// and is due every `every` seconds it says. It applies to a machine where its part is active by the one gate, as the
+// tree lists its pages (plan amendments 158 and 159: a switch off stops its extension's work).
+export function jobsOf(parts: readonly Extension[], open: Opened, gate: Gate): readonly Job[] {
     return parts.flatMap((part) =>
         (part.jobs ?? []).map((job): Job => ({
-            applies: async (context, machine) => {
-                if (!appliesTo(part, machine)) {
-                    return false;
-                }
-                if (!switches.holds(part.name)) {
-                    return true;
-                }
-                return await switches.turnedOn(context, machine, part.name).catch(() => true);
-            },
+            applies: async (context, machine) => await active(gate, context, part, machine),
+            ...(job.every === undefined ? {} : { every: job.every }),
             name: `${part.name}.${job.name}`,
             run: async (context, machine, at) => {
                 await job.run(context, await open(part)(context, machine), at);
