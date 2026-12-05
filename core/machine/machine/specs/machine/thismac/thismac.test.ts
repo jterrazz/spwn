@@ -156,6 +156,22 @@ describe('this Mac', () => {
         ]);
     });
 
+    test("a command of no words on a guest is refused before anything runs, as machine.bad-command, and never starts the guest's bare shell", async () => {
+        // Given - a Mac beside a fleet that knows dev
+        const on = laid(true);
+
+        // When - dev is asked to run nothing, then a command whose program is empty
+        const none = await ended(on.reached.run(background(), 'dev', []));
+        const empty = await ended(on.reached.run(background(), 'dev', ['', 'x']));
+
+        // Then - both refused, the fleet never asked
+        expect([none, empty, on.asked]).toStrictEqual([
+            'machine.bad-command',
+            'machine.bad-command',
+            [],
+        ]);
+    });
+
     test('a program the fixed folders do not hold ends 127 with nothing said, as a shell says it on a machine; any other refusal of the door is carried as it is', async () => {
         // Given - a Mac whose door finds no gh, and refuses a run of df as interrupted
         const kept = laid(true).reached;

@@ -7,12 +7,18 @@ import { FailureError } from '../../../../../../kernel/failure/failure.ts';
 import type { Run } from '../../../../internal/application/door.ts';
 
 // value: a command of the guest run by this computer's own shell as the guest's agent runs it, with the home the
-// proof gives as its HOME, or none; every command is written down.
-export function shell(home: string | undefined, ran: string[][]): Run {
+// proof gives as its HOME, or none; every command is written down. A hostile guest runs it as `inGuest` hands it, the
+// user's own `~/.local/bin` first in its PATH, in the home as its folder.
+export function shell(home: string | undefined, ran: string[][], hostile = false): Run {
+    const mine = hostile && home !== undefined;
     return async (_context, command) => {
         ran.push([...command]);
         const done = Bun.spawnSync([...command], {
-            env: { PATH: '/usr/bin:/bin', ...(home === undefined ? {} : { HOME: home }) },
+            ...(mine ? { cwd: home } : {}),
+            env: {
+                PATH: mine ? `${join(home, '.local', 'bin')}:/usr/bin:/bin` : '/usr/bin:/bin',
+                ...(home === undefined ? {} : { HOME: home }),
+            },
             stderr: 'pipe',
             stdout: 'pipe',
         });
