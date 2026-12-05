@@ -14,7 +14,7 @@ import {
 } from '@spwn/core/extension';
 import type { AdminPlan, Command, Extension, History } from '@spwn/core/extension';
 
-import { keep, off, show } from './contract/awake.ts';
+import { followsItsMac, keep, notAMac, off, show } from './contract/awake.ts';
 import { Awake, ends, freeLid, holdLid, lid } from './internal/application/awake.ts';
 import { awake as drawn } from './internal/application/page.ts';
 
@@ -125,6 +125,7 @@ export function awake(): Extension {
                 answers: show.name,
                 blocks: drawn,
                 brief: async (context, machine) => await a.brief(context, machine),
+                emptyWhen: [followsItsMac, notAMac],
                 icon: sunIcon,
                 id: 'awake',
                 order: 5,

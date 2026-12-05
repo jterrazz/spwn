@@ -11,6 +11,7 @@ import {
     installing,
     recordOf,
     simulates,
+    updating,
 } from '../__setup__/bench.ts';
 
 const context = background();
@@ -75,7 +76,7 @@ describe('pinned', () => {
         await dev.command(...installing('tool'));
 
         // When - it is updated
-        const [exit, answered] = await dev.command('plugins', 'update', '--on', 'dev', 'tool');
+        const [exit, answered] = await dev.command(...updating('tool'));
 
         // Then - each step says the package at its version, and root was asked for that version alone
         expect([
@@ -106,7 +107,7 @@ describe('pinned', () => {
         await dev.command(...installing('tool'));
 
         // When - the update is asked bare
-        const [exit] = await dev.command('plugins', 'update', '--on', 'dev');
+        const [exit] = await dev.command(...updating());
 
         // Then - tool was updated, as when named
         expect([exit, root.asked.at(-1)?.[1]]).toStrictEqual([
@@ -147,7 +148,7 @@ describe('pinned', () => {
         };
 
         // When - it is updated
-        const told = await dev.command('plugins', 'update', '--on', 'dev', 'tool');
+        const told = await dev.command(...updating('tool'));
 
         // Then - refused by name after the refresh, and no upgrade ran
         expect([told, root.ran]).toStrictEqual([
@@ -299,7 +300,7 @@ describe('pinned', () => {
         };
 
         // When - it is updated, then moved to apt
-        const updated = await refreshedFirst('plugins', 'update', '--on', 'dev', 'tool');
+        const updated = await refreshedFirst(...updating('tool'));
         const moved = await refreshedFirst('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
 
         // Then - each refreshed before its first change, apt asked once before and once after

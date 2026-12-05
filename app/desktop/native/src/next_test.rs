@@ -71,7 +71,7 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the six reads of the gateway, the gestures of a machine and the acts the pages of the program
+// invariant: only the eight reads of the gateway, the gestures of a machine and the acts the pages of the program
 // declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
@@ -91,7 +91,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
 }
 
-// invariant: what the process lets through is this list and nothing else: the six reads of the gateway, the three
+// invariant: what the process lets through is this list and nothing else: the eight reads of the gateway, the three
 // gestures of a machine and the two switches of its home (plan amendment 145 (a), D9), and the acts the pages of the program declare, a machine made and a Mac paired from the
 // Overview among them (plan amendment 125). A call added to any of the three lists turns this red until it is named.
 #[test]
@@ -125,6 +125,10 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "needs.fix",
             "pages.list",
             "pages.read",
+            "plugins.install",
+            "plugins.plan",
+            "plugins.remove",
+            "plugins.update",
             "ports.share",
             "setup.init",
             "storage.erase",
@@ -179,6 +183,17 @@ fn the_hypervisor_is_asked_as_a_read() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     assert_eq!(refusal("hypervisor.show", &json!({}), &none), None);
     assert_eq!(refusal("hypervisor.show", &json!({}), &yes), Some(String::from("hypervisor.show is a read, and a read carries no word")));
+}
+
+// invariant: the plan an install would carry is asked as a read, before its word: with no word, never with one, so
+// a plan is never taken for the yes it comes before (plan amendments 143 (b) and 146).
+#[test]
+fn the_plan_of_an_install_is_asked_as_a_read() {
+    let none = Word::default();
+    let typed = Word { confirmed: false, target: None, typed: Some(String::from("@spwn/git")) };
+    let input = json!({ "machine": "dev", "plugin": "@spwn/git" });
+    assert_eq!(refusal("plugins.plan", &input, &none), None);
+    assert_eq!(refusal("plugins.plan", &input, &typed), Some(String::from("plugins.plan is a read, and a read carries no word")));
 }
 
 // invariant: a call that acts writes its target, its yes and the name typed on its one line, for the engine to judge.

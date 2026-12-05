@@ -1,6 +1,6 @@
 import { brick, verb } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
-import { usage, written } from '../command/usage.ts';
+import { namesLeftOut, usage, written } from '../command/usage.ts';
 import { exit } from '../failure/failure.ts';
 
 const ask = 'ask the person first';
@@ -15,6 +15,9 @@ function inputLines(meta: Meta): string {
 }
 
 function confirmLine(meta: Meta): string {
+    if (namesLeftOut(meta)) {
+        return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call destroys, or the machine's name when no \`<${meta.names}>\` is named. Without it the call lists the loss and stops: ${ask}.\n`;
+    }
     if (meta.names !== '') {
         return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call destroys. Without it the call lists the loss and stops: ${ask}.\n`;
     }

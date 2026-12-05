@@ -56,18 +56,39 @@ export type Acted =
 export type Call = CallLine & { readonly confirmed: Confirmed };
 
 /**
+ * One step of a plan, as the engine says it before the word is given: what it `does`, in the words the owner approves,
+ * whether it runs as `root`, the files it `writes`, and, for a step that cannot say them, why it is `unknown`.
+ */
+export type Step = {
+    readonly does: string;
+    readonly root: boolean;
+    readonly unknown?: string;
+    readonly writes: readonly string[];
+};
+
+/**
+ * What the engine answered of the plan a call would carry: its steps, in their order, and the `digest` that names
+ * them, which the call hands back so the engine runs that plan or nothing; or why it was refused.
+ */
+export type Planned =
+    | { readonly digest: string; readonly state: 'planned'; readonly steps: readonly Step[] }
+    | { readonly state: 'refused'; readonly why: string };
+
+/**
  * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is
  * `navigation.read`, followed the same way, said once at first and again each time a machine comes or goes; the
  * pages it can read are `pages.list`, each with the line it reads where it is not open; a page is `pages.read`, by
  * the name its entry opens and under what is `asked` of it, answered once at first, before `read` returns, and
  * again each time what it holds changes. Reading asks the engine for nothing it would do: no page is a gesture. A
- * call a document declares is made by `act`, which answers later what it became, and never throws.
+ * call a document declares is made by `act`, which answers later what it became, and never throws. The plan a call
+ * would carry is read once by `plan`, a read with no word, before that call's word is asked; it never throws either.
  */
 export type Engine = {
     readonly act: (call: Call) => Promise<Acted>;
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
     readonly list: (heard: (pages: readonly ListedPage[]) => void) => () => void;
     readonly navigate: (heard: (navigation: Navigation<Space>) => void) => () => void;
+    readonly plan: (call: CallLine) => Promise<Planned>;
     readonly read: (page: string, asked: Asked, heard: (read: PageRead) => void) => () => void;
 };
 

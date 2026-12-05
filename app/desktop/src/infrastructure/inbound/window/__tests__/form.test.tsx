@@ -30,6 +30,7 @@ function staging(stage: Staged | undefined): Engine & Stages {
             return () => undefined;
         },
         navigate: () => () => undefined,
+        plan: async () => await Promise.resolve({ state: 'refused' as const, why: 'no plan' }),
         read: (_page, _asked, heard) => {
             heard({ state: 'absent' });
             return () => undefined;

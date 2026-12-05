@@ -14,7 +14,7 @@ export type Retyped = {
 
 // invariant: a refusal drawn in the sheet it answers is said as a sentence: its first letter raised, and never ending
 // invariant: on what was typed there, which a person reads as what the field held (plan amendment 135, N5).
-function sentence(why: string, values: Readonly<Record<string, string>>): string {
+export function sentence(why: string, values: Readonly<Record<string, string>>): string {
     const typed = Object.values(values).find((value) => value !== '' && why.endsWith(`: ${value}`));
     const bare = typed === undefined ? why : why.slice(0, why.length - typed.length - 2);
     return `${bare.charAt(0).toUpperCase()}${bare.slice(1)}`;
@@ -36,7 +36,7 @@ export function retypedOf(
     ) {
         return undefined;
     }
-    const values = { ...confirmed.also, [action.asks.input]: confirmed.name };
+    const values = { [action.asks.input]: confirmed.name, ...confirmed.also };
     return {
         values,
         why: sentence(outcome.why, values),

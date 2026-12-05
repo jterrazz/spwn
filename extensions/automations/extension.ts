@@ -14,7 +14,7 @@ import {
 } from '@spwn/core/extension';
 import type { Command, Extension } from '@spwn/core/extension';
 
-import { list, remove } from './contract/automations.ts';
+import { list, noJobManager, remove } from './contract/automations.ts';
 import { list as listJobs, remove as removeJob } from './internal/application/automations.ts';
 import { automations as drawn } from './internal/application/page.ts';
 import { folder } from './internal/domain/automations.ts';
@@ -73,6 +73,7 @@ export function automations(): Extension {
                 acts: [remove.name],
                 answers: list.name,
                 blocks: drawn,
+                emptyWhen: [noJobManager],
                 icon: layersIcon,
                 id: 'automations',
                 order: 6,

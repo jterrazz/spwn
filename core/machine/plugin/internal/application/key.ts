@@ -132,7 +132,12 @@ export async function prepare(
     const records = await recordsOf(context, handed, machine);
     const planned =
         wanted !== undefined && wanted.length > 0
-            ? await installs(context, handed, machine, { named: [], records, wanted })
+            ? await installs(context, handed, machine, {
+                  fetches: true,
+                  named: [],
+                  records,
+                  wanted,
+              })
             : { acts: [], needed: [], records: [] };
     const left = gone.filter((name) => !planned.needed.includes(name));
     const taking = await removals(context, handed, machine, { names: left, records });

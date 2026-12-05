@@ -2,10 +2,11 @@ import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { defineKey } from '../../extension/key.ts';
+import { listing, plugIcon } from '../../extension/page.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
-import { installOf, list, move, remove, show, update } from './contract/plugins.ts';
+import { installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { listed, prepare } from './internal/application/key.ts';
 import { Plugins } from './internal/application/plugins.ts';
@@ -13,6 +14,7 @@ import type { Handed } from './internal/application/reading.ts';
 import { files } from './internal/infrastructure/library/library.ts';
 import type { Kept, Names, Read } from './internal/infrastructure/library/library.ts';
 import { carried as carriedOf, installs } from './internal/infrastructure/memory/installs.ts';
+import { plugins as drawn } from './internal/infrastructure/page/plugins.ts';
 
 export type { Root } from './internal/application/gateway/gateway.ts';
 
@@ -35,6 +37,18 @@ export type Given = {
     readonly root?: Root | undefined;
     readonly escalates?: ((program: string) => boolean) | undefined;
     readonly confine?: ((argv: readonly string[]) => readonly string[]) | undefined;
+};
+
+// value: the page of a machine's plugins, read by their list, offering the acts it draws (QA-REAL part 3, R6).
+const page: NonNullable<Extension['pages']>[number] = {
+    acts: [installOf.name, update.name, remove.name],
+    answers: list.name,
+    blocks: drawn,
+    icon: plugIcon,
+    id: 'plugins',
+    order: 3,
+    pattern: listing,
+    title: 'Plugins',
 };
 
 // invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
@@ -65,6 +79,10 @@ export function compose(given: Given): Extension {
                 run: async (context, machine, input) => await plugins.show(context, machine, input),
             }),
             defineCall({
+                declaration: plan,
+                run: async (context, machine, input) => await plugins.plan(context, machine, input),
+            }),
+            defineCall({
                 declaration: installOf,
                 run: async (context, machine, input) =>
                     await plugins.install(context, machine, input),
@@ -84,6 +102,7 @@ export function compose(given: Given): Extension {
                 run: async (context, machine, input) => await plugins.move(context, machine, input),
             }),
         ],
+        pages: [page],
         keys: [
             defineKey({
                 name: 'plugins',

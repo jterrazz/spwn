@@ -189,7 +189,7 @@
         ".local/state/spwn-next/engine.lock file 600 264b302d7ac264f3dcaad91e535db5b549b19d3d49b61b4a9db18e1569aa8acd",
         ".local/state/spwn-next/logs folder 700",
         ".local/state/spwn-next/logs/engine.log file 600 48aa76bf22d050f1c74e4caf0b35a110414db5256f8f3463634032fb2b052349",
-        ".local/state/spwn-next/memory.db file 600 a3727ec74ef2c6525b2d29743e6a2b69df0abf2c474d35525eb8c5e750bae33d",
+        ".local/state/spwn-next/memory.db file 600 9512913693a8d008c8cc6dedc254b0bb2332aa06841050e96583d85e8449c3ca",
         ".local/state/spwn-next/ssh folder 700",
         ".local/state/spwn-next/ssh/config file 600 f019feb3e520622efe7b429ad193a0ca090892027c6f4f42acb59871adb9a4bf",
         ".local/state/spwn-next/ssh/device.pub file 600 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -200,6 +200,7 @@
     ],
     "settled": {
         "ran": [
+            "tart list --format json",
             "tart list --format json",
             "tart list --format json",
             "tart list --format json",
@@ -537,7 +538,8 @@
         "{\"call\":\"permissions.list\",\"input\":{}}": "{\"answer\":{\"permissions\":[{\"name\":\"Local Network\",\"reason\":\"Spwn reaches the VMs it runs on this Mac and your Macs nearby.\",\"required\":true,\"place\":\"Privacy \\u0026 Security, Local Network\",\"state\":\"not-read\",\"unread\":\"macOS says it to no app before it asks you, so nothing reads it: give it in Privacy \\u0026 Security, Local Network\",\"ask\":\"Open System Settings\"},{\"name\":\"Open at login\",\"reason\":\"Spwn opens when you log in, in the menu bar.\",\"required\":false,\"place\":\"General, Login Items\",\"state\":\"not-read\",\"unread\":\"the window of Spwn Next reads it, and has told the engine nothing yet\",\"ask\":\"Open System Settings\"},{\"name\":\"Notifications\",\"reason\":\"Spwn tells you when a long act ends or needs you.\",\"required\":false,\"place\":\"Notifications\",\"state\":\"not-read\",\"unread\":\"the window of Spwn Next reads it, and has told the engine nothing yet\",\"ask\":\"Open System Settings\"},{\"name\":\"Touch ID\",\"reason\":\"Touch ID confirms each password or key that leaves this Mac.\",\"required\":false,\"place\":\"Touch ID \\u0026 Password\",\"state\":\"not-read\",\"unread\":\"the window of Spwn Next reads it, and has told the engine nothing yet\",\"ask\":\"Open System Settings\"}]}}\n",
         "{\"call\":\"permissions.list\",\"input\":{\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"permissions.list\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n",
         "{\"call\":\"plugins.install\",\"input\":{\"plugin\":\"spwn\"}}": "{\"failure\":{\"code\":\"extension.no-machine\",\"type\":\"not-found\",\"when\":\"this host has no machine of that name\",\"repair\":\"run `machines list` to read the names\",\"subject\":\"This Mac\"}}\n",
-        "{\"call\":\"plugins.install\",\"input\":{\"plugin\":\"spwn\",\"undeclared\":true}}": "{\"failure\":{\"code\":\"extension.no-machine\",\"type\":\"not-found\",\"when\":\"this host has no machine of that name\",\"repair\":\"run `machines list` to read the names\",\"subject\":\"This Mac\"}}\n",
+        "{\"call\":\"plugins.install\",\"input\":{\"plugin\":\"spwn\",\"seen\":\"spwn\"}}": "{\"failure\":{\"code\":\"extension.no-machine\",\"type\":\"not-found\",\"when\":\"this host has no machine of that name\",\"repair\":\"run `machines list` to read the names\",\"subject\":\"This Mac\"}}\n",
+        "{\"call\":\"plugins.install\",\"input\":{\"plugin\":\"spwn\",\"seen\":\"spwn\",\"undeclared\":true}}": "{\"failure\":{\"code\":\"extension.no-machine\",\"type\":\"not-found\",\"when\":\"this host has no machine of that name\",\"repair\":\"run `machines list` to read the names\",\"subject\":\"This Mac\"}}\n",
         "{\"call\":\"plugins.list\",\"input\":{\"all\":\"spwn\"}}": "{\"failure\":{\"code\":\"extension.no-machine\",\"type\":\"not-found\",\"when\":\"this host has no machine of that name\",\"repair\":\"run `machines list` to read the names\",\"subject\":\"This Mac\"}}\n",
         "{\"call\":\"plugins.list\",\"input\":{\"all\":\"spwn\",\"undeclared\":true}}": "{\"failure\":{\"code\":\"extension.no-machine\",\"type\":\"not-found\",\"when\":\"this host has no machine of that name\",\"repair\":\"run `machines list` to read the names\",\"subject\":\"This Mac\"}}\n",
         "{\"call\":\"plugins.move\",\"input\":{\"plugin\":\"spwn\",\"to\":\"spwn\"}}": "{\"failure\":{\"code\":\"extension.no-machine\",\"type\":\"not-found\",\"when\":\"this host has no machine of that name\",\"repair\":\"run `machines list` to read the names\",\"subject\":\"This Mac\"}}\n",

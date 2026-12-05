@@ -4,10 +4,11 @@ import type { Missed } from '../../extension/scoped.ts';
 import { marshal, quote } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held } from '../../kernel/failure/failure.ts';
-import { fits, sound } from '../../kernel/page/document.ts';
+import { document as drawn, fits, sound } from '../../kernel/page/document.ts';
 import type { Document } from '../../kernel/page/document.ts';
 import { calls } from './calls.ts';
 import type { Open } from './calls.ts';
+import { noMachine, unreachable } from './modes.ts';
 
 // value: the input of a call a page passes on when the face picked it and the call declares it: the span its document
 // offers.
@@ -148,8 +149,52 @@ export function reads(
     if (blocks === undefined) {
         return undefined;
     }
-    return async (context, machine, span) =>
-        presented(shown, blocks, await answered(context, { e, open, shown }, machine, span));
+    return async (context, machine, span) => {
+        let written: string;
+        try {
+            written = await answered(context, { e, open, shown }, machine, span);
+        } catch (error) {
+            const rest = restOf({ e, open, shown }, error, machine);
+            if (rest === undefined) {
+                throw error;
+            }
+            return rest;
+        }
+        return presented(shown, blocks, written);
+    };
+}
+
+function capital(words: string): string {
+    return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+// value: the codes of the refusals the call of a page declares among its own errors, the core's of every call on a
+// machine left out.
+function declaredBy({ e, open, shown }: Read): readonly string[] {
+    const core = new Set<string>([noMachine.code, unreachable.code]);
+    const handler = calls(e, open, undefined).find((one) => one.meta().name === shown.answers);
+    return (handler?.meta().errors ?? [])
+        .map((mode) => mode.code)
+        .filter((code) => !core.has(code));
+}
+
+// invariant: a refusal the page names as a state of the machine, and that its call declares among its errors, is read
+// as the page empty, its head the page's title and the machine, its words for none the sentence and the repair of the
+// refusal that came, never the page's own; any other refusal stays one, a core one the page names included.
+function restOf(read: Read, error: unknown, machine: string): Document | undefined {
+    const refused = held(error);
+    if (refused === undefined) {
+        return undefined;
+    }
+    const { code, repair, when } = refused.mode;
+    const named = read.shown.emptyWhen?.some((one) => one.code === code) ?? false;
+    if (!named || !declaredBy(read).includes(code)) {
+        return undefined;
+    }
+    return drawn({
+        none: `${capital(when)}. To change it: ${repair}.`,
+        says: `${read.shown.title} of ${machine}`,
+    });
 }
 
 // value: one row of a scope as Go writes its `Row`: the machine, then what it answered or why it answered nothing.

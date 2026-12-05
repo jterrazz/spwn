@@ -9,14 +9,16 @@ import {
     laid,
     parsed,
     recordOf,
+    removal,
     requiring,
     Shelf,
     simulates,
+    updating,
 } from '../__setup__/bench.ts';
 
 const context = background();
 
-const removing = ['plugins', 'remove', '--on', 'dev', 'tool', '--yes'];
+const removing = removal('tool');
 
 describe('install', () => {
     afterEach(settled);
@@ -64,13 +66,13 @@ describe('install', () => {
         dev.ran.splice(0);
 
         // When - it is updated, reached without its name, named again, then updated
-        const updated = await dev.command('plugins', 'update', '--on', 'dev', 'tool');
+        const updated = await dev.command(...updating('tool'));
         const reached = await dev.command(...installing('needs-tool'));
         const [refusedRan, asked] = [[...dev.ran], root.asked.length];
         const named = await dev.command(...installing('tool'));
         const askedNamed = root.asked.length;
         const again = await recordOf(shelf, context, 'tool');
-        const after = await dev.command('plugins', 'update', '--on', 'dev', 'tool');
+        const after = await dev.command(...updating('tool'));
 
         // Then - refused twice before anything ran; named again it runs, records the new source, and updates
         expect([updated, reached, asked, refusedRan.includes('sh -c install-it')]).toStrictEqual([
@@ -122,7 +124,7 @@ describe('install', () => {
         dev.answer('', 0, 'apt-get', 'remove', '-y', '-qq', 'plain');
 
         // When - it is removed
-        const told = await dev.command('plugins', 'remove', '--on', 'dev', 'plain', '--yes');
+        const told = await dev.command(...removal('plain'));
 
         // Then - root was never asked, and apt ran as the user
         expect([

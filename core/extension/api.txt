@@ -1053,6 +1053,7 @@ export type Page = {
     readonly every?: (scoped: string) => Document;
     readonly code?: string;
     readonly brief?: (context: Context, machine: Machine) => Promise<string>;
+    readonly emptyWhen?: readonly Mode[];
 };
 
 file core/extension/scoped.ts

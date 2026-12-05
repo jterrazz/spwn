@@ -18,7 +18,9 @@ import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
 import { openedBy } from './left.ts';
 import type { Act } from './moves.ts';
-import { commanding, dismissing, reaching, SILENT, telling } from './reached.ts';
+import { plannedAnswer, planner } from './planned.ts';
+import type { Planning } from './planned.ts';
+import { commanding, dismissing, reaching, SILENT, telling, waited, watcher } from './reached.ts';
 import type { Calling, Commanding, Holding as Holds, Later, Told } from './reached.ts';
 import { reader, under, UNREAD } from './reader.ts';
 import type { Reader } from './reader.ts';
@@ -30,8 +32,9 @@ export type { Calling, Told } from './reached.ts';
 /**
  * What the desktop draws: the line of the engine, its navigation, where the desktop is, the open page as read and
  * what was `asked` of it, the page `beneath` it as read while the open one is drawn over another, the call that is
- * `asking` to be confirmed, what its sheet was answered and `retyped` when it is asked again, the calls still
- * `pending`, what the last one became, and the `command` a machine is asked in its sheet.
+ * `asking` to be confirmed, the plan its sheet shows first when it is `planning`, what its sheet was answered and
+ * `retyped` when it is asked again, the calls still `pending`, what the last one became, and the `command` a machine
+ * is asked in its sheet.
  */
 export type Held = {
     readonly asked: Asked;
@@ -41,6 +44,7 @@ export type Held = {
     readonly line: EngineLine;
     readonly navigation: Navigation<Space>;
     readonly pending: readonly string[];
+    readonly planning: Planning | undefined;
     readonly read: PageRead;
     readonly retyped: Retyped | undefined;
     readonly state: Navigated;
@@ -49,8 +53,9 @@ export type Held = {
 
 /**
  * The desk the frame is drawn from: what it holds now, a move, a declared button pressed, the `answer` of the sheet
- * a call asked, which is what was confirmed or nothing when the sheet was left, one thing picked of what a page is
- * asked, the open page read `again`, who is told when it changes, and its end.
+ * a call asked, which is what was confirmed or nothing when the sheet was left, the `plan` of the name typed in a
+ * sheet whose call shows its plan first, one thing picked of what a page is asked, the open page read `again`, who
+ * is told when it changes, and its end.
  */
 export type Desk = {
     readonly act: Act;
@@ -62,6 +67,7 @@ export type Desk = {
     readonly held: () => Held;
     readonly make: (action: Action) => void;
     readonly pick: (which: keyof Asked, id: string) => void;
+    readonly plan: (name: string) => void;
     readonly run: (typed: string | undefined) => void;
     readonly stages: Stages['stages'];
     readonly watch: (told: () => void) => () => void;
@@ -73,6 +79,9 @@ export const WAITING: EngineLine = { state: 'connecting' };
 type Holding = Holds<Held>;
 
 type Choosing = Chooses & Engine & Stages;
+
+// value: what a sheet holds while none asks, and what one newly asked starts from: no plan read, nothing retyped.
+const UNASKED = { planning: undefined, retyped: undefined } as const;
 
 function settled(outcome: Acted): Told {
     return outcome.state === 'done'
@@ -93,9 +102,9 @@ async function calling(engine: Engine, act: Act, made: Made, holding: Holding): 
     const { page } = now().state;
     hold({
         ...now(),
+        ...UNASKED,
         asking: undefined,
         pending: [...now().pending, name],
-        retyped: undefined,
         told: SILENT,
     });
     const outcome = await engine.act({
@@ -137,25 +146,28 @@ function making(engine: Engine, act: Act, holding: Holding, shell: Shell): Desk[
             });
             return;
         }
-        holding.hold({ ...holding.now(), asking: action, retyped: undefined, told: SILENT });
+        holding.hold({ ...holding.now(), ...UNASKED, asking: action, told: SILENT });
     };
 }
 
 // invariant: the answer of a sheet makes the call it asked about, with what was confirmed; leaving the sheet makes
-// invariant: nothing. An answer with no question held does nothing.
+// invariant: nothing. An answer with no question held does nothing, and so does the answer of a call whose plan is
+// invariant: shown first while that plan was not shown: the yes is never given to a plan the owner did not see.
 function answering(engine: Engine, act: Act, holding: Holding): Desk['answer'] {
     return (confirmed) => {
         const action = holding.now().asking;
-        if (action === undefined) {
-            return;
+        if (action !== undefined && confirmed === undefined) {
+            holding.hold({ ...holding.now(), ...UNASKED, asking: undefined });
         }
-        if (confirmed === undefined) {
-            holding.hold({ ...holding.now(), asking: undefined, retyped: undefined });
-            return;
+        const answered =
+            action === undefined || confirmed === undefined
+                ? undefined
+                : plannedAnswer(action, holding.now().planning, confirmed);
+        if (action !== undefined && answered !== undefined) {
+            holding.begin(async () => {
+                await calling(engine, act, { action, confirmed: answered }, holding);
+            });
         }
-        holding.begin(async () => {
-            await calling(engine, act, { action, confirmed }, holding);
-        });
     };
 }
 
@@ -171,9 +183,9 @@ function moved(held: Held, next: Navigated, reading: Reader, below: Reader): Hel
         asked: {},
         asking: undefined,
         beneath: under(next, below),
+        ...UNASKED,
         command: undefined,
         read,
-        retyped: undefined,
         state: next,
         told: SILENT,
     };
@@ -199,11 +211,6 @@ function readers(
     };
 }
 
-// value: the wait of the window itself, the timer of its page.
-function waited(ms: number, then: () => void): void {
-    globalThis.setTimeout(then, ms);
-}
-
 function started(shell: Shell): Held {
     return {
         asked: {},
@@ -212,9 +219,9 @@ function started(shell: Shell): Held {
         command: undefined,
         line: WAITING,
         navigation: drafted({ agent: [], machine: [], os: [] }),
+        ...UNASKED,
         pending: [],
         read: UNREAD,
-        retyped: undefined,
         state: restored(shell.kept()),
         told: SILENT,
     };
@@ -278,13 +285,9 @@ export function desk(engine: Choosing, shell: Shell, work: Work, later: Later = 
         pick: (which, id) => {
             asking({ ...held.asked, [which]: id });
         },
+        plan: planner(engine, holding),
         run: commanding(shell.exec, holding),
         stages: engine.stages,
-        watch: (told) => {
-            watching.add(told);
-            return () => {
-                watching.delete(told);
-            };
-        },
+        watch: watcher(watching),
     };
 }

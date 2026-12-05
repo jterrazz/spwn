@@ -32,6 +32,21 @@ export type Commanding = {
 /** What waits `ms` milliseconds, then does `then`. */
 export type Later = (ms: number, then: () => void) => void;
 
+/** The wait of the window itself, the timer of its page. */
+export function waited(ms: number, then: () => void): void {
+    globalThis.setTimeout(then, ms);
+}
+
+/** Who is told each change of a desk: added to the watchers, and removed by what it returns. */
+export function watcher(watching: Set<() => void>): (told: () => void) => () => void {
+    return (told) => {
+        watching.add(told);
+        return () => {
+            watching.delete(told);
+        };
+    };
+}
+
 // value: what of the desk a machine reached reads and changes: the line, the calls pending, what was said, the
 // value: command asked.
 type Reachable = {

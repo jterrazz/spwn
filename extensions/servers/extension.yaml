@@ -45,5 +45,13 @@ commands:
           title: 'Disable this server?'
           detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.'
           loses: 'Being started again and watched; its check is kept for the next enable.'
+pages:
+    - id: servers
+      title: 'Servers'
+      icon: server
+      order: 8
+      pattern: table
+      call: servers.list
+      blocks: true
 histories:
     - check

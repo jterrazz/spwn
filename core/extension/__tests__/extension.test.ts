@@ -97,8 +97,13 @@ const beyond = new Set([
     'defineExtension',
 ]);
 // value: the fields a type of the port gives beyond its Go struct, each raising the API's number by one:
-// `Extension.runsOn`, the kinds of machine an extension applies to (divergences.md, "The two APIs", plan amendment 149 (a)).
-const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([['Extension', ['runsOn']]]);
+// `Page.emptyWhen`, the refusals of its call a page reads as its empty state (divergences.md, "The two APIs", plan
+// amendment 143 (a)), and `Extension.runsOn`, the kinds of machine an extension applies to (divergences.md, "The two
+// APIs", plan amendment 149 (a)), both in the one rise to 32.
+const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
+    ['Page', ['emptyWhen']],
+    ['Extension', ['runsOn']],
+]);
 const raisedApi = 32;
 const sources = files
     .filter((file) => !beside.has(file))

@@ -55,6 +55,7 @@ export const pageFields: readonly string[] = [
     'every',
     'code',
     'brief',
+    'emptyWhen',
 ];
 
 // invariant: a maker of the API reads the fields it names and no other: a field it does not name is refused in a

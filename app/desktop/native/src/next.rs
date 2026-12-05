@@ -14,9 +14,10 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 // value: the calls the desktop may read of the engine of this tree: the reads of its gateway, the engine's verdict on
-// the extension API it speaks among them, the hypervisor its Settings and its Guide draw, and the images its page
-// Images lists and its sheet New machine offers (plan amendment 140 (a)).
-pub const ASKED: [&str; 7] = [
+// the extension API it speaks among them, the hypervisor its Settings and its Guide draw, the images its page
+// Images lists and its sheet New machine offers (plan amendment 140 (a)), and the plan an install's sheet shows before
+// its word (plan amendments 143 (b) and 146).
+pub const ASKED: [&str; 8] = [
     "engine.judge",
     "engine.status",
     "hypervisor.show",
@@ -24,6 +25,7 @@ pub const ASKED: [&str; 7] = [
     "navigation.read",
     "pages.list",
     "pages.read",
+    "plugins.plan",
 ];
 
 // value: the gestures of a machine's life the place of a machine offers, which no part's page declares, and the two

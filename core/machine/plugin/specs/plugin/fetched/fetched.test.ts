@@ -12,6 +12,7 @@ import {
     recordOf,
     requiring,
     serve,
+    updating,
 } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
@@ -212,12 +213,12 @@ describe('fetched', () => {
         dev.ran.splice(0);
 
         // When - it is updated, reached without its name, named again, then updated
-        const updated = await dev.command('plugins', 'update', '--on', 'dev', 'fetched');
+        const updated = await dev.command(...updating('fetched'));
         const reached = await dev.command(...installing('needs-fetched'));
         const refusedRan = dev.ran.includes('sh -c echo second\n');
         const named = await dev.command(...installing('fetched'));
         const again = await recordOf(shelf, context, 'fetched');
-        const after = await dev.command('plugins', 'update', '--on', 'dev', 'fetched');
+        const after = await dev.command(...updating('fetched'));
 
         // Then - refused twice before the script ran; named again the new body ran, is recorded, and updates
         expect([updated, reached, refusedRan]).toStrictEqual([

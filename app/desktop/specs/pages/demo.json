@@ -6203,7 +6203,7 @@
                         {
                             "label": "Servers",
                             "line": "off · starts with its Mac",
-                            "mark": "layers",
+                            "mark": "server",
                             "nested": false,
                             "switch": {
                                 "kind": "switch",
@@ -6881,7 +6881,7 @@
                         {
                             "label": "Servers",
                             "line": "off · starts with its Mac",
-                            "mark": "layers",
+                            "mark": "server",
                             "nested": false,
                             "switch": {
                                 "kind": "switch",
@@ -8283,7 +8283,7 @@
                         {
                             "label": "Servers",
                             "line": "off · starts with its Mac",
-                            "mark": "layers",
+                            "mark": "server",
                             "nested": false,
                             "switch": {
                                 "kind": "switch",
@@ -22568,6 +22568,7 @@
             }
         }
     },
+    "machine/servers": null,
     "machine/storage": {
         "": {
             "actions": [

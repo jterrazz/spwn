@@ -188,6 +188,8 @@ export function recordingEngine(): Engine {
             }
             return none;
         },
+        plan: async () =>
+            await Promise.resolve({ state: 'refused', why: 'A recording reads no plan.' }),
         read: (page, asked, heard) => {
             const read = answered('pages.read', {
                 page,

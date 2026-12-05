@@ -94,6 +94,21 @@ async function settledOne(
     await written(context, handed, settledRecord(record, left.added));
 }
 
+// invariant: the records of a plan are written begun before its first step, each one that cannot be written refusing it.
+export async function put(
+    context: Context,
+    handed: Handed,
+    records: readonly Install[],
+): Promise<void> {
+    for (const record of records) {
+        try {
+            await handed.records.put(context, record);
+        } catch (error) {
+            throw recordUnwritten.because(record.plugin, error);
+        }
+    }
+}
+
 // invariant: after the manager ran, however it ended, each record is read against the machine again and written whole
 // with what it holds now, no longer begun. An install whose names the machine holds none of is forgotten, and so is a
 // removal that left none of what its install added. A script's install is kept once its script ran to its end, and

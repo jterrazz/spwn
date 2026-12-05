@@ -1,3 +1,4 @@
+import { followsItsMac, notAMac } from '../../../contract/awake.ts';
 import { awake } from '../../../extension.ts';
 
 const kept =
@@ -30,5 +31,15 @@ describe('page', () => {
 
         // Then - it declares the one kind of machine it applies to
         expect(awake().runsOn).toStrictEqual(['this-mac']);
+    });
+
+    test('a machine that follows its Mac, or is no Mac, draws the page empty, never a page that could not be read', () => {
+        // Given - the page the extension gives
+
+        // When - the refusals it names as a state of the machine are read
+        const states = awake().pages?.[0]?.emptyWhen?.map((one) => one.code);
+
+        // Then - both are states, and a fault reading the machine is none
+        expect(states).toStrictEqual([followsItsMac.code, notAMac.code]);
     });
 });

@@ -50,4 +50,14 @@ describe('list', () => {
         // Then - it has no job manager of a Mac
         expect([exit, refused]).toStrictEqual([2, 'automations.no-job-manager: box']);
     });
+
+    test('a machine with no job manager of a Mac draws its page empty, never a list that could not be read', () => {
+        // Given - the page the extension gives
+
+        // When - the refusals it names as a state of the machine are read
+        const states = automations().pages?.[0]?.emptyWhen?.map((one) => one.code);
+
+        // Then - a machine with no `launchctl`, a Linux machine among them, is one
+        expect(states).toStrictEqual(['automations.no-job-manager']);
+    });
 });

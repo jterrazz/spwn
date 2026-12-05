@@ -1,5 +1,6 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Entry, Machine as Handle, Home, Ran, Rooted } from '../../../../extension/machine.ts';
+import type { Handler } from '../../../../kernel/call/call.ts';
 import { Program } from '../../../../kernel/command/command.ts';
 import { resolve } from '../../../../kernel/configuration/configuration.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
@@ -11,6 +12,7 @@ import type { RootPort } from '../../../system/contract/root.ts';
 import { doorOf, heldAt, laid } from './home.ts';
 import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';
+import { servedLine } from './served.ts';
 
 // value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
 export interface Answered {
@@ -241,6 +243,17 @@ export class Machine implements Handle {
     async command(
         ...args: readonly string[]
     ): Promise<readonly [exit: Exit, answered: string, refused: string]> {
+        const program = new Program({ calls: this.#calls(), name: 'spwn' });
+        return await program.told(background(), args);
+    }
+
+    // value: one line a face asks of the engine, its target, yes and name typed beside its input, served as the engine
+    // serves a line, the target placed and the word judged by the wire; answered as the line the engine writes.
+    async served(asked: Readonly<Record<string, unknown>>): Promise<string> {
+        return await servedLine(this.#calls(), asked);
+    }
+
+    #calls(): readonly Handler[] {
         const open = async (_context: Context, name: string): Promise<Handle> => {
             if (name !== this.#name) {
                 throw noMachine.of(name);
@@ -249,8 +262,7 @@ export class Machine implements Handle {
         };
         const here = async (): Promise<readonly [string, boolean]> =>
             await Promise.resolve([this.#called, this.#called !== ''] as const);
-        const program = new Program({ calls: calls(this.#of, open, here), name: 'spwn' });
-        return await program.told(background(), args);
+        return calls(this.#of, open, here);
     }
 
     // invariant: a machine on a system boots at its first run after `on` or `homed`, so a home given before or after is
