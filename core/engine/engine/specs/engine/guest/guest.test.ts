@@ -44,6 +44,9 @@ const stranger = '4242';
 // they run on a marked throwaway guest alone, where sudo is the guest's.
 const onGuest = onAMarkedGuest(guestMarker) ? describe : describe.skip;
 
+// value: a disk of memory is mounted by `mount -t tmpfs`, which Linux has and a Mac does not.
+const onLinux = process.platform === 'linux' ? describe : describe.skip;
+
 describe('guest', () => {
     afterEach(settled);
 
@@ -339,39 +342,50 @@ describe('guest', () => {
             }
         };
 
-        test('an erase of a folder holding a file of another account, or a folder of another disk, is refused, and nothing goes', async () => {
-            // Given - a folder holding another account's file, and one holding a folder of another disk with a file
+        test('an erase of a folder holding a file of another account is refused, and nothing goes', async () => {
+            // Given - a folder holding another account's file, and one of the proof's own beside it
             const home = madeHome();
-            laid(home, { 'theirs/x': 'x', 'mine/x': 'x', 'disk/x': 'x' });
+            laid(home, { 'theirs/x': 'x', 'theirs/y': 'y', 'mine/x': 'x' });
             sudo('chown', '-h', `${stranger}:${stranger}`, join(home, 'theirs', 'x'));
-            mkdirSync(join(home, 'disk', 'other'));
-            const me = String(process.getuid?.() ?? 0);
-            const group = String(process.getgid?.() ?? 0);
-            const options = `size=1m,mode=0700,uid=${me},gid=${group}`;
-            sudo('mount', '-t', 'tmpfs', '-o', options, 'tmpfs', join(home, 'disk', 'other'));
-            mounted.push(join(home, 'disk', 'other'));
-            writeFileSync(join(home, 'disk', 'other', 'y'), 'x');
             const { home: door } = homed(home);
 
-            // When - each is erased, then the mount and the file are given back
+            // When - it is erased, then the file is given back
             const erased = async (): Promise<readonly unknown[]> => [
-                [
-                    await ended(door.erase(background(), 'theirs')),
-                    await ended(door.erase(background(), 'disk')),
-                ],
+                await ended(door.erase(background(), 'theirs')),
                 existsSync(join(home, 'theirs', 'x')),
-                existsSync(join(home, 'disk', 'x')),
-                existsSync(join(home, 'disk', 'other', 'y')),
+                existsSync(join(home, 'theirs', 'y')),
             ];
             const said = await erased().finally(given);
 
-            // Then - both refused, and every file kept
-            expect(said).toStrictEqual([
-                ['system.not-owner', 'system.other-disk'],
-                true,
-                true,
-                true,
-            ]);
+            // Then - refused, and every file kept
+            expect(said).toStrictEqual(['system.not-owner', true, true]);
+        });
+
+        onLinux('on Linux, where a proof mounts a disk of memory', () => {
+            test('an erase of a folder holding a folder of another disk is refused, and nothing goes', async () => {
+                // Given - a folder holding a folder of another disk with a file, the proof's own
+                const home = madeHome();
+                laid(home, { 'disk/x': 'x' });
+                mkdirSync(join(home, 'disk', 'other'));
+                const me = String(process.getuid?.() ?? 0);
+                const group = String(process.getgid?.() ?? 0);
+                const options = `size=1m,mode=0700,uid=${me},gid=${group}`;
+                sudo('mount', '-t', 'tmpfs', '-o', options, 'tmpfs', join(home, 'disk', 'other'));
+                mounted.push(join(home, 'disk', 'other'));
+                writeFileSync(join(home, 'disk', 'other', 'y'), 'x');
+                const { home: door } = homed(home);
+
+                // When - it is erased, then the disk is unmounted
+                const erased = async (): Promise<readonly unknown[]> => [
+                    await ended(door.erase(background(), 'disk')),
+                    existsSync(join(home, 'disk', 'x')),
+                    existsSync(join(home, 'disk', 'other', 'y')),
+                ];
+                const said = await erased().finally(given);
+
+                // Then - refused, and every file kept
+                expect(said).toStrictEqual(['system.other-disk', true, true]);
+            });
         });
     });
 });
