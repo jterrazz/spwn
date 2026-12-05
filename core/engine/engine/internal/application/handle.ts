@@ -86,7 +86,10 @@ export function handle(given: Handed): Machine {
     const door =
         machine === thisMac
             ? undefined
-            : guestDoor(machine, async (context, command) => await fleet.run(context, machine, command));
+            : guestDoor(
+                  machine,
+                  async (context, command) => await fleet.run(context, machine, command),
+              );
     const opened: Machine = {
         configuration: () => given.values,
         engine: () => (machine === thisMac ? given.process : 0),

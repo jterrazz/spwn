@@ -21,7 +21,7 @@ const unfound = 127;
 // value: the folders a program of a guest is found in, fixed and never read from the guest's environment, as This Mac's
 // are (plan amendment 159): the user's own and the ones Spwn's plugins install into first, then the package managers,
 // then the system's. `tart exec` hands a command the PATH of the guest's agent, which holds none of the user's own.
-export const guestFolders =
+const guestFolders =
     '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
 
 // value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its

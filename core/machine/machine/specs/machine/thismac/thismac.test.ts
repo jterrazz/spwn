@@ -1,16 +1,26 @@
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { interrupted, noProgram } from '../../../../../engine/system/contract/errors.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { inGuest, ownersFolders, thisMacBeside } from '../../../composition.ts';
 
-import { guestFolders, inGuest, ownersFolders, thisMacBeside } from '../../../composition.ts';
+// value: the folders a guest's programs are found in: the user's own and Bun's first, the package managers, the system.
+const guestFolders =
+    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
 
 // value: the words a guest's shell is handed before the command, as a reader checks them by eye.
 const guestShell = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"`;
+
+// value: a home of the proof's own, below this computer's folder of temporary files, by its real path.
+function madeHome(): string {
+    const made = mkdtempSync(join(tmpdir(), 'ext-g1-guest-'));
+    return realpathSync(made);
+}
 
 // value: a command run as a guest's agent runs it: through this computer's `/bin/sh`, with the agent's PATH, which holds
 // none of the user's folders, and a home of the proof's own.
@@ -182,16 +192,13 @@ describe('this Mac', () => {
         // When - it is made a command of a guest
         const made = inGuest(command);
 
-        // Then - the shell's words first, the command's after them, untouched; the folders are the fixed ones
+        // Then - the shell's words first, the fixed folders among them, the command's after them, untouched
         expect(made).toStrictEqual(['/bin/sh', '-c', guestShell, ...command]);
-        expect(guestFolders).toBe(
-            '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin',
-        );
     });
 
     test("a guest's shell finds a program of the user's own folders the agent's PATH lacks, ends an absent one 127 with nothing said, keeps every exit, and reads no word of the command", () => {
         // Given - a home whose ~/.local/bin holds a gh of the proof's own
-        const home = realpathSync(mkdtempSync(join(tmpdir(), 'ext-g1-guest-')));
+        const home = madeHome();
         try {
             mkdirSync(join(home, '.local', 'bin'), { recursive: true });
             writeFileSync(join(home, '.local', 'bin', 'gh'), '#!/bin/sh\necho "own gh $1"\n');

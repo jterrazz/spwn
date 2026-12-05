@@ -324,7 +324,9 @@ describe('seam', () => {
                     await Promise.resolve();
                 },
                 run: async (_context, machine, command) => {
-                    ran.push(`${machine}: ${command.slice(0, 2).join(' ')} … ${command.slice(3).join(' ')}`);
+                    ran.push(
+                        `${machine}: ${command.slice(0, 2).join(' ')} … ${command.slice(3).join(' ')}`,
+                    );
                     return await Promise.resolve({ exit: 73, output: '' });
                 },
             }),

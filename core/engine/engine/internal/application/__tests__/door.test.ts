@@ -48,20 +48,28 @@ async function ended(asked: Promise<unknown>): Promise<string> {
     }
 }
 
-let home = '';
+const homes: string[] = [];
 
-beforeEach(() => {
-    home = realpathSync(mkdtempSync(join(tmpdir(), 'ext-g1-door-')));
+// value: a home of the proof's own, below this computer's folder of temporary files, by its real path, holding an
+// empty `Library/LaunchAgents`; it is removed once its test ends.
+function madeHome(): string {
+    const made = mkdtempSync(join(tmpdir(), 'ext-g1-door-'));
+    const home = realpathSync(made);
+    homes.push(home);
     mkdirSync(join(home, 'Library', 'LaunchAgents'), { recursive: true });
-});
+    return home;
+}
 
 afterEach(() => {
-    rmSync(home, { force: true, recursive: true });
+    for (const home of homes.splice(0)) {
+        rmSync(home, { force: true, recursive: true });
+    }
 });
 
-describe("a guest's file door", () => {
+describe('guestDoor', () => {
     test('a plain file of one name right under a folder of the home is read whole, every byte kept, a file of many lines included', async () => {
         // Given - a file of every byte, long enough that its base64 is cut in lines
+        const home = madeHome();
         const bytes = Uint8Array.from({ length: 4096 }, (_, at) => at % 256);
         writeFileSync(join(home, 'Library', 'LaunchAgents', 'a.plist'), bytes);
         const { door } = guest(home);
@@ -75,6 +83,7 @@ describe("a guest's file door", () => {
 
     test('a link at the file or on its way, a second name, no file, no folder, no plain file and a file past 64 KiB are refused in the words of the files door, and a home the guest does not say has no door', async () => {
         // Given - each of them under the home
+        const home = madeHome();
         const folder = join(home, 'Library', 'LaunchAgents');
         writeFileSync(join(home, 'target'), 'x');
         symlinkSync(join(home, 'target'), join(folder, 'linked.plist'));
@@ -118,7 +127,7 @@ describe("a guest's file door", () => {
 
     test('a folder that is no clean path below the home, or a name that is no plain name, is refused before anything runs', async () => {
         // Given - a guest
-        const { door, ran } = guest(home);
+        const { door, ran } = guest(madeHome());
 
         // When - folders and names that leave their place are read and removed
         const said = [
@@ -138,6 +147,7 @@ describe("a guest's file door", () => {
 
     test("a folder's words are never read as a pattern, and a removal takes the plain file the walk reached and nothing else; a link is refused and kept with what it names", async () => {
         // Given - a folder whose name a shell would expand, beside one it would match, and a link
+        const home = madeHome();
         mkdirSync(join(home, 'a *'));
         mkdirSync(join(home, 'a b'));
         writeFileSync(join(home, 'a *', 'x'), 'mine');
@@ -164,6 +174,7 @@ describe("a guest's file door", () => {
 
     test('a program is installed when a plain file its user may run is at the path, its links followed, and it never runs', async () => {
         // Given - a program that would leave a mark if it ran, a link to it, and a file no one may run
+        const home = madeHome();
         writeFileSync(join(home, 'gh'), `#!/bin/sh\ntouch ${join(home, 'ran')}\n`);
         chmodSync(join(home, 'gh'), 0o755);
         symlinkSync(join(home, 'gh'), join(home, 'linked'));

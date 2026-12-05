@@ -1,6 +1,7 @@
 import type { Ran } from '../../../../extension/machine.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Mode } from '../../../../kernel/failure/mode.ts';
 import {
     failed,
     link,
@@ -12,7 +13,6 @@ import {
     tooLarge,
     twoNames,
 } from '../../../system/contract/errors.ts';
-import type { Mode } from '../../../../kernel/failure/mode.ts';
 
 // value: a command run on the guest, its program and its words handed whole, never read by a shell.
 export type Run = (context: Context, command: readonly string[]) => Promise<Ran>;
@@ -74,7 +74,7 @@ function plain(name: string): boolean {
 
 function decoded(output: string): Uint8Array {
     const bytes = atob(output.replaceAll(/\s/gu, ''));
-    return Uint8Array.from(bytes, (one) => one.charCodeAt(0));
+    return Uint8Array.from(bytes, (one) => one.codePointAt(0) ?? 0);
 }
 
 // invariant: a guest's file door is its own commands, run as its user, in its home alone: a folder that is no clean
