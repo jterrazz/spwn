@@ -55,7 +55,9 @@ async function volumeOf(context: Context, machine: Machine): Promise<string> {
     }
     const [at, known] = volume(ran.output);
     if (!known) {
-        throw unreadable.of(`${machine.name()}: no disk is known of the system ${ran.output.trim()}`);
+        throw unreadable.of(
+            `${machine.name()}: no disk is known of the system ${ran.output.trim()}`,
+        );
     }
     return at;
 }

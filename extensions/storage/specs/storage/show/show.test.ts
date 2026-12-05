@@ -94,11 +94,11 @@ describe('show', () => {
     });
 
     test("a Mac's disk is the volume its data is on: df reads /System/Volumes/Data, never the sealed root, for the read, the key and the check", async () => {
-        // Given - a Mac whose sealed root holds 10 GB of 20 and whose data volume holds 18 GB of 20
+        // Given - a Mac whose sealed root holds 10 GB of 20 and whose data volume holds 19 GB of 20
         const sealed =
             'Filesystem     1024-blocks     Used Available Capacity  Mounted on\n/dev/disk3s1s1    20971520 10485760  10485760    50%    /\n';
         const data =
-            'Filesystem     1024-blocks     Used Available Capacity  Mounted on\n/dev/disk3s5      20971520 18874368   2097152    90%    /System/Volumes/Data\n';
+            'Filesystem     1024-blocks     Used Available Capacity  Mounted on\n/dev/disk3s5      20971520 19922944   1048576    95%    /System/Volumes/Data\n';
         const mac = (): Machine =>
             newMachine('dev', configured)
                 .answer('Darwin\n', 0, 'uname', '-s')
@@ -111,13 +111,13 @@ describe('show', () => {
         const planned = await plan(context, mac(), { free: 4000 });
         const found = await nearlyFull(context, mac());
 
-        // Then - each reads the data volume: 18,432 MB used, 2,048 free, a step to free, and nearly full
-        expect(shownThere).toMatchObject({ free: 2048, used: 18_432 });
+        // Then - each reads the data volume: 19,456 MB used, 1,024 free, a step to free, and nearly full
+        expect(shownThere).toMatchObject({ free: 1024, used: 19_456 });
         expect(planned.map((step) => step.does())).toStrictEqual([
-            'free the caches of dev: 2048 MB free, 4000 wanted',
+            'free the caches of dev: 1024 MB free, 4000 wanted',
         ]);
         expect(found.map((one) => one.says)).toStrictEqual([
-            'dev is nearly full: 2048 MB free of 20480',
+            'dev is nearly full: 1024 MB free of 20480',
         ]);
     });
 
