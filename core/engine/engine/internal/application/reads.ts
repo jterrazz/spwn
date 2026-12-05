@@ -1,15 +1,40 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Fleet, Sized } from './spaces.ts';
+import type { Here } from '../../../host/host.ts';
+import type { Fleet, Given } from './spaces.ts';
+
+// value: the title a face shows a machine by: for a machine always there, This Mac on a Mac, the name the first run
+// gave it, read when it is asked; none for any other machine, before a name was given, or where no space reads one
+// (QA-FINAL-B's F3).
+async function titleOf(
+    context: Context,
+    always: readonly string[],
+    here: Here | undefined,
+    machine: string,
+): Promise<string | undefined> {
+    const [name, given] =
+        here !== undefined && always.includes(machine) ? await here(context) : ['', false];
+    return given ? name : undefined;
+}
+
+// value: what the spaces settled that a read of a machine asks: the machines, and the name the first run gave This Mac.
+type Settled = { readonly fleet: Fleet; readonly here?: Here };
 
 // invariant: a machine is stopped, or holds a size, only when the space says so; a space that cannot say, or refuses,
-// leaves every read of it as it was: a machine that runs, holding none.
-export function readsOf(fleet: () => Fleet): {
-    readonly sized: (context: Context, machine: string) => Promise<Sized>;
-    readonly stopped: (context: Context, machine: string) => Promise<boolean>;
+// leaves every read of it as it was: a machine that runs, holding none. It is shown by a title only when the space
+// says it is always there and the first run named it.
+export function readsOf(settled: () => Settled): Pick<Given, 'reads' | 'sized' | 'stopped'> & {
+    readonly titled: Given['reads']['titled'];
 } {
-    return {
+    const fleet = (): Fleet => settled().fleet;
+    const reads: Given['reads'] = {
         sized: async (context, machine) =>
             await (fleet().sized?.(context, machine) ?? Promise.resolve({})).catch(() => ({})),
+        titled: async (context, machine) =>
+            await titleOf(context, fleet().here ?? [], settled().here, machine),
+    };
+    return {
+        ...reads,
+        reads,
         stopped: async (context, machine) =>
             await (fleet().stopped?.(context, machine) ?? Promise.resolve(false)).catch(
                 () => false,

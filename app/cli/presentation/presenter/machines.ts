@@ -9,13 +9,24 @@ function state(said: string): Cell {
     return cell(said, '', states[said] ?? '');
 }
 
+// value: the kind of a machine as the Overview says it: This Mac, or a machine a Mac runs.
+const kinds: Readonly<Record<string, string>> = { 'this-mac': 'This Mac' };
+const guest = 'Virtual machine';
+
 // invariant: a fleet is drawn as a table of its machines, their name and their state; a fleet that shows why no act
-// reaches a machine draws that reason in a column of its own, empty for a machine every act reaches.
+// reaches a machine draws that reason in a column of its own, empty for a machine every act reaches. A machine given a
+// title, This Mac named by its first run, is drawn by it, and the fleet then says each machine's kind in a column of
+// its own beside the name, This Mac kept there (QA-FINAL-B's F3).
 export function fleet(document: unknown): View {
     const refused = yes(document, 'refused');
-    const columns = refused ? ['name', 'state', 'note'] : ['name', 'state'];
-    const rows = list(document, 'machines').map((one) => {
-        const row = [cell(text(one, 'name'), 'strong'), state(text(one, 'state'))];
+    const machines = list(document, 'machines');
+    const titled = machines.some((one) => text(one, 'title') !== '');
+    const columns = ['name', ...(titled ? ['kind'] : []), 'state', ...(refused ? ['note'] : [])];
+    const rows = machines.map((one) => {
+        const title = text(one, 'title');
+        const named = cell(title === '' ? text(one, 'name') : title, 'strong');
+        const kind = titled ? [cell(kinds[text(one, 'kind')] ?? guest)] : [];
+        const row = [named, ...kind, state(text(one, 'state'))];
         return refused ? [...row, cell(text(one, 'refused'))] : row;
     });
     return { blocks: [{ columns, kind: 'table', rows }] };

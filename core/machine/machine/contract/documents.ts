@@ -2,8 +2,9 @@ import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: a machine as every reader sees it: its id, which every program knows it by and which never changes, its name,
 // as the owner typed it, its state, the size of its disk in gigabytes, left out when the host said none, whether it is
-// a throwaway, left out for a machine that is kept, and its kind, left out for a machine of the fleet and `this-mac`
-// for the Mac the engine runs on.
+// a throwaway, left out for a machine that is kept, its kind, left out for a machine of the fleet and `this-mac` for
+// the Mac the engine runs on, and the title a face shows it by, the name the first run gave This Mac, left out for
+// every other machine and before one was given (QA-FINAL-B's F3).
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
@@ -11,6 +12,7 @@ export type Machine = {
     readonly kind?: string;
     readonly name: string;
     readonly state: string;
+    readonly title?: string;
 };
 
 export const machine = wire.document('Machine', {
@@ -20,6 +22,7 @@ export const machine = wire.document('Machine', {
     disk: wire.sometimes(wire.integer()),
     ephemeral: wire.sometimes(wire.bool()),
     kind: wire.sometimes(wire.text()),
+    title: wire.sometimes(wire.text()),
 });
 
 // value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.

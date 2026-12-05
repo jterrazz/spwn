@@ -296,17 +296,14 @@ describe('overview', () => {
 
     test('a machine read says the size what runs it holds at this reading, and nothing of one that holds none or could not be read', async () => {
         // Given - the brick over no need, a reader of the hypervisor that knows dev's size, lab's none, and fails on far
-        const part = compose(
-            async () => await Promise.resolve([]),
-            [],
-            undefined,
-            async (_context, machine) => {
+        const part = compose(async () => await Promise.resolve([]), [], undefined, {
+            sized: async (_context, machine) => {
                 if (machine === 'far') {
                     throw new Error('the configuration of far could not be read');
                 }
                 return await Promise.resolve(machine === 'dev' ? { cpus: 4, memory: 8192 } : {});
             },
-        );
+        });
 
         // When - each is read
         const dev = await newMachine('dev', part).command('overview', 'read', '--on', 'dev');

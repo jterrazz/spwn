@@ -16,15 +16,16 @@ import {
     navigation,
     place,
     refusal,
-    soundNavigation,
     waiting,
 } from '../../../../kernel/page/page.ts';
 import type { Document, Read, Navigation as Tree } from '../../../../kernel/page/page.ts';
-import { unlisted, unread, unsound } from '../../contract/navigation.ts';
+import { unread, unsound } from '../../contract/navigation.ts';
 import type { Asked, Pages } from '../../contract/navigation.ts';
 import { first, fleet, fleetParsed, named, openedParsed, parsed } from '../domain/name.ts';
 import { across } from './across.ts';
 import { homeBack, homeOf } from './home.ts';
+import { machinesRefused, sounded } from './refused.ts';
+import type { Remedy } from './refused.ts';
 import { isOn, spaceOf } from './shown.ts';
 import type { Shown } from './shown.ts';
 import {
@@ -63,11 +64,6 @@ async function readOf(name: string, reads: () => Promise<Document>): Promise<Rea
     );
 }
 
-function machinesRefused(error: unknown): Read {
-    const refused = unread.because('the machines', error);
-    return refusal({ marked: refused.mode.code, why: refused.mode.when });
-}
-
 async function onOf(context: Context, shown: Shown, names: readonly string[]): Promise<string[]> {
     const on: string[] = [];
     for (const machine of names) {
@@ -91,6 +87,13 @@ export class Navigation {
     readonly #needs: ((context: Context, machine: string) => Promise<number>) | undefined;
     // value: what reads the page of the place of one machine, the one its entry opens; none when no space gives one.
     readonly #place: ((context: Context, machine: string) => Promise<Document>) | undefined;
+    // value: the judge of a refusal of the machines, asked only where the machines could not be listed; none by
+    // default, so no read carries a remedy.
+    readonly #remedy: Remedy | undefined;
+    // value: the title the entry of a machine says; none by default, so every entry says its machine's name.
+    readonly #titled:
+        | ((context: Context, machine: string) => Promise<string | undefined>)
+        | undefined;
 
     constructor(given: {
         readonly here?: readonly string[];
@@ -98,23 +101,28 @@ export class Navigation {
         readonly needs?: (context: Context, machine: string) => Promise<number>;
         readonly pages: readonly Shown[];
         readonly place?: (context: Context, machine: string) => Promise<Document>;
+        readonly remedy?: Remedy;
+        readonly titled?: (context: Context, machine: string) => Promise<string | undefined>;
     }) {
         this.#pages = given.pages.filter((shown) => spaceOf(shown) === machineSpace);
         this.#machines = given.machines;
         this.#here = given.here ?? [];
         this.#needs = given.needs;
         this.#place = given.place;
+        this.#remedy = given.remedy;
+        this.#titled = given.titled;
     }
 
     // invariant: the tree is built from what the parts gave and from the machines that are there, and it never fails
     // on what could not be read: machines that were not listed are a group that says why, after the group of the ones
     // there whatever the others answer, when there are any. A machine that needs its owner says how many things beside
     // its entry, urgent, and is an entry of the inbox, which opens its place. A machine always there, This Mac on a Mac,
-    // is marked as a Mac; every other is a machine a Mac runs, each marked by the next colour, nested (D23).
+    // is marked as a Mac; every other is a machine a Mac runs, each marked by the next colour, nested (D23). An entry
+    // says the title its machine is given, the name the first run gave This Mac, and opens it by its own name (F3).
     async tree(context: Context): Promise<Tree> {
         const there = await this.#listed(context);
         if (there.refused && there.names.length === 0) {
-            return fleetUnread(this.#pages, there.error);
+            return sounded(fleetUnread(this.#pages, there.error, this.#remedy?.(there.error)));
         }
         const trees = emptyTrees();
         openingPage(this.#pages, trees);
@@ -126,7 +134,9 @@ export class Navigation {
         for (const machine of there.names) {
             const count = this.#needs === undefined ? 0 : await this.#needs(context, machine);
             const mac = this.#here.includes(machine);
-            const opens = machineEntry(machine, count, mac ? macMarked : machineMarked(guests));
+            const title = await this.#titled?.(context, machine);
+            const marked = mac ? macMarked : machineMarked(guests);
+            const opens = machineEntry(machine, count, marked, title);
             guests += mac ? 0 : 1;
             if (count > 0) {
                 needs.push(opens);
@@ -140,7 +150,7 @@ export class Navigation {
         }
         trees.machine.push(group({ entries, title: fleetTitle }));
         if (there.refused) {
-            trees.machine.push(fleetRefused(there.error));
+            trees.machine.push(fleetRefused(there.error, this.#remedy?.(there.error)));
         }
         spacedPage(this.#pages, trees);
         everyPage(this.#pages, trees);
@@ -150,11 +160,7 @@ export class Navigation {
             places,
             waiting: waiting({ inbox: waits }),
         });
-        const said = soundNavigation(built);
-        if (said !== '') {
-            throw unlisted.because('the tree', new Error(said));
-        }
-        return built;
+        return sounded(built);
     }
 
     // invariant: a page is listed when it can be read: a page of a space its brick answers, once; a page of blocks,
@@ -209,7 +215,7 @@ export class Navigation {
         }
         const there = await this.#listed(context);
         if (!there.names.includes(machine)) {
-            return there.refused ? machinesRefused(there.error) : absent();
+            return there.refused ? machinesRefused(there.error, this.#remedy) : absent();
         }
         return await readOf(input.page, async () => await reads(context, machine, input.span));
     }
@@ -248,7 +254,7 @@ export class Navigation {
         }
         const there = await this.#listed(context);
         if (there.refused) {
-            return machinesRefused(there.error);
+            return machinesRefused(there.error, this.#remedy);
         }
         const on = await onOf(context, at, there.names);
         const scoped = on.includes(input.scope) ? [input.scope] : on;
@@ -264,7 +270,7 @@ export class Navigation {
     async #across(context: Context, shown: Shown, name: string): Promise<Read> {
         const there = await this.#listed(context);
         if (there.refused) {
-            return machinesRefused(there.error);
+            return machinesRefused(there.error, this.#remedy);
         }
         const on = await onOf(context, shown, there.names);
         return await readOf(name, async () => await Promise.resolve(across(shown, on)));
@@ -280,7 +286,7 @@ export class Navigation {
         }
         const there = await this.#listed(context);
         if (!there.names.includes(machine)) {
-            return there.refused ? machinesRefused(there.error) : absent();
+            return there.refused ? machinesRefused(there.error, this.#remedy) : absent();
         }
         return await readOf(name, async () => await reads(context, machine));
     }

@@ -1,9 +1,40 @@
-import { button, content } from '@jterrazz/test';
+import { button, content, dialog, focused, heading, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 
+// value: the Guide of a home with no marker, drawn from the engine of this tree on its name step, the one before its
+// value: setup step, and the sheet the setup's button asks the owner's yes in.
+const UNMARKED = '/proof.html?source=engine&unmarked&page=around/guide/name';
+const OWNING = dialog('Run machines in this account?');
+
 describe('around', () => {
+    test("the setup step's yes is asked over the Guide and holds the keyboard: Escape leaves it, and its button is pressed", async () => {
+        // Given - the setup step of the Guide in a home with no marker
+        const result = await website.visit(UNMARKED, async (visitor) => {
+            // When - the name is skipped, Set up this Mac pressed, its sheet left by Escape, then by Cancel, then answered yes
+            await visitor.see(content('Step 5 of 7'));
+            await visitor.click(button('Skip'));
+            await visitor.see(heading('Machines on This Mac'));
+            await visitor.click(button('Set up this Mac'));
+            await visitor.see(focused(OWNING));
+            await visitor.press('Escape');
+            await visitor.gone(OWNING);
+            await visitor.click(button('Set up this Mac'));
+            await visitor.click(within(OWNING, button('Cancel')));
+            await visitor.gone(OWNING);
+            await visitor.click(button('Set up this Mac'));
+            await visitor.click(within(OWNING, button('Set up this Mac')));
+            await visitor.gone(OWNING);
+            await visitor.see(content('Set up: Spwn runs machines of its own in this account.'));
+        });
+
+        // Then - the Guide is still drawn, and the engine said what it made in the window's words
+        expect(result.content.text).toContain('Machines on This Mac');
+        expect(result.content.text).not.toContain('Done on This Mac');
+        expect(result.errors.text).toBe('');
+    });
+
     test('the Guide is walked over the page it was opened from, and a step that asks calls for its permission', async () => {
         // Given - Permissions, and the Guide opened from it
         const result = await website.visit('/proof.html?page=around/settings', async (visitor) => {

@@ -42,6 +42,33 @@ describe('fleet', () => {
         ]);
     });
 
+    // invariant: This Mac is drawn by the name its first run gave it, its kind said beside it, as the Overview says
+    // it; a fleet whose This Mac has no name yet is drawn as before (QA-FINAL-B's F3).
+    test('the Mac itself is drawn by the name it was given, This Mac kept as its kind (F3)', () => {
+        // Given - a fleet on a Mac named qaf-mini, with dev, and the same before it was named
+        const named = drawnFleet({
+            machines: [
+                { kind: 'this-mac', name: 'This Mac', state: 'running', title: 'qaf-mini' },
+                { name: 'dev', state: 'stopped' },
+            ],
+        });
+        const unnamed = drawnFleet({
+            machines: [{ kind: 'this-mac', name: 'This Mac', state: 'running' }],
+        });
+
+        // Then - the name it was given, then its kind; This Mac by its own name before it had one
+        expect([named, unnamed]).toStrictEqual([
+            {
+                columns: ['name', 'kind', 'state'],
+                rows: [
+                    ['qaf-mini', 'This Mac', 'running'],
+                    ['dev', 'Virtual machine', 'stopped'],
+                ],
+            },
+            { columns: ['name', 'state'], rows: [['This Mac', 'running']] },
+        ]);
+    });
+
     // invariant: every act that answers one machine is drawn in the one form `machines start` is, so one stream never
     // carries a machine as text for one act and as JSON for the next (plan amendment 138 (Q9)).
     test('every act that answers one machine is drawn as the start is', () => {

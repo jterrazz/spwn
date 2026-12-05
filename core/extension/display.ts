@@ -10,7 +10,7 @@ export type * from './values.ts';
  * The number every manifest carries, for both faces of the API: 0 promises nothing; it rises each time the surface of
  * the API changes.
  */
-export const api = 37;
+export const api = 38;
 
 /**
  * What a call that asks says before it runs, as its declaration writes it: its question, what the call does in one
@@ -47,7 +47,12 @@ export type PageRead =
           readonly kept: boolean;
           readonly state: 'read';
       }
-    | { readonly marked?: string; readonly state: 'unread'; readonly why?: string }
+    | {
+          readonly marked?: string;
+          readonly remedy?: Action;
+          readonly state: 'unread';
+          readonly why?: string;
+      }
     | { readonly state: 'absent' }
     | { readonly state: 'loading' };
 

@@ -13,18 +13,19 @@ import type { Context } from './kernel/confirmation/context.ts';
 import { from } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import type { Store } from './kernel/record/record.ts';
-import { showing, tart } from './machine/hypervisor/composition.ts';
-import type { Given as Tart } from './machine/hypervisor/composition.ts';
+import { opener, showing } from './machine/hypervisor/composition.ts';
+import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
-import type { Hypervisor } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
     behindTheMarker,
     homeOf,
+    isUnmarked,
     listedFirst,
     macCalls,
     store as machines,
     markedAlone,
+    marker,
     own,
     pairedMacs,
     shipped,
@@ -43,7 +44,7 @@ import { compose as overview } from './machine/overview/composition.ts';
 import { store as installs, compose as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { lead, compose as setting } from './machine/setting/composition.ts';
-import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
+import { here, owning, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
 // value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for.
@@ -95,25 +96,14 @@ export const questions: readonly Question[] = [
 // value: the user every machine Spwn made is reached as, and the most kept of each stream of a command run by sshd.
 const guestLogin = { most: 1_048_576, user: 'admin' };
 
-// invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's folder of
-// data and its own `tart`; a hypervisor that could not be opened is asked again at the next call.
-function opener(grounds: Grounds): (context: Context) => Promise<Hypervisor> {
-    let opening: Promise<Hypervisor> | undefined;
-    return async (context) => {
-        opening ??= (async () =>
-            await tart(context, {
-                data: grounds.data,
-                files: await grounds.folder(grounds.data),
-                hosting: grounds.hosting,
-                installs: grounds.system.installs,
-                runner: grounds.system.programs,
-            }))();
-        try {
-            return await opening;
-        } catch (error) {
-            opening = undefined;
-            throw error;
-        }
+// value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
+function tartOf(grounds: Grounds): Opening {
+    return {
+        data: grounds.data,
+        folder: grounds.folder,
+        hosting: grounds.hosting,
+        installs: grounds.system.installs,
+        runner: grounds.system.programs,
     };
 }
 
@@ -179,6 +169,7 @@ function spaced(grounds: Grounds): Spaces {
             ...setup({
                 data: grounds.data,
                 home: grounds.home.path,
+                marker,
                 open: grounds.folder,
                 shelf: given.shelf,
             }),
@@ -213,7 +204,7 @@ function spaced(grounds: Grounds): Spaces {
             const files = machinefile(project, keys, ported);
             builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
             return [
-                overview(given.needs, given.briefs, given.stopped, given.sized),
+                overview(given.needs, given.briefs, given.stopped, given.reads),
                 settings,
                 files,
                 plugins,
@@ -227,12 +218,14 @@ function spaced(grounds: Grounds): Spaces {
 // value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
-// invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker; the images
-// are built on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac
-// alone: a paired device reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
+// invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker, and a
+// refusal of them for want of that marker, known by its mode, has the remedy `setup.own`, no other refusal one
+// (QA-FIX-8 ruling); This Mac is listed by the name its first run gave it (F3). The images are built on a guest the
+// same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac alone: a paired device
+// reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const home = homeOf(grounds.home);
-    const open = behindTheMarker(home, opener(grounds));
+    const open = behindTheMarker(home, opener(tartOf(grounds)));
     const owned = own({
         clock: reach.now,
         home,
@@ -264,13 +257,15 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     shows.list(...fleet.calls);
     const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
     const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
-    return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(grounds, home, {
+    const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
+    return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, home, {
         address: async (context, name) => await leaseOf(open, context, name),
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: marked.names,
         pinned: owned.pinnedKey,
+        remedy: (error) => (isUnmarked(error) ? owning : undefined),
         ...shownBy(shows),
         run: async (context, name, command) => {
             const ran = await said(name, ranOn(context, name, command));

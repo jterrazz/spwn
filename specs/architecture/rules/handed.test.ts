@@ -6,7 +6,7 @@ const core = fileURLToPath(new URL('../../../core/', import.meta.url));
 
 // value: each brick of the Machine space, by the functions `core/core.ts` composes it through, as that file names them.
 const composers: Readonly<Record<string, readonly string[]>> = {
-    hypervisor: ['tart'],
+    hypervisor: ['opener'],
     image: ['ownImages'],
     machine: ['own', 'pairedMacs'],
     machinefile: ['machinefile', 'baked', 'declared'],

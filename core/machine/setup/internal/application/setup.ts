@@ -1,17 +1,19 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { badName, unnamed } from '../../contract/setup.ts';
-import type { Setup as Done, Init } from '../../contract/setup.ts';
+import type { Setup as Done, Init, Own } from '../../contract/setup.ts';
 import { sound } from '../domain/name.ts';
-import type { Folders, Name } from './gateway/gateway.ts';
+import type { Folders, Marker, Name } from './gateway/gateway.ts';
 
 export class Setup {
     readonly #name: Name;
     readonly #folders: Folders;
+    readonly #marker: Marker;
 
-    constructor(name: Name, folders: Folders) {
+    constructor(name: Name, folders: Folders, marker: Marker) {
         this.#name = name;
         this.#folders = folders;
+        this.#marker = marker;
     }
 
     // invariant: the name is judged before anything is written. The folders of the program's data are made, then the
@@ -34,6 +36,24 @@ export class Setup {
                 `keep the name ${named} in the memory of the engine`,
             ],
             writes: this.#folders.planned(),
+        };
+    }
+
+    // invariant: the marker of the account whose engine runs machines of its own is made here alone, once the call layer
+    // let the owner's yes through: one there is kept as it is (QA-FIX-8 ruling).
+    async own(context: Context): Promise<Own> {
+        const made = await this.#marker.make(context);
+        return { marker: this.#marker.planned(), made };
+    }
+
+    // invariant: the plan of the marker says its one step and its one write, and makes nothing.
+    ownPlan(): Plan {
+        const marker = this.#marker.planned();
+        return {
+            steps: [
+                `make the file ${marker}, so the engine of this account runs machines of its own, and keep it when it is there`,
+            ],
+            writes: [marker],
         };
     }
 

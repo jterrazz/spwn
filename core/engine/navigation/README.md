@@ -29,6 +29,7 @@ A face draws a tree and opens a page; it never knows which part of the program g
 - The count beside a machine that needs its owner, the inbox that lists it, and the sum of what waits: the count is `findings`', handed by the engine as a number per machine.
 - The name of a page, written and taken apart in one file.
 - The read of one page of blocks: `read` with its document, `unread` with the code and the sentence of the part that refused, `absent` for a name this build did not write and for a page whose body is code.
+- The remedy of machines that could not be listed: a page read `unread` for that, and the tree's group that says it, carry the button the judge it is handed answers for the error the listing refused with, judged sound as any button, and none when it knows none; a part's own refusal never carries one. It names no brick: the judge is the composition root's (QA-FIX-8 ruling, plan amendment 163).
 - The page of a machine's place, `machine/<machine>`, the one its entry opens: listed before the pages under it and read through what the space handed, for a machine that is there alone; a page of every machine of the same name is read first, and a build whose space hands none reads it `absent`.
 - The refusal of a document that is not sound, or that its pattern does not hold: it never reaches a face.
 

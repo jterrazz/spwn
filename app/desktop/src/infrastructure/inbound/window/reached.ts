@@ -19,13 +19,14 @@ export type Told = {
 export type Calling = Extract<Action, { readonly kind: 'call' }>;
 
 /**
- * One command asked on a machine in its own sheet: the `machine`, what was `typed` last, whether it is `running`, and
- * what the last one run became, `ran`, or why it was refused before it ran.
+ * One command asked on a machine in its own sheet: the `machine`, what was `typed` last, whether it is `running` and
+ * what it `says` meanwhile, and what the last one run became, `ran`, or why it was refused before it ran.
  */
 export type Commanding = {
     readonly machine: string;
     readonly ran: Ran | undefined;
     readonly running: boolean;
+    readonly says?: string;
     readonly typed: string;
 };
 
@@ -153,12 +154,44 @@ export function reaching<Held extends Reachable>(
     return false;
 }
 
+// value: the calls of the window that start a machine, while which a command on it waits.
+const STARTS = ['machines.start', 'machines.restart'];
+
+// value: whether the window's start of a machine is pending.
+function starting(pending: readonly string[], machine: string): boolean {
+    return STARTS.some((call) => pending.includes(`${call}:${machine}`));
+}
+
+// invariant: a wait for a start ends once the window's start of the machine is answered, whatever it became; who
+// invariant: watches the desk is told every change, and is removed once the wait ended.
+async function started<Held extends Reachable>(
+    holding: Holding<Held>,
+    watch: (told: () => void) => () => void,
+    machine: string,
+): Promise<void> {
+    if (!starting(holding.now().pending, machine)) {
+        return;
+    }
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    const unwatch = watch(() => {
+        if (!starting(holding.now().pending, machine)) {
+            resolve(undefined);
+        }
+    });
+    await promise;
+    unwatch();
+}
+
 // invariant: a command is run only as the words it is cut into, one at a time per sheet; a command that cannot be cut
 // invariant: is refused in the sheet before anything runs; leaving the sheet runs nothing, and what is running is let
-// invariant: run to its end, unseen.
+// invariant: run to its end, unseen. It is never run in silence: the sheet says at once that it runs, or, while the
+// invariant: window's start of its machine is pending, that the machine is starting, and the command runs once that
+// invariant: start is answered; a machine that did not come up refuses it in the command line's own words
+// invariant: (QA-FINAL-B's F4).
 export function commanding<Held extends Reachable>(
     exec: Shell['exec'],
     holding: Holding<Held>,
+    watch: (told: () => void) => () => void,
 ): (typed: string | undefined) => void {
     return (typed) => {
         const { command } = holding.now();
@@ -174,12 +207,31 @@ export function commanding<Held extends Reachable>(
             holding.hold({ ...holding.now(), command: { ...command, ran: cut, typed } });
             return;
         }
-        holding.hold({ ...holding.now(), command: { ...command, running: true, typed } });
+        const { machine } = command;
+        const says = starting(holding.now().pending, machine)
+            ? `${machine} is starting: the command runs once it is up.`
+            : `Running on ${machine}…`;
+        holding.hold({
+            ...holding.now(),
+            command: { machine, ran: undefined, running: true, says, typed },
+        });
         holding.begin(async () => {
-            const ran = await exec(command.machine, cut.words);
+            await started(holding, watch, machine);
+            const asked = holding.now().command;
+            if (asked?.machine !== machine || !asked.running) {
+                return;
+            }
+            holding.hold({
+                ...holding.now(),
+                command: { ...asked, says: `Running on ${machine}…` },
+            });
+            const ran = await exec(machine, cut.words);
             const now = holding.now().command;
-            if (now?.machine === command.machine && now.running) {
-                holding.hold({ ...holding.now(), command: { ...now, ran, running: false } });
+            if (now?.machine === machine && now.running) {
+                holding.hold({
+                    ...holding.now(),
+                    command: { machine, ran, running: false, typed: now.typed },
+                });
             }
         });
     };

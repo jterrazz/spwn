@@ -22,6 +22,7 @@ export type Shown =
     | { readonly document: PageDocument; readonly kept: boolean; readonly state: 'empty' }
     | {
           readonly marked: string | undefined;
+          readonly remedy: Action | undefined;
           readonly state: 'unread';
           readonly why: string | undefined;
       }
@@ -102,6 +103,6 @@ export function showing(line: EngineLine, read: PageRead): Shown {
         return { state: 'lost' };
     }
     return read.state === 'unread' && answering === 'yes'
-        ? { marked: read.marked, state: 'unread', why: read.why }
+        ? { marked: read.marked, remedy: read.remedy, state: 'unread', why: read.why }
         : { state: 'loading' };
 }

@@ -115,7 +115,7 @@ describe('state', () => {
         // Then - the first is loading and the second unread, under all three
         const answered = [
             { state: 'loading' },
-            { marked: 'failed', state: 'unread', why: 'refused' },
+            { marked: 'failed', remedy: undefined, state: 'unread', why: 'refused' },
         ];
         expect(states).toStrictEqual([answered, answered, answered]);
     });

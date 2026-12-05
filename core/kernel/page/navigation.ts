@@ -1,3 +1,5 @@
+import { soundButton } from './button.ts';
+import type { Button } from './button.ts';
 import type { Stamp } from './cards.ts';
 import { firstOf, wired } from './fields.ts';
 import type { Init } from './fields.ts';
@@ -43,8 +45,9 @@ export type Entry = {
     readonly page: string;
 };
 
-// value: why a group lists nothing: the refusal of who was asked, or nothing while it has not answered yet.
-export type Unread = { readonly why?: string | undefined };
+// value: why a group lists nothing: the refusal of who was asked, or nothing while it has not answered yet; and the
+// button that would change that when the engine knows one.
+export type Unread = { readonly remedy?: Button | undefined; readonly why?: string | undefined };
 
 // value: a group of entries, under its title when it has one. A group that was not read lists nothing and says so:
 // the tree never waits on what is far.
@@ -156,6 +159,10 @@ function soundEntry(where: string, at: number, under: string, held: Entry): stri
 function soundGroup(where: string, under: string, held: Group, at: number): string {
     if (held.unread !== undefined && held.entries.length > 0) {
         return `group ${at + 1} of ${where} was not read, and lists entries`;
+    }
+    const remedy = held.unread?.remedy;
+    if (remedy !== undefined && soundButton(remedy) !== '') {
+        return `the remedy of group ${at + 1} of ${where}: ${soundButton(remedy)}`;
     }
     return firstOf(held.entries.map((one) => soundEntry(where, at, under, one)));
 }

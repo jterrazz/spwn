@@ -627,6 +627,10 @@ svg {
     padding-left: 32px;
 }
 
+.beside {
+    display: contents;
+}
+
 .main {
     position: relative;
     display: flex;

@@ -14,7 +14,7 @@ const entry = wire.vocabulary('Entry', {
 
 const entries = wire.list(entry);
 
-const unreadWhy = wire.vocabulary('Unread', { why: said });
+const unreadWhy = wire.vocabulary('Unread', { remedy: wire.sometimes(buttonWire), why: said });
 
 const group = wire.vocabulary('Group', {
     entries,
@@ -69,7 +69,11 @@ const unanswered = wire.vocabulary('Unanswered', {
     remedy: wire.sometimes(buttonWire),
 });
 
-const refusal = wire.vocabulary('Refusal', { marked: said, why: said });
+const refusal = wire.vocabulary('Refusal', {
+    marked: said,
+    remedy: wire.sometimes(buttonWire),
+    why: said,
+});
 
 // value: the read of a page as the wire carries it, one state among five.
 export const readWire = wire.variants('state', {

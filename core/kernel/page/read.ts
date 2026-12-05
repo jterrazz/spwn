@@ -25,9 +25,11 @@ export type Answered = {
     readonly state: 'read';
 };
 
-// value: the page was refused: the code of the failure when one was declared, and its sentence.
+// value: the page was refused: the code of the failure when one was declared, its sentence, and the button that
+// would change that when the engine knows one.
 export type Refusal = {
     readonly marked?: string | undefined;
+    readonly remedy?: Button | undefined;
     readonly state: 'unread';
     readonly why?: string | undefined;
 };

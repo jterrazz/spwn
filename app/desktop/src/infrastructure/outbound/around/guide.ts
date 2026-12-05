@@ -1,9 +1,8 @@
 import type { Action, PageDocument, Stage } from '@spwn/core/extension/display';
 
-import type { Hypervisor } from '../../../application/gateway/engine.ts';
-import type { Mac } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
+import { checked, hypervised } from './checked.ts';
 import {
     asking,
     granted,
@@ -16,29 +15,7 @@ import {
 } from './granted.ts';
 import type { Guided, State, Walk } from './granted.ts';
 import { proposedAtEnd, proposedFirst } from './login.ts';
-
-// value: the room a first machine takes on the disk of this Mac, in bytes, which the Guide asks of it: a macOS image of
-// value: Tart unpacks to about 50 GB.
-const ROOM = 50_000_000_000;
-
-const GB = 1_000_000_000;
-
-// invariant: the step that checks this Mac says what the shell read: a chip that is not Apple silicon first, since no
-// invariant: machine runs there, then a disk with less than the room of a first machine, and "Not read" when nothing
-// invariant: was read, never a check passed.
-function checked(mac: Mac | undefined): State {
-    if (mac === undefined) {
-        return UNREAD;
-    }
-    const free = `${String(Math.floor(mac.free / GB))} GB free`;
-    if (mac.chip !== 'apple') {
-        return ['bad', 'Not Apple silicon'];
-    }
-    if (mac.free < ROOM) {
-        return ['warn', `${free}, ${String(ROOM / GB)} GB needed`];
-    }
-    return ['ok', `Apple silicon · ${free}`];
-}
+import { walkOf } from './marked.ts';
 
 // value: the steps of the Guide of the reference: each its name, what it says and the detail of it, the tone it is
 // value: left in once behind, its state as the reference draws it, and what is needed of it.
@@ -105,30 +82,6 @@ const CLOSED: Readonly<Record<string, string>> = {
     notifications: `A macOS permission. Its prompt shows once you press Ask. ${WAITS}.`,
 };
 
-// value: what the step This Mac says of the hypervisor's copy, by the trust the engine read in it.
-const HELD: Readonly<Record<Hypervisor['trust'], string>> = {
-    'not-placed': 'its copy not placed yet',
-    'not-read': 'its copy not read',
-    trusted: 'trusted',
-    untrusted: 'untrusted: Spwn will not run its copy',
-};
-
-// invariant: the step This Mac says the hypervisor as the engine read it, and "not read" while nothing answered; the
-// invariant: reference's walk, which reads no engine, says nothing of it.
-function hypervised(detail: string, hypervisor: Guided['hypervisor']): string {
-    if (hypervisor === undefined) {
-        return detail;
-    }
-    if (hypervisor === 'unread') {
-        return `${detail} Tart: not read.`;
-    }
-    const named =
-        hypervisor.version === undefined
-            ? hypervisor.name
-            : `${hypervisor.name} ${hypervisor.version}`;
-    return `${detail} Machines run on ${named}, ${HELD[hypervisor.trust]}.`;
-}
-
 // value: the call the name step saves the name of this Mac by, which the engine answers with the name it kept.
 export const NAMING = 'setup.init';
 
@@ -145,9 +98,11 @@ function stepped(id: string): string {
 // invariant: the buttons of what its last try found (`granted.ts`). The name is saved on either path, the process
 // invariant: letting `setup.init` through, and on the engine path its field starts empty, since the engine refuses
 // invariant: "This Mac" as a name (plan amendment 140 (a), R9). Once the engine kept a name, the step goes on by Next
-// invariant: and still offers to save another (QA-FINAL's R9).
-function leading(at: number, next: string, given: Guided): readonly Action[] {
-    const [id, label] = WALK[at] ?? ['', ''];
+// invariant: and still offers to save another (QA-FINAL's R9). The setup step of a home with no marker offers first
+// invariant: the engine's own button as it handed it, `setup.own`, which asks the owner's yes, and once a tree is read
+// invariant: without it goes on by Next (QA-FIX-8 ruling).
+function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
+    const [id, label] = walk;
     const skip = opening('Skip', next);
     const found = reaching(id, given);
     if (found !== undefined) {
@@ -161,6 +116,11 @@ function leading(at: number, next: string, given: Guided): readonly Action[] {
         return given.named === undefined
             ? [call('Save the name', NAMING, { weight: 'primary' }), skip]
             : [opening('Next', next, 'primary'), call('Save the name', NAMING)];
+    }
+    if (id === 'machines' && given.machines !== undefined) {
+        return given.machines === 'made'
+            ? [opening('Next', next, 'primary'), skip]
+            : [given.machines.remedy, skip];
     }
     if (id === 'ready') {
         return [
@@ -247,7 +207,8 @@ function walked(walk: Walk, given: Guided): Walk {
  * the shell read and the permissions as `given` says them; none for a step it has not.
  */
 export function guided(page: string, given: Guided): PageDocument | undefined {
-    const walk = WALK.map((one) => walked(one, given));
+    const all = walkOf(WALK, given.machines);
+    const walk = all.map((one) => walked(one, given));
     const at = walk.findIndex(([id]) => stepped(id) === page);
     const on = walk[at];
     if (on === undefined) {
@@ -256,14 +217,14 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
     const [id, label, says, detail] = on;
     const [tone, text] = on[5];
     const needed = on[6];
-    const counted = `Step ${String(at + 1)} of ${String(WALK.length)}`;
+    const counted = `Step ${String(at + 1)} of ${String(all.length)}`;
     return {
         blocks: [
             {
                 foot: 'Nothing here is forced: skip any step and Spwn still runs.',
                 kind: 'steps',
                 on: {
-                    actions: leading(at, stepped(WALK[at + 1]?.[0] ?? id), given),
+                    actions: leading(on, stepped(all[at + 1]?.[0] ?? id), given),
                     detail,
                     label,
                     needed: needed === '' ? counted : `${counted} · ${needed}`,

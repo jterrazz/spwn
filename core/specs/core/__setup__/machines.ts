@@ -123,12 +123,13 @@ function watched(kernel: Kernel, seen: string[], moved: Kernel['clock']): Kernel
 
 // value: what a proof lays beside its machines: parts, rows planted, fields of the world, the guests the double cannot
 // stand, what the program composes beside the core over the files of the project and what the engine gives it, a home
-// that holds no marker, and a span in milliseconds: once a guest holds a command, the proof moves the kernel's clock
-// past every wait longer than it.
+// that holds no marker, whether this computer is a Mac, and a span in milliseconds: once a guest holds a command, the
+// proof moves the kernel's clock past every wait longer than it.
 export type Options = {
     readonly besides?: (project: Grounds['project']['files'], given: Given) => Besides;
     readonly extensions?: readonly Extension[];
     readonly guests?: Guests;
+    readonly mac?: boolean;
     readonly passes?: number;
     readonly planted?: readonly Row[];
     readonly unmarked?: boolean;
@@ -244,7 +245,7 @@ export async function fleet(laid: readonly Laid[], options: Options = {}): Promi
             started: { pid: 0, since: '', socket: '' },
             ...options.world,
         },
-        grounds,
+        options.mac === true ? { ...grounds, mac: true } : grounds,
         ...(options.extensions ?? []),
     );
     closing.push(await core.remember(held, local.uid));

@@ -107,6 +107,11 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'The setting on the machine, until it is set again; a file you edited keeps your edit.',
         title: 'Take this setting back?',
     },
+    'setup.own': {
+        detail: 'Spwn runs machines of its own, on its own tart, in this account. Only one account of a Mac should say yes.',
+        loses: 'Nothing: the file it makes stays until you remove it.',
+        title: 'Run machines in this account?',
+    },
     'storage.erase': {
         detail: 'What the plugin keeps in the home of This Mac is deleted.',
         loses: 'Its data, which nothing rebuilds.',

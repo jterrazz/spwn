@@ -182,7 +182,53 @@ describe('sheet', () => {
         // Then - the bar and the page are out of reach, and the veil is drawn over the whole window, not the page alone
         expect(asked).toMatch(/<aside class="nav" aria-hidden="true" inert=""/u);
         expect(asked).toMatch(/<section class="main" aria-hidden="true" inert=""/u);
-        expect(asked).toMatch(/<\/section><div class="ui-veil"/u);
+        expect(asked).toMatch(
+            /<\/section><div class="beside" aria-hidden="true" inert=""><\/div><div class="ui-veil"/u,
+        );
+    });
+
+    // invariant: a sheet asked from a page drawn over the window, the Guide, is drawn over that page, which takes no press
+    // invariant: and no key until the sheet is answered or left (QA-FINAL-B's F1).
+    test('a sheet asked from the Guide is drawn over it, and the Guide is out of reach until the sheet leaves (F1)', async () => {
+        // Given - a desk on the Guide, whose one step offers the setup's button, which asks a yes
+        const own = {
+            asks: { kind: 'yes' as const },
+            call: 'setup.own',
+            kind: 'call' as const,
+            label: 'Set up this Mac',
+            weight: 'primary' as const,
+        };
+        const on = { actions: [own], detail: '', label: 'Machines', needed: '', says: '' };
+        const steps = { foot: '', kind: 'steps' as const, on, steps: [], title: 'Welcome' };
+        const held = desk(
+            {
+                ...quiet([]),
+                read: (page, _asked, heard) => {
+                    const document = { blocks: [steps], says: '' };
+                    heard(
+                        page === 'around/guide'
+                            ? { document, kept: false, state: 'read' }
+                            : { state: 'absent' },
+                    );
+                    return () => undefined;
+                },
+            },
+            shell,
+            work,
+        );
+        held.act((state) => opened(state, 'around/guide'));
+
+        // When - its button is pressed, the desktop drawn with its sheet, then the sheet left
+        held.make(own);
+        const asked = await drawn(held);
+        held.answer(undefined);
+        const left = await drawn(held);
+
+        // Then - the Guide is veiled under the sheet, which comes after it; once left, the Guide takes presses again
+        expect(asked).toMatch(
+            /<div class="beside" aria-hidden="true" inert=""><div class="ui-veil ui-dim">[\s\S]*<\/div><div class="ui-veil"[^>]*><div aria-label="Set up this Mac\?" aria-modal="true"/u,
+        );
+        expect(left).toContain('<div class="beside"><div class="ui-veil ui-dim">');
     });
 
     const create = {
@@ -298,6 +344,21 @@ describe('sheet', () => {
         expect(result.html.text).toContain('Linux aarch64\nwarned\n');
         expect(result.html.text).toContain('Exited with 3.');
         expect(result.html.text).toContain('value="uname -sm"');
+    });
+
+    test('the sheet of a command that runs says what it waits on, and offers no Run until it ended (F4)', async () => {
+        // Given - a command waiting on dev while dev starts
+        const command = { machine: 'dev', ran: undefined, running: true, typed: 'uname -a' };
+        const says = 'dev is starting: the command runs once it is up.';
+
+        // When - the sheet is drawn
+        const result = await component.render(
+            createElement(Command, { command: { ...command, says }, run: () => undefined }),
+        );
+
+        // Then - what it waits on is said as a status, and Run is closed
+        expect(result.html.text).toContain(`<p class="ran-said" role="status">${says}</p>`);
+        expect(result.html.text).toMatch(/<button[^>]*disabled=""[^>]*>Run<\/button>/u);
     });
 
     test('a command ended past its time, or refused before it ran, says so in the sheet', () => {

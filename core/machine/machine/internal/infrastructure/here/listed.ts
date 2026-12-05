@@ -20,6 +20,16 @@ export const thisMacListed: Machine = {
     state: 'running',
 };
 
+// value: the name the first run gave This Mac, and whether it gave one.
+export type Named = (context: Context) => Promise<readonly [string, boolean]>;
+
+// invariant: This Mac is listed with the name its first run gave it as its title, and with none before; its name stays
+// invariant: This Mac, the one every call on it is made by (QA-FINAL-B's F3).
+async function thisMacTitled(context: Context, named: Named | undefined): Promise<Machine> {
+    const [title, given] = (await named?.(context)) ?? ['', false];
+    return given ? { ...thisMacListed, title } : thisMacListed;
+}
+
 // value: the two reads This Mac's place asks of This Mac, each one the footprint of a Mac already pins: its memory, as
 // Activity asks it, and its data volume.
 const memoryRead: readonly string[] = [
@@ -112,7 +122,7 @@ export type Listed = {
 // invariant: marked or not, beside that refusal (amendment 144, GUI-A (2)); every other reader of the names is left as
 // invariant: it was. Off a Mac, the fleet is handed as it is and nothing is here.
 export function listedHere<Held extends Omit<Owned, 'marked'>>(
-    here: { readonly mac?: boolean },
+    here: { readonly mac?: boolean; readonly named?: Named },
     marked: Owned['marked'],
     owned: Held,
 ): Held & Listed {
@@ -123,7 +133,7 @@ export function listedHere<Held extends Omit<Owned, 'marked'>>(
     asked.list(...owned.calls);
     const first = bind(list, async (context, input) => {
         const fleet = await ask(context, asked, list, input);
-        return { machines: [thisMacListed, ...fleet.machines] };
+        return { machines: [await thisMacTitled(context, here.named), ...fleet.machines] };
     });
     return {
         ...owned,

@@ -140,6 +140,53 @@ export const olderTransport: Transport = playing((call, input) => {
         : written(told(call, input));
 });
 
+// value: the button the engine hands with a tree it could not list the machines of for want of the owner's marker.
+const OWNING = {
+    asks: { kind: 'yes' },
+    call: 'setup.own',
+    kind: 'call',
+    label: 'Set up this Mac',
+    weight: 'primary',
+} as const;
+
+// value: the tree of the recording as the engine of a home with no marker answers it: its machines a group that says
+// why, with the button that makes the marker.
+function unmarkedTree(): unknown {
+    const line = told('navigation.read', {});
+    const tree =
+        typeof line === 'object' && line !== null && 'answer' in line ? line.answer : undefined;
+    return {
+        answer: {
+            ...(typeof tree === 'object' && tree !== null ? tree : {}),
+            machine: [
+                {
+                    entries: [],
+                    title: 'Machines',
+                    unread: {
+                        remedy: OWNING,
+                        why: 'the machines of this account are run only in an account whose owner made the file ~/.config/spwn-next/own-machines',
+                    },
+                },
+            ],
+            places: [],
+        },
+    };
+}
+
+/**
+ * The socket of the recording in a home with no marker: its tree says why no machine is listed, with the engine's
+ * button `setup.own`, which makes the marker once the owner said yes; everything else is answered as recorded.
+ */
+export const unmarkedTransport: Transport = playing((call, input, word) => {
+    if (call === 'navigation.read') {
+        return written(unmarkedTree());
+    }
+    if (call === OWNING.call && word?.confirmed === true) {
+        return written({ answer: { made: true, marker: '.config/spwn-next/own-machines' } });
+    }
+    return written(told(call, input, word));
+});
+
 // value: what stops a read of the recording: nothing, since it is given once.
 const none = (): undefined => undefined;
 

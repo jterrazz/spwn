@@ -1,6 +1,6 @@
 extension: specbook
 summary: 'Read the specifications of a project: what each one says, and where each line is proved.'
-api: 37
+api: 38
 status: outline
 space: os
 pages:

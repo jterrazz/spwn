@@ -286,7 +286,7 @@ export function desk(engine: Choosing, shell: Shell, work: Work, later: Later = 
             asking({ ...held.asked, [which]: id });
         },
         plan: planner(engine, holding),
-        run: commanding(shell.exec, holding),
+        run: commanding(shell.exec, holding, watcher(watching)),
         stages: engine.stages,
         watch: watcher(watching),
     };
