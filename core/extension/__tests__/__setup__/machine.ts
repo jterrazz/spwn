@@ -15,6 +15,7 @@ export function machineOf(
 ): Machine {
     const histories = new Map<string, string[]>();
     return {
+        address: async () => await Promise.resolve(''),
         configuration: () => given.configuration ?? new Map(),
         engine: () => 0,
         entries: async (_context, kind) => [...(given.entries?.get(kind) ?? [])],

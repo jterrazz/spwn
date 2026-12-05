@@ -77,6 +77,8 @@ async function homeOf(e: Extension, machine: Machine, context: Context): Promise
 // invariant: the handle an extension is given reaches what its grants declare, and nothing else.
 export function scoped(e: Extension, machine: Machine): Machine {
     return {
+        address: async (context, name) =>
+            await after(granted(e, runOnMachine), async () => await machine.address(context, name)),
         configuration: () => configurationOf(e, machine),
         engine: () => machine.engine(),
         guest: () => machine.guest(),

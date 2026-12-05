@@ -1,2 +1,3 @@
 api 32 raised by PLAN-TS-2026-12-01.md amendment 143 (a): the optional field `emptyWhen` of a page
 api 33 raised by PLAN-TS-2026-12-01.md amendment 149 (a) and amendment 155: the optional field `runsOn` of an extension
+api 34 raised by PLAN-TS-2026-12-01.md amendment 159 and the EXT-P1 read's finding 1: the field `address` of a machine, where This Mac's hypervisor runs a guest

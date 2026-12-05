@@ -81,6 +81,8 @@ const undeclared: Declared = async () => await Promise.resolve(['', '', false] a
 // after the switches it is handed the key of; a machine the space says nothing of is one Spwn did not make.
 function reachedOf(fleet: () => Fleet): Reached & { readonly made: Made } {
     return {
+        address: async (context, machine) =>
+            await (fleet().address ?? noFleet.address)(context, machine),
         locate: async (context, machine) => {
             await (fleet().locate ?? noFleet.locate)(context, machine);
         },

@@ -25,6 +25,7 @@ export function unheld(name: string): never {
 // value: the handle of a machine whose reach to files is shut, whatever the machine itself holds the door to.
 export function shut(name: string, base: Handle): Handle {
     return {
+        address: async () => await Promise.resolve(''),
         configuration: base.configuration,
         engine: base.engine,
         entries: base.entries,

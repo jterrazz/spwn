@@ -14,6 +14,7 @@ async function nothing(): Promise<never> {
 
 // value: a machine no proof of this file reaches: the key `vm` plans with no machine in mind.
 const nowhere: Machine = {
+    address: nothing,
     configuration: () => new Map(),
     engine: () => 0,
     entries: nothing,

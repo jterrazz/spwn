@@ -152,6 +152,9 @@ export class Machine implements Handle {
 
     readonly guest = (): boolean => this.#guest;
 
+    readonly address = async (context: Context, machine: string): Promise<string> =>
+        await scoped(this.#of, this.#door()).address(context, machine);
+
     readonly home = async (): Promise<Home> => {
         if (this.#home === '') {
             throw homeless.of(this.#name);
