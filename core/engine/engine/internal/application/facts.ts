@@ -9,13 +9,21 @@ import { factsDocument } from '../../contract/facts.ts';
 // and it is read again.
 export const store = declare('engine.facts', refillable, factsDocument);
 
-// invariant: the one command a machine is asked what it is with, through the door every command takes: the kernel and
+// invariant: the one command a guest is asked what it is with, through the door every command takes: the kernel and
 // the architecture, then what the distribution says of itself, then what a Mac says of its version; a part a machine
 // cannot answer says nothing, and the command still answers.
 export const asked = [
     'sh',
     '-c',
     'uname -s; uname -m; cat /etc/os-release 2>/dev/null; sw_vers 2>/dev/null; true',
+] as const;
+
+// invariant: This Mac is asked by three reads of its pinned list, each its argv alone and no shell: its kernel, its
+// architecture and its version, the lines of the one answer in that order.
+export const askedOfAMac = [
+    ['uname', '-s'],
+    ['uname', '-m'],
+    ['sw_vers', '-productVersion'],
 ] as const;
 
 // value: a word of the answer, lowercased, when it is lowercase words; empty when it is not one.
@@ -141,15 +149,28 @@ export class Known {
         return factsOf(roleOf(machine), '', await this.#recorded(context, machine));
     }
 
+    async #answer(context: Context, machine: string): Promise<string> {
+        if (machine !== thisMac) {
+            return (await this.#reading.run(context, machine, asked)).output;
+        }
+        const [kernel, arch, version] = await Promise.all(
+            askedOfAMac.map(async (read) => {
+                const ran: Ran = await this.#reading.run(context, machine, read);
+                return ran.exit === 0 ? ran.output.trim() : '';
+            }),
+        );
+        return [kernel, arch, `ProductVersion: ${version ?? ''}`].join('\n');
+    }
+
     async #read(context: Context, machine: string): Promise<Traits> {
-        let ran: Ran;
+        let answer: string;
         try {
-            ran = await this.#reading.run(context, machine, asked);
+            answer = await this.#answer(context, machine);
         } catch {
             this.#asked.delete(machine);
             return await this.#kept(context, machine);
         }
-        const facts = factsOf(roleOf(machine), ran.output, await this.#recorded(context, machine));
+        const facts = factsOf(roleOf(machine), answer, await this.#recorded(context, machine));
         if (facts.system === '') {
             this.#asked.delete(machine);
             return await this.#kept(context, machine);
