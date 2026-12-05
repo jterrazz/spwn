@@ -30,7 +30,7 @@ describe('quit', () => {
             [0, '{"stopped":["dev"]}', ''],
             [
                 0,
-                '{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"stopped"}]}',
+                '{"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"stopped"}]}',
                 '',
             ],
         ]);

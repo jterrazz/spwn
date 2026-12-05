@@ -81,6 +81,7 @@ function recordOf(one: Laid): Uint8Array {
     const image = one.image ?? 'base';
     return encoder.encode(
         JSON.stringify({
+            id: one.name,
             image,
             kind: 'machine-record',
             made: '2026-11-30T00:00:00Z',

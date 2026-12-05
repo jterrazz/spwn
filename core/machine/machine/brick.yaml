@@ -15,9 +15,7 @@ needs:
     - core/kernel/secret
     - core/machine/hypervisor
 handed:
-    - carries
     - clock
-    - follow
     - home
     - key
     - locks

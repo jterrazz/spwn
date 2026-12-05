@@ -28,9 +28,9 @@ describe('lockdown', () => {
 
         // Then - refused by the machine brick before any step: nothing run as root, the machine still stopped
         expect(started).toContain(refused);
-        expect([rooted, listed.includes('{"name":"mini-mac","state":"stopped"')]).toStrictEqual([
-            [],
-            true,
-        ]);
+        expect([
+            rooted,
+            listed.includes('{"id":"mini-mac","name":"mini-mac","state":"stopped"'),
+        ]).toStrictEqual([[], true]);
     });
 });
