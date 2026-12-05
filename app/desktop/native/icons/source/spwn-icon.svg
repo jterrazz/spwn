@@ -6,15 +6,18 @@
     <linearGradient id="gRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".36"/><stop offset=".45" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
     <radialGradient id="gSheen"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>
-    <filter id="fTile" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".35"/></filter>
-    <filter id="fL" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#000" flood-opacity=".5"/></filter>
+    <filter id="fTile" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dx="0" dy="14"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer></filter>
+    <filter id="fL" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="11"/><feOffset dx="0" dy="10"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer></filter>
     <clipPath id="cT"><use href="#sq" transform="translate(100 100) scale(8.24)"/></clipPath>
+    <g id="mark" transform="translate(512 516) scale(7.4) translate(-48 -50) rotate(-9 48 50)" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#ghost" fill="#fff" fill-opacity=".08" stroke="#f4f4f6" stroke-width="6"/>
+      <circle cx="55" cy="45" r="8" fill="#ff9f0a"/><circle cx="55" cy="45" r="8" fill="url(#gD)"/>
+    </g>
   </defs>
-  <use href="#sq" transform="translate(100 100) scale(8.24)" fill="url(#gT)" filter="url(#fTile)"/>
+  <g filter="url(#fTile)"><use href="#sq" transform="translate(100 100) scale(8.24)"/></g>
+  <use href="#sq" transform="translate(100 100) scale(8.24)" fill="url(#gT)"/>
   <ellipse cx="512" cy="120" rx="560" ry="360" fill="url(#gSheen)" clip-path="url(#cT)"/>
   <use href="#sq" transform="translate(102 102) scale(8.2)" fill="none" stroke="url(#gRim)" stroke-width=".5"/>
-  <g filter="url(#fL)"><g transform="translate(512 516) scale(7.4) translate(-48 -50) rotate(-9 48 50)" stroke-linecap="round" stroke-linejoin="round">
-    <use href="#ghost" fill="#fff" fill-opacity=".08" stroke="#f4f4f6" stroke-width="6"/>
-    <circle cx="55" cy="45" r="8" fill="#ff9f0a"/><circle cx="55" cy="45" r="8" fill="url(#gD)"/>
-  </g></g>
+  <g filter="url(#fL)"><use href="#mark"/></g>
+  <use href="#mark"/>
 </svg>
