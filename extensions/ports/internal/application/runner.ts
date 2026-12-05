@@ -1,6 +1,8 @@
 import type { Context, Machine, Ran } from '@spwn/core/extension';
 
 import { noTailscale, refused, signedOut, unreadable } from '../../contract/ports.ts';
+import { bridgesOf } from '../domain/behind.ts';
+import type { Bridges } from '../domain/behind.ts';
 import { listeners, lists } from '../domain/listeners.ts';
 import type { Listener } from '../domain/listeners.ts';
 import { link, unanswered } from '../domain/ports.ts';
@@ -8,18 +10,6 @@ import type { Entry } from '../domain/ports.ts';
 import { read } from '../domain/tailnet.ts';
 import type { Tailnet } from '../domain/tailnet.ts';
 import { ended, firstLine, noProgram, off, served, set, status } from './tailscale.ts';
-
-// value: the program that says a guest's address on the network of its Mac, by its kernel.
-const addressed: Readonly<Record<string, readonly string[]>> = {
-    Darwin: ['ipconfig', 'getifaddr', 'en0'],
-    Linux: ['hostname', '-I'],
-};
-
-function firstIPv4(output: string): string | undefined {
-    return output
-        .split(/\s+/u)
-        .find((word) => /^\d{1,3}(?:\.\d{1,3}){3}$/u.test(word) && !word.startsWith('127.'));
-}
 
 // value: the gateway of the bound a program the ports run is cut off at: a signal that ends at the bound, asked anew
 // for each run, and the bound as the refusal says it.
@@ -84,24 +74,14 @@ export class Runner {
         return ran.exit === 0;
     }
 
-    // invariant: the address a guest has on the network its Mac gives it, as the guest says it: on Linux the first IPv4
-    // of `hostname -I`, on a Mac the IPv4 of its first interface. A guest that says none is unreadable, never shared.
-    async address(context: Context, machine: Machine): Promise<string> {
-        const name = machine.name();
-        const uname = await this.#reading(context, machine, ['uname', '-s']);
-        const kernel = uname.exit === 0 ? uname.output.trim() : '';
-        const command = Object.hasOwn(addressed, kernel) ? addressed[kernel] : undefined;
-        if (command === undefined) {
-            throw unreadable.of(
-                `${name}: no program says the address of ${kernel === '' ? 'its kernel' : kernel}`,
-            );
+    // invariant: the networks a Mac gives its guests and the addresses it holds, as its own `ifconfig` says them; one
+    // that cannot be read is unreadable, so nothing is carried to a guest by it.
+    async bridges(context: Context, mac: Machine): Promise<Bridges> {
+        const ran = await this.#reading(context, mac, ['ifconfig']);
+        if (ran.exit !== 0) {
+            throw unreadable.of(`${mac.name()}: \`ifconfig\` answered exit ${String(ran.exit)}`);
         }
-        const ran = await this.#reading(context, machine, command);
-        const found = ran.exit === 0 ? firstIPv4(ran.output) : undefined;
-        if (found === undefined) {
-            throw unreadable.of(`${name}: \`${command.join(' ')}\` said no address`);
-        }
-        return found;
+        return bridgesOf(ran.output);
     }
 
     async tailnet(context: Context, machine: Machine): Promise<Tailnet> {

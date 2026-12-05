@@ -40,7 +40,7 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        histories: ['ports'],
+        histories: ['ports', 'carried'],
         listed: { icon: 'arrows', order: 3 },
         name: 'ports',
         outline: false,

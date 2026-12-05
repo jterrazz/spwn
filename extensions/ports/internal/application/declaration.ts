@@ -26,6 +26,7 @@ import {
     unnamed,
     unshare,
 } from '../../contract/ports.ts';
+import { carriedHistory } from './carried.ts';
 import { Ports } from './ports.ts';
 import type { Bound } from './runner.ts';
 import { brief, kept } from './table.ts';
@@ -160,6 +161,12 @@ export function declared(handed: Handed): Extension {
                     'The ports of the machine Spwn shares and was told of, and the entries of the private network it owes a removal, its last word alone.',
                 keeps: 1,
                 name: kept,
+            },
+            {
+                description:
+                    'The entries a Mac serves for its guests, each with the guest it proxies to, its last word alone.',
+                keeps: 1,
+                name: carriedHistory,
             },
         ],
         jobs: [

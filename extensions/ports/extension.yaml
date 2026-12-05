@@ -1,6 +1,6 @@
 extension: ports
 summary: 'See what listens on a machine, and share a port beyond it.'
-api: 33
+api: 34
 status: living
 space: machine
 grants:
@@ -134,3 +134,4 @@ jobs:
     - tailnet
 histories:
     - ports
+    - carried

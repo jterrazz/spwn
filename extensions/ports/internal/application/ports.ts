@@ -19,7 +19,7 @@ import type { Ports as Answered } from '../../contract/ports.ts';
 import { onMachine, onNetwork, onTailnet } from '../domain/address.ts';
 import { port, shareable } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
-import { Table } from '../domain/table.ts';
+import type { Table } from '../domain/table.ts';
 import { Alone } from './alone.ts';
 import { Networks } from './networks.ts';
 import { Runner } from './runner.ts';
@@ -51,9 +51,9 @@ export class Ports {
 
     // invariant: the list says what Spwn shares and was told of, then every other port a program of the machine
     // listens on, by who reaches it, the widest of its addresses; a port the machine alone reaches is listed only with
-    // `--all`. A guest sits behind its Mac's network, so what it listens on every interface reaches its Mac and the
-    // private network alone, never the network around (the oracle's `BehindMac`). A machine whose listeners cannot be
-    // read lists nothing.
+    // `--all`. A guest behind its Mac's network reaches its Mac and the private network alone with what it listens on
+    // every interface, never the network around (the oracle's `BehindMac`); a guest bridged onto that network is
+    // reached by it (the oracle's `Bridged`). A machine whose listeners cannot be read lists nothing.
     async list(
         context: Context,
         machine: Machine,
@@ -61,7 +61,7 @@ export class Ports {
     ): Promise<Answered> {
         const table = await tableOf(context, machine);
         const heard = await this.#runner.listeners(context, machine);
-        const widest = machine.guest() ? onTailnet : onNetwork;
+        const widest = (await this.#networks.behind(context, machine)) ? onTailnet : onNetwork;
         const known = new Set([
             ...table.shares.map((one) => one.port),
             ...table.declared.map((one) => one.port),
@@ -216,22 +216,19 @@ export class Ports {
     // forgotten once the network no longer serves it; a share whose entry the network no longer serves, taken back
     // outside Spwn or gone with the machine that served it, is forgotten and never served again by itself. A network
     // that could not be read changes nothing, and a machine that shares nothing beyond itself is asked nothing. An entry
-    // a guest's Mac serves is asked of that Mac's network, and kept while no Mac was opened to ask.
+    // a guest's Mac serves is asked of that Mac's network, and kept while no Mac was opened to ask (`beaten`); the Mac's
+    // own beat takes back what it carries for a guest that is gone (`release`).
     async tick(context: Context, machine: Machine, _at: Date): Promise<void> {
         await this.#alone(async () => {
+            if (this.#networks.carrier(machine)) {
+                await this.#networks.release(context, machine);
+            }
             const table = await tableOf(context, machine);
             const beyond = table.shares.some((one) => one.entry !== undefined);
             if (table.owed.length === 0 && !beyond) {
                 return;
             }
-            const { asked, net } = await this.#networks.reasked(context, machine, table);
-            const next = new Table({
-                declared: table.declared,
-                owed: asked.filter((entry) => net(entry)),
-                plain: table.plain,
-                shares: table.shares.filter((one) => one.entry === undefined || net(one.entry)),
-            });
-            await save(context, machine, next);
+            await save(context, machine, await this.#networks.beaten(context, machine, table));
         });
     }
 
@@ -285,7 +282,7 @@ export class Ports {
         await save(context, machine, left);
         const { plain: _was, ...rest } = one.entry;
         const entry: Entry = plain ? { ...rest, plain: true } : rest;
-        const said = await this.#runner.serve(context, at, entry);
+        const said = await this.#networks.serve(context, machine, at, entry);
         const next = left.with({ entry, link: said, port: one.port, to: one.to });
         await save(context, machine, next);
         return next;

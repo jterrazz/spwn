@@ -8,7 +8,7 @@ import { Table } from '../domain/table.ts';
 // value: the history Spwn keeps the ports of a machine in, its last word alone: the whole table, written at once.
 export const kept = 'ports';
 
-const entryDocument = wire.document('', {
+export const entryDocument = wire.document('', {
     port: wire.integer(),
     served: wire.integer(),
     funnel: wire.bool(),
