@@ -7,10 +7,11 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { refillable } from '../../../../../kernel/record/record.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { over } from '../../../composition.ts';
 import { notHere } from '../../../contract/facts.ts';
-import { asked, askedOfAMac, factsOf, Known } from '../../../internal/application/facts.ts';
+import { asked, askedOfAMac, factsOf, Known, store } from '../../../internal/application/facts.ts';
 
 // value: what a work was refused with, empty when it was not.
 async function refusedOf(work: () => Promise<void>): Promise<string> {
@@ -220,6 +221,15 @@ describe('facts', () => {
             '',
             'host',
         ]);
+    });
+
+    test('what the machines say is kept in a store a reset empties, since each is asked again', () => {
+        // Given - the store the engine keeps what each machine said in
+
+        // When - its name and what a reset does to it are read
+
+        // Then - it is `engine.facts`, and a reset empties it with the other stores filled again
+        expect([store.name, store.keeping]).toStrictEqual(['engine.facts', refillable]);
     });
 
     test('the Mac the engine runs on is asked by three pinned reads, each its argv alone, and says what a Mac is', async () => {
