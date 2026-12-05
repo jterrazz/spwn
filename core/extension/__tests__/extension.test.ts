@@ -104,7 +104,8 @@ const beyond = new Set([
 // `Machine.facts`, what a machine says it is; and in the rise to 35 (plan amendments 159 and 170), `Machine.address`, where
 // This Mac's hypervisor runs a machine of its fleet. The rise to 36 is the wire's alone: every answer of `machines.*`
 // carries the machine's id beside its name (divergences.md, "The machines", plan amendments 157, 160 and 170), and no
-// type of this face moves.
+// type of this face moves. The rise to 37 is the wire's alone too: the `operation` line an act that lasts tells, and the
+// four calls `operations.*` (divergences.md, "The calls the port adds", plan amendments 160 and 170).
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
@@ -114,7 +115,7 @@ const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
 // value: the types the port gives beyond the Go's, in the same rise to 34 (plan amendment 159): what a machine says it
 // is and its role, and an adapted part, its adapters and where each is placed.
 const typesBeyond = new Set(['Adapted', 'Adapter', 'Adapting', 'On', 'Role', 'Traits']);
-const raisedApi = 36;
+const raisedApi = 37;
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));
@@ -171,7 +172,7 @@ describe('extension', () => {
 
         // Then - the port says the one after it, raised by the field beyond the Go's; the files loaded are the zone's
         expect([number?.kind === 'value' ? number.literal : undefined, api]).toStrictEqual([
-            31, 36,
+            31, 37,
         ]);
         expect(files).toStrictEqual([
             'adapter.ts',

@@ -1,6 +1,6 @@
 extension: design
 summary: 'Hold the design of a project: its marks, its values, and the pages that show them.'
-api: 36
+api: 37
 status: outline
 space: os
 pages:

@@ -1,4 +1,4 @@
-api: 36
+api: 37
 
 face core/extension/index.ts
     Action  core/kernel/confirmation/confirmation.ts
@@ -711,8 +711,8 @@ export type Kind = {
 };
 
 file core/extension/display.ts
-export declare const api = 36;
-    = 36
+export declare const api = 37;
+    = 37
 export declare function definePage<Document>(code: string, is: (document: unknown) => document is Document, draw: (document: Document) => string): CodedPage;
 export declare function escaped(text: string): string;
 export declare function isDocument(value: unknown): value is object;
