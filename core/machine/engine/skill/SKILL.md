@@ -19,9 +19,6 @@ spwn-next engine extensions
 
 Usage: `spwn-next engine extensions [--json]`
 
-When it fails:
-
-
 ## engine configuration
 
 Read how the program runs: every key each unit declares, its value, and the variable that sets it.
@@ -31,6 +28,3 @@ spwn-next engine configuration
 ```
 
 Usage: `spwn-next engine configuration [--json]`
-
-When it fails:
-
