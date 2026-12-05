@@ -41,7 +41,13 @@ const POLL: Duration = Duration::from_millis(50);
 // invariant: is not absolute, a name that climbs, a link anywhere on the way or at the program, a program that is no
 // invariant: plain file, and a name on the way that others can write, places none.
 pub fn bundled(resources: Option<PathBuf>) -> Option<PathBuf> {
-    walked(resources).ok()
+    walked(resources, UNDER_RESOURCES).ok()
+}
+
+// invariant: another program of the bundle is placed as the engine is, at `under` beneath its resources, by the same
+// walk: no link, nothing others can write, never one of the PATH.
+pub fn bundled_at(resources: Option<PathBuf>, under: &str) -> Option<PathBuf> {
+    walked(resources, under).ok()
 }
 
 // value: why a bundle places no engine: a name on the way that others can write, or any other refusal.
@@ -51,11 +57,11 @@ enum Unplaced {
     Other,
 }
 
-fn walked(resources: Option<PathBuf>) -> Result<PathBuf, Unplaced> {
+fn walked(resources: Option<PathBuf>, under: &str) -> Result<PathBuf, Unplaced> {
     let program = resources
         .filter(|folder| folder.is_absolute())
         .ok_or(Unplaced::Other)?
-        .join(UNDER_RESOURCES);
+        .join(under);
     let mut walked = PathBuf::new();
     for name in program.components() {
         match name {
@@ -85,7 +91,7 @@ pub const OPEN_FOLDER: &str =
 // invariant: a bundle that places no engine because a name on the way to it is one others can write is said by
 // invariant: `OPEN_FOLDER`; one that places its engine, or refuses it for any other reason, is said by none.
 pub fn unplaced(resources: Option<PathBuf>) -> Option<&'static str> {
-    matches!(walked(resources), Err(Unplaced::Open)).then_some(OPEN_FOLDER)
+    matches!(walked(resources, UNDER_RESOURCES), Err(Unplaced::Open)).then_some(OPEN_FOLDER)
 }
 
 // value: which file a program is: its device and inode, its length and its time of modification (mtime), read with no

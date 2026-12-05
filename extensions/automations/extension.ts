@@ -1,4 +1,5 @@
 import {
+    adapted,
     asArgument,
     asSwitch,
     defineCall,
@@ -8,6 +9,7 @@ import {
     layersIcon,
     listing,
     machineSpace,
+    on,
     onMachine,
     runOnMachine,
     takesText,
@@ -52,6 +54,7 @@ export function automations(): Extension {
         name: 'automations',
         summary: 'See what a machine runs with no window, and remove what should not.',
         space: machineSpace,
+        adapters: [adapted('jobs', [on('macos')])],
         grants: [runOnMachine, homeFiles],
         home: [folder],
         calls: [

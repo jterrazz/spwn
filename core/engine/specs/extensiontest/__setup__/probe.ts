@@ -9,6 +9,7 @@ export function probe(): { readonly machine: Machine; readonly reached: Grant[] 
         configuration: () => new Map(),
         engine: () => 0,
         entries: async () => await Promise.resolve([]),
+        facts: () => ({ arch: '', distro: '', like: [], role: 'host', system: '', version: '' }),
         guest: () => false,
         history: async () => await Promise.resolve([]),
         home: async () => {

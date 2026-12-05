@@ -27,6 +27,15 @@ export function done(call: Call): string {
     return (DONE[call.call] ?? ((made: string) => `Done on ${made}.`))(on);
 }
 
+// value: the call the Guide's name step saves the name of this Mac by.
+export const NAMING = 'setup.init';
+
+// value: what the window says once the engine kept the name of this Mac, and when its answer holds none (QA-FINAL's R9).
+export function named(name: string): string {
+    return `This Mac is named ${name} in Spwn.`;
+}
+export const UNSAVED = 'The name was not saved: the engine answered without the name it keeps.';
+
 /** What the window says of a call no engine answered, in its words, with what the process said. */
 export function unmade(call: Call, said: string): string {
     return `Nothing was done on ${madeOn(call)}: the engine did not answer (${said}).`;

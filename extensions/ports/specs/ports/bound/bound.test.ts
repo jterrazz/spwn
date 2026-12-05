@@ -44,6 +44,7 @@ function hungOn(hung: string): { readonly handle: Handle; readonly machine: Mach
         configuration: machine.configuration,
         engine: machine.engine,
         entries: machine.entries,
+        facts: () => ({ arch: '', distro: '', like: [], role: 'guest', system: '', version: '' }),
         guest: machine.guest,
         history: machine.history,
         home: machine.home,
