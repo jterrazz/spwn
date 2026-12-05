@@ -106,7 +106,7 @@ describe('seams', () => {
         // When - the first run names This Mac
         const told = await on.run('setup', 'init', '--name', 'studio', '--yes');
 
-        // Then - its folders said and made below the home, the one door opened on the home, the name kept
+        // Then - its folders made below the home, the door opened on the home alone, the name kept
         const rows = await on.rows();
         expect([
             told,
@@ -119,7 +119,7 @@ describe('seams', () => {
                 `{"name":"studio","folders":["~/${leaf}","~/${leaf}/vms","~/${leaf}/sources"]}`,
                 '',
             ],
-            [on.home],
+            [on.home, on.home],
             [true, true, true],
             1,
         ]);
