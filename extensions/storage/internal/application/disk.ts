@@ -82,7 +82,7 @@ async function measured(context: Context, machine: Machine): Promise<Read> {
 
 // invariant: the home is asked of the machine once, by name, since a command of the machine may start in another
 // folder; a machine that names no whole path names no home, and its caches are never read as absent.
-async function asked(context: Context, machine: Machine): Promise<string> {
+export async function asked(context: Context, machine: Machine): Promise<string> {
     let ran: { readonly exit: number; readonly output: string };
     try {
         ran = await machine.run(context, 'printenv', 'HOME');

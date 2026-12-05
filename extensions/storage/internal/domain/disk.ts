@@ -97,21 +97,20 @@ export function size(exit: number, printed: string): Sized {
     return megabytes(kilobytes * 1024);
 }
 
-function clean(at: string): boolean {
-    return (
-        at === '/' ||
-        (at.startsWith('/') &&
-            at
-                .slice(1)
-                .split('/')
-                .every((part) => part !== '' && part !== '.' && part !== '..'))
-    );
+// invariant: a path below a home is named from it by parts that are each a name: never empty, absolute or climbing.
+export function relative(at: string): boolean {
+    return at !== '' && at.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+}
+
+// invariant: a whole path is the root, or the root followed by a path below it.
+export function whole(at: string): boolean {
+    return at === '/' || (at.startsWith('/') && relative(at.slice(1)));
 }
 
 // invariant: a home is the one line a machine printed for it, a whole path already clean; anything else names none.
 export function home(printed: string): readonly [string, boolean] {
     const named = printed.endsWith('\n') ? printed.slice(0, -1) : printed;
-    if (named === '' || named.includes('\n') || !clean(named)) {
+    if (named === '' || named.includes('\n') || !whole(named)) {
         return ['', false];
     }
     return [named, true];

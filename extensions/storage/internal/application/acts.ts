@@ -14,8 +14,14 @@ import {
 } from '../../contract/storage.ts';
 import type { Erased, Moved, PluginInput } from '../../contract/storage.ts';
 import { placed } from '../domain/settings.ts';
+import { commanded } from './commanded.ts';
 
+// invariant: a virtual machine's home is reached by its own commands, and every other machine's through the door
+// of This Mac, which refuses all but This Mac.
 async function homeOf(context: Context, machine: Machine): Promise<Home> {
+    if (machine.guest()) {
+        return commanded(machine);
+    }
     try {
         return await machine.home(context);
     } catch (error) {
