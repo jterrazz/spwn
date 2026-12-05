@@ -220,7 +220,7 @@ export function over(
             },
             pinned: held.pinned,
         }),
-        acts: actsOf(held.parts),
+        acts: actsOf(held.parts, spaces?.lists),
         calls: program,
         end: held.ends,
         ended: notices.ended,

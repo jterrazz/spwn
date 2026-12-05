@@ -18,9 +18,16 @@ export function toldOf(parts: readonly Extension[]): readonly Told[] {
     );
 }
 
-// value: the calls the pages of the parts declare as acts, each once and in the order of their names.
-export function actsOf(parts: readonly Extension[]): readonly string[] {
-    const acts = parts.flatMap((part) => (part.pages ?? []).flatMap((page) => page.acts ?? []));
+// value: the calls the pages of the parts and the lists of the spaces declare as acts, each once and in the order of
+// their names.
+export function actsOf(
+    parts: readonly Extension[],
+    lists: readonly { readonly acts?: readonly string[] }[] = [],
+): readonly string[] {
+    const acts = [
+        ...parts.flatMap((part) => (part.pages ?? []).flatMap((page) => page.acts ?? [])),
+        ...lists.flatMap((list) => list.acts ?? []),
+    ];
     return [...new Set(acts)].toSorted();
 }
 

@@ -56,7 +56,8 @@ export function declaredActs(kernel: Grounds['kernel'], door: Door = refused): r
 // invariant: the program as the shipped engine declares it in a project, the composition `composing` makes (the core,
 // the journal and the Library beside it, the extensions the program lists), composed over grounds whose doors refuse
 // and never opened: its calls are the one list the differential, the replay, the ledger and a layer's gate read as the
-// calls the port declares, and its acts the ones its pages declare, the core parts' and the extensions'.
+// calls the port declares, and its acts the ones its pages declare, the core parts', the extensions' and the lists'
+// beside them, the Library's among them.
 function declaring(
     kernel: Grounds['kernel'],
     door: Door,
@@ -81,6 +82,7 @@ function declaring(
         home: { path: '' },
         hosting: { on: 'linux', wait: async () => await door('wait') },
         kernel,
+        lists: composed.lists,
         project: { files: closedBy(door), path: '' },
         self: '',
         state: '',

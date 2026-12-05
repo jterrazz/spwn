@@ -126,6 +126,29 @@ export function spaces(machines: Machines): Given {
     };
 }
 
+// value: the pages of the Machine space read once a proof hands the brick, a list that opens a thing under its name,
+// which says what it was handed, beside one that opens nothing.
+export function opening(machines: Machines): Given {
+    return {
+        machines,
+        pages: [
+            {
+                group: '',
+                icon: 'shapes',
+                id: 'shelf',
+                opens: true,
+                order: 1,
+                title: 'Shelf',
+                whole: async (_context: Context, opened: string) =>
+                    await Promise.resolve(
+                        document({ says: `opened ${opened === '' ? 'nothing' : opened}` }),
+                    ),
+            },
+            { group: '', icon: 'database', id: 'images', order: 2, title: 'Images', whole: images },
+        ],
+    };
+}
+
 // value: machines that are there, by their names.
 export function these(...names: readonly string[]): Machines {
     return async () => await Promise.resolve(names);

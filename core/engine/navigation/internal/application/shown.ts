@@ -8,8 +8,9 @@ import type { Document } from '../../../../kernel/page/page.ts';
 // page whose body is code; what reads it over every machine of a scope, none for a page read one machine at a time;
 // whether its part is on for a machine, none for a part on everywhere; whether its part is an outline, an entry of the
 // tree of its space that nothing reads yet; the title of the group of its space that lists it, for a page of a space
-// read once for the whole space and never for a machine; and what reads that page once, none for the page of a list
-// its brick does not answer yet.
+// read once for the whole space and never for a machine; what reads that page once, none for the page of a list its
+// brick does not answer yet, handed what a longer name holds past the page's, none for the page itself; and whether the
+// list opens a thing under its name, as the Library opens one file of it.
 export type Shown = {
     readonly every?: (
         context: Context,
@@ -21,12 +22,13 @@ export type Shown = {
     readonly icon: string;
     readonly id: string;
     readonly on?: (context: Context, machine: string) => Promise<boolean>;
+    readonly opens?: boolean;
     readonly order: number;
     readonly outline?: boolean;
     readonly read?: (context: Context, machine: string, span: string) => Promise<Document>;
     readonly space?: string;
     readonly title: string;
-    readonly whole?: (context: Context) => Promise<Document>;
+    readonly whole?: (context: Context, opened: string) => Promise<Document>;
 };
 
 export async function isOn(shown: Shown, context: Context, machine: string): Promise<boolean> {
