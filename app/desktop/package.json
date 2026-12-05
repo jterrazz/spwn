@@ -9,12 +9,18 @@
         "./linux": "./src/linux.ts"
     },
     "scripts": {
+        "build": "vite build",
+        "tauri": "tauri",
         "test": "vitest --run"
     },
     "dependencies": {
-        "@spwn/extension": "workspace:*"
+        "@spwn/extension": "workspace:*",
+        "@tauri-apps/api": "^2.9.0"
     },
     "devDependencies": {
-        "@types/node": "^26.6.5"
+        "@tauri-apps/cli": "^2.12.4",
+        "@types/node": "^26.6.5",
+        "happy-dom": "^20.0.0",
+        "vite": "^8.3.5"
     }
 }
