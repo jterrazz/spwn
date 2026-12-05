@@ -2,7 +2,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use super::{exec_words, named, open_words, opener, run, ssh_words, OPENER, OPENERS, PROGRAM};
+use super::{exec_words, here_words, named, open_words, opener, run, ssh_words, OPENER, OPENERS, PROGRAM, THIS_MAC};
 use crate::next::REACHED;
 
 fn folder(name: &str) -> PathBuf {
@@ -83,6 +83,20 @@ fn an_opener_is_refused_before_anything_is_written() {
     std::fs::create_dir(under.join(OPENERS)).unwrap();
     std::fs::set_permissions(under.join(OPENERS), std::fs::Permissions::from_mode(0o777)).unwrap();
     assert!(opener(&under, &program, "/h", "dev").is_err());
+}
+
+// invariant: a terminal on This Mac, the place's Open terminal (plan amendment 145 (b), D3), is Terminal opened on the
+// HOME the app runs with, by `open` and its words alone: no opener, no program of the bundle, no ssh; a HOME that is not
+// absolute or holds a line break or a NUL opens nothing. This Mac is still no name a command is run on.
+#[test]
+fn a_terminal_on_this_mac_opens_terminal_on_the_home() {
+    assert_eq!(THIS_MAC, "This Mac");
+    assert_eq!(here_words("/Users/me"), Ok(words(&["-b", "com.apple.Terminal", "/Users/me"])));
+    for refused in ["", "Users/me", "-a", "/Users/me\nexport X=1", "/Users/me\0"] {
+        assert!(here_words(refused).is_err(), "{refused:?}");
+    }
+    assert!(!named(THIS_MAC));
+    assert!(exec_words(THIS_MAC, &words(&["uname"])).is_err());
 }
 
 // invariant: the opener, run as Terminal runs it, runs the program it names with `machines ssh` and the machine of its
