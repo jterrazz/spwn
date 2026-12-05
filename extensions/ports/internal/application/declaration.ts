@@ -171,6 +171,9 @@ export function declared(handed: Handed): Extension {
             },
         ],
         name: 'ports',
+        opens: async (context, machine) => {
+            await used.opens(context, machine);
+        },
         pages: [
             {
                 acts: [share.name],

@@ -56,6 +56,23 @@ export function target(of: number): string {
     return `http://127.0.0.1:${String(of)}`;
 }
 
+// value: where a guest's port is reached from its Mac: the address the guest has on the network its Mac gives it.
+export function reaching(address: string, of: number): string {
+    const host = address.includes(':') ? `[${address}]` : address;
+    return `http://${host}:${String(of)}`;
+}
+
+// invariant: an entry Spwn set proxies to the loopback of the machine that serves it, or, served by a guest's Mac, to
+// the guest's address: an entry whose target is not its port's loopback is its Mac's.
+export function onMac(entry: Entry): boolean {
+    return entry.target !== target(entry.port);
+}
+
+// value: the ports of a Mac a share of its guests takes, from the lowest, and how many one guest holds at most, as the
+// oracle reserved them (`catalog/ports.go:15`).
+export const macPorts: readonly number[] = Array.from({ length: 1000 }, (_, at) => 40_000 + at);
+export const mostPerGuest = 20;
+
 // value: the ports the internet reaches a machine on through the private network, in the order a share takes them.
 export const funnels: readonly number[] = [443, 8443, 10_000];
 

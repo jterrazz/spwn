@@ -16,14 +16,15 @@ import {
     unnamed,
 } from '../../contract/ports.ts';
 import type { Ports as Answered } from '../../contract/ports.ts';
-import { onMachine } from '../domain/address.ts';
-import { port, shareable } from '../domain/ports.ts';
+import { onMachine, onNetwork, onTailnet } from '../domain/address.ts';
+import { onMac, port, shareable } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import { Table } from '../domain/table.ts';
+import type { Tailnet } from '../domain/tailnet.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
 import { answer, save, tableOf } from './table.ts';
-import { off, placed, still } from './tailscale.ts';
+import { off, placed, still, throughMac } from './tailscale.ts';
 
 // value: who reaches a port that listens, in the words of the list, by its reach from the narrowest.
 const reaches: readonly string[] = [audience.local, audience.private, needsYou];
@@ -35,14 +36,26 @@ type Served = Share & { readonly entry: Entry };
 export class Ports {
     readonly #runner: Runner;
     #held: Promise<void> = Promise.resolve();
+    #mac: Machine | undefined;
 
     constructor(bound: Bound) {
         this.#runner = new Runner(bound);
     }
 
+    // invariant: the Mac the engine runs on is the Mac of every guest it reaches, so its handle, handed as the engine
+    // opens, is the one a guest's share is served through; a guest handed there is never taken for it.
+    async opens(_context: Context, machine: Machine): Promise<void> {
+        if (!machine.guest()) {
+            this.#mac = machine;
+        }
+        await Promise.resolve();
+    }
+
     // invariant: the list says what Spwn shares and was told of, then every other port a program of the machine
     // listens on, by who reaches it, the widest of its addresses; a port the machine alone reaches is listed only with
-    // `--all`. A machine whose listeners cannot be read lists nothing.
+    // `--all`. A guest sits behind its Mac's network, so what it listens on every interface reaches its Mac and the
+    // private network alone, never the network around (the oracle's `BehindMac`). A machine whose listeners cannot be
+    // read lists nothing.
     async list(
         context: Context,
         machine: Machine,
@@ -50,6 +63,7 @@ export class Ports {
     ): Promise<Answered> {
         const table = await tableOf(context, machine);
         const heard = await this.#runner.listeners(context, machine);
+        const widest = machine.guest() ? onTailnet : onNetwork;
         const known = new Set([
             ...table.shares.map((one) => one.port),
             ...table.declared.map((one) => one.port),
@@ -62,7 +76,7 @@ export class Ports {
             .map((one) => ({
                 on: one.on,
                 port: one.port,
-                reach: reaches[one.reach()] ?? needsYou,
+                reach: reaches[Math.min(one.reach(), widest)] ?? needsYou,
             }));
         return { ...answer(machine.name(), table), listening };
     }
@@ -149,7 +163,7 @@ export class Ports {
             const left = table.without(shared);
             if (
                 current.entry === undefined ||
-                (await this.#runner.remove(context, machine, current.entry))
+                (await this.#removed(context, machine, current.entry))
             ) {
                 await save(context, machine, left);
                 return answer(name, left);
@@ -203,7 +217,8 @@ export class Ports {
     // invariant: at each beat, every entry owed is asked of the network again, in the mode it was served in, and
     // forgotten once the network no longer serves it; a share whose entry the network no longer serves, taken back
     // outside Spwn or gone with the machine that served it, is forgotten and never served again by itself. A network
-    // that could not be read changes nothing, and a machine that shares nothing beyond itself is asked nothing.
+    // that could not be read changes nothing, and a machine that shares nothing beyond itself is asked nothing. An entry
+    // a guest's Mac serves is asked of that Mac's network, and kept while no Mac was opened to ask.
     async tick(context: Context, machine: Machine, _at: Date): Promise<void> {
         await this.#alone(async () => {
             const table = await tableOf(context, machine);
@@ -211,20 +226,72 @@ export class Ports {
             if (table.owed.length === 0 && !beyond) {
                 return;
             }
-            const first = await this.#runner.tailnet(context, machine);
-            const asked = table.owed.filter((entry) => first.has(entry));
+            const first = await this.#served(context, machine, table);
+            const asked = table.owed.filter((entry) => first(entry));
             for (const entry of asked) {
-                await this.#runner.tried(context, machine, off(entry));
+                const at = this.#at(machine, entry);
+                if (at !== undefined) {
+                    await this.#runner.tried(context, at, off(entry));
+                }
             }
-            const net = asked.length > 0 ? await this.#runner.tailnet(context, machine) : first;
+            const net = asked.length > 0 ? await this.#served(context, machine, table) : first;
             const next = new Table({
                 declared: table.declared,
-                owed: asked.filter((entry) => net.has(entry)),
+                owed: asked.filter((entry) => net(entry)),
                 plain: table.plain,
-                shares: table.shares.filter((one) => one.entry === undefined || net.has(one.entry)),
+                shares: table.shares.filter((one) => one.entry === undefined || net(one.entry)),
             });
             await save(context, machine, next);
         });
+    }
+
+    // invariant: a share beyond a guest is served by the guest's own Tailscale when it is signed in, and otherwise by
+    // its Mac's, as the oracle shared a guest's port (`ports/calls/share.go`); a machine that is no guest, or a guest
+    // of an engine no Mac was opened for, serves its own.
+    async #server(context: Context, machine: Machine): Promise<Machine> {
+        const mac = this.#mac;
+        if (!machine.guest() || mac === undefined) {
+            return machine;
+        }
+        return (await this.#runner.own(context, machine)) ? machine : mac;
+    }
+
+    // value: the machine whose network serves an entry of the machine: its Mac for an entry proxied to its address,
+    // none while no Mac was opened, and the machine itself for every other.
+    #at(machine: Machine, entry: Entry): Machine | undefined {
+        return onMac(entry) ? this.#mac : machine;
+    }
+
+    // invariant: an entry is taken back by the network that serves it; one of a Mac no engine opened is never said
+    // taken back.
+    async #removed(context: Context, machine: Machine, entry: Entry): Promise<boolean> {
+        const at = this.#at(machine, entry);
+        return at !== undefined && (await this.#runner.remove(context, at, entry));
+    }
+
+    // value: whether the network that serves each entry of the table serves it, each network read once; an entry of a
+    // Mac no engine opened is said served, so nothing of it is forgotten.
+    async #served(
+        context: Context,
+        machine: Machine,
+        table: Table,
+    ): Promise<(entry: Entry) => boolean> {
+        const entries = [
+            ...table.owed,
+            ...table.shares.flatMap((one) => (one.entry === undefined ? [] : [one.entry])),
+        ];
+        const mac = this.#mac;
+        const own: Tailnet | undefined = entries.some((one) => !onMac(one))
+            ? await this.#runner.tailnet(context, machine)
+            : undefined;
+        const its: Tailnet | undefined =
+            mac !== undefined && entries.some((one) => onMac(one))
+                ? await this.#runner.tailnet(context, mac)
+                : undefined;
+        return (entry) => {
+            const net = onMac(entry) ? its : own;
+            return net === undefined || net.has(entry);
+        };
     }
 
     async #shared(
@@ -239,11 +306,12 @@ export class Ports {
         if (current?.to === to) {
             return answer(name, table);
         }
+        const server = to === audience.local ? machine : await this.#server(context, machine);
         if (to !== audience.local) {
-            await this.#runner.signedIn(context, machine);
+            await this.#runner.signedIn(context, server);
         }
         if (current?.entry !== undefined) {
-            if (!(await this.#runner.remove(context, machine, current.entry))) {
+            if (!(await this.#removed(context, machine, current.entry))) {
                 throw still(name, shared, current.to);
             }
             table = table.without(shared);
@@ -254,9 +322,17 @@ export class Ports {
             await save(context, machine, table);
             return answer(name, table);
         }
-        const net = await this.#runner.tailnet(context, machine);
-        const entry = placed({ name, net, shared, table, to });
-        const said = await this.#runner.serve(context, machine, entry);
+        const net = await this.#runner.tailnet(context, server);
+        const asked = { name, net, shared, table, to };
+        const entry =
+            server === machine
+                ? placed(asked)
+                : throughMac({
+                      ...asked,
+                      address: await this.#runner.address(context, machine),
+                      mac: server.name(),
+                  });
+        const said = await this.#runner.serve(context, server, entry);
         table = table.with({ entry, link: said, port: shared, to });
         await save(context, machine, table);
         return answer(name, table);
@@ -268,14 +344,15 @@ export class Ports {
         moving: { readonly one: Served; readonly plain: boolean; readonly table: Table },
     ): Promise<Table> {
         const { one, plain, table } = moving;
-        if (!(await this.#runner.remove(context, machine, one.entry))) {
+        const at = this.#at(machine, one.entry);
+        if (at === undefined || !(await this.#runner.remove(context, at, one.entry))) {
             throw still(machine.name(), one.port, one.to);
         }
         const left = table.without(one.port);
         await save(context, machine, left);
         const { plain: _was, ...rest } = one.entry;
         const entry: Entry = plain ? { ...rest, plain: true } : rest;
-        const said = await this.#runner.serve(context, machine, entry);
+        const said = await this.#runner.serve(context, at, entry);
         const next = left.with({ entry, link: said, port: one.port, to: one.to });
         await save(context, machine, next);
         return next;
