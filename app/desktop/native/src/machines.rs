@@ -10,7 +10,11 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
-use crate::engine_child::{bundled, handed, FOLDER};
+use crate::engine_child::{bundled_at, handed, FOLDER};
+
+// value: where the command line lies in the bundle, under the folder of its resources: `Contents/Resources/bin/spwn`,
+// value: beside the engine, `bin/spwn-next`, which runs as nothing but the app's engine (QA-FINAL's N1).
+pub const COMMAND_LINE: &str = "bin/spwn";
 
 // value: the program a terminal is opened by: macOS's own `open`, at its absolute path, never one found on a PATH.
 pub const OPEN: &str = "/usr/bin/open";
@@ -22,12 +26,12 @@ pub const TERMINAL: &str = "com.apple.Terminal";
 // value: macOS gives each user alone.
 pub const OPENERS: &str = "spwn-next-terminal";
 
-// value: the file the opener reads the bundle's program and the app's HOME from, one per line, beside it.
+// value: the file the opener reads the bundle's command line and the app's HOME from, one per line, beside it.
 pub const PROGRAM: &str = "program";
 
 // invariant: the opener is the same text for every machine: it reads the machine from its own name, and the program
 // and the HOME from the file beside it, each as one whole word, so no value the window gave is ever read by a shell as
-// code. It runs the bundle's program, `machines ssh` on that machine, under the HOME the app runs with.
+// code. It runs the bundle's command line, `machines ssh` on that machine, under the HOME the app runs with.
 pub const OPENER: &str = "#!/bin/sh\n\
 here=$(dirname -- \"$0\")\n\
 name=$(basename -- \"$0\" .command)\n\
@@ -56,7 +60,7 @@ pub fn named(machine: &str) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-')
 }
 
-// value: the words the bundle's program is run with to open a session on a machine.
+// value: the words the bundle's command line is run with to open a session on a machine.
 pub fn ssh_words(machine: &str) -> Vec<String> {
     vec![String::from("machines"), String::from("ssh"), machine.to_owned()]
 }
@@ -113,9 +117,9 @@ pub fn opener(under: &Path, program: &Path, home: &str, machine: &str) -> Result
     if !named(machine) {
         return Err(format!("{machine} is no name of a machine of this Mac"));
     }
-    let program = program.to_str().ok_or_else(|| String::from("the bundle's program has no path in words"))?;
+    let program = program.to_str().ok_or_else(|| String::from("the bundle's command line has no path in words"))?;
     if program.contains('\n') || home.contains('\n') || !program.starts_with('/') {
-        return Err(String::from("the bundle's program or the HOME cannot be handed to a terminal"));
+        return Err(String::from("the bundle's command line or the HOME cannot be handed to a terminal"));
     }
     let folder = openers(under).map_err(|error| error.to_string())?;
     written(&folder.join(PROGRAM), &format!("{program}\n{home}\n")).map_err(|error| error.to_string())?;
@@ -188,7 +192,7 @@ fn waited(child: &mut Child, within: Duration) -> (Option<i32>, bool) {
     }
 }
 
-// invariant: a command is run by the bundle's program as its words alone, with no shell, in `FOLDER`, with the
+// invariant: a command is run by the bundle's command line as its words alone, with no shell, in `FOLDER`, with the
 // environment the engine is handed and nothing on its stdin, in a process group of its own; past `within` that whole
 // group is ended, and what it wrote is kept to `LONGEST` of each output.
 pub fn run(program: &Path, words: &[String], within: Duration) -> io::Result<Ran> {
@@ -216,13 +220,19 @@ pub fn run(program: &Path, words: &[String], within: Duration) -> io::Result<Ran
     })
 }
 
+// invariant: a machine is reached by the bundle's command line alone, placed as the engine is placed, and never by the
+// engine, which refuses `machines ssh` and `machines exec` (QA-FINAL's N1).
+pub fn command_line(resources: Option<PathBuf>) -> Option<PathBuf> {
+    bundled_at(resources, COMMAND_LINE)
+}
+
 fn program_of(app: &AppHandle) -> Result<PathBuf, String> {
-    bundled(app.path().resource_dir().ok())
-        .ok_or_else(|| String::from("Spwn Next holds no program of its own to reach the machine with"))
+    command_line(app.path().resource_dir().ok())
+        .ok_or_else(|| String::from("Spwn Next holds no command line of its own to reach the machine with"))
 }
 
 // invariant: a terminal is opened on a machine by `open` alone, at its absolute path, on the opener written for it:
-// Terminal runs the bundle's program there, `machines ssh <machine>`, and the session is the owner's. On This Mac it is
+// Terminal runs the bundle's command line there, `machines ssh <machine>`, and the session is the owner's. On This Mac it is
 // Terminal opened on the HOME, the owner's own shell.
 #[tauri::command(async)]
 pub fn reach_terminal(app: AppHandle, machine: String) -> Result<(), String> {
@@ -249,7 +259,7 @@ pub fn reach_terminal(app: AppHandle, machine: String) -> Result<(), String> {
     }
 }
 
-// invariant: one command is run on a machine by the bundle's program, `machines exec <machine> -- <words>`, off the
+// invariant: one command is run on a machine by the bundle's command line, `machines exec <machine> -- <words>`, off the
 // main thread, and answered once it ended.
 #[tauri::command]
 pub async fn reach_exec(app: AppHandle, machine: String, command: Vec<String>) -> Result<Ran, String> {
