@@ -33,8 +33,7 @@ export function folded(raw: string): string {
     return tidied(raw).toLowerCase().normalize('NFC');
 }
 
-// invariant: a word whose slug is This Mac's names the computer itself, never a machine, so no machine is looked up
-// for it.
+// invariant: a word whose slug is This Mac's names the computer itself, never a machine.
 export function computerCalled(raw: string): boolean {
     return computer.has(idOf(tidied(raw)));
 }
