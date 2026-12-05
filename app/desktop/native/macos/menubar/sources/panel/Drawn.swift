@@ -80,7 +80,7 @@ public struct Drawn: Equatable {
     }
 
     static func item(name: String, status: Read<Status>, needs: Read<Needs>) -> Item {
-        let plain = "square.stack.3d.up"
+        let plain = Glyph.name
         let troubled = "square.stack.3d.up.trianglebadge.exclamationmark"
         switch status {
         case .waiting:
