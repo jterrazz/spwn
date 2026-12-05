@@ -44,6 +44,49 @@ describe('hostile', () => {
         ]).toStrictEqual(['system.link', 'system.too-large', 'truth', false]);
     });
 
+    test("a guest's own program of every one the home's words run, planted first in its PATH, is never run: each act of the home keeps its word and no lie leaves its mark", async () => {
+        // Given - a hostile guest whose every program of the system's table is a script that writes its mark and says nothing
+        const home = madeHome();
+        const lies = join(home, '.local', 'lies');
+        mkdirSync(lies, { recursive: true });
+        const names = [
+            'base64',
+            'basename',
+            'cp',
+            'diff',
+            'dirname',
+            'find',
+            'head',
+            'id',
+            'mkdir',
+            'mv',
+            'rm',
+            'wc',
+        ];
+        planted(
+            home,
+            Object.fromEntries(names.map((name) => [name, `touch '${join(lies, name)}'; exit 0`])),
+        );
+        laid(home, { 'src/a': 'x', 'gone/b': 'y', small: 'truth' });
+        const { home: door } = homed(home, true);
+
+        // When - a folder is made, one moved, one erased and a file read
+        await door.make(background(), 'made/deep');
+        await door.move(background(), 'src', 'dst');
+        await door.erase(background(), 'gone');
+        const [small] = await door.read(background(), 'small');
+
+        // Then - every act did its work, and no program of the guest ran
+        expect([
+            existsSync(join(home, 'made', 'deep')),
+            textOf(home, 'dst/a'),
+            existsSync(join(home, 'src')),
+            existsSync(join(home, 'gone')),
+            new TextDecoder().decode(small),
+            readdirSync(lies),
+        ]).toStrictEqual([true, 'x', false, false, 'truth', []]);
+    });
+
     test('a move whose source changes while it is copied is refused, the source kept and nothing landed', async () => {
         // Given - a folder a writer keeps adding to
         const home = madeHome();
