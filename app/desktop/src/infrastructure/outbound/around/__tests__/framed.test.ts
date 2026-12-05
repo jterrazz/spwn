@@ -5,17 +5,21 @@ import { describe, expect, test } from 'vitest';
 import type { Mac } from '../../../../application/gateway/shell.ts';
 import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
+import { imaged } from '../imaged.ts';
 import {
     apple,
     asking,
     badge,
     detail,
     GB,
+    IMAGES,
+    listingOf,
     read,
     readSettled,
     says,
     showing,
     unknown,
+    UNTURNED,
     walkedPages,
 } from './framed.fixtures.ts';
 
@@ -55,7 +59,7 @@ function letThrough(): string[] {
         )
         .join('\n');
     return Array.from(
-        native.matchAll(/pub const (?:ASKED|LIFE|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu),
+        native.matchAll(/pub const (?:ASKED|LIFE|OWN|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu),
         (found) => quotedIn(found.groups?.names ?? ''),
     ).flat();
 }
@@ -189,7 +193,7 @@ describe('framed', () => {
         expect(engine.asked).toStrictEqual([]);
     });
 
-    test('a release draws no pressable call its own process refuses, on any page it draws itself', () => {
+    test('a release draws no pressable call its own process refuses, on any page it draws itself', async () => {
         // Given - the calls the process lets through, as next.rs and acts.generated.rs list them
         const through = letThrough();
 
@@ -208,8 +212,11 @@ describe('framed', () => {
             ];
         });
 
-        // Then - six steps each were drawn, and every call a press reaches is one the process lets through
-        expect(pages.filter((page) => page.state === 'read')).toHaveLength(24);
+        const listed = imaged(asking().engine, listingOf(IMAGES).read, UNTURNED);
+        pages.push(await readSettled(listed, 'around/images'));
+
+        // Then - six steps each were drawn, and Images, and every call a press reaches is one the process lets through
+        expect(pages.filter((page) => page.state === 'read')).toHaveLength(25);
         expect(through.length).toBeGreaterThan(8);
         const refused = pages
             .flatMap((page) => pressable(page))

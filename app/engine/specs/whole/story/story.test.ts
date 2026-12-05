@@ -12,7 +12,7 @@ import {
     told,
     unmade,
 } from '../__setup__/homes.ts';
-import { guests, marked, ownTart } from '../__setup__/life.ts';
+import { guests, marked, ownTart, thisMacRow } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
@@ -77,7 +77,7 @@ const story: readonly Step[] = [
         does: "the fleet holds the engine's two machines, one running",
         exit: 0,
         stderr: '',
-        stdout: 'dev\trunning\nlab\tstopped\n',
+        stdout: `${thisMacRow}dev\trunning\nlab\tstopped\n`,
     },
     {
         args: ['machines', 'show', 'dev', '--json'],

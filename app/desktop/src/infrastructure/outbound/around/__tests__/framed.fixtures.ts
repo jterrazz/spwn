@@ -5,13 +5,48 @@ import type {
     Engine,
     Hypervisor,
     HypervisorRead,
+    Image,
+    ImagesRead,
 } from '../../../../application/gateway/engine.ts';
 import type { Granted, Mac, Reached } from '../../../../application/gateway/shell.ts';
 import type { Permitted } from '../framed.ts';
 
 export const GB = 1000 ** 3;
 
+// value: two images the engine knows: one this Mac holds, one it does not.
+export const IMAGES: readonly Image[] = [
+    { name: 'ubuntu-24.04', state: 'here', system: 'linux' },
+    { name: 'macos', state: 'absent', system: 'darwin' },
+];
+
+// value: an engine's images, answered after a turn (`read`) or at once (`now`), each ask counted.
+export function listingOf(images: readonly Image[] | undefined): {
+    readonly asked: () => number;
+    readonly now: ImagesRead;
+    readonly read: ImagesRead;
+} {
+    let asked = 0;
+    return {
+        asked: () => asked,
+        now: (heard) => {
+            asked += 1;
+            heard(images);
+            return () => undefined;
+        },
+        read: (heard) => {
+            asked += 1;
+            queueMicrotask(() => {
+                heard(images);
+            });
+            return () => undefined;
+        },
+    };
+}
+
 export const apple: Mac = { chip: 'apple', free: 182 * GB };
+
+// value: a timer of the window that never turns, for the proofs that follow no fetch while it runs.
+export const UNTURNED = (): void => undefined;
 
 // value: an engine that answers every page it is asked as absent, and remembers the names it was asked.
 export function asking(): { readonly asked: string[]; readonly engine: Engine } {

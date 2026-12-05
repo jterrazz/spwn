@@ -5,6 +5,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -17,7 +18,9 @@ var (
 // invariant: the process lets through, by hand, exactly the gestures a machine's place offers in any state, since the
 // place is no page of a part and declares no act: a gesture added to the place and not to `LIFE` would be refused
 // by the process, and one in `LIFE` that no place offers would let a call through that no button makes. The places
-// are read from the recording, which the engine answers word for word: `dev` running, `lab` stopped.
+// are read from the recording, which the engine answers word for word: `dev` running, `lab` stopped. The calls the
+// window adds beyond those places are the lines of `life-beyond-oracle.txt` (plan amendment 147), left out of the
+// comparison and nothing else.
 func TestTheProcessLetsThroughTheGesturesOfAMachinesPlace(t *testing.T) {
 	source, err := os.ReadFile(root + "/app/desktop/native/src/next.rs")
 	if err != nil {
@@ -31,6 +34,12 @@ func TestTheProcessLetsThroughTheGesturesOfAMachinesPlace(t *testing.T) {
 	for _, name := range quoted.FindAllSubmatch(line[1], -1) {
 		life = append(life, string(name[1]))
 	}
+	added, err := os.ReadFile(root + "/app/desktop/native/src/life-beyond-oracle.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	beyond := strings.Fields(string(added))
+	life = slices.DeleteFunc(life, func(name string) bool { return slices.Contains(beyond, name) })
 	raw, err := os.ReadFile(root + "/" + recording)
 	if err != nil {
 		t.Fatal(err)

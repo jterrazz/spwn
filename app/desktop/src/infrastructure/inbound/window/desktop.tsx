@@ -12,6 +12,7 @@ import type { Navigated } from '../../../application/navigation/state.ts';
 import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
+import { Staging } from './form.tsx';
 import { Foot, Switch, Tree } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
@@ -154,7 +155,13 @@ export function Desktop({
         }
     }, [line, shell]);
     const top = { act: held.act, line, navigation, picked: read, sought: shell.sought, state };
-    const sheet = { answer: held.answer, asking, question, retyped: all.retyped };
+    const sheet = {
+        answer: held.answer,
+        asking,
+        choices: held.choices,
+        question,
+        retyped: all.retyped,
+    };
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
             <aside className="nav" {...veiled}>
@@ -175,6 +182,7 @@ export function Desktop({
             </section>
             <Confirming {...sheet} />
             <Command command={all.command} run={held.run} />
+            <Staging stages={held.stages} />
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
             <Told dismiss={held.dismiss} told={told} />
         </div>

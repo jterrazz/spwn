@@ -8,6 +8,7 @@
 /app/cli/infrastructure/outbound/terminal/completion/
 /app/cli/messages.yaml
 /app/cli/specs/stories/
+/app/desktop/native/src/life-beyond-oracle.txt
 /app/desktop/native/src/next.rs
 /app/desktop/native/tauri.conf.json
 /app/desktop/specs/bench/unproved.sh

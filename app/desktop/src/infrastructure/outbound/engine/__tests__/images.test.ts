@@ -1,0 +1,136 @@
+import { describe, expect, test } from 'vitest';
+
+import type { Image } from '../../../../application/gateway/engine.ts';
+import { imagesOf } from '../images.ts';
+import type { Heard, Transport, Word } from '../watched.ts';
+
+type Held = {
+    readonly call: string;
+    readonly input: unknown;
+    readonly tell: (heard: Heard) => void;
+    readonly word: undefined | Word;
+};
+
+function holding(): { readonly asked: Held[]; readonly transport: Transport } {
+    const asked: Held[] = [];
+    return {
+        asked,
+        transport: (call, input, tell, word) => {
+            asked.push({ call, input, tell, word });
+            return () => undefined;
+        },
+    };
+}
+
+function line(value: unknown): Heard {
+    return { kind: 'line', line: JSON.stringify(value) };
+}
+
+function heardBy(transport: Transport): (readonly Image[] | undefined)[] {
+    const heard: (readonly Image[] | undefined)[] = [];
+    imagesOf(transport)((images) => {
+        heard.push(images);
+    });
+    return heard;
+}
+
+describe('images', () => {
+    test('the images are asked once by images.list, with no input and no word, the store’s absent ones included (R1, R2)', () => {
+        // Given - an engine that knows an image held, one older and one absent
+        const on = holding();
+        const heard = heardBy(on.transport);
+
+        // When - it answers
+        on.asked[0]?.tell(
+            line({
+                answer: {
+                    images: [
+                        {
+                            name: 'ubuntu-24.04',
+                            source: 'ghcr.io/x@sha256:1',
+                            state: 'here',
+                            system: 'linux',
+                            fetched: '2026-12-04T13:47:00Z',
+                        },
+                        {
+                            name: 'base-ubuntu',
+                            source: 'ghcr.io/y@sha256:2',
+                            state: 'older',
+                            system: 'linux',
+                        },
+                        {
+                            name: 'macos',
+                            source: 'ghcr.io/z@sha256:3',
+                            state: 'absent',
+                            system: 'darwin',
+                        },
+                    ],
+                },
+            }),
+        );
+
+        // Then - a read with nothing carried, and the three images with their states
+        expect(on.asked.map(({ call, input, word }) => ({ call, input, word }))).toStrictEqual([
+            { call: 'images.list', input: {}, word: {} },
+        ]);
+        expect(heard).toStrictEqual([
+            [
+                { name: 'ubuntu-24.04', state: 'here', system: 'linux' },
+                { name: 'base-ubuntu', state: 'older', system: 'linux' },
+                { name: 'macos', state: 'absent', system: 'darwin' },
+            ],
+        ]);
+    });
+
+    test('an image the engine is fetching is read as fetching (plan amendment 146, GUI-A3)', () => {
+        // Given - an engine fetching an image
+        const on = holding();
+        const heard = heardBy(on.transport);
+
+        // When - it answers
+        on.asked[0]?.tell(
+            line({
+                answer: {
+                    images: [
+                        {
+                            name: 'macos',
+                            source: 'ghcr.io/z@sha256:3',
+                            state: 'fetching',
+                            system: 'darwin',
+                        },
+                    ],
+                },
+            }),
+        );
+
+        // Then - the image, fetching
+        expect(heard).toStrictEqual([[{ name: 'macos', state: 'fetching', system: 'darwin' }]]);
+    });
+
+    test.each([
+        ['nobody at the socket', { at: '/x/engine.sock', kind: 'absent', said: 'no' }],
+        ['a refusal', line({ failure: { code: 'machine.unmarked', when: 'no marker' } })],
+        [
+            'a state no engine says',
+            line({ answer: { images: [{ name: 'a', state: 'gone', system: 'linux' }] } }),
+        ],
+        [
+            'a name with a space',
+            line({ answer: { images: [{ name: 'a b', state: 'here', system: 'linux' }] } }),
+        ],
+        ['no list', line({ answer: { images: 'ubuntu' } })],
+    ] as const)(
+        'images the desktop cannot read are none, never a list with a gap: %s',
+        (_case, told) => {
+            // Given - an engine that answers as the case says
+            const on = holding();
+            const heard = heardBy(on.transport);
+
+            // When - it answers
+            on.asked[0]?.tell(told);
+
+            // Then - nothing is listed from it
+            expect(heard).toStrictEqual([undefined]);
+        },
+    );
+});

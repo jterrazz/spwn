@@ -19,6 +19,8 @@ import type { Hypervisor } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
     behindTheMarker,
+    homeOf,
+    listedFirst,
     macCalls,
     store as machines,
     markedAlone,
@@ -29,7 +31,7 @@ import {
     thisMacBeside,
 } from './machine/machine/composition.ts';
 import type { Guest, Home, SSH } from './machine/machine/composition.ts';
-import { badMount, badName, noMachine } from './machine/machine/contract/modes.ts';
+import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     baked,
     declared,
@@ -110,22 +112,6 @@ function opener(grounds: Grounds): (context: Context) => Promise<Hypervisor> {
         } catch (error) {
             opening = undefined;
             throw error;
-        }
-    };
-}
-
-// invariant: the home a machine shares folders of is the one the composition root opened, whose door reaches nothing
-// past it and follows no link; a home that could not be opened shares nothing.
-function homed(grounds: Grounds): (context: Context) => Promise<Home> {
-    return async (context) => {
-        const { homed: opened } = grounds.home;
-        if (opened === undefined) {
-            throw badMount.of('the home');
-        }
-        try {
-            return await opened(context);
-        } catch (error) {
-            throw badMount.because('the home', error);
         }
     };
 }
@@ -239,7 +225,7 @@ type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[
 // are built on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac
 // alone: a paired device reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
-    const home = homed(grounds);
+    const home = homeOf(grounds.home);
     const open = behindTheMarker(home, opener(grounds));
     const owned = own({
         carries: [...reach.carries, pluginsCarried],
@@ -274,7 +260,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     shows.list(...fleet.calls);
     const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
     const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
-    return {
+    return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(grounds, home, {
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => {
             await said(name, located(context, name));
@@ -290,7 +276,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         spell: marked.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         unled: owned.unled,
-    };
+    });
 }
 
 // invariant: the core is the engine with the bricks of the Machine space standing on it; it holds whatever extensions

@@ -1,5 +1,15 @@
 import type { Ask, Block, Document } from '../../../../extension/page.ts';
-import { ask, asks, asksNothing, pressed, table, text } from '../../../../extension/page.ts';
+import {
+    ask,
+    asks,
+    asksNothing,
+    pressed,
+    said,
+    table,
+    text,
+    tile,
+    tiles,
+} from '../../../../extension/page.ts';
 import { ask as asked } from '../../../../kernel/call/call.ts';
 import type { Router } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -52,8 +62,14 @@ function reached(machine: string): Block {
     });
 }
 
+// value: a state as a tile says it, its first letter raised, as the demo draws "Running".
+function figured(state: string): string {
+    return state.charAt(0).toUpperCase() + state.slice(1);
+}
+
 // invariant: the presenter is pure: it folds what `machines.show` answered into the page of the machine's place, and
-// says nothing the answer did not give. Its head offers the gestures of the machine's life the command line has, each
+// says nothing the answer did not give. It opens on its tiles, its state first, and closes on its facts, as the approved
+// demo draws a machine's home (plan amendment 145 (a), D8); the engine lays in what only it reads between the two. Its head offers the gestures of the machine's life the command line has, each
 // made on the machine it was read for and asking what its declaration asks: Start on a machine that is stopped,
 // asking nothing; Stop on one that runs, asking a yes; Delete on any, asking its name typed again. The engine judges
 // each when it is made, and what it refuses is said in its words. A machine that runs is reached from its body, by a
@@ -88,9 +104,11 @@ export function place(detail: Detail): Document {
             weight: 'danger',
         }),
     );
+    const state = said({ figure: figured(detail.state) });
     return {
         actions,
         blocks: [
+            tiles({ tiles: [tile({ reads: state, title: 'State' })] }),
             ...(detail.state === running ? [reached(detail.name)] : []),
             {
                 kind: 'facts',
@@ -98,7 +116,7 @@ export function place(detail: Detail): Document {
                     { label: 'Name', value: { kind: 'text', quiet: false, text: detail.name } },
                     { label: 'State', value: { kind: 'text', quiet: false, text: detail.state } },
                 ],
-                title: 'Machine',
+                title: 'Facts',
             },
         ],
         says: `${detail.name} · ${detail.state}`,

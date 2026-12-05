@@ -1,13 +1,15 @@
-import type { Engine } from '../application/gateway/engine.ts';
+import type { Chooses, Engine, Stages } from '../application/gateway/engine.ts';
 import type { Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
 import type { Permitted } from '../infrastructure/outbound/around/framed.ts';
+import { imaged } from '../infrastructure/outbound/around/imaged.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
+import { imagesOf } from '../infrastructure/outbound/engine/images.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import type { Transport } from '../infrastructure/outbound/engine/watched.ts';
 
@@ -81,9 +83,10 @@ export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => En
 
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
- * through the process, framed by the Guide and Settings, which the desktop draws itself from what the shell read.
- * The process is reached by the `transport` handed, the window's own over `work` when none is; when the process says
- * why it started no engine, `unplaced`, each line that says nobody answers carries it.
+ * through the process, framed by the Guide, Settings and Images, which the desktop draws itself from what the shell
+ * and the engine read. The process is reached by the `transport` handed, the window's own over `work` when none is;
+ * when the process says why it started no engine, `unplaced`, or the shell reads why the engine refused to open, each
+ * line that says nobody answers carries it.
  */
 export function chosen(
     launch: Launch,
@@ -94,21 +97,80 @@ export function chosen(
         readonly unplaced?: string;
         readonly work: Work;
     },
-): Engine {
+): Chooses & Engine & Stages {
     const { shell } = reached;
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell);
     }
     const transport = reached.transport ?? tauriTransport(reached.work);
-    return unplacedIn(
-        framed(
-            nextEngine(transport, windowTimer),
-            shell.mac,
-            hypervisorOf(transport),
-            permittedBy(shell, reached.work),
-        ),
-        reached.unplaced,
+    const around = framed(
+        nextEngine(transport, windowTimer),
+        shell.mac,
+        hypervisorOf(transport),
+        permittedBy(shell, reached.work),
     );
+    const images = imaged(around, imagesOf(transport), (ms, then) => {
+        windowTimer.after(ms, then);
+    });
+    const placed = unplacedIn(images, reached.unplaced);
+    return refusedIn(placed, shell, reached.work);
+}
+
+/**
+ * The refusal of an engine's start as the window says it, from the lines the engine wrote on its stream of errors:
+ * what happened, then its repair, each as the engine said it; none from lines that say nothing.
+ */
+export function refusalSaid(lines: string): string | undefined {
+    const said = lines
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '');
+    const repair = said
+        .find((line) => line.startsWith('repair:'))
+        ?.slice('repair:'.length)
+        .trim();
+    const why = said.findLast((line) => !line.startsWith('repair:'));
+    if (why === undefined) {
+        return undefined;
+    }
+    const opened = `Spwn Next's engine refused to open: ${why}.`;
+    return repair === undefined || repair === '' ? opened : `${opened} To repair it: ${repair}.`;
+}
+
+// invariant: each line that says nobody answers, and that carries no reason the app gave already, is said again with
+// invariant: the refusal of the engine's start once the shell read it, in the engine's own words, so a refused start
+// invariant: never only says to reopen (plan amendment 140 (a), QA-REAL part 3's R3). A shell that reads none, and a
+// invariant: refusal read after another line came, change nothing.
+export function refusedIn<Followed extends Engine>(
+    engine: Followed,
+    shell: Pick<Shell, 'refused'>,
+    work: Work,
+): Followed {
+    const { refused } = shell;
+    if (refused === undefined) {
+        return engine;
+    }
+    return {
+        ...engine,
+        follow: (heard) => {
+            let latest = 0;
+            return engine.follow((line) => {
+                latest += 1;
+                heard(line);
+                if (line.state !== 'absent' || line.unplaced !== undefined) {
+                    return;
+                }
+                const asked = latest;
+                work.begin(async () => {
+                    const said = await refused();
+                    const why = said === undefined ? undefined : refusalSaid(said);
+                    if (why !== undefined && asked === latest) {
+                        heard({ ...line, unplaced: why });
+                    }
+                });
+            });
+        },
+    };
 }
 
 // invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window
@@ -151,7 +213,10 @@ function permittedBy(shell: Shell, work: Work): Permitted | undefined {
 }
 
 /** The engine followed with why the app started none, `unplaced`, beside each line that says nobody answers. */
-export function unplacedIn(engine: Engine, unplaced: string | undefined): Engine {
+export function unplacedIn<Followed extends Engine>(
+    engine: Followed,
+    unplaced: string | undefined,
+): Followed {
     if (unplaced === undefined) {
         return engine;
     }

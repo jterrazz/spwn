@@ -11,17 +11,29 @@ async function rendered(drawn: ReactElement): Promise<string> {
 }
 
 describe('states', () => {
-    test('a body being read is said busy, and holds no word of a page', async () => {
+    test('a body being read is said busy, and holds no word of a page but that it is being read', async () => {
         // Given - the shapes of a body being read
         const drawn = await rendered(createElement(Loading, { label: 'Reading it' }));
 
-        // Then - it is announced as busy under its label, and every shape is empty
+        // Then - it is announced as busy under its label, every shape is empty, and its one word says it is read
         expect(drawn).toContain(
             '<div aria-busy="true" aria-label="Reading it" class="ui-loading" role="status">',
         );
         expect(drawn.match(/ui-bone-tile/gu)).toHaveLength(4);
         expect(drawn.match(/ui-bone-row/gu)).toHaveLength(5);
-        expect(drawn).not.toMatch(/>[^<]+</u);
+        expect(
+            Array.from(drawn.matchAll(/>(?<said>[^<]+)</gu), (found) => found.groups?.said),
+        ).toStrictEqual(['Reading it…']);
+    });
+
+    test('a page being read says so in words a sighted owner reads, after its shapes, never as an empty page (R16)', async () => {
+        // Given - the shapes of a page being read
+        const drawn = await rendered(createElement(Loading, { label: 'Reading Machinefile' }));
+
+        // Then - its words close it, after the last shape
+        expect(drawn).toMatch(
+            /ui-bone-row"><\/span><\/div><p class="ui-loading-said">Reading Machinefile…<\/p><\/div>$/u,
+        );
     });
 
     test('a page being read holds the shapes of its head above those of its body', async () => {
