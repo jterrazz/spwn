@@ -4,6 +4,7 @@ import { bind } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import { keyed } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
@@ -60,6 +61,8 @@ export type Parts = {
     readonly listed: (context: Context) => Promise<readonly string[]>;
     // value: the machines the tree names whatever the others answer (`Fleet.here`).
     readonly here: readonly string[];
+    // value: the remedy of a refusal of the machines, as the fleet knows it (`Fleet.remedy`).
+    readonly remedy: (error: unknown) => Button | undefined;
     // value: one machine the space gives found, and stopped, its disk kept.
     readonly reached: Pick<Machines, 'locate' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;

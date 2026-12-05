@@ -14,8 +14,8 @@ export type Folders = {
 };
 
 // value: the marker of the account whose engine runs machines of its own, made below the home through the one door
-// when it is not there, kept as it is when it is; it answers the marker from `~/`.
+// when it is not there, kept as it is when it is; it answers whether it made it, and says the marker from `~/`.
 export type Marker = {
-    readonly make: (context: Context) => Promise<string>;
+    readonly make: (context: Context) => Promise<boolean>;
     readonly planned: () => string;
 };

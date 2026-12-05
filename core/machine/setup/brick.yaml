@@ -9,6 +9,7 @@ needs:
     - core/kernel/command
     - core/kernel/confirmation
     - core/kernel/failure
+    - core/kernel/page
     - core/kernel/record
     - core/kernel/schema
 handed:
@@ -20,10 +21,20 @@ handed:
 publishes:
     calls:
         - setup.init
+        - setup.own
     plans:
         - setup.init
+        - setup.own
+    confirms:
+        - setup.own
     inputs:
         setup.init:
             - { name: name, as: option, takes: text, grammar: name }
     refuses:
         setup.init: [setup.unnamed, setup.bad-name, setup.no-home]
+        setup.own: [setup.no-home, setup.unowned]
+    questions:
+        setup.own:
+            title: 'Run machines in this account?'
+            detail: 'Spwn runs machines of its own, on its own tart, in this account. Only one account of a Mac should say yes.'
+            loses: 'Nothing: the file it makes stays until you remove it.'

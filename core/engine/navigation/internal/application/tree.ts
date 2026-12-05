@@ -1,4 +1,5 @@
 import { from } from '../../../../kernel/failure/mode.ts';
+import type { Button } from '../../../../kernel/page/button.ts';
 import { machines as machineSpace } from '../../../../kernel/page/navigation.ts';
 import type { Entry, Group, Marked } from '../../../../kernel/page/navigation.ts';
 import {
@@ -116,20 +117,25 @@ export function spacedPage(pages: readonly Shown[], trees: Trees): void {
     }
 }
 
-// value: the group that says why the machines could not be listed, under the title given, none beside the machines that
-// are there whatever the others answer.
-export function fleetRefused(error: unknown, title?: string): Group {
+// value: the group that says why the machines could not be listed, with the button that would change it when one is
+// known, under the title given, none beside the machines that are there whatever the others answer.
+export function fleetRefused(error: unknown, remedy: Button | undefined, title?: string): Group {
     return group({
         ...(title === undefined ? {} : { title }),
-        unread: unreadGroup({ why: from(error).mode.when }),
+        unread: unreadGroup({ remedy, why: from(error).mode.when }),
     });
 }
 
-// value: the tree when the machines could not be listed: a group that says why, and the pages of the spaces.
-export function fleetUnread(pages: readonly Shown[], error: unknown): Tree {
+// value: the tree when the machines could not be listed: a group that says why, with its remedy when one is known,
+// and the pages of the spaces.
+export function fleetUnread(
+    pages: readonly Shown[],
+    error: unknown,
+    remedy: Button | undefined,
+): Tree {
     const trees = emptyTrees();
     openingPage(pages, trees);
-    trees.machine.push(fleetRefused(error, fleetTitle));
+    trees.machine.push(fleetRefused(error, remedy, fleetTitle));
     spacedPage(pages, trees);
     everyPage(pages, trees);
     return navigation({ ...trees });

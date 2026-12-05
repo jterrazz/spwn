@@ -144,26 +144,24 @@ describe('seams', () => {
     });
 
     test("an unmarked home's tree and pages carry the remedy setup.own, which asks a yes; once it ran, none (QA-FIX-8 ruling)", async () => {
-        // Given - the composed core over a home with no marker, and a part that gives a page of a machine
-        const on = await fleet([{ name: 'dev', running: true }], {
-            extensions: [example],
-            unmarked: true,
-        });
-        const remedy = '"remedy":{"kind":"call","asks":{"kind":"yes"},"call":"setup.own","label":"Set up this Mac","weight":"primary"}';
+        // Given - the composed core on a Mac, over a home with no marker
+        const on = await fleet([{ name: 'dev', running: true }], { mac: true, unmarked: true });
+        const remedy =
+            '"remedy":{"kind":"call","asks":{"kind":"yes"},"call":"setup.own","label":"Set up this Mac","weight":"primary"}';
 
         // When - the tree and the page of a machine are read, setup own is asked with the yes, and the tree read again
         const [, tree] = await on.run('navigation', 'read');
-        const [, page] = await on.run('pages', 'read', 'machine/dev/example');
+        const [, page] = await on.run('pages', 'read', 'machine/dev');
         const [owned] = await on.run('setup', 'own', '--yes');
         const [, after] = await on.run('navigation', 'read');
 
         // Then - the tree's group of the machines and the page carry the remedy; after the call, neither
-        expect([tree.includes(remedy), page.includes(remedy), owned, after.includes('remedy')]).toStrictEqual([
-            true,
-            true,
-            0,
-            false,
-        ]);
+        expect([
+            tree.includes(remedy),
+            page.includes(remedy),
+            owned,
+            after.includes('remedy'),
+        ]).toStrictEqual([true, true, 0, false]);
     });
 
     test("every machine is reached as its user admin, never as root: the owner's ssh files name admin, and the core's dial of a guest's sshd logs in as admin", async () => {

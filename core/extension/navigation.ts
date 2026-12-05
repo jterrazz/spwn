@@ -1,5 +1,5 @@
 import type { Stamp } from './blocks.ts';
-import type { Quantity } from './values.ts';
+import type { Action, Quantity } from './values.ts';
 
 /** A count or a size said at the end of an entry's row, as a number in its unit, `urgent` when it waits for the owner. */
 export type NavigationNote = {
@@ -19,8 +19,12 @@ export type NavigationEntry = {
     readonly page: string;
 };
 
-/** Why a group lists nothing: the refusal of who was asked, or nothing while it has not answered yet. */
+/**
+ * Why a group lists nothing: the refusal of who was asked, or nothing while it has not answered yet; and the button
+ * that would change it, when the engine knows one.
+ */
 export type NavigationUnread = {
+    readonly remedy?: Action;
     readonly why?: string;
 };
 

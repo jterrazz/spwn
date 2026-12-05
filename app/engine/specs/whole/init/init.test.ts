@@ -118,7 +118,7 @@ describe('init', () => {
         const marked = existsSync(file);
         const before = await asked(place.socket, '{"call":"machines.list","input":{}}');
         const ran = existsSync(runs);
-        const own = await asked(place.socket, '{"call":"setup.own","input":{},"yes":true}');
+        const own = await asked(place.socket, '{"call":"setup.own","input":{},"confirmed":true}');
         const after = await asked(place.socket, '{"call":"machines.list","input":{}}');
         await engine.stdin.end();
         const ended = await endedWithin(engine);

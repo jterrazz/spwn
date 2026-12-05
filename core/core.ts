@@ -20,6 +20,7 @@ import { store as images, keyOf, locks, own as ownImages } from './machine/image
 import {
     behindTheMarker,
     homeOf,
+    isUnmarked,
     listedFirst,
     macCalls,
     store as machines,
@@ -47,7 +48,7 @@ import {
 } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { lead, compose as setting } from './machine/setting/composition.ts';
-import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
+import { here, owning, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
 // value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for.
@@ -228,7 +229,9 @@ function spaced(grounds: Grounds): Spaces {
 // value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
-// invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker; the images
+// invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker, and a
+// refusal of them for want of that marker, known by its mode, has the remedy `setup.own`, no other refusal one
+// (QA-FIX-8 ruling); the images
 // are built on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac
 // alone: a paired device reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
@@ -275,6 +278,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         made: fleet.made,
         names: marked.names,
         pinned: owned.pinnedKey,
+        remedy: (error) => (isUnmarked(error) ? owning : undefined),
         ...shownBy(shows),
         run: async (context, name, command) => {
             const ran = await said(name, ranOn(context, name, command));

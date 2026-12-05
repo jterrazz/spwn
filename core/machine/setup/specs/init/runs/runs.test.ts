@@ -226,6 +226,23 @@ describe('runs', () => {
         ]);
     });
 
+    test('setup own whose marker cannot be made, its folder a file of the owner, refuses setup.unowned and writes nothing (QA-FIX-8 ruling)', async () => {
+        // Given - a home whose ~/.config is a file of the owner
+        const [home, run] = program(inProcess());
+        writeFileSync(join(home, '.config'), 'his\n', { mode: 0o644 });
+
+        // When - setup own is asked with the yes
+        const [exit, answered, refused] = await run('setup', 'own', '--yes');
+
+        // Then - refused for the marker, naming it, and his file kept as it was
+        expect([
+            exit,
+            answered,
+            String(refused).startsWith('setup.unowned: ~/.config/spwn-next/own-machines: '),
+            readFileSync(join(home, '.config'), 'utf8'),
+        ]).toStrictEqual([1, '', true, 'his\n']);
+    });
+
     test('testAFolderOfDataOutsideTheHomeIsRefused: a folder of data that is not below the home refuses the run', async () => {
         // Given - a home whose data is its parent, and a memory that keeps this Mac's name
         const shelf = inProcess();

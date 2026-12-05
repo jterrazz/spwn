@@ -5,6 +5,7 @@ import type { Page } from '../../../../extension/page.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
@@ -39,6 +40,9 @@ export type Fleet = Partial<Reached> & {
     // value: the machines the tree names whatever the names answer, beside a refusal of the others; none when it
     // gives none.
     readonly here?: readonly string[];
+    // value: the button that would change why the machines could not be listed, judged from the error they were
+    // refused with by the one file that names the bricks; none knows none.
+    readonly remedy?: (error: unknown) => Button | undefined;
     // value: whether a host key is pinned for a machine of this Mac, which the agent of the owner's ssh asks before it
     // keeps a binding; none says no host key is.
     readonly pinned?: Pinned;

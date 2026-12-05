@@ -79,10 +79,10 @@ export type { Home } from './internal/infrastructure/own/host.ts';
 export type { Shell } from './internal/application/gateway/guest.ts';
 export type { SSH } from './internal/infrastructure/own/host.ts';
 
-// value: the file the owner makes, in the folder of the program's settings in his home, in the one account whose
-// engine may run machines of its own; the program writes it only in its setup, `setup.init`, which he runs (plan
-// amendment 156).
+// value: the file of the one account whose engine may run machines of its own, which only `setup.own` writes, after
+// the owner's yes (QA-FIX-8 ruling); `isUnmarked` knows a refusal for want of it by its mode.
 export const marker = `.config/${leaf}/own-machines`;
+export { isUnmarked } from './internal/application/unmarked.ts';
 
 // value: the marker as a refusal names it, from the home.
 export const markerSaid = `~/${marker}`;

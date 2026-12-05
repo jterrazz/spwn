@@ -1,6 +1,7 @@
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Button } from '../../kernel/page/button.ts';
 import type { Document } from '../../kernel/page/page.ts';
 import { list, page, read } from './contract/navigation.ts';
 import { Navigation } from './internal/application/navigation.ts';
@@ -18,15 +19,21 @@ export type Page = Shown;
 export type Machines = (context: Context) => Promise<readonly string[]>;
 
 // value: what the engine collected: every page a part gave, the names of the machines that are there, the ones `here`
-// whatever those names answer, and how many things one machine needs from its owner; and the page of the place of one
-// machine, the one its entry opens, none when no space gives one.
+// whatever those names answer, and how many things one machine needs from its owner; the page of the place of one
+// machine, the one its entry opens, none when no space gives one; and the judge of a refusal of the machines, which
+// answers the button that would change it, none when it knows none.
 export type Given = {
     readonly here?: readonly string[];
     readonly machines?: Machines | undefined;
     readonly needs?: (context: Context, machine: string) => Promise<number>;
     readonly pages: readonly Page[];
     readonly place?: (context: Context, machine: string) => Promise<Document>;
+    readonly remedy?: Remedy;
 };
+
+// value: the button that would change why the machines could not be listed, asked with the error they were refused
+// with; none when the judge knows none.
+export type Remedy = (error: unknown) => Button | undefined;
 
 // invariant: the brick is handed what the parts gave and names none of them: the tree, its counts, the list of the
 // pages and the read of one are built from that alone.
@@ -37,6 +44,7 @@ export function compose(given: Given): readonly Handler[] {
         ...(given.machines === undefined ? {} : { machines: given.machines }),
         ...(given.needs === undefined ? {} : { needs: given.needs }),
         ...(given.place === undefined ? {} : { place: given.place }),
+        ...(given.remedy === undefined ? {} : { remedy: given.remedy }),
     });
     return [
         bind(read, async (context) => await navigation.tree(context)),
