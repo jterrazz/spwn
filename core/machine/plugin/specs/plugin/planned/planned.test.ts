@@ -181,12 +181,13 @@ describe('planned', () => {
 
         // Then - its one step names the address it is fetched from at the install and the plugin's sum; no curl ran, nothing as root
         expect([told[0], told[2]]).toStrictEqual([0, '']);
-        expect(stepsOf(told[1]).map(([does]) => String(does))).toStrictEqual([
-            expect.stringMatching(
-                /^run the install script of fetched, fetched from https:\/\/get\.example\/install\.sh as the install runs, of the plugin sha256:[0-9a-f]{64}$/u,
-            ),
+        const named =
+            /^run the install script of fetched, fetched from https:\/\/get\.example\/install\.sh as the install runs, of the plugin sha256:[0-9a-f]{64}$/u;
+        expect(stepsOf(told[1]).map(([does]) => named.test(String(does)))).toStrictEqual([true]);
+        expect([dev.ran.filter((line) => line.startsWith('curl ')), root.asked]).toStrictEqual([
+            [],
+            [],
         ]);
-        expect([dev.ran.filter((line) => line.startsWith('curl ')), root.asked]).toStrictEqual([[], []]);
     });
 
     test('an install handed the digest of a fetched script plan fetches the script as it runs, and runs the plan shown', async () => {

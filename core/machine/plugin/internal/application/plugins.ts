@@ -136,14 +136,14 @@ export class Plugins {
         };
     }
 
-    // invariant: a plan reads what the install of the same plugins reads, the records and each manager as the user, and
-    // answers the steps that install would carry, in their order, the refresh of apt's lists first; it refreshes
-    // nothing, asks no root, runs no step and writes no record, so each version it shows is read from the lists as
-    // they stand (amendment 139 (Q2)).
+    // invariant: a plan reads the records and each manager's lists as the user, and answers the steps the install would
+    // carry, in order, the refresh first; it refreshes, fetches, runs and writes nothing and asks no root, so a version
+    // is read from the lists as they stand (139 (Q2)) and a fetched script named by its address and the plugin's sum.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = words(input.plugin);
         const planned = await installs(context, this.#handed, machine, {
+            fetches: false,
             named: wanted,
             records,
             wanted,
@@ -168,6 +168,7 @@ export class Plugins {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = words(input.plugin);
         const plan = await installs(context, this.#handed, machine, {
+            fetches: true,
             named: wanted,
             records,
             wanted,
@@ -266,12 +267,16 @@ export class Plugins {
         const to = methodTo(app, input, await systemOf(context, machine));
         const by = way(to);
         const held = await exactly(context, machine, { plugin: input.plugin, way: by }, names(to));
-        const acts = acted(input.plugin, installing(input.plugin, app, to, { body: '', held }), {
-            fetched: false,
-            held,
-            names: names(to),
-            way: by,
-        });
+        const acts = acted(
+            input.plugin,
+            installing(input.plugin, app, to, { body: '', held, source }),
+            {
+                fetched: false,
+                held,
+                names: names(to),
+                way: by,
+            },
+        );
         const removed = await this.remove(context, machine, { plugin: input.plugin });
         const started: Install[] = [];
         const carrying = refreshed(acts);

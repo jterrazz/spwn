@@ -75,17 +75,7 @@ export const show: Reads<typeof showInput, Shown> = {
         'Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.',
 };
 
-const planning = [
-    unknown,
-    unfit,
-    cycle,
-    noMethod,
-    recordUnreadable,
-    sourceChanged,
-    scriptTooLarge,
-    stepFailed,
-    noSuchPackage,
-];
+const planning = [unknown, unfit, cycle, noMethod, recordUnreadable, sourceChanged, noSuchPackage];
 
 export const plan: Reads<typeof pluginsInput, Planned> = {
     answers: planned,
@@ -95,7 +85,7 @@ export const plan: Reads<typeof pluginsInput, Planned> = {
     mark: 'reads',
     name: 'plugins.plan',
     summary:
-        'Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as its lists stand, and the digest that names them; nothing runs and nothing asks for root.',
+        'Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as its lists stand, a fetched script by its address and the plugin sum, and the digest that names them; it reads the lists alone, fetches nothing, runs no step and asks no root.',
 };
 
 export const installOf: Confirms<typeof installInput, Changed> = {

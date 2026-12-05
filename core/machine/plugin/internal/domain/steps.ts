@@ -61,11 +61,22 @@ function rooted(steps: readonly Step[], asRoot: boolean): readonly Step[] {
 }
 
 // value: what an install's steps are built from besides its method: the body a script fetched, none for every other
-// way, and the version its manager holds each name at, as the manager itself answered.
+// way or for a plan, which fetches nothing; the version its manager holds each name at, as the manager itself
+// answered; and the sum of the plugin, which names a fetched script beside its address.
 export type Confirmed = {
     readonly body: string;
     readonly held: ReadonlyMap<string, string>;
+    readonly source: string;
 };
+
+// value: what the step of a script says: a fetched one names its address and the sum of the plugin that names it,
+// both known before anything is fetched, so a plan and its install say it alike (plan amendment 150 (c)).
+function scripted(name: string, method: Method, source: string): string {
+    const url = method.script?.url ?? '';
+    return (method.script?.run ?? '') === '' && url !== ''
+        ? `run the install script of ${name}, fetched from ${url} as the install runs, of the plugin ${source}`
+        : `run the install script of ${name}`;
+}
 
 // value: the version a manager holds a name at, as it answered; a name it answered no version of is refused, since no
 // step may ask a manager for a package at a version the plan did not show.
@@ -95,7 +106,7 @@ export function installs(
     method: Method,
     confirmed: Confirmed,
 ): readonly Step[] {
-    const { body, held } = confirmed;
+    const { body, held, source } = confirmed;
     const steps: Step[] = [];
     switch (way(method)) {
         case 'apt': {
@@ -136,7 +147,7 @@ export function installs(
             const run = method.script?.run ?? '';
             steps.push(
                 writesUnknown(
-                    `run the install script of ${name}`,
+                    scripted(name, method, source),
                     ['sh', '-c', run === '' ? body : run],
                     'it runs a script, whose writes are not declared',
                 ),

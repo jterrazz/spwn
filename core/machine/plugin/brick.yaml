@@ -80,8 +80,6 @@ publishes:
                 plugins.no-method,
                 plugins.record-unreadable,
                 plugins.source-changed,
-                plugins.script-too-large,
-                plugins.step-failed,
                 plugins.no-such-package,
                 extension.no-machine,
                 extension.machine-unreachable,
