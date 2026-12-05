@@ -1,8 +1,52 @@
-import { chainOf } from '../../../../../extension/adapter.ts';
+import { example } from '@spwn/extensions/example';
+
+import { adapted, chainOf, on } from '../../../../../extension/adapter.ts';
+import { defineCall } from '../../../../../extension/bind.ts';
+import { machineSpace } from '../../../../../extension/extension.ts';
+import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { asked, factsOf, Known } from '../../../internal/application/facts.ts';
+import { refillable } from '../../../../../kernel/record/record.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { over } from '../../../composition.ts';
+import { notHere } from '../../../contract/facts.ts';
+import { asked, askedOfAMac, factsOf, Known, store } from '../../../internal/application/facts.ts';
+
+// value: what a work was refused with, empty when it was not.
+async function refusedOf(work: () => Promise<void>): Promise<string> {
+    try {
+        await work();
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
+// value: an extension whose one part is placed on `written`, and whose one call, `<name>.read`, answers that it ran.
+function placedOn(name: string, written: string): Extension {
+    return {
+        adapters: [adapted('reading', [on(written)])],
+        calls: [
+            defineCall({
+                command: { on: 'machine', refuses: [] },
+                declaration: {
+                    answers: wire.document('', { ran: wire.bool() }),
+                    errors: [],
+                    example: `${name} read --on dev`,
+                    inputs: {},
+                    mark: 'reads',
+                    name: `${name}.read`,
+                    summary: 'Say that it ran.',
+                },
+                run: async () => await Promise.resolve({ ran: true }),
+            }),
+        ],
+        name,
+        space: machineSpace,
+        summary: 'A part of the proofs placed on one system.',
+    };
+}
 
 // value: what real machines answer the one command (plan amendment 159, `design/EXTENSION-ADAPTERS.md` section 7.2).
 const ubuntu = [
@@ -177,5 +221,90 @@ describe('facts', () => {
             '',
             'host',
         ]);
+    });
+
+    test('what the machines say is kept in a store a reset empties, since each is asked again', () => {
+        // Given - the store the engine keeps what each machine said in
+
+        // When - its name and what a reset does to it are read
+
+        // Then - it is `engine.facts`, and a reset empties it with the other stores filled again
+        expect([store.name, store.keeping]).toStrictEqual(['engine.facts', refillable]);
+    });
+
+    test('the Mac the engine runs on is asked by three pinned reads, each its argv alone, and says what a Mac is', async () => {
+        // Given - This Mac, which answers its kernel, its architecture and its version, one read each
+        const ran: string[] = [];
+        const answers = new Map([
+            ['uname -s', 'Darwin\n'],
+            ['uname -m', 'arm64\n'],
+            ['sw_vers -productVersion', '26.1\n'],
+        ]);
+        const known = new Known({
+            recorded: async () => await Promise.resolve(''),
+            run: async (_context, machine, command) => {
+                ran.push(`${machine}: ${command.join(' ')}`);
+                return await Promise.resolve({
+                    exit: 0,
+                    output: answers.get(command.join(' ')) ?? '',
+                });
+            },
+            shelf: inProcess,
+        });
+
+        // When - This Mac is asked what it is
+        const host = await known.of(background(), thisMac);
+
+        // Then - it ran the three reads and no shell, and says macOS 26.1 on arm64, the host
+        expect([ran, host]).toStrictEqual([
+            askedOfAMac.map((read) => `${thisMac}: ${read.join(' ')}`),
+            {
+                arch: 'arm64',
+                distro: 'macos',
+                like: [],
+                role: 'host',
+                system: 'macos',
+                version: '26.1',
+            },
+        ]);
+    });
+
+    test('a call of an extension named for a machine it does not apply to is refused before its handler runs', async () => {
+        // Given - `dev`, a Debian guest; one extension placed on macOS, one placed on Debian, each a call that runs
+        const ran: string[] = [];
+        const core = over(
+            { started: { pid: 0, since: '', socket: '' } },
+            {
+                fleet: () => ({
+                    locate: async () => {
+                        await Promise.resolve();
+                    },
+                    names: async () => await Promise.resolve(['dev']),
+                    run: async () => await Promise.resolve({ exit: 0, output: debian }),
+                }),
+            },
+            example(),
+            placedOn('macs', 'macos'),
+            placedOn('debians', 'debian'),
+        );
+
+        // When - each call is asked of `dev`
+        const told = [];
+        for (const name of ['macs.read', 'debians.read']) {
+            const call = core.calls.find((one) => one.meta().name === name);
+            told.push(
+                await refusedOf(async () => {
+                    await call?.invoke(background(), '{"machine":"dev"}');
+                    ran.push(name);
+                }),
+            );
+        }
+
+        // Then - the macOS one is refused in the engine's words and never ran; the Debian one ran
+        expect([
+            told[0]?.startsWith(`${notHere.code}: macs on dev`),
+            told[1],
+            ran.length,
+        ]).toStrictEqual([true, '', 1]);
     });
 });

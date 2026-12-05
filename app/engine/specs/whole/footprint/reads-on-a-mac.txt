@@ -7,6 +7,8 @@ date [-u] [+%Y-%m-%dT%H:%M:%SZ]	prints the clock
 printenv [HOME]	prints a variable
 launchctl [list]	lists the jobs of the user's domain
 uname [-s]	prints the kernel's name
+uname [-m]	prints the architecture's name
+sw_vers [-productVersion]	prints the version of macOS
 lsof [-nP] [-iTCP] [-sTCP:LISTEN] [-Fn]	lists the TCP listeners
 sysctl [-n] [hw.ncpu]	reads a kernel value
 sysctl [-n] [vm.loadavg]	reads a kernel value
