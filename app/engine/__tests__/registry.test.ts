@@ -149,7 +149,12 @@ describe('registry', () => {
             from(unknown).mode.code,
             from(ended).mode.code,
             registry.find(left.id).state,
-        ]).toStrictEqual(['confirmation.needed', 'engine.no-operation', 'engine.uncancellable', 'done']);
+        ]).toStrictEqual([
+            'confirmation.needed',
+            'engine.no-operation',
+            'engine.uncancellable',
+            'done',
+        ]);
     });
 
     test('operations.watch tells each operation held, then each change', async () => {

@@ -125,7 +125,7 @@ export function readBack(one: Stored): Operation {
         label: one.label,
         started: Number(one.started),
         state: one.state,
-        steps: one.steps.map((step) => ({ name: step.name, state: step.state })),
+        steps: one.steps.map((each) => ({ name: each.name, state: each.state })),
         target: { kind: one.target.kind, name: one.target.name },
         ...(one.ended === undefined ? {} : { ended: Number(one.ended) }),
         ...(one.failure === undefined ? {} : { failure: one.failure }),

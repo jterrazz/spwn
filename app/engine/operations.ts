@@ -159,10 +159,14 @@ async function followed(
 // invariant: the registry of an engine is opened from the memory's store once the memory is open, and each operation
 // a stopped engine left unended is a line of the log, read `interrupted`.
 export async function reopened(
-    kept: Kept | undefined,
-    said: { readonly log: Log; readonly now: () => number; readonly random?: Random | undefined },
+    fields: { readonly operations?: Kept | undefined; readonly random?: Random | undefined },
+    said: { readonly log: Log; readonly now: () => number },
 ): Promise<Operations> {
-    const registry = new Operations({ kept, now: said.now, random: said.random });
+    const registry = new Operations({
+        kept: fields.operations,
+        now: said.now,
+        random: fields.random,
+    });
     await registry.opened((one) => {
         write(said.log, said.now(), {
             about: 'engine',

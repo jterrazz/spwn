@@ -53,7 +53,7 @@ export type Fields = Acts & {
     readonly named?: Parameters<typeof holds>[0] | undefined;
     readonly open?: Parameters<typeof setRight>[0];
     // value: the memory's store of the operations, which an engine reopened reads back; none keeps them for the run alone.
-    readonly operations?: Parameters<typeof reopened>[0];
+    readonly operations?: Parameters<typeof reopened>[0]['operations'];
     // value: the user a connection's peer runs as, as the kernel says; none given, the start reads the opened system's.
     readonly peer?: Peer | undefined;
     // value: the kernel's randomness an operation's id is drawn from; none numbers the operations in order.
@@ -86,14 +86,10 @@ export class Process {
         return join(this.fields.state, socketName);
     }
 
-    // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
-    // whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
-    // way, its parts let go. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket
-    // whose path reaches `socketBytes` refuses it before anything else, since no one could dial it. It opens
-    // the system it is handed for its folder of state, which judges every folder from the home down and loads the door
-    // from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence. It holds that
-    // folder by its descriptor and never moves into it: its socket is bound by a bare name in it, by the system. What
-    // refused it is returned, for its face to tell.
+    // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds: whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
+    // way, its parts let go. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket whose path reaches `socketBytes` refuses it before anything else, since no one could dial it.
+    // It opens the system it is handed for its folder of state, which judges every folder from the home down and loads the door from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence.
+    // It holds that folder by its descriptor and never moves into it: its socket is bound by a bare name in it, by the system. What refused it is returned, for its face to tell.
     async run(context: Context): Promise<FailureError | undefined> {
         const { state, system } = this.fields;
         const kept = await forgotten(this.fields.forget);
@@ -202,12 +198,9 @@ export class Process {
         }
     }
 
-    // invariant: the socket is bound once the memory is open, and let go before it closes; the operations an engine
-    // before it left are read back from the memory before the first call is served. Once the engine ends, what
-    // it took is waited for no longer than its grace, then what its parts let go, within the same grace, counted on the system's own wait, and every answer it closed
-    // with bytes waiting is handed whole to the system, or cut past its linger, before the run answers: the process
-    // ends at once after, so an answer still being written would be cut. A signal ends the run the same way, as
-    // `signalledEnd` says.
+    // invariant: the socket is bound once the memory is open, and let go before it closes; the operations an engine before it left are read back from the memory before the first call is served. Once the engine ends, what
+    // it took is waited for no longer than its grace, then what its parts let go, within the same grace, counted on the system's own wait, and every answer it closed with bytes waiting is handed whole to the system,
+    // or cut past its linger, before the run answers: the process ends at once after, so an answer still being written would be cut. A signal ends the run the same way, as `signalledEnd` says.
     private async served(context: Context, place: Place): Promise<FailureError | undefined> {
         const { folder, local } = place;
         const bound = await this.opened(folder, place.lock, local.pid);
@@ -238,11 +231,7 @@ export class Process {
                     keyed: this.fields.named === undefined ? undefined : holds(this.fields.named),
                     log,
                     now,
-                    operations: await reopened(this.fields.operations, {
-                        log,
-                        now,
-                        random: this.fields.random,
-                    }),
+                    operations: await reopened(this.fields, { log, now }),
                     turn: { ...grace, grace: turnWait },
                 }),
                 log,
