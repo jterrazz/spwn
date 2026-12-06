@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { Answer } from '../../../../contract/kernel.ts';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
@@ -68,5 +69,35 @@ onGuest('filed', () => {
         expect(
             told.map((each) => ('errno' in each ? kernel.named(each.errno) : each)),
         ).toStrictEqual(['EINVAL', 'EINVAL', 'EINVAL']);
+    });
+
+    // invariant: a read is made away from the engine's one thread: it is never answered within the turn that asked it,
+    // so the thread answers other calls while the bytes come, whatever the file's length.
+    test('a read of a file is answered in a later turn of the engine, never within the turn that asked it', async () => {
+        // Given - a file of the proof's own, opened by the real kernel
+        const kernel = realKernel(ending);
+        const { state } = await kernelDoor(kernel, temporaryFolder);
+        states.push(state);
+        writeFileSync(join(state, 'read'), 'bytes');
+        const opened = await kernel.boot.openFile(join(state, 'read'));
+        const fd = 'value' in opened ? opened.value : -1;
+
+        // When - it is read, and the turn that asked it runs on as far as it goes
+        let answered = false;
+        async function answering(): Promise<Answer<Uint8Array>> {
+            const said = await kernel.boot.read(fd, 16);
+            answered = true;
+            return said;
+        }
+        const reading = answering();
+        for (let step = 0; step < 64; step += 1) {
+            await Promise.resolve();
+        }
+        const within = answered;
+        const said = await reading;
+        await kernel.boot.close(fd);
+
+        // Then - nothing was answered within the turn, and the bytes came after it
+        expect([within, said]).toStrictEqual([false, { value: new TextEncoder().encode('bytes') }]);
     });
 });
