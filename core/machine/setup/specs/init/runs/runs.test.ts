@@ -16,6 +16,7 @@ import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
+import { computerNamed } from '../../../../machine/composition.ts';
 import { compose, here, store } from '../../../composition.ts';
 
 function folder(): string {
@@ -32,7 +33,7 @@ type Run = (...args: readonly string[]) => Promise<readonly unknown[]>;
 const marker = '.config/spwn-next/own-machines';
 
 function runOf(shelf: Shelf, home: string, data: string): Run {
-    const calls = compose({ data, home, marker, open: filesAt, shelf });
+    const calls = compose({ data, home, judge: computerNamed, marker, open: filesAt, shelf });
     return async (...args) => {
         const [exit, answered, refused] = await new Program({
             calls,
@@ -122,10 +123,46 @@ describe('runs', () => {
         ]);
     });
 
+    test('testANameIsAWordEveryDeviceTakesAsItIs: the owner names this Mac freely, 1 to 64 characters tidied, nothing unseen, never This Mac (plan amendment 193 (3))', async () => {
+        // Given - names the owner types, his Mac's own among them, and names no Mac takes
+        const taken = [
+            ['Macbook', 'Macbook'],
+            ['Mac Mini', 'Mac Mini'],
+            ['  Mac   Mini  ', 'Mac Mini'],
+            ['Mac de Jean-Baptiste', 'Mac de Jean-Baptiste'],
+            ['Café', 'Café'],
+            ['macbook', 'macbook'],
+            ['é'.repeat(64), 'é'.repeat(64)],
+        ];
+        const refused = ['   ', 'a'.repeat(65), 'Mac​Mini', 'Mac\nMini', 'This Mac', 'this-mac'];
+
+        // When - each is given to a first run in its own home
+        const kept = await Promise.all(
+            taken.map(async ([typed]) => {
+                const shelf = inProcess();
+                const [, run] = program(shelf);
+                const [exit] = await run('init', '--name', typed ?? '');
+                return [exit, (await here(shelf)(background()))[0]];
+            }),
+        );
+        const refusals = await Promise.all(
+            refused.map(async (typed) => {
+                const [, run] = program(inProcess());
+                return (await run('init', '--name', typed))[2];
+            }),
+        );
+
+        // Then - each name is kept tidied, as typed otherwise, and each other refused as a bad name, saying it
+        expect([kept, refusals]).toStrictEqual([
+            taken.map(([, tidied]) => [0, tidied]),
+            refused.map((typed) => `setup.bad-name: ${typed}`),
+        ]);
+    });
+
     test.each([
         [['init'], 'setup.unnamed'],
-        [['init', '--name', 'Mac Book'], 'setup.bad-name: Mac Book'],
-        [['init', '--name', '../vms'], 'setup.bad-name: ../vms'],
+        [['init', '--name', 'a'.repeat(65)], `setup.bad-name: ${'a'.repeat(65)}`],
+        [['init', '--name', 'This Mac'], 'setup.bad-name: This Mac'],
     ])('testInitRefusesBeforeAnythingIsWritten: %j', async (args, refused) => {
         // Given - a fresh home and an empty memory
         const shelf = inProcess();

@@ -372,4 +372,67 @@ describe('launch', () => {
         ]);
         expect([reads, returns.size]).toStrictEqual([2, 0]);
     });
+
+    test('after Allow, the step Notifications turns granted once macOS says the owner answered, the window never back to the front (plan amendment 193 (1))', async () => {
+        // Given - a release whose shell says the notifications not asked until its fourth read, a timer that runs at
+        // once and counts its waits, and no return of the window to the front
+        let reads = 0;
+        let waits = 0;
+        let allowed = 0;
+        const shell: Shell = {
+            allow: () => {
+                allowed += 1;
+            },
+            drawn: () => undefined,
+            keep: () => undefined,
+            kept: () => undefined,
+            network: { open: () => undefined, reach: async () => await Promise.resolve('allowed') },
+            permissions: async () => {
+                reads += 1;
+                return await Promise.resolve({
+                    login: 'granted',
+                    notifications: reads > 3 ? 'granted' : 'not-asked',
+                    'touch-id': 'granted',
+                });
+            },
+            system: 'macos',
+        };
+        const work = working(() => undefined);
+        const engine = chosen(launched('release', []), undefined, {
+            after: (_ms, then) => {
+                waits += 1;
+                then();
+                return () => undefined;
+            },
+            shell,
+            transport: () => () => undefined,
+            work,
+        });
+        let badge: unknown;
+        engine.read('around/guide/notifications', {}, (answer) => {
+            const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
+            badge = walk?.kind === 'steps' ? walk.on.badge : undefined;
+        });
+        await work.settled();
+        const before = badge;
+
+        // When - the owner presses Ask, and answers macOS's prompt while the window waits
+        await engine.act({
+            arguments: {},
+            call: 'permissions.ask',
+            confirmed: { kind: 'none' },
+            target: 'Notifications',
+        });
+        for (let turn = 0; turn < 8; turn += 1) {
+            await work.settled();
+        }
+
+        // Then - asked once, read again until macOS said it, then drawn granted, and no read after
+        expect([before, badge, allowed, waits]).toStrictEqual([
+            { text: 'Not asked', tone: 'plain' },
+            { text: 'Granted', tone: 'ok' },
+            1,
+            3,
+        ]);
+    });
 });

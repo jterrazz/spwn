@@ -98,6 +98,22 @@ describe('guide', () => {
         ]).toStrictEqual([true, false, true]);
     });
 
+    test("the name step proposes the name macOS says of this Mac, as the owner wrote it, until a name is kept (plan amendment 193 (3))", async () => {
+        // Given - the engine path on a Mac macOS calls "Mac Mini", an engine that keeps the name typed
+        const engine = framed(asking().engine, { ...apple, name: 'Mac Mini' }, unknown);
+        let answer: PageRead = { state: 'loading' };
+        engine.read('around/guide/name', {}, (heard) => {
+            answer = heard;
+        });
+        const proposed = field(answer);
+
+        // When - the owner saves another name
+        await engine.act({ ...pressing(actions(answer)[0]), arguments: { name: 'Macbook' } });
+
+        // Then - the field first holds the Mac's own name, then the name kept
+        expect([proposed, field(answer)]).toStrictEqual(['Mac Mini', 'Macbook']);
+    });
+
     // invariant: a name the engine kept is drawn on its step: done, its field holding it, Next to go on; a name the
     // engine refused draws nothing saved (QA-FINAL's R9).
     test('the name step, once the engine kept the name, says it is saved, holds it and goes on; a refused name saves nothing', async () => {

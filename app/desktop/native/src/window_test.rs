@@ -52,6 +52,29 @@ fn the_room_of_a_volume_is_read_and_a_path_that_is_not_there_gives_none() {
     assert_eq!(free_at(&here.join("no-such-folder-of-the-window-test")), None);
 }
 
+#[test]
+fn the_mac_hands_the_page_the_name_macos_says_of_it_and_no_name_where_it_says_none() {
+    // Given - a home that is there, read with a name macOS says and with none
+    let here = std::env::temp_dir();
+    let named = super::mac_at(&here, Some(String::from("Mac Mini")));
+    let unnamed = super::mac_at(&here, None);
+
+    // Then - the name is handed beside the chip and the room, and none leaves the key out
+    let said = |mac: Option<super::Mac>| serde_json::to_value(mac).unwrap_or_default();
+    assert_eq!(said(named).get("name"), Some(&serde_json::json!("Mac Mini")));
+    assert_eq!(said(unnamed).get("name"), None);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn this_mac_is_said_by_the_name_macos_gives_it() {
+    // Given - the name the panel reads of this Mac
+    let name = super::computer_name();
+
+    // Then - macOS names every Mac, so it is some words, and never with spaces around them
+    assert!(name.as_deref().is_some_and(|one| !one.is_empty() && one.trim() == one), "{name:?}");
+}
+
 #[cfg(target_os = "macos")]
 #[test]
 fn a_mac_on_apple_silicon_is_read_as_one() {
