@@ -91,6 +91,22 @@ describe('weight', () => {
         ]);
     });
 
+    test('a measure with no line on a system it is taken on is named, so no budget is left out by omission', () => {
+        // Given - budgets that write five lines of the nineteen
+        const { budgets } = budgetsOf(written);
+
+        // Then - each missing line is named, the bundle never on Linux
+        const missing = unbudgeted(budgets);
+        expect([missing.length, missing.slice(0, 3)]).toStrictEqual([
+            14,
+            [
+                'engine-rss-start macos has no line in budgets.txt',
+                'engine-rss-idle macos has no line in budgets.txt',
+                'engine-rss-load linux has no line in budgets.txt',
+            ],
+        ]);
+    });
+
     test('a line that is no budget is refused with its line', () => {
         // Given - an unknown measure, a system the measure is not taken on, a wrong unit, a limit of 0, an owed line with no why, a line twice
         const read = budgetsOf(
