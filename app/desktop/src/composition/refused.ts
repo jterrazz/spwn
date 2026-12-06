@@ -19,7 +19,7 @@ export function refusalSaid(lines: string): string | undefined {
     if (why === undefined) {
         return undefined;
     }
-    const opened = `Spwn Next's engine refused to open: ${why}.`;
+    const opened = `Spwn's engine refused to open: ${why}.`;
     return repair === undefined || repair === '' ? opened : `${opened} To repair it: ${repair}.`;
 }
 

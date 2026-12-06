@@ -65,7 +65,7 @@ export const noHome = new Mode({
 
 export const unowned = new Mode({
     code: 'setup.unowned',
-    repair: 'read why below, set the folder ~/.config/spwn-next right, then run spwn setup own again',
+    repair: 'read why below, set the folder of the marker named above right, then run setup own again',
     type: failed,
     when: 'the marker of the account whose engine runs machines of its own could not be made',
 });

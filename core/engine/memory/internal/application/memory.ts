@@ -133,7 +133,7 @@ export class Memory {
             try {
                 forgotten = await this.#forget(context);
             } catch (error) {
-                throw keychainKept.because('', error);
+                throw keychainKept.because(service, error);
             }
         }
         const held = await this.shelf.all(context);

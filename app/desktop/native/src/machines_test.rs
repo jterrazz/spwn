@@ -49,7 +49,7 @@ fn a_session_and_a_command_are_the_words_of_the_command_line() {
 }
 
 // invariant: a terminal and a command on a machine run the bundle's command line, `bin/spwn` under its resources, never
-// its engine, `bin/spwn-next`, which refuses every word but its own internal forms (QA-FINAL's N1); a bundle that holds
+// its engine, `bin/spwn-engine`, which refuses every word but its own internal forms (QA-FINAL's N1); a bundle that holds
 // no command line reaches no machine, whatever engine it holds.
 #[test]
 fn a_machine_is_reached_by_the_command_line_of_the_bundle_never_its_engine() {

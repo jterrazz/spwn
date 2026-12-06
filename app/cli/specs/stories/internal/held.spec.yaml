@@ -7,4 +7,4 @@ runs:
       exit: 2
       stderr: |
           another engine answers on this socket: {{workdir}}/.home/.local/state/spwn-next/engine.sock: pid {{int}}
-            repair: quit the Spwn Next that holds it, or wait for it to end, then open it again
+            repair: quit the Spwn{{any}} that holds it, or wait for it to end, then open it again

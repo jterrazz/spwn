@@ -9,9 +9,11 @@ import type { Places } from '../../domain/ssh.ts';
 import type { Record } from './record.ts';
 
 // value: the files Spwn keeps for the owner's own ssh, in the folder of the program's state: the door of that folder
-// and its whole path, the program that carries a session, this Mac's device key's public line, and the marked block
-// led first in the owner's `~/.ssh/config`, put and taken back as `core/machine/setting` writes a block.
+// and its whole path, the program that carries a session, this Mac's device key's public line, what the names of its
+// machines end with in the owner's ssh, its channel's hosts, and the marked block led first in the owner's
+// `~/.ssh/config`, put and taken back as `core/machine/setting` writes a block.
 export type SSH = {
+    readonly hosts: string;
     readonly lead: (text: string, body: string) => string;
     readonly own?: (context: Context) => Promise<string>;
     readonly path: string;
@@ -53,6 +55,7 @@ function places(s: SSH): Places {
     return {
         agent: below(s.path, agentFile),
         device: below(s.path, deviceFile),
+        hosts: s.hosts,
         known: below(s.path, knownFile),
         program: s.program,
     };

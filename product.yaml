@@ -12,7 +12,6 @@ zones:
     - store
     - app
 laws: __legacy__/go/specs/architecture/skeleton
-leaf: spwn-next
 beside:
     - specs
     - scripts

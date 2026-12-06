@@ -5,7 +5,7 @@ import type { Installed } from '@spwn/core/engine/engine';
 import { createSystem } from '@spwn/core/engine/system';
 import type { realKernel } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
-import { data, loginKeychain, program, socket, state } from '@spwn/core/kernel/configuration/place';
+import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 
@@ -40,12 +40,15 @@ export type Shipping = {
     readonly mac: boolean;
 };
 
-// value: where the program lies inside its app: the folder of the app's resources, where the desktop places it.
-export const inside = `Contents/Resources/bin/${program}`;
+// value: where the engine lies inside its app, and the command line beside it, which the installer links the command
+// to: the folder of the app's resources, where the desktop places them, under names of no channel.
+export const inside = 'Contents/Resources/bin/spwn-engine';
+export const commandLine = 'Contents/Resources/bin/spwn';
 
-// invariant: the program is installed when the file it runs, every link followed, is the program at `inside` in a
+// invariant: the program is installed when the file it runs, every link followed, is the engine at `inside` in a
 // folder whose name ends in `.app`: what is answered is the folder that holds that app, by its path, and the app's
-// name there (Go `held.Installed`). A program run from anywhere else is installed nowhere.
+// name there (Go `held.Installed`), with the command line its link leads to. A program run from anywhere else is
+// installed nowhere.
 export function installedAt(
     resolved: string,
 ): undefined | { readonly app: string; readonly at: string } {
@@ -80,7 +83,7 @@ export async function installOf(
             apps: await local.files(found.at),
             at: found.at,
             parent: await local.files(dirname(found.at)),
-            program: inside,
+            program: commandLine,
         };
     } catch (error) {
         if (error instanceof FailureError) {

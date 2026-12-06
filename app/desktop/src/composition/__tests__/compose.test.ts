@@ -68,9 +68,7 @@ describe('compose', () => {
         const desktop = followed(saying({ state: 'stopped' }));
 
         // Then - it says stopped, and that reopening Spwn Next starts it again, naming no other app
-        expect(desktop.said().at(-1)).toBe(
-            'Engine stopped. Quit and reopen Spwn Next to start it.',
-        );
+        expect(desktop.said().at(-1)).toBe('Engine stopped. Quit and reopen Spwn to start it.');
     });
 
     test('says no engine answers, and where, when none is there', () => {
@@ -79,7 +77,7 @@ describe('compose', () => {
 
         // Then - it says where nobody answered
         expect(desktop.said().at(-1)).toBe(
-            'No engine answers at /Users/you/engine.sock. Quit and reopen Spwn Next to start it.',
+            'No engine answers at /Users/you/engine.sock. Quit and reopen Spwn to start it.',
         );
     });
 
@@ -120,7 +118,7 @@ describe('compose', () => {
 
         // Then - it says the engine answers, never that it is looked for
         expect(desktop.said().at(-1)).toBe(
-            'The engine answers. Spwn Next shows nothing until the engine says whether it can be read.',
+            'The engine answers. Spwn shows nothing until the engine says whether it can be read.',
         );
         expect(desktop.said()).not.toContain('Looking for the engine.');
     });

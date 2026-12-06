@@ -101,7 +101,7 @@ fn the_engine_is_the_program_of_the_bundle_and_never_one_of_the_path() {
 
     // Then - the engine is under the resources, by an absolute path; no folder, or a relative one, places none
     assert_eq!(placed, Some(resources.join(UNDER_RESOURCES)));
-    assert_eq!(UNDER_RESOURCES, "bin/spwn-next");
+    assert_eq!(UNDER_RESOURCES, "bin/spwn-engine");
     assert_eq!(bundled(Some(PathBuf::from("Resources"))), None);
     assert_eq!(bundled(None), None);
 }

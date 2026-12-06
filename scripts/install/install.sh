@@ -1,19 +1,15 @@
 #!/bin/sh
-# invariant: Spwn Next is put on this Mac for the one person who runs this, with no sudo and nothing written outside
-# their home: its app in `~/Applications`, held to the sum its release page names before anything of it runs, and one
-# link, `~/.local/bin/spwn-next`, to the program inside it. A name already taken at either place is refused before
-# anything is fetched, so nothing of another program, the released Spwn's `station` and `tart` among them, is ever
-# replaced. A run that fails leaves nothing of its own behind.
+# invariant: Spwn is put on this Mac for the one person who runs this, with no sudo and nothing written outside their
+# home, as one channel: the release unless the first word names `next`. Each channel's words are the table's
+# (`core/kernel/configuration/channels.ts`, held equal by `specs/architecture/channels`): its app in `~/Applications`,
+# held to the sum its release page names before anything of it runs, and one link, `~/.local/bin/<its command>`, to
+# the command line inside it. A name already taken at either place is refused before anything is fetched, so nothing
+# of another channel or another program, the old Spwn's `station` and `tart` among them, is ever replaced. A run that
+# fails leaves nothing of its own behind.
 set -eu
 
-program=spwn-next
-app="Spwn Next.app"
-inside="Contents/Resources/bin/$program"
-# value: where a release is fetched from: the newest of the stable line on GitHub.
-releases="https://github.com/jterrazz/spwn/releases/latest/download"
-
 said() {
-    echo "spwn-next install: $1" >&2
+    echo "spwn install: $1" >&2
 }
 
 refused() {
@@ -21,7 +17,17 @@ refused() {
     exit 1
 }
 
-[ "$(uname -s)" = Darwin ] || refused "Spwn Next runs on macOS alone, and this is $(uname -s)"
+channel="${1:-release}"
+case "$channel" in
+    release) program=spwn; app="Spwn.app" ;;
+    next) program=spwn-next; app="Spwn Next.app" ;;
+    *) refused "$channel is no channel: name release, or next" ;;
+esac
+inside="Contents/Resources/bin/spwn"
+# value: where a release is fetched from: the newest of the stable line on GitHub, each channel's archive by its name.
+releases="https://github.com/jterrazz/spwn/releases/latest/download"
+
+[ "$(uname -s)" = Darwin ] || refused "${app%.app} runs on macOS alone, and this is $(uname -s)"
 [ "$(id -u)" != 0 ] || refused "run it as yourself, never with sudo: everything it puts lands in your home"
 case "${HOME:-}" in
     /*) ;;
@@ -37,10 +43,10 @@ archive="${program}_darwin_${arch}.tar.gz"
 mkdir -p "$HOME/Applications" "$HOME/.local/bin"
 apps="$(cd "$HOME/Applications" && pwd -P)"
 link="$HOME/.local/bin/$program"
-[ ! -e "$apps/$app" ] && [ ! -L "$apps/$app" ] || refused "$apps/$app is already there: run \`spwn-next upgrade\` to bring it to the newest version"
+[ ! -e "$apps/$app" ] && [ ! -L "$apps/$app" ] || refused "$apps/$app is already there: run \`$program upgrade\` to bring it to the newest version"
 [ ! -e "$link" ] && [ ! -L "$link" ] || refused "$link is already there, and it is not yours to replace: move it aside, then run this again"
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/spwn-next-install.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/$program-install.XXXXXX")"
 staged="$apps/.$app.next"
 trap 'rm -rf "$work" "$staged"' EXIT
 
@@ -67,7 +73,7 @@ ln -s "$apps/$app/$inside" "$link" || {
     refused "$link could not be made, so the app was taken away again"
 }
 
-echo "Spwn Next is in $apps/$app, and \`$program\` runs it from $link."
+echo "${app%.app} is in $apps/$app, and \`$program\` runs it from $link."
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
     *) echo "$HOME/.local/bin is not on your PATH: add it to run \`$program\` by its name." ;;

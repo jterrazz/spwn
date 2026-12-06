@@ -97,7 +97,7 @@ export const print: Reads<typeof dumpInputs, Dump> = {
 
 export const keychainKept = new Mode({
     code: 'memory.keychain-kept',
-    repair: "unlock this Mac's keychain, or remove the items under sh.spwn.next in Keychain Access, then start fresh again",
+    repair: "unlock this Mac's keychain, or remove the items under the service named above in Keychain Access, then start fresh again",
     type: failed,
     when: "the keychain could not be reached, or did not let Spwn's items go, so nothing was emptied",
 });

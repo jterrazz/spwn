@@ -10,7 +10,7 @@ import { Notice } from '../notice.tsx';
 
 // value: the window's sentence of the engine's refusal of its memory's shape.
 const REFUSED =
-    "Spwn Next's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9. To repair it: start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory.";
+    "Spwn's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9. To repair it: start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory.";
 
 // value: a yes to a fresh memory, answered at once as the memory set aside.
 const freshened: Freshen = (said) => {

@@ -8,7 +8,7 @@ export const MEMORY_REFUSED: Refusal = {
 
 /** Another refusal of the engine's start: a folder of its state that is not its own. */
 export const FOREIGN_REFUSED: Refusal = {
-    said: "a folder the engine works in is not spwn-next's own: /Users/you/.local/state/spwn-next: /Users/you/.local/state is not a folder\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there",
+    said: 'a folder the engine works in is not its own: /Users/you/.local/state/spwn-next: /Users/you/.local/state is not a folder\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there',
 };
 
 /** The name the memory takes beside itself once set aside, as the process answers it. */

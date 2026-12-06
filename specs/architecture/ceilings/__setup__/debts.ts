@@ -1,4 +1,5 @@
 import type { Files } from '../../../__setup__/files.ts';
+import { owedFile } from '../../__setup__/channels.ts';
 import { listFile } from '../../__setup__/rules/oldprogram.ts';
 import { patchedFile } from '../../__setup__/rules/patched.ts';
 import { lines, untranslated } from './port.ts';
@@ -64,6 +65,22 @@ export function oldProgramCeilings(files: Files): readonly {
     return listed === undefined
         ? []
         : [{ count: lines(listed).length, direction: 'ceiling', name: listFile }];
+}
+
+// value: the files that still name a channel outside its table, each a line of `specs/architecture/channels/owed.txt`
+// with the lot that draws its names from the table (plan amendment 183): a count of its own that only falls and stands
+// outside the debt sum, since the list is new with its suite and replaces no list of the base.
+export const channelsList = owedFile;
+
+export function channelsCeilings(files: Files): readonly {
+    readonly count: number;
+    readonly direction: 'ceiling';
+    readonly name: string;
+}[] {
+    const listed = files.read(owedFile);
+    return listed === undefined
+        ? []
+        : [{ count: lines(listed).length, direction: 'ceiling', name: owedFile }];
 }
 
 // value: the patched dependencies, a count while the file is in the tree; the file is the rule's, and may be absent.

@@ -95,7 +95,20 @@ fn panel(dir: &Path) {
     }
 }
 
+// invariant: the app is built as the channel the build names, whose words the Rust takes by `env!`; a release never
+// invariant: carries the features of development, which read the words of a launch and draw the demo, so a build of
+// invariant: the channel `release` with `dev` stops here, before anything is compiled.
+fn channel() {
+    println!("cargo:rerun-if-env-changed=SPWN_CHANNEL");
+    let channel = env::var("SPWN_CHANNEL").expect("the build names its channel, release or next");
+    assert!(
+        !(channel == "release" && env::var_os("CARGO_FEATURE_DEV").is_some()),
+        "a release never carries the features of development"
+    );
+}
+
 fn main() {
+    channel();
     let dir = env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     stories(Path::new(&dir));
     panel(Path::new(&dir));

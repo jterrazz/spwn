@@ -62,7 +62,7 @@ export function Formed({
 /** What the window says of a fresh memory: the button, the question it asks, its two answers, and the wait. */
 export const FRESH = {
     ask: 'Start with a fresh memory',
-    asking: "Spwn Next moves memory.db aside, under a new name in its folder, and starts its engine with an empty memory. Nothing is deleted, and your machines' disks stay.",
+    asking: "Spwn moves memory.db aside, under a new name in its folder, and starts its engine with an empty memory. Nothing is deleted, and your machines' disks stay.",
     no: 'Cancel',
     yes: 'Move it aside and start',
 } as const;

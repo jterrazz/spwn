@@ -164,7 +164,7 @@ describe('granted', () => {
         // Then - the shell asked once, and the call is done in the window's words
         expect(shell.allowed()).toBe(1);
         expect(outcome).toStrictEqual({
-            says: 'macOS asks you now whether Spwn Next may post notifications',
+            says: 'macOS asks you now whether Spwn may post notifications',
             state: 'done',
         });
     });
