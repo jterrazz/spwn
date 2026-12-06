@@ -90,6 +90,7 @@ fn panel(dir: &Path) {
         "UserNotifications",
         "ServiceManagement",
         "LocalAuthentication",
+        "SystemConfiguration",
     ] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }

@@ -6,6 +6,7 @@ import type {
     Permissions as Listed,
     PermissionInput,
     Permission as Row,
+    TellInput,
 } from '../../contract/permissions.ts';
 import {
     asks,
@@ -18,7 +19,7 @@ import {
     unread,
 } from '../domain/permission.ts';
 import type { Permission, State } from '../domain/permission.ts';
-import type { Settings, Told } from './gateway/gateway.ts';
+import type { Hears, Settings, Told } from './gateway/gateway.ts';
 
 // value: a row of the list, its keys in the order the wire writes them, a reason and a label left out when empty.
 function row(permission: Permission, state: State, why: string): Row {
@@ -67,6 +68,21 @@ export class Permissions {
                 );
             }),
         };
+    }
+
+    // invariant: a tell replaces what the window told whole, each permission by the name the list gives it, one it left
+    // out or told in the empty word absent; nothing is judged here, so a word that is none of the four reads as not read
+    // by the list, never as granted. It runs nothing and answers the list as it reads after it.
+    async tell(context: Context, input: TellInput, hears: Hears): Promise<Listed> {
+        const words = new Map(
+            [
+                ['Open at login', input.login],
+                ['Notifications', input.notifications],
+                ['Touch ID', input['touch-id']],
+            ].filter((one): one is [string, string] => typeof one[1] === 'string' && one[1] !== ''),
+        );
+        hears.tell(words);
+        return await this.list(context);
     }
 
     // invariant: asking opens the pane where the owner gives the permission, and gives nothing itself: a consent is

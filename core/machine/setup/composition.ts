@@ -6,6 +6,7 @@ import { ask, asks } from '../../kernel/page/button.ts';
 import type { Button } from '../../kernel/page/button.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import { initOf, ownOf } from './contract/setup.ts';
+import type { Judge } from './internal/application/gateway/gateway.ts';
 import { Setup } from './internal/application/setup.ts';
 import { Data } from './internal/infrastructure/folders/folders.ts';
 import { Owned } from './internal/infrastructure/marker/marker.ts';
@@ -13,14 +14,19 @@ import { Names } from './internal/infrastructure/named/named.ts';
 
 // value: what the first run and the marker's call are handed: the shelf of the memory, the home of the owner, the
 // folder of the program's data below it, the marker of the account whose engine runs machines of its own, below the
-// home as the machine brick reads it, and the one door a folder is opened through.
+// home as the machine brick reads it, the one door a folder is opened through, and the judge of the name the owner
+// types, a machine's (plan amendment 193 (3)).
 export type Given = {
     readonly data: string;
     readonly home: string;
+    readonly judge: Judge;
     readonly marker: string;
     readonly open: (root: string) => Promise<Files>;
     readonly shelf: Shelf;
 };
+
+// value: what the judge answers of a name: the name kept, or why it is refused.
+export type { Judged } from './internal/application/gateway/gateway.ts';
 
 // value: the store the first run keeps the name of this Mac in, which the engine declares to the memory.
 export { store } from './internal/infrastructure/named/named.ts';
@@ -47,6 +53,7 @@ export function compose(given: Given): readonly Handler[] {
         new Names(given.shelf),
         new Data(given.home, given.data, given.open),
         new Owned(given.home, given.marker, given.open),
+        given.judge,
     );
     return [
         bindPlan(

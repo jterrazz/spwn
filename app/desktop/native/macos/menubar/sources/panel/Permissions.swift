@@ -1,5 +1,6 @@
 import Foundation
 import LocalAuthentication
+import SystemConfiguration
 @preconcurrency import UserNotifications
 
 // value: what the read of the notifications heard, handed from the queue macOS answers on.
@@ -67,6 +68,16 @@ enum Permissions {
 public func spwnPermissionsRead() -> UnsafeMutablePointer<CChar>? {
     let data = (try? JSONSerialization.data(withJSONObject: Permissions.read(), options: [.sortedKeys])) ?? Data()
     return strdup(String(decoding: data, as: UTF8.self))
+}
+
+// invariant: the name the owner gave this Mac in System Settings, as macOS says it to any app; the Guide proposes it
+// invariant: for the name step, and asks macOS nothing it would show. None where macOS says none. It is read from the
+// invariant: system's configuration store, which asks no name server, never by NSHost, which can wait seconds on a
+// invariant: reverse lookup (GUIDE-FIX finding 4).
+@_cdecl("spwn_computer_name")
+public func spwnComputerName() -> UnsafeMutablePointer<CChar>? {
+    guard let name = SCDynamicStoreCopyComputerName(nil, nil) as String?, !name.isEmpty else { return nil }
+    return strdup(name)
 }
 
 @_cdecl("spwn_permissions_free")

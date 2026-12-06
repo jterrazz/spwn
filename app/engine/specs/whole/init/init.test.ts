@@ -101,6 +101,33 @@ describe('init', () => {
         ]).toStrictEqual([0, [], [true, true, true]]);
     }, 60_000);
 
+    // invariant: the engine as composed judges This Mac's name by the machine brick's rule, so a name macOS gives a Mac,
+    // "Mac Mini" with its capital and its space, is kept, and "This Mac" is refused (plan amendments 193 (3) and 195,
+    // GUIDE-FIX finding 3).
+    test('the composed engine keeps "Mac Mini" as the name of This Mac and refuses "This Mac"', async () => {
+        // Given - an engine open on a home of its own
+        const place = placed();
+        const engine = opened(place.home, defaults(place.home));
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - init is asked with the name macOS gives a Mac mini, then with the name of no Mac
+        const kept = await asked(place.socket, '{"call":"setup.init","input":{"name":"Mac Mini"}}');
+        const refused = await asked(
+            place.socket,
+            '{"call":"setup.init","input":{"name":"This Mac"}}',
+        );
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the first kept as typed, the second refused in its own mode, setup.this-mac
+        expect([
+            opening,
+            kept.startsWith('{"answer":{"name":"Mac Mini",'),
+            refused.includes('"code":"setup.this-mac"'),
+            ended,
+        ]).toStrictEqual([true, true, true, 0]);
+    }, 60_000);
+
     // invariant: a second account of a Mac that runs a plain `init` for its name never claims the engine's own tart: the
     // marker is made by `setup.own` alone, which asks the owner's yes, and the machines are listed after it with no
     // restart (QA-FIX-8 ruling, plan amendment 163).

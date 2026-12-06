@@ -1,5 +1,5 @@
 import type { Chooses, Engine } from '../application/gateway/engine.ts';
-import type { Reached, Shell } from '../application/gateway/shell.ts';
+import type { Granted, Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
@@ -11,7 +11,9 @@ import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { imagesOf } from '../infrastructure/outbound/engine/images.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
-import type { Transport } from '../infrastructure/outbound/engine/watched.ts';
+import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
+import type { Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
+import { answering } from './answered.ts';
 import { refusedIn } from './refused.ts';
 
 /**
@@ -87,12 +89,14 @@ export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => En
  * through the process, framed by the Guide, Settings and Images, which the desktop draws itself from what the shell
  * and the engine read. The process is reached by the `transport` handed, the window's own over `work` when none is;
  * when the process says why it started no engine, `unplaced`, or the shell reads why the engine refused to open, each
- * line that says nobody answers carries it.
+ * line that says nobody answers carries it. The window's own timer waits between two reads of macOS, unless a proof
+ * hands `after`.
  */
 export function chosen(
     launch: Launch,
     demo: Demo | undefined,
     reached: {
+        readonly after?: Timer['after'];
         readonly shell: Shell;
         readonly transport?: Transport;
         readonly unplaced?: string;
@@ -108,7 +112,7 @@ export function chosen(
         nextEngine(transport, windowTimer),
         shell.mac,
         hypervisorOf(transport),
-        permittedBy(shell, reached.work),
+        permittedBy(shell, reached.work, reached.after ?? windowTimer.after, tellerOf(transport)),
     );
     const images = imaged(around, imagesOf(transport));
     const placed = unplacedIn(images, reached.unplaced);
@@ -118,15 +122,26 @@ export function chosen(
 // invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window
 // invariant: comes back to the front, so an answer given to macOS's prompt or in System Settings is seen; Local Network
 // invariant: is said as the last try found it, untried before any, and is never read otherwise. A page closed hears
-// invariant: nothing more, and a shell that reads none leaves every permission not read.
-function permittedBy(shell: Shell, work: Work): Permitted | undefined {
+// invariant: nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
+// invariant: notifications, every open page reads them again once macOS says the owner answered (`answered.ts`). Each
+// invariant: read that answered is told the engine (`told.ts`, plan amendment 195 (b)).
+function permittedBy(
+    shell: Shell,
+    work: Work,
+    waited: Timer['after'],
+    tell: (read: Granted) => void,
+): Permitted | undefined {
     const { network, permissions } = shell;
     if (permissions === undefined || network === undefined) {
         return undefined;
     }
     let reached: Reached = 'untried';
+    const answer = answering(permissions, work, waited);
     return {
-        allow: shell.allow,
+        allow: (answered) => {
+            shell.allow();
+            answer(answered);
+        },
         ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,
         reach: async () => {
@@ -138,6 +153,9 @@ function permittedBy(shell: Shell, work: Work): Permitted | undefined {
             const once = (): void => {
                 work.begin(async () => {
                     const said = await permissions();
+                    if (said !== undefined) {
+                        tell(said);
+                    }
                     if (open) {
                         heard(
                             said === undefined ? undefined : { ...said, 'local-network': reached },

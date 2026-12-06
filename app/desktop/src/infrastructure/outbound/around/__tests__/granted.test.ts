@@ -206,7 +206,10 @@ describe('granted', () => {
 
         // Then - each says what the try found; Ask where it can try, the pane where macOS dropped it, nothing once allowed
         expect(drawn.map((cells) => [cells[3], JSON.stringify(cells[4])])).toStrictEqual([
-            [{ kind: 'badge', text: 'Not tried', tone: 'plain' }, expect.stringContaining('"Ask"')],
+            [
+                { kind: 'badge', text: 'Not tried', tone: 'plain' },
+                expect.stringContaining('"Check"'),
+            ],
             [{ kind: 'badge', text: 'Allowed', tone: 'ok' }, expect.not.stringContaining('call')],
             [
                 { kind: 'badge', text: 'Not allowed', tone: 'bad' },
@@ -214,10 +217,16 @@ describe('granted', () => {
             ],
             [
                 { kind: 'badge', text: 'Not tried yet', tone: 'plain' },
-                expect.stringContaining('"Ask"'),
+                expect.stringContaining('"Check again"'),
             ],
-            [{ kind: 'badge', text: 'Not read', tone: 'plain' }, expect.stringContaining('"Ask"')],
+            [
+                { kind: 'badge', text: 'Not read', tone: 'plain' },
+                expect.stringContaining('"Check again"'),
+            ],
         ]);
+        expect(drawn.map((cells) => JSON.stringify(cells[4]))).not.toContainEqual(
+            expect.stringContaining('"Ask"'),
+        );
     });
 
     test('settings on a shell that reads no permission still says they are not read', async () => {

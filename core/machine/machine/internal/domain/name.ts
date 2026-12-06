@@ -90,6 +90,21 @@ export function named(raw: string): string {
     return name;
 }
 
+// value: what a computer's name was judged: the owner's words tidied, or refused for their form or for being This
+// value: Mac's own word, one cause each.
+export type Judged = { readonly name: string } | { readonly refused: 'form' | 'this-mac' };
+
+// invariant: the name of a computer is judged as a machine's is: the owner's words tidied, or refused where a
+// invariant: machine's name would be, saying which of the two causes (plan amendment 193 (3), GUIDE-FIX finding 5).
+export function computerNamed(raw: string): Judged {
+    const name = tidied(raw);
+    const length = points(name);
+    if (length === 0 || length > mostName || unseen(name)) {
+        return { refused: 'form' };
+    }
+    return computer.has(idOf(name)) ? { refused: 'this-mac' } : { name };
+}
+
 // invariant: an id is asked when nothing holds it, else the first of `<id>-2`, `<id>-3`… that nothing holds.
 export function free(id: string, held: (one: string) => boolean): string {
     let given = id;

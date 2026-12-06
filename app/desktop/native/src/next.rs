@@ -43,6 +43,10 @@ pub const OWN: [&str; 4] = ["images.delete", "images.update", "setup.init", "set
 // an act that carries the owner's plain yes. The engine judges each one.
 pub const OPERATIONS: [&str; 4] = ["operations.list", "operations.watch", "operations.follow", "operations.cancel"];
 
+// value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
+// carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
+pub const TOLD: [&str; 1] = ["permissions.tell"];
+
 // value: the reads of `OPERATIONS`, which carry no word.
 const OPERATIONS_READ: [&str; 3] = ["operations.list", "operations.watch", "operations.follow"];
 
@@ -102,17 +106,21 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS` or `ACTS`, the acts the
-// pages of the program declare, with an input that is an object; a read carries no word, so nothing read is ever
-// confirmed.
+// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD` or `ACTS`, the
+// acts the pages of the program declare, with an input that is an object; a read and a tell carry no word, so nothing
+// read or told is ever confirmed.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if !ASKED.contains(&call)
         && !LIFE.contains(&call)
         && !OWN.contains(&call)
         && !OPERATIONS.contains(&call)
+        && !TOLD.contains(&call)
         && !ACTS.contains(&call)
     {
         return Some(format!("{call} is no call this desktop asks the engine"));
+    }
+    if TOLD.contains(&call) && word.carried() {
+        return Some(format!("{call} carries no word"));
     }
     if (ASKED.contains(&call) || OPERATIONS_READ.contains(&call)) && word.carried() {
         return Some(format!("{call} is a read, and a read carries no word"));
