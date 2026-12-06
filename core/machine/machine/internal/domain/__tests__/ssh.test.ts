@@ -10,6 +10,11 @@ const places = {
     program: '/Applications/Spwn "Next".app/spwn$`x`',
 };
 
+// value: the `Host` lines of a file ssh reads.
+function hosts(text: string): readonly string[] {
+    return text.split('\n').filter((line) => line.startsWith('Host '));
+}
+
 // value: what a write of the ssh files gave, or `refused` when it threw.
 function outcome(write: () => string): string {
     try {
@@ -98,11 +103,8 @@ describe('ssh', () => {
         // When - his Include's file and Spwn's own are written, and the names his file leaves to Spwn are read
         const included = config(machines, next);
         const spwns = own(machines, next);
-        const hosts = (text: string): readonly string[] =>
-            text.split('\n').filter((line) => line.startsWith('Host '));
 
-        // Then - his file reads `<name>.next`, each reached by its own name and pin; Spwn's own file keeps the bare names;
-        // his `build` is another host than `build.next`, and his `build.next` keeps his settings
+        // Then - his file reads each as `<name>.next` by its own name, Spwn's keeps it bare, and his `build.next` stays his
         expect([
             hosts(included),
             included.includes('Host build.next\n  HostName build\n  HostKeyAlias build\n'),

@@ -8,6 +8,8 @@ import {
 } from '../../../__setup__/told.ts';
 import { debtsOf } from '../../__setup__/bites.ts';
 import {
+    channelsCeilings,
+    channelsList,
     mayRise,
     oldProgramCeilings,
     oldProgramList,
@@ -114,9 +116,9 @@ export function held(kept: readonly Count[], measured: readonly Measured[]): rea
 }
 
 // value: the ceilings that stand outside the debt sum, each a count of its own: the two API numbers; the port's debts
-// value: that may rise by lines carrying their form; and the list of the files that name the old program, which never
-// value: rises.
-const apart = new Set([...apis.map((one) => one.name), ...mayRise, oldProgramList]);
+// value: that may rise by lines carrying their form; and the lists of the files that name the old program and that name
+// value: a channel outside its table, which never rise.
+const apart = new Set([...apis.map((one) => one.name), ...mayRise, oldProgramList, channelsList]);
 
 // invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form, or an
 // API number raised by its ruled line; a floor never falls, a count keeps its direction, and a count leaves the file
@@ -278,6 +280,7 @@ export function measure(files: Files): readonly Measured[] {
         ...numbered,
         ...patchedCeilings(files),
         ...oldProgramCeilings(files),
+        ...channelsCeilings(files),
         ...portCeilings(files),
         ...portFloors(files),
     ].toSorted((left, right) => (left.name < right.name ? -1 : 1));

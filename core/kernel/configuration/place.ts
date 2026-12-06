@@ -1,13 +1,41 @@
-// value: the names the program is known by on a computer, said once: the command it answers to, the folder it keeps
-// its files under in each root the system gives it, the socket its engine answers on inside the folder of its state,
-// the lock that says which engine holds that socket, the folder inside the folder of its data that holds the machines
-// its engine runs, and the service its secrets are kept under in the keychain.
-export const program = 'spwn-next';
-export const leaf = 'spwn-next';
+import { baked, channels } from './channels.ts';
+import type { Channel } from './channels.ts';
+
+// value: the names a program owns on a computer, drawn from its channel's three words: the name of its app, its id, the
+// command it answers to, the folder it keeps its files under in each root the system gives it, the service its secrets
+// are kept under in the keychain, and what the names of its machines end with in the owner's ssh: nothing for the
+// release, `.` and the channel's word for any other, so two channels' machines of one name are two hosts.
+export type Place = {
+    readonly app: string;
+    readonly hosts: string;
+    readonly id: string;
+    readonly keychain: string;
+    readonly leaf: string;
+    readonly program: string;
+};
+
+export function placeOf(channel: Channel): Place {
+    const { app, id, leaf: named } = channels[channel];
+    return {
+        app,
+        hosts: channel === 'release' ? '' : `.${channel}`,
+        id,
+        keychain: id,
+        leaf: named,
+        program: named,
+    };
+}
+
+// value: the names of this program, drawn from the channel its build baked in.
+export const here = placeOf(baked);
+export const { app, hosts, id, keychain, leaf, program } = here;
+
+// value: the socket its engine answers on inside the folder of its state, the lock that says which engine holds that
+// socket, and the folder inside the folder of its data that holds the machines its engine runs, each the same name in
+// every channel's own folder.
 export const socket = 'engine.sock';
 export const lock = 'engine.lock';
 export const machines = 'vms';
-export const keychain = 'sh.spwn.next';
 
 // value: the version the program was built as, the one its guest's program answers. No build sets another, so every
 // build answers `dev`, and a machine whose program answers `dev` is not kept again by a later build.
@@ -33,24 +61,24 @@ export function clean(home: string): boolean {
     );
 }
 
-function placed(variable: Variable, root: string): string {
+function placed(variable: Variable, root: string, at: Place): string {
     const home = variable('HOME');
     return home !== undefined && clean(home)
-        ? `${home === '/' ? '' : home}/.local/${root}/${leaf}`
+        ? `${home === '/' ? '' : home}/.local/${root}/${at.leaf}`
         : '';
 }
 
 // invariant: the home alone places each folder below, and a home not absolute or not written clean places none: the
 // state is the leaf under `.local/state`, the data, which holds the machines, the leaf under `.local/share`, and the
 // login keychain the file macOS keeps under the home. The preferences are the owner's file under the leaf of `.config`,
-// which the program reads and never writes.
+// which the program reads and never writes. Each is this program's unless another channel's names are handed.
 
-export function state(variable: Variable): string {
-    return placed(variable, 'state');
+export function state(variable: Variable, at: Place = here): string {
+    return placed(variable, 'state', at);
 }
 
-export function data(variable: Variable): string {
-    return placed(variable, 'share');
+export function data(variable: Variable, at: Place = here): string {
+    return placed(variable, 'share', at);
 }
 
 export function loginKeychain(variable: Variable): string {
@@ -60,6 +88,6 @@ export function loginKeychain(variable: Variable): string {
         : '';
 }
 
-export function preferences(): string {
-    return `.config/${leaf}/preferences.yaml`;
+export function preferences(at: Place = here): string {
+    return `.config/${at.leaf}/preferences.yaml`;
 }

@@ -21,6 +21,7 @@ function spelled(at: string, device: string): Spelled {
         places: {
             agent: join(at, 'agent.sock'),
             device: join(at, 'ssh/device.pub'),
+            hosts: '',
             known: join(at, 'ssh/known_hosts'),
             program: '/Applications/Spwn.app/spwn',
         },

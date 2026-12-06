@@ -90,7 +90,9 @@ describe('place', () => {
     });
 
     test('a run from the sources is placed as next', () => {
-        // Then - the names this run is placed by are next's
+        // Given - the names this run is placed by
+
+        // Then - they are next's
         expect(here).toStrictEqual(placeOf('next'));
     });
 });

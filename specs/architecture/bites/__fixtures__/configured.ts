@@ -1,6 +1,5 @@
 import { accountsMore, manifest, product } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
-import { stood } from '../../__setup__/rules/oldprogram.ts';
 
 const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
 
@@ -371,14 +370,12 @@ export const fixturesK05: readonly Fixture[] = [
 ];
 
 // value: what the three rules of the configuration leave alone: the one adapter reading the home, the kernel's brick
-// of the configuration that names the leaf and its roots, the residue of the cut that names the old program's folder,
-// a proof that hands a variable to a program it runs, and a plugin of the store that names its own file of `.config`.
+// of the configuration that names the leaf and its roots, a proof that hands a variable to a program it runs, and a
+// plugin of the store that names its own file of `.config`.
 export const configuredKept: Readonly<Record<string, string>> = {
     [owner]: 'export function home(): string | undefined {\n    return process.env.HOME;\n}\n',
     'core/kernel/configuration/place.ts':
         "import { homedir } from 'node:os';\nexport const leaf = 'spwn-next';\nexport const roots = ['.local/state', '.config'];\nexport const home = homedir();\n",
-    'core/engine/engine/internal/application/old-install.ts':
-        `export const oldPlaces = (home: string): readonly string[] => [\`\${home}/.local/state/${stood}\`];\n`,
     'core/machine/machine/__tests__/run.test.ts':
         "import { test } from 'bun:test';\nexport const env = { PATH: process.env.PATH, XDG_STATE_HOME: '/tmp/elsewhere' };\n",
     'store/plugins/git-identity/effect.ts': "export const own = '.config/git/spwn-identity';\n",

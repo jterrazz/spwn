@@ -1,11 +1,10 @@
+import type { Channel } from '@spwn/core/kernel/configuration/channels';
+import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { Channel } from '@spwn/core/kernel/configuration/channels';
-import { placeOf } from '@spwn/core/kernel/configuration/place';
-
-import { apart, homeless, shortRoot, variables } from './apart.ts';
+import { apart, as, homeless, shortRoot, variables } from './apart.ts';
 import { outlived } from './outlived.ts';
 
 // value: the engine's entry, and the command line's, each run by the Bun that runs the proof.
@@ -75,10 +74,9 @@ export type Place = {
 };
 
 export function placed(home: string = homed(), channel: Channel = 'next'): Place {
-    const { leaf } = placeOf(channel);
     const root = join(home, '.local', 'state');
-    const state = join(root, leaf);
-    const data = join(home, '.local', 'share', leaf);
+    const state = join(root, placeOf(channel).leaf);
+    const data = join(home, '.local', 'share', placeOf(channel).leaf);
     return {
         data,
         home,
@@ -142,16 +140,7 @@ export function refusedIn(
     return toldBy([process.execPath, entry], home, adds);
 }
 
-// value: the words that run an entry of the program from its sources as the channel given, as a build bakes it in;
-// `next` is what a run from the sources is with no word.
-function as(channel: Channel, program: string): readonly string[] {
-    return channel === 'next'
-        ? [process.execPath, program]
-        : [process.execPath, '--define', `SPWN_CHANNEL:${JSON.stringify(channel)}`, program];
-}
-
-// value: the engine's entry started in a home, its stdin held, in the project whose configuration.yaml it reads, as
-// the channel given.
+// value: the engine's entry started in a home, its stdin held, in the project whose configuration.yaml it reads.
 export function opened(
     home: string,
     adds: Readonly<Record<string, string>> = {},
@@ -161,7 +150,7 @@ export function opened(
     return spawned(as(channel, entry), home, adds, { cwd: project, stdout: 'ignore' });
 }
 
-// value: what the command line said when asked in a home, as the channel given.
+// value: what the command line said when asked in a home.
 export function told(
     home: string,
     args: readonly string[],

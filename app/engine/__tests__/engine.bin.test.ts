@@ -142,12 +142,7 @@ describe('engine.bin', () => {
         const before = inventory(home);
 
         // When - the engine opens there, answers its status, and ends with its stdin
-        const opened = Bun.spawn([process.execPath, entry], {
-            env: { HOME: home },
-            stderr: 'pipe',
-            stdin: 'pipe',
-            stdout: 'ignore',
-        });
+        const opened = startedIn(home, home);
         const said = await answered(home);
         await opened.stdin.end();
         const ended = await opened.exited;

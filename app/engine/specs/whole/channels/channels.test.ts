@@ -1,7 +1,6 @@
+import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { placeOf } from '@spwn/core/kernel/configuration/place';
 
 import {
     answers,
@@ -36,7 +35,15 @@ function ownOf(channel: 'next' | 'release'): readonly string[] {
 
 // value: the paths either engine's life may make beside its own folders: the roots its folders lie in, and the owner's
 // folder of ssh and the file its blocks are led in.
-const beside = new Set(['.ssh', '.ssh/config', '.local', '.local/state', '.local/share', '.config', '.cache']);
+const beside = new Set([
+    '.ssh',
+    '.ssh/config',
+    '.local',
+    '.local/state',
+    '.local/share',
+    '.config',
+    '.cache',
+]);
 
 function under(name: string, folders: readonly string[]): boolean {
     return folders.some((folder) => name === folder || name.startsWith(`${folder}/`));
@@ -46,7 +53,8 @@ function under(name: string, folders: readonly string[]): boolean {
 function laid(home: string, channel: 'next' | 'release'): Place {
     const place = placed(home, channel);
     marked(home, channel);
-    ownTart(place, guests(join(homed(), 'tart-runs')));
+    const runs = join(homed(), 'tart-runs');
+    ownTart(place, guests(runs));
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
@@ -63,7 +71,9 @@ describe('channels', () => {
         const home = homed();
         const places = both.map(({ channel }) => laid(home, channel));
         const bin = homed();
-        writeFileSync(join(bin, 'tart'), `#!/bin/sh\n: > '${join(bin, 'tart-ran')}'\n`, { mode: 0o755 });
+        writeFileSync(join(bin, 'tart'), `#!/bin/sh\n: > '${join(bin, 'tart-ran')}'\n`, {
+            mode: 0o755,
+        });
         const adds = { PATH: `${bin}:/usr/bin:/bin`, SPWN_MACHINES_HYPERVISOR: 'tart' };
         const before = inventory(home);
 
@@ -79,12 +89,15 @@ describe('channels', () => {
                 `{"call":"machines.create","input":{"name":"${machine}","image":"base"}}`,
                 `{"call":"machines.start","input":{"name":"${machine}"}}`,
             ]) {
-                made.push((await call(place, line)).startsWith('{"answer"'));
+                const reply = await call(place, line);
+                made.push(reply.startsWith('{"answer"'));
             }
         }
         const fleets = both.map(({ channel }) => told(home, ['machines', 'list'], adds, channel));
         const locks = places.map((place) => pidOf(place));
-        const included = places.map((place) => readFileSync(join(place.state, 'ssh', 'included'), 'utf8'));
+        const included = places.map((place) =>
+            readFileSync(join(place.state, 'ssh', 'included'), 'utf8'),
+        );
         const his = readFileSync(join(home, '.ssh', 'config'), 'utf8');
         await Promise.all(engines.map(async (engine) => await engine.stdin.end()));
         const ended = await Promise.all(engines.map(async (engine) => await endedWithin(engine)));
@@ -94,13 +107,16 @@ describe('channels', () => {
             (name) => beside.has(name) || under(name, [...ownOf('release'), ...ownOf('next')]),
         );
 
-        // Then - each answered on its own socket and holds its own lock, lists its own machine alone, writes its hosts
-        // in its own file, and leads its own block; both blocks stay, and nothing else of the home was written
+        // Then - each on its own socket and lock, its own machine and hosts and block, both blocks kept, nothing else written
         expect({
             ended,
             fleets: fleets.map((said) => [said.exit, said.stdout, said.stderr]),
-            his: places.map((place) => his.includes(`Include "${join(place.state, 'ssh', 'included')}"`)),
-            hosts: included.map((text) => text.split('\n').filter((line) => line.startsWith('Host '))),
+            his: places.map((place) =>
+                his.includes(`Include "${join(place.state, 'ssh', 'included')}"`),
+            ),
+            hosts: included.map((text) =>
+                text.split('\n').filter((line) => line.startsWith('Host ')),
+            ),
             locks: locks.map((pid, at) => pid === engines[at]?.pid),
             made,
             markers: his.split('\n').filter((line) => line.startsWith('# >>> ')),

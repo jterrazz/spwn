@@ -164,6 +164,7 @@ export async function pinnedByTheRealPrograms(folders: Folders): Promise<Pinned>
     const places = {
         agent: join(place, 'agent.sock'),
         device: join(place, 'device.pub'),
+        hosts: '',
         known: join(place, 'known_hosts'),
         program,
     };

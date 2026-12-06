@@ -1,8 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import type { Channel } from '@spwn/core/kernel/configuration/channels';
 import { placeOf } from '@spwn/core/kernel/configuration/place';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
 import { alive, answers, endedWithin, homed, inTree, opened, soon } from './homes.ts';

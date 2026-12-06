@@ -48,7 +48,7 @@ describe('guests', () => {
         ).toStrictEqual(
             ['linux-arm64', 'darwin-arm64'].flatMap((system) => [
                 `bun specs/shipped/__setup__/strike.ts bun-${system} ${packs}/${system}/runtime`,
-                `bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --compile-executable-path=${packs}/${system}/runtime --target=bun-${system} --metafile=${packs}/${system}/spwn.json --outfile=${packs}/${system}/spwn app/cli/spwn.bin.ts`,
+                `bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --define 'SPWN_CHANNEL="next"' --compile-executable-path=${packs}/${system}/runtime --target=bun-${system} --metafile=${packs}/${system}/spwn.json --outfile=${packs}/${system}/spwn app/cli/spwn.bin.ts`,
             ]),
         );
     });

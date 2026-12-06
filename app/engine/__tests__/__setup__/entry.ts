@@ -5,12 +5,14 @@ import { fileURLToPath } from 'node:url';
 export const entry = fileURLToPath(new URL('../../engine.bin.ts', import.meta.url));
 const cli = fileURLToPath(new URL('../../../cli/spwn.bin.ts', import.meta.url));
 
-// value: what the command line says when asked in a home.
+// value: what the command line says when asked in a home, Bun's own cache off, as a built program writes none there.
 export function told(
     home: string,
     args: readonly string[],
 ): { exit: number; stderr: string; stdout: string } {
-    const done = Bun.spawnSync([process.execPath, cli, ...args], { env: { HOME: home } });
+    const done = Bun.spawnSync([process.execPath, cli, ...args], {
+        env: { BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0', HOME: home },
+    });
     return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
 }
 
@@ -60,7 +62,7 @@ export function stateOf(home: string): string {
 export function startedIn(home: string, cwd: string): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
     return Bun.spawn([process.execPath, entry], {
         cwd,
-        env: { HOME: home },
+        env: { BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0', HOME: home },
         stderr: 'pipe',
         stdin: 'pipe',
         stdout: 'ignore',

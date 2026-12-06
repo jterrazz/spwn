@@ -72,8 +72,7 @@ describe('darwin', () => {
 
     test('builds every program from a runtime struck of its switches, reading nothing of a working folder and leaving no module out', () => {
         // Given - the recipes that build a program, printed and not run
-        const sealed =
-            '--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json';
+        const sealed = `--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --define 'SPWN_CHANNEL="next"'`;
         const lines = ['darwin', 'port-differential'].flatMap((target) =>
             Bun.spawnSync(['make', '--no-print-directory', '-n', target, 'GUESTS='], { cwd: tree })
                 .stdout.toString()
@@ -83,7 +82,7 @@ describe('darwin', () => {
                 ),
         );
 
-        // Then - each folder's runtime is struck first, and each program is built from it with the four flags alone
+        // Then - each folder's runtime is struck first, and each program is built from it with the four flags and its channel alone
         const folder = '.artifacts/bun/darwin-arm64';
         expect(lines).toStrictEqual([
             `bun specs/shipped/__setup__/strike.ts bun-darwin-arm64 ${folder}/runtime`,

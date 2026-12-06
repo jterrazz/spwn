@@ -82,7 +82,6 @@ export { followed, openSources as sources } from './internal/application/sources
 
 export { channels, guards } from './internal/application/channels.ts';
 export { told } from './internal/application/notices.ts';
-export { oldInstall, oldPlaces, oldStands } from './internal/application/old-install.ts';
 export { forgetRoot, hereAlone, rooted, rootOnThisMac } from './internal/application/rooted.ts';
 export { atTheTerminal, home } from './internal/infrastructure/process/environment.ts';
 export { terminalPath } from './internal/infrastructure/process/environment.ts';

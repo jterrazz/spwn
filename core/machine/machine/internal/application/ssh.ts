@@ -59,7 +59,7 @@ async function rewritten(
 // configuration holds a block for every machine pinned and ends closed, so a name with no block is dialed nowhere; the
 // one his `Include` reads holds none for a name his own file declares, so his own ssh keeps his settings for it.
 export async function spell(context: Context, state: Files, given: Spelled): Promise<void> {
-    const kept = undeclared(given.machines, declared(given.his));
+    const kept = undeclared(given.machines, declared(given.his), given.places.hosts);
     await state.private(context, sshFolder);
     await state.tighten(context, sshFolder);
     const files: readonly (readonly [string, string])[] = [

@@ -187,11 +187,19 @@ skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's ga
 SEALED = --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json
 STRIKE := bun specs/shipped/__setup__/strike.ts
 
+# invariant: every program is built as one channel, CHANNEL=release or next (next unless named), baked in by the
+# bundler, and every name it owns on a Mac is drawn from that word (`core/kernel/configuration/channels.ts`); a word of
+# no channel is refused before anything is built.
+CHANNEL ?= next
+BAKED = --define 'SPWN_CHANNEL="$(CHANNEL)"'
+CHANNELED = case "$(CHANNEL)" in release|next) ;; *) echo "refused: CHANNEL is release or next, not $(CHANNEL)" >&2; exit 2;; esac
+
 # value: one program built for a target and checked at the line after, given the target, the folder, `<name>:<entry>`
 # and the files it embeds by their own names, if any.
 define shipped
+@$(CHANNELED)
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile $(SEALED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
+bun build --compile $(SEALED) $(BAKED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
 
 endef
@@ -359,7 +367,8 @@ port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build
 	mkdir -p .artifacts/port
 	$(STRIKE) host .artifacts/port/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
-	bun build --compile $(SEALED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	@$(CHANNELED)
+	bun build --compile $(SEALED) $(BAKED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
 	$(call signed,.artifacts/port/engine)
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle

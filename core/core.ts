@@ -9,6 +9,7 @@ import type { System } from './engine/system/contract/local.ts';
 import type { Extension } from './extension/extension.ts';
 import { Router } from './kernel/call/call.ts';
 import type { Handler } from './kernel/call/call.ts';
+import { hosts, leaf } from './kernel/configuration/place.ts';
 import type { Context } from './kernel/confirmation/context.ts';
 import { from } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
@@ -109,14 +110,16 @@ function tartOf(grounds: Grounds): Opening {
 
 // invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
 // state, opened by its path each time they are written, and through one block led in his ssh configuration, written
-// as a setting writes its block; with no state folder or no program to carry a session, it reaches none.
+// as a setting writes its block, marked by the program's leaf, so each channel keeps its own block in the one file and
+// names its machines by its own hosts; with no state folder or no program to carry a session, it reaches none.
 function spelled(grounds: Grounds, reach: Reach): { readonly ssh?: SSH } {
     if (grounds.state === '' || grounds.self === '') {
         return {};
     }
-    const [led, unled] = lead('ssh', 'include', '#');
+    const [led, unled] = lead('ssh', leaf, '#');
     return {
         ssh: {
+            hosts,
             lead: led,
             own: reach.own,
             path: grounds.state,

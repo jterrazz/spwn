@@ -1,12 +1,10 @@
-import { channels } from '../../../../core/kernel/configuration/channels.ts';
-import type { Files } from '../../../__setup__/files.ts';
-import { lots } from '../../../__setup__/ledger.ts';
+import { channels } from '../../../core/kernel/configuration/channels.ts';
+import type { Files } from '../../__setup__/files.ts';
 
 // value: the file of the files that still name a channel outside its table, one line `<path> <lot>` each, the lot the
-// one that derives the name instead; the list only falls. The table itself, and the lots a line may name.
+// one that draws the name from the table instead; the list only falls. And the table itself.
 export const owedFile = 'specs/architecture/channels/owed.txt';
 export const table = 'core/kernel/configuration/channels.ts';
-const lotsFile = 'specs/port/lots.txt';
 
 // value: the one script fetched alone, with no program beside it to ask its channel: it writes one channel's words, which
 // the suite holds to the table instead.
@@ -78,13 +76,14 @@ export function named(files: Files): readonly string[] {
     );
 }
 
-const lot = /^[A-Z][A-Z0-9-]*$/u;
+// value: a lot as the plan names it, words in capitals joined by dashes: `SPACES-2`, which `lots.txt` cannot hold, since
+// a word and a number alone is a rule's shape there (`specs/__setup__/lots.ts`), so the line is held to that shape.
+const lot = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/u;
 
 // invariant: no file names a channel but the table, which every name is drawn from, and the files of the list, each
 // owed to the lot that draws its names from the table instead: a file that names one and is not listed is refused, a
-// listed file that names none any more must leave the list, and a line names a lot of the plan once.
+// listed file that names none any more must leave the list, and a line names one file once, with its lot.
 export function unbaked(files: Files): readonly string[] {
-    const known = lots(files.read(lotsFile) ?? '');
     const refused: string[] = [];
     const listed = new Set<string>();
     for (const [index, line] of (files.read(owedFile) ?? '').split('\n').entries()) {
@@ -97,8 +96,6 @@ export function unbaked(files: Files): readonly string[] {
             refused.push(`${at}: \`${line}\` is no \`<path> <lot>\``);
         } else if (listed.has(path)) {
             refused.push(`${at}: ${path} is listed twice`);
-        } else if (!known.has(owner)) {
-            refused.push(`${at}: ${path} names the lot ${owner}, which ${lotsFile} does not hold`);
         }
         listed.add(path);
     }

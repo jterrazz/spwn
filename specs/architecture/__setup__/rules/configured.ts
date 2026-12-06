@@ -3,7 +3,6 @@ import { extensions, kernel, zoneOf } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { productFiles } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
-import { standing } from './oldprogram.ts';
 
 function manifestOf(tree: Tree, extension: string): Readonly<Record<string, unknown>> {
     return parsed(tree.files.read(`${extension}/extension.yaml`)) ?? {};
@@ -129,19 +128,14 @@ function besides(tree: Tree): readonly string[] {
         ];
     }
     return productFiles(tree)
-        .filter(
-            (file) =>
-                (tree.zones.get(zoneOf(tree, file))?.kinds.length ?? 0) === 0 &&
-                !standing.includes(file),
-        )
+        .filter((file) => (tree.zones.get(zoneOf(tree, file))?.kinds.length ?? 0) === 0)
         .flatMap((file) => rooted(tree, file, leaf));
 }
 
 // invariant: the program keeps its files under one leaf. The product names it once, it is not the name of the
 // program, under which the release it replaces keeps its own, and no code names another folder of the roots the
-// system gives; the leaf itself is written by the one brick that reads how the program runs. The residue of the cut
-// names the old program's folder to refuse to open beside it, and a document of the store names the file of a
-// machine's tool it writes, never the program's.
+// system gives; the leaf itself is written by the one brick that reads how the program runs. A document of the store
+// names the file of a machine's tool it writes, never the program's.
 export const beside: Rule = {
     check: besides,
     id: 'K-05',

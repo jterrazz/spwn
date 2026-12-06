@@ -6,8 +6,8 @@ import { data, placeOf, preferences, state } from '../../../core/kernel/configur
 import { programPath } from '../../../core/machine/machine/internal/domain/program.ts';
 import { Block } from '../../../core/plugin/block.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
+import { installer, owedFile, retired, table, unbaked } from '../__setup__/channels.ts';
 import { stood } from '../__setup__/rules/oldprogram.ts';
-import { installer, owedFile, retired, table, unbaked } from './__setup__/channels.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 const all = Object.keys(channels).filter((one): one is Channel => one in channels);
@@ -17,14 +17,21 @@ const pairs = all.flatMap((one, at) => all.slice(at + 1).map((other) => [one, ot
 
 // value: whether one name is the other, or the other's under a separator: a folder, a dotted name or a word apart.
 function within(one: string, other: string, separator: string): boolean {
-    return one === other || other.startsWith(`${one}${separator}`) || one.startsWith(`${other}${separator}`);
+    return (
+        one === other ||
+        other.startsWith(`${one}${separator}`) ||
+        one.startsWith(`${other}${separator}`)
+    );
 }
 
-// value: the names a channel owns in a home, each drawn from the table: its folders, its command, its keychain service,
-// what its hosts end with, its block's marker and its guest's program.
+function home(name: string): string | undefined {
+    return name === 'HOME' ? '/homes/ada' : undefined;
+}
+
+// value: the names a channel owns in a home, each drawn from the table: its folders, its command, its keychain service
+// and what its hosts end with.
 function owned(channel: Channel): Readonly<Record<string, string>> {
     const at = placeOf(channel);
-    const home = (name: string): string | undefined => (name === 'HOME' ? '/homes/ada' : undefined);
     return {
         data: data(home, at),
         hosts: at.hosts,
@@ -35,9 +42,9 @@ function owned(channel: Channel): Readonly<Record<string, string>> {
     };
 }
 
-// value: a tree of the suite's fixtures: the lots of the plan, the list, and the files given.
+// value: a tree of the suite's fixtures: the files given.
 function fixture(given: Readonly<Record<string, string>>): ReturnType<typeof filesOf> {
-    return filesOf({ 'specs/port/lots.txt': 'SPACES-2: amendment 183\n', ...given });
+    return filesOf(given);
 }
 
 describe('channels', () => {
@@ -50,7 +57,9 @@ describe('channels', () => {
                 const [a, b] = [channels[one], channels[other]];
                 return [
                     a.app === b.app ? `${one} and ${other} share the app ${a.app}` : '',
-                    within(a.leaf, b.leaf, '/') ? `${one} and ${other} share the leaf ${a.leaf}` : '',
+                    within(a.leaf, b.leaf, '/')
+                        ? `${one} and ${other} share the leaf ${a.leaf}`
+                        : '',
                     within(a.id, b.id, '.') ? `${one} and ${other} share the id ${a.id}` : '',
                 ].filter((said) => said !== '');
             }),
@@ -65,8 +74,12 @@ describe('channels', () => {
             all.flatMap((one) => {
                 const { app, id, leaf } = channels[one];
                 return [
-                    id.startsWith('com.jterrazz.') ? `${one}: the id ${id} is the old program's` : '',
-                    leaf === stood || app.toLowerCase() === stood ? `${one}: named as the old program` : '',
+                    id.startsWith('com.jterrazz.')
+                        ? `${one}: the id ${id} is the old program's`
+                        : '',
+                    leaf === stood || app.toLowerCase() === stood
+                        ? `${one}: named as the old program`
+                        : '',
                 ].filter((said) => said !== '');
             }),
         ).toStrictEqual([]);
@@ -102,7 +115,9 @@ describe('channels', () => {
                     new Block({ comment: '#', file, lines: ['x'], mode: 0o600 }).sound()?.message ??
                     `${file} is written`,
             ),
-        ).toStrictEqual(blocks.map((file) => `its file ${file} is in a folder Spwn keeps its own files in`));
+        ).toStrictEqual(
+            blocks.map((file) => `its file ${file} is in a folder Spwn keeps its own files in`),
+        );
     });
 
     test("the installer writes one channel's words, as the table names them", () => {
@@ -115,6 +130,34 @@ describe('channels', () => {
         expect(
             all.filter((one) => channels[one].leaf === program && channels[one].app === app),
         ).toHaveLength(1);
+    });
+
+    test('every program the Makefile builds is baked as one channel, and a word of no channel is refused first', () => {
+        // Given - the Makefile, its lines that build a program, and the check of the word
+        const text = filesOnDisk(root).read('Makefile') ?? '';
+        const builds = text.split('\n').filter((line) => line.includes('bun build --compile'));
+        const lines = text.split('\n');
+
+        // Then - each build bakes the word, next unless named, and each is preceded by the refusal of another word
+        expect({
+            baked: builds.map((line) => line.includes('$(BAKED)')),
+            checked: lines.flatMap((line, at) =>
+                line.includes('bun build --compile')
+                    ? [
+                          (lines[at - 1] ?? '').includes('$(CHANNELED)') ||
+                              (lines[at - 2] ?? '').includes('$(CHANNELED)'),
+                      ]
+                    : [],
+            ),
+            defaults: /^CHANNEL \?= next$/mu.test(text),
+            word: /^BAKED = --define 'SPWN_CHANNEL="\$\(CHANNEL\)"'$/mu.test(text),
+        }).toStrictEqual({
+            baked: builds.map(() => true),
+            checked: builds.map(() => true),
+            defaults: true,
+            word: true,
+        });
+        expect(builds.length).toBeGreaterThan(1);
     });
 
     test('no file names a channel outside the table but the files owed to the lot that draws them from it', () => {
@@ -156,9 +199,20 @@ describe('channels', () => {
             [`${owedFile}: core/x/x.ts names no channel any more`],
         ],
         [
-            'a line that names a lot the plan does not hold',
-            { 'core/x/x.ts': "export const x = 'sh.spwn.next';\n", [owedFile]: 'core/x/x.ts LATER\n' },
-            [`${owedFile}:1: core/x/x.ts names the lot LATER`],
+            'a line that names no lot',
+            {
+                'core/x/x.ts': "export const x = 'sh.spwn.next';\n",
+                [owedFile]: 'core/x/x.ts later\n',
+            },
+            [`${owedFile}:1: \`core/x/x.ts later\` is no`],
+        ],
+        [
+            'a file listed twice',
+            {
+                'core/x/x.ts': "export const x = 'sh.spwn.next';\n",
+                [owedFile]: 'core/x/x.ts SPACES-2\ncore/x/x.ts SPACES-2\n',
+            },
+            [`${owedFile}:2: core/x/x.ts is listed twice`],
         ],
     ] as const)('the rule bites: %s', (_case, given, says) => {
         // Given - a tree holding that file
@@ -178,7 +232,8 @@ describe('channels', () => {
                 [table]: "export const next = { id: 'sh.spwn.next', leaf: 'spwn-next' };\n",
                 'core/x/__tests__/x.test.ts': "const state = '.local/state/spwn-next';\n",
                 'app/x/specs/x.ts': "const app = 'Spwn Next';\n",
-                'core/x/x.ts': "import { x } from '@spwn/core';\nexport const said = 'Spwn is not open';\nexport const other = '.local/state/spwnish';\n",
+                'core/x/x.ts':
+                    "import { x } from '@spwn/core';\nexport const said = 'Spwn is not open';\nexport const other = '.local/state/spwnish';\n",
             }),
         );
 

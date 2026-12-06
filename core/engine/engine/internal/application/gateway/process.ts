@@ -1,4 +1,4 @@
-// value: the process the program runs in, as the calls of its own life ask it: the engine held open by Spwn Next, or
+// value: the process the program runs in, as the calls of its own life ask it: the engine held open by its app, or
 // the command line that answers a call by itself. Only `answers` is asked of every process; a process that gives no
 // other is no engine held open: it ignores an end, holds nothing, finds nothing foreign, left or first.
 export type Process = {
@@ -17,7 +17,7 @@ export type Process = {
     // value: what stands at the place of the program's state that is not its own folder, read without writing
     // anything; empty when it is, or when it is not made yet.
     readonly foreign?: () => Promise<string>;
-    // value: whether this process is the engine, held open by Spwn Next.
+    // value: whether this process is the engine, held open by its app.
     readonly held?: () => boolean;
     // value: the operations that run now beside the engine's turn, each by its call and the guests it holds, which an
     // end cancels (plan amendments 162 and 170); none when it runs none.
