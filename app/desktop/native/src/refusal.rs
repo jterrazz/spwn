@@ -71,23 +71,45 @@ fn text(of: &Value, name: &str) -> Option<String> {
     of.get(name)?.as_str().map(str::to_owned)
 }
 
-// invariant: the refusal left in the lock is read only as the engine of `pid` left it: the first line of the lock, one
+// invariant: the refusal left in the lock is read as the engine of `pid` left it: the first line of the lock, one
 // invariant: object of JSON with that pid and a refusal of four texts; anything else, a pid written by an engine that
 // invariant: ran, or a refusal another engine left, is none, so an old refusal is never said for a later end.
 pub fn marked(state: &Path, pid: u32) -> Option<Marked> {
+    let (by, marked) = left(state)?;
+    (by == u64::from(pid)).then_some(marked)
+}
+
+// value: the refusal left in the lock, with the pid of the engine that left it: the first line of the lock, one object
+// value: of JSON with a pid and a refusal of four texts; none otherwise.
+fn left(state: &Path) -> Option<(u64, Marked)> {
     let mut read = String::new();
     opened(&state.join(LOCK))?.take(LONGEST).read_to_string(&mut read).ok()?;
     let line: Value = serde_json::from_str(read.lines().next()?).ok()?;
-    if line.get("pid")?.as_u64()? != u64::from(pid) {
+    let pid = line.get("pid")?.as_u64()?;
+    let refused = line.get("refused")?;
+    Some((
+        pid,
+        Marked {
+            code: text(refused, "code")?,
+            when: text(refused, "when")?,
+            subject: text(refused, "subject")?,
+            repair: text(refused, "repair")?,
+        },
+    ))
+}
+
+// invariant: a lock nobody holds is the lock of the last engine that took it, so the refusal left there is that
+// invariant: engine's own; it is read for an engine of another pid only when no engine holds the lock now and that
+// invariant: engine said the very words the refusal tells: a refused engine the app started again leaves its own pid,
+// invariant: and the same refusal (PREVIEW-FIX, the preview of 2026-12-06's finding 1). A lock held, or other words,
+// invariant: read none.
+fn left_unheld(state: &Path, said: Option<&str>) -> Option<Marked> {
+    let (_, marked) = left(state)?;
+    if said? != told(&marked) {
         return None;
     }
-    let refused = line.get("refused")?;
-    Some(Marked {
-        code: text(refused, "code")?,
-        when: text(refused, "when")?,
-        subject: text(refused, "subject")?,
-        repair: text(refused, "repair")?,
-    })
+    locked(state).ok()?;
+    Some(marked)
 }
 
 // value: a refusal left in the lock, said as the engine says it on its stream of errors (`app/engine/opening.ts`,
@@ -99,10 +121,11 @@ pub fn told(marked: &Marked) -> String {
 
 // invariant: the refusal of the engine that ended on its own, as `Engine::ended_last` picks it: its words, or the
 // invariant: words of the refusal it left in its lock when it wrote none on its stream of errors, and the code it left
-// invariant: there, `fresh` by that code alone, never by its words; none when it left neither.
+// invariant: there, or the same refusal left in a lock nobody holds (`left_unheld`), `fresh` by that code alone, never by
+// invariant: its words; none when it left neither.
 pub fn refusal(engine: &Engine, state: &Path) -> Option<Refusal> {
     let last = engine.ended_last()?;
-    let marked = marked(state, last.pid);
+    let marked = marked(state, last.pid).or_else(|| left_unheld(state, last.said.as_deref()));
     let said = last.said.or_else(|| marked.as_ref().map(told))?;
     let code = marked.map(|marked| marked.code);
     let fresh = matches!(code.as_deref(), Some(OTHER_SHAPE | UNMIGRATED));

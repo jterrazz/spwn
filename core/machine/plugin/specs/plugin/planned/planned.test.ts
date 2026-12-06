@@ -210,6 +210,42 @@ describe('planned', () => {
         ]).toStrictEqual([1, true]);
     });
 
+    test('a bare name one source alone holds is that plugin, for the plan and the install alike (LA-L8 F4)', async () => {
+        // Given - dev, and a Library whose source @lab alone holds a plugin named viewer
+        const { dev, root, shelf } = bench();
+        root.library.set('@lab/viewer', root.library.get('tool') ?? '');
+
+        // When - viewer is planned, then installed, by its bare name
+        const shown = await dev.command(...planning('viewer'));
+        const carried = await dev.command(...seeing(digestOf(shown), 'viewer'));
+        const record = await recordOf(shelf, context, '@lab/viewer');
+
+        // Then - both read @lab/viewer: the plan its steps, the install its record
+        expect([shown[0], shown[2], carried[0], carried[2]]).toStrictEqual([0, '', 0, '']);
+        expect(stepsOf(shown[1]).at(-1)).toStrictEqual([
+            'install git (1.0) with apt for @lab/viewer',
+            true,
+        ]);
+        expect(record?.plugin).toBe('@lab/viewer');
+    });
+
+    test('a bare name two sources hold is refused as no plugin of the Library, naming nothing for the owner to guess', async () => {
+        // Given - dev, and a Library whose sources @lab and @kit each hold a plugin named viewer
+        const { dev, root } = bench();
+        root.library.set('@lab/viewer', root.library.get('plain') ?? '');
+        root.library.set('@kit/viewer', root.library.get('plain') ?? '');
+
+        // When - viewer is planned by its bare name
+        const told = await dev.command(...planning('viewer'));
+
+        // Then - refused before anything is read of the machine's lists
+        expect([told[0], told[1], told[2].startsWith('plugins.unknown: viewer')]).toStrictEqual([
+            2,
+            '',
+            true,
+        ]);
+    });
+
     test('a plan of a plugin the Library does not hold is refused as the install is', async () => {
         // Given - dev
         const { dev } = bench();
