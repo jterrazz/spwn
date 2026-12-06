@@ -157,11 +157,13 @@ export type Found = {
 // name in it, nothing when nothing does, read with no link followed; the file made at a bare name, through the
 // descriptor, at 0600 when it is missing and never through a link, which it answers `link` for; the path from the root
 // the folder is held at, under which the database opens a bare name; whether that path still leads to the folder held;
-// and the user the process runs as. Any other refusal of the system is thrown.
+// a file moved from a bare name to another through the descriptor, never over anything at the new name, the folder
+// flushed to the disk after; and the user the process runs as. Any other refusal of the system is thrown.
 export type Place = {
     readonly at: (name: string) => Promise<Found | undefined>;
     readonly here: () => Promise<boolean>;
     readonly made: (name: string) => Promise<'link' | Found>;
     readonly path: string;
+    readonly renamed: (from: string, to: string) => Promise<void>;
     readonly uid: number;
 };

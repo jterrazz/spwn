@@ -20,6 +20,7 @@ import { open } from './internal/infrastructure/sqlite/sqlite.ts';
 
 export { disk } from './internal/infrastructure/sqlite/driver.ts';
 export type { Driver } from './internal/infrastructure/sqlite/driver.ts';
+export type { Place } from './contract/memory.ts';
 export { released, releases } from './internal/domain/releases.ts';
 export type { Release } from './internal/domain/releases.ts';
 export { shapes } from './internal/domain/shape.ts';

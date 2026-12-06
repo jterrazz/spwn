@@ -47,11 +47,16 @@ function copies(dir: string): readonly string[] {
 // value: the time a proof keeps its copy at, so the names of the copy are known before it is made.
 const keptAt = new Date(Date.UTC(2026, 11, 6, 10, 15, 0));
 
-// value: the shelf of a memory opened to write with nothing judged nor brought forward, as an opener holds it between
-// its reading of the shape and its step.
+// value: a memory opened to write, nothing judged, as an opener holds it before its step.
 function connected(place: Place): Shelf {
     return new Shelf(disk.open(place, file, 'write'));
 }
+
+// value: C's step as an asynchronous one: it moves the rows, then answers a promise.
+const halfway = (async (rows: Rows) => {
+    toC(rows);
+    await Promise.resolve();
+}) as Step;
 
 // value: a database another program made at a path, at 0600, holding a table of its own and one row.
 function theirs(path: string): Buffer {
@@ -68,8 +73,9 @@ function objectsIn(path: string): number {
     return outside(
         path,
         (database) =>
-            database.query<{ objects: number }, []>('SELECT count(*) AS objects FROM sqlite_schema').get()
-                ?.objects ?? -1,
+            database
+                .query<{ objects: number }, []>('SELECT count(*) AS objects FROM sqlite_schema')
+                .get()?.objects ?? -1,
     );
 }
 
@@ -102,8 +108,7 @@ describe('forward', () => {
         const [name = 'none'] = copies(dir);
         const copy = join(dir, name);
 
-        // Then - it carries C's stamp and the rows B then C rewrote, its connection holds the memory alone, and one
-        // copy holds A's stamp and rows, at 0600
+        // Then - C's stamp and rows, the memory alone on its connection, and one copy of A's stamp and rows, at 0600
         expect([shapeOf(join(dir, file)), rows, attached]).toStrictEqual([
             later,
             ['probe.moved/k1=one+b+c', 'probe.moved/k2=two+b+c'],
@@ -243,7 +248,7 @@ describe('forward', () => {
         ]);
     });
 
-    test('a file not of the memory\'s own at the name the copy is filled under is refused before anything is written to it', async () => {
+    test("a file not of the memory's own at the name the copy is filled under is refused before anything is written to it", async () => {
         // Given - a memory release A made, and an empty file that others may read at the name its copy is filled under
         const { dir, place } = held();
         await made(place, earlier);
@@ -310,7 +315,8 @@ describe('forward', () => {
         const { dir, place } = held();
         await made(place, earlier);
         const shelf = connected(place);
-        await (await opened(place, later, ledger())).close();
+        const other = await opened(place, later, ledger());
+        await other.close();
         const again = ledger(() => {
             throw new Error('the step of C ran twice');
         });
@@ -333,14 +339,9 @@ describe('forward', () => {
         const { dir, place } = held();
         await made(place, earlier);
         const bytes = readFileSync(join(dir, file));
-        const halfway: (rows: Rows) => unknown = async (rows) => {
-            toC(rows);
-            await Promise.resolve();
-        };
-        const step: Step = halfway;
 
         // When - the release C opens it
-        const refused = await code(async () => await opened(place, later, ledger(step)));
+        const refused = await code(async () => await opened(place, later, ledger(halfway)));
 
         // Then - it is refused as unmigrated, and its file is A's to the byte
         expect(refused).toBe(unmigrated.code);
