@@ -1,10 +1,11 @@
-import { phasedOn } from '../../../../../kernel/call/phased.ts';
+import { phasedOn, stoppingOn } from '../../../../../kernel/call/phased.ts';
 import type { Phases } from '../../../../../kernel/call/phased.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { noImage, noMachine, taken } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
+import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { image, imageDisk, suite } from '../__setup__/gateway.ts';
 import { code, keep, owned } from '../__setup__/owned.ts';
 
@@ -227,33 +228,149 @@ describe('own', () => {
                 return await work();
             },
             fetched: async (absent) => {
-                seen.push(`fetch ${absent}, recorded ${String(await host.made(context, 'dev'))}`);
+                const [claim] = await host.book.get(context, 'dev');
+                seen.push(`fetch ${absent}, recorded by ${claim?.operation ?? 'none'}`);
                 await technology.fetch(context, absent, source);
             },
             made: async (guests, work) => {
                 seen.push(`make ${guests.id} from ${guests.image}`);
                 return await work();
             },
+            token: 'op-1',
+            undone: async (work) => await work(),
         };
 
         // When - dev is made from sequoia, then lab from base, which is there
         const dev = await host.create(phasedOn(context, phases), ordered('dev', 'sequoia'));
         const lab = await host.create(phasedOn(context, phases), ordered('lab', 'base'));
         const fleet = await host.machines(context);
+        const [kept] = await host.book.get(context, 'dev');
 
-        // Then - the claim came first with its record, the fetch only for the absent image, and both were made
-        expect([dev, lab, seen, fleet.map((one) => `${one.id} ${one.state}`)]).toStrictEqual([
+        // Then - the claim came first with its record, which held its make's token until it was made, the fetch only
+        // for the absent image, and both were made
+        expect([
+            dev,
+            lab,
+            seen,
+            fleet.map((one) => `${one.id} ${one.state}`),
+            kept?.operation,
+        ]).toStrictEqual([
             'dev',
             'lab',
             [
                 'claim',
-                'fetch sequoia, recorded true',
+                'fetch sequoia, recorded by op-1',
                 'make dev from sequoia',
                 'claim',
                 'make lab from base',
             ],
             ['dev stopped', 'lab stopped'],
+            undefined,
         ]);
+    });
+
+    test('testAMakeTouchesNoMachineItsClaimDidNotWrite: a make whose not-made machine was deleted, then made again from another image during its fetch, ends no machine and leaves the new one whole', async () => {
+        // Given - a registry that holds sequoia, absent from this Mac, and a fetch during which the not-made dev is
+        // deleted and dev is made again from base, which is there
+        const source = `ghcr.io/cirruslabs/macos-sequoia-base@sha256:${'1'.repeat(64)}`;
+        const technology = new Technology({ name: 'base' }).registry(source, 'macos');
+        const host = owned(technology, inProcess());
+        const phases: Phases = {
+            claimed: async (work) => await work(),
+            fetched: async (absent) => {
+                await host.delete(context, 'dev');
+                await host.create(context, ordered('dev', 'base'));
+                await technology.fetch(context, absent, source);
+            },
+            made: async (_guests, work) => await work(),
+            token: 'first',
+            undone: async (work) => await work(),
+        };
+
+        // When - dev is made from sequoia, its fetch ends, and the fleet and dev's record are read
+        const first = await code(host.create(phasedOn(context, phases), ordered('dev', 'sequoia')));
+        const fleet = await host.machines(context);
+        const [kept] = await host.book.get(context, 'dev');
+
+        // Then - the first make is no machine and made no guest; the new dev, from base, is listed with its record
+        expect([
+            first,
+            fleet.map((one) => `${one.id} ${one.state}`),
+            kept?.image,
+            technology.asked().filter((one) => one.startsWith('create') || one.startsWith('delete')),
+        ]).toStrictEqual([noMachine.code, ['dev stopped'], 'base', ['create dev base']]);
+    });
+
+    test('a make that fails takes back no record its claim did not write: the new machine of its name stays whole', async () => {
+        // Given - a fetch during which the not-made dev is deleted and made again from base, then which fails
+        const technology = new Technology({ name: 'base' });
+        const host = owned(technology, inProcess());
+        const seen: string[] = [];
+        const phases: Phases = {
+            claimed: async (work) => await work(),
+            fetched: async () => {
+                await host.delete(context, 'dev');
+                await host.create(context, ordered('dev', 'base'));
+                throw new Error('the fetch failed');
+            },
+            made: async (_guests, work) => await work(),
+            token: 'first',
+            undone: async (work) => {
+                seen.push('undone');
+                return await work();
+            },
+        };
+
+        // When - dev is made from the absent sequoia, and its fetch fails
+        const first = await host
+            .create(phasedOn(context, phases), ordered('dev', 'sequoia'))
+            .catch((error: unknown) => (error instanceof Error ? error.message : 'no error'));
+        const fleet = await host.machines(context);
+        const [kept] = await host.book.get(context, 'dev');
+
+        // Then - the make failed with its fetch's failure, under its claim's keys again, and the new dev is whole
+        expect([
+            first,
+            seen,
+            fleet.map((one) => `${one.id} ${one.state}`),
+            kept?.image,
+            technology.asked().filter((one) => one.startsWith('delete')),
+        ]).toStrictEqual(['the fetch failed', ['undone'], ['dev stopped'], 'base', []]);
+    });
+
+    test('a delete of a machine not made stops the make its record names by its token, and one whose record names none stops nothing', async () => {
+        // Given - dev, whose make runs and wrote its token, and half, cut by a program before tokens
+        const technology = new Technology({ name: 'base' });
+        const shelf = inProcess();
+        shelf.plant(
+            store.name,
+            'dev',
+            written({
+                id: 'dev',
+                image: 'sequoia',
+                made: '2026-11-30T09:00:00Z',
+                name: 'dev',
+                operation: 'op-7',
+                system: 'unread',
+            }),
+        );
+        keep(shelf, 'half', 'unread');
+        const host = owned(technology, shelf);
+        const stopped: string[] = [];
+        const stopping = stoppingOn(context, (token) => {
+            stopped.push(token);
+        });
+
+        // When - dev and half are deleted
+        await host.delete(stopping, 'dev');
+        await host.delete(stopping, 'half');
+
+        // Then - dev's make was stopped by its token, half's by none, and both records are gone
+        expect([
+            stopped,
+            await host.made(context, 'dev'),
+            await host.made(context, 'half'),
+        ]).toStrictEqual([['op-7'], false, false]);
     });
 
     test('a make whose fetch left its image absent fails as no image and takes its record back, and one whose record went before its make makes no guest', async () => {
@@ -266,6 +383,8 @@ describe('own', () => {
                 await Promise.resolve();
             },
             made: async (_guests, work) => await work(),
+            token: 'op-1',
+            undone: async (work) => await work(),
         };
         const deleting: Phases = {
             ...empty,

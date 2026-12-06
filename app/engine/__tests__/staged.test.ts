@@ -1,6 +1,6 @@
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { phased } from '@spwn/core/kernel/call/phased';
+import { phased, stopping } from '@spwn/core/kernel/call/phased';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { wire } from '@spwn/core/kernel/schema/schema';
@@ -82,6 +82,49 @@ function making(at: { readonly claim: Gate; readonly make: Gate }, ran: string[]
         },
     );
 }
+
+// value: a make that says its token, claims, follows its fetch, and, when that fails, takes its record back under the
+// phase that undoes it.
+function tokened(ran: string[]): Handler {
+    return bind(
+        { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
+        async (context, input) => {
+            const phases = phased(context);
+            ran.push(`token ${phases.token}`);
+            await phases.claimed(async () => {
+                ran.push(`claim ${input.name}`);
+                return await Promise.resolve(input.name);
+            });
+            try {
+                await phases.fetched(input.image);
+            } catch (error) {
+                await phases.undone(async () => {
+                    ran.push(`undone ${input.name}`);
+                    return await Promise.resolve();
+                });
+                throw error;
+            }
+            return input.name;
+        },
+    );
+}
+
+// value: a delete of a machine not made, which stops the make its record names by the token handed.
+const dropping = bind(
+    {
+        answers: wire.any(),
+        errors: [],
+        example: 'machines delete',
+        inputs: { token: { help: 'token', how: 'flag' } },
+        mark: 'acts',
+        name: 'machines.delete',
+        summary: 'Delete.',
+    },
+    async (context, input) => {
+        stopping(context)(input.token);
+        return await Promise.resolve(`deleted ${input.token}`);
+    },
+);
 
 // value: a quick act on a machine, which answers its name once it holds its keys.
 const stop = bind(
@@ -314,5 +357,39 @@ describe('staged', () => {
             ['images.update done', 'machines.create cancelled', 'machines.create done'],
         ]);
         await reached(registry, 'done');
+    });
+
+    test("a make's phases carry its operation's id as its token; a delete stops the make of that token alone, which takes its record back under its claim's keys", async () => {
+        // Given - a make of dev from macos following a fetch held at its gate, saying its token and what it undid
+        const registry = new Operations({ now: () => 0 });
+        const fetch = gate();
+        const runs: string[] = [];
+        const ran: string[] = [];
+        const calls = engine([fetching(fetch, runs), tokened(ran), dropping], registry);
+        const dev = settled(
+            found(calls, 'machines.create').invoke(
+                asker([], reading),
+                '{"name":"dev","image":"macos"}',
+            ),
+        );
+        await fetch.reached;
+        await Bun.sleep(20);
+        const ids = Object.fromEntries(registry.list().map((one) => [one.call, one.id]));
+        const drop = found(calls, 'machines.delete');
+
+        // When - a delete stops the fetch's token, then the make's, and the fetch is let go
+        await drop.invoke(background(), JSON.stringify({ token: ids['images.update'] }));
+        await drop.invoke(background(), JSON.stringify({ token: ids['machines.create'] }));
+        const cancelled = from(await dev).mode.code;
+        fetch.letGo();
+        await reached(registry, 'done');
+
+        // Then - the token was the make's id; the make alone ended cancelled, its record taken back; the fetch went on
+        expect([ran, cancelled, runs, sorted(registry)]).toStrictEqual([
+            [`token ${ids['machines.create'] ?? ''}`, 'claim dev', 'undone dev'],
+            'engine.cancelled-queued',
+            ['fetch macos'],
+            ['images.update done', 'machines.create cancelled'],
+        ]);
     });
 });
