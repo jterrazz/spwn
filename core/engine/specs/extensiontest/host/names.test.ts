@@ -63,6 +63,8 @@ const gave: Here = async () => await Promise.resolve(['studio', true] as const);
 
 const none: Here = async () => await Promise.resolve(['', false] as const);
 
+const devToo: Here = async () => await Promise.resolve(['dev', true] as const);
+
 function confirmed(name: string): Context {
     const asked = typed(background(), name);
     return given(asked);
@@ -153,17 +155,15 @@ describe('names', () => {
     test('a name a machine of the fleet holds and This Mac was given as well names neither, and is refused before the call runs (LA-L9B read 4)', async () => {
         // Given - a shelf on a host whose first run named This Mac dev, the name of a machine of the fleet
         const opened: string[] = [];
-        const both: Here = async () => await Promise.resolve(['dev', true] as const);
-        const call = callOf(both, shelf(false), opened);
+        const call = callOf(devToo, shelf(false), opened);
+        const yes = given(background());
+        const refusal = `${badInput.code}: shelf.empty: dev names a machine and This Mac alike`;
 
         // When - the call names dev
-        const told = await said(call.invoke(given(background()), '{"machine":"dev"}'));
+        const told = await said(call.invoke(yes, '{"machine":"dev"}'));
 
         // Then - it is refused as a bad input naming both, and This Mac was never opened
-        expect([told.startsWith(`${badInput.code}: shelf.empty: dev names a machine and This Mac alike`), opened]).toStrictEqual([
-            true,
-            ['dev'],
-        ]);
+        expect([told.startsWith(refusal), opened]).toStrictEqual([true, ['dev']]);
     });
 
     test('a call with no way to open a machine says so, and the machine of its input is a text, or none', async () => {

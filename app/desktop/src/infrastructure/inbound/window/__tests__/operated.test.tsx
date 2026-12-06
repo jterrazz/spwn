@@ -69,6 +69,22 @@ function claimedIn(
     };
 }
 
+// value: how a make acked as that operation ends on the engine's side, failed or cancelled, with the failure its call
+// value: answers; none for a make that never ends.
+function endOf(
+    making: Making,
+    operation: object,
+): undefined | { readonly failure: Failure; readonly operation: object } {
+    if (making.kind !== 'failed' && making.kind !== 'cancelled') {
+        return undefined;
+    }
+    const failure = making.kind === 'failed' ? { failure: making.failure.code } : {};
+    return {
+        failure: making.failure,
+        operation: { ...operation, ended: 1, ...failure, state: making.kind },
+    };
+}
+
 // value: an engine on the wire whose New machine acks its operation and never ends, and keeps it for its list; every
 // value: read answers at once, its tree the one handed, with the machines its makes claimed when `claims` is set.
 // value: `composed` is the window's own composition over it, as a release composes it.
@@ -109,18 +125,13 @@ function holding(
             operations.push(operation);
             ids.push(id);
             tell({ operation });
-            if (making.kind === 'failed' || making.kind === 'cancelled') {
-                const failed = {
-                    ...operation,
-                    ended: 1,
-                    ...(making.kind === 'failed' ? { failure: making.failure.code } : {}),
-                    state: making.kind,
-                };
-                operations.splice(0, operations.length, failed);
+            const end = endOf(making, operation);
+            if (end !== undefined) {
+                operations.splice(0, operations.length, end.operation);
                 for (const watcher of watchers) {
-                    watcher({ each: failed });
+                    watcher({ each: end.operation });
                 }
-                tell({ failure: making.failure });
+                tell({ failure: end.failure });
             }
         } else if (call === 'operations.watch') {
             watchers.push(tell);

@@ -249,8 +249,7 @@ describe('planned', () => {
         const removed = await dev.command(...removal('viewer'));
         const record = await recordOf(shelf, context, '@lab/viewer');
 
-        // Then - none was refused as not installed, the update upgraded @lab/viewer's package as root, and the removal
-        // took @lab/viewer's record
+        // Then - none was refused as not installed, the update ran as root, and the removal took the record
         expect(
             [updated, moved, removed].map((told) => told[2].startsWith('plugins.not-installed')),
         ).toStrictEqual([false, false, false]);
