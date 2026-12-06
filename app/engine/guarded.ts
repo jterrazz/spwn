@@ -213,7 +213,8 @@ function phasesOf(
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
 // the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
 // no bound, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
-// and takes the keys of each phase as it comes to it.
+// and takes the keys of each phase as it comes to it; one whose own context ended under it, by its cancel or the
+// engine's end, is refused `engine.cancelled-queued`, never told as a failure its call does not declare.
 function alone(
     handler: Handler,
     one: One,
@@ -245,7 +246,13 @@ function alone(
             const phases = phasesOf(one, stage, { asking, fetches, input: words });
             return await one.under(
                 across,
-                async () => await handler.invoke(phasedOn(acting, phases), input, each),
+                async () => {
+                    try {
+                        return await handler.invoke(phasedOn(acting, phases), input, each);
+                    } catch (error) {
+                        throw context.signal.aborted ? cancelledOperation.of(name) : error;
+                    }
+                },
                 asking,
             );
         },

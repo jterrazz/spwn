@@ -116,6 +116,27 @@ export async function created(
     return await phases.made({ id, image }, async () => await made(context, host, opened, id, order));
 }
 
+// value: the image a make makes its guest from, as the hypervisor holds it now; one still absent once its fetch ended
+// is refused as no image, and a disk under it as small, each taking the make's record back.
+async function sourced(
+    context: Context,
+    host: Making,
+    opened: Hypervisor,
+    made: { readonly id: string; readonly order: Order },
+): Promise<Guest> {
+    const { image, name, size } = made.order;
+    try {
+        const source = (await opened.guests(context)).find((guest) => guest.name === image);
+        if (source === undefined) {
+            throw noImage.of(image);
+        }
+        disk(name, '', source.disk, size.disk);
+        return source;
+    } catch (error) {
+        throw await forget(context, host.book, { id: made.id, opened: undefined }, error);
+    }
+}
+
 // invariant: the make's own phase: a record a delete took since its claim makes no guest, and an image still absent
 // once its fetch ended is refused as no image, once, never fetched again.
 async function made(
@@ -130,15 +151,7 @@ async function made(
     if (claim === undefined) {
         throw noMachine.of(name);
     }
-    let source: Guest | undefined;
-    try {
-        source = (await opened.guests(context)).find((guest) => guest.name === image);
-        if (source !== undefined) {
-            disk(name, '', source.disk, order.size.disk);
-        }
-    } catch (error) {
-        throw await forget(context, host.book, { id, opened: undefined }, error);
-    }
+    const source = await sourced(context, host, opened, { id, order });
     let system: string;
     try {
         ({ system } = await opened.create(context, id, image));
@@ -151,9 +164,6 @@ async function made(
         );
     }
     try {
-        if (source === undefined) {
-            throw noImage.of(image);
-        }
         const given = disk(name, system, source.disk, order.size.disk);
         await opened.resize(context, id, {
             cpus: order.size.cpus,

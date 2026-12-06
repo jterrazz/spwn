@@ -205,20 +205,27 @@ describe('fetched', () => {
         const reads = [
             await quickly(place, '{"call":"machines.list","input":{}}'),
             await quickly(place, '{"call":"images.list","input":{}}'),
-            await quickly(place, '{"call":"navigation.read","input":{}}'),
+            await quickly(place, '{"call":"pages.read","input":{"page":"machine/overview"}}'),
         ];
+        const navigated = await call(place, '{"call":"navigation.read","input":{}}');
         const during = await call(place, '{"call":"machines.list","input":{}}');
+        const needs = await call(place, '{"call":"needs.list","input":{}}');
+        const held = !existsSync(join(place.machines, 'vms', 'macos', 'config.json'));
         writeFileSync(release, '', { mode: 0o600 });
         const answered = await Promise.race([made, heldPast(20_000)]);
         const listed = await call(place, '{"call":"operations.list","input":{}}');
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - one pull ran, both machines read not made during it, both were made, each as its operation
+        // Then - one pull ran; while it held, the reads and the navigation answered and both machines read not made,
+        // needing nothing; both were then made, each as its operation
         expect([
             opening,
             pulled,
             reads,
+            navigated.startsWith('{"answer":'),
+            held,
+            needs,
             /"id":"dev","name":"dev","state":"not-made"/u.test(during),
             /"id":"lab","name":"lab","state":"not-made"/u.test(during),
             answered,
@@ -235,6 +242,9 @@ describe('fetched', () => {
                 [true, true],
                 [true, true],
             ],
+            true,
+            true,
+            '{"answer":{"needs":[],"counts":[]}}',
             true,
             true,
             [
@@ -267,7 +277,7 @@ describe('fetched', () => {
         const operations = await call(place, '{"call":"operations.list","input":{}}');
         const deleted = await call(
             place,
-            '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true}',
+            '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
         );
         const after = await call(place, '{"call":"machines.list","input":{}}');
         await again.stdin.end();
