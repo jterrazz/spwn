@@ -172,6 +172,30 @@ describe('worded', () => {
         ]).toStrictEqual([2, 'plugins.not-installed: ghost', 2, 'plugins.not-installed: ghost', 0]);
     });
 
+    test('a removal of a name no record holds is refused plugins.not-installed, naming it, and runs nothing', async () => {
+        // Given - tool installed on dev
+        const { dev, root } = await installed();
+        const before = root.asked.length;
+
+        // When - a removal names a plugin dev holds no record of, on its name typed again
+        const told = await dev.command(
+            'plugins',
+            'remove',
+            '--on',
+            'dev',
+            'ghost',
+            '--confirm',
+            'ghost',
+        );
+
+        // Then - it is refused as not installed, naming ghost, and root was never asked
+        expect([told[0], told[2], root.asked.length - before]).toStrictEqual([
+            2,
+            'plugins.not-installed: ghost',
+            0,
+        ]);
+    });
+
     test('the row of a plugin updates it as the named target of the call, the machine apart, on its name typed', async () => {
         // Given - tool installed on dev
         const { dev, root } = await installed();
