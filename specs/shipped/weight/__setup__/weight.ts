@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path';
 
 import { budgetsFile, budgetsOf, judged, systems } from './budgets.ts';
 import type { System } from './budgets.ts';
+import { megabytes, memory } from './memory.ts';
 
 const [system = '', given = '', called = '', bundled = ''] = process.argv.slice(2);
 const [engine = '', cli = '', bundle = ''] = [given, called, bundled].map((path) =>
@@ -57,18 +58,10 @@ function refusal(on: System): string | undefined {
     return virtual === '1' ? undefined : 'make mac-weight runs in a virtual Mac alone';
 }
 
-const megabytes = (bytes: number): number => bytes / 1_000_000;
-
-// value: the resident memory of a process in megabytes, or nothing once it is gone.
-async function rss(pid: number): Promise<number | undefined> {
-    const ps = Bun.spawn(['/bin/ps', '-o', 'rss=', '-p', String(pid)], {
-        stderr: 'ignore',
-        stdout: 'pipe',
-    });
-    const printed = await new Response(ps.stdout).text();
-    await ps.exited;
-    const kibibytes = Number(printed.trim());
-    return Number.isFinite(kibibytes) && kibibytes > 0 ? megabytes(kibibytes * 1024) : undefined;
+// value: the engine's memory in megabytes at this moment, as its system's budgets count it.
+async function held(on: System, pid: number, home: string): Promise<number | undefined> {
+    const read = await memory(on, pid, home);
+    return read.now;
 }
 
 // value: the bytes a file takes, or every file under a folder, no link followed; nothing when there is none.
@@ -157,12 +150,17 @@ async function answered(socket: string): Promise<boolean> {
 
 // value: the most memory the engine held while it was asked 100 lines a second for 30 s, or nothing when one line
 // went unanswered, since a load the engine did not carry weighs nothing.
-async function underLoad(pid: number, socket: string): Promise<number | undefined> {
+async function underLoad(
+    on: System,
+    pid: number,
+    socket: string,
+    home: string,
+): Promise<number | undefined> {
     let most = 0;
     const load = { sampling: true };
     const sampler = (async (): Promise<void> => {
         while (load.sampling) {
-            most = Math.max(most, (await rss(pid)) ?? 0);
+            most = Math.max(most, (await held(on, pid, home)) ?? 0);
             await Bun.sleep(500);
         }
     })();
@@ -187,7 +185,9 @@ async function underLoad(pid: number, socket: string): Promise<number | undefine
 // invariant: the engine runs from `/` in a home of its own made for the run and removed after, with an environment of
 // that home, LANG and the system's PATH alone, as the app starts it, its stdin held open; it is ended however the
 // measure ends.
-async function weighEngine(measured: Map<string, number | undefined>): Promise<void> {
+async function weighEngine(on: System, measured: Map<string, number | undefined>): Promise<void> {
+    const named = (when: string): string =>
+        `${on === 'linux' ? 'engine-rss' : 'engine-footprint'}-${when}`;
     const home = realpathSync(mkdtempSync('/tmp/spwn-weight-'));
     mkdirSync(join(home, '.local', 'bin'), { mode: 0o700, recursive: true });
     mkdirSync(join(home, '.ssh'), { mode: 0o700 });
@@ -206,13 +206,17 @@ async function weighEngine(measured: Map<string, number | undefined>): Promise<v
             return;
         }
         await Bun.sleep(settle);
-        measured.set('engine-rss-start', await rss(started.pid));
+        measured.set(named('start'), await held(on, started.pid, home));
         measured.set('cli-status', timed([cli, 'status'], home));
         await Bun.sleep(idle);
-        measured.set('engine-rss-idle', await rss(started.pid));
-        measured.set('engine-rss-load', await underLoad(started.pid, socket));
+        measured.set(named('idle'), await held(on, started.pid, home));
+        measured.set(named('load'), await underLoad(on, started.pid, socket, home));
         await Bun.sleep(after);
-        measured.set('engine-rss-after-load', await rss(started.pid));
+        const last = await memory(on, started.pid, home);
+        measured.set(named('after-load'), last.now);
+        if (on === 'macos') {
+            measured.set(named('peak'), last.peak);
+        }
     } finally {
         started.kill('SIGTERM');
         const hard = setTimeout(() => {
@@ -239,7 +243,7 @@ async function weighed(on: System): Promise<number> {
     if (on === 'macos') {
         measured.set('bundle-size', megabytes(sizeOf(bundle) ?? 0));
     }
-    await weighEngine(measured);
+    await weighEngine(on, measured);
     const verdict = judged(budgets.budgets, on, measured);
     const written = [...measured].map(
         ([name, value]) => `${name} ${on} ${value === undefined ? 'nothing' : value.toFixed(1)}`,

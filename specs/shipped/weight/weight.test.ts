@@ -25,9 +25,36 @@ describe('weight', () => {
         expect([read.refused, unbudgeted(read.budgets)]).toStrictEqual([[], []]);
         expect(
             read.budgets
-                .filter((one) => one.measure === 'engine-rss-one-machine-beating')
-                .map((one) => one.kind),
-        ).toStrictEqual(['owed', 'owed']);
+                .filter((one) => one.measure.endsWith('one-machine-beating'))
+                .map((one) => `${one.system} ${one.kind}`),
+        ).toStrictEqual(['linux owed', 'macos owed']);
+    });
+
+    test('the engine memory is counted as resident memory on Linux and as the physical footprint, with its peak, on macOS', () => {
+        // Given - the budgets of this tree
+        const { budgets } = budgetsOf(readFileSync(join(root, budgetsFile), 'utf8'));
+
+        // Then - each system holds its own figure of the engine's memory, and the peak is macOS's alone
+        const names = (system: string): string[] =>
+            budgets
+                .filter((one) => one.system === system && one.measure.startsWith('engine-'))
+                .map((one) => one.measure)
+                .filter((name) => !name.endsWith('size'));
+        expect(names('linux')).toStrictEqual([
+            'engine-rss-start',
+            'engine-rss-idle',
+            'engine-rss-load',
+            'engine-rss-after-load',
+            'engine-rss-one-machine-beating',
+        ]);
+        expect(names('macos')).toStrictEqual([
+            'engine-footprint-start',
+            'engine-footprint-idle',
+            'engine-footprint-load',
+            'engine-footprint-after-load',
+            'engine-footprint-peak',
+            'engine-footprint-one-machine-beating',
+        ]);
     });
 
     test('no budget rose from the base branch', () => {
@@ -92,17 +119,17 @@ describe('weight', () => {
     });
 
     test('a measure with no line on a system it is taken on is named, so no budget is left out by omission', () => {
-        // Given - budgets that write five lines of the nineteen
+        // Given - budgets that write five lines of the twenty
         const { budgets } = budgetsOf(written);
 
-        // Then - each missing line is named, the bundle never on Linux
+        // Then - each missing line is named, the bundle never on Linux, a footprint never on Linux nor a resident size on macOS
         const missing = unbudgeted(budgets);
         expect([missing.length, missing.slice(0, 3)]).toStrictEqual([
-            14,
+            15,
             [
-                'engine-rss-start macos has no line in budgets.txt',
-                'engine-rss-idle macos has no line in budgets.txt',
                 'engine-rss-load linux has no line in budgets.txt',
+                'engine-rss-after-load linux has no line in budgets.txt',
+                'engine-footprint-start macos has no line in budgets.txt',
             ],
         ]);
     });
@@ -115,7 +142,7 @@ describe('weight', () => {
                 'bundle-size linux 275 MB',
                 'cli-status macos 60 MB',
                 'cli-size macos 0 MB',
-                'engine-rss-load macos OWED',
+                'engine-footprint-load macos OWED',
                 'engine-size macos 170 MB',
                 'engine-size macos 160 MB',
                 '',
@@ -128,7 +155,7 @@ describe('weight', () => {
             'budgets.txt:2: bundle-size is taken on macos, not on `linux`',
             'budgets.txt:3: cli-status is counted in ms, not in `MB`',
             'budgets.txt:4: `cli-size macos 0 MB` is no `<measure> <system> <limit> <unit>` with a limit above 0',
-            'budgets.txt:5: engine-rss-load macos is owed and says not why',
+            'budgets.txt:5: engine-footprint-load macos is owed and says not why',
             'budgets.txt:7: engine-size macos is written twice',
         ]);
         expect(read.budgets.map((one) => one.measure)).toStrictEqual(['engine-size']);
