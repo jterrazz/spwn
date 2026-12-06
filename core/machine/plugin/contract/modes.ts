@@ -59,7 +59,7 @@ export const sourceChanged = new Mode({
 
 export const noSuchPackage = new Mode({
     code: 'plugins.no-such-package',
-    repair: "read the name in the plugin's file against `apt-cache show`, `brew info --cask` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old",
+    repair: "read the name in the plugin's file against `apt-cache show`, `brew info --cask`, `brew info --formula` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old",
     type: refused,
     when: 'a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran',
 });

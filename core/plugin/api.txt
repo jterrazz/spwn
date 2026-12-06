@@ -1,4 +1,4 @@
-api: 7
+api: 8
 
 face core/plugin/plugin.ts
     Effect  core/plugin/plugin.ts
@@ -265,7 +265,7 @@ export declare function root(given: App, how: Method): boolean;
 export type App = {
     readonly bundle?: string;
     readonly updates?: 'self' | undefined;
-    readonly installs?: readonly ('apt' | 'bun' | 'cask' | 'path' | 'script')[];
+    readonly installs?: readonly ('apt' | 'bun' | 'cask' | 'formula' | 'path' | 'script')[];
     readonly needs?: readonly 'sudo'[];
     readonly methods: readonly Method[];
 };
@@ -275,6 +275,7 @@ export type Method = {
     readonly needs?: readonly 'sudo'[];
     readonly apt?: readonly string[];
     readonly cask?: string;
+    readonly formula?: string;
     readonly bun?: string;
     readonly script?: Script;
     readonly path?: readonly string[];
@@ -359,6 +360,6 @@ export declare class Effect {
     });
     sound(): Error | undefined;
 }
-export declare const api = 7;
-    = 7
+export declare const api = 8;
+    = 8
 export declare function said(given: Step): Error | undefined;

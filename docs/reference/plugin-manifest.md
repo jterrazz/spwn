@@ -30,32 +30,33 @@ The document of a plugin, its `<name>.yaml`: everything a plugin may hold and de
 
 The one app a plugin installs.
 
-| Key        | Holds                                                            | Presence | What it is                                                                     |
-| ---------- | ---------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------ |
-| `bundle`   | text, never empty                                                | optional | The name the app has among the applications of macOS.                          |
-| `updates`  | one of `self`                                                    | optional | Who brings the app up to date.                                                 |
-| `installs` | list of one of `apt`, `cask`, `bun`, `script`, `path`, each once | optional | The ways this app gives the methods of the other plugins once it is installed. |
-| `needs`    | list of one of `sudo`, each once                                 | optional | What installing asks of the machine, whatever the method.                      |
-| `methods`  | list of a method, at least 1                                     | required | How the app is installed, one method per system.                               |
+| Key        | Holds                                                                       | Presence | What it is                                                                     |
+| ---------- | --------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------ |
+| `bundle`   | text, never empty                                                           | optional | The name the app has among the applications of macOS.                          |
+| `updates`  | one of `self`                                                               | optional | Who brings the app up to date.                                                 |
+| `installs` | list of one of `apt`, `cask`, `formula`, `bun`, `script`, `path`, each once | optional | The ways this app gives the methods of the other plugins once it is installed. |
+| `needs`    | list of one of `sudo`, each once                                            | optional | What installing asks of the machine, whatever the method.                      |
+| `methods`  | list of a method, at least 1                                                | required | How the app is installed, one method per system.                               |
 
 ### A method
 
 How an app is installed on one system.
 
-| Key      | Holds                                 | Presence       | What it is                                                             |
-| -------- | ------------------------------------- | -------------- | ---------------------------------------------------------------------- |
-| `os`     | one of `macos`, `any`                 | one of a group | The system the method is for.                                          |
-| `family` | one of `debian`, `linux`              | one of a group | The family of systems the method is for.                               |
-| `needs`  | list of one of `sudo`, each once      | optional       | What this method asks of the machine.                                  |
-| `apt`    | list of text, at least 1, never empty | one of a group | A way: the names asked of apt.                                         |
-| `cask`   | text, never empty                     | one of a group | A way: the cask asked of Homebrew.                                     |
-| `bun`    | text, never empty                     | one of a group | A way: the name asked of Bun, which installs a command written for it. |
-| `script` | a script                              | one of a group | A way: a script, fetched or written here.                              |
-| `path`   | list of text, at least 1, never empty | one of a group | A way: the folders the system already holds the command in.            |
+| Key       | Holds                                 | Presence       | What it is                                                                                     |
+| --------- | ------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------- |
+| `os`      | one of `macos`, `any`                 | one of a group | The system the method is for.                                                                  |
+| `family`  | one of `debian`, `linux`              | one of a group | The family of systems the method is for.                                                       |
+| `needs`   | list of one of `sudo`, each once      | optional       | What this method asks of the machine.                                                          |
+| `apt`     | list of text, at least 1, never empty | one of a group | A way: the names asked of apt.                                                                 |
+| `cask`    | text, never empty                     | one of a group | A way: the cask asked of Homebrew.                                                             |
+| `formula` | text, never empty                     | one of a group | A way: the formula asked of Homebrew, a command of its core installed with what it depends on. |
+| `bun`     | text, never empty                     | one of a group | A way: the name asked of Bun, which installs a command written for it.                         |
+| `script`  | a script                              | one of a group | A way: a script, fetched or written here.                                                      |
+| `path`    | list of text, at least 1, never empty | one of a group | A way: the folders the system already holds the command in.                                    |
 
 It names one system, by `os` or by `family`: exactly one of `os`, `family`.
 
-It has exactly one way: exactly one of `apt`, `cask`, `bun`, `script`, `path`.
+It has exactly one way: exactly one of `apt`, `cask`, `formula`, `bun`, `script`, `path`.
 
 ### A script
 

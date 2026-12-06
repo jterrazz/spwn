@@ -3,15 +3,21 @@ import type { Step } from '../../../../kernel/step/step.ts';
 import { root } from '../../../../plugin/manifest.ts';
 import type { App, Method, Script } from '../../../../plugin/manifest.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
-import { way } from './method.ts';
+import { brewed, way } from './method.ts';
 
-// invariant: a cask step runs with Homebrew's own refresh off, so it installs from the metadata Homebrew last answered,
-// the version the plan showed, and never one a refresh before the install moved it to (plan amendment 109).
+// invariant: a step of Homebrew, a cask's or a formula's, runs with Homebrew's own refresh off, so it installs from the
+// metadata Homebrew last answered, the version the plan showed, and never one a refresh before the install moved it to
+// (plan amendment 109).
 const unrefreshed = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1'];
+
+// invariant: the removal of a formula runs with Homebrew's own removal of the dependencies nothing needs off
+// (`HOMEBREW_NO_AUTOREMOVE`, which `brew uninstall` reads, Homebrew 7.0.19): it takes the formula recorded and never
+// what Homebrew poured with it, as apt's removal never removes what its packages pulled in.
+const kept = ['env', 'HOMEBREW_NO_AUTOREMOVE=1'];
 
 // value: the manager a way is known by to the owner, as `--manager` and `--to` name it.
 export function manager(given: string): string {
-    return given === 'cask' ? 'brew' : given;
+    return brewed(given) ? 'brew' : given;
 }
 
 // value: the names a method asks of its manager, which an install record keeps; none for a way that keeps no
@@ -23,6 +29,9 @@ export function names(method: Method): readonly string[] {
         }
         case 'cask': {
             return [method.cask ?? ''];
+        }
+        case 'formula': {
+            return [method.formula ?? ''];
         }
         default: {
             return [];
@@ -41,11 +50,17 @@ export function managed(method: Method): readonly string[] {
 const writes = new Map<string, readonly string[]>([
     ['apt', ['/usr', '/etc', '/var/lib/dpkg']],
     ['cask', ['/Applications', '/opt/homebrew']],
+    ['formula', ['/opt/homebrew']],
     ['bun', ['.bun']],
 ]);
 
 function written(given: string): readonly string[] {
     return writes.get(given) ?? [];
+}
+
+// value: a step that asks Homebrew to install or upgrade one cask or formula, its own refresh off.
+function brewing(does: string, verb: string, given: string, pkg: string): Step {
+    return writing(does, [...unrefreshed, 'brew', verb, `--${given}`, pkg], ...written(given));
 }
 
 // value: the most bytes a fetched script's body may hold: Linux takes no word of a command longer than 128 KiB.
@@ -99,7 +114,8 @@ function exact(pkg: string, held: ReadonlyMap<string, string>): string {
 // method the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone. A step
 // that asks a manager names the package at the version the manager holds it at, so the plan shows the exact package,
 // and asks apt and Bun for that very version (`<name>=<version>`, `<name>@<version>`), so a list refreshed before it
-// runs never installs another; Homebrew installs no cask at a version, and is asked again just before its step.
+// runs never installs another; Homebrew installs no cask nor formula at a version, and is asked again just before its
+// step.
 export function installs(
     name: string,
     app: App,
@@ -121,14 +137,12 @@ export function installs(
             }
             break;
         }
-        case 'cask': {
-            const cask = method.cask ?? '';
+        case 'cask':
+        case 'formula': {
+            const one = way(method);
+            const [pkg = ''] = names(method);
             steps.push(
-                writing(
-                    `install the cask ${exact(cask, held)} for ${name}`,
-                    [...unrefreshed, 'brew', 'install', '--cask', cask],
-                    ...written('cask'),
-                ),
+                brewing(`install the ${one} ${exact(pkg, held)} for ${name}`, 'install', one, pkg),
             );
             break;
         }
@@ -201,13 +215,10 @@ export function updates(
                 ),
             );
         }
-        if (way(method) === 'cask') {
+        if (brewed(way(method))) {
+            const one = way(method);
             steps.push(
-                writing(
-                    `update the cask ${exact(pkg, held)} for ${name}`,
-                    [...unrefreshed, 'brew', 'upgrade', '--cask', pkg],
-                    ...written('cask'),
-                ),
+                brewing(`update the ${one} ${exact(pkg, held)} for ${name}`, 'upgrade', one, pkg),
             );
         }
     }
@@ -272,13 +283,13 @@ export function removes(
             ),
         );
     }
-    if (given === 'cask') {
-        for (const cask of taken) {
+    if (brewed(given)) {
+        for (const pkg of taken) {
             steps.push(
                 writing(
-                    `remove the cask ${cask} for ${name}`,
-                    ['brew', 'uninstall', '--cask', cask],
-                    ...written('cask'),
+                    `remove the ${given} ${pkg} for ${name}`,
+                    [...(given === 'formula' ? kept : []), 'brew', 'uninstall', `--${given}`, pkg],
+                    ...written(given),
                 ),
             );
         }

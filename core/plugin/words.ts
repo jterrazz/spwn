@@ -22,9 +22,10 @@ export const reference: Type<string> = string(
     ),
 );
 
-export const way: Type<'apt' | 'bun' | 'cask' | 'path' | 'script'> = enumOf(
+export const way: Type<'apt' | 'bun' | 'cask' | 'formula' | 'path' | 'script'> = enumOf(
     { says: 'the names asked of apt', value: 'apt' },
     { says: 'the cask asked of Homebrew', value: 'cask' },
+    { says: 'the formula asked of Homebrew', value: 'formula' },
     { says: 'the name asked of Bun', value: 'bun' },
     { says: 'a script, fetched or written here', value: 'script' },
     { says: 'the folders the system already holds the command in', value: 'path' },
@@ -48,7 +49,7 @@ export const permissions: Type<
     readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[]
 > = list(permission, unique());
 export const needs: Type<readonly 'sudo'[]> = list(need, unique());
-export const ways: Type<readonly ('apt' | 'bun' | 'cask' | 'path' | 'script')[]> = list(
+export const ways: Type<readonly ('apt' | 'bun' | 'cask' | 'formula' | 'path' | 'script')[]> = list(
     way,
     unique(),
 );

@@ -32,7 +32,7 @@ function installs(way: string): Run {
 
 const casesOwedBy = `${cases}: the case`;
 
-const swappedGreen = `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: its run stays green with each value at \`app.installs\` swapped for the next word of \`apt\`, \`cask\`, \`bun\`, \`script\`, \`path\`: claimed, not exercised`;
+const swappedGreen = `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: its run stays green with each value at \`app.installs\` swapped for the next word of \`apt\`, \`cask\`, \`formula\`, \`bun\`, \`script\`, \`path\`: claimed, not exercised`;
 
 // value: the oracle's fixtures of S-09 (`s09_supported_test.go`), under their names.
 export const fixturesS09: readonly Fixture[] = [

@@ -32,6 +32,9 @@ export function way(method: Method): string {
     if ((method.cask ?? '') !== '') {
         return 'cask';
     }
+    if ((method.formula ?? '') !== '') {
+        return 'formula';
+    }
     if ((method.bun ?? '') !== '') {
         return 'bun';
     }
@@ -39,6 +42,11 @@ export function way(method: Method): string {
         return 'script';
     }
     return 'path';
+}
+
+// value: whether a way is one of Homebrew's, a cask or a formula.
+export function brewed(given: string): boolean {
+    return given === 'cask' || given === 'formula';
 }
 
 // invariant: what the chosen method requires besides the plugin's own `requires`: the plugin whose app gives its way,

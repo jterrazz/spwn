@@ -3,7 +3,7 @@ import type { Block } from './block.ts';
 
 // value: the number of the exported surface of this API, which rises each time that surface changes. No document
 // carries it: a manifest says its kind, and is read by the one description, `Document`.
-export const api = 7;
+export const api = 8;
 
 // value: one thing to do on a machine, as a document: the words a person approves, the command the core runs, and the
 // files it may change. It is built by `writes` alone: a step of an effect always says its writes.

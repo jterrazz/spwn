@@ -59,15 +59,16 @@ export async function recordsOf(
     return records;
 }
 
-// invariant: a machine is a Mac when its kernel says Darwin, and Homebrew's casks are its way when brew answers; any
-// other is a Linux of the Debian family, the system every guest Spwn makes runs, whose way is apt.
+// invariant: a machine is a Mac when its kernel says Darwin, and Homebrew's two ways, casks and formulae, are its ways
+// when brew answers; any other is a Linux of the Debian family, the system every guest Spwn makes runs, whose way is
+// apt.
 export async function systemOf(context: Context, machine: Machine): Promise<System> {
     const ran = await machine.run(context, 'uname', '-s');
     if (ran.output.trim() !== 'Darwin') {
         return { families: ['debian', 'linux'], os: 'linux', ways: ['apt'] };
     }
     const listed = await machine.run(context, 'brew', 'list', '--cask').catch(() => undefined);
-    return { families: [], os: 'macos', ways: listed?.exit === 0 ? ['cask'] : [] };
+    return { families: [], os: 'macos', ways: listed?.exit === 0 ? ['cask', 'formula'] : [] };
 }
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
@@ -75,17 +76,18 @@ const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
 // value: which of the names given the machine holds, as the manager of a way confirms it now, each asked once in the
 // order given; none for a way that keeps no record. apt holds a name only when dpkg-query answers it with a version,
-// never one it knows of with none. A cask list that cannot be read rejects.
+// never one it knows of with none. Homebrew holds a cask or a formula its list of that way names, every formula poured
+// for another among them. A list of Homebrew that cannot be read rejects.
 export async function heldOf(
     context: Context,
     machine: Machine,
     given: string,
     names: readonly string[],
 ): Promise<(name: string) => boolean> {
-    if (given === 'cask') {
-        const listed = await machine.run(context, 'brew', 'list', '--cask');
-        const casks = listed.output.split(/\s+/u);
-        return (name) => casks.includes(name);
+    if (given === 'cask' || given === 'formula') {
+        const listed = await machine.run(context, 'brew', 'list', `--${given}`);
+        const kegs = listed.output.split(/\s+/u);
+        return (name) => kegs.includes(name);
     }
     const held = new Set<string>();
     if (given === 'apt') {
