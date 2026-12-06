@@ -35,8 +35,6 @@ export class Fetches {
         readonly registry: Operations | undefined;
         readonly update: () => Handler | undefined;
     };
-    readonly #held = new Map<string, Promise<void>>();
-
     constructor(asked: {
         readonly engine: Context;
         readonly registry: Operations | undefined;
@@ -46,29 +44,15 @@ export class Fetches {
     }
 
     async followed(image: string, name: string, signal: AbortSignal | undefined): Promise<void> {
-        const shared = this.#held.get(image) ?? this.#begun(image);
+        const shared = this.#ran(image);
         await (signal === undefined ? shared : Promise.race([shared, aborted(signal)]));
         if (signal?.aborted === true) {
             throw cancelledOperation.of(name);
         }
     }
 
-    // invariant: the fetch is held under its image before this returns to its first wait, so every make asked after it
-    // follows it, and let go once it ended.
-    async #begun(image: string): Promise<void> {
-        const ran = this.#ran(image);
-        const held: { kept?: Promise<void> } = {};
-        const forgotten = async (): Promise<void> => {
-            await ran;
-            if (this.#held.get(image) === held.kept) {
-                this.#held.delete(image);
-            }
-        };
-        held.kept = forgotten();
-        this.#held.set(image, held.kept);
-        await held.kept;
-    }
-
+    // invariant: the registry is the one place a fetch is found: the fetch a make starts is registered as the
+    // operation of its image before the make waits for it, so every make after it finds it there.
     async #ran(image: string): Promise<void> {
         const { engine, registry, update } = this.#asked;
         const running = registry

@@ -8,7 +8,7 @@ import { wire } from '@spwn/core/kernel/schema/schema';
 import { guarded, One } from '../guarded.ts';
 import { holds, staged } from '../held.ts';
 import { Operations } from '../operations.ts';
-import { asker, found, reached, reading } from './__setup__/lasting.ts';
+import { asker, found, lasting, reached, reading } from './__setup__/lasting.ts';
 import { read, settled } from './__setup__/specimens.ts';
 
 // value: a gate the proof holds shut until it lets it go, and that says once it was reached.
@@ -236,6 +236,52 @@ describe('staged', () => {
             ['stopped b', true],
             ['read', true],
             'dev',
+        ]);
+    });
+
+    test('a make claims and makes only once the turn is free, and follows its fetch holding none', async () => {
+        // Given - a delete that holds the turn until let go, and a make of dev from macos whose fetch holds at its gate
+        const registry = new Operations({ now: () => 0 });
+        const fetch = gate();
+        const ran: string[] = [];
+        const first = lasting('machines.delete', false, 'deleted');
+        const second = lasting('machines.restart', false, 'restarted');
+        const calls = engine(
+            [
+                fetching(fetch, []),
+                making({ claim: open, make: open }, ran),
+                first.handler,
+                second.handler,
+            ],
+            registry,
+        );
+        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"b"}');
+        await first.started;
+
+        // When - dev is made while a delete holds the turn, it ends, and a restart takes the turn during the fetch
+        const made = found(calls, 'machines.create').invoke(
+            asker([], reading),
+            '{"name":"dev","image":"macos"}',
+        );
+        await Bun.sleep(50);
+        const beforeClaim = [...ran];
+        first.release();
+        await deleting;
+        await fetch.reached;
+        const restarting = found(calls, 'machines.restart').invoke(background(), '{"name":"b"}');
+        await second.started;
+        fetch.letGo();
+        await Bun.sleep(50);
+        const beforeMake = [...ran];
+        second.release();
+
+        // Then - the claim waited for the delete, the restart ran during the fetch, and the make waited for the restart
+        expect([beforeClaim, beforeMake, await restarting, await made, ran]).toStrictEqual([
+            [],
+            ['claim dev'],
+            'restarted',
+            'dev',
+            ['claim dev', 'make dev'],
         ]);
     });
 
