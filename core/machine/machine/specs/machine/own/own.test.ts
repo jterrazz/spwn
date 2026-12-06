@@ -162,6 +162,23 @@ describe('own', () => {
         ]);
     });
 
+    test('a build guest is no machine: marked, then made by its build, it is never listed among the machines (LA-L8 F6)', async () => {
+        // Given - a machine dev, and the build guest of ubuntu-24.04 marked before its guest is made
+        const technology = new Technology({ name: 'dev' });
+        const shelf = inProcess();
+        keep(shelf, 'dev', 'linux', 'dev');
+        const host = owned(technology, shelf);
+        await host.mark(context, 'build-ubuntu-24-04', 'ghcr.io/cirruslabs/ubuntu@sha256:2222');
+        const before = (await host.machines(context)).map((one) => one.id);
+
+        // When - its build makes its guest
+        const built = new Technology({ name: 'dev' }, { name: 'build-ubuntu-24-04' });
+        const after = (await owned(built, shelf).machines(context)).map((one) => one.id);
+
+        // Then - dev alone is listed, before and after its guest was made
+        expect([before, after]).toStrictEqual([['dev'], ['dev']]);
+    });
+
     test('every record is judged, its guest made or not: its id and its folded name are held at create and at rename', async () => {
         // Given - an image x-2, a record named X-2-2 still being made with no guest, and a machine dev
         const technology = new Technology({ name: 'x-2' }, { name: 'dev' });
