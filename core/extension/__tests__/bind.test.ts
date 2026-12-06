@@ -9,7 +9,7 @@ import {
     historyOf,
     remember,
 } from '../bind.ts';
-import { defineKey, documentsOf, phaseImage, withDocuments } from '../key.ts';
+import { defineKey, phaseImage } from '../key.ts';
 import type { Key } from '../key.ts';
 import { writes } from '../vocabulary.ts';
 import type { Step } from '../vocabulary.ts';
@@ -159,46 +159,6 @@ describe('bind', () => {
         expect(key.accepts?.('{"packages":1}')?.message).toBe(
             'json: packages holds a number, not a list',
         );
-    });
-
-    test('a prepared key reads every document of the file in its context, and reads the record it keeps by its own items', async () => {
-        // Given - a key that keeps in its record more than its document lists, by `kept`
-        const handed: unknown[] = [];
-        const key = defineKey({
-            name: 'packages',
-            wanted,
-            prepare: async (context, _machine, document, gone) => {
-                handed.push([document?.packages, gone, [...documentsOf(context)]]);
-                return await Promise.resolve({
-                    recorded: '{"packages":["git","jq"]}',
-                    removes: [],
-                    steps: [],
-                });
-            },
-            items: (document) => document.packages,
-            kept: (document) => document.packages.map((one) => `kept ${one}`),
-        });
-
-        // When - it is prepared with the documents of another key beside it, then without
-        const prepared = await key.prepare?.(
-            withDocuments(background(), new Map([['other', '["a"]']])),
-            machineOf(),
-            '{"packages":["git"]}',
-            [],
-        );
-        await key.prepare?.(background(), machineOf(), '{"packages":["jq"]}', []);
-
-        // Then - the documents beside it handed as given, none as none, its record answered, and read by `kept`
-        expect(handed).toStrictEqual([
-            [['git'], [], [['other', '["a"]']]],
-            [['jq'], [], []],
-        ]);
-        expect([
-            prepared?.recorded,
-            key.kept?.('{"packages":["git","jq"]}'),
-            key.kept?.('null'),
-            key.items?.('{"packages":["git"]}'),
-        ]).toStrictEqual(['{"packages":["git","jq"]}', ['kept git', 'kept jq'], [], ['git']]);
     });
 
     test('a kind accepts the documents of its declaration alone', () => {

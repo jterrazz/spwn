@@ -48,7 +48,7 @@ describe('makers', () => {
 
         // Then - the maker refuses it, saying the field and the ones it takes
         expect(() => defineKey(given)).toThrow(
-            'defineKey: `waits` is no field of a key; it takes after, items, kept, name, phase, plan, prepare, remove, wanted',
+            'defineKey: `waits` is no field of a key; it takes after, items, name, phase, plan, prepare, remove, wanted',
         );
     });
 

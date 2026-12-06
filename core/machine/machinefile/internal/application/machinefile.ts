@@ -286,7 +286,13 @@ export class Machinefiles {
         const part = phaseOf(asked.phase);
         const declared = await this.#read(context, file);
         const recorded = asked.remove ? await recordOf(context, machine, file) : undefined;
-        return await planned(context, machine, { declared, owners: this.#owners, part, recorded });
+        return await planned(context, machine, {
+            declared,
+            owners: this.#owners,
+            part,
+            record: async () => await recordOf(context, machine, file),
+            recorded,
+        });
     }
 
     async #read(context: Context, file: string): Promise<Declared> {

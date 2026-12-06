@@ -1,4 +1,3 @@
-import { value, withValue } from '../kernel/confirmation/context.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
 import type { Wired } from '../kernel/schema/schema.ts';
 import { closed } from './closed.ts';
@@ -37,9 +36,6 @@ export type AsRoot = (context: Context, admin: Step) => Promise<Ran>;
 export type Prepared = {
     readonly steps: readonly Step[];
     readonly removes: readonly Removal[];
-    // value: the document the record of the file keeps for the key once its steps all ran, read back by the key's
-    // `kept`; none keeps the wanted document.
-    readonly recorded?: string;
     // invariant: it carries out the steps it was prepared with and no other, in their order, the removals after, and
     // runs an admin step only through root, which the core hands it holding the one authorization of the whole plan. It
     // answers each step that ran, in order; an error stops it, and what ran before is answered with it.
@@ -64,26 +60,10 @@ type Prepares = (
     gone: readonly string[],
 ) => Promise<Prepared>;
 
-// value: the key every document of a file is held under in the context of a plan, which only the Machinefile puts.
-const filed = Symbol('the documents of the file');
-
-// value: the context of a plan of a key that prepares its own plan, holding every document of the file the plan reads,
-// by its key, the key's own included.
-export function withDocuments(context: Context, documents: ReadonlyMap<string, string>): Context {
-    return withValue(context, filed, documents);
-}
-
-// value: every document of the file a key's plan is read in, by its key; none when the key is planned alone.
-export function documentsOf(context: Context): ReadonlyMap<string, string> {
-    const held = value(context, filed);
-    return held instanceof Map ? (held as ReadonlyMap<string, string>) : new Map();
-}
-
 // value: a key as it is declared: its name, and each concept of it it gives.
 type Keyed = {
     readonly accepts?: ((wanted: string) => Error | undefined) | undefined;
     readonly items?: ((document: string) => readonly string[]) | undefined;
-    readonly kept?: ((document: string) => readonly string[]) | undefined;
     readonly name: string;
     readonly phase?: Phase | undefined;
     readonly plan?: Planned | undefined;
@@ -111,9 +91,6 @@ export class Key {
     readonly remove: Removes | undefined;
     // value: the items a document of the key lists, by name: what bounds a removal. Set with `remove`.
     readonly items: Keyed['items'];
-    // value: the items of the document the record keeps for a key that prepares its own plan and answers what its
-    // record keeps (`Prepared.recorded`); none reads the record by `items`.
-    readonly kept: Keyed['kept'];
     // value: whether a document is one the key reads, said with no machine in mind; none reads every document.
     readonly accepts: Keyed['accepts'];
     // value: the steps that move each item the wanted document lists as far as the document allows, the newest its
@@ -123,9 +100,8 @@ export class Key {
     // value: a key whose owner carries out its own steps, through the path its own calls take: a record written
     // before a manager runs, a block written through the door of a home. The core asks it, in place of `plan` and
     // `remove`, for one plan: the wanted document, empty when the file no longer holds the key, and the items to take
-    // back, the ones the record lists and the wanted document no longer does, in a context that holds every document
-    // of the file (`withDocuments`). Only a brick of the core gives one: the engine refuses an extension's key that
-    // does. None for a key whose steps the core runs one by one.
+    // back, the ones the record lists and the wanted document no longer does. Only a brick of the core gives one: the
+    // engine refuses an extension's key that does. None for a key whose steps the core runs one by one.
     readonly prepare: Prepares | undefined;
 
     // value: a key as declared, or a key that is another with some of its concepts changed.
@@ -137,7 +113,6 @@ export class Key {
         this.plan = key.plan;
         this.remove = key.remove;
         this.items = key.items;
-        this.kept = key.kept;
         this.accepts = key.accepts;
         this.update = key.update;
         this.prepare = key.prepare;
@@ -164,14 +139,11 @@ type PlannedKey<Wanted> = KeyBase<Wanted> & {
         items: readonly string[],
     ) => Promise<readonly Removal[]>;
     readonly prepare?: never;
-    readonly kept?: never;
 };
 
 // value: a key whose owner carries out its own steps: items names what a document lists, and prepare answers one plan
-// for the wanted document, none when the file no longer holds the key, and the items to take back; its context holds
-// every document of the file (`documentsOf`), none when it is planned alone. Its plan is the steps prepare answers for
-// the wanted document alone, so `diff` and a validation read it as any other key. With `kept`, the record keeps the document its plan answers
-// (`Prepared.recorded`), read in the same shape, and `kept` names the items of it.
+// for the wanted document, none when the file no longer holds the key, and the items to take back. Its plan is the
+// steps prepare answers for the wanted document alone, so `diff` and a validation read it as any other key.
 type PreparedKey<Wanted> = KeyBase<Wanted> & {
     readonly prepare: (
         context: Context,
@@ -180,33 +152,16 @@ type PreparedKey<Wanted> = KeyBase<Wanted> & {
         gone: readonly string[],
     ) => Promise<Prepared>;
     readonly items: (document: Wanted) => readonly string[];
-    readonly kept?: (document: Wanted) => readonly string[];
     readonly plan?: never;
     readonly remove?: never;
 };
 
-const keyFields = [
-    'after',
-    'items',
-    'kept',
-    'name',
-    'phase',
-    'plan',
-    'prepare',
-    'remove',
-    'wanted',
-];
+const keyFields = ['after', 'items', 'name', 'phase', 'plan', 'prepare', 'remove', 'wanted'];
 
 function prepared<Wanted>(definition: PreparedKey<Wanted>): Key {
-    const { after = [], items, kept, name, phase, prepare, wanted } = definition;
+    const { after = [], items, name, phase, prepare, wanted } = definition;
     const read = (raw: string): undefined | Wanted =>
         raw === '' || raw === 'null' ? undefined : strict(raw, wanted);
-    const listed =
-        (of: (document: Wanted) => readonly string[]) =>
-        (raw: string): readonly string[] => {
-            const document = read(raw);
-            return document === undefined ? [] : of(document);
-        };
     const carried = async (
         context: Context,
         machine: Machine,
@@ -215,8 +170,10 @@ function prepared<Wanted>(definition: PreparedKey<Wanted>): Key {
     ): Promise<Prepared> => await prepare(context, machine, read(raw), gone);
     return new Key({
         accepts: (raw) => refusal(() => read(raw)),
-        items: listed(items),
-        kept: kept === undefined ? undefined : listed(kept),
+        items: (raw) => {
+            const document = read(raw);
+            return document === undefined ? [] : items(document);
+        },
         name,
         phase,
         plan: async (context, machine, raw) => {
@@ -229,7 +186,7 @@ function prepared<Wanted>(definition: PreparedKey<Wanted>): Key {
 }
 
 // invariant: a wanted document that is not the key's own is refused before the plan is asked; `items` and `remove`
-// are given together or not at all, `prepare` with neither `plan` nor `remove`, and `kept` with `prepare` alone.
+// are given together or not at all, and `prepare` with neither `plan` nor `remove`.
 export function defineKey<Wanted>(definition: PlannedKey<Wanted> | PreparedKey<Wanted>): Key {
     closed('defineKey', 'a key', definition, keyFields);
     if (definition.prepare !== undefined) {
@@ -241,9 +198,6 @@ export function defineKey<Wanted>(definition: PlannedKey<Wanted> | PreparedKey<W
         return prepared(definition);
     }
     const { after = [], items, name, phase, plan, remove, wanted } = definition;
-    if (definition.kept !== undefined) {
-        throw new TypeError('defineKey: `kept` is given with `prepare` alone');
-    }
     if ((items === undefined) !== (remove === undefined)) {
         throw new TypeError('defineKey: `items` and `remove` are given together, or neither is');
     }

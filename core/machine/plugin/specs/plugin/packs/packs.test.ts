@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import type { Admin } from '../../../../../engine/system/contract/root.ts';
-import { withDocuments } from '../../../../../extension/key.ts';
+import { keptOf, recordedOf, withDocuments } from '../../../../../extension/filed.ts';
 import type { Key, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -41,8 +41,9 @@ function adminOf(prepared: Prepared): readonly Admin[] {
         });
 }
 
-// value: one key of the brick as a Machinefile carries it out: its plan prepared beside the file's other documents,
-// the rights asked once, then the act it prepared, on the owner's word; or the refusal of its plan.
+// value: one key of the brick as a Machinefile carries it out: its plan prepared beside the file's other documents and
+// what the record of the file keeps for each key, the rights asked once, then the act it prepared, on the owner's
+// word; or the refusal of its plan.
 async function applied(
     benched: Bench,
     name: string,
@@ -50,13 +51,14 @@ async function applied(
         readonly wanted: string;
         readonly gone?: readonly string[];
         readonly beside?: ReadonlyMap<string, string>;
+        readonly record?: ReadonlyMap<string, string>;
     },
 ): Promise<readonly [Prepared, Error | undefined]> {
     const { dev, root } = benched;
     let prepared: Prepared;
     try {
         prepared = (await keyOf(benched, name).prepare?.(
-            withDocuments(context, asked.beside ?? new Map()),
+            withDocuments(context, asked.beside ?? new Map(), asked.record ?? new Map()),
             dev,
             asked.wanted,
             asked.gone ?? [],
@@ -109,7 +111,7 @@ describe('packs', () => {
             'apt-get install -y -qq git=1.0',
             'apt-get install -y -qq plain=1.0',
         ]);
-        expect([planned.recorded, alone.recorded]).toStrictEqual([
+        expect([recordedOf(planned), recordedOf(alone)]).toStrictEqual([
             '["tool","plain"]',
             '["tool","plain"]',
         ]);
@@ -174,6 +176,100 @@ describe('packs', () => {
         expect([kept.removes, taken.removes.map((one) => one.item)]).toStrictEqual([[], ['tool']]);
     });
 
+    test('a plugin a pack installed is not taken back while `plugins:` names it, once the file holds no `packs`', async () => {
+        // Given - tool applied by the pack base
+        const benched = bench();
+        const { dev, packs } = benched;
+        simulates(dev, 'tool');
+        packs.set('base', packOf(['tool']));
+        await applied(benched, 'packs', { wanted: '["base"]' });
+
+        // When - the file no longer holds `packs`, `plugins:` names tool, and the key is asked to take tool back
+        const [kept, failed] = await applied(benched, 'packs', {
+            beside: new Map([['plugins', '["tool"]']]),
+            gone: ['tool'],
+            record: new Map([['packs', '["tool"]']]),
+            wanted: '',
+        });
+
+        // Then - nothing is taken back, and its record still keeps tool
+        expect([failed, kept.removes, recordedOf(kept)]).toStrictEqual([
+            undefined,
+            [],
+            '["tool"]',
+        ]);
+    });
+
+    test('a plugin both records list and the file names under neither key is taken back once, by the key `plugins`', async () => {
+        // Given - tool applied by `plugins:`, and listed by the records of both keys
+        const benched = bench();
+        const { dev, packs } = benched;
+        simulates(dev, 'tool');
+        packs.set('base', packOf(['tool']));
+        await applied(benched, 'plugins', { wanted: '["tool"]' });
+        const record = new Map([
+            ['plugins', '["tool"]'],
+            ['packs', '["tool"]'],
+        ]);
+
+        // When - the file holds neither key, and both are asked to take tool back
+        const [byPacks] = await applied(benched, 'packs', { gone: ['tool'], record, wanted: '' });
+        const [byPlugins, failed] = await applied(benched, 'plugins', {
+            gone: ['tool'],
+            record,
+            wanted: '',
+        });
+
+        // Then - `packs` takes nothing back and drops its record, `plugins` takes tool back
+        expect([
+            byPacks.removes,
+            recordedOf(byPacks),
+            byPlugins.removes.map((one) => one.item),
+            failed,
+        ]).toStrictEqual([[], '', ['tool'], undefined]);
+    });
+
+    test('a plugin a pack drops as it adds another stays in the record through an apply that takes nothing back, and a later apply asked to take back takes it', async () => {
+        // Given - tool applied by the pack base, then the source of base drops tool and adds plain
+        const benched = plainInstalls(bench());
+        const { dev, packs, shelf } = benched;
+        simulates(dev, 'tool');
+        packs.set('base', packOf(['tool']));
+        const [first] = await applied(benched, 'packs', { wanted: '["base"]' });
+        packs.set('base', packOf(['plain']));
+
+        // When - a nightly apply, which takes nothing back, installs plain; then an apply asked to take back
+        const [nightly, failedAtNight] = await applied(benched, 'packs', {
+            record: new Map([['packs', recordedOf(first) ?? '']]),
+            wanted: '["base"]',
+        });
+        const kept = recordedOf(nightly) ?? '';
+        const [taken, failed] = await applied(benched, 'packs', {
+            gone: ['plain', 'tool'],
+            record: new Map([['packs', kept]]),
+            wanted: '["base"]',
+        });
+
+        // Then - the night installs plain and its record keeps tool; the next apply takes tool back and keeps plain
+        expect([
+            recordedOf(first),
+            failedAtNight,
+            nightly.steps.map((step) => step.run().join(' ')),
+            kept,
+        ]).toStrictEqual([
+            '["tool"]',
+            undefined,
+            ['apt-get update -qq', 'apt-get install -y -qq plain=1.0'],
+            '["plain","tool"]',
+        ]);
+        expect([
+            failed,
+            taken.removes.map((one) => one.item),
+            recordedOf(taken),
+            await recordOf(shelf, context, 'tool'),
+        ]).toStrictEqual([undefined, ['tool'], '["plain"]', undefined]);
+    });
+
     test.each([
         ['a setting', packOf(['tool'], 'settings: { git-identity: me }\n'), 'settings'],
         ['a pack', packOf(['tool'], 'packs: [other]\n'), 'packs'],
@@ -213,7 +309,8 @@ describe('packs', () => {
         const key = keyOf(bench(), 'packs');
 
         // When - the items of a document of packs, and of a record, are asked
-        const read = [key.items?.('["base"]'), key.kept?.('["tool","plain"]'), key.kept?.('null')];
+        const kept = keptOf(key);
+        const read = [key.items?.('["base"]'), kept?.('["tool","plain"]'), kept?.('null')];
 
         // Then - none, then each plugin the record keeps, then none
         expect(read).toStrictEqual([[], ['tool', 'plain'], []]);

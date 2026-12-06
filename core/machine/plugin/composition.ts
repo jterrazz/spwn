@@ -1,6 +1,7 @@
 import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
+import { keeps } from '../../extension/filed.ts';
 import { defineKey } from '../../extension/key.ts';
 import type { Key } from '../../extension/key.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
@@ -16,6 +17,7 @@ import {
     pluginsKey,
     preparePacks,
     preparePlugins,
+    recordedPlugins,
 } from './internal/application/key.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
@@ -61,7 +63,7 @@ const page: NonNullable<Extension['pages']>[number] = {
 };
 
 // value: the two keys of a Machinefile the brick gives, one union in order: `packs` waits on `plugins`, and its record
-// keeps the plugins of its packs, which `listed` reads back.
+// keeps the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the core off the API).
 function keysOf(handed: Handed): readonly Key[] {
     return [
         defineKey({
@@ -71,15 +73,17 @@ function keysOf(handed: Handed): readonly Key[] {
                 await preparePlugins(context, handed, machine, { gone, wanted: document }),
             items: listed,
         }),
-        defineKey({
-            name: packsKey,
-            after: [pluginsKey],
-            wanted,
-            prepare: async (context, machine, document, gone) =>
-                await preparePacks(context, handed, machine, { gone, wanted: document }),
-            items: none,
-            kept: listed,
-        }),
+        keeps(
+            defineKey({
+                name: packsKey,
+                after: [pluginsKey],
+                wanted,
+                prepare: async (context, machine, document, gone) =>
+                    await preparePacks(context, handed, machine, { gone, wanted: document }),
+                items: none,
+            }),
+            recordedPlugins,
+        ),
     ];
 }
 

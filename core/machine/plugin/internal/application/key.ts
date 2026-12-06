@@ -1,4 +1,4 @@
-import { documentsOf } from '../../../../extension/key.ts';
+import { documentsOf, recordOf, recording } from '../../../../extension/filed.ts';
 import type { AsRoot, Carried as Done, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { strict } from '../../../../extension/strict.ts';
@@ -30,11 +30,15 @@ export function none(): readonly string[] {
     return [];
 }
 
+// value: the plugins a document of either key of this brick names, or the record of `packs` keeps; none for none.
+export function recordedPlugins(raw: string | undefined): readonly string[] {
+    return raw === undefined || raw === '' || raw === 'null' ? [] : strict(raw, names);
+}
+
 // value: the names the file a plan is read in gives under one key of this brick, read as that key reads them; none
 // when it gives none, or when the key is planned alone.
 function namesUnder(context: Context, key: string): readonly string[] {
-    const raw = documentsOf(context).get(key);
-    return raw === undefined || raw === '' || raw === 'null' ? [] : strict(raw, names);
+    return recordedPlugins(documentsOf(context).get(key));
 }
 
 // value: what the Machinefile asks of a key of this brick: the document it wants, none when the file no longer holds
@@ -174,15 +178,19 @@ async function neededOf(
 
 // value: what one key of the plugins asks of a plan: the plugins it wants, none when the file no longer holds it, the
 // ones to take back, the plugins another key of the file installs before it, which it plans after and leaves to that
-// key, the plugins another key of the file wants after it, which it never takes back, and the document its record
-// keeps, when it is not the wanted one.
+// key, the plugins another key of the file wants after it, which it never takes back, and the plugins the record of
+// another key of the file lists, which that key takes back.
 type Keyed = {
     readonly wanted: readonly string[] | undefined;
     readonly gone: readonly string[];
     readonly before?: readonly string[];
     readonly after?: readonly string[];
-    readonly recorded?: string;
+    readonly theirs?: readonly string[];
 };
+
+// value: a key's plan, and the plugins handed to take back that it no longer keeps: the ones it takes back, the ones
+// the other key's record takes back, and the ones no record of the machine holds anymore.
+type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] };
 
 // invariant: the keys `plugins` and `packs` of a Machinefile install through the path of `plugins install` alone,
 // and name no plugin again: a recorded plugin whose source or fetched body changed since its install refuses the
@@ -193,13 +201,14 @@ type Keyed = {
 // one authorization the Machinefile holds for the whole plan, and one whose guard was killed answers
 // `plugins.root-unsupervised`, which the Machinefile reads along its chain. Asked to take back, a key takes back only
 // a plugin a record of the machine holds, only what that record says its install added, and never one the file still
-// wants, by either key, or one a plugin it still wants requires.
+// wants, by either key, or one a plugin it still wants requires; a plugin both records list, the file names under
+// neither, is taken back once, by the key `plugins`.
 async function prepare(
     context: Context,
     handed: Handed,
     machine: Machine,
     keyed: Keyed,
-): Promise<Prepared> {
+): Promise<Answered> {
     const { gone, wanted } = keyed;
     const before = keyed.before ?? [];
     const records = await recordsOf(context, handed, machine);
@@ -209,7 +218,7 @@ async function prepare(
                   fetches: true,
                   named: [],
                   records,
-                  wanted: [...before, ...wanted],
+                  wanted,
               })
             : { acts: [], needed: [], records: [] };
     const theirs = planned.acts.length > 0 ? await neededOf(context, handed, machine, before) : [];
@@ -223,7 +232,8 @@ async function prepare(
                   ])),
               ]
             : [];
-    const left = gone.filter((name) => !wantedStill.includes(name));
+    const dropped = gone.filter((name) => !wantedStill.includes(name));
+    const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));
     const taking = await removals(context, handed, machine, { names: left, records });
     const plan: Plan = {
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
@@ -231,8 +241,7 @@ async function prepare(
         removes: taking.acts,
         removing: taking.records,
     };
-    return {
-        ...(keyed.recorded === undefined ? {} : { recorded: keyed.recorded }),
+    const prepared: Prepared = {
         carry: async (carrying, root) => {
             try {
                 return await carriedOut(carrying, handed, machine, { ...plan, root });
@@ -248,6 +257,7 @@ async function prepare(
             .filter((removal) => removal.steps.length > 0),
         steps: plan.installs.map((act) => act.step),
     };
+    return { dropped, plan: prepared };
 }
 
 // invariant: the key `plugins` plans the plugins it lists, and, asked to take back, keeps every plugin the packs of
@@ -260,12 +270,20 @@ export async function preparePlugins(
 ): Promise<Prepared> {
     const after =
         told.gone.length > 0 ? await packed(context, handed, namesUnder(context, packsKey)) : [];
-    return await prepare(context, handed, machine, { after, gone: told.gone, wanted: told.wanted });
+    const { plan } = await prepare(context, handed, machine, {
+        after,
+        gone: told.gone,
+        wanted: told.wanted,
+    });
+    return plan;
 }
 
 // invariant: the key `packs` plans the plugins of its packs after the plugins the key `plugins` lists, and leaves
-// those to it; its record keeps every plugin of its packs, so a plugin a pack no longer names is taken back by that
-// record, unless the file still names it under either key.
+// those to it. Its record keeps every plugin of its packs, and every plugin its record kept before that it did not
+// drop now: a plugin a pack no longer names stays in it, whether the apply that left it took nothing back or installed
+// nothing, until an apply asked to take back takes it, leaves it to the record of `plugins`, or finds no record of
+// the machine holding it. It is never taken back while the file still names it under either key. A record that keeps
+// nothing, of a file that no longer holds the key, is dropped.
 export async function preparePacks(
     context: Context,
     handed: Handed,
@@ -274,10 +292,17 @@ export async function preparePacks(
 ): Promise<Prepared> {
     const wanted =
         told.wanted === undefined ? undefined : await packed(context, handed, told.wanted);
-    return await prepare(context, handed, machine, {
+    const record = recordOf(context);
+    const { dropped, plan } = await prepare(context, handed, machine, {
         before: namesUnder(context, pluginsKey),
         gone: told.gone,
+        theirs: recordedPlugins(record.get(pluginsKey)),
         wanted,
-        ...(wanted === undefined ? {} : { recorded: JSON.stringify(wanted) }),
     });
+    const now = wanted ?? [];
+    const before = recordedPlugins(record.get(packsKey)).filter(
+        (name) => !dropped.includes(name) && !now.includes(name),
+    );
+    const kept = [...now, ...before];
+    return recording(plan, wanted === undefined && kept.length === 0 ? '' : JSON.stringify(kept));
 }

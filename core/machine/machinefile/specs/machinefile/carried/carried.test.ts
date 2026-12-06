@@ -156,6 +156,26 @@ describe('carried', () => {
         ]).toStrictEqual([true, false]);
     });
 
+    test('a key that keeps its own record is handed that record with nothing to take back, and its record is written though it ran no step', async () => {
+        // Given - a key whose record keeps the letters of its words, applied once
+        const project = await projectOf({ Machinefile: 'carried: [ab]\n' });
+        const key = new Carrier({ spelled: true });
+        const dev = machineOf('dev', compose(project.files, [key.key()], undefined));
+        await approved(dev);
+
+        // When - the file lists no word, and is applied with nothing taken back
+        project.lay('Machinefile', 'carried: []\n');
+        const [exit] = await approved(dev);
+        const kept = await recorded(dev);
+
+        // Then - the key read the record it kept, and the record now keeps what its plan answered, with no step run
+        expect([exit, key.records.at(-1), kept.at(-1)]).toStrictEqual([
+            0,
+            [['carried', '["a","b"]']],
+            { carried: [] },
+        ]);
+    });
+
     test('testACarriedKeyThatWouldTakeBackWhatTheRecordDoesNotListIsRefused: nothing is carried', async () => {
         // Given - a key applied once with one word, then a file that lists none
         const project = await projectOf({ Machinefile: 'carried: [hello]\n' });
