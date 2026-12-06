@@ -288,13 +288,15 @@ describe('staged', () => {
 
         // When - a delete stops the fetch's token, then the make's, and the fetch is let go
         await drop.invoke(background(), JSON.stringify({ token: ids['images.update'] }));
+        const fetchAfter = sorted(registry);
         await drop.invoke(background(), JSON.stringify({ token: ids['machines.create'] }));
         const cancelled = from(await dev).mode.code;
         fetch.letGo();
         await reached(registry, 'done');
 
         // Then - the token was the make's id; the make alone ended cancelled, its record taken back; the fetch went on
-        expect([ran, cancelled, runs, sorted(registry)]).toStrictEqual([
+        expect([fetchAfter, ran, cancelled, runs, sorted(registry)]).toStrictEqual([
+            ['images.update running', 'machines.create running'],
             [`token ${ids['machines.create'] ?? ''}`, 'claim dev', 'undone dev'],
             'engine.cancelled-queued',
             ['fetch macos'],
