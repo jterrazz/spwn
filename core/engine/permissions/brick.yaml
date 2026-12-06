@@ -14,11 +14,19 @@ publishes:
     calls:
         - permissions.list
         - permissions.ask
+        - permissions.tell
+    uncommanded:
+        permissions.tell: 'the window of the app, after each read of the permissions macOS says only to it'
     inputs:
         permissions.list: []
         permissions.ask:
             - { name: permission, as: argument, of: permissions, required: true, subject: true }
+        permissions.tell:
+            - { name: login, as: option, takes: text }
+            - { name: notifications, as: option, takes: text }
+            - { name: touch-id, as: option, takes: text }
     refuses:
         permissions.list: []
         permissions.ask:
             [permissions.no-permission, permissions.already-granted, permissions.not-opened]
+        permissions.tell: []

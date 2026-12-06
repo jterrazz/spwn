@@ -7,6 +7,7 @@ import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
 import { imaged } from '../imaged.ts';
 import {
+    actions,
     apple,
     asking,
     badge,
@@ -137,11 +138,15 @@ describe('framed', () => {
             'around/guide/local-network',
         );
 
-        // Then - the engine path reads no permission, and the demo draws the reference's state
+        // Then - the engine path reads nothing, the demo draws the reference; a closed Check, never an Ask (195 (a))
         expect([badge(engine), badge(demo)]).toStrictEqual([
             { text: 'Not read', tone: 'plain' },
             { text: 'Checking', tone: 'busy' },
         ]);
+        expect(actions(engine)[0]).toMatchObject({
+            label: 'Check',
+            waits: 'Asking waits until this window reads the permissions',
+        });
     });
 
     test('the Ready step never says Spwn runs on a Mac that is not Apple silicon, on either path', () => {

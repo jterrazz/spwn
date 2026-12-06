@@ -21,6 +21,7 @@ import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
     behindTheMarker,
+    computerNamed,
     homeOf,
     isUnmarked,
     listedFirst,
@@ -174,6 +175,7 @@ function spaced(grounds: Grounds): Spaces {
             ...setup({
                 data: grounds.data,
                 home: grounds.home.path,
+                judge: computerNamed,
                 marker,
                 open: grounds.folder,
                 shelf: given.shelf,

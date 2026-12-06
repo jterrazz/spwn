@@ -134,6 +134,22 @@ describe('macos', () => {
         ]);
     });
 
+    test('this Mac carries the name macOS says of it, and a name that is no words is none (plan amendment 193 (3))', () => {
+        // Given - the process answers a Mac with its name, with an empty one, and with one that is no text
+        const answers = [
+            { arm64: true, free: 1, name: 'Mac Mini' },
+            { arm64: true, free: 1, name: '' },
+            { arm64: true, free: 1, name: 7 },
+        ];
+
+        // Then - the name is kept as macOS said it, and left out where it is no words
+        expect(answers.map((said) => macOf(said))).toStrictEqual([
+            { chip: 'apple', free: 1, name: 'Mac Mini' },
+            { chip: 'apple', free: 1 },
+            { chip: 'apple', free: 1 },
+        ]);
+    });
+
     test('an answer the shell cannot read is no Mac read', () => {
         // Given - a field renamed, a free count below zero, a free count in words, and no answer
         const answers = [
