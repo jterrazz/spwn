@@ -235,4 +235,25 @@ describe('operations', () => {
         // Then - no line while it ran, one once it ended
         expect([during, journal]).toStrictEqual([[], ['machines.create']]);
     });
+
+    test('a fetch of an image is journaled once it ended, as a make is (LA-L8 F10)', async () => {
+        // Given - a fetch of ubuntu, which asks no word
+        const journal: string[] = [];
+        const registry = new Operations({ now: () => 1 });
+        const fetch = lasting('images.update', false, made);
+        const calls = engine([fetch.handler], registry, { journal });
+
+        // When - it runs, then ends
+        const fetching = found(calls, 'images.update').invoke(
+            asker([], reading),
+            '{"image":"ubuntu"}',
+        );
+        await fetch.started;
+        const during = [...journal];
+        fetch.release();
+        await fetching;
+
+        // Then - no line while it ran, one once it ended
+        expect([during, journal]).toStrictEqual([[], ['images.update']]);
+    });
 });
