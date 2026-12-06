@@ -14,8 +14,10 @@ const macho = [0xcf, 0xfa, 0xed, 0xfe];
 
 // value: a machine of the proofs: its name, whether its guest runs, whether the engine's memory holds the record
 // that Spwn made it, and whether the double holds its configuration whole, as `tart` wrote one, so it can be cloned;
-// its record names the image `base` of Linux unless the proof names `macos`, the image a lockdown is declared by.
+// its record names the image `base` of Linux unless the proof names `macos`, the image a lockdown is declared by, or
+// a registry's by digest when it is a build guest.
 export type Laid = {
+    readonly built?: boolean;
     readonly image?: 'base' | 'macos';
     readonly name: string;
     readonly recorded?: boolean;
@@ -82,7 +84,7 @@ function recordOf(one: Laid): Uint8Array {
     return encoder.encode(
         JSON.stringify({
             id: one.name,
-            image,
+            image: one.built === true ? `ghcr.io/cirruslabs/ubuntu@sha256:${'2'.repeat(64)}` : image,
             kind: 'machine-record',
             made: '2026-11-30T00:00:00Z',
             name: one.name,
