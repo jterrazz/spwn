@@ -144,6 +144,7 @@ function failing(files: Files, why: Error): Files {
         remove: async (context, name, seen) => {
             await files.remove(context, name, seen);
         },
+        seen: async (context, name, most) => await files.seen(context, name, most),
         tighten: async (context, name) => {
             await files.tighten(context, name);
         },

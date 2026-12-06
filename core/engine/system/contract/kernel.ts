@@ -68,8 +68,14 @@ export type Stat = {
 };
 
 // value: a file described with no door: what a stat says, when its bytes last changed, in milliseconds since the epoch,
-// and the device it stands for, when it is one (a terminal's, which a session is known by).
-export type Described = Stat & { readonly mtime: number; readonly rdev: bigint };
+// when anything of it last changed (its bytes, its names, its owner or its mode), in nanoseconds since the epoch, which
+// no call but the system's own clock sets, and the device it stands for, when it is one (a terminal's, which a session
+// is known by).
+export type Described = Stat & {
+    readonly ctime: bigint;
+    readonly mtime: number;
+    readonly rdev: bigint;
+};
 
 // value: the account this process runs as, as the system's list of users holds it for its real user, the one
 // `KernelSelf.uid` names and the Go's `user.Current` reads: its name and its home. No variable of the environment is

@@ -131,10 +131,11 @@ export function summed(bytes: Uint8Array): string {
     return createHash('sha256').update(bytes).digest('hex');
 }
 
-// invariant: the program is run only when the sum of its bytes, the sha256 the door of files took of them as it read
-// them, is the one recorded when it was placed: a sum never recorded, one that is not a sum, or another sum, is
-// `tartUntrusted`, so a program put there by anything but the install is never run. The bytes are summed once, by the
-// door, chunk by chunk, never again whole here: a run of `tart` holds the engine's one thread no longer than a chunk.
+// invariant: the program is run only when the sum of its bytes, the sha256 the door of files says it sees of them, is
+// the one recorded when it was placed: a sum never recorded, one that is not a sum, or another sum, is `tartUntrusted`,
+// so a program put there by anything but the install is never run. Its bytes are never read here: the door sums them
+// chunk by chunk, and reads them again only when the file is no longer the one it summed, so a run of `tart` holds the
+// engine's one thread no longer than a chunk, and the whole program is never held in one buffer.
 export async function sealed(context: Context, files: Files): Promise<void> {
     let recorded;
     try {
@@ -144,11 +145,11 @@ export async function sealed(context: Context, files: Files): Promise<void> {
     }
     let program;
     try {
-        program = await files.read(context, programName, programBound);
+        program = await files.seen(context, programName, programBound);
     } catch (error) {
         throw tartUntrusted.because(programName, error);
     }
-    if (new TextDecoder().decode(recorded.bytes).trim() !== program.seen.sum) {
+    if (new TextDecoder().decode(recorded.bytes).trim() !== program.sum) {
         throw tartUntrusted.of(`${programName}: its bytes are not the ones summed at install`);
     }
 }

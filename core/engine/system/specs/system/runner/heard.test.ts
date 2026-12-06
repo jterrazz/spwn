@@ -31,6 +31,7 @@ function saying(output: readonly Uint8Array[], errors: readonly Uint8Array[]): K
             stat: async () =>
                 await Promise.resolve({
                     value: {
+                        ctime: 0n,
                         dev: 0n,
                         ino: 0n,
                         kind: 'file',

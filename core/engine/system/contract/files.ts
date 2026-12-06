@@ -9,6 +9,11 @@ export type Seen = { readonly sum: string; readonly there: boolean };
 // through says.
 export type Read = { readonly bytes: Uint8Array; readonly owner: number; readonly seen: Seen };
 
+// value: how long, in milliseconds, every change of a file is older than the start of its sum for `seen` to keep that
+// sum: longer than the coarsest time of change a file system says (two seconds, FAT's), so no change made after the
+// sum began is ever said at the same time as the last one before it.
+export const keptAfter = 2_000;
+
 // value: what a write puts at a name: the bytes, the mode a new file takes, and what was seen of the file it replaces.
 export type Put = { readonly data: Uint8Array; readonly mode: number; readonly seen: Seen };
 
@@ -27,6 +32,11 @@ export type Bounds = {
 // - `read`: a name is a clean path below the root, never absolute and never climbing; no link is followed on its way,
 //   a file of a second name is refused, which may be outside the root, and a file past most bytes is refused without
 //   being read whole.
+// - `seen`: what `read` would see of a file, its sum, reached and refused as `read` reaches and refuses it, its bytes
+//   never kept. The sum of a file whose every change was older than `keptAfter` when it was summed is kept with what
+//   the file was then (its device, number, length, owner, mode, names and times of change), and given again with no
+//   byte read while the file is still that; anything changed since, the system's own time of change included, sums it
+//   again.
 // - `write`: the file is replaced whole, or left as it was. It is refused when what is there is not what was seen,
 //   when it has a second name, when it or its folder is not the owner's, when others can write its folder, and when
 //   its folder is not there: a write makes no folder. A file kept keeps its mode; a new one takes mode.
@@ -64,6 +74,7 @@ export type Files = {
     readonly private: (context: Context, folder: string) => Promise<void>;
     readonly read: (context: Context, name: string, most: number) => Promise<Read>;
     readonly remove: (context: Context, name: string, seen: Seen) => Promise<void>;
+    readonly seen: (context: Context, name: string, most: number) => Promise<Seen>;
     readonly tighten: (context: Context, name: string) => Promise<void>;
     readonly under: (
         context: Context,

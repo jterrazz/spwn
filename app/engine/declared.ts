@@ -31,6 +31,7 @@ function closedBy(door: Door): Files {
         private: of('private'),
         read: of('read'),
         remove: of('remove'),
+        seen: of('seen'),
         tighten: of('tighten'),
         under: of('under'),
         unlink: of('unlink'),

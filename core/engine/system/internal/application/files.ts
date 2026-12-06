@@ -14,7 +14,8 @@ import type { Identity } from '../../contract/local.ts';
 import { clean, kept } from '../domain/name.ts';
 import { discarded } from './discard.ts';
 import { moved } from './move.ts';
-import { held, land, ownFolder, readFile, still } from './named.ts';
+import { held, land, ownFolder, readFile, seenFile, still } from './named.ts';
+import type { Kept } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
 import { tightened } from './tighten.ts';
@@ -47,6 +48,7 @@ async function traded(reach: Reach, spot: Spot): Promise<void> {
 // a path.
 export class Files implements Door {
     readonly #reach: Reach;
+    readonly #sums = new Map<string, Kept>();
 
     constructor(kernel: Kernel, door: Verbs, root: number) {
         this.#reach = new Reach(kernel, door, root);
@@ -54,6 +56,10 @@ export class Files implements Door {
 
     async read(_context: Context, name: string, most: number): Promise<Read> {
         return await readFile(this.#reach, name, most);
+    }
+
+    async seen(_context: Context, name: string, most: number): Promise<Seen> {
+        return await seenFile(this.#reach, this.#sums, name, most);
     }
 
     async write(context: Context, name: string, put: Put): Promise<void> {

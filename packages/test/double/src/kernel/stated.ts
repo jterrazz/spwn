@@ -13,7 +13,14 @@ export interface Stat {
     readonly uid: number;
 }
 
-export type Described = Stat & { readonly mtime: number; readonly rdev: bigint };
+export type Described = Stat & {
+    readonly ctime: bigint;
+    readonly mtime: number;
+    readonly rdev: bigint;
+};
+
+// value: how many nanoseconds a tick of the machine's clock is, which counts in milliseconds.
+const tickNs = 1_000_000n;
 
 // value: the one device every file of the machine is on.
 const device = 1n;
@@ -23,6 +30,8 @@ function folderSize(files: Files, entries: number): number {
     return files.state.system === 'linux' ? 4096 : 64 + 32 * entries;
 }
 
+// invariant: a file's change is said at the tick its bytes or names last changed; its mode, its owner and its count of
+// names are said beside it, so no change the machine models goes unseen by one who holds a file to what it said.
 export function stated(files: Files, numbers: Numbers, inode: number): Described {
     const node = files.inode(inode);
     const kinds = {
@@ -40,6 +49,7 @@ export function stated(files: Files, numbers: Numbers, inode: number): Described
               ? new TextEncoder().encode(node.target).length
               : node.bytes.length;
     return {
+        ctime: BigInt(node.mtime) * tickNs,
         dev: device,
         ino: BigInt(inode),
         kind,

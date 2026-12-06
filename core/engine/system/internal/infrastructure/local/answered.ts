@@ -58,6 +58,7 @@ export function kindOf(mode: number): Kind {
 export function described(stat: BigIntStats): Described {
     const mode = Number(stat.mode);
     return {
+        ctime: stat.ctimeNs,
         dev: stat.dev,
         ino: stat.ino,
         kind: kindOf(mode),

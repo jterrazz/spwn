@@ -17,6 +17,7 @@ export function door(given: Partial<Files>): Files {
         private: unused,
         read: unused,
         remove: unused,
+        seen: unused,
         tighten: unused,
         under: unused,
         unlink: unused,

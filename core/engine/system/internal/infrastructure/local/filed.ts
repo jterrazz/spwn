@@ -59,9 +59,9 @@ function appended(fd: number, appending: ReadonlySet<number>): Answer<never> | u
 
 // invariant: the verbs on a descriptor that need no door, the door's own descriptors among them, each run at once and
 // answered as a promise settled with it, but a read: it is made away from the engine's one thread, which answers
-// other calls while the bytes come, so a file read whole in chunks never holds it. A write puts its bytes at the place it is given, so a descriptor opened to
-// append is never written: Linux would append the bytes and macOS put them at the place, and the kernel answers one
-// thing on both, EINVAL.
+// other calls while the bytes come, so a file read whole in chunks never holds it. A write puts its bytes at the place
+// it is given, so a descriptor opened to append is never written: Linux would append the bytes and macOS put them at
+// the place, and the kernel answers one thing on both, EINVAL.
 export function described(
     numbered: Numbering['numbered'],
     appending: ReadonlySet<number>,

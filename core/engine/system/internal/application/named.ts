@@ -11,6 +11,7 @@ import {
     tooLarge,
     twoNames,
 } from '../../contract/errors.ts';
+import { keptAfter } from '../../contract/files.ts';
 import type { Read, Seen } from '../../contract/files.ts';
 import type { Described } from '../../contract/kernel.ts';
 import type { Reach, Spot } from './reach.ts';
@@ -72,16 +73,18 @@ export async function openedFile(
 // value: the bytes of a descriptor read whole, and their sum.
 export type Whole = { readonly bytes: Uint8Array; readonly sum: string };
 
+// value: how many bytes of a descriptor were read, and their sum.
+type Counted = { readonly sum: string; readonly total: number };
+
 // invariant: the bytes of a descriptor are read from where its last read left, at most `most`, one chunk at a time,
-// each chunk summed as it comes: no sum of a whole file is made in one step, so a large file never holds the engine's
-// one thread longer than a chunk takes.
-export async function readAll(
+// each chunk summed as it comes and handed on: no sum of a whole file is made in one step, so a large file never holds
+// the engine's one thread longer than a chunk takes.
+async function chunked(
     reach: Reach,
-    fd: number,
-    most: number,
-    name: string,
-): Promise<Whole> {
-    const parts: Uint8Array[] = [];
+    place: { readonly fd: number; readonly most: number; readonly name: string },
+    each: (chunk: Uint8Array) => void,
+): Promise<Counted> {
+    const { fd, most, name } = place;
     const sum = createHash('sha256');
     let total = 0;
     while (total < most) {
@@ -93,16 +96,112 @@ export async function readAll(
             break;
         }
         sum.update(chunk);
-        parts.push(chunk);
+        each(chunk);
         total += chunk.length;
     }
+    return { sum: sum.digest('hex'), total };
+}
+
+export async function readAll(
+    reach: Reach,
+    fd: number,
+    most: number,
+    name: string,
+): Promise<Whole> {
+    const parts: Uint8Array[] = [];
+    const { sum, total } = await chunked(reach, { fd, most, name }, (chunk) => {
+        parts.push(chunk);
+    });
     const whole = new Uint8Array(total);
     let at = 0;
     for (const part of parts) {
         whole.set(part, at);
         at += part.length;
     }
-    return { bytes: whole, sum: sum.digest('hex') };
+    return { bytes: whole, sum };
+}
+
+// value: a sum the door took of a file, and what the file was when it was taken.
+export type Kept = { readonly stat: Described; readonly sum: string };
+
+// value: how many sums the door keeps, the one kept first let go first.
+const keptMost = 16;
+
+// invariant: a file is still the one whose sum was kept only when everything the system says of it is as it was: its
+// device and number, its length, its owner, its mode, its count of names, and both its times of change.
+function alike(one: Described, other: Described): boolean {
+    return (
+        one.dev === other.dev &&
+        one.ino === other.ino &&
+        one.size === other.size &&
+        one.uid === other.uid &&
+        one.mode === other.mode &&
+        one.nlink === other.nlink &&
+        one.mtime === other.mtime &&
+        one.ctime === other.ctime
+    );
+}
+
+// invariant: a sum is kept only when the file did not change while it was read, and its last change was older than
+// `keptAfter` before the read began: any change after that start is said at a later time of change, which the system
+// alone sets, so a sum kept is never given for bytes it was not taken of.
+function keep(kept: Map<string, Kept>, name: string, began: number, taken: Kept): void {
+    if (taken.stat.ctime >= BigInt(began - keptAfter) * 1_000_000n) {
+        return;
+    }
+    if (kept.size >= keptMost) {
+        const first = kept.keys().next();
+        if (first.done !== true) {
+            kept.delete(first.value);
+        }
+    }
+    kept.set(name, taken);
+}
+
+export async function seenFile(
+    reach: Reach,
+    kept: Map<string, Kept>,
+    name: string,
+    most: number,
+): Promise<Seen> {
+    const began = reach.kernel.clock.now();
+    const [dir, base] = await reach.folder(name);
+    try {
+        const file = await openedFile(reach, dir, base, name);
+        if (file === undefined) {
+            throw noFile.of(name);
+        }
+        try {
+            if (file.stat.nlink > 1) {
+                throw twoNames.of(name);
+            }
+            if (file.stat.size > most) {
+                throw tooLarge.of(name);
+            }
+            const known = kept.get(name);
+            if (known !== undefined && alike(known.stat, file.stat)) {
+                return { sum: known.sum, there: true };
+            }
+            kept.delete(name);
+            const { sum, total } = await chunked(
+                reach,
+                { fd: file.fd, most: most + 1, name },
+                () => undefined,
+            );
+            if (total > most) {
+                throw tooLarge.of(name);
+            }
+            const after = await reach.fstat(file.fd, name);
+            if (alike(file.stat, after)) {
+                keep(kept, name, began, { stat: after, sum });
+            }
+            return { sum, there: true };
+        } finally {
+            await reach.close(file.fd);
+        }
+    } finally {
+        await reach.close(dir);
+    }
 }
 
 // value: where bytes are written: the place in the file the first of them goes, and the name said.
