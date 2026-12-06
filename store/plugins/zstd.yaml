@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'zstd, the fast compression every archive of the toolchain uses.'
+provides:
+    - zstd
+app:
+    methods:
+        - family: debian
+          needs:
+              - sudo
+          apt:
+              - zstd

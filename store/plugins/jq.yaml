@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'jq, the JSON processor of the command line.'
+provides:
+    - jq
+app:
+    methods:
+        - family: debian
+          needs:
+              - sudo
+          apt:
+              - jq

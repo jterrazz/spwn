@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'mise, the one manager of the versions of every language, in the home.'
+provides:
+    - mise
+app:
+    methods:
+        - family: linux
+          script:
+              url: https://mise.run

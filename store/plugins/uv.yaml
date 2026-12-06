@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'uv, the Python package and project manager, in the home.'
+provides:
+    - uv
+app:
+    methods:
+        - family: linux
+          script:
+              url: https://astral.sh/uv/install.sh

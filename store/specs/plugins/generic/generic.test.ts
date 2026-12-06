@@ -43,8 +43,11 @@ type Read = {
     readonly kind?: string;
 };
 
-// value: a plugin of the store read as its document, with what is wrong with it before its methods are judged.
-function readOf(name: string): { readonly manifest: Read | undefined; readonly refusals: string[] } {
+// value: a plugin of the store as the spec reads it, and what is wrong with it before its methods are judged.
+type Found = { readonly manifest: Read | undefined; readonly refusals: readonly string[] };
+
+// value: a plugin of the store read as its document.
+function readOf(name: string): Found {
     const file = join(folder, `${name}.yaml`);
     if (!existsSync(file)) {
         return { manifest: undefined, refusals: [`${name}.yaml is no plugin of the store`] };
@@ -54,6 +57,11 @@ function readOf(name: string): { readonly manifest: Read | undefined; readonly r
         manifest,
         refusals: manifest.kind === 'plugin' ? [] : [`${name}.yaml says no \`kind: plugin\``],
     };
+}
+
+// value: where the one method of a plugin fetches its script from, or the words it runs; empty with no script.
+function fetched(method: Method | undefined): string {
+    return method?.script?.url ?? method?.script?.run ?? '';
 }
 
 describe('generic', () => {
@@ -92,14 +100,13 @@ describe('generic', () => {
         // When - each one's methods are read
         const said = read.map(([name, { manifest, refusals }]) => {
             const methods = manifest?.app?.methods ?? [];
-            const script = methods[0]?.script;
             return [
                 name,
                 refusals,
                 methods.length,
                 methods[0]?.family,
                 methods[0]?.needs ?? [],
-                (script?.url ?? script?.run ?? '').includes(fromScript.get(name) ?? '\u0000'),
+                fetched(methods[0]).includes(fromScript.get(name) ?? '\u0000'),
             ];
         });
 

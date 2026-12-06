@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'fd, the quick and friendly find; Debian calls its command fdfind.'
+provides:
+    - fdfind
+app:
+    methods:
+        - family: debian
+          needs:
+              - sudo
+          apt:
+              - fd-find
