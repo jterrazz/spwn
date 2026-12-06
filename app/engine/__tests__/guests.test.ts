@@ -130,12 +130,13 @@ describe('guests', () => {
         // Given - two programs packed beside their sums, listed once as the engine lists them
         const linux = packed('linux-arm64', 'linux program');
         const darwin = packed('darwin-arm64', 'darwin program');
-        const shippedOnes = await guests([
+        const files = [
             linux,
             embedded('linux-arm64.sha256', bytesOf(`${sumOf('linux program')}\n`)),
             darwin,
             embedded('darwin-arm64.sha256', bytesOf(`${sumOf('darwin program')}\n`)),
-        ]);
+        ];
+        const shippedOnes = await guests(files);
         let done = 0;
         let lent = 0;
         let peak = 0;
@@ -174,12 +175,13 @@ describe('guests', () => {
 
     test('a write that fails, or a program refused, lets the next write have its turn', async () => {
         // Given - one program held to its sum and one swapped, listed once
-        const shippedOnes = await guests([
+        const files = [
             packed('linux-arm64', 'linux program'),
             embedded('linux-arm64.sha256', bytesOf(`${sumOf('linux program')}\n`)),
             packed('darwin-arm64', 'darwin program, swapped'),
             embedded('darwin-arm64.sha256', bytesOf(`${sumOf('darwin program')}\n`)),
-        ]);
+        ];
+        const shippedOnes = await guests(files);
         const [swapped, linux] = shippedOnes;
 
         // When - a write that fails, the swapped program, then a write that succeeds, asked together

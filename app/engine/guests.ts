@@ -26,14 +26,17 @@ function recordedSum(bytes: Uint8Array): string {
 type Turns = <T>(task: () => Promise<T>) => Promise<T>;
 
 function turns(): Turns {
-    let last: Promise<unknown> = Promise.resolve();
+    let last: Promise<undefined> = Promise.resolve(undefined);
     return async <T>(task: () => Promise<T>): Promise<T> => {
-        const mine = last.then(task);
-        last = mine.then(
-            () => undefined,
-            () => undefined,
-        );
-        return await mine;
+        const before = last;
+        const ended = Promise.withResolvers<undefined>();
+        last = ended.promise;
+        try {
+            await before;
+            return await task();
+        } finally {
+            ended.resolve(undefined);
+        }
     };
 }
 
