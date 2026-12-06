@@ -2,11 +2,16 @@ use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
+use std::sync::mpsc;
 use std::thread;
+use std::time::Duration;
 
 use serde_json::json;
 
-use super::{ask, refusal, running, unended, Heard, Word, ACTS, ASKED, LIFE, OPERATIONS, OWN, REACHED};
+use super::{
+    ask, refusal, running, running_within, unended, Heard, Word, ACTS, ASKED, LIFE, OPERATIONS, OWN, QUIT_PATIENCE,
+    REACHED,
+};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -261,6 +266,27 @@ fn what_runs_is_asked_of_the_engine_and_none_when_it_is_absent() {
     });
     assert_eq!(running(&path), vec!["Making web"]);
     assert_eq!(engine.join().unwrap(), "{\"call\":\"operations.list\",\"input\":{}}\n");
+}
+
+// invariant: LA-L4 finding 2: an engine that takes the quit's question and never answers holds the quit no longer than
+// the patience it is given, and names nothing.
+#[test]
+fn an_engine_that_never_answers_holds_a_quit_no_longer_than_its_patience() {
+    let path = folder("silent").join("engine.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        thread::sleep(Duration::from_secs(5));
+        drop(stream);
+    });
+    let (said, heard) = mpsc::channel();
+    let asking = path.clone();
+    thread::spawn(move || {
+        let _ = said.send(running_within(&asking, Duration::from_millis(200)));
+    });
+    assert_eq!(heard.recv_timeout(Duration::from_secs(3)), Ok(Vec::<String>::new()));
+    assert_eq!(QUIT_PATIENCE, Duration::from_secs(2));
+    engine.join().unwrap();
 }
 
 // invariant: a call that acts writes its target, its yes and the name typed on its one line, for the engine to judge.

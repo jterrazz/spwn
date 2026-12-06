@@ -237,9 +237,18 @@ pub fn unended(line: &str) -> Vec<String> {
         .collect()
 }
 
+// value: how long a quit waits for the engine to say what runs; past it, the engine has said nothing the app could name.
+pub const QUIT_PATIENCE: Duration = Duration::from_secs(2);
+
 // invariant: before a quit the owner did not confirm against them, the engine is asked what runs, as the window asks
-// it: an engine that does not answer has nothing the app could name, and the quit goes on (plan amendment 162).
+// it: an engine that does not answer, or does not answer within `QUIT_PATIENCE`, has nothing the app could name, and
+// the quit goes on (plan amendment 162; LA-L4 finding 2: an engine that takes the call and never answers never holds a
+// quit).
 pub fn running(path: &Path) -> Vec<String> {
+    running_within(path, QUIT_PATIENCE)
+}
+
+pub fn running_within(path: &Path, patience: Duration) -> Vec<String> {
     let answered = Mutex::new(Vec::new());
     ask(path, OPERATIONS[0], &json!({}), &Word::default(), &|heard| {
         if let Heard::Line { line } = heard {
@@ -249,7 +258,9 @@ pub fn running(path: &Path) -> Vec<String> {
             return false;
         }
         false
-    }, &|_| ());
+    }, &|stream| {
+        let _ = stream.set_read_timeout(Some(patience));
+    });
     answered.into_inner().unwrap_or_default()
 }
 
