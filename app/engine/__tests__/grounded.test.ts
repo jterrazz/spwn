@@ -41,7 +41,13 @@ describe('grounded', () => {
         const home = short();
         const state = join(home, '.local', 'state', 'spwn-next');
         const opened = await local(home, state);
-        const guest = { arch: 'arm64', bytes: new Uint8Array([1]), os: 'linux', version: 'dev' };
+        const guest = {
+            arch: 'arm64',
+            bytes: async () => await Promise.resolve(new Uint8Array([1])),
+            os: 'linux',
+            sum: '',
+            version: 'dev',
+        };
         const grounds = grounded(opened, {
             data: join(home, '.local', 'share', 'spwn-next'),
             guests: [guest],

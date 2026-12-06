@@ -28,8 +28,13 @@ import {
 import type { Guests, Said, Shell } from './gateway/guest.ts';
 import type { Machines } from './machines.ts';
 
-// value: the guest's own program of this build: its bytes and the version it answers.
-export type Program = { readonly bytes: Uint8Array; readonly version: string };
+// value: the guest's own program of this build: the version it answers, the sum its build recorded, and its bytes,
+// read anew at each call and held to that sum, or refused.
+export type Program = {
+    readonly bytes: () => Promise<Uint8Array>;
+    readonly sum: string;
+    readonly version: string;
+};
 
 // value: how long the program in its place is given to answer its hello, and how long each other step is given, in
 // milliseconds.
@@ -74,13 +79,6 @@ async function discarded(context: Context, shell: Shell): Promise<void> {
     await run(kept(context), shell, discard()).catch(() => undefined);
 }
 
-async function digest(bytes: Uint8Array): Promise<string> {
-    const summedBytes = new Uint8Array(
-        await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes)),
-    );
-    return [...summedBytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 // value: the program of this build kept in the machines this Mac's engine made, reached through the host key pinned
 // for each; made reads the engine's own record that it made a machine.
 export class Keeper {
@@ -107,8 +105,10 @@ export class Keeper {
 
     // invariant: the program is written only into a running machine this Mac's engine made, by its record on this
     // Mac, and only over a dial its pinned host key answered; a machine that answers this build's version is left as
-    // it is. The program is written beside its place, summed there and held to this build's sum before it replaces
-    // anything: a copy that differs is taken away. It then takes the program's place in one rename, the program before
+    // it is, and its program is never read. Only a write reads the program, once, and holds it no longer than the
+    // write: bytes that cannot be read or do not hold to the sum the build recorded are never written. The program is
+    // written beside its place, summed there and held to the sum the build recorded before it replaces anything: a copy
+    // that differs is taken away. It then takes the program's place in one rename, the program before
     // kept beside it as the copy before only when that program answered a version, and must answer this build's
     // version in its place, or the copy before is put back, even when the caller gave up. The copy before is kept once
     // the new program answered, as the one way back.
@@ -158,12 +158,7 @@ export class Keeper {
         answered: boolean,
     ): Promise<void> {
         const { name } = machine;
-        try {
-            await run(context, shell, write(), this.program.bytes);
-        } catch (error) {
-            await discarded(context, shell);
-            throw unreached.because(name, error);
-        }
+        await this.#written(context, shell, name);
         let printed: Said;
         try {
             printed = await run(context, shell, sum(machine.system ?? ''));
@@ -171,7 +166,7 @@ export class Keeper {
             await discarded(context, shell);
             throw unverified.because(name, error);
         }
-        if (summed(decoder.decode(printed.output)) !== (await digest(this.program.bytes))) {
+        if (summed(decoder.decode(printed.output)) !== this.program.sum) {
             await discarded(context, shell);
             throw unverified.of(name);
         }
@@ -191,6 +186,23 @@ export class Keeper {
             throw rollbackFailed.because(`${name}: ${before}`, error);
         }
         throw rolledBack.of(`${name}: ${now.error?.message ?? now.said}`);
+    }
+
+    // value: the program read and written to the staged copy, its bytes let go once the write ended: a program that
+    // cannot be read is unverified and stages nothing, a write that fails takes its copy away.
+    async #written(context: Context, shell: Shell, name: string): Promise<void> {
+        let bytes: Uint8Array;
+        try {
+            bytes = await this.program.bytes();
+        } catch (error) {
+            throw unverified.because(name, error);
+        }
+        try {
+            await run(context, shell, write(), bytes);
+        } catch (error) {
+            await discarded(context, shell);
+            throw unreached.because(name, error);
+        }
     }
 
     // value: what the program in its place says of its version: nothing when it answers this build's, else what it

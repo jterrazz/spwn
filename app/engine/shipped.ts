@@ -146,7 +146,7 @@ export function anew(given: Shipping) {
 // folder read through its door (Go `composition.go:507`), a file that holds no sections refusing the start; with
 // neither, the engine is composed for its own calls alone. Either way its link is joined. A place whose socket no one
 // could dial opens nothing, so the start it refuses has made nothing in the home (Go `app/specs/engine_test.go:574`).
-// The grounded core is handed the guest programs the build ships, unpacked once for the process, the journal and the
+// The grounded core is handed the guest programs the build ships, listed once for the process, the journal and the
 // Library beside it, the extensions the program lists, and the store the engine carries, embedded when it was built;
 // the run's keep hands the journal every act that ended through. With no project, it keeps none.
 export async function composing(

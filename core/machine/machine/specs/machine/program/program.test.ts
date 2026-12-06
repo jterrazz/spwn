@@ -4,9 +4,10 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { over } from '../../../composition.ts';
 import { Machines } from '../../../internal/application/machines.ts';
 import { Keeper } from '../../../internal/application/program.ts';
+import type { Program } from '../../../internal/application/program.ts';
 import { macOS, unshared } from '../../../internal/domain/machine.ts';
-import { before, hello, programPath, sum, swap } from '../../../internal/domain/program.ts';
-import { built, Guest } from '../__setup__/guest.ts';
+import { before, hello, programPath, sum, swap, write } from '../../../internal/domain/program.ts';
+import { built, Guest, shippedOf } from '../__setup__/guest.ts';
 import { Guests } from '../__setup__/guests.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 
@@ -17,13 +18,15 @@ const older = 'spwn-next 0.1.0\n';
 const garbage = new TextEncoder().encode('garbage');
 
 // value: one machine of this Mac, running the system named, made by the engine as made says, its guest answering
-// under the print pinned for it, and a keeper of the program handed over them, this build's by default.
+// under the print pinned for it, and a keeper of the program handed over them, this build's by default: bytes handed
+// are a program of this build recorded under their own sum.
 function kept(
     system: string,
     made: boolean,
     guest: Guest,
-    bytes: Uint8Array = built(version),
+    given: Program | Uint8Array = built(version),
 ): [Keeper, Guests] {
+    const program = given instanceof Uint8Array ? shippedOf(version, given) : given;
     const host = new Host(
         { name: 'dev', state: 'running', system },
         { name: 'off', state: 'stopped', system },
@@ -42,7 +45,7 @@ function kept(
         guests: guests.port(),
         machines: new Machines({ host, pages: [], unshared }),
         made: async () => await Promise.resolve(made),
-        program: { bytes, version },
+        program,
     });
     return [keeper, guests];
 }
@@ -277,6 +280,56 @@ describe('program', () => {
         },
     );
 
+    // invariant: a written guest's sum is checked against the sum the build recorded for the program, never against a
+    // sum taken again here of bytes held for it (plan amendments 173 and 175).
+    test("a written program's sum in the guest is held to the sum its build recorded", async () => {
+        // Given - a machine on an older program, and this build's program recorded under the sum of other bytes
+        const guest = new Guest(pin).lay(programPath, built('0.1.0'));
+        const recorded = shippedOf(version, built(version), 'a'.repeat(64));
+        const [keeper] = kept('linux', true, guest, recorded);
+
+        // When - its program is kept
+        const code = await codeOf(async () => await keeper.keep(context, 'dev'));
+
+        // Then - unverified: the copy is taken away and the program before stays in its place
+        expect([code, guest.files()]).toStrictEqual([
+            'machine.unverified',
+            { [programPath]: older },
+        ]);
+    });
+
+    // invariant: the program is read only when it is written, once a keep, and never for a machine left as it is; a
+    // program that cannot be read is never written and nothing is staged.
+    test('the program is read only to be written, and one that cannot be read is never written', async () => {
+        // Given - a machine already on this build, one on an older program, and a program that refuses to be read
+        const current = new Guest(pin).lay(programPath, built(version));
+        const behind = new Guest(pin).lay(programPath, built('0.1.0'));
+        const refusing = new Guest(pin).lay(programPath, built('0.1.0'));
+        const program = shippedOf(version);
+        const [left] = kept('linux', true, current, program);
+        const [written] = kept('linux', true, behind, program);
+        const [unread] = kept('linux', true, refusing, {
+            bytes: async () => await Promise.reject(new Error('does not unpack')),
+            sum: program.sum,
+            version,
+        });
+
+        // When - each is kept
+        await left.keep(context, 'dev');
+        const readsLeft = program.reads();
+        await written.keep(context, 'dev');
+        const code = await codeOf(async () => await unread.keep(context, 'dev'));
+
+        // Then - no read for the machine left as it is, one for the write, and the unread one wrote nothing
+        expect([
+            readsLeft,
+            program.reads(),
+            code,
+            refusing.asked.some((words) => same(words, write())),
+            refusing.files(),
+        ]).toStrictEqual([0, 1, 'machine.unverified', false, { [programPath]: older }]);
+    });
+
     test('a fleet that holds no record of Spwn making a machine writes no program there', async () => {
         // Given - a fleet over a host, composed with no record of what Spwn made, and a guest pinned and answering
         const guest = new Guest(pin).lay(programPath, built('0.1.0'));
@@ -284,7 +337,7 @@ describe('program', () => {
         const fleet = over(new Host({ name: 'dev', state: 'running', system: 'linux' }), []);
 
         // When - its program is kept
-        const program = { bytes: built(version), version };
+        const program = shippedOf(version);
         const code = await codeOf(
             async () => await fleet.keep(context, 'dev', guests.port(), program),
         );
