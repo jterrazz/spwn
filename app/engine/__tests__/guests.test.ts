@@ -1,3 +1,4 @@
+import type { Guest } from '@spwn/core';
 import { version } from '@spwn/core/kernel/configuration/place';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -43,10 +44,10 @@ function packed(name: string, text: string): ReturnType<typeof embedded> {
     return embedded(`${name}.program.zst`, Bun.zstdCompressSync(bytesOf(text)));
 }
 
-// value: what a guest's bytes are when read: their text, or the words of the refusal.
-async function readOf(guest: { readonly bytes: () => Promise<Uint8Array> }): Promise<string> {
+// value: what a guest's bytes are when lent: their text, or the words of the refusal.
+async function readOf(guest: Guest): Promise<string> {
     try {
-        return decoder.decode(await guest.bytes());
+        return await guest.lend(async (bytes) => await Promise.resolve(decoder.decode(bytes)));
     } catch (error) {
         return `refused: ${error instanceof Error ? error.message : String(error)}`;
     }
@@ -73,7 +74,7 @@ describe('guests', () => {
         const read = await Promise.all(shippedOnes.map(readOf));
 
         // Then - the two with a sum are shipped with it; the linux one reads whole, the swapped one is refused
-        expect(shippedOnes.map(({ bytes: _bytes, ...one }) => one)).toStrictEqual([
+        expect(shippedOnes.map(({ lend: _lend, ...one }) => one)).toStrictEqual([
             { arch: 'arm64', os: 'darwin', sum: sumOf('darwin program'), version },
             { arch: 'arm64', os: 'linux', sum: sumOf('linux program'), version },
         ]);
@@ -115,11 +116,95 @@ describe('guests', () => {
         // When - the programs to ship are listed, then the program is read twice
         const [guest] = await guests([program, recorded]);
         const listing = program.reads();
-        const first = await guest?.bytes();
-        const second = await guest?.bytes();
+        const first = await guest?.lend(async (bytes) => await Promise.resolve(bytes));
+        const second = await guest?.lend(async (bytes) => await Promise.resolve(bytes));
 
         // Then - the listing read no program, each read unpacked it once more, and no read handed the same bytes
         expect([listing, program.reads(), first === second]).toStrictEqual([0, 2, false]);
+    });
+
+    // invariant: one guest's program at most is unpacked at a time, whatever the number of machines started together
+    // and whichever their systems: each write waits its turn, its program is unpacked only once its turn comes, and it
+    // is let go before the next is unpacked (plan amendment 173, ENGINE-MEM's read).
+    test('machines started together write one program at a time: the peak holds one unpacked program', async () => {
+        // Given - two programs packed beside their sums, listed once as the engine lists them
+        const linux = packed('linux-arm64', 'linux program');
+        const darwin = packed('darwin-arm64', 'darwin program');
+        const files = [
+            linux,
+            embedded('linux-arm64.sha256', bytesOf(`${sumOf('linux program')}\n`)),
+            darwin,
+            embedded('darwin-arm64.sha256', bytesOf(`${sumOf('darwin program')}\n`)),
+        ];
+        const shippedOnes = await guests(files);
+        let done = 0;
+        let lent = 0;
+        let peak = 0;
+        const unpacked = (): number => linux.reads() + darwin.reads() - done;
+
+        // When - six machines start together, three of each system, each write holding its program a while
+        const written = await Promise.all(
+            [...shippedOnes, ...shippedOnes, ...shippedOnes].map(
+                async (guest) =>
+                    await guest.lend(async (bytes) => {
+                        lent += 1;
+                        peak = Math.max(peak, lent, unpacked());
+                        await Bun.sleep(5);
+                        peak = Math.max(peak, lent, unpacked());
+                        lent -= 1;
+                        done += 1;
+                        return decoder.decode(bytes);
+                    }),
+            ),
+        );
+
+        // Then - every machine got its program, each unpacked once, and never two at once
+        expect([written, linux.reads() + darwin.reads(), peak]).toStrictEqual([
+            [
+                'darwin program',
+                'linux program',
+                'darwin program',
+                'linux program',
+                'darwin program',
+                'linux program',
+            ],
+            6,
+            1,
+        ]);
+    });
+
+    test('a write that fails, or a program refused, lets the next write have its turn', async () => {
+        // Given - one program held to its sum and one swapped, listed once
+        const files = [
+            packed('linux-arm64', 'linux program'),
+            embedded('linux-arm64.sha256', bytesOf(`${sumOf('linux program')}\n`)),
+            packed('darwin-arm64', 'darwin program, swapped'),
+            embedded('darwin-arm64.sha256', bytesOf(`${sumOf('darwin program')}\n`)),
+        ];
+        const shippedOnes = await guests(files);
+        const [swapped, linux] = shippedOnes;
+
+        // When - a write that fails, the swapped program, then a write that succeeds, asked together
+        const outcomes = await Promise.allSettled([
+            linux?.lend(async () => await Promise.reject(new Error('the channel closed'))),
+            swapped?.lend(async () => await Promise.resolve('never written')),
+            linux?.lend(async (bytes) => await Promise.resolve(decoder.decode(bytes))),
+        ]);
+
+        // Then - the two failures are their own, and the last write had its turn
+        expect(
+            outcomes.map((one) =>
+                one.status === 'fulfilled'
+                    ? one.value
+                    : one.reason instanceof Error
+                      ? one.reason.message
+                      : '',
+            ),
+        ).toStrictEqual([
+            'the channel closed',
+            'the program for darwin-arm64 does not hold to the sum its build recorded',
+            'linux program',
+        ]);
     });
 
     // invariant: a program built with packed guests embedded ships each, read from what its build embedded by their own

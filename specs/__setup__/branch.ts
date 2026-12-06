@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 
-const root = resolve(import.meta.dir, '../../..');
+const root = resolve(import.meta.dir, '../..');
 
 // value: a file as the base branch keeps it, or nothing while the base has none yet; a base branch the clone lacks is
 // a failure of the proof, never a skip.
