@@ -120,12 +120,29 @@ async function pressed(held: Desk, name: string): Promise<void> {
 
 const ACKED_AS_TYPED: Making = { id: (name) => name, kind: 'acked' };
 
+// value: the tree handed, with each machine a make claimed listed under the machines by its id, as the real fleet
+// value: lists the record its claim wrote, not made.
+function claimedIn(tree: Navigation<Space>, operations: readonly unknown[]): Navigation<Space> {
+    const pages = new Set(tree.machine.flatMap((group) => group.entries.map((one) => one.page)));
+    const claimed = operations
+        .map((one) => (one as { readonly target: { readonly name: string } }).target.name)
+        .filter((id) => !pages.has(`machine/${id}`))
+        .map((id) => ({ label: id, mark: 'machine', nested: false, page: `machine/${id}` }));
+    return {
+        ...tree,
+        machine: tree.machine.map((group) =>
+            group.title === 'Machines' ? { ...group, entries: [...group.entries, ...claimed] } : group,
+        ),
+    };
+}
+
 // value: an engine on the wire whose New machine acks its operation and never ends, and keeps it for its list; every
-// value: read answers at once, its tree the one handed. `composed` is the window's own composition over it, as a
-// value: release composes it.
+// value: read answers at once, its tree the one handed, with the machines its makes claimed when `claims` is set.
+// value: `composed` is the window's own composition over it, as a release composes it.
 function holding(
     making: Making = ACKED_AS_TYPED,
     tree: Navigation<Space> = TREE,
+    claims = false,
 ): { readonly composed: () => Engine; readonly listed: () => number } {
     const operations: unknown[] = [];
     const watchers: ((value: unknown) => void)[] = [];
@@ -173,7 +190,10 @@ function holding(
         } else if (call === 'operations.watch') {
             watchers.push(tell);
         } else if (call !== 'operations.watch' && call !== 'hypervisor.show') {
-            tell({ answer: call === 'navigation.read' ? tree : answerOf(call, input, operations) });
+            const listing = claims ? claimedIn(tree, operations) : tree;
+            tell({
+                answer: call === 'navigation.read' ? listing : answerOf(call, input, operations),
+            });
         }
         return () => {
             hung = true;
@@ -190,8 +210,9 @@ describe('operated', () => {
     // invariant: operation stays open never blocks the window; its machine appears at once as a skeleton row, every
     // invariant: other page draws its answer, the tray counts it, and a reload draws it again from `operations.list`.
     test('a machine being made appears at once, never blocks a page, is counted, and survives a reload', async () => {
-        // Given - the window composed over an engine whose New machine acks its operation and never ends
-        const engine = holding();
+        // Given - the window composed over an engine whose New machine acks its operation and never ends, and whose
+        // tree lists the machine its claim wrote
+        const engine = holding(ACKED_AS_TYPED, TREE, true);
         const held = desk(engine.composed(), shell, work);
         await settled();
 
@@ -228,6 +249,7 @@ describe('operated', () => {
             await settled();
             pages.push(held.held().read.state);
         }
+        const moved = await drawn(held);
 
         // When - the window is reloaded: the desk closed, a new one composed over the same engine
         held.close();
@@ -238,13 +260,16 @@ describe('operated', () => {
         const reloaded = await drawn(again);
         again.close();
 
-        // Then - each page drew its answer, and after the reload the operation and its row are drawn again, listed
+        // Then - each page drew its answer; once the tree lists web, and after the reload, web's one row still says
+        // where its make stands, and the operation is listed
         expect(pages).toStrictEqual(['read', 'read', 'read']);
+        expect([bones(moved), moved.includes('Making · Running')]).toStrictEqual([1, true]);
         expect(
-            ['ui-row-bone', 'aria-label="In progress: 1"', 'Making web'].filter(
+            ['ui-row-bone', 'Making · Running', 'aria-label="In progress: 1"', 'Making web'].filter(
                 (one) => !reloaded.includes(one),
             ),
         ).toStrictEqual([]);
+        expect(bones(reloaded)).toBe(1);
         expect(engine.listed()).toBeGreaterThanOrEqual(2);
     });
 
@@ -270,8 +295,10 @@ describe('operated', () => {
         ]);
     });
 
-    test('a make the engine places on a machine it lists draws no skeleton over that row', async () => {
-        // Given - an engine that acks a make under dev-linux, a machine its tree lists
+    // invariant: LA-L4 read finding 1: the target of a make is the id its claim took, so an entry the engine lists
+    // invariant: under that page is the machine being made: its one row says where the make stands, never a second row.
+    test('a make the engine lists by its claimed id keeps its row drawn as being made, once', async () => {
+        // Given - an engine that acks a make under dev-linux, and whose tree already lists dev-linux
         const engine = holding({ id: () => 'dev-linux', kind: 'acked' }, DEV_LINUX);
         const held = desk(engine.composed(), shell, work);
         await settled();
@@ -281,8 +308,12 @@ describe('operated', () => {
         const text = await drawn(held);
         held.close();
 
-        // Then - no row of the tree is drawn as a machine being made
-        expect([bones(text), text.includes('Making ·')]).toStrictEqual([0, false]);
+        // Then - the one row of dev-linux is drawn as being made
+        expect([
+            bones(text),
+            text.includes('Making · Running'),
+            text.split('title="Dev Linux"').length - 1,
+        ]).toStrictEqual([1, true, 1]);
     });
 
     test('a retyped taken name is asked again in its sheet, and draws nothing on the machine that holds it', async () => {
