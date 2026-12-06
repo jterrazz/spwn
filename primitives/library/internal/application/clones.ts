@@ -1,5 +1,7 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held } from '@spwn/core/kernel/failure/failure';
 
+import { notCounted } from '../../contract/documents.ts';
 import type { Followed, Moved } from '../../contract/documents.ts';
 import type { AddInput } from '../../contract/inputs.ts';
 import {
@@ -7,6 +9,7 @@ import {
     cloneForeign,
     cloneMoved,
     invalid,
+    signedAddress,
     taken,
     unkept,
     unreadable,
@@ -74,7 +77,7 @@ export async function addedClone(
     } catch (error) {
         throw cloneFailure(name, { address: input.url, clone }, error);
     }
-    const address = addressed(origin);
+    const address = originOf(name, clone, origin);
     if (input.url !== '' && !same(addressed(input.url), address)) {
         throw badAddress.of(`${name}: the origin of ${clone} is not ${input.url}`);
     }
@@ -89,45 +92,41 @@ export async function addedClone(
     } catch (error) {
         throw error === errTaken ? taken.of(name) : unkept.because(name, error);
     }
-    return {
-        name,
-        url: address,
-        folder,
-        commit,
-        clone,
-        moved: false,
-        dirty: await dirtyOf(sources, context, source),
-    };
+    return { name, url: address, folder, commit, clone, moved: false, dirty: notCounted };
 }
 
-async function dirtyOf(
-    sources: Sources,
-    context: Context,
-    one: Source & { clone: string },
-): Promise<number> {
+// invariant: a clone's origin is followed only as an address over https or ssh that carries no sign-in, and a refused
+// origin is never said: it may be a path of this Mac or hold a token, so the refusal names the clone alone.
+function originOf(name: string, clone: string, origin: string): string {
     try {
-        return await sources.clones.dirty(context, one.clone);
+        return addressed(origin);
     } catch (error) {
-        throw cloneFailure(one.name, one, error);
+        if (held(error)?.mode === signedAddress) {
+            throw signedAddress.of(
+                `${name}: the origin of ${clone} carries a sign-in, which is never kept`,
+            );
+        }
+        throw badAddress.of(`${name}: the origin of ${clone} is no address over https or ssh`);
     }
 }
 
-// value: a clone as `sources list` says it: its path, whether its HEAD has moved from the commit its record holds,
-// and how many files of its work tree differ from its HEAD.
+// invariant: a clone as `sources list` says it: its path, whether its HEAD has moved from the commit its record holds,
+// and that the files of its work tree that differ are not counted; a clone that cannot be read is said by the code of
+// its failure, and never fails the list of the others.
 export async function listedClone(
     sources: Sources,
     context: Context,
     one: Source & { clone: string },
 ): Promise<Followed> {
+    const { address: url, clone, commit, folder, name } = one;
     let head: string;
     try {
         head = await sources.clones.head(context, one.clone);
     } catch (error) {
-        throw cloneFailure(one.name, one, error);
+        const fault = held(cloneFailure(one.name, one, error))?.mode.code ?? unreadable.code;
+        return { name, url, folder, commit, clone, fault };
     }
-    const dirty = await dirtyOf(sources, context, one);
-    const { address: url, clone, commit, folder, name } = one;
-    return { name, url, folder, commit, clone, moved: head !== commit, dirty };
+    return { name, url, folder, commit, clone, moved: head !== commit, dirty: notCounted };
 }
 
 // invariant: an update of a clone takes its HEAD and fetches nothing: what changed is read between the two commits
@@ -151,6 +150,5 @@ export async function movedClone(
     } catch (error) {
         throw unkept.because(one.name, error);
     }
-    const dirty = await dirtyOf(sources, context, one);
-    return { name: one.name, from: one.commit, to: commit, changed, dirty };
+    return { name: one.name, from: one.commit, to: commit, changed, dirty: notCounted };
 }

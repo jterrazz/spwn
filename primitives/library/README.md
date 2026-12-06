@@ -29,7 +29,7 @@ The Library is everything that sets the program up, as files; `store/` is the so
 ## Never
 
 - A file of the owner written over, rewritten or deleted: `library new` and `library copy` create where nothing stands, and `library validate` says what to change.
-- A shared source followed but two ways. A repository reached over https or ssh and nothing else, copied into the program's own folder. Or a clone the owner keeps: a git work tree named by an absolute path of this Mac, owned by him, whose origin is such an address; never `file://`, never a folder that is no repository. Either is read only at the commit its record holds, by its whole hash. In a clone the program reads git's objects alone, never the files laid in the folder, and never fetches, checks out or writes; a clone whose HEAD is another commit is refused until `sources update` (`library.clone-moved`).
+- A shared source followed but two ways. A repository reached over https or ssh and nothing else, copied into the program's own folder. Or a clone the owner keeps: a git work tree named by an absolute path of this Mac, owned by him, whose origin is such an address; never `file://`, never a folder that is no repository. Either is read only at the commit its record holds, by its whole hash. In a clone the program reads git's objects alone, the commit's own and never a replacement `git replace` keeps, never the files laid in the folder, and never fetches, checks out, writes or runs a filter of the clone; no clone lies under the data of any channel of the program, by its path or its real path; a clone whose HEAD is another commit is refused until `sources update` (`library.clone-moved`).
 - An address that carries a sign-in kept, or git asking at a terminal.
 - A machine touched: `sources update` changes the files, and a machine takes them when it is applied.
 - What a kind means: a plugin is `core/plugin`'s, an image the machine's; the Library reads every kind as a file.
@@ -40,5 +40,6 @@ The Library is everything that sets the program up, as files; `store/` is the so
 
 - The owner's files are the folder of the project, the current one; a folder of his own for the Library comes with the setting that names it.
 - A shared source will be followed at the tip of its default branch; a version or a branch named is owed. A clone is followed at its HEAD, taken by `sources add --clone` and `sources update`, and nothing is fetched into it.
-- Still false: a clone is judged only by its own folder and its `.git`, so a clone under the folders of the other channel is not refused; `status`, which counts the files of a clone that differ, runs the clean filters the clone's own configuration names; a paired Mac's commit of the same source is compared by eye in `sources list`, never by the window.
+- The files of a clone's work tree that differ from its HEAD are never counted: `sources list`, `add` and `update` say "not counted", since `git status` would run the filters the clone's own configuration names. A clone that cannot be read is said in `sources list` by the code of its failure, beside the others.
+- Still false: a paired Mac's commit of the same source is compared by eye in `sources list`, never by the window.
 - `library show --text` is owed: the answer always carries the text.

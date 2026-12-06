@@ -1,7 +1,7 @@
 import { byBytes } from '@spwn/core/kernel/call/json';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { errInvalid, errNotExist } from '../../../contract/ports.ts';
+import { errForeign, errInvalid, errNotExist } from '../../../contract/ports.ts';
 import type { Clone, Entry, Filesystem, Held, Listed } from '../../../contract/ports.ts';
 import { errMoved } from '../../application/gateway/gateways.ts';
 import type { Clones as Read } from '../../application/gateway/gateways.ts';
@@ -109,11 +109,9 @@ export class Clones implements Read {
     readonly origin = async (context: Context, clone: string): Promise<string> =>
         await this.#clone.origin(context, clone);
 
-    readonly dirty = async (context: Context, clone: string): Promise<number> =>
-        await this.#clone.dirty(context, clone);
-
-    // value: the files that differ between two commits of a clone, by their path in the repository, sorted: added,
-    // removed, or holding another object or mode.
+    // invariant: the files that differ between two commits of a clone, by their path in the repository, sorted: added,
+    // removed, or holding another object or mode; a commit the clone no longer holds, gone after a rebase and a prune,
+    // holds no file, so every file of the new commit differs, and a clone refused as another user's stays refused.
     readonly changed = async (
         context: Context,
         clone: string,
@@ -123,10 +121,15 @@ export class Clones implements Read {
         if (from === to) {
             return [];
         }
-        const [before, after] = [
-            said(await this.#clone.entries(context, clone, from)),
-            said(await this.#clone.entries(context, clone, to)),
-        ];
+        const after = said(await this.#clone.entries(context, clone, to));
+        const before = await this.#clone
+            .entries(context, clone, from)
+            .then(said, (error: unknown) => {
+                if (error === errForeign) {
+                    throw error;
+                }
+                return new Map<string, string>();
+            });
         const paths = new Set([...before.keys(), ...after.keys()]);
         return [...paths].filter((one) => before.get(one) !== after.get(one)).toSorted(byBytes);
     };

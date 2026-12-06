@@ -128,7 +128,7 @@ When it fails:
 
 ## sources list
 
-List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at; a clone also its path, whether it moved and its files that differ.
+List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at; a clone also its path and whether it moved, or the failure it cannot be read with.
 
 ```sh
 spwn-next sources list
@@ -136,11 +136,11 @@ spwn-next sources list
 
 Usage: `spwn-next sources list [--json]`
 
+The files you edit in a clone are never read and never counted: its line says `dirty: not counted`. A clone that cannot be read is listed with the code of its failure, `library.clone-foreign` or `library.unreadable`, beside the others.
+
 When it fails:
 
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
-- `library.clone-foreign` (refused, exit 2): the clone, or its .git, is a link, belongs to another user or may be written by others. Repair: give a clone of your own, whose folder and .git are yours, written by you alone and no link.
-- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 
 ## sources add
 

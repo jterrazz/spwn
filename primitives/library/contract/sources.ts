@@ -19,13 +19,13 @@ import {
 
 export const sourcesOf: Reads<typeof sourcesInput, Sources> = {
     answers: sources,
-    errors: [unkept, cloneForeign, unreadable],
+    errors: [unkept],
     example: 'sources list',
     inputs: sourcesInput,
     mark: 'reads',
     name: 'sources.list',
     summary:
-        'List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at; a clone also its path, whether it moved and its files that differ.',
+        'List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at; a clone also its path and whether it moved, or the failure it cannot be read with.',
 };
 
 export const add: Acts<typeof addInput, Followed> = {

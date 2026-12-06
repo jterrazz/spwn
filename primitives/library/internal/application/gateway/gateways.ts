@@ -51,7 +51,8 @@ export type Sources = {
 };
 
 // value: the clones the owner keeps, each by its absolute path, read through git's objects alone: none is ever
-// fetched, checked out or written. A clone that is a link, another user's or written by others is errForeign.
+// fetched, checked out or written. A clone that is a link, another user's or written by others is errForeign. What
+// changed from a commit the clone no longer holds is every file of the commit it moved to.
 export type Clones = {
     readonly changed: (
         context: Context,
@@ -59,7 +60,6 @@ export type Clones = {
         from: string,
         to: string,
     ) => Promise<readonly string[]>;
-    readonly dirty: (context: Context, clone: string) => Promise<number>;
     readonly head: (context: Context, clone: string) => Promise<string>;
     readonly origin: (context: Context, clone: string) => Promise<string>;
     // invariant: a clone is read only while its HEAD is the commit its record holds, errMoved otherwise, and only at

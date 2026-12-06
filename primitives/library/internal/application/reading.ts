@@ -1,6 +1,14 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { cloneMoved, noFile, noSource, unkept, unreadable } from '../../contract/modes.ts';
+import {
+    cloneForeign,
+    cloneMoved,
+    noFile,
+    noSource,
+    unkept,
+    unreadable,
+} from '../../contract/modes.ts';
+import { errForeign } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 import { fileOf } from '../domain/layout.ts';
 import type { Entry } from '../domain/layout.ts';
@@ -33,8 +41,12 @@ async function copyOf(sources: Sources, context: Context, one: Source): Promise<
     return await sources.copies.tree(context, one.name, one.folder, one.commit);
 }
 
-// value: a failure met reading a shared source: a clone whose HEAD has moved is said as such, any other is unreadable.
+// value: a failure met reading a shared source: a clone whose HEAD has moved, and one that is a link, another user's or
+// written by others, are said as such, as `sources add` says them; any other is unreadable.
 function readFailure(name: string, error: unknown): Error {
+    if (error === errForeign) {
+        return cloneForeign.of(name);
+    }
     return error === errMoved ? cloneMoved.of(name) : unreadable.because(name, error);
 }
 

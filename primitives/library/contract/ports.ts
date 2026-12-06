@@ -87,8 +87,8 @@ export type Entry = {
 
 // value: git in a clone the owner keeps, as the program hands it: a typed program that reads git's object store alone
 // and never fetches, checks out or writes; `head` is HEAD's whole hash, `origin` the address its origin is fetched
-// from, `entries` a commit's tree, `blob` one object's bytes, `dirty` how many files of the work tree differ from HEAD.
-// A clone that is a link, another user's or written by others is errForeign.
+// from, `entries` a commit's tree and `blob` one object's bytes. A clone that is a link, another user's or written by
+// others is errForeign.
 export type Clone = {
     readonly blob: (
         context: Context,
@@ -96,7 +96,6 @@ export type Clone = {
         object: string,
         size: number,
     ) => Promise<Uint8Array>;
-    readonly dirty: (context: Context, clone: string) => Promise<number>;
     readonly entries: (
         context: Context,
         clone: string,

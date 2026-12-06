@@ -58,13 +58,21 @@ publishes:
         sources.update:
             - { name: name, as: argument, of: sources }
     refuses:
-        library.list: [library.bad-kind, library.no-source, library.clone-moved, library.unreadable]
+        library.list:
+            [
+                library.bad-kind,
+                library.no-source,
+                library.clone-moved,
+                library.clone-foreign,
+                library.unreadable,
+            ]
         library.show:
             [
                 library.bad-name,
                 library.no-file,
                 library.no-source,
                 library.clone-moved,
+                library.clone-foreign,
                 library.unreadable,
             ]
         library.new: [library.bad-kind, library.bad-name, library.exists, library.unreadable]
@@ -74,6 +82,7 @@ publishes:
                 library.no-file,
                 library.no-source,
                 library.clone-moved,
+                library.clone-foreign,
                 library.exists,
                 library.unreadable,
             ]
@@ -84,10 +93,11 @@ publishes:
                 library.no-file,
                 library.no-source,
                 library.clone-moved,
+                library.clone-foreign,
                 library.invalid,
                 library.unreadable,
             ]
-        sources.list: [library.unkept, library.clone-foreign, library.unreadable]
+        sources.list: [library.unkept]
         sources.add:
             [
                 library.bad-name,
