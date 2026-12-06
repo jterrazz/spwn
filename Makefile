@@ -60,7 +60,8 @@ VITEST_ONLY := --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**
 #
 # invariant: the door that ships is the one a Linux bench linked, so a Mac must load that one and not only its own.
 # No Mac can link it and no VM reaches a bench: `make door` on the bench leaves it in `.artifacts/door/shipped/`
-# beside `tree`, the name git gives `native/door` at the commit it was built from, and that folder is copied to the
+# beside `tree`, the name git gives `native/door` at the commit it was built from, with the Linux door the guest's
+# program for Linux carries (`make guest-programs` on a Mac), and that folder is copied to the
 # same path of the clone in the macOS VM, by scp, as the bundle of the tree is. `make mac-door` refuses a folder
 # that is missing, a door that is the Mac's own, and one built from another `native/door` than the clone holds, a
 # change not committed on either side included: `tree` says `uncommitted` when the bench built from one.
@@ -202,7 +203,8 @@ endef
 # beside the sum of its bytes and compressed (`specs/shipped/__setup__/packed.ts`). The engine `make darwin` builds
 # embeds what this folder holds, each file by its own name, and holds each program to its sum before it ships it
 # (`app/engine/guests.ts`); with nothing packed, the engine ships none. A Linux bench builds both, since the door of
-# each system is linked there; the command line embeds no guest. The folder is the port's own, since the oracle's
+# each system is linked there, and a Mac builds both from the Linux door the bench left in `.artifacts/door/shipped/`
+# (`linux-door`, below); the command line embeds no guest. The folder is the port's own, since the oracle's
 # `make guests` writes a file under each name a pack makes a folder of; what is embedded is never read from the
 # environment, only from that folder or a GUESTS given on the command line.
 GUEST_FOLDER := .artifacts/guest-programs
