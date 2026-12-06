@@ -20,7 +20,7 @@ const pulledAfter = '100%\npulling NVRAM...\n';
 function pulling(runs: string, release: string): string {
     const to = "at(args[2] ?? '')";
     return guests(runs)
-        .replace("import { appendFileSync,", "import { writeSync, appendFileSync,")
+        .replace('import { appendFileSync,', 'import { writeSync, appendFileSync,')
         .replace(
             "case 'clone': {",
             `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { writeSync(1, ${JSON.stringify(pulledBefore)}); while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } writeSync(1, ${JSON.stringify(pulledAfter)}); mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"darwin"}', { mode: 0o600 }); break; }`,
