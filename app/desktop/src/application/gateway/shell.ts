@@ -68,6 +68,20 @@ export type Ran =
     | { readonly state: 'refused'; readonly why: string };
 
 /**
+ * Why the engine the app started is not running: what it `said`, the refusal of its start in its own words, and
+ * `fresh` when the process read, by the refusal's code, that a fresh memory repairs it (plan amendment 178).
+ */
+export type Refusal = { readonly fresh?: true; readonly said: string };
+
+/**
+ * What the owner's yes to start with a fresh memory became: the memory set `aside`, under the name it took beside
+ * itself, and the engine started again; or refused, in the words of the process, and nothing moved.
+ */
+export type Freshened =
+    | { readonly aside: string; readonly state: 'aside' }
+    | { readonly state: 'refused'; readonly why: string };
+
+/**
  * The system the desktop app runs on, as the app needs it: its name, which the window says; `drawn`, which tells
  * the shell the window has something to read, so it is shown; and what the app keeps of its own between two
  * launches, one text `keep` writes and `kept` reads back, held by the app itself and never by the engine; what
@@ -75,8 +89,10 @@ export type Ran =
  * owner whether the app may post notifications, called only when the owner presses Allow for them; and the `mac`
  * the process read at the launch, none when it read nothing; and `permissions`, which reads macOS again each time it
  * is called, none where nothing can be read; `network`, which tries Local Network; `focused`, which hears each
- * time the window comes back to the front, until it is stopped; and `refused`, what the engine the app started said
- * last before it ended on its own, the refusal of its start, none while it runs or where nothing is read. A machine
+ * time the window comes back to the front, until it is stopped; `refused`, what the engine the app started said
+ * last before it ended on its own, the refusal of its start, none while it runs or where nothing is
+ * read; and `fresh`, which sets the memory the engine refused as one of another shape aside, never deleted, and
+ * starts the engine again, called only on the owner's yes, and there only where a process holds an engine. A machine
  * is reached through the bundle's own command line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs
  * one command there by its words, `machines exec`; neither is there where no process can reach a machine (plan
  * amendment 140 (c)). `login` registers the app to open at login, or unregisters it, only when the owner presses
@@ -87,13 +103,14 @@ export type Shell = {
     readonly drawn: () => void;
     readonly exec?: (machine: string, command: readonly string[]) => Promise<Ran>;
     readonly focused?: (heard: () => void) => () => void;
+    readonly fresh?: () => Promise<Freshened>;
     readonly keep: (text: string) => void;
     readonly kept: () => string | undefined;
     readonly login?: (on: boolean) => Promise<Switched>;
     readonly mac?: Mac;
     readonly network?: Network;
     readonly permissions?: () => Promise<Granted | undefined>;
-    readonly refused?: () => Promise<string | undefined>;
+    readonly refused?: () => Promise<Refusal | undefined>;
     readonly sought?: string;
     readonly system: 'linux' | 'macos';
     readonly terminal?: (machine: string) => Promise<Opened>;

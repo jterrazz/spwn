@@ -161,6 +161,7 @@ export function Desktop({
         }
     }, [line, shell]);
     const top = { act: held.act, line, navigation, picked: read, sought: shell.sought, state };
+    const paged = { fresh: held.freshen, hands, line, navigation, read, state };
     const sheet = { ...all, answer: held.answer, choices: held.choices, plan: held.plan, question };
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
@@ -178,7 +179,7 @@ export function Desktop({
             </aside>
             <section className="main" {...veiled}>
                 <Top {...top} />
-                <Page hands={hands} line={line} navigation={navigation} read={read} state={state} />
+                <Page {...paged} />
             </section>
             <div className="beside" {...asked}>
                 {covered ? <Over hands={hands} read={all.read} /> : undefined}

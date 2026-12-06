@@ -17,7 +17,7 @@ import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
 import { living } from './life.ts';
 import { logged } from './log.ts';
-import { marked } from './marked.ts';
+import { marked, refusedIn } from './marked.ts';
 import type { Marking } from './marked.ts';
 import { foreign, held, socketBytes, unplaced } from './modes.ts';
 import { letGo, setRight } from './opening.ts';
@@ -189,7 +189,7 @@ export class Process {
             unplaced.of(`${this.state}: ${cause}`),
         );
         if (forget instanceof FailureError) {
-            return forget;
+            return await refusedIn(place.lock, local.pid, forget);
         }
         try {
             return await this.served(context, place);

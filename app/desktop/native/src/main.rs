@@ -8,6 +8,7 @@ mod menubar;
 mod next;
 mod notices;
 mod reach;
+mod refusal;
 mod window;
 
 use std::sync::Arc;
@@ -80,8 +81,9 @@ fn panel(_app: &AppHandle) {}
 // invariant: this process holds a window, the menu bar of macOS, their links to the engine, and its own engine as a
 // invariant: child. Beside it, it starts only what the owner asks of a machine from the window (plan amendment 140
 // invariant: (c)): Terminal by macOS's `open`, on the one opener it writes, and one command by the bundle's command line. It
-// invariant: installs nothing, updates nothing and writes no other file; it registers itself to open at login only at
-// invariant: the owner's press of that switch. `footprint_test.rs` holds it to that.
+// invariant: installs nothing, updates nothing and writes no other file but, on the owner's yes, the memory set aside
+// invariant: beside itself when the engine refused its shape (plan amendment 178); it registers itself to open at
+// invariant: login only at the owner's press of that switch. `footprint_test.rs` holds it to that.
 fn main() {
     tauri::Builder::default()
         .manage(Arc::new(engine_child::Engine::default()))
@@ -100,7 +102,8 @@ fn main() {
             window::window_asked,
             window::window_mac,
             window::window_permissions,
-            window::window_refused
+            window::window_refused,
+            window::window_fresh_memory
         ])
         .on_window_event(on_window)
         .setup(|app| {
