@@ -35,22 +35,26 @@ export type Operation = {
 
 /**
  * What the feed of the operations tells the window: every operation the engine `listed`, one that `changed`, the
- * engine's words of why one `failed` as its own asking heard them, or one the owner `dismissed`.
+ * engine's words of why one `failed` as its own asking heard them, the name the owner typed for one this window
+ * `named`, or one the owner `dismissed`.
  */
 export type Fed =
     | { readonly id: string; readonly kind: 'dismissed' }
     | { readonly id: string; readonly kind: 'failed'; readonly why: string }
+    | { readonly id: string; readonly kind: 'named'; readonly name: string }
     | { readonly kind: 'changed'; readonly operation: Operation }
     | { readonly kind: 'listed'; readonly operations: readonly Operation[] };
 
 /**
  * The window's store of the operations: each one the engine told, in the order it was first told, the ones that ended
- * while this window watched, the engine's words of a failure by id, and the ones the owner dismissed.
+ * while this window watched, the engine's words of a failure by id, the names the owner typed by id, and the ones the
+ * owner dismissed.
  */
 export type Operations = {
     readonly all: readonly Operation[];
     readonly dismissed: ReadonlySet<string>;
     readonly ended: ReadonlySet<string>;
+    readonly named: ReadonlyMap<string, string>;
     readonly why: ReadonlyMap<string, string>;
 };
 
@@ -58,6 +62,7 @@ export const NO_OPERATIONS: Operations = {
     all: [],
     dismissed: new Set(),
     ended: new Set(),
+    named: new Map(),
     why: new Map(),
 };
 
@@ -104,6 +109,9 @@ export function heard(operations: Operations, fed: Fed): Operations {
         }
         case 'failed': {
             return { ...operations, why: new Map([...operations.why, [fed.id, fed.why]]) };
+        }
+        case 'named': {
+            return { ...operations, named: new Map([...operations.named, [fed.id, fed.name]]) };
         }
         case 'dismissed': {
             return { ...operations, dismissed: added(operations.dismissed, fed.id) };
@@ -218,6 +226,17 @@ export function standing(operation: Operation, why?: string): string {
                 : `Step ${String(at + 1)} of ${String(operation.steps.length)}`;
         }
     }
+}
+
+/**
+ * What the row of a machine whose make ended without it says (LONG-ACTIONS section 5.2: "Not made: <why>"): the
+ * engine's words of its failure, or where they are when this window did not hear them, or the restart that stopped it.
+ */
+export function notMade(operation: Operation, why?: string): string {
+    if (operation.state === 'interrupted') {
+        return 'Not made: Spwn restarted while it was being made';
+    }
+    return `Not made: ${why ?? 'the journal says why'}`;
 }
 
 /**

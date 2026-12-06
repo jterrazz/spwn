@@ -9,6 +9,7 @@ import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
+import { running } from '../../../application/operations/state.ts';
 import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
@@ -169,7 +170,7 @@ export function Desktop({
         () => ({ act: held.make, again: held.again, pending, pick: held.pick }),
         [held, pending],
     );
-    const { here, made, making, navigation, tray } = useOperated(held, all);
+    const { handling, here, made, making, navigation, tray } = useOperated(held, all);
     const [dragging, drag] = useState(false);
     const win = useDrawn(state, line, shell);
     const top = {
@@ -182,13 +183,14 @@ export function Desktop({
         tray,
     };
     const paged = { fresh: held.freshen, hands, here, line, making, navigation, read, state };
+    const tree = { act: held.act, made, navigation, state, why: handling.why };
     const sheet = { ...all, answer: held.answer, choices: held.choices, plan: held.plan, question };
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
             <aside className="nav" {...veiled}>
                 <div className="nav-top" data-tauri-drag-region />
                 <Switch act={held.act} space={state.space} />
-                <Tree act={held.act} made={made} navigation={navigation} state={state} />
+                <Tree {...tree} />
                 <Foot
                     act={held.act}
                     line={line}
@@ -206,7 +208,7 @@ export function Desktop({
             </div>
             <Confirming {...sheet} />
             <Command command={all.command} run={held.run} />
-            <Quitting shell={shell} />
+            <Quitting running={running(all.operations).length} shell={shell} />
             <Told dismiss={held.dismiss} told={told} />
         </div>
     );

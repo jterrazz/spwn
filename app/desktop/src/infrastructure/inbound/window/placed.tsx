@@ -26,24 +26,35 @@ export function makingPages(operations: Operations): ReadonlyMap<string, Operati
     return new Map(making(operations).map((one) => [machinePage(one), one]));
 }
 
-// invariant: a machine being made is listed in the tree at once from its operation, the moment the engine acks it,
-// invariant: under the group of the machines, before the engine lists it; once listed, the engine's entry is kept and
-// invariant: nothing is added (LONG-ACTIONS section 5.2: "This is not a guess").
-export function skeletoned(
+/**
+ * The machines being made that the engine does not list yet, by page: the only ones the tree draws as a skeleton row,
+ * so a make never draws its progress on the row of a machine the engine lists (LA-L4 finding 1).
+ */
+export function unlisted(
     navigation: Navigation<Space>,
     made: ReadonlyMap<string, Operation>,
-): Navigation<Space> {
+): ReadonlyMap<string, Operation> {
     const listed = new Set(
         navigation.machine.flatMap((group) => group.entries.map((one) => one.page)),
     );
-    const added = [...made.entries()]
-        .filter(([page]) => !listed.has(page))
-        .map(([page, one]) => ({
-            label: one.target.name,
-            mark: 'machine',
-            nested: false,
-            page,
-        }));
+    return new Map([...made.entries()].filter(([page]) => !listed.has(page)));
+}
+
+// invariant: a machine being made is listed in the tree at once from its operation, the moment the engine acks it,
+// invariant: under the group of the machines, before the engine lists it, by the name the owner typed when this window
+// invariant: made it, else its id; once listed, the engine's entry is kept and nothing is added (LONG-ACTIONS section
+// invariant: 5.2: "This is not a guess"; plan amendment 157: the window shows the name).
+export function skeletoned(
+    navigation: Navigation<Space>,
+    made: ReadonlyMap<string, Operation>,
+    named: ReadonlyMap<string, string> = new Map(),
+): Navigation<Space> {
+    const added = [...unlisted(navigation, made).entries()].map(([page, one]) => ({
+        label: named.get(one.id) ?? one.target.name,
+        mark: 'machine',
+        nested: false,
+        page,
+    }));
     if (added.length === 0) {
         return navigation;
     }

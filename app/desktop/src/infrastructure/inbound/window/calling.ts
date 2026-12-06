@@ -80,10 +80,17 @@ export type Made = { readonly action: Calling; readonly confirmed: Confirmed };
 // invariant: a call that lasts is pending only until the engine acks it (LONG-ACTIONS section 5.1): its operation is
 // invariant: then held in the store at once, so its place draws it before the feed tells it, and New machine opens the
 // invariant: page of the machine it makes, which draws its progress (plan amendment 162: its sheet closes at the ack).
-function acked(act: Act, { hold, now }: Holding, operation: Operation, name: string): void {
+// invariant: a make keeps the name the owner typed for it, which its skeleton row says (plan amendment 157).
+function acked(act: Act, { hold, now }: Holding, operation: Operation, made: Made): void {
+    const name = called(made.action);
+    const told = heard(now().operations, { kind: 'changed', operation });
+    const typed = made.confirmed.kind === 'name' ? made.confirmed.name : undefined;
     hold({
         ...now(),
-        operations: heard(now().operations, { kind: 'changed', operation }),
+        operations:
+            operation.call === MAKE && typed !== undefined
+                ? heard(told, { id: operation.id, kind: 'named', name: typed })
+                : told,
         pending: now().pending.filter((each) => each !== name),
     });
     if (operation.call === MAKE && operation.target.name !== '') {
@@ -123,7 +130,7 @@ export async function calling(
         },
         (operation) => {
             begun = operation;
-            acked(act, holding, operation, name);
+            acked(act, holding, operation, made);
         },
     );
     const pending = now().pending.filter((each) => each !== name);

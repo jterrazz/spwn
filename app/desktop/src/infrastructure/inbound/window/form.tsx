@@ -204,24 +204,52 @@ export const QUITTING = {
 export function quittingSaid(running: readonly string[]): string {
     const named = running.join(', ');
     return running.length === 1
-        ? `${named} is in progress. Quitting now cancels it; waiting lets it finish.`
-        : `${String(running.length)} operations are in progress: ${named}. Quitting now cancels them; waiting lets them finish.`;
+        ? `${named} is in progress. Quitting now cancels it; if you wait, Spwn quits by itself once it finishes.`
+        : `${String(running.length)} operations are in progress: ${named}. Quitting now cancels them; if you wait, Spwn quits by itself once they finish.`;
+}
+
+// invariant: a quit the owner chose to wait for stays asked while anything runs, and is handed to the shell once the
+// invariant: window has seen the last of them end (plan amendment 162, LA-L4 finding 4); one asked while the window
+// invariant: holds nothing running is never quit on its own, since nothing it holds can end.
+function useWaited(running: number, quit: (() => void) | undefined): () => void {
+    const [waiting, waited] = useState(false);
+    useEffect(() => {
+        if (waiting && running === 0) {
+            waited(false);
+            quit?.();
+        }
+    }, [waiting, running, quit]);
+    return () => {
+        waited(running > 0);
+    };
 }
 
 /**
  * The question Quit Spwn asks while operations run (plan amendment 162: "quitting asks first, Wait or Cancel and
- * quit"): drawn each time the shell hears a quit that waits, naming what runs; Wait leaves it and quits nothing, and
- * Cancel them and quit is the owner's yes, which the shell hands to the engine's quit.
+ * quit"): drawn each time the shell hears a quit that waits, naming what runs; Wait keeps the quit asked, and Spwn
+ * quits by itself once the operations the window holds `running` end; leaving the question quits nothing; Cancel them
+ * and quit is the owner's yes, which the shell hands to the engine's quit.
  */
-export function Quitting({ shell }: { readonly shell: Shell }): ReactElement | undefined {
+export function Quitting({
+    running: count,
+    shell,
+}: {
+    readonly running: number;
+    readonly shell: Shell;
+}): ReactElement | undefined {
     const [running, asked] = useState<readonly string[] | undefined>(undefined);
     const { quit, quitting } = shell;
     useEffect(() => quitting?.(asked), [quitting]);
+    const waits = useWaited(count, quit);
     if (running === undefined || quit === undefined) {
         return undefined;
     }
+    const leave = (): void => {
+        asked(undefined);
+    };
     const wait = (): void => {
         asked(undefined);
+        waits();
     };
     return (
         <Sheet
@@ -240,7 +268,7 @@ export function Quitting({ shell }: { readonly shell: Shell }): ReactElement | u
                 </>
             }
             detail={quittingSaid(running)}
-            leave={wait}
+            leave={leave}
             title={QUITTING.title}
         />
     );
