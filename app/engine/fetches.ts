@@ -1,6 +1,7 @@
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held as failureOf, notFound } from '@spwn/core/kernel/failure/failure';
 
 import { aborted } from './bounded.ts';
 import { unended } from './registry.ts';
@@ -8,6 +9,9 @@ import type { Operations } from './registry.ts';
 
 // value: the call that fetches an image, whose operation every make of that absent image follows.
 export const fetchCall = 'images.update';
+
+// value: the read that says whether the engine knows an image by that name, a fetched one or one of the Library.
+export const knownCall = 'images.show';
 
 // value: the end of the operation of that id: none when it was done, else why it ended, by its state and its code.
 async function ending(registry: Operations, id: string): Promise<unknown> {
@@ -39,11 +43,13 @@ export class Fetches {
     readonly #asked: {
         readonly engine: Context;
         readonly registry: Operations | undefined;
+        readonly show: () => Handler | undefined;
         readonly update: () => Handler | undefined;
     };
     constructor(asked: {
         readonly engine: Context;
         readonly registry: Operations | undefined;
+        readonly show: () => Handler | undefined;
         readonly update: () => Handler | undefined;
     }) {
         this.#asked = asked;
@@ -60,10 +66,27 @@ export class Fetches {
         return ended;
     }
 
+    // invariant: an image no call of this engine knows is fetched by nobody: the make that asked it refuses it as no
+    // image, once, and no operation of a fetch is begun for it (LA-L8 F1). One the engine cannot read is fetched, and
+    // what the fetch ends on says why.
+    async #unknown(image: string): Promise<boolean> {
+        const { engine, show } = this.#asked;
+        try {
+            await show()?.invoke(engine, JSON.stringify({ image }));
+        } catch (error) {
+            return failureOf(error)?.mode.type === notFound;
+        }
+        return false;
+    }
+
     // invariant: the registry is the one place a fetch is found: the fetch a make starts is registered as the
-    // operation of its image before the make waits for it, so every make after it finds it there.
+    // operation of its image before the make waits for it, so every make after it finds it there. An engine that
+    // serves no fetch says so as the fetch's failure, never as a fetch that ended well (LA-L8 F1).
     async #ran(image: string): Promise<unknown> {
         const { engine, registry, update } = this.#asked;
+        if (await this.#unknown(image)) {
+            return undefined;
+        }
         const running = registry
             ?.list()
             .find(
@@ -77,7 +100,13 @@ export class Fetches {
             if (running !== undefined && registry !== undefined) {
                 return await ending(registry, running.id);
             }
-            await update()?.invoke(engine, JSON.stringify({ image }));
+            const fetching = update();
+            if (fetching === undefined) {
+                return new Error(
+                    `${fetchCall} is no call of this engine, so ${image} was not fetched`,
+                );
+            }
+            await fetching.invoke(engine, JSON.stringify({ image }));
         } catch (error) {
             return error;
         }
