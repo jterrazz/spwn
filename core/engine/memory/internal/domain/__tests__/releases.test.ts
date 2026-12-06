@@ -88,4 +88,35 @@ describe('releases', () => {
         );
         expect(releases[0]).toStrictEqual({ release: 'switch', stamp: 379_964_600 });
     });
+
+    test('the step after the switch rewrites no row of its memory: the record of an install only gained the way formula', () => {
+        // Given - the memory of the switch, one row of each store, read by the rows a step is handed
+        const rows = new Map([
+            [
+                'plugins.installs',
+                [{ document: new Uint8Array([1]), key: 'zed on mac', store: 'plugins.installs' }],
+            ],
+            [
+                'machine.machines',
+                [{ document: new Uint8Array([2]), key: 'dev', store: 'machine.machines' }],
+            ],
+        ]);
+        const written: string[] = [];
+
+        // When - the steps from the switch to the head run over them
+        for (const step of stepsFrom(379_964_600, releases)) {
+            step({
+                delete: (store, key) => {
+                    written.push(`delete ${store} ${key}`);
+                },
+                list: (store) => rows.get(store) ?? [],
+                put: (store, key) => {
+                    written.push(`put ${store} ${key}`);
+                },
+            });
+        }
+
+        // Then - one step ran, and it wrote and deleted nothing
+        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([1, []]);
+    });
 });

@@ -16,11 +16,19 @@ export type Step = (rows: Rows) => void;
 // the first, the step that brings the memory of the release before it to its own shape.
 export type Release = { readonly release: string; readonly stamp: number; readonly step?: Step };
 
+// invariant: an install's record only gained the way `formula` (amendment 187): no row of the switch is rewritten.
+function widened(rows: Rows): void {
+    rows.list('plugins.installs');
+}
+
 // value: every release of the program, in the order they were given, each named once and stamped once. The first is
 // the switch's, which brings nothing forward, since nothing of the old program is read or kept (decision 029). Until
 // the switch ships, its stamp follows the shape of the memory; once it has shipped, a moved shape is a release appended
 // with its step, never a stamp rewritten (`make memory-released`).
-export const releases: readonly Release[] = [{ release: 'switch', stamp: 379_964_600 }];
+export const releases: readonly Release[] = [
+    { release: 'switch', stamp: 379_964_600 },
+    { release: 'second', stamp: 791_207_448, step: widened },
+];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and
 // whether those are the table of rows alone.

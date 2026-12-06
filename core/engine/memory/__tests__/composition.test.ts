@@ -40,7 +40,7 @@ const moved = new Document({
 
 // value: the stamp of the shape of the memory this build reads, as the golden of its shape: a change of a store moves
 // it, and the lot that moves it says that this build starts the owner's memory fresh.
-const golden = 379_964_600;
+const golden = 791_207_448;
 
 const stores = [
     declare('journal.lines', kept, probe),
@@ -95,7 +95,7 @@ describe('composition', () => {
         // When - each is checked against the ledger of the releases
         const said = [released(stamp(), releases), released(stamp(movedStore), releases)];
 
-        // Then - the shape is the head, the switch's entry zero, and the moved one is told to append a release
+        // Then - the shape is the head, the release after the switch, and the moved one is told to append a release
         expect(releases.at(-1)?.stamp).toBe(golden);
         expect(said[0]).toBe('');
         expect(said[1]).toContain(`stamped ${String(stamp(movedStore))}`);
