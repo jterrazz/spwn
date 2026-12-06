@@ -190,6 +190,33 @@ async function madeIn(
     return stat.value;
 }
 
+// invariant: a file of the folder is renamed through its descriptor and never over anything at the new name, and the
+// folder is flushed to the disk before the rename answers, so the new name outlives a crash.
+async function renamedIn(
+    kernel: Kernel,
+    door: Door,
+    where: {
+        readonly folder: number;
+        readonly from: string;
+        readonly state: string;
+        readonly to: string;
+    },
+): Promise<void> {
+    const told = await door.renameat(
+        where.folder,
+        where.from,
+        where.to,
+        door.constants.RENAME_EXCLUSIVE,
+    );
+    if ('errno' in told) {
+        throw failed.of(`${where.state}/${where.from}: ${kernel.named(told.errno)}`);
+    }
+    const synced = await kernel.boot.fsync(where.folder);
+    if ('errno' in synced) {
+        throw failed.of(`${where.state}: ${kernel.named(synced.errno)}`);
+    }
+}
+
 // value: whether the path of the folder still leads to the folder held by its descriptor, read with no link followed.
 async function stillHere(kernel: Kernel, fd: number, state: string): Promise<boolean> {
     const [kept, atPath] = [await kernel.boot.fstat(fd), await kernel.boot.lstat(state)];
@@ -229,6 +256,9 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
         lock: async (name) => await locked(kernel, door, { folder: fd, name, state }),
         remove: async (name) => {
             await door.unlinkat(fd, name, 0);
+        },
+        renamed: async (from, to) => {
+            await renamedIn(kernel, door, { folder: fd, from, state, to });
         },
         shared: async (name) => await shared(kernel, door, { folder: fd, name, state }),
         socket: async (name) => {

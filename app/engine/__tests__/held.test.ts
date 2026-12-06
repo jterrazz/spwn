@@ -4,7 +4,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { beat, guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
 import { kept } from './__setup__/ground.ts';
-import { naming, settled } from './__setup__/specimens.ts';
+import { names, naming, settled } from './__setup__/specimens.ts';
 
 // value: what a call answered or was refused with, as its failure says it, asked with that input and no word.
 async function asked(handler: Handler | undefined, input: string): Promise<unknown> {
@@ -12,8 +12,7 @@ async function asked(handler: Handler | undefined, input: string): Promise<unkno
     return answer instanceof Error ? answer.message : answer;
 }
 
-// value: the lock table of an engine whose build pins macos alone, whose make derives an id by lowercasing its name.
-const keyed = holds({ idOf: (name) => name.toLowerCase(), pinned: ['macos'] });
+const keyed = holds(names);
 
 // value: the line a quit closes the table with.
 const quitting = 'engine.quit holds the engine: Spwn closes, and takes no call after it';

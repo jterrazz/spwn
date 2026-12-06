@@ -29,6 +29,7 @@ handed:
     - ssh
     - state
     - tell
+    - thisMac
 publishes:
     calls:
         - machines.list

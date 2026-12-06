@@ -246,14 +246,41 @@ describe('staged', () => {
         const cancelled = from(await dev).mode.code;
         fetch.letGo();
 
-        // Then - dev ended cancelled, lab was made, and the fetch ran once to its end
+        // Then - dev ended cancelled once its claim ran, lab was made, and the fetch ran once to its end
         expect([cancelled, await lab, runs, sorted(registry)]).toStrictEqual([
-            'engine.cancelled-queued',
+            'engine.cancelled',
             'lab',
             ['fetch macos'],
             ['images.update done', 'machines.create cancelled', 'machines.create done'],
         ]);
         await reached(registry, 'done');
+    });
+
+    test('a make cancelled while its claim waits for the turn never claims, and is told it was cancelled before it ran', async () => {
+        // Given - a delete that holds the turn, and a make of dev whose claim waits behind it
+        const registry = new Operations({ now: () => 0 });
+        const holder = lasting('machines.delete', false, 'deleted');
+        const ran: string[] = [];
+        const calls = engine([holder.handler, making({ claim: open, make: open }, ran)], registry);
+        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"web"}');
+        await holder.started;
+        const dev = settled(
+            found(calls, 'machines.create').invoke(
+                asker([], reading),
+                '{"name":"dev","image":"macos"}',
+            ),
+        );
+        await Bun.sleep(20);
+
+        // When - the make's operation is cancelled, then the delete ends
+        const devs = registry.list().find((one) => one.call === 'machines.create');
+        registry.cancel(devs?.id ?? '');
+        const cancelled = from(await dev).mode.code;
+        holder.release();
+        await deleting;
+
+        // Then - the make never claimed, and was told it was cancelled before it ran
+        expect([cancelled, ran]).toStrictEqual(['engine.cancelled-queued', []]);
     });
 
     test("a make's phases carry its operation's id as its token; a delete stops the make of that token alone, which takes its record back under its claim's keys", async () => {
@@ -286,7 +313,7 @@ describe('staged', () => {
         expect([fetchAfter, ran, cancelled, runs, sorted(registry)]).toStrictEqual([
             ['images.update running', 'machines.create running'],
             [`token ${ids['machines.create'] ?? ''}`, 'claim dev', 'undone dev'],
-            'engine.cancelled-queued',
+            'engine.cancelled',
             ['fetch macos'],
             ['images.update done', 'machines.create cancelled'],
         ]);

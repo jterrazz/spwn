@@ -1,7 +1,8 @@
 import { readBack, stored } from '@spwn/core/engine/engine/contract/operations';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
-import { from } from '@spwn/core/kernel/failure/mode';
+import { FailureError, refused } from '@spwn/core/kernel/failure/failure';
+import { from, Mode } from '@spwn/core/kernel/failure/mode';
 
 import { Operations, week } from '../registry.ts';
 import type { Operation } from '../registry.ts';
@@ -107,9 +108,53 @@ describe('registry', () => {
         ]);
     });
 
+    test('a failed operation keeps the words of its failure beside its code, in the memory and read back by the next engine', async () => {
+        // Given - a make registered over a store
+        const kept = store();
+        const registry = new Operations({ kept, now: () => 1 });
+        const { id } = registry.begun({
+            call: 'machines.create',
+            cancel: () => undefined,
+            target: { kind: 'machine', name: 'dev' },
+        });
+
+        // When - it fails on a refusal of the engine, and a new registry opens over the same store
+        registry.ended(id, {
+            by: 'work',
+            error: new FailureError(
+                new Mode({
+                    code: 'machine.no-image',
+                    repair: 'fetch it',
+                    type: refused,
+                    when: 'no image of that name is on this Mac',
+                }),
+                'ubuntu-24.04',
+            ),
+            kind: 'threw',
+        });
+        await Bun.sleep(20);
+        const next = new Operations({ kept, now: () => 2 });
+        await next.opened(() => undefined);
+
+        // Then - both say its code and its words, never its code alone
+        const words = 'no image of that name is on this Mac: ubuntu-24.04';
+        expect([
+            registry.find(id).failure,
+            registry.find(id).said,
+            next.find(id).failure,
+            next.find(id).said,
+        ]).toStrictEqual(['machine.no-image', words, 'machine.no-image', words]);
+    });
+
     test('an operation the memory kept is read back as it was registered, with nothing kept beside it', () => {
         // Given - an operation that ended, as the memory keeps it, its kind written first
-        const kept = { ...left, ended: 2, failure: 'images.unpulled', state: 'failed' };
+        const kept = {
+            ...left,
+            ended: 2,
+            failure: 'images.unpulled',
+            said: 'the image could not be fetched',
+            state: 'failed',
+        };
         const row = { kind: 'operation', ...stored(kept) };
 
         // When - it is read back

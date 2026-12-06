@@ -50,9 +50,10 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 // value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for.
 export { type Guest, identified, login, reaches } from './machine/machine/composition.ts';
 
-// value: what the engine's lock table keys an act by: the id a make derives from a name, and the images fetched alone.
+// value: what the engine's lock table keys an act by: the id a make derives from a name, and the guest an image is
+// built in; and the images fetched alone, which no clash of a make's id may name.
 export { idOf } from './machine/machine/composition.ts';
-export { pinned } from './machine/image/composition.ts';
+export { buildGuestOf, pinned } from './machine/image/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
 // journal; the readers of the plugins, the store's files, the Library's files and its images' names (amendment 112).
@@ -238,6 +239,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         ...(fleeted.root === undefined ? {} : { root: fleeted.root }),
         shelf: reach.shelf,
         ...spelled(grounds, reach),
+        thisMac: here(reach.shelf),
     });
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);

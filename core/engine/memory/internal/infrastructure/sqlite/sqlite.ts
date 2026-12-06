@@ -6,9 +6,12 @@ import { planned } from '../../../../../kernel/record/record.ts';
 import type { Move, Row, Shelf as Shelved } from '../../../../../kernel/record/record.ts';
 import { unopened } from '../../../contract/memory.ts';
 import type { Found, Place } from '../../../contract/memory.ts';
+import { releases } from '../../domain/releases.ts';
+import type { Release } from '../../domain/releases.ts';
 import { checked, companions, file, madeMemory, owned, unmoved } from './checks.ts';
 import { disk } from './driver.ts';
 import type { Driver } from './driver.ts';
+import { copied, forwarded } from './forward.ts';
 import { named, rowsOf, shapeOf, statements } from './rows.ts';
 import type { Kept } from './rows.ts';
 import { judged, refusedUnless, shaped } from './stamp.ts';
@@ -120,12 +123,12 @@ function journaled(database: Database): Shape {
 
 // invariant: a memory made and never given its table is given it, with the stamp of this build, in one step that
 // reads its shape again inside it, so a memory another opener gave its table first is judged, never made twice.
-function made(shelf: Shelf, stamp: number): void {
+function made(shelf: Shelf, stamp: number, ledger: readonly Release[]): void {
     const { database } = shelf;
     shelf.step(() => {
         const shape = shapeOf(database);
         if (shape.objects > 0) {
-            refusedUnless(shape, stamp);
+            refusedUnless(shape, stamp, ledger);
             return;
         }
         database.run(statements.table);
@@ -133,11 +136,30 @@ function made(shelf: Shelf, stamp: number): void {
     });
 }
 
-async function ready(shelf: Shelf, place: Place, stamp: number, opened: Found): Promise<void> {
+// value: an act of the opening whose raw error of the database is said as the memory not opened, and whose failure is
+// thrown as it is.
+async function said(act: () => unknown): Promise<void> {
+    try {
+        await act();
+    } catch (error) {
+        if (failure(error) !== undefined) {
+            throw error;
+        }
+        throw unopened.because(file, error);
+    }
+}
+
+async function ready(
+    shelf: Shelf,
+    place: Place,
+    built: { readonly ledger: readonly Release[]; readonly stamp: number },
+    opened: Found,
+): Promise<void> {
     const { database } = shelf;
+    const { ledger, stamp } = built;
     const shape = journaled(database);
     await unmoved(place, opened);
-    refusedUnless(shape, stamp);
+    const kind = refusedUnless(shape, stamp, ledger);
     try {
         database.run('PRAGMA journal_mode = WAL');
     } catch (error) {
@@ -146,15 +168,16 @@ async function ready(shelf: Shelf, place: Place, stamp: number, opened: Found): 
     for (const name of companions) {
         await owned(place, name, true);
     }
-    if (shape.objects === 0) {
-        try {
-            made(shelf, stamp);
-        } catch (error) {
-            if (failure(error) !== undefined) {
-                throw error;
-            }
-            throw unopened.because(file, error);
-        }
+    if (kind === 'made') {
+        await said(() => {
+            made(shelf, stamp, ledger);
+        });
+    }
+    if (kind === 'migrated') {
+        await said(async () => await copied(shelf, place, shape.number, new Date()));
+        await said(() => {
+            forwarded(shelf, shape.number, stamp, ledger);
+        });
     }
 }
 
@@ -176,15 +199,21 @@ function connected(driver: Driver, place: Place): Database {
 // link followed, and must be a regular file of its owner alone, with one name; the memory is made through the
 // descriptor at 0600 when it is missing, its shape judged on a connection that writes nothing, then opened by the
 // path, and read again through the descriptor once open, so the file the database opened is the one checked. A memory
-// of any shape but the one of the stamp it is handed is refused before anything is written to it; a memory made and
+// of any shape but the one of the stamp it is handed is refused before anything is written to it, unless that stamp
+// heads the ledger and the memory is of an earlier release, which is copied, then brought forward; a memory made and
 // never given its table is given it, with that stamp.
-export async function open(place: Place, stamp: number, driver: Driver = disk): Promise<Shelf> {
+export async function open(
+    place: Place,
+    stamp: number,
+    driver: Driver = disk,
+    ledger: readonly Release[] = releases,
+): Promise<Shelf> {
     await checked(place, 'engine');
     const opened = await madeMemory(place);
-    await judged(driver, place, stamp);
+    await judged(driver, place, stamp, ledger);
     const shelf = new Shelf(connected(driver, place));
     try {
-        await ready(shelf, place, stamp, opened);
+        await ready(shelf, place, { ledger, stamp }, opened);
     } catch (error) {
         await shelf.close();
         throw error;

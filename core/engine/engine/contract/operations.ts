@@ -30,7 +30,8 @@ export type Step = {
 
 // value: an act that lasts, as the engine registers it once its word is given (LONG-ACTIONS section 3.3, as
 // JUDGEMENT-2026-12-05 section 1.4 amends it): a random id, its call, its target and label, who asked it, where it
-// stands, its steps, when it started and ended, the code it failed on, and whether it can be cancelled. It never holds
+// stands, its steps, when it started and ended, the code it failed on and the words of that failure, kept so a reader
+// after a restart still says why (LA-L8 F5), and whether it can be cancelled. It never holds
 // the call's answer, nor anything the call was handed. Its state is `queued`, `running`, `cancelling`, `done`,
 // `failed`, `cancelled` or `interrupted`, and `by` is `owner` or `engine`.
 export type Operation = {
@@ -41,6 +42,7 @@ export type Operation = {
     readonly failure?: string | undefined;
     readonly id: string;
     readonly label: string;
+    readonly said?: string | undefined;
     readonly started: number;
     readonly state: string;
     readonly steps: readonly Step[];
@@ -67,6 +69,7 @@ export const operation = wire.document('Operation', {
     failure: wire.sometimes(wire.text()),
     id: wire.text(),
     label: wire.text(),
+    said: wire.sometimes(wire.text()),
     started: wire.number(),
     state: wire.text(),
     steps: wire.list(step),
@@ -107,6 +110,11 @@ export const storedOperation = new Document<Stored>({
             failure: optional(text, 'the code of the failure it ended on', label),
             id: required(text, 'its random id', label),
             label: required(text, 'what it is called in the window', label),
+            said: optional(
+                text,
+                'the words of the failure it ended on, what it is about after them',
+                label,
+            ),
             started: required(moment, 'when it was asked', label),
             state: standing,
             steps: required(steps, 'its steps', label),
@@ -148,6 +156,7 @@ export function readBack(one: Stored): Operation {
         target: { kind: one.target.kind, name: one.target.name },
         ...(one.ended === undefined ? {} : { ended: Number(one.ended) }),
         ...(one.failure === undefined ? {} : { failure: one.failure }),
+        ...(one.said === undefined ? {} : { said: one.said }),
     };
 }
 
@@ -173,6 +182,14 @@ export const cancelledOperation = new Mode({
     repair: 'ask the act again when you want it',
     type: refused,
     when: 'the operation was cancelled before it ran, so it did nothing',
+});
+
+// value: an operation cancelled once its work ran, which took back what it had begun (LA-L9 read finding 6).
+export const cancelledRunning = new Mode({
+    code: 'engine.cancelled',
+    repair: 'ask the act again when you want it',
+    type: refused,
+    when: 'the operation was cancelled while it ran, and what it had begun was taken back',
 });
 
 const inputs = {} as const;

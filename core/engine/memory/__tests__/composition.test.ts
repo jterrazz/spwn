@@ -15,8 +15,8 @@ import {
     required,
     string,
 } from '../../../kernel/schema/schema.ts';
-import { check, compose, disk, print, shapes, stamp } from '../composition.ts';
-import { otherShape, unshaped } from '../contract/memory.ts';
+import { check, compose, disk, print, released, releases, shapes, stamp } from '../composition.ts';
+import { behind, otherShape, unshaped } from '../contract/memory.ts';
 import { held, shapeOf } from '../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
 import { open } from '../internal/infrastructure/sqlite/sqlite.ts';
 
@@ -86,6 +86,57 @@ describe('composition', () => {
         expect(stamps[0]).toBe(golden);
         expect(new Set(stamps).size).toBe(4);
         expect(stamps.every((one) => one > 0 && one < 2 ** 31)).toBe(true);
+    });
+
+    test('this build is the last release: the ledger is headed by its stamp, and a moved shape is not released', () => {
+        // Given - the shape of the memory, and the same shape with one store moved
+        const movedStore = new Map([...shapes, ['vault.book', print(moved)]]);
+
+        // When - each is checked against the ledger of the releases
+        const said = [released(stamp(), releases), released(stamp(movedStore), releases)];
+
+        // Then - the shape is the head, the switch's entry zero, and the moved one is told to append a release
+        expect(releases.at(-1)?.stamp).toBe(golden);
+        expect(said[0]).toBe('');
+        expect(said[1]).toContain(`stamped ${String(stamp(movedStore))}`);
+    });
+
+    test('a memory of an earlier release is brought forward by the engine, and refused as behind by the read with no engine', async () => {
+        // Given - a memory an earlier release made, and the ledger whose head is this proof's shape
+        const { dir, place } = held();
+        const earlier = await open(place, 5);
+        await earlier.put(context, 'journal.lines', 'a', encoder.encode('old'));
+        await earlier.close();
+        const forward = compose({
+            driver: disk,
+            releases: [
+                { release: 'earlier', stamp: 5 },
+                {
+                    release: 'this',
+                    stamp: stamp(table),
+                    step: (rows) => {
+                        rows.put('journal.lines', 'a', encoder.encode('new'));
+                    },
+                },
+            ],
+            shapes: table,
+            stores,
+        });
+
+        // When - the command line reads it, then the engine opens it, then the command line reads it again
+        const before = await refusal(async () => await forward.recall(place));
+        const shut = await forward.open(place);
+        await shut();
+        const [calls, closed] = await forward.recall(place);
+        const recalled = await handler(calls, 'memory.dump').invoke(context, '{}');
+        await closed();
+
+        // Then - the read was refused as behind, and the engine brought it to this build's stamp through the step
+        expect(before).toBe(behind.code);
+        expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp(table));
+        expect(marshal(recalled)).toBe(
+            '{"rows":[{"store":"journal.lines","key":"a","document":"new"}]}',
+        );
     });
 
     test('the program is refused at its composition for a kept store the shape does not name, or whose shape moved', () => {

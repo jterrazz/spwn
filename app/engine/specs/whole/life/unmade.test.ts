@@ -59,7 +59,7 @@ describe('unmade', () => {
             true,
             '{"answer":{"id":"dev","name":"dev"}}',
             '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
-            'engine.cancelled-queued',
+            'engine.cancelled',
             true,
             true,
             true,

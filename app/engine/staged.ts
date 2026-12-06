@@ -1,4 +1,4 @@
-import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
+import { cancelledOperation, cancelledRunning } from '@spwn/core/engine/engine/contract/operations';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phasedOn } from '@spwn/core/kernel/call/phased';
 import type { Phases } from '@spwn/core/kernel/call/phased';
@@ -102,7 +102,8 @@ function phasesOf(
 // no bound, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
 // and takes the keys of each phase as it comes to it, its token its operation's id; an act no operation runs takes its
 // row's keys whole. One whose own context ended under it, by its cancel or the engine's end, is refused
-// `engine.cancelled-queued`, never told as a failure its call does not declare.
+// `engine.cancelled-queued` while its claim had not run, and `engine.cancelled` once it had, so a make that claimed
+// its machine is never told it did nothing (LA-L9 read finding 6); never a failure its call does not declare.
 export function alone(handler: Handler, one: Under, asked: Guarding, lasts: boolean): Handler {
     const { name } = handler.meta();
     const keys = asked.keyed ?? unnamed;
@@ -128,9 +129,14 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                     asking,
                 );
             }
+            const tell = claimedOf(context);
+            let ran = false;
             const phases = phasesOf(one, stage, {
                 asking,
-                claimed: claimedOf(context),
+                claimed: (id) => {
+                    ran = true;
+                    tell(id);
+                },
                 fetches,
                 input: words,
                 token,
@@ -141,7 +147,10 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                     try {
                         return await handler.invoke(phasedOn(acting, phases), input, each);
                     } catch (error) {
-                        throw context.signal.aborted ? cancelledOperation.of(name) : error;
+                        if (!context.signal.aborted) {
+                            throw error;
+                        }
+                        throw (ran ? cancelledRunning : cancelledOperation).of(name);
                     }
                 },
                 asking,

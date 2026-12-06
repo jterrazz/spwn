@@ -17,7 +17,7 @@ import {
 import type { Need } from '../findings/contract/findings.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
-import type { Memory } from '../memory/composition.ts';
+import type { Memory, Place } from '../memory/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
 import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
 import type { Keychain, Presence } from '../vault/composition.ts';
@@ -295,6 +295,6 @@ function listing(world: World, spaces: Spaces | undefined): Listing {
 }
 
 // value: the place the memory opens in: the folder the engine holds, and the user it runs as.
-function placeOf(folder: Held, uid: number): Parameters<Memory['open']>[0] {
-    return { at: folder.stat, here: folder.here, made: folder.made, path: folder.path, uid };
+function placeOf({ here, made, path, renamed, stat }: Held, uid: number): Place {
+    return { at: stat, here, made, path, renamed, uid };
 }

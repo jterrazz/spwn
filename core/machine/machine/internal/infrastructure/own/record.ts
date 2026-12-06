@@ -124,6 +124,11 @@ export function written(one: Record): Uint8Array {
 // known as such only by its record.
 export const store = declare('machine.machines', kept, document);
 
+// invariant: a build guest's record names its base by digest, as `marked` writes it; an image's name holds no `@`.
+export function building(one: Record): boolean {
+    return one.image.includes('@');
+}
+
 // value: the system a record says its machine runs: a machine of an unread system counts as one running macOS.
 export function systemOf(one: Record): string {
     return one.system === unread ? macOS : one.system;
@@ -133,6 +138,7 @@ export function systemOf(one: Record): string {
 // (JUDGEMENT-2026-12-05 section 1.4); the operations say which.
 export function notMade(one: Record): Machine {
     return {
+        ...builds(one),
         ephemeral: one.ephemeral === true,
         id: one.id,
         name: one.name,
@@ -140,10 +146,15 @@ export function notMade(one: Record): Machine {
     };
 }
 
+function builds(one: Record): { readonly build?: true } {
+    return building(one) ? { build: true } : {};
+}
+
 // value: a guest of the hypervisor as the fleet lists it, by the record that says Spwn made it: its disk, its state, its
 // system, and whether it is a throwaway.
 export function seen(guest: Guest, one: Record): Machine {
     return {
+        ...builds(one),
         disk: guest.disk,
         ephemeral: one.ephemeral === true,
         id: guest.name,

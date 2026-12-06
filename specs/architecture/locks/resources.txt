@@ -1,9 +1,11 @@
 # The resource table of the engine's locks (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4).
 # An act is narrowed out of the turn only when every store, file and outside namespace it writes is a row here, and
 # every other writer of that row takes one of the row's keys. `guest` is the guest of the input's image, or of the id a
-# make derives from its name; `images` is the image store whole; a trailing `!` takes it exclusive.
+# make derives from its name; `build` is the guest that image is built in, or the id a make derives as its name;
+# `images` is the image store whole; a trailing `!` takes it exclusive.
 # resource | keys that cover it | writers
 the hypervisor's guest named by an image | guest images! | images.update images.build images.delete machines.create engine.uninstall memory.reset
+the hypervisor's guest an image is built in, and the record that says Spwn made it | build images! | images.update images.build machines.create engine.uninstall
 the image's record in the engine's memory | guest images! | images.update images.build images.delete engine.uninstall memory.reset
 the images the engine says are being fetched | guest images! | images.update
 the operations the registry holds and their store `engine.operations`, written by the registry alone, one change at a time | operations | operations.cancel images.update machines.create memory.reset engine.uninstall
