@@ -125,7 +125,7 @@ export function unmeasured(one: Operation): Operation {
 }
 
 export function stored(one: Operation): Stored {
-    const { ended, started, ...rest } = unmeasured(one);
+    const { ended, started, ...rest } = one;
     return {
         ...rest,
         started: String(started),
