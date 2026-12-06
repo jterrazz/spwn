@@ -1,4 +1,12 @@
-import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    lstatSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { createSystem, git, realKernel } from '../../../composition.ts';
@@ -130,8 +138,14 @@ export function ownedAlone(at: string): void {
     ]) {
         chmodSync(folder, 0o755);
     }
-    for (const file of [join(at, '.git', 'HEAD'), join(at, '.git', 'config')]) {
-        chmodSync(file, 0o644);
+    for (const file of [
+        join(at, '.git', 'HEAD'),
+        join(at, '.git', 'config'),
+        join(at, '.git', 'packed-refs'),
+    ]) {
+        if (existsSync(file)) {
+            chmodSync(file, 0o644);
+        }
     }
 }
 
