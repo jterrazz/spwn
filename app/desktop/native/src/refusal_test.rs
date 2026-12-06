@@ -178,6 +178,69 @@ fn a_lock_of_a_pid_or_of_another_engine_holds_no_refusal() {
     assert_eq!(told(&expected), "w\n  repair: r");
 }
 
+// value: the refusal `code` an engine of `pid` leaves in its lock, in the words `refusing` writes.
+fn left_by(pid: u32, code: &str) -> String {
+    format!(
+        "{{\"pid\":{pid},\"refused\":{{\"code\":\"{code}\",\"repair\":\"{REPAIR}\",\"subject\":\"memory.db: shape 7, and this build reads 9\",\"when\":\"{WHEN}\"}}}}\n"
+    )
+}
+
+// value: the app's engine refused its memory's shape in its words and ended; then the lock is left as a later engine
+// value: left it, by `left`, while `held` says whether one holds it now.
+fn after_a_later_engine(name: &str, left: &str, held: bool) -> Option<Refusal> {
+    let (state, program) = refusing(
+        name,
+        OTHER_SHAPE,
+        &format!("echo \"{WHEN}: memory.db: shape 7, and this build reads 9\" >&2\necho '  repair: {REPAIR}' >&2"),
+    );
+    let engine = Engine::default();
+    engine.hold(start(&program).unwrap());
+    let _ = refused_within(&engine, &state);
+    std::fs::write(state.join(LOCK), left).unwrap();
+    let holder = std::fs::File::open(state.join(LOCK)).unwrap();
+    if held {
+        assert_eq!(unsafe { libc::flock(holder.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) }, 0);
+    }
+    let said = refusal(&engine, &state);
+    drop(holder);
+    engine.end();
+    said
+}
+
+// invariant: the refusal left in a lock nobody holds is the refusal of the last engine that took it, so it is read for
+// invariant: the engine the app saw end when that one said the very words it tells, whatever pid it names: a refused
+// invariant: engine started again leaves its own pid there, and the fresh memory is still offered (PREVIEW-FIX,
+// invariant: the preview of 2026-12-06's finding 1).
+#[test]
+fn a_refusal_left_in_a_lock_nobody_holds_is_read_for_the_same_words_of_another_pid() {
+    // Given - the app's engine that refused its memory's shape, and the same refusal left by another pid, unheld
+    let said = after_a_later_engine("later", &left_by(1, OTHER_SHAPE), false);
+
+    // Then - its words, and the code the lock holds
+    assert_eq!(
+        said,
+        Some(Refusal {
+            said: format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}"),
+            code: Some(String::from(OTHER_SHAPE)),
+            fresh: true,
+        })
+    );
+}
+
+// invariant: a lock an engine holds now is of a running engine, and its other words are another refusal: neither is
+// invariant: read for an engine of another pid.
+#[test]
+fn a_refusal_of_another_pid_is_not_read_while_held_nor_for_other_words() {
+    // Given - the same refusal of another pid while one holds the lock, and another refusal of another pid, unheld
+    let held = after_a_later_engine("later-held", &left_by(1, OTHER_SHAPE), true);
+    let other = after_a_later_engine("later-other", &left_by(1, "engine.foreign").replace(WHEN, "w"), false);
+
+    // Then - the words, never the code
+    let words = format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}");
+    assert_eq!(held, Some(Refusal { said: words.clone(), code: None, fresh: false }));
+    assert_eq!(other, Some(Refusal { said: words, code: None, fresh: false }));
+}
+
 // value: a folder of state with the engine's lock, a memory stamped `stamp` by SQLite's header, and the log SQLite
 // value: keeps beside it.
 fn memory(name: &str, stamp: u32) -> (PathBuf, Vec<u8>) {
