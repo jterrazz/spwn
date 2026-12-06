@@ -109,6 +109,8 @@ fn the_process_writes_the_opener_of_a_terminal_and_sets_the_memory_aside_and_no_
     assert_eq!(said_times("set_aside(", refusal), 1);
     assert_eq!(said_times("set_aside(", window), 1);
     assert!(body(window, "pub fn window_fresh_memory(", "").contains("if !confirmed {"));
+    assert!(body(window, "pub fn window_fresh_memory(", "")
+        .contains("if !crate::refusal::refusal(&engine, &state).is_some_and(|refused| refused.fresh) {"));
 }
 
 const PANEL: [(&str, &str); 11] = [
