@@ -1,6 +1,7 @@
 import { background } from '@spwn/core/kernel/confirmation/context';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { errNotExist } from '../../../../contract/ports.ts';
+import { errForeign, errNotExist } from '../../../../contract/ports.ts';
 import type { Clone, Entry } from '../../../../contract/ports.ts';
 import { errMoved } from '../../../application/gateway/gateways.ts';
 import { Clones } from '../clones.ts';
@@ -146,6 +147,24 @@ describe('clones', () => {
 
         // Then - every file of the new commit, sorted
         expect(changed).toStrictEqual(['a.yaml', 'b.yaml']);
+    });
+
+    test('a clone refused as another user’s when its old commit is listed stays refused', async () => {
+        // Given - a clone whose new commit lists, and whose old commit is refused as another user's
+        const clone = cloneOf(two, { [two]: [file('a.yaml', 'a')] });
+        const refusing = {
+            ...clone,
+            entries: async (asked: Context, at: string, commit: string) =>
+                commit === one
+                    ? await Promise.reject(errForeign)
+                    : await clone.entries(asked, at, commit),
+        };
+
+        // When - what changed from the old commit is asked
+        const told = await failure(new Clones(refusing).changed(context, '/work/fleet', one, two));
+
+        // Then - errForeign, never a list of changes
+        expect(told).toBe(errForeign);
     });
 
     // invariant: a file of a clone is read at most at the bytes a file of the Library is read at, as a file of a copy
