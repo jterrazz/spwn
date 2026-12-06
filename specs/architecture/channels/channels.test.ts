@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { channels } from '../../../core/kernel/configuration/channels.ts';
@@ -7,6 +9,7 @@ import { programPath } from '../../../core/machine/machine/internal/domain/progr
 import { Block } from '../../../core/plugin/block.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { installer, owedFile, retired, table, unbaked } from '../__setup__/channels.ts';
+import { leafOf } from '../__setup__/rules/configured.ts';
 import { stood } from '../__setup__/rules/oldprogram.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
@@ -253,6 +256,57 @@ describe('channels', () => {
         expect(builds.length).toBeGreaterThan(1);
     });
 
+    test("the leaf the rules judge the sources under is next's, a folder name that is not the program's", () => {
+        // Given - the table, and a table whose next has no folder name, or the program's
+        const said = [
+            leafOf(channels, 'spwn'),
+            leafOf({ next: { leaf: 'Spwn Next' } }, 'spwn'),
+            leafOf({ next: { leaf: 'spwn' } }, 'spwn'),
+        ];
+
+        // Then - the table's is sound, and each other is refused
+        expect(said.map((one) => one.length)).toStrictEqual([0, 1, 1]);
+        expect(filesOnDisk(root).read('product.yaml')).not.toMatch(/^leaf:/mu);
+    });
+
+    test('a release is built only once no file is owed, and a word of the environment is never the channel', () => {
+        // Given - a list that owes one file, an empty one, and the check of the word run as make runs it
+        const folder = mkdtempSync(join(tmpdir(), 'channels-'));
+        const [owing, empty] = [join(folder, 'owing.txt'), join(folder, 'empty.txt')];
+        writeFileSync(owing, 'core/x/x.ts SPACES-9\n');
+        writeFileSync(empty, '');
+        const run = (
+            words: readonly string[],
+            env: Readonly<Record<string, string>> = {},
+        ): readonly [number, string] => {
+            const ran = Bun.spawnSync(
+                ['make', '--no-print-directory', '-s', 'channeled', ...words],
+                { cwd: root, env: { HOME: folder, PATH: '/usr/bin:/bin', ...env } },
+            );
+            const stderr = ran.stderr.toString();
+            return [ran.exitCode, stderr.includes('refused: ') ? 'refused' : stderr];
+        };
+
+        // When - each channel is checked against each list, and a channel is exported instead of named
+        const said = {
+            exported: run([], { CHANNEL: 'release' }),
+            nextOwing: run(['CHANNEL=next', `OWED=${owing}`]),
+            releaseEmpty: run(['CHANNEL=release', `OWED=${empty}`]),
+            releaseOwing: run(['CHANNEL=release', `OWED=${owing}`]),
+            releaseTree: run(['CHANNEL=release']),
+        };
+        rmSync(folder, { force: true, recursive: true });
+
+        // Then - only the release with a file owed, and the exported word, are refused
+        expect(said).toStrictEqual({
+            exported: [2, 'refused'],
+            nextOwing: [0, ''],
+            releaseEmpty: [0, ''],
+            releaseOwing: [2, 'refused'],
+            releaseTree: [0, ''],
+        });
+    });
+
     test('no file names a channel outside the table but the files owed to the lot that draws them from it', () => {
         // Given - the tree as it is
 
@@ -285,6 +339,36 @@ describe('channels', () => {
             'a file that names the identifier retired',
             { 'app/x/x.json': `{ "identifier": "${retired}" }\n` },
             ['app/x/x.json: names a channel'],
+        ],
+        [
+            'a Makefile that names an app',
+            { Makefile: 'APP := bundle/macos/Spwn Next.app\n' },
+            ['Makefile: names a channel'],
+        ],
+        [
+            'a property list that names an id',
+            { 'app/x/Info.plist': '<string>sh.spwn.app</string>\n' },
+            ['app/x/Info.plist: names a channel'],
+        ],
+        [
+            'a manifest of a crate named as a leaf',
+            { 'app/x/Cargo.toml': '[package]\nname = "spwn-next"\n' },
+            ['app/x/Cargo.toml: names a channel'],
+        ],
+        [
+            'a page whose title is an app',
+            { 'app/x/index.html': '<title>Spwn Next</title>\n' },
+            ['app/x/index.html: names a channel'],
+        ],
+        [
+            "the product's declaration that names a leaf",
+            { 'product.yaml': 'leaf: spwn-next\n' },
+            ['product.yaml: names a channel'],
+        ],
+        [
+            'a script that builds a bundle, among the proofs',
+            { 'app/x/specs/bench/build-x.sh': 'name="Spwn Next"\n' },
+            ['app/x/specs/bench/build-x.sh: names a channel'],
         ],
         [
             'a listed file that names none any more',

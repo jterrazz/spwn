@@ -128,12 +128,22 @@ describe('fresh', () => {
         expect([refused, rows.length]).toStrictEqual([keychainKept.code, 3]);
     });
 
-    test('the repair of a kept keychain names the service the items are kept under', () => {
-        // Given - the failure of a keychain that keeps its items, and the service of the program's items
-        const { repair } = keychainKept;
+    test("a kept keychain names the service the items are kept under, the program's own, and its words name no channel", async () => {
+        // Given - a memory and a keychain that refuses
+        const items = new Items(2);
+        items.refusing = true;
+        const memory = new Memory([kept, seen], planted(), items.forget);
 
-        // Then - the repair sends the person to the items of that service, word for word
-        expect(repair).toContain(` under ${keychain} in Keychain Access`);
+        // When - it starts fresh
+        const said = await memory.reset(context, { fresh: 'true' }).then(
+            () => undefined,
+            (error: unknown) => failure(error),
+        );
+
+        // Then - its subject is the program's service, and the repair sends the person to the items of that service
+        expect([said?.mode.code, said?.subject]).toStrictEqual([keychainKept.code, keychain]);
+        expect(keychainKept.repair).toContain('the items under the service named above in Keychain Access');
+        expect(`${keychainKept.when} ${keychainKept.repair}`).not.toMatch(/sh\.spwn/u);
     });
 
     test('a computer with no keychain starts fresh with the memory alone, and says no keychain', async () => {
