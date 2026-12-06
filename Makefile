@@ -134,6 +134,7 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.door) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/spwn-supervise $(DOOR_SHIPPED)/darwin-arm64.supervise || exit 1; \
 		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.supervise) || exit 1; \
+		cp $(DOOR_BUILT)/linux-arm64.door $(DOOR_BUILT)/linux-arm64.door.sha256 $(DOOR_SHIPPED)/ || exit 1; \
 		{ test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR))" && git rev-parse HEAD:$(DOOR) || echo uncommitted; } > $(DOOR_SHIPPED)/tree || exit 1;; \
 	Darwin) \
 		echo "cargo build --release --locked --target $(DOOR_DARWIN)"; \
@@ -215,7 +216,21 @@ $(STRIKE) bun-$(1) $(GUEST_FOLDER)/$(1)/runtime
 $(call shipped,bun-$(1),$(GUEST_FOLDER)/$(1),spwn:app/cli/spwn.bin.ts)$(PACK) $(GUEST_FOLDER)/$(1)/spwn $(GUEST_FOLDER)/$(1)
 endef
 
-guest-programs: bun door ## On a Linux bench: build the guest's own program, the command line, for Linux and macOS on arm64, check it, and pack it beside its sum into .artifacts/guest-programs, which make darwin then embeds in the engine
+# invariant: a Mac builds the guests' programs too, by Bun's cross-compilation, with the Linux door a Linux bench linked
+# and laid in `.artifacts/door/shipped/` (no Mac links it), refused as `mac-door` refuses that folder: missing, or built
+# from another `native/door` than the clone holds; so a release built on a Mac ships the programs a machine is made with
+# (PREVIEW-FIX, the preview of 2026-12-06's finding 3).
+define linux-door
+@if [ "$$(uname -s)" = Darwin ]; then \
+	test -f $(DOOR_SHIPPED)/linux-arm64.door && test -f $(DOOR_SHIPPED)/linux-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no Linux door, which the guest's program for Linux carries: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }; \
+	test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR))" || { echo "refused: $(DOOR) in this clone differs from its commit, so the door in $(DOOR_SHIPPED)/ cannot be said to be built from it" >&2; exit 2; }; \
+	test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR))" >&2; exit 2; }; \
+	cp $(DOOR_SHIPPED)/linux-arm64.door $(DOOR_SHIPPED)/linux-arm64.door.sha256 $(DOOR_BUILT)/; \
+fi
+endef
+
+guest-programs: bun door ## Build the guest's own program, the command line, for Linux and macOS on arm64, check it, and pack it beside its sum into .artifacts/guest-programs, which make darwin then embeds in the engine; on a Mac, with the Linux door a bench linked in .artifacts/door/shipped
+	$(linux-door)
 	rm -rf $(GUEST_FOLDER)
 	$(call guest,linux-arm64)
 	$(call guest,darwin-arm64)
