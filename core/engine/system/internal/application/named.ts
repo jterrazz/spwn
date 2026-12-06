@@ -69,14 +69,15 @@ export async function openedFile(
     }
 }
 
-// value: the bytes of a descriptor from where its last read left, at most `most`.
-export async function readAll(
-    reach: Reach,
-    fd: number,
-    most: number,
-    name: string,
-): Promise<Uint8Array> {
+// value: the bytes of a descriptor read whole, and their sum.
+export type Whole = { readonly bytes: Uint8Array; readonly sum: string };
+
+// invariant: the bytes of a descriptor are read from where its last read left, at most `most`, one chunk at a time,
+// each chunk summed as it comes: no sum of a whole file is made in one step, so a large file never holds the engine's
+// one thread longer than a chunk takes.
+export async function readAll(reach: Reach, fd: number, most: number, name: string): Promise<Whole> {
     const parts: Uint8Array[] = [];
+    const sum = createHash('sha256');
     let total = 0;
     while (total < most) {
         const chunk = reach.sure(
@@ -86,6 +87,7 @@ export async function readAll(
         if (chunk.length === 0) {
             break;
         }
+        sum.update(chunk);
         parts.push(chunk);
         total += chunk.length;
     }
@@ -95,7 +97,7 @@ export async function readAll(
         whole.set(part, at);
         at += part.length;
     }
-    return whole;
+    return { bytes: whole, sum: sum.digest('hex') };
 }
 
 // value: where bytes are written: the place in the file the first of them goes, and the name said.
@@ -181,7 +183,7 @@ export async function held(
             let data: Uint8Array = new Uint8Array();
             if (file !== undefined) {
                 try {
-                    data = await readAll(reach, file.fd, mostHeld + 1, name);
+                    data = (await readAll(reach, file.fd, mostHeld + 1, name)).bytes;
                 } finally {
                     await reach.close(file.fd);
                 }
@@ -269,10 +271,10 @@ export async function readFile(reach: Reach, name: string, most: number): Promis
                 throw tooLarge.of(name);
             }
             const data = await readAll(reach, file.fd, most + 1, name);
-            if (data.length > most) {
+            if (data.bytes.length > most) {
                 throw tooLarge.of(name);
             }
-            return { bytes: data, owner: file.stat.uid, seen: saw(data) };
+            return { bytes: data.bytes, owner: file.stat.uid, seen: { sum: data.sum, there: true } };
         } finally {
             await reach.close(file.fd);
         }

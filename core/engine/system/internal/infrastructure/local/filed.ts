@@ -8,8 +8,8 @@ import {
     lstatSync,
     mkdirSync,
     openSync,
+    read as readFrom,
     readdirSync,
-    readSync,
     realpathSync,
     rmSync,
     statSync,
@@ -37,9 +37,17 @@ function refused(given: number, most: number): Answer<never> | undefined {
 }
 
 // value: the bytes that follow the place the last read left, as many as there were up to the count, none at the end.
-function read(fd: number, count: number): Uint8Array {
+async function read(
+    numbered: Numbering['numbered'],
+    fd: number,
+    count: number,
+): Promise<Answer<Uint8Array>> {
     const bytes = new Uint8Array(count);
-    return bytes.subarray(0, readSync(fd, bytes, 0, count, null));
+    return await new Promise((answer) => {
+        readFrom(fd, bytes, 0, count, null, (error, got) => {
+            answer(error === null ? { value: bytes.subarray(0, got) } : { errno: numbered(error) });
+        });
+    });
 }
 
 // value: EINVAL for a descriptor opened to append, which `appending` holds.
@@ -48,7 +56,8 @@ function appended(fd: number, appending: ReadonlySet<number>): Answer<never> | u
 }
 
 // invariant: the verbs on a descriptor that need no door, the door's own descriptors among them, each run at once and
-// answered as a promise settled with it. A write puts its bytes at the place it is given, so a descriptor opened to
+// answered as a promise settled with it, but a read: it is made away from the engine's one thread, which answers
+// other calls while the bytes come, so a file read whole in chunks never holds it. A write puts its bytes at the place it is given, so a descriptor opened to
 // append is never written: Linux would append the bytes and macOS put them at the place, and the kernel answers one
 // thing on both, EINVAL.
 export function described(
@@ -66,8 +75,7 @@ export function described(
             await done(numbered, () => {
                 fsyncSync(fd);
             }),
-        read: async (fd, count) =>
-            refused(count, mostRead) ?? (await settled(numbered, () => read(fd, count))),
+        read: async (fd, count) => refused(count, mostRead) ?? (await read(numbered, fd, count)),
         write: async (fd, bytes, at) =>
             refused(at, Number.MAX_SAFE_INTEGER) ??
             appended(fd, appending) ??
