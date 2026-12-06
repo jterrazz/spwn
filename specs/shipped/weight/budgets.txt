@@ -1,0 +1,27 @@
+# What the programs built to ship may weigh (design/RESOURCES.md section 6, plan amendment 175): `make weight` on a
+# marked Linux guest, `make mac-weight` in the macOS build VM. A number only falls; a red budget is fixed or brought to
+# the owner, never raised. Each number is the lowest of RESOURCES.md's line and the value measured at WEIGHT-GATE's tip
+# (ENGINE-MEM's after-value where it measured the same thing) plus 10 % for memory and time, 5 % for a size.
+# Linux, tmp-bench6: start ENGINE-MEM 78 MB (bench 4), here 79.4; idle 300 s 59.3; most under load 179.8 (RESOURCES 115);
+# 30 s after the load 66.6 to 78.1; --version 39.8 to 44.2 ms (RESOURCES 35); status 80.3 to 86.7 ms (RESOURCES 45);
+# engine 182.6 MB with both guests' programs embedded; command line 111.5 MB.
+engine-rss-start linux 85 MB
+engine-rss-idle linux 66 MB
+engine-rss-load linux 115 MB
+engine-rss-after-load linux 86 MB
+engine-rss-one-machine-beating linux OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner (plan amendment 176, ENGINE-MEM's proof)
+cli-version linux 35 ms
+cli-status linux 45 ms
+engine-size linux 192 MB
+cli-size linux 115 MB
+# macOS, tmp-desktop1-build: start ENGINE-MEM 85 MB; command line 90.9 MB and engine 162.1 MB (ENGINE-MEM's make darwin).
+engine-rss-start macos 94 MB
+engine-rss-idle macos 95 MB
+engine-rss-load macos 145 MB
+engine-rss-after-load macos 145 MB
+engine-rss-one-machine-beating macos OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner (plan amendment 176, ENGINE-MEM's proof)
+cli-version macos 45 ms
+cli-status macos 60 ms
+engine-size macos 171 MB
+cli-size macos 95 MB
+bundle-size macos 275 MB

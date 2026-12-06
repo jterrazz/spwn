@@ -1,0 +1,241 @@
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+import { budgetsFile, budgetsOf, judged, systems } from './budgets.ts';
+import type { System } from './budgets.ts';
+
+const [system = '', given = '', called = '', bundled = ''] = process.argv.slice(2);
+const [engine = '', cli = '', bundle = ''] = [given, called, bundled].map((path) => (path === '' ? '' : resolve(path)));
+
+const tree = resolve(import.meta.dir, '../../../..');
+
+// value: how the engine is weighed, as `specs/acceptance/beside-today/weight.sh` weighs it: memory 5 s after it first
+// answers, after 300 s idle, under 100 calls a second for 30 s sampled every half second, and 30 s after the load; the
+// command line's time the median of 50 warm runs after 5 not counted.
+const settle = 5000;
+const idle = 300_000;
+const pace = 100;
+const loaded = 30_000;
+const after = 30_000;
+const runs = 50;
+const warmups = 5;
+
+const line = '{"call":"engine.status","input":{}}\n';
+const paths = '/usr/bin:/bin:/usr/sbin:/sbin';
+
+function isSystem(word: string): word is System {
+    return systems.some((one) => one === word);
+}
+
+// value: why this host may not run the gate, or nothing: a marked throwaway Linux guest, or a virtual Mac, never a Mac
+// a person uses.
+function refusal(on: System): string | undefined {
+    const host = process.platform === 'darwin' ? 'macos' : 'linux';
+    if (host !== on) {
+        return `the ${on} budgets are measured on ${on}, and this host runs ${host}`;
+    }
+    if (on === 'linux') {
+        return statSync('/var/tmp/spwn-proof-guest', { throwIfNoEntry: false }) === undefined
+            ? 'make weight runs on a marked throwaway Linux guest alone'
+            : undefined;
+    }
+    const virtual = Bun.spawnSync(['/usr/sbin/sysctl', '-n', 'kern.hv_vmm_present']).stdout.toString().trim();
+    return virtual === '1' ? undefined : 'make mac-weight runs in a virtual Mac alone';
+}
+
+const megabytes = (bytes: number): number => bytes / 1_000_000;
+
+// value: the resident memory of a process in megabytes, or nothing once it is gone.
+async function rss(pid: number): Promise<number | undefined> {
+    const ps = Bun.spawn(['/bin/ps', '-o', 'rss=', '-p', String(pid)], { stderr: 'ignore', stdout: 'pipe' });
+    const kibibytes = Number((await new Response(ps.stdout).text()).trim());
+    await ps.exited;
+    return Number.isFinite(kibibytes) && kibibytes > 0 ? megabytes(kibibytes * 1024) : undefined;
+}
+
+// value: the bytes a file takes, or every file under a folder, no link followed; nothing when there is none.
+function sizeOf(path: string): number | undefined {
+    const found = lstatSync(path, { throwIfNoEntry: false });
+    if (found === undefined) {
+        return undefined;
+    }
+    if (!found.isDirectory()) {
+        return found.size;
+    }
+    return readdirSync(path).reduce((sum, name) => sum + (sizeOf(join(path, name)) ?? 0), 0);
+}
+
+// value: the median time of a command run warm from `/` in an environment of its home, LANG and the system's PATH
+// alone, or nothing when one run did not exit 0, since a command that failed weighed nothing it is meant to.
+function timed(command: readonly string[], home: string): number | undefined {
+    const taken: number[] = [];
+    for (let run = 0; run < warmups + runs; run += 1) {
+        const from = performance.now();
+        const ran = Bun.spawnSync([...command], {
+            cwd: '/',
+            env: { HOME: home, LANG: 'en_US.UTF-8', PATH: paths },
+            stderr: 'ignore',
+            stdout: 'ignore',
+        });
+        const took = performance.now() - from;
+        if (ran.exitCode !== 0) {
+            return undefined;
+        }
+        if (run >= warmups) {
+            taken.push(took);
+        }
+    }
+    taken.sort((one, other) => one - other);
+    return taken[Math.floor((taken.length - 1) / 2)];
+}
+
+// value: whether one line asked on the engine's socket was answered within 5 s.
+async function ask(socket: string): Promise<boolean> {
+    return await new Promise((done) => {
+        let read = '';
+        const late = setTimeout(() => {
+            done(false);
+        }, 5000);
+        const end = (answered: boolean): void => {
+            clearTimeout(late);
+            done(answered);
+        };
+        Bun.connect({
+            socket: {
+                close(): void {
+                    end(read.includes('"answer"'));
+                },
+                data(open, part): void {
+                    read += part.toString();
+                    if (read.includes('\n')) {
+                        open.end();
+                    }
+                },
+                error(): void {
+                    end(false);
+                },
+                open(open): void {
+                    open.write(line);
+                },
+            },
+            unix: socket,
+        }).catch(() => {
+            end(false);
+        });
+    });
+}
+
+// value: the engine answered within 20 s of its start, or not.
+async function answered(socket: string): Promise<boolean> {
+    const from = performance.now();
+    while (performance.now() - from < 20_000) {
+        if (statSync(socket, { throwIfNoEntry: false }) !== undefined && (await ask(socket))) {
+            return true;
+        }
+        await Bun.sleep(20);
+    }
+    return false;
+}
+
+// value: the most memory the engine held while it was asked 100 lines a second for 30 s, or nothing when one line
+// went unanswered, since a load the engine did not carry weighs nothing.
+async function underLoad(pid: number, socket: string): Promise<number | undefined> {
+    let most = 0;
+    let sampling = true;
+    const sampler = (async (): Promise<void> => {
+        while (sampling) {
+            most = Math.max(most, (await rss(pid)) ?? 0);
+            await Bun.sleep(500);
+        }
+    })();
+    const asked: Promise<boolean>[] = [];
+    const every = 1000 / pace;
+    const from = performance.now();
+    for (let sent = 0; sent < (pace * loaded) / 1000; sent += 1) {
+        const wait = from + sent * every - performance.now();
+        if (wait > 0) {
+            await Bun.sleep(wait);
+        }
+        asked.push(ask(socket));
+    }
+    const all = await Promise.all(asked);
+    sampling = false;
+    await sampler;
+    const failed = all.filter((one) => !one).length;
+    console.log(`load: ${String(all.length)} lines asked, ${String(failed)} unanswered`);
+    return failed === 0 && most > 0 ? most : undefined;
+}
+
+// invariant: the engine runs from `/` in a home of its own made for the run and removed after, with an environment of
+// that home, LANG and the system's PATH alone, as the app starts it, its stdin held open; it is ended however the
+// measure ends.
+async function weighEngine(measured: Map<string, number | undefined>): Promise<void> {
+    const home = realpathSync(mkdtempSync('/tmp/spwn-weight-'));
+    mkdirSync(join(home, '.local', 'bin'), { mode: 0o700, recursive: true });
+    mkdirSync(join(home, '.ssh'), { mode: 0o700 });
+    const socket = join(home, '.local', 'state', 'spwn-next', 'engine.sock');
+    const log = join(tree, '.artifacts', 'weight', `${system}-engine`);
+    const started = Bun.spawn([engine, 'internal', 'engine'], {
+        cwd: '/',
+        env: { HOME: home, LANG: 'en_US.UTF-8', PATH: paths },
+        stderr: Bun.file(`${log}.err`),
+        stdin: 'pipe',
+        stdout: Bun.file(`${log}.out`),
+    });
+    try {
+        if (!(await answered(socket))) {
+            console.log(`the engine never answered: ${log}.err`);
+            return;
+        }
+        await Bun.sleep(settle);
+        measured.set('engine-rss-start', await rss(started.pid));
+        measured.set('cli-status', timed([cli, 'status'], home));
+        await Bun.sleep(idle);
+        measured.set('engine-rss-idle', await rss(started.pid));
+        measured.set('engine-rss-load', await underLoad(started.pid, socket));
+        await Bun.sleep(after);
+        measured.set('engine-rss-after-load', await rss(started.pid));
+    } finally {
+        started.kill('SIGTERM');
+        const ended = await Promise.race([started.exited.then(() => true), Bun.sleep(3000).then(() => false)]);
+        if (!ended) {
+            started.kill('SIGKILL');
+            await started.exited;
+        }
+        rmSync(home, { force: true, recursive: true });
+    }
+}
+
+async function weighed(on: System): Promise<number> {
+    const budgets = budgetsOf(readFileSync(join(tree, budgetsFile), 'utf8'));
+    if (budgets.refused.length > 0) {
+        console.log(budgets.refused.join('\n'));
+        return 1;
+    }
+    mkdirSync(join(tree, '.artifacts', 'weight'), { recursive: true });
+    const measured = new Map<string, number | undefined>([
+        ['engine-size', megabytes(sizeOf(engine) ?? 0)],
+        ['cli-size', megabytes(sizeOf(cli) ?? 0)],
+        ['cli-version', timed([cli, '--version'], '/nonexistent')],
+    ]);
+    if (on === 'macos') {
+        measured.set('bundle-size', megabytes(sizeOf(bundle) ?? 0));
+    }
+    await weighEngine(measured);
+    const verdict = judged(budgets.budgets, on, measured);
+    const written = [...measured].map(([name, value]) => `${name} ${on} ${value === undefined ? 'nothing' : value.toFixed(1)}`);
+    writeFileSync(join(tree, '.artifacts', 'weight', `${on}-measured.txt`), `${written.join('\n')}\n`);
+    console.log(verdict.said.join('\n'));
+    return verdict.red.length === 0 ? 0 : 1;
+}
+
+if (!isSystem(system) || engine === '' || cli === '' || (system === 'macos' && bundle === '')) {
+    console.log('refused: the gate is given linux or macos, the engine and the command line built to ship, and on macos the app bundle');
+    process.exit(2);
+}
+const refused = refusal(system);
+if (refused !== undefined) {
+    console.log(`refused: ${refused}`);
+    process.exit(2);
+}
+process.exit(await weighed(system));

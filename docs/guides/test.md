@@ -38,7 +38,11 @@ make -k mac                    # what only a Mac runs: on the throwaway macOS bu
 make oracle-world              # the Go oracle's engine on a bin of emulated programs: on tmp-bench3 or tmp-desktop1-build alone
 make port-ssh                  # ssh2 on Bun against the Go link's door, dial and agent and a real sshd: on tmp-bench3, tmp-bench4 or tmp-desktop1-build alone
 make kit-fuzz-long SEED=100001 # on demand: the TypeScript fake systems against the Go ones, 300,000 seeded sequences
+make weight                    # what the programs built to ship weigh, against their budgets: on a marked Linux guest alone
+make mac-weight                # the same of Spwn Next, its engine, command line and bundle: on the throwaway macOS build VM
 ```
+
+`make weight` and `make mac-weight` hold the engine's memory at start, idle, under a load and after it, the command line's `--version` and `status` times, and the size of each program and of the app to `specs/shipped/weight/budgets.txt`, whose numbers only fall: a measure above its line, or one that read nothing, is red, and `specs/shipped/weight/weight.test.ts`, in `make test`, refuses a line that rose from the base branch. A budget no bench can measure yet is written `OWED` with why. `mac-weight` builds the app by `build-next.sh` with the guests' programs a Linux bench packed copied to `.artifacts/guest-programs/`, as `mac-door` takes the door.
 
 `make oracle-world` runs where `/var/tmp/spwn-proof-guest` holds a throwaway guest's own words (`packages/test/double/src/bin.ts`): a bin handed to a built engine refuses to open anywhere else, since the Go oracle runs `/usr/bin/ssh`, `security`, `sudo`, `sandbox-exec`, `codesign`, `open` and `/bin/sh` by their paths, which no bin shadows. Every other target leaves its tests out.
 
