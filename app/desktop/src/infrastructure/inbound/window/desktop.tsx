@@ -12,13 +12,13 @@ import type { Navigated } from '../../../application/navigation/state.ts';
 import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
+import { Quitting } from './form.tsx';
 import { Foot, Switch, Tree } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
 import { useOperated } from './operated.tsx';
-import { Quitting } from './quit.tsx';
 import { Command, Confirming } from './sheet.tsx';
 import { Told } from './told.tsx';
 

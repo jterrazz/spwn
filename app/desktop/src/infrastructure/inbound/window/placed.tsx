@@ -1,11 +1,12 @@
 import type { Action, Navigation, NavigationGroup } from '@spwn/core/extension/display';
 import type { ReactElement } from 'react';
 
-import { Button } from '../../../../../../ui/components/package/src/index.ts';
 import type { Space } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { making, onPage, unended } from '../../../application/operations/state.ts';
+import { making, onPage } from '../../../application/operations/state.ts';
 import type { Operation, Operations } from '../../../application/operations/state.ts';
+import { OperationActs } from './form.tsx';
+import type { Handling } from './form.tsx';
 import { Progress } from './progress.tsx';
 
 // value: the pages an operation is placed on beside its target's own: Images for an image, the Overview of the
@@ -66,45 +67,6 @@ export function cancelling(operation: Operation): Action {
         label: `Cancel ${operation.label}`,
         weight: 'danger',
     };
-}
-
-/** What can be done with an operation drawn in its place: Cancel while it runs and can be, Dismiss once it ended. */
-export type Handling = {
-    readonly cancel: (operation: Operation) => void;
-    readonly forget: (id: string) => void;
-    readonly why: (id: string) => string | undefined;
-};
-
-/** The buttons of an operation drawn in its place or in the tray: Cancel while it runs and can be, Dismiss once ended. */
-export function OperationActs({
-    handling,
-    operation,
-}: {
-    readonly handling: Handling;
-    readonly operation: Operation;
-}): ReactElement | undefined {
-    if (unended(operation)) {
-        return operation.cancellable && operation.state !== 'cancelling' ? (
-            <Button
-                label="Cancel"
-                press={() => {
-                    handling.cancel(operation);
-                }}
-                small
-                weight="plain"
-            />
-        ) : undefined;
-    }
-    return (
-        <Button
-            label="Dismiss"
-            press={() => {
-                handling.forget(operation.id);
-            }}
-            small
-            weight="plain"
-        />
-    );
 }
 
 /**

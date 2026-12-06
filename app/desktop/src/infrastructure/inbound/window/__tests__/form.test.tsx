@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import { runningOf } from '../../../outbound/shell/quitting.ts';
-import { Quitting, QUITTING, quittingSaid } from '../quit.tsx';
+import { Quitting, QUITTING, quittingSaid } from '../form.tsx';
 
 function shelled(running: readonly string[] | undefined): {
     readonly quits: () => number;
@@ -32,7 +32,7 @@ function shelled(running: readonly string[] | undefined): {
     };
 }
 
-describe('quit', () => {
+describe('form', () => {
     // invariant: Quit Spwn while operations run asks first, naming them, with Wait and Cancel them and quit, and quits
     // invariant: nothing until the owner answers (plan amendment 162).
     test('a quit that waits on what runs asks Wait or Cancel them and quit, naming each operation', async () => {
