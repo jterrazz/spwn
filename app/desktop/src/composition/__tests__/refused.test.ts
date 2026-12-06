@@ -207,4 +207,26 @@ describe('refused', () => {
         expect(reads).toBe(1);
         expect(cancelled).toBeGreaterThanOrEqual(1);
     });
+
+    test('the end of the follow stops the wait begun while nobody answers (PREVIEW-FIX)', async () => {
+        // Given - an engine nobody answers, a shell that reads no refusal, and a wait that counts its stops
+        const work = working(thrown);
+        let cancelled = 0;
+        const later = (): (() => void) => () => {
+            cancelled += 1;
+        };
+        const stop = refusedIn(
+            nobody().engine,
+            { refused: async () => await Promise.resolve(undefined) },
+            work,
+            later,
+        ).follow(() => undefined);
+        await work.settled();
+
+        // When - the line is no longer followed
+        stop();
+
+        // Then - the wait begun is stopped
+        expect(cancelled).toBe(1);
+    });
 });

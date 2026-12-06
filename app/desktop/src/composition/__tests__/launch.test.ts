@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import type { Engine, EngineLine } from '../../application/gateway/engine.ts';
 import type { Mac, Refusal, Shell } from '../../application/gateway/shell.ts';
@@ -6,7 +6,7 @@ import { working } from '../../application/gateway/work.ts';
 import { demoEngine } from '../../infrastructure/outbound/demo/demo.ts';
 import { chosen, firstOpened, launched, starting } from '../launch.ts';
 import type { Demo } from '../launch.ts';
-import { refusalSaid, refusedIn } from '../refused.ts';
+import { READ_AGAIN, refusalSaid, refusedIn } from '../refused.ts';
 
 // value: what an engine that refused its start because the old Spwn stands in its home wrote on its stream of errors.
 async function refused(): Promise<Refusal> {
@@ -214,6 +214,45 @@ describe('launch', () => {
                     "Spwn Next's engine refused to open: the old Spwn still stands in this home: /h/.local/bin/old. To repair it: remove the old Spwn first, then open Spwn again.",
             },
         ]);
+    });
+
+    test("a release reads its engine's refusal again on the window's clock while nobody answers (PREVIEW-FIX)", async () => {
+        // Given - a release whose engine nobody answers, and a shell that counts its reads of the refusal
+        vi.useFakeTimers();
+        const work = working((error) => {
+            throw error;
+        });
+        let reads = 0;
+        const shell: Shell = {
+            allow: () => undefined,
+            drawn: () => undefined,
+            keep: () => undefined,
+            kept: () => undefined,
+            refused: async () => {
+                reads += 1;
+                return await Promise.resolve(undefined);
+            },
+            system: 'macos',
+        };
+        const engine = chosen(launched('release', []), undefined, {
+            shell,
+            transport: (_call, _input, heard) => {
+                heard({ at: '/h/.local/state/spwn-next/engine.sock', kind: 'absent', said: 'none' });
+                return () => undefined;
+            },
+            work,
+        });
+        const stop = engine.follow(() => undefined);
+        await vi.advanceTimersByTimeAsync(100);
+        const first = reads;
+
+        // When - three of the window's waits pass
+        await vi.advanceTimersByTimeAsync(3 * READ_AGAIN);
+        stop();
+        vi.useRealTimers();
+
+        // Then - read once at the first line, then again at each wait
+        expect([first, reads - first]).toStrictEqual([1, 3]);
     });
 
     test.each([
