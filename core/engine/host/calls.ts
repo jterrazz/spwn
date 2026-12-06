@@ -196,25 +196,24 @@ function reached(error: unknown): unknown {
         : error;
 }
 
-// value: whether a machine that is not there is named as This Mac's first run named it.
+// value: whether a name is the one This Mac's first run gave it.
 async function thisMacNamed(
     context: Context,
     here: Here | undefined,
-    asked: { readonly error: unknown; readonly written: string },
+    written: string,
 ): Promise<boolean> {
-    if (here === undefined || failureOf(asked.error)?.mode.code !== noMachine.code) {
-        return false;
-    }
-    const [given, found] = await here(context);
-    return found && given === asked.written;
+    const [given, found] = here === undefined ? ['', false] : await here(context);
+    return found && given === written;
 }
 
 // invariant: the name This Mac's first run gave it names This Mac, exactly as `machines list` prints it, as its id does
-// (plan amendment 157, LA-L8 F7); it is read only once no machine of that name is there, so a call on a machine of
-// the fleet reads nothing more than it did, and waits for nothing more.
+// (plan amendment 157, LA-L8 F7). A name a machine of the fleet holds and This Mac's first run gave it as well names
+// neither: it is refused once that machine is opened, before the call runs, so the same words never reach the machine
+// one day and This Mac the next (LA-L9B read 4).
 async function reaching(
     context: Context,
     asked: {
+        readonly call: string;
         readonly here: Here | undefined;
         readonly open: Open;
         readonly typed: string;
@@ -228,15 +227,25 @@ async function reaching(
         const asMac = await onThisMac();
         return [asMac, await open(asMac, thisMac)];
     }
+    let ofFleet: Machine;
     try {
-        return [context, await open(context, written)];
+        ofFleet = await open(context, written);
     } catch (error) {
-        if (!(await thisMacNamed(context, here, { error, written }))) {
+        if (
+            failureOf(error)?.mode.code !== noMachine.code ||
+            !(await thisMacNamed(context, here, written))
+        ) {
             throw error;
         }
+        const aliased = await onThisMac();
+        return [aliased, await open(aliased, thisMac)];
     }
-    const aliased = await onThisMac();
-    return [aliased, await open(aliased, thisMac)];
+    if (await thisMacNamed(context, here, written)) {
+        throw badInput.of(
+            `${asked.call}: ${written} names a machine and This Mac alike; rename the machine with machines edit`,
+        );
+    }
+    return [context, ofFleet];
 }
 
 // invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the
@@ -255,6 +264,7 @@ function onMachine(
                 throw new Error(`${own.name}: the host was given no way to open a machine`);
             }
             const [asked, opened] = await reaching(context, {
+                call: own.name,
                 here,
                 open,
                 typed: typedOf(context),

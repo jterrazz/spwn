@@ -241,16 +241,19 @@ describe('planned', () => {
         await dev.command(...seeing(digestOf(shown), 'viewer'));
 
         // When - viewer is updated, moved, then removed, by its bare name
+        const askedBefore = root.asked.length;
         const updated = await dev.command(...updating('viewer'));
+        const upgraded = root.asked.length > askedBefore;
         const moved = await dev.command('plugins', 'move', '--on', 'dev', 'viewer', '--to', 'apt');
         simulates(dev, 'tool');
         const removed = await dev.command(...removal('viewer'));
         const record = await recordOf(shelf, context, '@lab/viewer');
 
-        // Then - none was refused as not installed, and the removal took @lab/viewer's record
+        // Then - none was refused as not installed, the update ran as root, and the removal took the record
         expect(
             [updated, moved, removed].map((told) => told[2].startsWith('plugins.not-installed')),
         ).toStrictEqual([false, false, false]);
+        expect([updated[0], updated[2], upgraded]).toStrictEqual([0, '', true]);
         expect([removed[0], removed[2], record]).toStrictEqual([0, '', undefined]);
     });
 

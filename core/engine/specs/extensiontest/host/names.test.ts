@@ -1,6 +1,7 @@
 import { defineCall } from '../../../../extension/bind.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
+import { badInput } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import {
     given,
@@ -61,6 +62,8 @@ async function said(promise: Promise<unknown>): Promise<string> {
 const gave: Here = async () => await Promise.resolve(['studio', true] as const);
 
 const none: Here = async () => await Promise.resolve(['', false] as const);
+
+const devToo: Here = async () => await Promise.resolve(['dev', true] as const);
 
 function confirmed(name: string): Context {
     const asked = typed(background(), name);
@@ -140,13 +143,27 @@ describe('names', () => {
         const readForDev = read.length;
         const named = await said(call.invoke(confirmed('studio'), '{"machine":"studio"}'));
 
-        // Then - dev is opened by its own name with This Mac's name never read; studio opens This Mac
+        // Then - dev is opened by its own name, This Mac's name read once to tell them apart; studio opens This Mac
         expect([fleet, readForDev, named, opened]).toStrictEqual([
             'answered',
-            0,
+            1,
             'answered',
             ['dev', thisMac],
         ]);
+    });
+
+    test('a name a machine of the fleet holds and This Mac was given as well names neither, and is refused before the call runs (LA-L9B read 4)', async () => {
+        // Given - a shelf on a host whose first run named This Mac dev, the name of a machine of the fleet
+        const opened: string[] = [];
+        const call = callOf(devToo, shelf(false), opened);
+        const yes = given(background());
+        const refusal = `${badInput.code}: shelf.empty: dev names a machine and This Mac alike`;
+
+        // When - the call names dev
+        const told = await said(call.invoke(yes, '{"machine":"dev"}'));
+
+        // Then - it is refused as a bad input naming both, and This Mac was never opened
+        expect([told.startsWith(refusal), opened]).toStrictEqual([true, ['dev']]);
     });
 
     test('a call with no way to open a machine says so, and the machine of its input is a text, or none', async () => {
