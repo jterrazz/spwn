@@ -108,7 +108,7 @@ ROUTE        := bun packages/test/route/route.ts
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots memory-released
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -173,6 +173,9 @@ stories: ## The desktop as a visitor meets it, in a real browser: its stories, a
 	pnpm --filter @spwn/desktop run test:stories
 
 check: lint test stories ## Everything of the TypeScript
+
+memory-released: bun ## Refuse a release whose memory moved with no step: the stamp of this build must head the ledger of releases
+	bun specs/architecture/memory/__setup__/released.ts
 
 skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the door's cargo test, the rules with their fixtures, every bun test
 	pnpm run lint

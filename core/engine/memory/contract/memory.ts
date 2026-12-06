@@ -39,7 +39,21 @@ export const otherShape = new Mode({
     code: 'memory.other-shape',
     repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory',
     type: refused,
-    when: "the memory holds another shape than this build's, so this build neither reads it nor writes over it",
+    when: 'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it',
+});
+
+export const behind = new Mode({
+    code: 'memory.behind',
+    repair: 'open Spwn, which brings its memory forward to this release, then ask again',
+    type: refused,
+    when: 'the memory is of an earlier release, which only the engine brings forward, so nothing of it was read or written',
+});
+
+export const unmigrated = new Mode({
+    code: 'memory.unmigrated',
+    repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory; the copy kept beside it holds the memory as it was',
+    type: failed,
+    when: 'the memory of an earlier release could not be brought forward to this one, so it was left as it was, and a copy of it kept beside it',
 });
 
 export const unshaped = new Mode({
@@ -143,11 +157,13 @@ export type Found = {
 // name in it, nothing when nothing does, read with no link followed; the file made at a bare name, through the
 // descriptor, at 0600 when it is missing and never through a link, which it answers `link` for; the path from the root
 // the folder is held at, under which the database opens a bare name; whether that path still leads to the folder held;
-// and the user the process runs as. Any other refusal of the system is thrown.
+// a file moved from a bare name to another through the descriptor, never over anything at the new name, the folder
+// flushed to the disk after; and the user the process runs as. Any other refusal of the system is thrown.
 export type Place = {
     readonly at: (name: string) => Promise<Found | undefined>;
     readonly here: () => Promise<boolean>;
     readonly made: (name: string) => Promise<'link' | Found>;
     readonly path: string;
+    readonly renamed: (from: string, to: string) => Promise<void>;
     readonly uid: number;
 };

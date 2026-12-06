@@ -63,7 +63,8 @@ describe('real', () => {
     test.each(realKernels())(
         `${title}: a folder swapped for a link and back while it is read and written never lets one through (%s)`,
         async (_name, open) => {
-            // Given - a folder of the home, swapped for a link outside and back by another, over and over
+            // Given - a folder of the home, swapped for a link outside and back by another, over and over, which lets the
+            // Given - thread go after each turn as another process would, so a read made off the thread still comes back
             const [files, home, outside] = await hazardous(open);
             await home.lay('folder/config', 'ours', 0o644);
             const state = { stop: false, turns: 0 };
@@ -74,6 +75,7 @@ describe('real', () => {
                     await home.ground.remove(home.at('folder'));
                     await home.ground.rename(home.at('kept'), home.at('folder'));
                     state.turns += 1;
+                    await Bun.sleep(0);
                 }
             };
 
