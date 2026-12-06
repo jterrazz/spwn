@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { onBase } from '../../__setup__/branch.ts';
+import { onBase } from '../../../__setup__/branch.ts';
 import { apis, emit, refused, root } from './emit.ts';
 
 // invariant: both surfaces are emitted before either is written, and a surface that changed from the base branch's
