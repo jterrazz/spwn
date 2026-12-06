@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { Answer } from '../../../../contract/kernel.ts';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
@@ -83,10 +84,12 @@ onGuest('filed', () => {
 
         // When - it is read, and the turn that asked it runs on as far as it goes
         let answered = false;
-        const reading = kernel.boot.read(fd, 16).then((said) => {
+        async function answering(): Promise<Answer<Uint8Array>> {
+            const said = await kernel.boot.read(fd, 16);
             answered = true;
             return said;
-        });
+        }
+        const reading = answering();
         for (let step = 0; step < 64; step += 1) {
             await Promise.resolve();
         }

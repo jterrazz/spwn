@@ -8,8 +8,8 @@ import {
     lstatSync,
     mkdirSync,
     openSync,
-    read as readFrom,
     readdirSync,
+    read as readFrom,
     realpathSync,
     rmSync,
     statSync,
@@ -43,9 +43,11 @@ async function read(
     count: number,
 ): Promise<Answer<Uint8Array>> {
     const bytes = new Uint8Array(count);
-    return await new Promise((answer) => {
+    return await new Promise((resolve) => {
         readFrom(fd, bytes, 0, count, null, (error, got) => {
-            answer(error === null ? { value: bytes.subarray(0, got) } : { errno: numbered(error) });
+            resolve(
+                error === null ? { value: bytes.subarray(0, got) } : { errno: numbered(error) },
+            );
         });
     });
 }

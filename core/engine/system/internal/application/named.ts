@@ -75,7 +75,12 @@ export type Whole = { readonly bytes: Uint8Array; readonly sum: string };
 // invariant: the bytes of a descriptor are read from where its last read left, at most `most`, one chunk at a time,
 // each chunk summed as it comes: no sum of a whole file is made in one step, so a large file never holds the engine's
 // one thread longer than a chunk takes.
-export async function readAll(reach: Reach, fd: number, most: number, name: string): Promise<Whole> {
+export async function readAll(
+    reach: Reach,
+    fd: number,
+    most: number,
+    name: string,
+): Promise<Whole> {
     const parts: Uint8Array[] = [];
     const sum = createHash('sha256');
     let total = 0;
@@ -183,7 +188,8 @@ export async function held(
             let data: Uint8Array = new Uint8Array();
             if (file !== undefined) {
                 try {
-                    data = (await readAll(reach, file.fd, mostHeld + 1, name)).bytes;
+                    const whole = await readAll(reach, file.fd, mostHeld + 1, name);
+                    data = whole.bytes;
                 } finally {
                     await reach.close(file.fd);
                 }
@@ -274,7 +280,11 @@ export async function readFile(reach: Reach, name: string, most: number): Promis
             if (data.bytes.length > most) {
                 throw tooLarge.of(name);
             }
-            return { bytes: data.bytes, owner: file.stat.uid, seen: { sum: data.sum, there: true } };
+            return {
+                bytes: data.bytes,
+                owner: file.stat.uid,
+                seen: { sum: data.sum, there: true },
+            };
         } finally {
             await reach.close(file.fd);
         }

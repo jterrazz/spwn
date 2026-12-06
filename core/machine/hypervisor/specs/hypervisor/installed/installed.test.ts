@@ -321,7 +321,7 @@ describe('installed', () => {
         const folder = sealed(await disk());
         const door = folder.files;
         const files = new Proxy(door, {
-            get: (target, key) =>
+            get: (target, key): unknown =>
                 key === 'read'
                     ? async (asked: Context, name: string, most: number): Promise<Read> => {
                           const read = await target.read(asked, name, most);
