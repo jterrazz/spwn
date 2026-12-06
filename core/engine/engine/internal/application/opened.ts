@@ -47,7 +47,9 @@ export function reachedOf(
 
 // value: how a part reaches a machine: its handle opened on a machine the space gives, holding the values of the
 // section named after it, the histories, the home and the one port of root of the spaces; and that handle scoped by
-// what the part declared.
+// what the part declared. A call or a page of an extension locates its machine through the one lookup by name, which
+// refuses a build guest as no machine; the engine's own steps of its build, its jobs and its checks reach it through the
+// handle they open, locating it by the one internal lookup (LA-L9E).
 export function openers(given: Opening, settled: Settled, switches: Switches): Openers {
     const reached = reachedOf(() => settled.fleet);
     const known = knownOver(() => settled.fleet, given.shelf);
@@ -69,9 +71,6 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 values: settled.configuration?.values(part.name) ?? new Map(),
             });
         };
-    // invariant: a build guest is no machine to a word typed: a call or a page of an extension locates its machine
-    // through the one lookup by name, which refuses it as no machine; the engine's own steps of its build, its jobs
-    // and its checks reach it through the handle they open, locating it by the one internal lookup (LA-L9E).
     const named = (part: Extension): Open => opening(part, reached.locate);
     const handed = (part: Extension): Open => opening(part, reached.locateBuilding);
     return {

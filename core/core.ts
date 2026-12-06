@@ -141,6 +141,22 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
     }
 }
 
+// invariant: the one lookup of a machine by a word typed refuses a build guest as no machine, whoever asks, so none is
+// reachable by name; only the engine's own opener of its build, jobs and checks locates it, through `locateBuilding`
+// (LA-L9E).
+function unbuilt(
+    located: (context: Context, name: string) => Promise<string>,
+    building: (context: Context, name: string) => Promise<boolean>,
+): (context: Context, name: string) => Promise<string> {
+    return async (context, name) => {
+        const machine = await said(name, located(context, name));
+        if (machine !== thisMac && (await building(context, machine))) {
+            throw hostNoMachine.of(name);
+        }
+        return machine;
+    };
+}
+
 // value: what the parts compose once for the fleet composed after them: an image's bake, and its recipes.
 type Builds = {
     bake?: (context: Context, machine: string, file: string) => Promise<void>;
@@ -264,16 +280,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, home, {
         address: async (context, name) => await leaseOf(open, context, name),
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
-        // invariant: the one lookup of a machine by a word typed refuses a build guest as no machine, whoever asks, so
-        // none is reachable by name; only the engine's own opener of its build, jobs and checks locates it, through
-        // `locateBuilding` (LA-L9E).
-        locate: async (context, name) => {
-            const machine = await said(name, located(context, name));
-            if (machine !== thisMac && (await fleet.building(context, machine))) {
-                throw hostNoMachine.of(name);
-            }
-            return machine;
-        },
+        locate: unbuilt(located, fleet.building),
         locateBuilding: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: marked.names,
