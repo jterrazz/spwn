@@ -164,9 +164,14 @@ export class Operations {
         return found;
     }
 
+    reserved(): string {
+        return this.#id();
+    }
+
     begun(asked: {
         readonly call: string;
         readonly cancel: () => void;
+        readonly id?: string | undefined;
         readonly target: Target;
     }): Operation {
         const { call, target } = asked;
@@ -174,7 +179,7 @@ export class Operations {
             by: 'owner',
             call,
             cancellable: cancellable.has(call),
-            id: this.#id(),
+            id: asked.id ?? this.#id(),
             label: labelOf(call, target),
             started: this.#now(),
             state: 'queued',

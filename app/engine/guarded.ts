@@ -179,7 +179,7 @@ function waited(holder: Holder | undefined, grace: number): string {
 }
 
 // invariant: an act declared to last is registered as an operation before it waits for its keys, and marked running
-// once it holds them; every other act waits for its keys as it did.
+// once it holds them, a staged make once its claim took its id; every other act waits for its keys as it did.
 function acted(
     handler: Handler,
     one: One,
@@ -193,6 +193,7 @@ function acted(
     }
     const keys = asked.keyed ?? unnamed;
     return operated(alone(started(handler), one, asked, true), {
+        claims: asked.staged?.(meta.name) !== undefined,
         engine: watching,
         keys: (input) => keys(meta.name, input),
         registry: operations,
