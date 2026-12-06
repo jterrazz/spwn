@@ -126,6 +126,13 @@ export const lostTransport: Transport = playing((call, input) =>
     call === 'pages.read' ? { kind: 'ended' } : written(told(call, input)),
 );
 
+/** The socket of an engine that does not run: nobody answers any call there. */
+export const absentTransport: Transport = playing(() => ({
+    at: '/Users/you/.local/state/spwn-next/engine.sock',
+    kind: 'absent',
+    said: 'No such file or directory (os error 2)',
+}));
+
 /**
  * The socket of an engine one extension API older than the desktop: its verdict is the one the engine of this tree
  * recorded for a desktop that speaks the API after its own, and it answers a page in a state this desktop does not

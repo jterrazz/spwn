@@ -1,0 +1,290 @@
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use super::{marked, refusal, set_aside, stamped, told, Marked, Refusal, LOCK, MEMORY, OTHER_SHAPE};
+use crate::engine_child::{start, Engine};
+
+static NEXT: AtomicU32 = AtomicU32::new(0);
+
+// value: the words of the memory's refusal of its shape, as the engine declares them (`core/engine/memory`).
+const WHEN: &str = "the memory holds another shape than this build's, so this build neither reads it nor writes over it";
+const REPAIR: &str =
+    "start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory";
+
+// value: a time the proofs set the memory aside at: 2025-12-06 10:15:00 UTC.
+const AT: u64 = 1_765_016_100;
+
+fn folder(name: &str) -> PathBuf {
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let folder = std::env::temp_dir().join(format!("refusal-{name}-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).unwrap();
+    folder
+}
+
+// value: a stand-in for the engine in a folder of state of its own: a script that writes, as the engine does when it
+// value: refuses its start once it holds its lock, one line of JSON with its own pid and the refusal of `code` in the
+// value: lock, then the lines given on its stream of errors, then ends with status 2.
+fn refusing(name: &str, code: &str, errors: &str) -> (PathBuf, PathBuf) {
+    let state = folder(name);
+    let program = state.join("spwn-next");
+    let mark = format!(
+        "{{\"pid\":%d,\"refused\":{{\"code\":\"{code}\",\"repair\":\"{REPAIR}\",\"subject\":\"memory.db: shape 7, and this build reads 9\",\"when\":\"{}\"}}}}\\n",
+        WHEN.replace('\'', "'\\''")
+    );
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\nprintf '{mark}' $$ > '{}'\n{errors}\nexit 2\n",
+            state.join(LOCK).display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    (state, program)
+}
+
+fn refused_within(engine: &Engine, state: &Path) -> Option<Refusal> {
+    let until = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < until {
+        if engine.ended_alone().is_some() {
+            thread::sleep(Duration::from_millis(100));
+            return refusal(engine, state);
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    None
+}
+
+// invariant: a child that refuses its memory's shape is said in its own words, with the code it left in its lock, which
+// invariant: the window offers its repair by (plan amendment 178).
+#[test]
+fn a_child_that_refuses_its_memory_shape_is_said_in_its_words_with_its_code() {
+    // Given - an engine that leaves the memory's refusal in its lock and says it on its stream of errors
+    let (state, program) = refusing(
+        "shape",
+        OTHER_SHAPE,
+        &format!("echo \"{WHEN}: memory.db: shape 7, and this build reads 9\" >&2\necho '  repair: {REPAIR}' >&2"),
+    );
+    let engine = Engine::default();
+
+    // When - the app starts it, and it ends on its own
+    engine.hold(start(&program).unwrap());
+    let said = refused_within(&engine, &state);
+    engine.end();
+
+    // Then - its two lines, and the code of its refusal
+    assert_eq!(
+        said,
+        Some(Refusal {
+            said: format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}"),
+            code: Some(String::from("memory.other-shape")),
+            fresh: true,
+        })
+    );
+}
+
+// invariant: a child whose words never reached the app is said by the refusal it left in its lock, as it tells it.
+#[test]
+fn a_child_that_wrote_no_words_is_said_by_the_refusal_it_left() {
+    // Given - an engine that leaves the memory's refusal in its lock and writes nothing on its stream of errors
+    let (state, program) = refusing("silent", OTHER_SHAPE, "");
+    let engine = Engine::default();
+
+    // When - the app starts it, and it ends on its own
+    engine.hold(start(&program).unwrap());
+    let said = refused_within(&engine, &state);
+    engine.end();
+
+    // Then - the refusal as the engine tells one, and its code
+    assert_eq!(
+        said,
+        Some(Refusal {
+            said: format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}"),
+            code: Some(String::from(OTHER_SHAPE)),
+            fresh: true,
+        })
+    );
+}
+
+// invariant: another refusal is said in its words with its own code, which offers no repair of the memory.
+#[test]
+fn a_child_that_refuses_otherwise_is_said_with_its_own_code() {
+    // Given - an engine that leaves another refusal in its lock, and its line
+    let (state, program) = refusing("foreign", "engine.foreign", "echo 'a folder the engine works in is not its own' >&2");
+    let engine = Engine::default();
+
+    // When - the app starts it, and it ends on its own
+    engine.hold(start(&program).unwrap());
+    let said = refused_within(&engine, &state);
+    engine.end();
+
+    // Then - its words, and a code that is not the memory's
+    assert_eq!(
+        said,
+        Some(Refusal {
+            said: String::from("a folder the engine works in is not its own"),
+            code: Some(String::from("engine.foreign")),
+            fresh: false,
+        })
+    );
+}
+
+// invariant: the window is handed the words and whether a fresh memory repairs them, never the refusal's code.
+#[test]
+fn the_window_is_handed_no_code() {
+    // Given - the memory's refusal as the shell reads it
+    let refused = Refusal { said: String::from("w"), code: Some(String::from(OTHER_SHAPE)), fresh: true };
+
+    // When - it is handed to the window
+    let handed = serde_json::to_value(&refused).unwrap();
+
+    // Then - its words and `fresh`, and no code
+    assert_eq!(handed, serde_json::json!({ "fresh": true, "said": "w" }));
+}
+
+// invariant: a lock that holds a pid, or the refusal of another pid, or no JSON, is read as no refusal.
+#[test]
+fn a_lock_of_a_pid_or_of_another_engine_holds_no_refusal() {
+    // Given - a lock marked with a pid, one with another engine's refusal, one with a refusal of 41 padded by the mark
+    let state = folder("marks");
+    let lock = state.join(LOCK);
+    let refusal_of = |pid: u32| {
+        format!("{{\"pid\":{pid},\"refused\":{{\"code\":\"memory.other-shape\",\"repair\":\"r\",\"subject\":\"\",\"when\":\"w\"}}}}\n\n\n")
+    };
+
+    // When - each is read for the engine of pid 41
+    std::fs::write(&lock, "41\n").unwrap();
+    let pid = marked(&state, 41);
+    std::fs::write(&lock, refusal_of(40)).unwrap();
+    let other = marked(&state, 41);
+    std::fs::write(&lock, refusal_of(41)).unwrap();
+    let own = marked(&state, 41);
+
+    // Then - only the refusal of 41 is read, told with no subject as the engine tells it
+    let expected = Marked {
+        code: String::from("memory.other-shape"),
+        when: String::from("w"),
+        subject: String::new(),
+        repair: String::from("r"),
+    };
+    assert_eq!((pid, other), (None, None));
+    assert_eq!(own.as_ref(), Some(&expected));
+    assert_eq!(told(&expected), "w\n  repair: r");
+}
+
+// value: a folder of state with the engine's lock, a memory stamped `stamp` by SQLite's header, and the log SQLite
+// value: keeps beside it.
+fn memory(name: &str, stamp: u32) -> (PathBuf, Vec<u8>) {
+    let state = folder(name);
+    std::fs::write(state.join(LOCK), "").unwrap();
+    let mut header = vec![0_u8; 100];
+    header[..16].copy_from_slice(b"SQLite format 3\0");
+    header[60..64].copy_from_slice(&stamp.to_be_bytes());
+    header.extend_from_slice(b"rows the owner keeps");
+    std::fs::write(state.join(MEMORY), &header).unwrap();
+    std::fs::write(state.join("memory.db-wal"), b"written ahead").unwrap();
+    (state, header)
+}
+
+fn listed(state: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(state)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+fn at() -> SystemTime {
+    UNIX_EPOCH + Duration::from_secs(AT)
+}
+
+// invariant: the memory is moved aside, never deleted: its bytes and its log's under a name that says its shape and the
+// invariant: time, and nothing at `memory.db`.
+#[test]
+fn the_memory_is_set_aside_with_its_log_and_kept_whole() {
+    // Given - a folder of state with a memory stamped 1481566552 and its log
+    let (state, bytes) = memory("aside", 1_481_566_552);
+
+    // When - it is set aside
+    let aside = set_aside(&state, at());
+
+    // Then - both kept, byte for byte, under the new name, and nothing left at the old one
+    let name = "memory.db.shape-1481566552.20251206T101500Z.bak";
+    assert_eq!(aside.as_deref(), Ok(name));
+    assert_eq!(listed(&state), [LOCK, name, format!("{name}-wal").as_str()]);
+    assert_eq!(std::fs::read(state.join(name)).unwrap(), bytes);
+    assert_eq!(std::fs::read(state.join(format!("{name}-wal"))).unwrap(), b"written ahead");
+}
+
+// invariant: a memory the engine holds is not moved: its lock taken, nothing moves.
+#[test]
+fn a_memory_whose_lock_is_held_is_not_moved() {
+    // Given - a memory whose lock another holds, as a running engine does
+    let (state, _) = memory("held", 7);
+    let holder = std::fs::File::open(state.join(LOCK)).unwrap();
+    assert_eq!(unsafe { libc::flock(holder.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) }, 0);
+
+    // When - it is set aside
+    let aside = set_aside(&state, at());
+
+    // Then - refused, and every file where it was
+    assert_eq!(aside, Err(String::from("the engine holds its memory now, so nothing was moved")));
+    assert_eq!(listed(&state), [LOCK, MEMORY, "memory.db-wal"]);
+}
+
+// invariant: a name already taken is never written over: nothing moves, and no second name made before it is left.
+#[test]
+fn a_memory_is_never_set_aside_over_a_name_taken() {
+    // Given - a memory, and a file already at the name its log would take
+    let (state, bytes) = memory("taken", 7);
+    let taken = "memory.db.shape-7.20251206T101500Z.bak-wal";
+    std::fs::write(state.join(taken), b"the owner's").unwrap();
+
+    // When - it is set aside
+    let aside = set_aside(&state, at());
+
+    // Then - refused, the memory and the file taken as they were, and no second name of the memory left
+    assert!(aside.is_err(), "{aside:?}");
+    assert_eq!(listed(&state), [LOCK, MEMORY, "memory.db-wal", taken]);
+    assert_eq!(std::fs::read(state.join(MEMORY)).unwrap(), bytes);
+    assert_eq!(std::fs::read(state.join(taken)).unwrap(), b"the owner's");
+}
+
+// invariant: a memory that is a link is not followed and not moved.
+#[test]
+fn a_memory_that_is_a_link_is_not_moved() {
+    // Given - a link at the memory's name, to a file beside the folder
+    let state = folder("link");
+    std::fs::write(state.join(LOCK), "").unwrap();
+    let elsewhere = folder("elsewhere").join("kept.db");
+    std::fs::write(&elsewhere, b"elsewhere").unwrap();
+    std::os::unix::fs::symlink(&elsewhere, state.join(MEMORY)).unwrap();
+
+    // When - it is set aside
+    let aside = set_aside(&state, at());
+
+    // Then - refused, the link and its file as they were
+    assert!(aside.is_err(), "{aside:?}");
+    assert_eq!(listed(&state), [LOCK, MEMORY]);
+    assert_eq!(std::fs::read(&elsewhere).unwrap(), b"elsewhere");
+}
+
+// value: the time in a name is UTC, to the second, through a leap day.
+#[test]
+fn a_time_is_named_in_utc_to_the_second() {
+    // Given - three times
+    let times = [AT, 1_709_164_800, 0];
+
+    // When - each is named
+    let named: Vec<String> = times.iter().map(|at| stamped(UNIX_EPOCH + Duration::from_secs(*at))).collect();
+
+    // Then - as a calendar reads them
+    assert_eq!(named, ["20251206T101500Z", "20240229T000000Z", "19700101T000000Z"]);
+}
