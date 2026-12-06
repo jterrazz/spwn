@@ -7,6 +7,7 @@ import {
     asking,
     granted,
     granting,
+    NETWORK,
     reaching,
     summed,
     tryingAll,
@@ -107,6 +108,12 @@ function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
     const found = reaching(id, given);
     if (found !== undefined) {
         return [...tryingAll(found, next), skip];
+    }
+    if (id === 'local-network' && given.permissions === 'unread') {
+        return [
+            call('Check', 'permissions.ask', { target: NETWORK, waits: WAITS, weight: 'primary' }),
+            skip,
+        ];
     }
     if (id === 'notifications' || id === 'local-network') {
         const ask = asking(id, label, given);

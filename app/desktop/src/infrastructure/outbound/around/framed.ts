@@ -42,7 +42,7 @@ const TRIED: Readonly<Record<Exclude<Reached, 'untried'>, Outcome>> = {
     },
     dropped: { state: 'refused', why: `${NOT_ALLOWED}.` },
     'no-machine': { says: NO_MACHINE, state: 'done' },
-    unread: { state: 'refused', why: 'Not read: the try answered nothing Spwn can read.' },
+    unread: { state: 'refused', why: 'Not read: the check answered nothing Spwn can read.' },
 };
 
 // value: what a press of the button to the pane of Local Network says.

@@ -7,6 +7,7 @@ import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
 import { imaged } from '../imaged.ts';
 import {
+    actions,
     apple,
     asking,
     badge,
@@ -143,7 +144,7 @@ describe('framed', () => {
             { text: 'Not read', tone: 'plain' },
             { text: 'Checking', tone: 'busy' },
         ]);
-        expect(engine.state === 'read' ? engine.document.actions?.[0] : undefined).toMatchObject({
+        expect(actions(engine)[0]).toMatchObject({
             label: 'Check',
             waits: 'Asking waits until this window reads the permissions',
         });
