@@ -63,30 +63,46 @@ describe('real', () => {
     test.each(realKernels())(
         `${title}: a folder swapped for a link and back while it is read and written never lets one through (%s)`,
         async (_name, open) => {
-            // Given - a folder of the home, swapped for a link outside and back by another, over and over, which lets the
-            // Given - thread go after each turn as another process would, so a read made off the thread still comes back
+            // Given - a folder of the home, swapped for a link outside and back by another, over and over, which
+            // Given - lets the thread go after each step as another process would, so a read or a write may meet any
+            // Given - of its states
             const [files, home, outside] = await hazardous(open);
             await home.lay('folder/config', 'ours', 0o644);
             const state = { stop: false, turns: 0 };
             const swapping = async (): Promise<void> => {
+                const steps = [
+                    async (): Promise<void> => {
+                        await home.ground.rename(home.at('folder'), home.at('kept'));
+                    },
+                    async (): Promise<void> => {
+                        await link(home, outside.at('folder'), 'folder');
+                    },
+                    async (): Promise<void> => {
+                        await home.ground.remove(home.at('folder'));
+                    },
+                    async (): Promise<void> => {
+                        await home.ground.rename(home.at('kept'), home.at('folder'));
+                    },
+                ];
                 while (!state.stop) {
-                    await home.ground.rename(home.at('folder'), home.at('kept'));
-                    await link(home, outside.at('folder'), 'folder');
-                    await home.ground.remove(home.at('folder'));
-                    await home.ground.rename(home.at('kept'), home.at('folder'));
+                    for (const step of steps) {
+                        await step();
+                        await Bun.sleep(0);
+                    }
                     state.turns += 1;
-                    await Bun.sleep(0);
                 }
             };
 
-            // When - the file is read and a file written beside it, while it swaps
-            const reading = async (): Promise<number> => {
+            // When - the file is read and a file written beside it, while it swaps, the thread let go after each turn
+            const reading = async (): Promise<readonly [number, number]> => {
                 let through = 0;
+                let links = 0;
                 for (let turn = 0; turn < 500; turn += 1) {
-                    const read = await files
-                        .read(context, 'folder/config', 1024)
-                        .catch(() => undefined);
-                    through += read !== undefined && text(read.bytes) === 'theirs' ? 1 : 0;
+                    const read = await code(async () => {
+                        const told = await files.read(context, 'folder/config', 1024);
+                        through += text(told.bytes) === 'theirs' ? 1 : 0;
+                    });
+                    links += read === 'system.link' ? 1 : 0;
                     await files
                         .write(context, 'folder/made', {
                             data: bytes('ours'),
@@ -94,15 +110,18 @@ describe('real', () => {
                             seen: none,
                         })
                         .catch(() => undefined);
+                    await Bun.sleep(0);
                 }
                 state.stop = true;
-                return through;
+                return [through, links];
             };
-            const [through] = await Promise.all([reading(), swapping()]);
+            const [[through, links]] = await Promise.all([reading(), swapping()]);
 
-            // Then - no read went through the link, the folder was swapped, and nothing outside changed
-            expect([through, state.turns > 0, ...(await untouched(outside))]).toStrictEqual([
+            // Then - no read went through the link: the reads that met it were refused as a link, by the folder
+            // Then - opened with no link followed; the folder was swapped, and nothing outside changed
+            expect([through, links > 0, state.turns > 0, ...(await untouched(outside))]).toStrictEqual([
                 0,
+                true,
                 true,
                 ...asLaid,
             ]);
