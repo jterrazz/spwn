@@ -156,7 +156,11 @@ describe('domain', () => {
 
         // When - the method is asked what it brings, on a Mac with no Homebrew and on one with it
         const bare = brings(jq, mac, plugins);
-        const brewed = brings(jq, { families: [], os: 'macos', ways: ['cask', 'formula'] }, plugins);
+        const brewed = brings(
+            jq,
+            { families: [], os: 'macos', ways: ['cask', 'formula'] },
+            plugins,
+        );
 
         // Then - its way is the formula, and only the Mac without Homebrew needs the plugin that gives formulae
         expect([way(jq), bare, brewed]).toStrictEqual(['formula', ['@spwn/homebrew'], []]);

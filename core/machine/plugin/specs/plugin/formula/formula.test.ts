@@ -1,18 +1,99 @@
 import { settled } from '@spwn/test/double';
 
+import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Extension } from '../../../../../extension/extension.ts';
+import type { Ran } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { named } from '../../../internal/domain/places.ts';
-import { Brewed } from '../__setup__/brewed.adapter.ts';
 import { confine, escalates, recordOf, Shelf } from '../__setup__/bench.ts';
 
 const context = background();
 const encoder = new TextEncoder();
 
-const jq = "kind: plugin\nsummary: 'A JSON tool.'\napp:\n    methods:\n        - os: macos\n          formula: jq\n";
+const install = 'env HOMEBREW_NO_AUTO_UPDATE=1 brew install --formula ';
+const uninstall = 'brew uninstall --formula ';
+const kept = 'env HOMEBREW_NO_AUTOREMOVE=1 ';
+const done: Ran = { exit: 0, output: '' };
 
-// value: what Homebrew answers of a formula asked by a name: its name, the full name it holds it under, and its stable
-// version, as `brew info --formula --json=v2` prints them (Homebrew 7.0.19, 2026-12-06).
+// value: a Mac of the proofs whose Homebrew holds formulae as kegs, as Homebrew 7.0.19 does (read on the macOS VM,
+// 2026-12-06): `brew list --formula` lists every keg, one a line; an install of a formula it holds pours nothing, and
+// of one it lacks pours it and each dependency it lacks, those marked as poured for another; an uninstall removes the
+// formula, then every keg poured for another, unless `HOMEBREW_NO_AUTOREMOVE` is set (`cmd/uninstall.rb:168`). Every
+// other command answers as it was told.
+class Brewed extends Machine {
+    readonly kegs = new Set<string>();
+    readonly #poured = new Set<string>();
+    readonly #needs = new Map<string, readonly string[]>();
+
+    constructor(name: string, of: Extension) {
+        super(name, of);
+        const told = this.run;
+        Object.defineProperty(this, 'run', {
+            value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
+                const [, ...command] = given;
+                const line = command.join(' ');
+                const answered = this.#brewed(line);
+                if (answered === undefined) {
+                    return await told(...given);
+                }
+                this.ran.push(line);
+                return await Promise.resolve(answered);
+            },
+        });
+    }
+
+    // value: a formula Homebrew pours with the dependencies it names.
+    pours(keg: string, ...dependencies: readonly string[]): this {
+        this.#needs.set(keg, dependencies);
+        return this;
+    }
+
+    #brewed(line: string): Ran | undefined {
+        if (line === 'brew list --formula') {
+            return {
+                exit: 0,
+                output: [...this.kegs]
+                    .toSorted()
+                    .map((keg) => `${keg}\n`)
+                    .join(''),
+            };
+        }
+        if (line.startsWith(install)) {
+            this.#pour(line.slice(install.length));
+            return done;
+        }
+        const at = line.indexOf(uninstall);
+        if (at === -1) {
+            return undefined;
+        }
+        this.kegs.delete(line.slice(at + uninstall.length));
+        if (!line.startsWith(kept)) {
+            for (const keg of this.#poured) {
+                this.kegs.delete(keg);
+            }
+        }
+        return done;
+    }
+
+    #pour(keg: string): void {
+        if (this.kegs.has(keg)) {
+            return;
+        }
+        for (const dependency of this.#needs.get(keg) ?? []) {
+            if (!this.kegs.has(dependency)) {
+                this.kegs.add(dependency);
+                this.#poured.add(dependency);
+            }
+        }
+        this.kegs.add(keg);
+    }
+}
+
+const jq =
+    "kind: plugin\nsummary: 'A JSON tool.'\napp:\n    methods:\n        - os: macos\n          formula: jq\n";
+
+// value: one formula as `brew info --formula --json=v2` prints it (Homebrew 7.0.19, 2026-12-06).
 function entry(name: string, full = name, stable = '1.8.2'): string {
     return `{"name":"${name}","full_name":"${full}","tap":"homebrew/core","versions":{"stable":"${stable}","head":"HEAD","bottle":true},"revision":0,"dependencies":["oniguruma"]}`;
 }
@@ -89,7 +170,11 @@ describe('formula', () => {
         ['another name, as it answers an alias', formula('python@3.15', 'python@3.15'), 0],
         ['a formula of another tap', formula('jq', 'someone/tap/jq'), 0],
         ['two formulae', `{"formulae":[${entry('jq')},${entry('jq')}],"casks":[]}`, 0],
-        ['a cask alone', '{"formulae":[],"casks":[{"token":"jq","full_token":"jq","version":"2.0"}]}', 0],
+        [
+            'a cask alone',
+            '{"formulae":[],"casks":[{"token":"jq","full_token":"jq","version":"2.0"}]}',
+            0,
+        ],
         ['no formula', 'Error: No available formula with the name "jq".\n', 1],
         ['no JSON', 'jq: 1.8.2\n', 0],
         ['a version that is no version', formula('jq', 'jq', '1.8 $(id)'), 0],
