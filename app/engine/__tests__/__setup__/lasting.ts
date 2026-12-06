@@ -10,6 +10,7 @@ import { aborted } from '../../bounded.ts';
 import { guarded, One } from '../../guarded.ts';
 import { holds } from '../../held.ts';
 import type { Operation, Operations } from '../../registry.ts';
+import { names } from './specimens.ts';
 
 export type Lasting = {
     readonly handler: Handler;
@@ -79,7 +80,7 @@ export function engine(
             asked.journal?.push(name);
             await Promise.resolve();
         },
-        keyed: holds({ idOf: (name) => name.toLowerCase(), pinned: ['macos'] }),
+        keyed: holds(names),
         log: { write: () => undefined },
         now: () => 0,
         operations: registry,

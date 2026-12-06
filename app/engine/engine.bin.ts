@@ -1,4 +1,4 @@
-import { idOf, pinned } from '@spwn/core';
+import { buildGuestOf, idOf, pinned } from '@spwn/core';
 import { forgetRoot, home } from '@spwn/core/engine/engine';
 import { carry } from '@spwn/core/engine/link';
 import { realKernel, rootPlan } from '@spwn/core/engine/system';
@@ -87,7 +87,7 @@ async function served(): Promise<FailureError | undefined> {
                   home: shipping.home,
                   keep: made.keep,
                   life,
-                  named: { idOf, pinned },
+                  named: { built: buildGuestOf, idOf, pinned },
                   operations: made.operations,
                   random: kernel.random,
                   state: place.state,

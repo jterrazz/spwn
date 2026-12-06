@@ -1,3 +1,4 @@
+import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
@@ -94,13 +95,18 @@ async function stepped(
 
 // invariant: the build guest is fetched from the base by its digest, boots behind the Mac, never onto the network, has
 // the image phase of the Machinefile run there and the login its base gave locked as its system asks, and is stopped.
+// Its operation tells two steps: `fetch <image>` while its base is pulled, measured by the percent the pull prints,
+// as a fetch of a pinned image is (LA-L8 F6), then `build <image>`, with no measure.
 async function baked(building: Building): Promise<System> {
     const { context, handed, opened, recipe } = building;
     const guest = recipe.guest();
+    const progress = progressOf(context);
     let system: System = 'linux';
+    progress.step(`fetch ${recipe.name}`);
     await stepped(building, `fetching the base ${recipe.base}`, async () => {
         ({ system } = await opened.fetch(context, guest, recipe.base));
     });
+    progress.step(`build ${recipe.name}`);
     await stepped(building, 'starting the build guest', async () => {
         await opened.start(context, guest, { lockdown: undefined, network: 'behind', shares: [] });
     });

@@ -25,11 +25,12 @@ export { Operations } from './registry.ts';
 export type { Kept } from './registry.ts';
 
 // invariant: the target of an operation is the guest its call holds exclusive, as the lock table names it, never a
-// word of its input: a machine for a call of `machines`, an image for one of `images`, and the host for any other.
+// word of its input: a machine for a call of `machines` or `plugins`, an image for one of `images`, and the host for
+// any other.
 export function targetOf(call: string, keys: readonly Key[]): Target {
     const held = keys.find((key) => !key.shared && key.name.startsWith('guest:'));
     const name = held === undefined ? '' : held.name.slice('guest:'.length);
-    if (name !== '' && call.startsWith('machines.')) {
+    if (name !== '' && (call.startsWith('machines.') || call.startsWith('plugins.'))) {
         return { kind: 'machine', name };
     }
     return call.startsWith('images.') ? { kind: 'image', name } : { kind: 'host', name };

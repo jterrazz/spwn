@@ -18,7 +18,9 @@ import {
     stop,
     watch,
 } from '../../contract/machines.ts';
+import { thisMacName } from '../../contract/modes.ts';
 import { unshared } from '../domain/machine.ts';
+import { folded } from '../domain/name.ts';
 import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
 import type { Guests } from './gateway/guest.ts';
@@ -42,6 +44,8 @@ export type Given = {
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
+    // value: the name This Mac's first run gave it, and whether it gave one; none where no first run names This Mac.
+    readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
 };
 
 // value: the state of a machine whose make wrote its record and never its guest: no part beats or checks it.
@@ -71,6 +75,37 @@ export type Fleet = {
     // value: the system the machine runs, `linux` or `macos`, as its record holds it; empty where it holds none.
     readonly system: (context: Context, name: string) => Promise<string>;
 };
+
+// invariant: the name This Mac's first run gave it names This Mac in `--machine` (LA-L8 F7), so no machine is made or
+// renamed under it, its case aside: a machine of that name would take This Mac's calls while it stands, then hand them
+// back unasked once deleted (LA-L9 read finding 4). It is read only by a make or a rename that names one.
+async function notThisMac(
+    context: Context,
+    thisMac: Given['thisMac'],
+    typed: string,
+): Promise<void> {
+    if (thisMac === undefined || typed === '') {
+        return;
+    }
+    const [given, found] = await thisMac(context);
+    if (found && folded(given) === folded(typed)) {
+        throw thisMacName.of(typed);
+    }
+}
+
+function making(machines: Machines, thisMac: Given['thisMac']): Handler {
+    return bind(create, async (context, input) => {
+        await notThisMac(context, thisMac, input.name);
+        return await machines.create(context, input);
+    });
+}
+
+function editing(machines: Machines, thisMac: Given['thisMac']): Handler {
+    return bind(edit, async (context, input) => {
+        await notThisMac(context, thisMac, input.name);
+        return await machines.edit(context, input);
+    });
+}
 
 // value: how a machine that just started is brought to the program this build ships for its system.
 type Keep = (context: Context, name: string, system: string) => Promise<void>;
@@ -134,11 +169,11 @@ function fleetOf(
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),
-            bind(create, async (context, input) => await machines.create(context, input)),
+            making(machines, given.thisMac),
             bind(start, async (context, input) => await machines.start(context, input)),
             bind(stop, async (context, input) => await machines.halt(context, input)),
             bind(remove, async (context, input) => await machines.delete(context, input)),
-            bind(edit, async (context, input) => await machines.edit(context, input)),
+            editing(machines, given.thisMac),
             bind(restart, async (context, input) => await machines.restart(context, input)),
             bind(cleanup, async (context, input) => await machines.cleanup(context, input)),
             bindWatch(watch, async (context, input, each) => {

@@ -11,6 +11,7 @@ import {
     running,
     shown,
     standing,
+    whyOf,
 } from '../state.ts';
 import type { Operation, Operations } from '../state.ts';
 
@@ -270,6 +271,31 @@ describe('state', () => {
             undefined,
             undefined,
             undefined,
+        ]);
+    });
+
+    test("a failure's words are the ones this window heard, else the ones the engine kept with the operation, else none", () => {
+        // Given - a make that failed with the engine's words kept, one whose asking heard its own, and one with none
+        const kept = { ...made('dev', 'failed'), said: 'no image of that name: ubuntu-24.04' };
+        const asked = { ...made('lab', 'failed'), said: 'no image of that name: lab' };
+        const bare = made('web', 'failed');
+        const held = heard(fed(kept, asked, bare), {
+            id: asked.id,
+            kind: 'failed',
+            why: 'this name is taken: lab',
+        });
+
+        // Then - each says the words it has, and the one with none leaves its row to say where they are
+        expect([
+            whyOf(held, kept.id),
+            whyOf(held, asked.id),
+            whyOf(held, bare.id),
+            notMade(kept, whyOf(held, kept.id)),
+        ]).toStrictEqual([
+            'no image of that name: ubuntu-24.04',
+            'this name is taken: lab',
+            undefined,
+            'Not made: no image of that name: ubuntu-24.04',
         ]);
     });
 });

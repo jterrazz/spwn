@@ -5,7 +5,7 @@ import type { Bound } from '../bounded.ts';
 import { beat, guarded, One } from '../guarded.ts';
 import { holds } from '../held.ts';
 import { kept } from './__setup__/ground.ts';
-import { naming, read, settled } from './__setup__/specimens.ts';
+import { names, naming, read, settled } from './__setup__/specimens.ts';
 
 // value: what a call was refused with, as its failure says it, or what it answered.
 function said(answer: unknown): unknown {
@@ -25,8 +25,7 @@ async function timed(handler: Handler | undefined): Promise<readonly [unknown, b
     return [answer, Bun.nanoseconds() - start < 200_000_000];
 }
 
-// value: the lock table of an engine whose build pins macos alone, whose make derives an id by lowercasing its name.
-const keyed = holds({ idOf: (name) => name.toLowerCase(), pinned: ['macos'] });
+const keyed = holds(names);
 
 // value: a wait of 50 ms for the keys of a call.
 const brief: Bound = {
@@ -109,14 +108,15 @@ describe('locks', () => {
         ]);
     });
 
-    test('an update of an image built here keeps the turn, so a stop asked while it holds is refused busy', async () => {
+    test('testALibraryBuildHoldsItsImageAndItsBuildGuestAlone: while ubuntu-24.04 is built, a stop of b and a make of another image answer within 200 ms, and a make named as its build guest, or from ubuntu-24.04, is refused busy by the build', async () => {
         // Given - an update of ubuntu-24.04, an image of the Library, held until let go
         const letGo = Promise.withResolvers<undefined>();
         const ran: string[] = [];
-        const [update, stop] = guarded(new One(), background(), {
+        const [update, stop, create] = guarded(new One(), background(), {
             calls: [
                 holding('images.update', ['image'], letGo.promise, ran),
                 quick('machines.stop', ['machine'], ran),
+                quick('machines.create', ['name', 'image'], ran),
             ],
             keyed,
             log: kept(),
@@ -126,12 +126,22 @@ describe('locks', () => {
         const updating = asked(update, '{"image":"ubuntu-24.04"}');
         await Bun.sleep(20);
 
-        // When - a stop is asked
-        const stopped = await asked(stop, '{"machine":"b"}');
+        // When - a stop of b, a make from base, then a make named as the build guest and one from the image are asked
+        const stopped = await timed(stop);
+        const other = await asked(create, '{"name":"web","image":"base"}');
+        const guest = await asked(create, '{"name":"build-ubuntu-24-04","image":"base"}');
+        const from = await asked(create, '{"name":"dev","image":"ubuntu-24.04"}');
         letGo.resolve(undefined);
 
-        // Then - it was refused by the update, which then ended
-        expect([stopped, await updating]).toStrictEqual([fetchHolds, 'images.update']);
+        // Then - the stop and the other make ran beside the build, both makes on its guests were refused by it
+        expect([stopped, other, guest, from, await updating, ran]).toStrictEqual([
+            ['machines.stop', true],
+            'machines.create',
+            fetchHolds,
+            fetchHolds,
+            'images.update',
+            ['images.update starts', 'machines.stop', 'machines.create', 'images.update ends'],
+        ]);
     });
 
     test('a delete of a machine asked while its make holds runs only once the make ended', async () => {

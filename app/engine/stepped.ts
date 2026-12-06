@@ -15,6 +15,7 @@ export function labelOf(call: string, target: Target): string {
     const doing: Readonly<Record<string, string>> = {
         'images.update': 'Fetching',
         'machines.create': 'Making',
+        'plugins.install': 'Installing plugins on',
     };
     const unnamed = target.kind === 'machine' ? 'a new machine' : 'every image';
     const named = target.name === '' ? unnamed : target.name;
@@ -28,7 +29,8 @@ export function stepsEnded(steps: readonly Step[], state: string): readonly Step
 
 // invariant: the state an operation ends in: `done` when its work returned; `cancelled` only when it threw once its
 // cancel was asked; `interrupted` when it threw because the engine ended; `failed` otherwise, with its code. A cancel
-// asked of a work that then returned changes nothing: what was made reads `done`.
+// asked of a work that then returned changes nothing: what was made reads `done`. A failure keeps its words beside its
+// code, as the engine tells them, its subject after them.
 export function endedAs(one: Operation, end: End, ended: number): Operation {
     if (end.kind === 'returned') {
         return { ...one, ended, state: 'done', steps: stepsEnded(one.steps, 'done') };
@@ -40,7 +42,10 @@ export function endedAs(one: Operation, end: End, ended: number): Operation {
     if (one.state === 'cancelling') {
         return { ...one, ended, state: 'cancelled', steps };
     }
-    return { ...one, ended, failure: from(end.error).mode.code, state: 'failed', steps };
+    const failure = from(end.error);
+    const said =
+        failure.subject === '' ? failure.mode.when : `${failure.mode.when}: ${failure.subject}`;
+    return { ...one, ended, failure: failure.mode.code, said, state: 'failed', steps };
 }
 
 // invariant: a step begun ends the one that ran before it, done, and runs until the next begins or its operation ends.

@@ -177,6 +177,7 @@ export type Owned = {
     readonly root?: Root;
     readonly shelf: Shelf;
     readonly ssh?: SSH;
+    readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
 };
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
@@ -234,6 +235,7 @@ export function own(given: Owned): OwnFleet {
         ...(given.home && { home: given.home }),
         ...(given.programs && { programs: given.programs }),
         ...(reaching && { reaching }),
+        ...(given.thisMac && { thisMac: given.thisMac }),
     });
     return {
         ...fleet,
