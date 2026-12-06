@@ -185,6 +185,7 @@ describe('extension', () => {
             'concepts.ts',
             'display.ts',
             'extension.ts',
+            'filed.ts',
             'index.ts',
             'key.ts',
             'machine.ts',

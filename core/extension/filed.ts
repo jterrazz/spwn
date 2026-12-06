@@ -1,6 +1,7 @@
 import { value, withValue } from '../kernel/confirmation/context.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
-import type { Key, Prepared } from './key.ts';
+import { Key } from './key.ts';
+import type { Prepared } from './key.ts';
 
 // value: what a brick of the core hands a key that prepares its own plan beside the API, and what that key answers
 // back, kept off the face (plan amendment 188): no extension prepares a plan, so none reads or writes any of it.
@@ -44,33 +45,36 @@ export function recordOf(context: Context): ReadonlyMap<string, string> {
     return filedOf(context).record;
 }
 
-const keeping = new WeakMap<Key, (document: string) => readonly string[]>();
+// value: the names a key and a plan carry what is kept under, off their declared fields, so no face reads them.
+const keepsKey = Symbol('what the record of a key keeps');
+const recordedKey = Symbol('the document the record of a plan keeps');
+
+type Kept = (document: string) => readonly string[];
 
 // invariant: a key that keeps is a key that prepares its own plan: its record keeps the document its plan answers
-// (`recording`), and `kept` names the items of that document, which a removal is bounded by in place of `items`.
-export function keeps(key: Key, kept: (document: string) => readonly string[]): Key {
+// (`recording`), and `kept` names the items of that document, which a removal is bounded by in place of `items`. The
+// key answered is a copy of the one given, which is left as it was.
+export function keeps(key: Key, kept: Kept): Key {
     if (key.prepare === undefined) {
         throw new TypeError(`keeps: the key ${key.name} does not prepare its own plan`);
     }
-    keeping.set(key, kept);
-    return key;
+    return Object.assign(new Key(key), { [keepsKey]: kept });
 }
 
 // value: the items of a document the record keeps for a key that keeps; none for a key that reads its record by
 // `items`.
-export function keptOf(key: Key): ((document: string) => readonly string[]) | undefined {
-    return keeping.get(key);
+export function keptOf(key: Key): Kept | undefined {
+    const kept: unknown = Reflect.get(key, keepsKey);
+    return typeof kept === 'function' ? (kept as Kept) : undefined;
 }
 
-const recordings = new WeakMap<Prepared, string>();
-
-// value: a plan that answers the document the record of the file keeps for its key once its plan ran whole.
+// value: a copy of a plan that answers the document the record of the file keeps for its key once its plan ran.
 export function recording(prepared: Prepared, recorded: string): Prepared {
-    recordings.set(prepared, recorded);
-    return prepared;
+    return Object.assign({ ...prepared }, { [recordedKey]: recorded });
 }
 
 // value: the document a plan answered for the record to keep; none keeps the wanted document.
 export function recordedOf(prepared: Prepared): string | undefined {
-    return recordings.get(prepared);
+    const recorded: unknown = Reflect.get(prepared, recordedKey);
+    return typeof recorded === 'string' ? recorded : undefined;
 }
