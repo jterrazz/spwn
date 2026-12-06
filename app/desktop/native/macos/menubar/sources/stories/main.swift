@@ -284,13 +284,14 @@ final class Answering: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { .terminateNow }
 }
 var quits = 0
+var heard: NSAppleEventDescriptor?
 MainActor.assumeIsolated {
     let delegates: [(String, NSObject.Type)] = [
         ("a delegate with no answer", Unanswering.self),
         ("a delegate that quit at once", Answering.self),
     ]
     for (name, type) in delegates {
-        let asked = Quitting.ask(on: type) { quits += 1 }
+        let asked = Quitting.ask(on: type, heard: { heard }) { quits += 1 }
         let before = quits
         let reply = (type.init() as? NSApplicationDelegate)?.applicationShouldTerminate?(NSApplication.shared)
         if asked && reply == .terminateCancel && quits == before + 1 {
@@ -302,5 +303,46 @@ MainActor.assumeIsolated {
     }
 }
 
-print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(quits) quits asked, \(failed) failed")
+// invariant: a quit macOS asks for a logout, a restart or a shutdown goes through at once, with nothing running and
+// invariant: nothing asked of the process: Spwn never cancels one (LA-L4 read finding 2). A quit whose event gives
+// invariant: another reason, or none, is still asked first.
+// value: -1 and 0 are kAutoGenerateReturnID and kAnyTransactionID of the Apple Event Manager.
+func quitFor(_ reason: String?) -> NSAppleEventDescriptor {
+    let event = NSAppleEventDescriptor(
+        eventClass: Quitting.code("aevt"), eventID: Quitting.code("quit"), targetDescriptor: nil,
+        returnID: -1, transactionID: 0)
+    if let reason {
+        event.setAttribute(NSAppleEventDescriptor(enumCode: Quitting.code(reason)), forKeyword: Quitting.code("why?"))
+    }
+    return event
+}
+var systemQuits = 0
+MainActor.assumeIsolated {
+    let reasons: [(String, String?, NSApplication.TerminateReply)] = [
+        ("a restart", "rest", .terminateNow),
+        ("a restart asked from the menu", "rrst", .terminateNow),
+        ("a logout", "logo", .terminateNow),
+        ("a logout confirmed", "rlgo", .terminateNow),
+        ("a shutdown", "shut", .terminateNow),
+        ("a shutdown asked from the menu", "rsdn", .terminateNow),
+        ("a quit with no reason", nil, .terminateCancel),
+        ("a quit with another reason", "abcd", .terminateCancel),
+    ]
+    for (name, reason, expected) in reasons {
+        heard = quitFor(reason)
+        let before = quits
+        let reply = (Unanswering() as NSApplicationDelegate).applicationShouldTerminate?(NSApplication.shared)
+        let handed = quits - before
+        if reply == expected && handed == (expected == .terminateNow ? 0 : 1) {
+            print("ok system quit: \(name) answered \(expected == .terminateNow ? "now" : "cancel, asked first")")
+            systemQuits += 1
+        } else {
+            print("FAIL system quit: \(name): answered \(String(describing: reply?.rawValue)), handed \(handed)")
+            failed += 1
+        }
+    }
+    heard = nil
+}
+
+print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(quits) quits asked, \(systemQuits) system quits, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)
