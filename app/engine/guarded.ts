@@ -18,9 +18,9 @@ import { operated, operationsCalls, started } from './operations.ts';
 import type { Operations } from './operations.ts';
 import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
-import { stamped } from './stamped.ts';
 import { alone } from './staged.ts';
 import type { Asking } from './staged.ts';
+import { stamped } from './stamped.ts';
 
 // value: what the guarded calls are handed: the calls, the log, what the engine does with every act that ended, the
 // grace the journal is waited for, none waiting for it whole, and the keys each act takes, the lock table's own rows

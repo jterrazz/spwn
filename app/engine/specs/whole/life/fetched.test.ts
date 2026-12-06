@@ -259,7 +259,10 @@ describe('fetched', () => {
     test('testAnInterruptedMakeIsNotMadeAndDeleted: a make whose engine was killed while it followed a pull reads not made, its operation interrupted, and is deleted', async () => {
         // Given - a marked home whose engine's own `tart` holds its pull of macos, and a make of dev from it
         const { engine, opening, place, release, runs } = await pullHeld();
-        const making = call(place, '{"call":"machines.create","input":{"name":"dev","image":"macos"}}');
+        const making = call(
+            place,
+            '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
+        );
         const pulled = await soon(() => pulls(runs) > 0);
 
         // When - the engine is killed, the pull let go, an engine opens the home again, and dev is deleted
