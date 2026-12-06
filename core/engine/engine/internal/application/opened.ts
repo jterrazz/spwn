@@ -1,7 +1,7 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Home } from '../../../../extension/machine.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { scoped } from '../../../host/host.ts';
+import { noMachine, scoped } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Resolved } from './configuration.ts';
 import type { Histories } from './gateway/histories.ts';
@@ -28,16 +28,24 @@ export type Settled = { configuration?: Resolved; declared: Declared; fleet: Fle
 
 // value: the machines a part meets: the space's, read when asked (it is composed after the switches); one it says
 // nothing of Spwn did not make.
+// `locate` is the one lookup of a machine by a word typed, and it refuses a build guest as no machine, so no caller by
+// name reaches one; `locateBuilding` alone reaches it, and only the engine's own opener asks it (LA-L9E).
 export function reachedOf(
     fleet: () => Fleet,
 ): Reached & { readonly locateBuilding: Reached['locate']; readonly made: Made } {
+    const locateBuilding: Reached['locate'] = async (context, machine) =>
+        await (fleet().locate ?? noFleet.locate)(context, machine);
     return {
         address: async (context, machine) =>
             await (fleet().address ?? noFleet.address)(context, machine),
-        locate: async (context, machine) =>
-            await (fleet().locate ?? noFleet.locate)(context, machine),
-        locateBuilding: async (context, machine) =>
-            await (fleet().locateBuilding ?? fleet().locate ?? noFleet.locate)(context, machine),
+        locate: async (context, machine) => {
+            const found = await locateBuilding(context, machine);
+            if (await (fleet().building?.(context, found) ?? Promise.resolve(false))) {
+                throw noMachine.of(machine);
+            }
+            return found;
+        },
+        locateBuilding,
         made: async (context, machine) =>
             await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
         run: async (context, machine, command) =>

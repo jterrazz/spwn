@@ -4,14 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 const core = fileURLToPath(new URL('../../../core/', import.meta.url));
 
-// value: the one handle that reaches a build guest by name: defined where the fleet is composed, declared in the
-// engine's fleet type, and opened from only by the engine's own opener, the one the bake and the parts' jobs go through.
+// value: the one handle that reaches a build guest by name: defined in the one file that composes the machines a part
+// meets, and asked only there, by the engine's own opener, the one the bake and the parts' jobs go through.
 const internal = 'locateBuilding';
-const holders = [
-    'core.ts',
-    'engine/engine/internal/application/opened.ts',
-    'engine/engine/internal/application/spaces.ts',
-];
+const holders = ['engine/engine/internal/application/opened.ts'];
 
 function sources(folder: string): readonly string[] {
     return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -24,14 +20,14 @@ function sources(folder: string): readonly string[] {
 }
 
 describe('building', () => {
-    test('no module but the composition and the engine opener names the handle that reaches a build guest by name, so no owner-facing lookup can', () => {
+    test('no module but the engine opener names the handle that reaches a build guest by name, so no owner-facing lookup can', () => {
         // Given - every source of the core that is not a test, and the ones that name the handle
         const naming = sources(core)
             .filter((file) => readFileSync(file, 'utf8').includes(internal))
             .map((file) => relative(core, file))
             .toSorted();
 
-        // Then - they are the three that define, declare and open it, never life, switches or any other caller
+        // Then - the opener alone defines and asks it, never life, switches or any other caller
         expect(naming).toStrictEqual(holders);
     });
 });
