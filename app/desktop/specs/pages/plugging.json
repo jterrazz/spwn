@@ -5,7 +5,8 @@
         { "method": "list", "document": "ListedPage[]", "call": "pages.list" },
         { "method": "read", "document": "PageRead", "call": "pages.read" },
         { "method": "act", "document": "Outcome", "call": "" },
-        { "method": "plan", "document": "Planned", "call": "plugins.plan" }
+        { "method": "plan", "document": "Planned", "call": "plugins.plan" },
+        { "method": "operations", "document": "Operation", "call": "operations.watch" }
     ],
     "pages": [
         { "pages": "machine/overview", "call": "overview.read" },

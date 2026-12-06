@@ -9,8 +9,9 @@ import {
     Segment,
     Sheet,
 } from '../../../../../../ui/components/package/src/index.ts';
-import type { Staged, Stages } from '../../../application/gateway/engine.ts';
-import type { Freshened } from '../../../application/gateway/shell.ts';
+import type { Freshened, Shell } from '../../../application/gateway/shell.ts';
+import { unended } from '../../../application/operations/state.ts';
+import type { Operation } from '../../../application/operations/state.ts';
 import type { Hands } from './cells.tsx';
 import { beside, switched } from './drawn.tsx';
 import type { Freshen } from './freshened.ts';
@@ -55,68 +56,6 @@ export function Formed({
                 }))}
             />
         </Section>
-    );
-}
-
-// value: how a step of New machine is said, by where the stage stands: running now, done before it, or waiting.
-function stepOf(text: string, standing: 'done' | 'running' | 'waits'): ReactElement {
-    return (
-        <li className="ui-quiet" key={text}>
-            {`${text} · ${standing}`}
-        </li>
-    );
-}
-
-// invariant: the sheet says the two steps of New machine and which one runs, in words alone: it draws no bar and no
-// invariant: share, since the engine measures none (plan amendment 146, GUI-A3 (1)).
-function Stage({
-    hide,
-    stage,
-}: {
-    readonly hide: () => void;
-    readonly stage: Staged;
-}): ReactElement {
-    const { image, machine, step } = stage;
-    const fetching = step === 'fetch';
-    return (
-        <Sheet
-            actions={<Button label="Hide" press={hide} small={false} weight="plain" />}
-            detail={
-                fetching
-                    ? `Step 1 of 2: fetching ${image}, which this Mac does not hold.`
-                    : `Step 2 of 2: making ${machine} of ${image}.`
-            }
-            field={
-                <ol>
-                    {stepOf(`Fetch ${image}`, fetching ? 'running' : 'done')}
-                    {stepOf(`Make ${machine} of ${image}`, fetching ? 'waits' : 'running')}
-                </ol>
-            }
-            leave={hide}
-            title={`New machine ${machine}`}
-        />
-    );
-}
-
-/**
- * The sheet of New machine while it is made in stages, as the engine framed says them: drawn while a stage runs,
- * until it is hidden; a stage that changes is drawn again, and none closes it.
- */
-export function Staging({
-    stages,
-}: {
-    readonly stages: Stages['stages'];
-}): ReactElement | undefined {
-    const [stage, stand] = useState<Staged | undefined>(undefined);
-    const [hidden, hide] = useState<Staged | undefined>(undefined);
-    useEffect(() => stages?.(stand), [stages]);
-    return stage === undefined || hidden === stage ? undefined : (
-        <Stage
-            hide={() => {
-                hide(stage);
-            }}
-            stage={stage}
-        />
     );
 }
 
@@ -201,5 +140,136 @@ export function Fresh({ fresh }: { readonly fresh: Freshen }): ReactElement {
                 weight="plain"
             />
         </div>
+    );
+}
+
+/** What can be done with an operation drawn in its place or in the tray, and the engine's words of its failure. */
+export type Handling = {
+    readonly cancel: (operation: Operation) => void;
+    readonly forget: (id: string) => void;
+    readonly why: (id: string) => string | undefined;
+};
+
+/**
+ * The buttons of an operation drawn in its place or in the tray: Cancel while it runs and can be, Dismiss once it
+ * ended, and Show, which opens its place, where one is handed.
+ */
+export function OperationActs({
+    handling,
+    operation,
+    show,
+}: {
+    readonly handling: Handling;
+    readonly operation: Operation;
+    readonly show?: (() => void) | undefined;
+}): ReactElement {
+    const runs = unended(operation);
+    return (
+        <>
+            {runs && operation.cancellable && operation.state !== 'cancelling' ? (
+                <Button
+                    label="Cancel"
+                    press={() => {
+                        handling.cancel(operation);
+                    }}
+                    small
+                    weight="plain"
+                />
+            ) : undefined}
+            {runs ? undefined : (
+                <Button
+                    label="Dismiss"
+                    press={() => {
+                        handling.forget(operation.id);
+                    }}
+                    small
+                    weight="plain"
+                />
+            )}
+            {show === undefined ? undefined : (
+                <Button label="Show" press={show} small weight="plain" />
+            )}
+        </>
+    );
+}
+
+/** What the window says when Quit Spwn waits on what runs: its title, its two answers, and what it says of them. */
+export const QUITTING = {
+    cancel: 'Cancel them and quit',
+    title: 'Quit Spwn?',
+    wait: 'Wait',
+} as const;
+
+/** The sentence of the question, naming each operation that runs, in the engine's labels. */
+export function quittingSaid(running: readonly string[]): string {
+    const named = running.join(', ');
+    return running.length === 1
+        ? `${named} is in progress. Quitting now cancels it; if you wait, Spwn quits by itself once it finishes.`
+        : `${String(running.length)} operations are in progress: ${named}. Quitting now cancels them; if you wait, Spwn quits by itself once they finish.`;
+}
+
+// invariant: a quit the owner chose to wait for stays asked while anything runs, and is handed to the shell once the
+// invariant: window has seen the last of them end (plan amendment 162, LA-L4 finding 4); one asked while the window
+// invariant: holds nothing running is never quit on its own, since nothing it holds can end.
+function useWaited(running: number, quit: (() => void) | undefined): () => void {
+    const [waiting, waited] = useState(false);
+    useEffect(() => {
+        if (waiting && running === 0) {
+            waited(false);
+            quit?.();
+        }
+    }, [waiting, running, quit]);
+    return () => {
+        waited(running > 0);
+    };
+}
+
+/**
+ * The question Quit Spwn asks while operations run (plan amendment 162: "quitting asks first, Wait or Cancel and
+ * quit"): drawn each time the shell hears a quit that waits, naming what runs; Wait keeps the quit asked, and Spwn
+ * quits by itself once the operations the window holds `running` end; leaving the question quits nothing; Cancel them
+ * and quit is the owner's yes, which the shell hands to the engine's quit.
+ */
+export function Quitting({
+    running: count,
+    shell,
+}: {
+    readonly running: number;
+    readonly shell: Shell;
+}): ReactElement | undefined {
+    const [running, asked] = useState<readonly string[] | undefined>(undefined);
+    const { quit, quitting } = shell;
+    useEffect(() => quitting?.(asked), [quitting]);
+    const waits = useWaited(count, quit);
+    if (running === undefined || quit === undefined) {
+        return undefined;
+    }
+    const leave = (): void => {
+        asked(undefined);
+    };
+    const wait = (): void => {
+        asked(undefined);
+        waits();
+    };
+    return (
+        <Sheet
+            actions={
+                <>
+                    <Button label={QUITTING.wait} press={wait} small={false} weight="plain" />
+                    <Button
+                        label={QUITTING.cancel}
+                        press={() => {
+                            asked(undefined);
+                            quit();
+                        }}
+                        small={false}
+                        weight="danger"
+                    />
+                </>
+            }
+            detail={quittingSaid(running)}
+            leave={leave}
+            title={QUITTING.title}
+        />
     );
 }

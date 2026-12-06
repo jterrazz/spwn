@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Engine } from '../../../../application/gateway/engine.ts';
 import { imaged } from '../imaged.ts';
-import { asking, IMAGES, listingOf, read, readSettled, UNTURNED } from './framed.fixtures.ts';
+import { asking, IMAGES, listingOf, read, readSettled } from './framed.fixtures.ts';
 
 // value: every call a page offers to a press: its name, then its arguments or its target, then what it asks.
 function offered(answer: PageRead): unknown[][] {
@@ -50,7 +50,7 @@ function acting(answers: 'done' | 'refused'): { readonly acts: string[]; readonl
 describe('imaged', () => {
     test('images lists every image the engine knows, its state, Fetch on each and Delete on one held (R2)', async () => {
         // Given - an engine that knows an image held and one absent
-        const engine = imaged(asking().engine, listingOf(IMAGES).read, UNTURNED);
+        const engine = imaged(asking().engine, listingOf(IMAGES).read);
 
         // When - Images is read once the engine answered
         const drawn = await readSettled(engine, 'around/images');
@@ -75,7 +75,7 @@ describe('imaged', () => {
 
     test('images says they are not read while nothing answered or the engine refused, never that there are none (R2)', async () => {
         // Given - an engine that cannot list its images
-        const engine = imaged(asking().engine, listingOf(undefined).read, UNTURNED);
+        const engine = imaged(asking().engine, listingOf(undefined).read);
 
         // When - Images is read at once, then once the engine answered
         const first = JSON.stringify(read(engine, 'around/images'));
@@ -92,7 +92,7 @@ describe('imaged', () => {
     test('a Fetch or a Delete has the open page Images read the images again (R2)', async () => {
         // Given - Images open
         const listing = listingOf(IMAGES);
-        const engine = imaged(asking().engine, listing.read, UNTURNED);
+        const engine = imaged(asking().engine, listing.read);
         await readSettled(engine, 'around/images');
         const before = listing.asked();
 
@@ -115,7 +115,7 @@ describe('imaged', () => {
 
     test('new machine is offered every image the engine knows, saying which is fetched first, and no other field is (R1)', () => {
         // Given - an engine that knows an image held and one absent
-        const engine = imaged(asking().engine, listingOf(IMAGES).now, UNTURNED);
+        const engine = imaged(asking().engine, listingOf(IMAGES).now);
         const heard: unknown[] = [];
 
         // When - the sheet of New machine asks the choices of its image, and Add a Mac those of its key
@@ -136,14 +136,16 @@ describe('imaged', () => {
         ]);
     });
 
+    // invariant: the window fetches nothing before New machine: the engine's make fetches an absent image as a step of
+    // invariant: its own and shares one fetch (LONG-ACTIONS section 3.3, "the window's own `fetchedFirst` is deleted").
     test.each([
         [
-            'an image this Mac does not hold is fetched, then the machine is made of it',
+            'an image this Mac does not hold is the engine’s to fetch',
             'macos',
-            ['images.update macos', 'machines.create macos'],
+            ['machines.create macos'],
         ],
         [
-            'an image this Mac holds is not fetched again',
+            'an image this Mac holds is made of at once',
             'ubuntu-24.04',
             ['machines.create ubuntu-24.04'],
         ],
@@ -158,7 +160,6 @@ describe('imaged', () => {
         const framed = imaged(
             engine,
             listingOf([...IMAGES, { name: 'debian', state: 'older', system: 'linux' }]).now,
-            UNTURNED,
         );
         framed.choices?.('machines.create', 'image', () => undefined);
 
@@ -173,10 +174,10 @@ describe('imaged', () => {
         expect([acts, outcome.state]).toStrictEqual([made, 'done']);
     });
 
-    test('new machine whose image the engine refuses to fetch is refused in its words, and nothing is made (R1)', async () => {
+    test('new machine the engine refuses is refused in its words, and the window asked nothing else (R1)', async () => {
         // Given - an engine that refuses every call, its images listed for New machine
         const { acts, engine } = acting('refused');
-        const framed = imaged(engine, listingOf(IMAGES).now, UNTURNED);
+        const framed = imaged(engine, listingOf(IMAGES).now);
         framed.choices?.('machines.create', 'image', () => undefined);
 
         // When - New machine is made of the absent image
@@ -186,9 +187,9 @@ describe('imaged', () => {
             confirmed: { kind: 'name', name: 'dev' },
         });
 
-        // Then - the refusal of the fetch, and no machine asked for
+        // Then - the engine's refusal, and the make alone asked
         expect([acts, outcome]).toStrictEqual([
-            ['images.update macos'],
+            ['machines.create macos'],
             { state: 'refused', why: 'the store did not answer' },
         ]);
     });
@@ -226,7 +227,6 @@ describe('imaged', () => {
                 },
             },
             listingOf(IMAGES).now,
-            UNTURNED,
         );
         const trees: unknown[] = [];
 
@@ -244,7 +244,7 @@ describe('imaged', () => {
     test('a page other than Images is the engine’s own, and the images are not asked for it', () => {
         // Given - an engine that answers every page absent, its images counted
         const listing = listingOf(IMAGES);
-        const engine = imaged(asking().engine, listing.read, UNTURNED);
+        const engine = imaged(asking().engine, listing.read);
 
         // When - the Overview is read
         const drawn = read(engine, 'machine/overview');

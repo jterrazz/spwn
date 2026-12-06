@@ -10,7 +10,7 @@ import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
 import { across, given, unnamed } from './held.ts';
 import type { Given, Holds, Key, Stage, Staged } from './held.ts';
-import { operationOf } from './operations.ts';
+import { claimedOf, operationOf } from './operations.ts';
 import { unended } from './registry.ts';
 import type { Operations } from './registry.ts';
 
@@ -64,13 +64,15 @@ function stopOf(registry: Operations | undefined): Stop {
 }
 
 // value: the phases a staged act runs in, each taking its own keys on the act's own wait, none holding one across the
-// next; the fetch between them follows the one shared fetch of the image. Its token is its operation's id, and its
+// next; the fetch between them follows the one shared fetch of the image. Its claim tells its operation the id it
+// took, which acks it under that id (LA-L4 finding 1). Its token is its operation's id, and its
 // undoing takes the claim's keys again on a wait no cancel ends, so a make cancelled still takes its record back.
 function phasesOf(
     one: Under,
     stage: Stage,
     asked: {
         readonly asking: Asking;
+        readonly claimed: (id: string) => void;
         readonly fetches: Fetches;
         readonly input: Given;
         readonly token: string;
@@ -79,7 +81,11 @@ function phasesOf(
     const { asking, fetches } = asked;
     const inner = { ...asking, cancel: undefined };
     return {
-        claimed: async (work) => await one.under(stage.claim(asked.input), work, inner),
+        claimed: async (work) => {
+            const id = await one.under(stage.claim(asked.input), work, inner);
+            asked.claimed(id);
+            return id;
+        },
         fetched: async (image) =>
             stage.fetches(image)
                 ? await fetches.followed(image, asking.name, asking.signal)
@@ -124,6 +130,7 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
             }
             const phases = phasesOf(one, stage, {
                 asking,
+                claimed: claimedOf(context),
                 fetches,
                 input: words,
                 token,

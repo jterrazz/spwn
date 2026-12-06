@@ -1,15 +1,8 @@
 import type { Navigation } from '@spwn/core/extension/display';
 
-import type {
-    Chooses,
-    Engine,
-    ImagesRead,
-    Space,
-    Stages,
-} from '../../../application/gateway/engine.ts';
+import type { Chooses, Engine, ImagesRead, Space } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { fetching } from './fetched.ts';
-import type { Last, Later } from './fetched.ts';
 import { CREATE, IMAGE, imageChoices, imagesPage } from './images.ts';
 
 // value: the entry of the page Images, which the tree of Machine lists beside the pages over every machine.
@@ -31,14 +24,6 @@ function listedIn(navigation: Navigation<Space>): Navigation<Space> {
                   place === at ? { ...group, entries: [...group.entries, ENTRY] } : group,
               );
     return { ...navigation, machine };
-}
-
-function listing(images: ImagesRead, last: Last): ImagesRead {
-    return (heard) =>
-        images((read) => {
-            last.held = read ?? last.held;
-            heard(read);
-        });
 }
 
 // invariant: the page Images is drawn at once, then once the images are listed, and again each time it is told to;
@@ -64,23 +49,17 @@ function imagesRead(listed: ImagesRead, open: Set<() => void>): Engine['read'] {
 
 /**
  * The engine framed by the page Images, the desktop's own, drawn at once then once `images` answered the images the
- * engine knows, again after each Fetch or Delete and at each turn of `later` while a fetch runs, and listed in the
- * tree of Machine; New machine chooses its image of the same list, and an image this Mac does not hold is fetched
- * before the machine is made of it, in one press, its stages said as they pass (plan amendments 140 (a), 146). Every
- * other page, call and line is the engine's.
+ * engine knows, again when a Fetch is acked and after each Fetch or Delete, and listed in the tree of Machine; New
+ * machine chooses its image of the same list, and the engine fetches an image this Mac does not hold as a step of the
+ * make (plan amendments 140 (a), 162; LONG-ACTIONS section 3.3). Every other page, call and line is the engine's.
  */
-export function imaged(
-    engine: Engine,
-    images: ImagesRead,
-    later: Later,
-): Chooses & Engine & Stages {
+export function imaged(engine: Engine, images: ImagesRead): Chooses & Engine {
     const open = new Set<() => void>();
-    const last: Last = { held: undefined };
-    const listed = listing(images, last);
+    const listed = images;
     const read = imagesRead(listed, open);
     return {
         ...engine,
-        ...fetching(engine, { last, later, open }),
+        ...fetching(engine, open),
         choices: (call, input, heard) => {
             if (call !== CREATE || input !== IMAGE) {
                 heard(undefined);

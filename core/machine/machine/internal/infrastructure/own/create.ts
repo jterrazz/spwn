@@ -123,17 +123,17 @@ export async function created(
     const { image } = order;
     const { token } = phases;
     await shares(context, host, order.mounts);
-    const [id, held] = await phases.claimed(async () => {
+    const found: { source?: Guest } = {};
+    const id = await phases.claimed(async () => {
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
         if (source !== undefined) {
             disk(order.name, '', source.disk, order.size.disk);
+            found.source = source;
         }
-        return [
-            await claimed(context, host, guests, { order, token }),
-            source !== undefined,
-        ] as const;
+        return await claimed(context, host, guests, { order, token });
     });
+    const held = found.source !== undefined;
     const claim = { id, opened: undefined, token };
     let making = false;
     try {

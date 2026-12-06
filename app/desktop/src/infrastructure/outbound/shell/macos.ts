@@ -12,6 +12,7 @@ import type {
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { login } from './login.ts';
+import { quitIn } from './quitting.ts';
 import { fresh, refused } from './refused.ts';
 
 // value: the one key the desktop writes in what its own webview keeps, before the HOME it is kept under.
@@ -284,6 +285,7 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
             reach: reached,
         },
         permissions: permitted,
+        ...quitIn(work),
         refused,
         system: 'macos',
         terminal,

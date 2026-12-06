@@ -96,9 +96,13 @@ export type Freshened =
  * is reached through the bundle's own command line: `terminal` opens Terminal on it, `machines ssh`, and `exec` runs
  * one command there by its words, `machines exec`; neither is there where no process can reach a machine (plan
  * amendment 140 (c)). `login` registers the app to open at login, or unregisters it, only when the owner presses
- * its switch; it is there only where a process holds a login item.
+ * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
+ * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
+ * only where a process holds the engine (plan amendment 162).
  */
 export type Shell = {
+    readonly quit?: () => void;
+    readonly quitting?: (heard: (running: readonly string[]) => void) => () => void;
     readonly allow: () => void;
     readonly drawn: () => void;
     readonly exec?: (machine: string, command: readonly string[]) => Promise<Ran>;

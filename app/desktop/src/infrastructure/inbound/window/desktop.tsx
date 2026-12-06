@@ -1,23 +1,25 @@
 import type { Question } from '@spwn/core/extension/display';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
-import type { Engine } from '../../../application/gateway/engine.ts';
+import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
+import { running } from '../../../application/operations/state.ts';
 import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
-import { Staging } from './form.tsx';
+import { Quitting } from './form.tsx';
 import { Foot, Switch, Tree } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
+import { useOperated } from './operated.tsx';
 import { Command, Confirming } from './sheet.tsx';
 import { Told } from './told.tsx';
 
@@ -129,6 +131,24 @@ function Over({
     ) : undefined;
 }
 
+// invariant: the bar's width follows the state, and the shell is told once a line of the engine is drawn.
+function useDrawn(
+    state: Navigated,
+    line: EngineLine,
+    shell: Shell,
+): RefObject<HTMLDivElement | null> {
+    const win = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        win.current?.style.setProperty('--nw', `${state.collapsed ? RAIL : state.width}px`);
+    }, [state.collapsed, state.width]);
+    useEffect(() => {
+        if (line !== WAITING) {
+            shell.drawn();
+        }
+    }, [line, shell]);
+    return win;
+}
+
 /**
  * The desktop, drawn from its desk: the bar with its switch, its tree and its foot, the top bar and the page. Each
  * part is drawn again when what it shows changes and is never replaced, so a row keeps its focus, the page its
@@ -144,31 +164,33 @@ export function Desktop({
     readonly shell: Shell;
 }): ReactElement {
     const all = useSyncExternalStore(held.watch, held.held, held.held);
-    const { line, navigation, pending, told } = all;
+    const { line, pending, told } = all;
     const { asked, covered, read, state, veiled } = useBeneath(all);
     const hands = useMemo(
         () => ({ act: held.make, again: held.again, pending, pick: held.pick }),
         [held, pending],
     );
+    const { handling, here, made, making, navigation, tray } = useOperated(held, all);
     const [dragging, drag] = useState(false);
-    const win = useRef<HTMLDivElement>(null);
-    useLayoutEffect(() => {
-        win.current?.style.setProperty('--nw', `${state.collapsed ? RAIL : state.width}px`);
-    }, [state.collapsed, state.width]);
-    useEffect(() => {
-        if (line !== WAITING) {
-            shell.drawn();
-        }
-    }, [line, shell]);
-    const top = { act: held.act, line, navigation, picked: read, sought: shell.sought, state };
-    const paged = { fresh: held.freshen, hands, line, navigation, read, state };
+    const win = useDrawn(state, line, shell);
+    const top = {
+        act: held.act,
+        line,
+        navigation,
+        picked: read,
+        sought: shell.sought,
+        state,
+        tray,
+    };
+    const paged = { fresh: held.freshen, hands, here, line, making, navigation, read, state };
+    const tree = { act: held.act, made, navigation, state, why: handling.why };
     const sheet = { ...all, answer: held.answer, choices: held.choices, plan: held.plan, question };
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
             <aside className="nav" {...veiled}>
                 <div className="nav-top" data-tauri-drag-region />
                 <Switch act={held.act} space={state.space} />
-                <Tree act={held.act} navigation={navigation} state={state} />
+                <Tree {...tree} />
                 <Foot
                     act={held.act}
                     line={line}
@@ -186,7 +208,7 @@ export function Desktop({
             </div>
             <Confirming {...sheet} />
             <Command command={all.command} run={held.run} />
-            <Staging stages={held.stages} />
+            <Quitting running={running(all.operations).length} shell={shell} />
             <Told dismiss={held.dismiss} told={told} />
         </div>
     );

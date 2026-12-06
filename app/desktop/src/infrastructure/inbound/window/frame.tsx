@@ -6,7 +6,7 @@ import type {
 } from '@spwn/core/extension/display';
 import type { ReactElement } from 'react';
 
-import { Badge } from '../../../../../../ui/components/package/src/index.ts';
+import { Badge, RowBone } from '../../../../../../ui/components/package/src/index.ts';
 import type { EngineLine, Space } from '../../../application/gateway/engine.ts';
 import {
     AROUND,
@@ -19,6 +19,8 @@ import {
     switched,
 } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
+import { notMade, standing, unended } from '../../../application/operations/state.ts';
+import type { Operation } from '../../../application/operations/state.ts';
 import { said } from './engine-line.ts';
 import { amounted } from './formed.ts';
 import { Icon } from './icons.tsx';
@@ -78,15 +80,41 @@ export function Switch({ act, space }: { readonly act: Act; readonly space: Spac
     );
 }
 
+// invariant: a machine being made is drawn as a skeleton row from its operation, its name and where its make stands,
+// invariant: until the engine lists it and its make ended; one whose make ended without it says "Not made: <why>"; it
+// invariant: opens its page like any row (LONG-ACTIONS section 5.2).
 function Row({
     act,
     current,
     entry,
+    making,
+    why,
 }: {
     readonly act: Act;
     readonly current: boolean;
     readonly entry: NavigationEntry;
+    readonly making?: Operation | undefined;
+    readonly why?: string | undefined;
 }): ReactElement {
+    if (making !== undefined) {
+        return (
+            <button
+                aria-current={current ? 'page' : undefined}
+                className="ni"
+                onClick={() => {
+                    act((state) => opened(state, entry.page));
+                }}
+                title={entry.label}
+                type="button"
+            >
+                <RowBone
+                    busy={unended(making)}
+                    label={entry.label}
+                    said={unended(making) ? `Making · ${standing(making)}` : notMade(making, why)}
+                />
+            </button>
+        );
+    }
     return (
         <button
             aria-current={current ? 'page' : undefined}
@@ -172,12 +200,16 @@ function Entered({
  */
 export function Tree({
     act,
+    made,
     navigation,
     state,
+    why,
 }: {
     readonly act: Act;
+    readonly made?: ReadonlyMap<string, Operation>;
     readonly navigation: Navigation<Space>;
     readonly state: Navigated;
+    readonly why?: (id: string) => string | undefined;
 }): ReactElement {
     const place = placed(navigation, state.page);
     const current = entered(navigation, state.page)?.page;
@@ -195,14 +227,19 @@ export function Tree({
                                 <span>{group.title}</span>
                             </div>
                         )}
-                        {group.entries.map((entry) => (
-                            <Row
-                                act={act}
-                                current={entry.page === current}
-                                entry={entry}
-                                key={entry.page}
-                            />
-                        ))}
+                        {group.entries.map((entry) => {
+                            const making = made?.get(entry.page);
+                            return (
+                                <Row
+                                    act={act}
+                                    current={entry.page === current}
+                                    entry={entry}
+                                    key={entry.page}
+                                    making={making}
+                                    why={making === undefined ? undefined : why?.(making.id)}
+                                />
+                            );
+                        })}
                         {none === undefined ? undefined : (
                             <div className="nil" title={none}>
                                 {none}

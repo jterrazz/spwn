@@ -175,10 +175,10 @@ function acting(
     rereadAll: () => void,
     naming: Naming,
 ): Engine['act'] {
-    return async (call) => {
+    return async (call, begun) => {
         const outcome =
             (permitted === undefined ? undefined : await permitting(call, permitted, rereadAll)) ??
-            (await engine.act(call));
+            (await engine.act(call, begun));
         const kept = keptName(call, outcome);
         if (kept !== undefined) {
             naming.named = kept;

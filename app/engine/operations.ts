@@ -18,7 +18,7 @@ import { aborted } from './bounded.ts';
 import { given } from './held.ts';
 import type { Given, Key } from './held.ts';
 import { Operations, toldTo, unended } from './registry.ts';
-import type { Kept, Random } from './registry.ts';
+import type { Kept, Operation, Random } from './registry.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 
@@ -40,12 +40,17 @@ export function targetOf(call: string, keys: readonly Key[]): Target {
 const runningKey = Symbol('running');
 
 class Running {
+    readonly claimed: (id: string) => void;
     readonly id: string;
     readonly mark: () => void;
 
-    constructor(id: string, mark: () => void) {
+    constructor(
+        id: string,
+        marks: { readonly claimed: (id: string) => void; readonly mark: () => void },
+    ) {
         this.id = id;
-        this.mark = mark;
+        this.mark = marks.mark;
+        this.claimed = marks.claimed;
     }
 }
 
@@ -53,6 +58,13 @@ class Running {
 export function operationOf(context: Context): string | undefined {
     const held = value(context, runningKey);
     return held instanceof Running ? held.id : undefined;
+}
+
+// value: what tells the operation this context runs the id its claim took, which acks it with that id as its target;
+// nothing for an act that is no operation.
+export function claimedOf(context: Context): (id: string) => void {
+    const held = value(context, runningKey);
+    return held instanceof Running ? held.claimed : () => undefined;
 }
 
 // invariant: an operation runs once its keys are taken: the handler this wraps, placed inside the one that takes them,
@@ -72,7 +84,12 @@ export function started(handler: Handler): Handler {
 
 // value: the context the work of the operation of that id runs in: what marks it running once its keys are taken, and
 // its progress, told through the registry.
-function runningIn(own: Context, registry: Operations, id: string): Context {
+function runningIn(
+    own: Context,
+    registry: Operations,
+    begun: { readonly claimed: (id: string) => void; readonly id: string },
+): Context {
+    const { id } = begun;
     const progress: Progress = {
         measure: (measure) => {
             registry.measured(id, measure);
@@ -84,8 +101,11 @@ function runningIn(own: Context, registry: Operations, id: string): Context {
     const marked = withValue(
         own,
         runningKey,
-        new Running(id, () => {
-            registry.running(id);
+        new Running(id, {
+            claimed: begun.claimed,
+            mark: () => {
+                registry.running(id);
+            },
         }),
     );
     return progressingOn(marked, progress);
@@ -96,15 +116,49 @@ function unasked(context: Context, confirms: boolean): boolean {
     return isPlanning(context) || (confirms && !isGiven(context) && !isNamed(context));
 }
 
+// value: an operation as its call holds it: the one the registry began, none before its ack, and what stops telling
+// its asker each change.
+type Acking = { begun?: Operation; unwatch: () => void };
+
+// invariant: an operation is begun once: its first line is told its asker, then each change of it, and one begun
+// once its claim took its keys is running at once.
+function beginner(
+    registry: Operations,
+    asked: { readonly call: string; readonly cancel: () => void; readonly id: string },
+    held: { readonly acking: Acking; readonly tell: (operation: Operation) => void },
+): (target: Target, running: boolean) => void {
+    const { acking, tell } = held;
+    return (target, running) => {
+        if (acking.begun !== undefined) {
+            return;
+        }
+        const begun = registry.begun({ ...asked, target });
+        acking.begun = begun;
+        toldTo(tell, begun);
+        acking.unwatch = registry.watched((one) => {
+            if (one.id === begun.id) {
+                tell(one);
+            }
+        });
+        if (running) {
+            registry.running(begun.id);
+        }
+    };
+}
+
 // invariant: an act that lasts is registered once its word is given, and its first line, queued with its id, is told
 // before it waits for any key. It runs in a context of its own, which the engine's end or its cancel ends and its
 // asker's hang-up never does: what its asker no longer reads is passed over, and its journal line is kept when it
 // ends (plan amendment 160, JUDGEMENT-2026-12-05 sections 1.4 and 1.5). It ends `interrupted` when the engine's end
 // ended it, `cancelled` when it threw once its cancel was asked. Its work is handed its progress, whose steps and
 // measures the registry tells on its lines.
+// invariant: an act that `claims` is acked only once its claim took its id, with that id as its target, never the one
+// its input folds to, which may be another machine's (LA-L4 finding 1): one refused at its claim, its name taken, is
+// refused before any line, and leaves no operation.
 export function operated(
     handler: Handler,
     asked: {
+        readonly claims: boolean;
         readonly engine: Context;
         readonly keys: (input: Given) => readonly Key[];
         readonly registry: Operations;
@@ -122,31 +176,38 @@ export function operated(
                 signal: asked.engine.signal,
                 values: context.values,
             });
-            const keys = asked.keys(given(input));
-            const begun = registry.begun({
-                call: meta.name,
-                cancel,
-                target: targetOf(meta.name, keys),
+            const target = targetOf(meta.name, asked.keys(given(input)));
+            const id = registry.reserved();
+            const acking: Acking = { unwatch: () => undefined };
+            const begin = beginner(registry, { call: meta.name, cancel, id }, { acking, tell });
+            if (!asked.claims) {
+                begin(target, false);
+            }
+            const running = runningIn(own, registry, {
+                claimed: (claimed) => {
+                    begin({ kind: 'machine', name: claimed }, true);
+                },
+                id,
             });
-            toldTo(tell, begun);
-            const unwatch = registry.watched((one) => {
-                if (one.id === begun.id) {
-                    tell(one);
-                }
-            });
-            const running = runningIn(own, registry, begun.id);
             try {
                 const out = await handler.invoke(running, input, (document) => {
-                    toldTo(() => each?.(document), begun);
+                    try {
+                        each?.(document);
+                    } catch {
+                        return;
+                    }
                 });
-                registry.ended(begun.id, { kind: 'returned' });
+                begin(target, true);
+                registry.ended(id, { kind: 'returned' });
                 return out;
             } catch (error) {
-                const by = asked.engine.signal.aborted ? 'engine' : 'work';
-                registry.ended(begun.id, { by, error, kind: 'threw' });
+                if (acking.begun !== undefined) {
+                    const by = asked.engine.signal.aborted ? 'engine' : 'work';
+                    registry.ended(id, { by, error, kind: 'threw' });
+                }
                 throw error;
             } finally {
-                unwatch();
+                acking.unwatch();
                 cancel();
                 await registry.written();
             }

@@ -103,6 +103,26 @@ function parsed(line: string): Told | undefined {
     }
 }
 
+// value: what an operation line of the engine holds, `{"operation": …}` (LONG-ACTIONS section 4); none for any other
+// value: line, an answer, a failure or a document of a watch among them.
+export function operationLine(line: string): undefined | { readonly operation: unknown } {
+    try {
+        const value: unknown = JSON.parse(line);
+        if (
+            typeof value !== 'object' ||
+            value === null ||
+            'answer' in value ||
+            'failure' in value ||
+            !('operation' in value)
+        ) {
+            return undefined;
+        }
+        return { operation: value.operation };
+    } catch {
+        return undefined;
+    }
+}
+
 /** A call asked once, as a call that acts is, by `heardOnce`; what it became is what that tells. */
 export async function once(
     transport: Transport,
@@ -117,7 +137,8 @@ export async function once(
 
 /**
  * A call asked once and never again, its outcome told to `told` once: its first answer, its failure, or the engine
- * absent or lost; a call ended before it answered is lost. What it returns hangs the call up and tells nothing more.
+ * absent or lost; a call ended before it answered is lost. Each operation line before it is told to `operated`, and
+ * never ends the call. What it returns hangs the call up and tells nothing more.
  */
 export function heardOnce(
     transport: Transport,
@@ -127,6 +148,7 @@ export function heardOnce(
         readonly word: Word;
     },
     told: (told: Told) => void,
+    operated?: (operation: unknown) => void,
 ): () => void {
     const { call, input, word } = asked;
     let ended = false;
@@ -148,6 +170,13 @@ export function heardOnce(
             }
             if (heard.kind === 'ended') {
                 end({ kind: 'lost', said: 'the engine ended the call before it answered' });
+                return;
+            }
+            const operation = operationLine(heard.line);
+            if (operation !== undefined) {
+                if (!ended) {
+                    operated?.(operation.operation);
+                }
                 return;
             }
             const line = parsed(heard.line);
