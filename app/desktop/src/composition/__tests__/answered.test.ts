@@ -122,4 +122,77 @@ describe('answered', () => {
             { text: 'Not asked', tone: 'plain' },
         ]);
     });
+
+    test('a second Allow while the window still waits starts no second loop of reads (GUIDE-FIX finding 7)', async () => {
+        // Given - a release whose shell never says the notifications answered, and a timer that runs at once
+        const { allowed, shell } = answeringAt(Number.POSITIVE_INFINITY);
+        let waits = 0;
+        const work = working(() => undefined);
+        const engine = chosen(launched('release', []), undefined, {
+            after: (_ms, then) => {
+                waits += 1;
+                then();
+                return () => undefined;
+            },
+            shell,
+            transport: () => () => undefined,
+            work,
+        });
+        engine.read('around/guide/notifications', {}, () => undefined);
+        await work.settled();
+        const allow = {
+            arguments: {},
+            call: 'permissions.ask',
+            confirmed: { kind: 'none' },
+            target: 'Notifications',
+        } as const;
+
+        // When - the owner presses Allow, then again before the first loop ended
+        await engine.act(allow);
+        await engine.act(allow);
+        for (let turn = 0; turn < 300; turn += 1) {
+            await work.settled();
+        }
+
+        // Then - macOS was asked each time, but one loop alone read it, to its bound
+        expect([allowed(), waits]).toStrictEqual([2, ANSWERED_TRIES]);
+    });
+
+    test('each read of the permissions is told the engine by permissions.tell, in its words and with no word of the owner (plan amendment 195 (b))', async () => {
+        // Given - a release whose shell reads Open at login denied, Notifications not asked, and no Touch ID sensor
+        const told: unknown[] = [];
+        const work = working(() => undefined);
+        const shell: Shell = {
+            ...answeringAt(Number.POSITIVE_INFINITY).shell,
+            permissions: async () =>
+                await Promise.resolve({
+                    login: 'denied',
+                    notifications: 'not-asked',
+                    'touch-id': 'unavailable',
+                }),
+        };
+        const engine = chosen(launched('release', []), undefined, {
+            after: () => () => undefined,
+            shell,
+            transport: (call, input, _heard, word) => {
+                if (call === 'permissions.tell') {
+                    told.push({ input, word });
+                }
+                return () => undefined;
+            },
+            work,
+        });
+
+        // When - a page that draws the permissions is read
+        engine.read('around/guide/notifications', {}, () => undefined);
+        await work.settled();
+
+        // Then - the engine was told once, each permission in the engine's word, and no word carried
+        expect(told).toStrictEqual([
+            {
+                input: { login: 'missing', notifications: 'not-asked', 'touch-id': 'not-read' },
+                word: undefined,
+            },
+        ]);
+    });
 });
