@@ -77,7 +77,8 @@ export class Shell {
     // invariant: a command reaches the guest as its words, each quoted whole for the shell sshd hands it to, so no
     // word is read as more than one, as an option of the shell, or as a second command; a word holding a NUL and an
     // empty command are refused before anything is sent. What it prints is kept up to `most` bytes on each stream,
-    // the rest dropped. A command cut by its context is sent a kill and its session closed, and the cut is answered at
+    // the rest dropped. Its input reaches the channel as the very bytes handed, never copied, since a program written
+    // into a machine is a hundred megabytes. A command cut by its context is sent a kill and its session closed, and the cut is answered at
     // once with what it printed before, never after the command chooses to end.
     async run(
         context: Context,
@@ -115,7 +116,7 @@ export class Shell {
                     context.signal.removeEventListener('abort', cut);
                     resolve(said());
                 });
-                channel.end(Buffer.from(stdin));
+                channel.end(Buffer.from(stdin.buffer, stdin.byteOffset, stdin.byteLength));
             });
         });
     }

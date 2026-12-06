@@ -42,8 +42,8 @@ const place = placesOf(shipping.home);
 const held = heldOnce(kernel.self.held);
 
 // value: the engine run for as long as it restarts, each run over what it made for itself; what a run was refused.
-// The guest programs this build embeds are unpacked and held to their sums once for the process, and handed to every
-// run's core; a build of the sources hands none.
+// The guest programs this build embeds are listed by their recorded sums once for the process, and handed to every
+// run's core, each left packed until a machine is written; a build of the sources hands none.
 async function served(): Promise<FailureError | undefined> {
     const shippedOnce = shipped();
     let made = anew(shipping);

@@ -112,13 +112,6 @@ const bindings: readonly Handler[] = [
 // environment alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
 // (a)), routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
 const kernel = realKernel((code) => process.exit(code));
-const lists = listed();
-const said = messages(lists.messages, named);
-const declared = composed(kernel);
-const reached = reaches();
-const [excepted, closedCommands] = commands(lists.commands, bare(extensions));
-const engineProgram = new Program({ calls: declared, excepted, name: named });
-const program = new Program({ calls: [...declared, ...bindings], excepted, name: named });
 const place = state((name) => (name === 'HOME' ? home() : undefined));
 
 // value: what a maker makes, made the first time it is asked and handed again after.
@@ -127,8 +120,27 @@ function once<Made>(make: () => Made): () => Made {
     return () => (made ??= make());
 }
 
+// value: the program's declarations, its two programs, its lists and the reaches, composed once, and only when the
+// program is asked anything but `--version` (plan amendment 173, M3).
+const composedOnce = once(() => {
+    const lists = listed();
+    const declared = composed(kernel);
+    const [excepted, closedCommands] = commands(lists.commands, bare(extensions));
+    return {
+        closedCommands,
+        declared,
+        engineProgram: new Program({ calls: declared, excepted, name: named }),
+        excepted,
+        lists,
+        program: new Program({ calls: [...declared, ...bindings], excepted, name: named }),
+        reached: reaches(),
+        said: messages(lists.messages, named),
+    };
+});
+
 // value: the calls answered alone, composed over the real system, beside every other call the program declares.
 async function answeringAlone(): Promise<Alone> {
+    const { declared, excepted } = composedOnce();
     const calls = await alone({
         cwd: process.cwd(),
         executable: kernel.self.executable,
@@ -152,74 +164,81 @@ async function answeringAlone(): Promise<Alone> {
 // words are routed by every call the program declares first, so any other command stays closed and composes nothing.
 const aloneOf = once(answeringAlone);
 const aloneNamed = (words: readonly string[]): boolean => {
-    const [call, found] = program.named(words);
+    const [call, found] = composedOnce().program.named(words);
     return found && unheld.includes(call);
 };
 const data = new Json(out);
 const atTerminal = handed(home(), atTheTerminal());
 const searched = terminalPath();
-const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
-const sitting = seated(streams);
 const here = process.cwd();
 const opener = new Opener({
     env: atTerminal,
     program: configuredIn(kernel, here, kernel.self.uid),
     runner: createSystem(kernel).programs,
 });
-const run = new Run({
-    alone: {
-        ask: async (context, words, each) => {
-            if (!aloneNamed(words)) {
-                await Promise.reject(closed);
-            }
-            const answering = await aloneOf();
-            await answering.ask(context, words, each);
+
+// value: the command line's run, over the program composed and the seat of this terminal, read once.
+async function runOf(): Promise<Run> {
+    const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
+    const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
+    const sitting = seated(streams);
+    return new Run({
+        alone: {
+            ask: async (context, words, each) => {
+                if (!aloneNamed(words)) {
+                    await Promise.reject(closed);
+                }
+                const answering = await aloneOf();
+                await answering.ask(context, words, each);
+            },
         },
-    },
-    closed: closedCommands,
-    data,
-    drawn: new Drawn({ answers: pipe, data, err, out, present, refusals: pipe, said }),
-    desktop: opener,
-    engine: new Socket({
-        bound,
-        look: async (path) => {
-            const looked = await kernel.boot.lstat(path);
-            return 'value' in looked ? looked.value : undefined;
-        },
-        path: place === '' ? '' : join(place, socket),
-        program: engineProgram,
-        uid: kernel.self.uid,
-    }),
-    name: named,
-    named: (asked) => program.named(asked),
-    needsTerminal: said['needs-terminal'],
-    notOpen: said['not-open'],
-    notOpened: said['not-opened'],
-    on: (words) => program.on(words),
-    opening: said.opening,
-    ...(searched === undefined ? {} : { path: searched }),
-    reaches: reached,
-    seat: new Terminal({
-        door: terminal(kernel),
-        env: atTerminal,
-        err,
-        here: sitting,
-        line: lined(() => kernel.self.standard()),
-    }),
-    shells: new Completion({
-        commands: typed(lists.commands, program, []),
-        program: named,
-        scripts: lists.scripts,
-    }),
-    ssh: '/usr/bin/ssh',
-});
+        closed: closedCommands,
+        data,
+        drawn: new Drawn({ answers: pipe, data, err, out, present, refusals: pipe, said }),
+        desktop: opener,
+        engine: new Socket({
+            bound,
+            look: async (path) => {
+                const looked = await kernel.boot.lstat(path);
+                return 'value' in looked ? looked.value : undefined;
+            },
+            path: place === '' ? '' : join(place, socket),
+            program: engineProgram,
+            uid: kernel.self.uid,
+        }),
+        name: named,
+        named: (asked) => program.named(asked),
+        needsTerminal: said['needs-terminal'],
+        notOpen: said['not-open'],
+        notOpened: said['not-opened'],
+        on: (words) => program.on(words),
+        opening: said.opening,
+        ...(searched === undefined ? {} : { path: searched }),
+        reaches: reached,
+        seat: new Terminal({
+            door: terminal(kernel),
+            env: atTerminal,
+            err,
+            here: sitting,
+            line: lined(() => kernel.self.standard()),
+        }),
+        shells: new Completion({
+            commands: typed(lists.commands, program, []),
+            program: named,
+            scripts: lists.scripts,
+        }),
+        ssh: '/usr/bin/ssh',
+    });
+}
 
 // invariant: asked `--version` alone, the program prints the version it was built as and nothing else, before any
-// engine is asked: it is the hello a machine's engine asks the program it keeps in the machine (Go `main.go:36`).
+// engine is asked and before anything is composed: it is the hello a machine's engine asks the program it keeps in the
+// machine (Go `main.go:36`), so it costs no declaration (plan amendment 173, M3).
 const words = Bun.argv.slice(2);
 if (words.length === 1 && words[0] === '--version') {
     out.write(`${version}\n`);
 } else {
+    const run = await runOf();
     const [context, cancel] = withCancel(background());
     process.once('SIGINT', cancel);
     process.exitCode = await run.do(context, words);
