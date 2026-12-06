@@ -137,11 +137,16 @@ describe('framed', () => {
             'around/guide/local-network',
         );
 
-        // Then - the engine path reads no permission, and the demo draws the reference's state
+        // Then - the engine path reads no permission, and the demo draws the reference's state; the engine path's
+        // Local Network offers a Check closed until the read, never an Ask (plan amendment 195 (a))
         expect([badge(engine), badge(demo)]).toStrictEqual([
             { text: 'Not read', tone: 'plain' },
             { text: 'Checking', tone: 'busy' },
         ]);
+        expect(engine.state === 'read' ? engine.document.actions?.[0] : undefined).toMatchObject({
+            label: 'Check',
+            waits: 'Asking waits until this window reads the permissions',
+        });
     });
 
     test('the Ready step never says Spwn runs on a Mac that is not Apple silicon, on either path', () => {
