@@ -168,12 +168,36 @@ describe('carried', () => {
         const [exit] = await approved(dev);
         const kept = await recorded(dev);
 
-        // Then - the key read the record it kept, and the record now keeps what its plan answered, with no step run
+        // Then - the key read the record it kept, and the record keeps what its plan answered, none, with no step run
         expect([exit, key.records.at(-1), kept.at(-1)]).toStrictEqual([
             0,
             [['carried', '["a","b"]']],
-            { carried: [] },
+            {},
         ]);
+    });
+
+    test('a key that keeps its own record and that the file no longer holds is recorded with what its plan answered', async () => {
+        // Given - a key whose record keeps the letters of its words, applied once beside a key of words
+        const project = await projectOf({ Machinefile: 'words: [hi]\ncarried: [ab]\n' });
+        const key = new Carrier({ spelled: true });
+        const dev = machineOf('dev', compose(project.files, [words, key.key()], undefined));
+        await approved(dev);
+
+        // When - the file no longer holds the key, and is applied asked to remove
+        project.lay('Machinefile', 'words: [hi]\n');
+        const shown = refusedOf(await applying(dev, '--remove', '--confirm', 'dev'));
+        const [exit] = await applying(
+            dev,
+            '--remove',
+            '--confirm',
+            'dev',
+            '--seen',
+            shownDigest(shown),
+        );
+        const kept = await recorded(dev);
+
+        // Then - its letters are taken back, and its record keeps what its plan answered once the file left it
+        expect([exit, kept.at(-1)]).toStrictEqual([0, { carried: ['kept'], words: ['hi'] }]);
     });
 
     test('testACarriedKeyThatWouldTakeBackWhatTheRecordDoesNotListIsRefused: nothing is carried', async () => {

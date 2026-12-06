@@ -46,7 +46,8 @@ export class Carrier {
 
     // value: the key that carries its own steps, waiting on the keys named. Spelled, its record keeps each letter of
     // the words it lists in their place, and it reads that record back by the letters: what it took back is each letter
-    // its record holds that its words no longer spell.
+    // its record holds that its words no longer spell; a record of no letter is none, and once the file no longer holds
+    // the key, its record keeps the one word `kept`.
     key(after: readonly string[] = []): Key {
         const key = defineKey({
             after,
@@ -55,14 +56,26 @@ export class Carrier {
             prepare: async (context, machine, wanted, given) => {
                 this.beside.push([...documentsOf(context)]);
                 this.records.push([...recordOf(context)]);
-                return await Promise.resolve(this.#prepared(machine, wanted ?? [], given));
+                return await Promise.resolve(this.#prepared(machine, wanted, given));
             },
             items: this.spelled ? () => [] : eachWord,
         });
         return this.spelled ? keeps(key, (raw) => eachWord(strict(raw, listOfWords))) : key;
     }
 
-    #prepared(machine: Machine, wanted: readonly string[], handed: readonly string[]): Prepared {
+    #recorded(prepared: Prepared, wanted: readonly string[] | undefined): Prepared {
+        if (!this.spelled) {
+            return prepared;
+        }
+        const spelling = spelled(wanted ?? []);
+        if (wanted === undefined) {
+            return recording(prepared, '["kept"]');
+        }
+        return recording(prepared, spelling.length === 0 ? '' : JSON.stringify(spelling));
+    }
+
+    #prepared(machine: Machine, held: readonly string[] | undefined, handed: readonly string[]): Prepared {
+        const wanted = held ?? [];
         const spelling = spelled(wanted);
         const given = this.spelled ? handed.filter((letter) => !spelling.includes(letter)) : handed;
         const steps = wanted.map((word) => planOf(word));
@@ -78,7 +91,7 @@ export class Carrier {
             removes,
             steps,
         };
-        return this.spelled ? recording(prepared, JSON.stringify(spelling)) : prepared;
+        return this.#recorded(prepared, held);
     }
 
     #chosen(answered: readonly Step[]): readonly Step[] {
