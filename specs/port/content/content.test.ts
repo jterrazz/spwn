@@ -36,6 +36,23 @@ function dumped(at: string, outcome: string): string {
     return `${JSON.stringify({ answer: { rows } })}\n`;
 }
 
+function operationsDumped(kept: readonly (readonly [string, string, string])[]): string {
+    const rows = kept.map(([id, call, started]) => ({
+        document: JSON.stringify({
+            kind: 'operation',
+            by: 'owner',
+            call,
+            id,
+            state: 'failed',
+            started,
+            ended: String(Number(started) + 14),
+        }),
+        key: id,
+        store: 'engine.operations',
+    }));
+    return `${JSON.stringify({ answer: { rows } })}\n`;
+}
+
 function memoryIn(at: string, outcome: string): string {
     const home = mkdtempSync(join(tmpdir(), 'memorydb-'));
     const folder = join(home, '.local/state/spwn-next');
@@ -128,6 +145,31 @@ describe('content', () => {
         // Then - they are the same, and neither holds its time
         expect(read[0]).toBe(read[1]);
         expect(read[0]).not.toContain('2026-12-02');
+    });
+
+    test('two dumps whose operations differ only in their random ids, their times and so their order are the same answer', () => {
+        // Given - two dumps of the same two operations, each run drawing its own ids and times, so the memory orders them otherwise
+        const first = operationsDumped([
+            ['0f8e', 'machines.create', '1796515955852'],
+            ['26d7', 'images.update', '1796515955324'],
+        ]);
+        const second = operationsDumped([
+            ['11aa', 'images.update', '1796515999000'],
+            ['ffee', 'machines.create', '1796515999100'],
+        ]);
+        const other = operationsDumped([
+            ['11aa', 'images.update', '1796515999000'],
+            ['ffee', 'images.update', '1796515999100'],
+        ]);
+        // When - each is read as the proof reads it
+        const read = [first, second, other].map((one) => unclocked(dump, one));
+        // Then - the first two are the same and hold none of their ids or times; an operation of another call is another answer
+        expect(read[0]).toBe(read[1]);
+        expect([read[0]?.includes('0f8e'), read[0]?.includes('1796515955852')]).toStrictEqual([
+            false,
+            false,
+        ]);
+        expect(read[2]).not.toBe(read[0]);
     });
 
     test('a dump whose row changed is another answer', () => {

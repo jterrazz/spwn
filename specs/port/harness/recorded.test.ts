@@ -9,6 +9,10 @@ const made = folders();
 
 afterAll(made.clean);
 
+function operation(state: string): string {
+    return `{"operation":{"by":"owner","call":"images.update","cancellable":true,"id":"0f3a","label":"Fetching base","started":0,"state":"${state}","steps":[],"target":{"kind":"image","name":"base"}}}`;
+}
+
 function said(pid: string, since: string): string {
     return `{"answer":{"open":true,"pid":${pid},"since":${since},"socket":"/tmp/h/s"}}\n`;
 }
@@ -43,8 +47,6 @@ describe('recorded', () => {
     test('the operation lines an engine tells before its answer are dropped in one place, and its each, answer and failure still compared', () => {
         // Given - an act that lasts refused after two operation lines, one answered after them, and a line whose text alone names an operation
         const act = '{"call":"images.update","input":{"name":"base"}}';
-        const operation = (state: string) =>
-            `{"operation":{"by":"owner","call":"images.update","cancellable":true,"id":"0f3a","label":"Fetching base","started":0,"state":"${state}","steps":[],"target":{"kind":"image","name":"base"}}}`;
         const failure = '{"failure":{"code":"image.no-image"}}';
         const each = '{"each":{"says":"an operation"}}';
         const refusedAct = `${operation('queued')}\n${operation('failed')}\n${failure}\n`;
