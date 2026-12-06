@@ -176,7 +176,7 @@ describe('own', () => {
                 calls: over(owned(technologyNow, shelf), []).calls,
                 name: 'spwn',
             });
-            const [, answered] = await program.told(context, ['machines', 'list', '--json']);
+            const [, answered] = await program.told(context, ['machines', 'list']);
             return answered.trim();
         };
         const before = await listed(technology);
