@@ -1,0 +1,112 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { realKernel } from '../../../composition.ts';
+import type { Kernel } from '../../../contract/kernel.ts';
+import type { Ran } from '../../../contract/local.ts';
+import { Runner } from '../../../internal/application/runner.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+
+const program = '/bin/sh';
+
+const encoder = new TextEncoder();
+
+// value: the chunks of one stream, read in turn, then its end.
+function streamOf(chunks: readonly Uint8Array[]): () => Promise<Uint8Array | undefined> {
+    const left = [...chunks];
+    return async () => await Promise.resolve(left.shift());
+}
+
+// value: a kernel whose one program is found, says the chunks given on its output and on its errors, then exits 0: the
+// real kernel's own verbs, but a start that answers its streams and its end at once, so no process runs.
+function saying(output: readonly Uint8Array[], errors: readonly Uint8Array[]): Kernel {
+    const base = realKernel(ending);
+    const nothing = async (): Promise<undefined> => await Promise.resolve(undefined);
+    return {
+        ...base,
+        boot: {
+            ...base.boot,
+            stat: async () =>
+                await Promise.resolve({
+                    value: {
+                        dev: 0n,
+                        ino: 0n,
+                        kind: 'file',
+                        mode: 0o755,
+                        mtime: 0,
+                        nlink: 1,
+                        rdev: 0n,
+                        size: 0,
+                        uid: 0,
+                    } as const,
+                }),
+        },
+        spawn: async () =>
+            await Promise.resolve({
+                value: {
+                    close: nothing,
+                    end: nothing,
+                    errors: streamOf(errors),
+                    exited: Promise.resolve({ code: 0 }),
+                    output: streamOf(output),
+                    pid: 4242,
+                    write: async () => await Promise.resolve({ value: 0 }),
+                },
+            }),
+    };
+}
+
+// value: a letter of two bytes, cut between two chunks.
+const letter = encoder.encode('é');
+
+// invariant: what a program says on its output is told to its command's `heard` as each chunk is read, decoded, a
+// letter cut between two chunks told once whole; its errors are never told; a `heard` that throws is passed over, and
+// the run still answers what was said, whole.
+describe('heard', () => {
+    test('a program’s output is told chunk by chunk as it is read, a letter cut between chunks told whole, its errors never', async () => {
+        // Given - a program that says a line, a percent, a letter cut in two, then a percent, and a line of errors
+        const output = [
+            encoder.encode('pulling disk (3.1 GB compressed)...\n'),
+            encoder.encode('4%\n'),
+            letter.slice(0, 1),
+            letter.slice(1),
+            encoder.encode('11%\n'),
+        ];
+        const heard: string[] = [];
+
+        // When - it is run with a command that hears its output
+        const ran = await new Runner(saying(output, [encoder.encode('a warning\n')])).run(
+            background(),
+            {
+                heard: (said) => {
+                    heard.push(said);
+                },
+                program,
+            },
+        );
+
+        // Then - each chunk was told as read, the letter once whole; the answer holds both streams whole
+        expect([heard, ran]).toStrictEqual([
+            ['pulling disk (3.1 GB compressed)...\n', '4%\n', 'é', '11%\n'],
+            {
+                errors: 'a warning\n',
+                exit: 0,
+                output: 'pulling disk (3.1 GB compressed)...\n4%\né11%\n',
+            } satisfies Ran,
+        ]);
+    });
+
+    test('a hearer that throws is passed over, and the run answers what was said', async () => {
+        // Given - a program that says two lines, heard by a hearer that throws
+        const output = [encoder.encode('1%\n'), encoder.encode('2%\n')];
+
+        // When - it is run
+        const ran = await new Runner(saying(output, [])).run(background(), {
+            heard: () => {
+                throw new Error('the hearer broke');
+            },
+            program,
+        });
+
+        // Then - it answers its output whole
+        expect(ran.output).toBe('1%\n2%\n');
+    });
+});

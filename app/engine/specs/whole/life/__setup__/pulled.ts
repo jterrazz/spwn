@@ -10,13 +10,21 @@ export async function heldPast(ms: number): Promise<string> {
     return 'held';
 }
 
-// value: the emulated `tart` of the proof, whose pull from the registry holds until the file `release` exists.
+// value: what the emulated pull prints on its output before it holds, and once let go, as the real `tart clone` prints
+// it on a pipe (LA-L0's recording, `toolkit/t0/la-l0-measure.txt`, H1): the disk's compressed size, then whole percents.
+export const pulledBefore = 'pulling manifest...\npulling disk (3.1 GB compressed)...\n0%\n4%\n';
+const pulledAfter = '100%\npulling NVRAM...\n';
+
+// value: the emulated `tart` of the proof, whose pull from the registry says its first lines, holds until the file
+// `release` exists, then says its last.
 function pulling(runs: string, release: string): string {
     const to = "at(args[2] ?? '')";
-    return guests(runs).replace(
-        "case 'clone': {",
-        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"darwin"}', { mode: 0o600 }); break; }`,
-    );
+    return guests(runs)
+        .replace("import { appendFileSync,", "import { writeSync, appendFileSync,")
+        .replace(
+            "case 'clone': {",
+            `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { writeSync(1, ${JSON.stringify(pulledBefore)}); while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } writeSync(1, ${JSON.stringify(pulledAfter)}); mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"darwin"}', { mode: 0o600 }); break; }`,
+        );
 }
 
 // value: the code of the failure a line says, or the line itself when it says none.
