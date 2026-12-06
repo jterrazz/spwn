@@ -1,82 +1,12 @@
-import { component } from '@jterrazz/test';
 import type { Navigation } from '@spwn/core/extension/display';
-import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import type { Engine, Space } from '../../../../application/gateway/engine.ts';
-import type { Shell } from '../../../../application/gateway/shell.ts';
-import { working } from '../../../../application/gateway/work.ts';
 import { AROUND, opened } from '../../../../application/navigation/state.ts';
-import { chosen, launched } from '../../../../composition/launch.ts';
 import type { Transport } from '../../../outbound/engine/watched.ts';
 import { desk } from '../desk.ts';
 import type { Desk } from '../desk.ts';
-import { Desktop } from '../desktop.tsx';
-
-const work = working((error) => {
-    throw error;
-});
-
-const shell: Shell = {
-    allow: () => undefined,
-    drawn: () => undefined,
-    keep: () => undefined,
-    kept: () => undefined,
-    system: 'macos',
-};
-
-// value: the turns of microtasks a proof lets pass for the engine's answers to be heard and held.
-async function settled(): Promise<void> {
-    for (let turn = 0; turn < 50; turn += 1) {
-        await Promise.resolve();
-    }
-}
-
-async function drawn(held: Desk): Promise<string> {
-    const result = await component.render(
-        createElement(Desktop, { held, question: () => undefined, shell }),
-    );
-    return result.html.text;
-}
-
-// value: the tree of an engine that holds one machine, dev.
-const TREE: Navigation<Space> = {
-    agent: [],
-    machine: [
-        {
-            entries: [{ label: 'dev', mark: 'machine', nested: false, page: 'machine/dev' }],
-            title: 'Machines',
-        },
-        {
-            entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'machine/overview' }],
-            title: 'Extensions',
-        },
-    ],
-    os: [],
-};
-
-// value: what the engine answers each read at once: its status, its verdict, its tree, its images, its operations,
-// value: and any page, read.
-function answerOf(
-    call: string,
-    input: Readonly<Record<string, unknown>>,
-    held: unknown[],
-): unknown {
-    const answers: Readonly<Record<string, unknown>> = {
-        'engine.judge': { compatible: true },
-        'engine.status': { pid: 1 },
-        'images.list': { images: [{ name: 'ubuntu-24.04', state: 'here', system: 'linux' }] },
-        'navigation.read': TREE,
-        'operations.list': { operations: held },
-        'pages.list': { pages: [] },
-    };
-    return (
-        answers[call] ?? {
-            document: { blocks: [], says: `Read ${String(input.page)}` },
-            state: 'read',
-        }
-    );
-}
+import { answerOf, bones, composedOver, drawn, settled, shell, TREE, work } from './wired.ts';
 
 // value: what the engine's New machine does with the name it is given: acks its operation under the id its claim
 // value: took, or refuses it before any line.
@@ -98,11 +28,6 @@ const DEV_LINUX: Navigation<Space> = {
         },
     ],
 };
-
-// value: how many skeleton rows a drawing holds.
-function bones(text: string): number {
-    return text.split('class="ui-row-bone"').length - 1;
-}
 
 // value: New machine pressed and the name typed in its sheet.
 async function pressed(held: Desk, name: string): Promise<void> {
@@ -210,7 +135,7 @@ function holding(
         };
     };
     return {
-        composed: () => chosen(launched('release', []), undefined, { shell, transport, work }),
+        composed: () => composedOver(transport),
         listed: () => lists,
     };
 }

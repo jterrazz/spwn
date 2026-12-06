@@ -1,4 +1,4 @@
-import { background } from '@spwn/core/kernel/confirmation/context';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 import { Operations } from '../operations.ts';
@@ -131,5 +131,41 @@ describe('running', () => {
             seen,
             makes(registry),
         ]).toStrictEqual([1, true, [], ['queued ', 'failed '], []]);
+    });
+
+    // invariant: LA-L4B read finding 2: a make the engine's end stops while it waits for the turn was the owner's make:
+    // invariant: it reads interrupted and stays listed, so the window says it stopped when Spwn restarted.
+    test('a make waiting for the turn when the engine ends reads interrupted, and stays listed', async () => {
+        // Given - an engine whose context ends, and a delete that holds the turn until let go
+        const registry = new Operations({ now: () => 0 });
+        const [ending, end] = withCancel(background());
+        const first = lasting('machines.delete', false, 'deleted');
+        const calls = engine(
+            [fetching(open, []), making({ claim: open, make: open }, []), first.handler],
+            registry,
+            ending,
+        );
+        const deleting = settled(
+            found(calls, 'machines.delete').invoke(background(), '{"name":"b"}'),
+        );
+        await first.started;
+        const made = settled(
+            found(calls, 'machines.create').invoke(
+                asker([], reading),
+                '{"name":"dev","image":"macos"}',
+            ),
+        );
+        await Bun.sleep(50);
+
+        // When - the engine ends while the make waits
+        end();
+        await made;
+        first.release();
+        await deleting;
+
+        // Then - the make is still listed, interrupted, its machine never named
+        expect(
+            makes(registry).map((one) => [one.state, one.target.name, one.ended]),
+        ).toStrictEqual([['interrupted', '', 0]]);
     });
 });

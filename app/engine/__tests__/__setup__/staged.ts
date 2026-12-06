@@ -2,6 +2,7 @@ import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phased } from '@spwn/core/kernel/call/phased';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
 import { guarded, One } from '../../guarded.ts';
@@ -129,10 +130,14 @@ const stop = bind(
 );
 
 // value: an engine over one lock table whose build pins macos alone, its make staged, the reads and the quick acts
-// bounded to 50 ms.
-export function engine(calls: readonly Handler[], registry: Operations): readonly Handler[] {
+// bounded to 50 ms, that ends when `ending` ends.
+export function engine(
+    calls: readonly Handler[],
+    registry: Operations,
+    ending: Context = background(),
+): readonly Handler[] {
     const named = { idOf: (name: string) => name.toLowerCase(), pinned: ['macos'] };
-    return guarded(new One(), background(), {
+    return guarded(new One(), ending, {
         calls: [...calls, stop, read('status', async () => await Promise.resolve('read'))],
         keyed: holds(named),
         log: { write: () => undefined },

@@ -154,6 +154,25 @@ describe('state', () => {
         ).toStrictEqual(['web']);
     });
 
+    // invariant: LA-L4B read finding 1: a claimed id is given back once its record is gone, so a later make of the same
+    // invariant: machine stands for it, and an earlier make that failed draws nothing once a later one is done.
+    test('a later make of a machine replaces an earlier one that failed, so a done make draws nothing', () => {
+        // Given - the engine lists a make of dev that failed, then a later make of dev, done
+        const listed = heard(NO_OPERATIONS, {
+            kind: 'listed',
+            operations: [made('dev', 'failed', 'op-old'), made('dev', 'done', 'op-new')],
+        });
+
+        // When - a later make of web fails after one of web was done
+        const again = fed(made('web', 'done', 'op-web-old'), made('web', 'failed', 'op-web-new'));
+
+        // Then - dev is not being made; web is, by its later make
+        expect([
+            making(listed).map((one) => one.id),
+            making(again).map((one) => one.id),
+        ]).toStrictEqual([[], ['op-web-new']]);
+    });
+
     // invariant: LA-L4 read finding 5: a make waiting for the turn is told before its claim named its machine: the tray
     // invariant: counts and lists it, with its Cancel, no row draws it, and one refused at its claim, told failed with
     // invariant: no machine named, is forgotten, since its asker heard why in its sheet; one cancelled stays listed.
