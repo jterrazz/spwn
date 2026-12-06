@@ -959,6 +959,14 @@ svg {
     line-height: 16px;
 }
 
+.nb .fresh {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+}
+
 .empty {
     display: flex;
     flex: 1;

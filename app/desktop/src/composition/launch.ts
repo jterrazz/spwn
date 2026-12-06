@@ -12,6 +12,7 @@ import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { imagesOf } from '../infrastructure/outbound/engine/images.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import type { Transport } from '../infrastructure/outbound/engine/watched.ts';
+import { refusedIn } from './refused.ts';
 
 /**
  * What a launch asks of the desktop: the `source` it draws; the `variant` the demo answers in; the `page` it
@@ -114,63 +115,6 @@ export function chosen(
     });
     const placed = unplacedIn(images, reached.unplaced);
     return refusedIn(placed, shell, reached.work);
-}
-
-/**
- * The refusal of an engine's start as the window says it, from the lines the engine wrote on its stream of errors:
- * what happened, then its repair, each as the engine said it; none from lines that say nothing.
- */
-export function refusalSaid(lines: string): string | undefined {
-    const said = lines
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line !== '');
-    const repair = said
-        .find((line) => line.startsWith('repair:'))
-        ?.slice('repair:'.length)
-        .trim();
-    const why = said.findLast((line) => !line.startsWith('repair:'));
-    if (why === undefined) {
-        return undefined;
-    }
-    const opened = `Spwn Next's engine refused to open: ${why}.`;
-    return repair === undefined || repair === '' ? opened : `${opened} To repair it: ${repair}.`;
-}
-
-// invariant: each line that says nobody answers, and that carries no reason the app gave already, is said again with
-// invariant: the refusal of the engine's start once the shell read it, in the engine's own words, so a refused start
-// invariant: never only says to reopen (plan amendment 140 (a), QA-REAL part 3's R3). A shell that reads none, and a
-// invariant: refusal read after another line came, change nothing.
-export function refusedIn<Followed extends Engine>(
-    engine: Followed,
-    shell: Pick<Shell, 'refused'>,
-    work: Work,
-): Followed {
-    const { refused } = shell;
-    if (refused === undefined) {
-        return engine;
-    }
-    return {
-        ...engine,
-        follow: (heard) => {
-            let latest = 0;
-            return engine.follow((line) => {
-                latest += 1;
-                heard(line);
-                if (line.state !== 'absent' || line.unplaced !== undefined) {
-                    return;
-                }
-                const asked = latest;
-                work.begin(async () => {
-                    const said = await refused();
-                    const why = said === undefined ? undefined : refusalSaid(said);
-                    if (why !== undefined && asked === latest) {
-                        heard({ ...line, unplaced: why });
-                    }
-                });
-            });
-        },
-    };
 }
 
 // invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window

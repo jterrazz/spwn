@@ -22,10 +22,11 @@ import { showing, unanswering } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Acts, Scope, Tabbed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
-import { said } from './engine-line.ts';
-import { rooted, SHORT } from './frame.tsx';
+import { rooted } from './frame.tsx';
+import type { Freshen } from './freshened.ts';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
+import { Notice } from './notice.tsx';
 import { Finding, Waiting } from './over.tsx';
 import { Read, saying, unlisted } from './page.tsx';
 
@@ -140,21 +141,6 @@ export function Top({
     );
 }
 
-function Notice({ line }: { readonly line: EngineLine }): ReactElement | undefined {
-    if (line.state === 'running' || line.state === 'demo') {
-        return undefined;
-    }
-    return (
-        <div className="nb" data-engine={line.state}>
-            <span className="idot" />
-            <div>
-                <b>{SHORT[line.state]}</b>
-                <span>{said(line)}</span>
-            </div>
-        </div>
-    );
-}
-
 function Tile({ entry }: { readonly entry: NavigationEntry }): ReactElement {
     return entry.nested ? (
         <span className="tile dot" data-colour={entry.mark} />
@@ -251,12 +237,14 @@ function Headed({
  * sentence of the document is the engine's own, and one fact is said once.
  */
 export function Page({
+    fresh,
     hands,
     line,
     navigation,
     read,
     state,
 }: {
+    readonly fresh?: Freshen | undefined;
     readonly hands: Hands;
     readonly line: EngineLine;
     readonly navigation: Navigation<Space>;
@@ -282,7 +270,7 @@ export function Page({
                 <Tabbed document={document} hands={hands} />
             )}
             {page.state === 'drawn' || page.state === 'loading' ? undefined : (
-                <Notice line={line} />
+                <Notice fresh={fresh} line={line} />
             )}
             <Body entry={entry} hands={hands} key={state.page} shown={page} />
         </div>
