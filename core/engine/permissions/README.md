@@ -11,7 +11,7 @@ spwn-next permissions ask "Local Network"
 
 ## Read it in five minutes
 
-1. `contract/permissions.go`: two calls, `permissions.list` and `permissions.ask`, which take no machine, and the three ways asking fails. A row of the list is a row of the Permissions page as it draws it: the name, what it lets Spwn do, whether it is required, its state, and the label of its button.
+1. `contract/permissions.ts`: three calls, `permissions.list`, `permissions.ask` and the window's `permissions.tell`, which take no machine, and the three ways asking fails. A row of the list is a row of the Permissions page as it draws it: the name, what it lets Spwn do, whether it is required, its state, and the label of its button.
 2. `internal/domain/permission.go`: the closed list of what the program asks of its Mac, the four words a state can be, who can read each permission, and the button that asks it in each state.
 3. `internal/application/permissions.go`: a row is what the window told of a permission it reads, and anything else is not read; asking opens a pane.
 4. `internal/infrastructure/macos/settings.go`: the one command the brick runs, `/usr/bin/open` of a pane, through the system door.
@@ -28,7 +28,7 @@ A proof holds that no word is in both, whatever its case and its spaces.
 
 - A state is one of four words: `granted`, `missing`, `not-asked`, `not-read`. Any other word, the empty one included, is `not-read`, so no path leads from an unknown to `granted`.
 - `Local Network` is said by macOS to no process before it asks the owner, so it always reads `not-read`, whatever anyone tells.
-- `Open at login`, `Notifications` and `Touch ID` are said by macOS only to the app it charges, Spwn Next's window, which tells the engine by their names. Until it does, and whenever what it told cannot be read, they read `not-read`, each with the reason.
+- `Open at login`, `Notifications` and `Touch ID` are said by macOS only to the app it charges, Spwn Next's window, which tells the engine after each of its reads by `permissions.tell`, one flag each, the last tell replacing the one before whole. Until it does, and whenever what it told cannot be read, they read `not-read`, each with the reason.
 - A row's button is none once `granted`, `Ask` while `not-asked`, and `Open System Settings` otherwise, as the page draws it.
 - Listing runs no program of the Mac. Asking runs one, `open`, whatever the button says, and refuses only a permission read `granted`.
 
@@ -53,7 +53,7 @@ A proof holds that no word is in both, whatever its case and its spaces.
 
 ## What is a seed here
 
-- No window tells the engine anything yet (`macos.Untold`), so every row reads `not-read` until the desktop's Permissions page is plugged.
+- The window tells the engine what it read by `permissions.tell` (plan amendment 195 (b)): an uncommanded act, never part of the extension API, which the process lets through with no word, held in the engine's memory alone. Until the window's first read, and after an engine restart until its next one, every row it reads says `not-read`.
 - `Ask` on a permission never asked opens its pane like any other, and macOS lists Spwn Next there only once something of Spwn Next has asked it: the question the page's `Ask` stands for is the window's to put. The app puts it for Notifications alone, when the owner presses Allow for them (`app/desktop/native`, "The notifications"); the demo's Allow reaches it; the window over the engine offers no Allow until a part declares the Permissions page (PAGES-DECLARE), and its process refuses this brick's `Ask`.
 - Local Network, the one required permission, never reads `missing`: macOS says it to no process before it asks the owner, so nothing reads it, and it reads `not-read` whether it is given or not. So no "needs you" can be raised for it from this list, the Permissions page's notice that it is missing included; what needs the owner on this Mac is the needs brick's to raise, `core/engine/findings`, from what this list read, and never this brick's.
 - No pane has been opened on a real Mac yet, and that a permission given there reads `granted` waits for the window's read and a hand that gives it: the case that attests both, with the one that settles whose grants macOS charges, waits in `specs/acceptance/README.md`, "Pending".

@@ -64,10 +64,12 @@ function logged(login: Granting): Granted {
     return { ...NONE, login };
 }
 
-// value: Local Network's Ask pressed once on the Guide's step, so Ready sums what the try found.
+// value: Local Network's Check pressed once on the Guide's step, so Ready sums what the try found.
 async function tried(engine: Engine): Promise<void> {
-    const ask = actions(await readSettled(engine, 'around/guide/local-network'))[0];
-    await engine.act(pressing(ask));
+    const check = actions(await readSettled(engine, 'around/guide/local-network')).find(
+        (action) => action.label === 'Check',
+    );
+    await engine.act(pressing(check));
 }
 
 describe('login', () => {

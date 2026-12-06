@@ -1,19 +1,20 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { badName, unnamed } from '../../contract/setup.ts';
+import { badName, thisMacName, unnamed } from '../../contract/setup.ts';
 import type { Setup as Done, Init, Own } from '../../contract/setup.ts';
-import { sound } from '../domain/name.ts';
-import type { Folders, Marker, Name } from './gateway/gateway.ts';
+import type { Folders, Judge, Marker, Name } from './gateway/gateway.ts';
 
 export class Setup {
     readonly #name: Name;
     readonly #folders: Folders;
     readonly #marker: Marker;
+    readonly #judge: Judge;
 
-    constructor(name: Name, folders: Folders, marker: Marker) {
+    constructor(name: Name, folders: Folders, marker: Marker, judge: Judge) {
         this.#name = name;
         this.#folders = folders;
         this.#marker = marker;
+        this.#judge = judge;
     }
 
     // invariant: the name is judged before anything is written. The folders of the program's data are made, then the
@@ -59,10 +60,11 @@ export class Setup {
 
     async #named(context: Context, input: Init): Promise<string> {
         if (input.name !== '') {
-            if (!sound(input.name)) {
-                throw badName.of(input.name);
+            const judged = this.#judge(input.name);
+            if ('name' in judged) {
+                return judged.name;
             }
-            return input.name;
+            throw (judged.refused === 'this-mac' ? thisMacName : badName).of(input.name);
         }
         const [kept, found] = await this.#name.get(context);
         if (!found) {

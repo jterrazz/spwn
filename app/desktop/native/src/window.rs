@@ -193,11 +193,35 @@ pub fn window_fresh_memory(
 }
 
 // value: what the Guide checks of this Mac, as the page is handed it: whether its chip is Apple silicon, and the bytes
-// value: free on the volume of its home, where the machines are kept.
+// value: free on the volume of its home, where the machines are kept; and the name the owner gave it in System
+// value: Settings, which the name step proposes, none where macOS says none.
 #[derive(serde::Serialize, Debug, PartialEq)]
 pub struct Mac {
     arm64: bool,
     free: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+}
+
+// invariant: the name of this Mac is the one macOS says to any app, read whole as UTF-8, its outer spaces dropped; an
+// invariant: empty one, or one that is no text, is none. Off macOS there is none.
+#[cfg(target_os = "macos")]
+pub fn computer_name() -> Option<String> {
+    let text = unsafe { spwn_computer_name() };
+    if text.is_null() {
+        return None;
+    }
+    let read = unsafe { std::ffi::CStr::from_ptr(text) }
+        .to_str()
+        .ok()
+        .map(|name| name.trim().to_owned());
+    unsafe { spwn_permissions_free(text) };
+    read.filter(|name| !name.is_empty())
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn computer_name() -> Option<String> {
+    None
 }
 
 // invariant: the bytes this user may still write on the volume that holds `path`, as statvfs counts them; a path
@@ -242,6 +266,7 @@ pub fn arm64() -> bool {
 extern "C" {
     fn spwn_permissions_read() -> *mut std::ffi::c_char;
     fn spwn_permissions_free(text: *mut std::ffi::c_char);
+    fn spwn_computer_name() -> *mut std::ffi::c_char;
 }
 
 // value: the codes of LocalAuthentication's `LAError` a read of Touch ID answers: none where it can confirm, then no
@@ -307,14 +332,21 @@ pub async fn window_permissions() -> Option<serde_json::Value> {
     permissions()
 }
 
-// invariant: the Mac is read once the page asks, at its launch: its chip, and the room on the volume of its HOME; a
-// invariant: HOME that is missing or cannot be read gives no answer, and the page says it was not read.
-#[tauri::command]
+// invariant: the Mac is read once the page asks, at its launch: its chip, the room on the volume of its HOME and the
+// invariant: name macOS says of it; a HOME that is missing or cannot be read gives no answer, and the page says it was
+// invariant: not read.
+// invariant: it runs off the main thread, so no read of this Mac can hold the window at launch (GUIDE-FIX finding 4).
+#[tauri::command(async)]
 pub fn window_mac() -> Option<Mac> {
     let home = std::env::var_os("HOME")?;
+    mac_at(std::path::Path::new(&home), computer_name())
+}
+
+pub fn mac_at(home: &std::path::Path, name: Option<String>) -> Option<Mac> {
     Some(Mac {
         arm64: arm64(),
-        free: free_at(std::path::Path::new(&home))?,
+        free: free_at(home)?,
+        name,
     })
 }
 

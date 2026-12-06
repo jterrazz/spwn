@@ -53,6 +53,9 @@ export { login } from './internal/domain/login.ts';
 export { identified } from './internal/domain/name.ts';
 export { idOf } from './internal/domain/name.ts';
 
+// value: the name of a computer as a machine's is judged, none where it would be refused; the first run hands it.
+export { computerNamed } from './internal/domain/name.ts';
+
 // invariant: the declarations of the calls a face answers by running the system's own ssh at its terminal, after the
 // engine answered where to reach: a login to a machine, a command run in one, and the unlock of a paired Mac's disk.
 // No face answers one through here: each refuses, so a face that has no reach of its own never runs one.

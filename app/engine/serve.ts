@@ -14,9 +14,31 @@ import { stamped } from './stamped.ts';
 // value: what the engine writes its log to, a line at a time.
 export type Log = { readonly write: (line: string) => void };
 
-// value: the line the engine's log says for a connection it closed unanswered.
-export const unanswered =
-    "a connection of a user other than the engine's, or of no user the kernel says, was closed unanswered";
+// value: the lines the engine's log says for a connection it closed unanswered, one per cause (GUIDE-FIX finding 10): a
+// value: peer of another user; one whose user the kernel could not read, with its errno, which a peer that left before
+// value: it was read is too; and any, where the engine reads no peer.
+export const unanswered = "a connection of a user other than the engine's was closed unanswered";
+export function unreadable(errno: number): string {
+    return `a connection whose user the kernel could not read (errno ${String(errno)}), a peer gone before it was read among them, was closed unanswered`;
+}
+export const unreadAll = 'a connection was closed unanswered: this engine reads no peer';
+
+// invariant: a connection is answered only when the kernel says its peer runs as `user`; any other is refused with
+// invariant: the one line of its cause, so an unreadable peer is never logged as another user.
+export async function refusedPeer(
+    peer: Peer | undefined,
+    connection: object,
+    user: number,
+): Promise<string | undefined> {
+    if (peer === undefined) {
+        return unreadAll;
+    }
+    const told = await peer(connection);
+    if ('errno' in told) {
+        return unreadable(told.errno);
+    }
+    return told.value === user ? undefined : unanswered;
+}
 
 // value: one line of the log: the time it is written at, to the second, the part of the program it is about, and what
 // it says, tab apart; a line that cannot be written is lost, and the engine goes on.
@@ -141,7 +163,8 @@ export async function serve(
         connection !== undefined;
         connection = await listener.accept()
     ) {
-        if (await owned(asked.peer, connection.raw, asked.user)) {
+        const refusal = await refusedPeer(asked.peer, connection.raw, asked.user);
+        if (refusal === undefined) {
             const one = connection;
             tracked(taken, async () => {
                 await answered(context, one, handlers);
@@ -149,7 +172,7 @@ export async function serve(
             });
         } else {
             connection.close();
-            write(asked.log, asked.now(), { about: 'engine', says: unanswered });
+            write(asked.log, asked.now(), { about: 'engine', says: refusal });
         }
     }
     unwatch();

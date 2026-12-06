@@ -7,6 +7,7 @@ import {
     asking,
     granted,
     granting,
+    NETWORK,
     reaching,
     summed,
     tryingAll,
@@ -89,6 +90,22 @@ function stepped(id: string): string {
     return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;
 }
 
+// invariant: the buttons of a step that asks macOS before any try: Local Network's Check, closed while the permissions
+// invariant: are not read, since it offers no Ask (plan amendment 195 (a)); the Ask of the others, or Next once
+// invariant: macOS shows no prompt for it.
+function askingAll(walk: Walk, next: string, given: Guided): readonly Action[] {
+    const [id, label] = walk;
+    const skip = opening('Skip', next);
+    if (id === 'local-network' && given.permissions === 'unread') {
+        return [
+            call('Check', 'permissions.ask', { target: NETWORK, waits: WAITS, weight: 'primary' }),
+            skip,
+        ];
+    }
+    const ask = asking(id, label, given);
+    return ask === undefined ? [opening('Next', next, 'primary'), skip] : [ask, skip];
+}
+
 // invariant: the step Open at login proposes Turn on as its primary press while the app's login item is not
 // invariant: registered, on by default, and Ready proposes it again at the end of the walk; once on, Next.
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
@@ -96,21 +113,20 @@ function stepped(id: string): string {
 // invariant: Machine once the walk ends, or Permissions. With the permissions not read, an Ask is drawn closed, saying
 // invariant: what it waits for; a permission read granted or denied offers Next in place of its Ask, and Local Network
 // invariant: the buttons of what its last try found (`granted.ts`). The name is saved on either path, the process
-// invariant: letting `setup.init` through, and on the engine path its field starts empty, since the engine refuses
-// invariant: "This Mac" as a name (plan amendment 140 (a), R9). Once the engine kept a name, the step goes on by Next
+// invariant: letting `setup.init` through, and on the engine path its field starts with the name macOS says of this
+// invariant: Mac, empty where it says none, never "This Mac", which the engine refuses (amendments 140 (a), 193 (3)). Once the engine kept a name, the step goes on by Next
 // invariant: and still offers to save another (QA-FINAL's R9). The setup step of a home with no marker offers first
 // invariant: the engine's own button as it handed it, `setup.own`, which asks the owner's yes, and once a tree is read
 // invariant: without it goes on by Next (QA-FIX-8 ruling).
 function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
-    const [id, label] = walk;
+    const [id] = walk;
     const skip = opening('Skip', next);
     const found = reaching(id, given);
     if (found !== undefined) {
         return [...tryingAll(found, next), skip];
     }
     if (id === 'notifications' || id === 'local-network') {
-        const ask = asking(id, label, given);
-        return ask === undefined ? [opening('Next', next, 'primary'), skip] : [ask, skip];
+        return askingAll(walk, next, given);
     }
     if (id === 'name') {
         return given.named === undefined
@@ -236,7 +252,9 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
                                   label: 'The name of this Mac',
                                   text:
                                       given.named ??
-                                      (given.permissions === 'reference' ? 'This Mac' : ''),
+                                      (given.permissions === 'reference'
+                                          ? 'This Mac'
+                                          : (given.mac?.name ?? '')),
                               },
                           }
                         : { badge: { text, tone } }),

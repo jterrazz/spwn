@@ -55,8 +55,9 @@ export const PANE = 'pane';
 // value: what the window says where macOS dropped the try of Local Network (plan amendment 137).
 export const NOT_ALLOWED = 'Not allowed: open System Settings → Privacy & Security → Local Network';
 
-// value: what the window says where no machine runs to try, so no connection was made (plan amendment 141).
-export const NO_MACHINE = 'Not tried yet: it is asked the first time a machine starts.';
+// value: what the window says where no machine runs to try, so no connection was made (plan amendments 141 and 195
+// value: (a)): it names no moment macOS asks, which no proof has shown.
+export const NO_MACHINE = 'Not checked: no machine runs on this Mac to try a connection to.';
 
 // value: the steps whose state is a permission macOS gives a read of, by that permission.
 const ASKED: ReadonlyMap<string, Permission> = new Map([
@@ -98,11 +99,15 @@ const TRIED: Readonly<
         `${NOT_ALLOWED}. If macOS just asked you, Try again once you answered.`,
     ],
     'no-machine': [['plain', 'Not tried yet'], undefined, NO_MACHINE],
-    unread: [UNREAD, undefined, 'The try answered nothing Spwn can read: Ask tries again.'],
+    unread: [
+        UNREAD,
+        undefined,
+        'The check answered nothing Spwn can read: Check again tries once more.',
+    ],
     untried: [
         UNTRIED,
         undefined,
-        'macOS gives no read of it: Ask tries one connection to a machine that runs on this Mac, and macOS asks you the first time.',
+        'macOS gives Spwn no read of it, and no button of Spwn makes it ask: Check tries one connection to a machine that runs on this Mac and says what macOS let through.',
     ],
 };
 
@@ -187,10 +192,15 @@ export function paning(weight: Action['weight']): Action {
     });
 }
 
-/**
- * The buttons of the step Local Network once the permissions are read, after its Skip: Next once a try went through;
- * the pane, then Try again, where macOS dropped it; Ask otherwise.
- */
+/** The button that checks Local Network by one connection: Check before any, Check again after one. */
+export function checking(found: Reached, weight: Action['weight']): Action {
+    return trying(found === 'untried' ? 'Check' : 'Check again', weight);
+}
+
+// invariant: Local Network never offers an Ask: no act of the window was proved to make macOS ask, so before any press
+// invariant: the step offers Next and a Check of one connection, which says what macOS let through and claims no
+// invariant: prompt (plan amendment 195 (a)). Next once a check went through; the pane, then Try again, where macOS
+// invariant: dropped it; Check again where it read nothing.
 export function tryingAll(found: Reached, next: string): readonly Action[] {
     if (found === 'allowed') {
         return [opening('Next', next, 'primary')];
@@ -198,7 +208,10 @@ export function tryingAll(found: Reached, next: string): readonly Action[] {
     if (found === 'dropped') {
         return [paning('primary'), trying('Try again', 'plain')];
     }
-    return [trying('Ask', 'primary')];
+    if (found === 'unread') {
+        return [checking(found, 'primary')];
+    }
+    return [opening('Next', next, 'primary'), checking(found, 'plain')];
 }
 
 /**

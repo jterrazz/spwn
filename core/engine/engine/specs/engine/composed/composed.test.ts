@@ -89,6 +89,7 @@ describe('composed', () => {
             'needs.show',
             'permissions.ask',
             'permissions.list',
+            'permissions.tell',
             'preferences.show',
             'vault.add',
             'vault.grant',

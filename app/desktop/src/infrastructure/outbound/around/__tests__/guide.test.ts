@@ -98,6 +98,22 @@ describe('guide', () => {
         ]).toStrictEqual([true, false, true]);
     });
 
+    test('the name step proposes the name macOS says of this Mac, as the owner wrote it, until a name is kept (plan amendment 193 (3))', async () => {
+        // Given - the engine path on a Mac macOS calls "Mac Mini", an engine that keeps the name typed
+        const engine = framed(asking().engine, { ...apple, name: 'Mac Mini' }, unknown);
+        let answer: PageRead = { state: 'loading' };
+        engine.read('around/guide/name', {}, (heard) => {
+            answer = heard;
+        });
+        const proposed = field(answer);
+
+        // When - the owner saves another name
+        await engine.act({ ...pressing(actions(answer)[0]), arguments: { name: 'Macbook' } });
+
+        // Then - the field first holds the Mac's own name, then the name kept
+        expect([proposed, field(answer)]).toStrictEqual(['Mac Mini', 'Macbook']);
+    });
+
     // invariant: a name the engine kept is drawn on its step: done, its field holding it, Next to go on; a name the
     // engine refused draws nothing saved (QA-FINAL's R9).
     test('the name step, once the engine kept the name, says it is saved, holds it and goes on; a refused name saves nothing', async () => {
@@ -143,17 +159,22 @@ describe('guide', () => {
         expect([detail(refused ?? NONE_READ), field(refused)]).toStrictEqual(['', '']);
     });
 
-    test('the step Local Network before any try says it was not tried, never granted, its Ask open', async () => {
+    test('the step Local Network before any press offers no Ask, which could not make macOS ask, but Next and a Check (plan amendment 195 (a))', async () => {
         // Given - the permissions read, Local Network never tried
         const answer = await readSettled(
             framed(asking().engine, apple, unknown, permitting(NONE).permitted),
             NETWORK,
         );
 
-        // Then - not tried, the try explained, the Ask open
+        // Then - not tried, the honest line, no Ask: Next first, then the check of one connection
         expect(badge(answer)).toStrictEqual({ text: 'Not tried', tone: 'plain' });
-        expect(detail(answer)).toContain('macOS gives no read of it');
-        expect(askedOf(answer)).toBe('open');
+        expect(detail(answer)).toContain(
+            'macOS gives Spwn no read of it, and no button of Spwn makes it ask',
+        );
+        expect([askedOf(answer), actions(answer).map((action) => action.label)]).toStrictEqual([
+            'none',
+            ['Next', 'Check', 'Skip'],
+        ]);
         expect(JSON.stringify(answer)).not.toMatch(/Granted|Allowed/u);
     });
 
@@ -207,31 +228,42 @@ describe('guide', () => {
         });
     });
 
-    test('with no machine running the step says it is not tried yet, asked the first time a machine starts', async () => {
+    test('with no machine running the step claims no time macOS asks, offers Next and Check again, and raises no refusal (plan amendment 195 (a))', async () => {
         // Given - a try the process answers with no machine running, so with no connection made
         const { answer, outcome } = await triedOnce('no-machine');
 
-        // Then - not tried yet, when it will be asked, never allowed; the Ask open again, the press refused so
+        // Then - not tried yet, never allowed, no Ask, and the press said as it is, never refused
         expect(badge(answer)).toStrictEqual({ text: 'Not tried yet', tone: 'plain' });
         expect(detail(answer)).toContain(
-            'Not tried yet: it is asked the first time a machine starts.',
+            'Not checked: no machine runs on this Mac to try a connection to.',
         );
-        expect(JSON.stringify(answer)).not.toMatch(/Granted|Allowed/u);
-        expect(askedOf(answer)).toBe('open');
-        expect(outcome).toStrictEqual({
-            state: 'refused',
-            why: 'Not tried yet: it is asked the first time a machine starts.',
-        });
+        expect([
+            /Granted|Allowed|first time a machine starts/u.test(JSON.stringify(answer)),
+            askedOf(answer),
+            actions(answer).map((action) => action.label),
+            outcome,
+        ]).toStrictEqual([
+            false,
+            'none',
+            ['Next', 'Check again', 'Skip'],
+            {
+                says: 'Not checked: no machine runs on this Mac to try a connection to.',
+                state: 'done',
+            },
+        ]);
     });
 
-    test('a try that answered unread claims nothing, says why, and keeps its Ask open', async () => {
+    test('a check that answered unread claims nothing, says why, and offers Check again, never an Ask', async () => {
         // Given - a try the process answers in no word it knows
         const { answer, outcome } = await triedOnce('unread');
 
-        // Then - neither allowed nor not, why, the Ask open again, the press refused
+        // Then - neither allowed nor not, why, Check again, the press refused
         expect(badge(answer)).toStrictEqual({ text: 'Not read', tone: 'plain' });
-        expect(detail(answer)).toContain('The try answered nothing Spwn can read');
-        expect(askedOf(answer)).toBe('open');
+        expect(detail(answer)).toContain('The check answered nothing Spwn can read');
+        expect([askedOf(answer), actions(answer).map((action) => action.label)]).toStrictEqual([
+            'none',
+            ['Check again', 'Skip'],
+        ]);
         expect(outcome).toMatchObject({ state: 'refused' });
     });
 });
