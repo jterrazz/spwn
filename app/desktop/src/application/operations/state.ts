@@ -17,7 +17,7 @@ export type OperationStep = {
 /**
  * An act that lasts, as the engine tells it on its feed (LONG-ACTIONS section 3.3): its random `id`, its `call`, the
  * `target` it holds by kind and name, its `label`, where it stands, its steps, when it `started` and `ended`, the code
- * of the `failure` it ended on, and whether it is `cancellable`.
+ * of the `failure` it ended on and what the engine `said` of it in the window's words, and whether it is `cancellable`.
  */
 export type Operation = {
     readonly by: string;
@@ -27,6 +27,7 @@ export type Operation = {
     readonly failure?: string;
     readonly id: string;
     readonly label: string;
+    readonly said?: string;
     readonly started: number;
     readonly state: string;
     readonly steps: readonly OperationStep[];
@@ -246,6 +247,14 @@ export function standing(operation: Operation, why?: string): string {
                 : `Step ${String(at + 1)} of ${String(operation.steps.length)}`;
         }
     }
+}
+
+/**
+ * Why an operation failed, in the engine's words: the ones its asking heard in this window, else the ones the engine
+ * kept with the operation, so a read or a restart never loses them (LA-L8 F5); none when it kept none.
+ */
+export function whyOf(operations: Operations, id: string): string | undefined {
+    return operations.why.get(id) ?? operations.all.find((one) => one.id === id)?.said;
 }
 
 /**

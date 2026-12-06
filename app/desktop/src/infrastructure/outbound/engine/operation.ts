@@ -1,4 +1,5 @@
 import type { Measure, Operation, OperationStep } from '../../../application/operations/state.ts';
+import { refusedOf } from './refused.ts';
 
 function text(value: object, key: string): string | undefined {
     const held: unknown = Reflect.get(value, key);
@@ -95,7 +96,11 @@ export function operationOf(value: unknown): Operation | undefined {
     ) {
         return undefined;
     }
-    const [ended, failure] = [number(value, 'ended'), text(value, 'failure')];
+    const [ended, failure, said] = [
+        number(value, 'ended'),
+        text(value, 'failure'),
+        text(value, 'said'),
+    ];
     return {
         ...words,
         by: text(value, 'by') ?? 'owner',
@@ -105,5 +110,6 @@ export function operationOf(value: unknown): Operation | undefined {
         target,
         ...(ended === undefined ? {} : { ended }),
         ...(failure === undefined ? {} : { failure }),
+        ...(said === undefined ? {} : { said: refusedOf({ when: said }).why }),
     };
 }

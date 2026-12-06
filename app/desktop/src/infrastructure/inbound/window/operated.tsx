@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 
 import type { Space } from '../../../application/gateway/engine.ts';
 import { opened } from '../../../application/navigation/state.ts';
+import { whyOf } from '../../../application/operations/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
 import type { Desk, Held } from './desk.ts';
 import type { Handling } from './form.tsx';
@@ -39,7 +40,7 @@ export function useOperated(held: Desk, all: Held): Operated {
                 held.make(cancelling(operation));
             },
             forget: held.forget,
-            why: (id: string) => operations.why.get(id),
+            why: (id: string) => whyOf(operations, id),
         }),
         [held, operations],
     );
