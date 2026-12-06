@@ -11,6 +11,8 @@ import { print as dumped, empty } from './contract/memory.ts';
 import type { Place } from './contract/memory.ts';
 import { Held } from './internal/application/held.ts';
 import { Memory as Answers, nothing } from './internal/application/memory.ts';
+import { releases } from './internal/domain/releases.ts';
+import type { Release } from './internal/domain/releases.ts';
 import { owed, shapes } from './internal/domain/shape.ts';
 import type { Driver } from './internal/infrastructure/sqlite/driver.ts';
 import { read } from './internal/infrastructure/sqlite/read.ts';
@@ -18,6 +20,9 @@ import { open } from './internal/infrastructure/sqlite/sqlite.ts';
 
 export { disk } from './internal/infrastructure/sqlite/driver.ts';
 export type { Driver } from './internal/infrastructure/sqlite/driver.ts';
+export type { Place } from './contract/memory.ts';
+export { released, releases } from './internal/domain/releases.ts';
+export type { Release } from './internal/domain/releases.ts';
 export { shapes } from './internal/domain/shape.ts';
 
 // value: the print of one shape: its description as the oracle writes it as data, hashed, so two shapes print the
@@ -49,6 +54,8 @@ export type Given = {
     // value: the vault's forgetting of the program's items in the keychain, which a fresh start asks first; none on a
     // computer with no keychain, where a fresh start empties the memory alone.
     readonly forget?: (context: Context) => Promise<number>;
+    // value: the releases a memory is brought forward through, the program's unless a proof hands its own.
+    readonly releases?: readonly Release[];
     readonly shapes?: ReadonlyMap<string, string>;
     readonly stores: readonly Store[];
 };
@@ -76,13 +83,14 @@ export function compose(given: Given): Memory {
     const held = new Held();
     const memory = new Answers(given.stores, held, given.forget);
     const stamped = stamp(table);
+    const ledger = given.releases ?? releases;
     return {
         calls: [
             bind(dumped, async (context, input) => await memory.dump(context, input)),
             bind(empty, async (context, input) => await memory.reset(context, input)),
         ],
         open: async (place) => {
-            const shelf = await open(place, stamped, given.driver);
+            const shelf = await open(place, stamped, given.driver, ledger);
             held.hold(shelf);
             return async () => {
                 held.hold(undefined);
@@ -91,7 +99,9 @@ export function compose(given: Given): Memory {
         },
         recall: async (place) => {
             const [shelf, found] =
-                place === undefined ? [undefined, false] : await read(place, stamped, given.driver);
+                place === undefined
+                    ? [undefined, false]
+                    : await read(place, stamped, given.driver, ledger);
             const reading = new Answers(
                 given.stores,
                 found && shelf !== undefined ? shelf : nothing,

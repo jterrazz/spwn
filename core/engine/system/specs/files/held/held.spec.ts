@@ -247,4 +247,38 @@ describe('held', () => {
             );
         },
     );
+
+    test.each(kernels(marked))(
+        '%s: a file of the held folder is renamed through its descriptor, never over a file at the new name',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a held folder holding a file filled, and another file at a name it is renamed to after
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                await trusted(ground, state, home);
+                await ground.write(`${state}/filling`, 'filled');
+                await ground.write(`${state}/standing`, 'mine');
+                const folder = await held(ground, state);
+                if (typeof folder === 'string') {
+                    throw new TypeError(folder);
+                }
+                await folder.renamed('filling', 'copy');
+                const over = await folder.renamed('copy', 'standing').then(
+                    () => 'renamed',
+                    () => 'refused',
+                );
+                const text = new TextDecoder();
+                const left = [
+                    await folder.stat('filling'),
+                    text.decode(await ground.read(`${state}/copy`)),
+                    text.decode(await ground.read(`${state}/standing`)),
+                ];
+                await folder.close();
+                return [over, ...left];
+            });
+
+            // Then - the file stands at its new name and no longer at its old one; the rename over another is refused
+            expect(result.value).toStrictEqual(['refused', undefined, 'filled', 'mine']);
+        },
+    );
 });

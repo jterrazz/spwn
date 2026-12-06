@@ -17,7 +17,9 @@ function ownFile(place: Place, found: Found): boolean {
     );
 }
 
-async function standing(place: Place, name: string): Promise<Found | undefined> {
+// value: what stands at a name of the folder, nothing when nothing does; a refusal of the system is the memory not
+// opened.
+export async function standing(place: Place, name: string): Promise<Found | undefined> {
     try {
         return await place.at(name);
     } catch (error) {

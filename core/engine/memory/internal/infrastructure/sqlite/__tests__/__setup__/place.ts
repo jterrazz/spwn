@@ -1,4 +1,13 @@
-import { closeSync, constants, fstatSync, lstatSync, openSync, statSync } from 'node:fs';
+import {
+    closeSync,
+    constants,
+    fstatSync,
+    linkSync,
+    lstatSync,
+    openSync,
+    statSync,
+    unlinkSync,
+} from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { join } from 'node:path';
 
@@ -69,7 +78,8 @@ function opened(path: string): 'link' | Found {
 
 // value: the place of a memory as a proof holds it, over the files of this system: the folder, judged by its identity
 // when it was held, and the path the database opens a name under, which is the folder's own unless a proof names
-// another, as an engine that works in a folder it does not hold would.
+// another, as an engine that works in a folder it does not hold would. A rename links the new name, which fails when
+// anything stands there, then unlinks the old one.
 export function placeOf(folder: string, path = folder): Place {
     const identity = statSync(folder, { bigint: true });
     return {
@@ -80,6 +90,11 @@ export function placeOf(folder: string, path = folder): Place {
         },
         made: async (name) => await Promise.resolve(opened(join(folder, name))),
         path,
+        renamed: async (from, to) => {
+            linkSync(join(folder, from), join(folder, to));
+            unlinkSync(join(folder, from));
+            await Promise.resolve();
+        },
         uid: process.getuid?.() ?? -1,
     };
 }
