@@ -30,7 +30,7 @@ import { opened, standing } from './internal/infrastructure/local/local.ts';
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
 export { errAddress, errCommit, errCopy } from './internal/application/git.ts';
-export { errForeign, errNoClone, errNotText, verbs } from './internal/application/clone.ts';
+export { errForeign, errForged, errNoClone, verbs } from './internal/application/clone.ts';
 export type { Entry, Judge, Standing } from './contract/git.ts';
 export type { Cloning as Clone };
 export type { Files } from './contract/files.ts';
@@ -141,7 +141,7 @@ export function git(runner: Runs, path: string, home: string, copies: Copies): T
     return new Git(runner, path, home, copies);
 }
 
-// value: git in a clone the owner keeps, run by the runner it is handed as a read-only typed program of four verbs,
+// value: git in a clone the owner keeps, run by the runner it is handed as a read-only typed program of three verbs,
 // each run after the clone is judged by the judge it is handed.
 export function clone(runner: Runs, path: string, home: string, judge: Judge): Cloning {
     return new Cloned(runner, path, home, judge);

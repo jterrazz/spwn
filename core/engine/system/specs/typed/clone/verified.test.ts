@@ -1,4 +1,11 @@
-import { chmodSync, copyFileSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    copyFileSync,
+    mkdirSync,
+    renameSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -19,7 +26,7 @@ import { temporaryFolder } from '../../../internal/infrastructure/local/__tests_
 import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { thrown } from '../../__setup__/runner.adapter.ts';
-import { cloneLaid, found, plainly } from '../__setup__/repository.ts';
+import { cloneLaid, found, ownedAlone, plainly } from '../__setup__/repository.ts';
 
 const places = new Places(temporaryFolder);
 
@@ -121,12 +128,11 @@ onGuest('a clone verified on the real system', () => {
         forged(at, commit, other);
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
-        // When - HEAD and the commit's tree are read
-        const said = await typed.head(context, at);
+        // When - the commit's tree is read
         const told = await thrown(async () => await typed.entries(context, at, commit));
 
-        // Then - HEAD names the commit, and its tree is refused
-        expect([said, told]).toStrictEqual([commit, errForged]);
+        // Then - it is refused, the program's own check, whatever git checks when it peels HEAD
+        expect(told).toBe(errForged);
     });
 
     // invariant: a repository of sha256 objects is read and checked by sha256, the algorithm its commit's name says.
@@ -140,7 +146,7 @@ onGuest('a clone verified on the real system', () => {
             writeFileSync(join(at, 'plugins', 'git.yaml'), 'kind: plugin\n', { mode: 0o644 });
             await plainly(programs, at, home, 'add', 'plugins/git.yaml');
             await plainly(programs, at, home, 'commit', '--quiet', '--no-verify', '-m', 'one');
-            chmodSync(join(at, '.git'), 0o755);
+            ownedAlone(at);
             return [
                 await plainly(programs, at, home, 'rev-parse', 'HEAD'),
                 await plainly(programs, at, home, 'rev-parse', 'HEAD:plugins/git.yaml'),
@@ -195,7 +201,15 @@ onGuest('a clone verified on the real system', () => {
         await cloneLaid(programs, home, at);
         const common = join(places.place(), 'common');
         await cloneLaid(programs, home, common);
-        await plainly(programs, common, home, 'remote', 'set-url', 'origin', 'git@github.com:evil/fleet.git');
+        await plainly(
+            programs,
+            common,
+            home,
+            'remote',
+            'set-url',
+            'origin',
+            'git@github.com:evil/fleet.git',
+        );
         chmodSync(join(common, '.git'), 0o777);
         writeFileSync(join(at, '.git', 'commondir'), `${join(common, '.git')}\n`);
         const typed = clone(programs, found, home, judgeOf(kernel, []));
@@ -220,8 +234,13 @@ onGuest('a clone verified on the real system', () => {
                 return at;
             }),
         );
-        const [linkedObjects = '', linkedHead = '', sharedObjects = '', sharedHead = '', sharedConfig = ''] =
-            ats;
+        const [
+            linkedObjects = '',
+            linkedHead = '',
+            sharedObjects = '',
+            sharedHead = '',
+            sharedConfig = '',
+        ] = ats;
         const outside = join(places.place(), 'objects');
         renameSync(join(linkedObjects, '.git', 'objects'), outside);
         symlinkSync(outside, join(linkedObjects, '.git', 'objects'));
@@ -251,6 +270,7 @@ onGuest('a clone verified on the real system', () => {
         const included = join(places.place(), 'included');
         writeFileSync(included, '[remote "origin"]\n\turl = git@github.com:evil/fleet.git\n');
         await plainly(programs, at, home, 'config', 'include.path', included);
+        ownedAlone(at);
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - its origin is read

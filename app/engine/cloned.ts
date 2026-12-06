@@ -44,8 +44,8 @@ export function cloneFor(grounds: {
                 : [grounds.data, ...(grounds.channels ?? []).filter((one) => one !== '')],
     });
     return {
-        blob: async (context, clone, object, size) =>
-            await said(async () => await typed.blob(context, clone, object, size)),
+        blob: async (context, clone, object) =>
+            await said(async () => await typed.blob(context, clone, object)),
         entries: async (context, clone, commit) =>
             await said(async () => await typed.entries(context, clone, commit)),
         head: async (context, clone) => await said(async () => await typed.head(context, clone)),

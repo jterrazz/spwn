@@ -101,9 +101,9 @@ export const cloneMoved = new Mode({
 
 export const cloneForeign = new Mode({
     code: 'library.clone-foreign',
-    repair: 'give a clone of your own, whose folder and .git are yours, written by you alone and no link',
+    repair: 'give a clone of your own, whose folder and .git are yours, written by you alone, no link, and that borrows no other store',
     type: refused,
-    when: 'the clone, or its .git, is a link, belongs to another user or may be written by others',
+    when: 'the clone, its .git, or the objects, HEAD or config in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir',
 });
 
 export const notFollowed = new Mode({

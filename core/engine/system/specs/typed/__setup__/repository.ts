@@ -118,6 +118,17 @@ export function snapshot(root: string, below = ''): Readonly<Record<string, stri
     return held;
 }
 
+// value: a clone's folder, its .git, its objects, its HEAD and its config made its user's to write alone, whatever the
+// mask of the computer that laid them.
+export function ownedAlone(at: string): void {
+    for (const folder of [at, join(at, '.git'), join(at, '.git', 'objects')]) {
+        chmodSync(folder, 0o755);
+    }
+    for (const file of [join(at, '.git', 'HEAD'), join(at, '.git', 'config')]) {
+        chmodSync(file, 0o644);
+    }
+}
+
 // value: a clone of the proof's own, its folder and its .git written by its user alone: one commit holding a file,
 // and its origin over ssh.
 export async function cloneLaid(
@@ -133,6 +144,6 @@ export async function cloneLaid(
     await plainly(programs, at, home, 'add', 'plugins/git.yaml');
     await plainly(programs, at, home, 'commit', '--quiet', '--no-verify', '-m', 'one');
     await plainly(programs, at, home, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
-    chmodSync(join(at, '.git'), 0o755);
+    ownedAlone(at);
     return { commit: await plainly(programs, at, home, 'rev-parse', 'HEAD') };
 }

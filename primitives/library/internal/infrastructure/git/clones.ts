@@ -76,10 +76,11 @@ function treeOf(
             if (entry === undefined) {
                 throw errNotExist;
             }
-            if (entry.size > most) {
+            const bytes = await blob(entry);
+            if (bytes.length > most) {
                 throw errLarge;
             }
-            return await blob(entry);
+            return bytes;
         },
         stat: async (_context, at): Promise<Held> => {
             const named = path(at);
@@ -152,7 +153,7 @@ export class Clones implements Read {
         const files = new Map(entries.map((entry) => [entry.path, entry]));
         const tree = treeOf(
             files,
-            async (entry) => await this.#clone.blob(context, clone, entry.object, entry.size),
+            async (entry) => await this.#clone.blob(context, clone, entry.object),
         );
         return folder === '' ? tree : sub(tree, clean(folder));
     };

@@ -23,29 +23,24 @@ export type Git = {
     readonly status: (context: Context, copy: string) => Promise<readonly string[]>;
 };
 
-// value: one entry of a commit's tree, as `ls-tree` says it: its mode, its kind, its object, its size in bytes (none
-// for a commit, a submodule's), and its path in the repository.
+// value: one entry of a commit's tree, a file, a link or a submodule: its mode, its kind, its object and its path in the
+// repository.
 export type Entry = {
     readonly mode: string;
     readonly object: string;
     readonly path: string;
-    readonly size: number;
     readonly type: string;
 };
 
-// value: a clone the owner keeps, as a typed program of the door that reads it: git's object store alone, by four
-// verbs and no other, `rev-parse`, `cat-file`, `ls-tree` and `config`, with no transport, nothing that writes, no
-// filter of the clone's run and no replacement of an object read. A clone is the absolute path of a work tree whose
-// `.git` is a folder; `head` answers the whole hash of the commit HEAD names, `origin` the address its origin is
-// fetched from, `entries` every entry of a commit's tree, and `blob` the bytes of one object. The files of its work
-// tree are never read, so how many differ from HEAD is not counted.
+// value: a clone the owner keeps, as a typed program of the door that reads it: git's object store alone, its own and
+// no other's, by three verbs and no other, `rev-parse`, `cat-file` and `config`, with no transport, nothing that
+// writes, no filter of the clone's run and no replacement of an object read. A clone is the absolute path of a work
+// tree whose `.git` is a folder; `head` answers the whole hash of the commit HEAD names, `origin` the address its own
+// configuration says its origin is fetched from, `entries` every entry of a commit's tree, read down from the commit,
+// and `blob` the bytes of one object; every object read is checked against its name, so nothing is answered that the
+// commit's name does not seal. The files of its work tree are never read, so how many differ from HEAD is not counted.
 export type Clone = {
-    readonly blob: (
-        context: Context,
-        clone: string,
-        object: string,
-        size: number,
-    ) => Promise<Uint8Array>;
+    readonly blob: (context: Context, clone: string, object: string) => Promise<Uint8Array>;
     readonly entries: (
         context: Context,
         clone: string,

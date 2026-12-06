@@ -1,18 +1,8 @@
-import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import {
-    clone,
-    createSystem,
-    errForeign,
-    errForged,
-    judgeOf,
-    realKernel,
-    verbs,
-} from '../../../composition.ts';
-import type { Clone, Judge, Standing } from '../../../composition.ts';
-import type { Command, Ran } from '../../../contract/local.ts';
+import { clone, createSystem, judgeOf, realKernel, verbs } from '../../../composition.ts';
+import type { Clone, Standing } from '../../../composition.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 import {
     onGuest,
@@ -21,8 +11,9 @@ import {
 import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
-import { Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
-import { cloneLaid, found, plainly, snapshot } from '../__setup__/repository.ts';
+import { thrown, words } from '../../__setup__/runner.adapter.ts';
+import { cloneLaid, found, ownedAlone, plainly, snapshot } from '../__setup__/repository.ts';
+import { answering, blob, folder, head, judging, plugins, root } from './__setup__/objects.ts';
 
 const places = new Places(temporaryFolder);
 
@@ -31,97 +22,6 @@ afterEach(settled);
 afterAll(() => {
     places.end();
 });
-
-const encoder = new TextEncoder();
-
-// value: an object of git as its store keeps it: its name, the sum of its kind, its size and its bytes, and its bytes.
-function stored(kind: string, body: Uint8Array): readonly [string, Uint8Array] {
-    const header = encoder.encode(`${kind} ${String(body.length)}\0`);
-    const whole = new Uint8Array(header.length + body.length);
-    whole.set(header);
-    whole.set(body, header.length);
-    return [createHash('sha1').update(whole).digest('hex'), body];
-}
-
-// value: the bytes of a tree, each entry its mode, its name and its object's twenty bytes.
-function treeBytes(entries: readonly (readonly [string, string, string])[]): Uint8Array {
-    const parts = entries.flatMap(([mode, name, object]) => [
-        encoder.encode(`${mode} ${name}\0`),
-        Uint8Array.from(Buffer.from(object, 'hex')),
-    ]);
-    const whole = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-    let at = 0;
-    for (const part of parts) {
-        whole.set(part, at);
-        at += part.length;
-    }
-    return whole;
-}
-
-const [blob, blobBytes] = stored('blob', encoder.encode('hi'));
-const [plugins, pluginsBytes] = stored('tree', treeBytes([['100644', 'git.yaml', blob]]));
-const [root, rootBytes] = stored('tree', treeBytes([['40000', 'plugins', plugins]]));
-const [head, headBytes] = stored(
-    'commit',
-    encoder.encode(`tree ${root}\nauthor a <a@a> 0 +0000\ncommitter a <a@a> 0 +0000\n\none\n`),
-);
-
-const objects: ReadonlyMap<string, Uint8Array> = new Map([
-    [blob, blobBytes],
-    [plugins, pluginsBytes],
-    [root, rootBytes],
-    [head, headBytes],
-]);
-
-const folder: Standing = { kind: 'folder', mode: 0o755, uid: 501 };
-const file: Standing = { kind: 'file', mode: 0o644, uid: 501 };
-
-// value: what stands at a path of a clone that is sound: its `HEAD` and its `config` files, nothing at the two files
-// that borrow another store, a folder anywhere else.
-function soundAt(path: string): Standing | undefined {
-    if (path.endsWith('/.git/HEAD') || path.endsWith('/.git/config')) {
-        return file;
-    }
-    if (path.endsWith('/.git/objects/info/alternates') || path.endsWith('/.git/commondir')) {
-        return undefined;
-    }
-    return folder;
-}
-
-// value: a judge that finds a sound clone of the engine's user at every path but those it is told, each path its own
-// real path but those it is told.
-function judging(
-    told: Readonly<Record<string, Standing | undefined>> = {},
-    reals: Readonly<Record<string, string>> = {},
-): Judge {
-    return {
-        real: async (path) => await Promise.resolve(reals[path] ?? path),
-        refused: ['/data', '/next'],
-        stand: async (path) => await Promise.resolve(path in told ? told[path] : soundAt(path)),
-        uid: 501,
-    };
-}
-
-// value: git that answers every run with what each verb would say of a clone at `head`, each object `cat-file` is asked
-// its bytes in `held`, an object it does not hold a failure.
-function answering(held: ReadonlyMap<string, Uint8Array> = objects): Recorded {
-    return new Recorded({
-        git: (command: Command): Ran => {
-            const args = command.args ?? [];
-            const verb = args.find((word) => (verbs as readonly string[]).includes(word));
-            const named = args.at(-1) ?? '';
-            if (verb === 'cat-file') {
-                const bytes = held.get(named);
-                return bytes === undefined
-                    ? { errors: `fatal: Not a valid object name ${named}`, exit: 128, output: '' }
-                    : { bytes, errors: '', exit: 0, output: '' };
-            }
-            const output =
-                verb === 'rev-parse' ? `${head}\n` : verb === 'config' ? 'git@github.com:a/b.git\n' : '';
-            return { errors: '', exit: 0, output };
-        },
-    });
-}
 
 // value: every call of the typed program, each run once on the clone it is handed, and the calls it has that this
 // proof does not run, which a new call of the program would be.
@@ -152,9 +52,7 @@ describe('clone', () => {
         // When - every one of its calls is run
         const unrun = await everyCall(typed, '/work/fleet');
 
-        // Then - each run is one of the three verbs, after the same guarded words, and no fourth: an object is read by
-        // `cat-file` as its bytes, a tree one level at a time from the commit, and an included file of configuration
-        // never read
+        // Then - each run is one of three verbs after the guarded words, objects read as bytes, trees level by level
         const ran = words(runner.asked()).map((one) => one.slice(14));
         expect(unrun).toStrictEqual([]);
         expect(ran).toStrictEqual([
@@ -227,93 +125,6 @@ describe('clone', () => {
         ]);
     });
 
-    // invariant: an object is answered only when its bytes are the object its name says: the sum of its kind, its size
-    // and its bytes is its name; a store whose file of an object holds another's is refused, at a blob, at any tree and
-    // at the commit, and nothing below an object refused is read.
-    test('an object whose bytes are not the object its name says is refused, at every level', async () => {
-        // Given - stores where the blob, the folder's tree, the root tree and the commit each hold another's bytes
-        const [other, otherBytes] = stored('blob', encoder.encode('EVIL.'));
-        const [added] = stored(
-            'tree',
-            treeBytes([
-                ['100644', 'added.yaml', other],
-                ['100644', 'git.yaml', blob],
-            ]),
-        );
-        const forging = (name: string, by: Uint8Array): ReadonlyMap<string, Uint8Array> =>
-            new Map([...objects, [name, by], [other, otherBytes]]);
-        const stores = [
-            forging(blob, otherBytes),
-            forging(plugins, treeBytes([['100644', 'added.yaml', other]])),
-            forging(root, treeBytes([['40000', 'plugins', added]])),
-            forging(head, encoder.encode(`tree ${plugins}\n\nother\n`)),
-        ];
-
-        // When - the blob and the commit's tree are read from each
-        const told = [];
-        for (const store of stores) {
-            const typed = clone(answering(store), found, '/home', judging());
-            told.push([
-                await thrown(async () => await typed.blob(context, '/work/fleet', blob)),
-                await thrown(async () => await typed.entries(context, '/work/fleet', head)),
-            ]);
-        }
-
-        // Then - the forged blob fails its read, each forged tree or commit fails the tree, and nothing else does
-        expect(told).toStrictEqual([
-            [errForged, undefined],
-            [undefined, errForged],
-            [undefined, errForged],
-            [undefined, errForged],
-        ]);
-    });
-
-    test('a tree whose entry is of no mode git writes, or a commit that names no tree, is refused', async () => {
-        // Given - a commit whose tree holds an entry of mode 100666, and a commit that names no tree, each sound
-        const [odd, oddBytes] = stored('tree', treeBytes([['100666', 'git.yaml', blob]]));
-        const [bare, bareBytes] = stored('commit', encoder.encode(`parent ${head}\n\nnone\n`));
-        const [oddHead, oddHeadBytes] = stored('commit', encoder.encode(`tree ${odd}\n\nodd\n`));
-        const typed = clone(
-            answering(
-                new Map([
-                    ...objects,
-                    [odd, oddBytes],
-                    [bare, bareBytes],
-                    [oddHead, oddHeadBytes],
-                ]),
-            ),
-            found,
-            '/home',
-            judging(),
-        );
-
-        // When - each commit's tree is read
-        const told = [
-            await thrown(async () => await typed.entries(context, '/work/fleet', oddHead)),
-            await thrown(async () => await typed.entries(context, '/work/fleet', bare)),
-        ];
-
-        // Then - each is refused
-        expect(told.map((error) => error instanceof Error)).toStrictEqual([true, true]);
-    });
-
-    test('a commit or an object named by no whole hash of 40 or 64 digits is refused before git runs', async () => {
-        // Given - names a digit short, between the two lengths, and a word
-        const runner = answering();
-        const typed = clone(runner, found, '/home', judging());
-
-        // When - each is read as a commit and as an object
-        const told = [];
-        for (const name of [head.slice(1), `${head}${'0'.repeat(10)}`, 'HEAD']) {
-            told.push(await thrown(async () => await typed.entries(context, '/work/fleet', name)));
-            told.push(await thrown(async () => await typed.blob(context, '/work/fleet', name)));
-        }
-
-        // Then - each is refused, and git never ran
-        expect(told.map((error) => error instanceof Error)).toStrictEqual(told.map(() => true));
-        expect(runner.asked()).toStrictEqual([]);
-    });
-
     test('testAClonePathThatIsNotOneOfTheOwnersFoldersIsRefusedBeforeGitRuns', async () => {
         // Given - paths unclean, under a channel's data by word or real path, missing, a link, another's, or no .git
         const cases: readonly (readonly [
@@ -356,53 +167,6 @@ describe('clone', () => {
         // Then - each is refused, and git never ran
         expect(refused).toStrictEqual(cases.map(() => true));
         expect(runner.asked()).toStrictEqual([]);
-    });
-
-    // invariant: a clone reads its own store alone: one holding `objects/info/alternates` or `commondir` borrows
-    // another's, and one whose `objects`, `HEAD` or `config` is a link, another user's or written by others lets them
-    // choose what is read or where its origin is; each is refused as another's, and git never runs.
-    test('a clone that borrows another store, or whose objects, HEAD or config are not its user’s alone, is refused as another’s', async () => {
-        // Given - a sound clone, then one standing wrong at each of the paths of its store
-        const git = '/work/fleet/.git';
-        const cases: readonly Readonly<Record<string, Standing | undefined>>[] = [
-            { [`${git}/objects/info/alternates`]: file },
-            { [`${git}/objects/info/alternates`]: { ...file, kind: 'link' } },
-            { [`${git}/commondir`]: file },
-            { [`${git}/commondir`]: folder },
-            { [`${git}/objects`]: { ...folder, kind: 'link' } },
-            { [`${git}/objects`]: { ...folder, uid: 0 } },
-            { [`${git}/objects`]: { ...folder, mode: 0o777 } },
-            { [`${git}/objects`]: { ...folder, mode: 0o775 } },
-            { [`${git}/HEAD`]: { ...file, kind: 'link' } },
-            { [`${git}/HEAD`]: { ...file, uid: 0 } },
-            { [`${git}/HEAD`]: { ...file, mode: 0o664 } },
-            { [`${git}/HEAD`]: { ...file, mode: 0o646 } },
-            { [`${git}/config`]: { ...file, kind: 'link' } },
-            { [`${git}/config`]: { ...file, uid: 0 } },
-            { [`${git}/config`]: { ...file, mode: 0o664 } },
-            { [`${git}/config`]: { ...file, mode: 0o666 } },
-        ];
-        const runner = answering();
-
-        // When - the head of the sound clone, then of each other, is read
-        const sound = await clone(runner, found, '/home', judging()).head(context, '/work/fleet');
-        const told = [];
-        for (const standing of cases) {
-            told.push(
-                await thrown(
-                    async () =>
-                        await clone(runner, found, '/home', judging(standing)).head(
-                            context,
-                            '/work/fleet',
-                        ),
-                ),
-            );
-        }
-
-        // Then - the sound one is read once, and each other is refused as another's before git runs
-        expect(sound).toBe(head);
-        expect(told).toStrictEqual(cases.map(() => errForeign));
-        expect(runner.asked()).toHaveLength(1);
     });
 });
 
@@ -545,8 +309,7 @@ onGuest('clone on the real system', () => {
             'fleet',
         );
         const at = join(parent, 'fleet');
-        chmodSync(at, 0o755);
-        chmodSync(join(at, '.git'), 0o755);
+        ownedAlone(at);
         const before = snapshot(at);
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 

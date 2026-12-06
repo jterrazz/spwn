@@ -76,26 +76,20 @@ export type Git = {
     readonly status: (context: Context, copy: string) => Promise<readonly string[]>;
 };
 
-// value: one entry of a commit's tree: its mode, its kind, its object, its size in bytes and its path.
+// value: one entry of a commit's tree: its mode, its kind, its object and its path.
 export type Entry = {
     readonly mode: string;
     readonly object: string;
     readonly path: string;
-    readonly size: number;
     readonly type: string;
 };
 
 // value: git in a clone the owner keeps, as the program hands it: a typed program that reads git's object store alone
 // and never fetches, checks out or writes; `head` is HEAD's whole hash, `origin` the address its origin is fetched
-// from, `entries` a commit's tree and `blob` one object's bytes. A clone that is a link, another user's or written by
-// others is errForeign.
+// from, `entries` a commit's tree and `blob` one object's bytes, each object checked against its name. A clone that is a
+// link, another user's, written by others or borrowing another's store is errForeign.
 export type Clone = {
-    readonly blob: (
-        context: Context,
-        clone: string,
-        object: string,
-        size: number,
-    ) => Promise<Uint8Array>;
+    readonly blob: (context: Context, clone: string, object: string) => Promise<Uint8Array>;
     readonly entries: (
         context: Context,
         clone: string,

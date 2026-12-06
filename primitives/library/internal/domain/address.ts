@@ -7,9 +7,10 @@ export type Address = string;
 const scp = /^(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9.-]+:[^/][^\t\n\f\r ]*$/u;
 
 // value: what Go's `net/url` reads of an address with a scheme, the parts the Library judges: the scheme in small
-// letters, whether a sign-in is written before the host and whether it holds a password, the host without its port,
-// and whether the address is opaque, a scheme with no `//` after it.
+// letters, whether a sign-in is written before the host, whether it holds a password and whether it is the user `git`
+// alone, the host without its port, and whether the address is opaque, a scheme with no `//` after it.
 type Parsed = {
+    readonly git: boolean;
     readonly host: string;
     readonly opaque: boolean;
     readonly password: boolean;
@@ -46,6 +47,7 @@ function authorityOf(authority: string, scheme: string): Parsed | undefined {
         return undefined;
     }
     return hostOf(authority.slice(at + 1), {
+        git: userinfo === 'git',
         password: userinfo.includes(':'),
         scheme,
         user: at !== -1,
@@ -64,7 +66,7 @@ function parsed(written: string): Parsed | undefined {
     const lowered = scheme.slice(0, -1).toLowerCase();
     if (!rest.startsWith('//')) {
         const opaque = !rest.startsWith('/');
-        return { host: '', opaque, password: false, scheme: lowered, user: false };
+        return { git: false, host: '', opaque, password: false, scheme: lowered, user: false };
     }
     return authorityOf(rest.slice(2).split('/')[0] ?? '', lowered);
 }
@@ -85,8 +87,10 @@ function hostOf(hostport: string, said: Omit<Parsed, 'host' | 'opaque'>): Parsed
     return { ...said, host, opaque: false };
 }
 
-// invariant: what an address carried before its host is never said back.
-function hidden(written: string): string {
+// invariant: what an address carried before its host, and from its query or its fragment on, is never said back.
+function hidden(said: string): string {
+    const ending = said.search(/[?#]/u);
+    const written = ending === -1 ? said : `${said.slice(0, ending)}…`;
     const cut = written.indexOf('://');
     if (cut === -1) {
         const at = written.indexOf('@');
@@ -100,14 +104,14 @@ function hidden(written: string): string {
     return at === -1 ? written : `${written.slice(0, cut)}://…@${rest.slice(at + 1)}`;
 }
 
-// invariant: the short ssh form names a host and a path, never a path of this Mac, and a sign-in before its host is
-// refused.
+// invariant: the short ssh form names a host and a path, never a path of this Mac, and a sign-in before its host, a
+// password or a user other than `git`, is refused.
 function shortForm(written: string): Address {
     if (!scp.test(written) || /^[/.~]/u.test(written)) {
         throw badAddress.of(hidden(written));
     }
     const user = written.split('@')[0] ?? '';
-    if (written.includes('@') && user.includes(':')) {
+    if (written.includes('@') && user !== 'git') {
         throw signedAddress.of(hidden(written));
     }
     return written;
@@ -115,11 +119,14 @@ function shortForm(written: string): Address {
 
 // invariant: a shared source is a repository reached over https or ssh, and nothing else: no path, no `file://`, no
 // `http://`, no transport git would run as a program, and nothing the system's git refuses to reach, a scheme in
-// capitals or a short form with no user. An address that carries a sign-in is refused, and the refusal never repeats
-// what it carried.
+// capitals or a short form with no user. An address that carries a sign-in, a query or a fragment, where a token may
+// stand, is refused, and the refusal never repeats what it carried.
 export function addressed(written: string): Address {
     if (/[ \t\n]/u.test(written) || written.startsWith('-') || written.includes('::')) {
         throw badAddress.of(hidden(written));
+    }
+    if (/[?#]/u.test(written)) {
+        throw signedAddress.of(hidden(written));
     }
     if (!written.includes('://')) {
         return reachable(shortForm(written));
@@ -144,9 +151,12 @@ function reachable(written: string): Address {
     return written;
 }
 
-// value: whether an address carries a sign-in git would keep: any user over https, a password over ssh.
+// value: whether an address carries a sign-in git would keep: any user over https, over ssh a password or a user other
+// than `git`, which may be a token.
 function carriesSignIn(url: Parsed): boolean {
-    return url.scheme === 'https' ? url.user : url.scheme === 'ssh' && url.password;
+    return url.scheme === 'https'
+        ? url.user
+        : url.scheme === 'ssh' && (url.password || (url.user && !url.git));
 }
 
 function cutOnce(written: string, by: string): readonly [string, string, boolean] {

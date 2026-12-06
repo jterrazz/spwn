@@ -133,9 +133,11 @@ export type Opened = { readonly local: Local } | { readonly refused: string };
 // together, none or zero a mebibyte; `input` is what it reads on its standard input, held as a secret so that no print
 // of the command shows it, none or an empty one nothing to read. A secret a program is told travels in `input`, never
 // in `args`, where any process of the computer reads it. `heard` is told what the program says on its output as each
-// chunk is read, decoded, before the run answers, its errors never: a hearer that throws is passed over.
+// chunk is read, decoded, before the run answers, its errors never: a hearer that throws is passed over. `bytes` asks
+// for its output as the bytes it said too, for a program whose output is no text.
 export type Command = {
     readonly args?: readonly string[];
+    readonly bytes?: boolean;
     readonly dir?: string;
     readonly env?: readonly string[];
     readonly heard?: (said: string) => void;
@@ -144,8 +146,13 @@ export type Command = {
     readonly program: string;
 };
 
-// value: what a program that ran answered, and how it ended.
-export type Ran = { readonly errors: string; readonly exit: number; readonly output: string };
+// value: what a program that ran answered, and how it ended; its output as the bytes it said, when its command asked.
+export type Ran = {
+    readonly bytes?: Uint8Array;
+    readonly errors: string;
+    readonly exit: number;
+    readonly output: string;
+};
 
 // value: the one door a program of a computer is run through. A program that ran and failed is an answer, with its exit
 // status; a failure thrown is a program that could not run, was interrupted, or said more than its bound. It answers

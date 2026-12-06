@@ -167,7 +167,7 @@ When it fails:
 - `library.signed-address` (refused, exit 2): the address carries a sign-in, which would be kept in the memory and printed; it is not repeated here. Repair: give the address without the sign-in: git signs in with your own credentials.
 - `library.taken` (refused, exit 2): a source of that name is already followed at another address, and a source is never written over. Repair: give another name, or remove the one you follow first.
 - `library.unreachable` (failed, exit 1): git could not reach the repository or sign in to it, and never asks for a password: what this Mac held of the source is kept as it was. Repair: check the address and that git signs in to it alone, `git ls-remote <address>`, then run it again.
-- `library.clone-foreign` (refused, exit 2): the clone, or its .git, is a link, belongs to another user or may be written by others. Repair: give a clone of your own, whose folder and .git are yours, written by you alone and no link.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, HEAD or config in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, and that borrows no other store.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 - `library.invalid` (refused, exit 2): a file breaks the layout of the Library or names a file no source holds, as each line above says. Repair: change each file by hand as its line says: the Library never rewrites a file of yours.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
@@ -206,6 +206,6 @@ When it fails:
 
 - `library.not-followed` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names.
 - `library.unreachable` (failed, exit 1): git could not reach the repository or sign in to it, and never asks for a password: what this Mac held of the source is kept as it was. Repair: check the address and that git signs in to it alone, `git ls-remote <address>`, then run it again.
-- `library.clone-foreign` (refused, exit 2): the clone, or its .git, is a link, belongs to another user or may be written by others. Repair: give a clone of your own, whose folder and .git are yours, written by you alone and no link.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, HEAD or config in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, and that borrows no other store.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.

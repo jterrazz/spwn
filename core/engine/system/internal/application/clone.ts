@@ -1,15 +1,17 @@
+import { createHash } from 'node:crypto';
 import { dirname, normalize } from 'node:path';
 
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { failed } from '../../contract/errors.ts';
 import type { Entry, Judge, Standing, Clone as Typed } from '../../contract/git.ts';
 import type { Ran, Runner } from '../../contract/local.ts';
+import { entriesOf, kinds, treeOf, whole } from '../domain/objects.ts';
 import { trimmed } from '../domain/spaces.ts';
 
-// value: the four verbs the typed program of a clone runs, and no other: none of them reaches an address, writes, or
+// value: the three verbs the typed program of a clone runs, and no other: none of them reaches an address, writes, or
 // runs a filter the clone's own configuration names; `status` is none of them, since it runs those filters and may
-// rewrite the index.
-export const verbs = ['rev-parse', 'cat-file', 'ls-tree', 'config'] as const;
+// rewrite the index, and `ls-tree` is none, since every object is read by `cat-file` as its bytes and checked here.
+export const verbs = ['rev-parse', 'cat-file', 'config'] as const;
 
 type Verb = (typeof verbs)[number];
 
@@ -39,18 +41,16 @@ const sealed = [
     'GIT_NO_REPLACE_OBJECTS=1',
 ] as const;
 
-const commit = /^[0-9a-f]{40,64}$/u;
-
-// value: the most bytes a run of git in a clone says, a tree's whole listing included.
+// value: the most bytes a run of git in a clone says, one object whole.
 const most = 16 * 1_048_576;
 
 export const errNoClone = new Error(
     'a clone is a work tree an absolute path names, whose .git is a folder',
 );
 export const errForeign = new Error(
-    'a clone and its .git are folders of the user the engine runs as, no link, and written by no one else',
+    'a clone, its .git, its objects, its HEAD and its config are its user’s alone: no link, written by no one else, and no store of another borrowed',
 );
-export const errNotText = new Error('an object of the clone is not text');
+export const errForged = new Error('an object of the clone is not the one its name says');
 
 const encoder = new TextEncoder();
 
@@ -69,25 +69,24 @@ function shared(mode: number): boolean {
     return Math.floor(mode / 0o10) % 0o4 >= 0o2 || mode % 0o4 >= 0o2;
 }
 
-// invariant: a folder of a clone is the engine's user's, a folder, never a link, and no one else may write it.
-function owned(stand: Standing | undefined, uid: number): void {
-    if (stand === undefined || stand.kind === 'file' || stand.kind === 'other') {
+// invariant: a folder or a file of a clone is the engine's user's, of its kind, never a link, and no one else may
+// write it; one missing, or of the other kind, is no clone.
+function owned(stand: Standing | undefined, uid: number, kind: 'file' | 'folder'): void {
+    if (stand === undefined || (stand.kind !== kind && stand.kind !== 'link')) {
         throw errNoClone;
     }
-    if (stand.kind !== 'folder' || stand.uid !== uid || shared(stand.mode)) {
+    if (stand.kind !== kind || stand.uid !== uid || shared(stand.mode)) {
         throw errForeign;
     }
 }
 
-// invariant: one line of `ls-tree -r -l -z` is `<mode> <type> <object> <size>\t<path>`, a submodule's size `-`; a size
-// that is no number, `BAD` for an object a partial clone lacks, which git 2.50 says without fetching it, is no entry.
-function entryOf(line: string): Entry {
-    const tab = line.indexOf('\t');
-    const [mode = '', type = '', object = '', size = ''] = line.slice(0, tab).split(/ +/u);
-    if (tab === -1 || !commit.test(object) || !/^(?:\d+|-)$/u.test(size)) {
-        throw failed.of(`git listed no entry: ${line}`);
-    }
-    return { mode, object, path: line.slice(tab + 1), size: size === '-' ? 0 : Number(size), type };
+// value: the name an object's bytes give it: the sum, by the algorithm its length says, of its kind, its size and its
+// bytes.
+function nameOf(kind: string, bytes: Uint8Array, length: number): string {
+    return createHash(length === 64 ? 'sha256' : 'sha1')
+        .update(encoder.encode(`${kind} ${String(bytes.length)}\0`))
+        .update(bytes)
+        .digest('hex');
 }
 
 // value: git run in a clone the owner keeps, found on `path` alone, with `home` as its home and nothing else of the
@@ -106,62 +105,91 @@ export class Clone implements Typed {
     }
 
     async head(context: Context, clone: string): Promise<string> {
-        const said = trimmed(
-            await this.#run(
-                context,
-                clone,
-                'rev-parse',
-                '--verify',
-                '--end-of-options',
-                'HEAD^{commit}',
-            ),
+        const ran = await this.#run(
+            context,
+            clone,
+            'rev-parse',
+            '--verify',
+            '--end-of-options',
+            'HEAD^{commit}',
         );
-        if (!commit.test(said)) {
+        const said = trimmed(ran.output);
+        if (!whole.test(said)) {
             throw failed.of(`git named no commit: ${said}`);
         }
         return said;
     }
 
     async origin(context: Context, clone: string): Promise<string> {
-        return trimmed(await this.#run(context, clone, 'config', '--get', 'remote.origin.url'));
-    }
-
-    async entries(context: Context, clone: string, at: string): Promise<readonly Entry[]> {
-        if (!commit.test(at)) {
-            throw failed.of(`a commit is named by its whole hash: ${at}`);
-        }
-        const said = await this.#run(
+        const ran = await this.#run(
             context,
             clone,
-            'ls-tree',
-            '-r',
-            '-l',
-            '-z',
-            '--full-tree',
-            at,
+            'config',
+            '--no-includes',
+            '--get',
+            'remote.origin.url',
         );
-        return said
-            .split('\0')
-            .filter((line) => line !== '')
-            .map((line) => entryOf(line));
+        return trimmed(ran.output);
     }
 
-    // invariant: an object is read whole as the bytes the tree said it holds, or refused: one whose text is not the
-    // size its entry says is no text the Library reads.
-    async blob(context: Context, clone: string, object: string, size: number): Promise<Uint8Array> {
-        if (!commit.test(object)) {
-            throw failed.of(`an object is named by its whole hash: ${object}`);
+    // invariant: a commit's tree is read from the commit down, one tree at a time, each object by its own name and
+    // checked against it, so no entry is answered that the commit's name does not seal; a commit that names no tree is
+    // refused.
+    async entries(context: Context, clone: string, at: string): Promise<readonly Entry[]> {
+        const tree = treeOf(await this.#object(context, clone, 'commit', at), at.length);
+        if (tree === '') {
+            throw failed.of(`git holds a commit that names no tree: ${at}`);
         }
-        const bytes = encoder.encode(await this.#run(context, clone, 'cat-file', 'blob', object));
-        if (bytes.length !== size) {
-            throw errNotText;
+        return await this.#tree(context, clone, tree, '');
+    }
+
+    async blob(context: Context, clone: string, object: string): Promise<Uint8Array> {
+        return await this.#object(context, clone, 'blob', object);
+    }
+
+    async #tree(
+        context: Context,
+        clone: string,
+        tree: string,
+        below: string,
+    ): Promise<readonly Entry[]> {
+        const bytes = await this.#object(context, clone, 'tree', tree);
+        const entries: Entry[] = [];
+        for (const { mode, name, object } of entriesOf(bytes, tree.length / 2)) {
+            const path = below === '' ? name : `${below}/${name}`;
+            const type = kinds.get(mode) ?? 'blob';
+            if (type === 'tree') {
+                entries.push(...(await this.#tree(context, clone, object, path)));
+            } else {
+                entries.push({ mode, object, path, type });
+            }
+        }
+        return entries;
+    }
+
+    // invariant: an object is answered only as the bytes whose sum, by the algorithm its name's length says, with its
+    // kind and its size, is its name; anything else in the store under that name is errForged, never answered.
+    async #object(
+        context: Context,
+        clone: string,
+        kind: 'blob' | 'commit' | 'tree',
+        name: string,
+    ): Promise<Uint8Array> {
+        if (!whole.test(name)) {
+            throw failed.of(`an object is named by its whole hash: ${name}`);
+        }
+        const { bytes } = await this.#run(context, clone, 'cat-file', kind, name);
+        if (bytes === undefined || nameOf(kind, bytes, name.length) !== name) {
+            throw errForged;
         }
         return bytes;
     }
 
     // invariant: a clone is judged before git runs in it: an absolute path at its shortest, under no folder of the
-    // program by its words or by its real path, every link above it followed, whose folder and `.git` are folders of
-    // the engine's user that no one else writes and no link; anything else is refused and git never runs.
+    // program by its words or by its real path, every link above it followed, whose folder, `.git` and `objects` are
+    // folders and whose `HEAD` and `config` are files of the engine's user that no one else writes and no link, and
+    // which borrows no other store by `objects/info/alternates` or `commondir`; anything else is refused and git never
+    // runs.
     async #judged(clone: string): Promise<void> {
         if (!absolute(clone)) {
             throw errNoClone;
@@ -173,19 +201,28 @@ export class Clone implements Typed {
                 throw errNoClone;
             }
         }
-        owned(await this.#judge.stand(clone), this.#judge.uid);
-        owned(await this.#judge.stand(`${clone}/.git`), this.#judge.uid);
+        const git = `${clone}/.git`;
+        owned(await this.#judge.stand(clone), this.#judge.uid, 'folder');
+        owned(await this.#judge.stand(git), this.#judge.uid, 'folder');
+        owned(await this.#judge.stand(`${git}/objects`), this.#judge.uid, 'folder');
+        owned(await this.#judge.stand(`${git}/HEAD`), this.#judge.uid, 'file');
+        owned(await this.#judge.stand(`${git}/config`), this.#judge.uid, 'file');
+        for (const borrowing of [`${git}/objects/info/alternates`, `${git}/commondir`]) {
+            if ((await this.#judge.stand(borrowing)) !== undefined) {
+                throw errForeign;
+            }
+        }
     }
 
     // invariant: git runs in the clone by an explicit `.git` and work tree, and never climbs above the clone's folder to
-    // find a repository; it runs one of the four verbs, and a run that ended on a failure is a failure carrying what
-    // git said.
+    // find a repository; it runs one of the three verbs, `cat-file` answering its bytes, and a run that ended on a
+    // failure is a failure carrying what git said.
     async #run(
         context: Context,
         clone: string,
         verb: Verb,
         ...words: readonly string[]
-    ): Promise<string> {
+    ): Promise<Ran> {
         if (!verbs.includes(verb)) {
             throw failed.of(`git ${verb} is no verb of a clone`);
         }
@@ -200,6 +237,7 @@ export class Clone implements Typed {
                 verb,
                 ...words,
             ],
+            ...(verb === 'cat-file' ? { bytes: true } : {}),
             env: [
                 ...sealed,
                 `PATH=${this.#path}`,
@@ -212,6 +250,6 @@ export class Clone implements Typed {
         if (ran.exit !== 0) {
             throw failed.of(trimmed(`git ${verb}: ${ran.errors} ${ran.output}`));
         }
-        return ran.output;
+        return ran;
     }
 }

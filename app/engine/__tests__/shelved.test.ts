@@ -217,8 +217,7 @@ describe('shelved', () => {
         gitIn(clone, 'commit', '-q', '-m', 'one');
         const first = gitIn(clone, 'rev-parse', 'HEAD');
         gitIn(clone, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
-        chmodSync(clone, 0o755);
-        chmodSync(join(clone, '.git'), 0o755);
+        ownedAlone(clone);
         const shelf = inProcess();
         const judged = judgeOf(realKernel(ended), []);
         const beside = program({ ...grounds, judged }).beside({ shelf });
@@ -322,7 +321,17 @@ function laidClone(clone: string): string {
     gitIn(clone, 'add', '-A');
     gitIn(clone, 'commit', '-q', '-m', 'one');
     gitIn(clone, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
-    chmodSync(clone, 0o755);
-    chmodSync(join(clone, '.git'), 0o755);
+    ownedAlone(clone);
     return clone;
+}
+
+// value: a clone's folder, its .git, its objects, its HEAD and its config made its user's to write alone, whatever the
+// mask of the computer that laid them.
+function ownedAlone(clone: string): void {
+    for (const folder of [clone, join(clone, '.git'), join(clone, '.git', 'objects')]) {
+        chmodSync(folder, 0o755);
+    }
+    for (const file of [join(clone, '.git', 'HEAD'), join(clone, '.git', 'config')]) {
+        chmodSync(file, 0o644);
+    }
 }
