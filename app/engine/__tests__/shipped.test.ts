@@ -4,6 +4,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import {
     existsSync,
+    lstatSync,
     mkdirSync,
     mkdtempSync,
     realpathSync,
@@ -208,13 +209,15 @@ describe('shipped', () => {
         // When - it is uninstalled with no engine open
         const [exit, answered] = await uninstalled(mac.home, mac.program);
 
-        // Then - the app and the link are gone, both said removed
+        // Then - the app and the link itself to its command line are gone, both said removed
+        const link = join(mac.home, '.local', 'bin', 'spwn-next');
         expect([
             exit,
             answered.includes(`"${mac.apps}/${app}"`),
+            answered.includes(`"${link}"`),
             existsSync(join(mac.apps, app)),
-            existsSync(join(mac.home, '.local', 'bin', 'spwn-next')),
-        ]).toStrictEqual([0, true, false, false]);
+            lstatSync(link, { throwIfNoEntry: false }),
+        ]).toStrictEqual([0, true, true, false, undefined]);
     });
 
     test('an uninstall of the engine as it ships reached through a link to its program takes the app the link leads to', async () => {
