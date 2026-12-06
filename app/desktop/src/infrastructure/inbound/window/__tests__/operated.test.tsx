@@ -120,18 +120,26 @@ async function pressed(held: Desk, name: string): Promise<void> {
 
 const ACKED_AS_TYPED: Making = { id: (name) => name, kind: 'acked' };
 
-// value: the tree handed, with each machine a make claimed listed under the machines by its id, as the real fleet
-// value: lists the record its claim wrote, not made.
-function claimedIn(tree: Navigation<Space>, operations: readonly unknown[]): Navigation<Space> {
+// value: the tree handed, with each machine a make claimed listed under the machines by its id when `claims` is set, as
+// value: the real fleet lists the record its claim wrote, not made.
+function claimedIn(
+    tree: Navigation<Space>,
+    ids: readonly string[],
+    claims: boolean,
+): Navigation<Space> {
+    if (!claims) {
+        return tree;
+    }
     const pages = new Set(tree.machine.flatMap((group) => group.entries.map((one) => one.page)));
-    const claimed = operations
-        .map((one) => (one as { readonly target: { readonly name: string } }).target.name)
+    const claimed = ids
         .filter((id) => !pages.has(`machine/${id}`))
         .map((id) => ({ label: id, mark: 'machine', nested: false, page: `machine/${id}` }));
     return {
         ...tree,
         machine: tree.machine.map((group) =>
-            group.title === 'Machines' ? { ...group, entries: [...group.entries, ...claimed] } : group,
+            group.title === 'Machines'
+                ? { ...group, entries: [...group.entries, ...claimed] }
+                : group,
         ),
     };
 }
@@ -145,6 +153,7 @@ function holding(
     claims = false,
 ): { readonly composed: () => Engine; readonly listed: () => number } {
     const operations: unknown[] = [];
+    const ids: string[] = [];
     const watchers: ((value: unknown) => void)[] = [];
     let lists = 0;
     const transport: Transport = (call, input, heard) => {
@@ -173,6 +182,7 @@ function holding(
                 target: { kind: 'machine', name: id },
             };
             operations.push(operation);
+            ids.push(id);
             tell({ operation });
             if (making.kind === 'failed') {
                 const failed = {
@@ -190,7 +200,7 @@ function holding(
         } else if (call === 'operations.watch') {
             watchers.push(tell);
         } else if (call !== 'operations.watch' && call !== 'hypervisor.show') {
-            const listing = claims ? claimedIn(tree, operations) : tree;
+            const listing = claimedIn(tree, ids, claims);
             tell({
                 answer: call === 'navigation.read' ? listing : answerOf(call, input, operations),
             });
@@ -210,8 +220,7 @@ describe('operated', () => {
     // invariant: operation stays open never blocks the window; its machine appears at once as a skeleton row, every
     // invariant: other page draws its answer, the tray counts it, and a reload draws it again from `operations.list`.
     test('a machine being made appears at once, never blocks a page, is counted, and survives a reload', async () => {
-        // Given - the window composed over an engine whose New machine acks its operation and never ends, and whose
-        // tree lists the machine its claim wrote
+        // Given - the window over an engine whose make acks and never ends, its tree listing what its claim wrote
         const engine = holding(ACKED_AS_TYPED, TREE, true);
         const held = desk(engine.composed(), shell, work);
         await settled();
@@ -260,16 +269,16 @@ describe('operated', () => {
         const reloaded = await drawn(again);
         again.close();
 
-        // Then - each page drew its answer; once the tree lists web, and after the reload, web's one row still says
-        // where its make stands, and the operation is listed
-        expect(pages).toStrictEqual(['read', 'read', 'read']);
-        expect([bones(moved), moved.includes('Making · Running')]).toStrictEqual([1, true]);
-        expect(
+        // Then - each page drew its answer; listed and reloaded, web's one row says where its make stands
+        expect([
+            pages,
+            bones(moved),
+            moved.includes('Making · Running'),
+            bones(reloaded),
             ['ui-row-bone', 'Making · Running', 'aria-label="In progress: 1"', 'Making web'].filter(
                 (one) => !reloaded.includes(one),
             ),
-        ).toStrictEqual([]);
-        expect(bones(reloaded)).toBe(1);
+        ]).toStrictEqual([['read', 'read', 'read'], 1, true, 1, []]);
         expect(engine.listed()).toBeGreaterThanOrEqual(2);
     });
 

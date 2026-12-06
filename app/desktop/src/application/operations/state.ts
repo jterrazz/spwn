@@ -100,7 +100,10 @@ export function heard(operations: Operations, fed: Fed): Operations {
                 return operations;
             }
             if (refusedUnclaimed(operation)) {
-                return { ...operations, all: operations.all.filter((one) => one.id !== operation.id) };
+                return {
+                    ...operations,
+                    all: operations.all.filter((one) => one.id !== operation.id),
+                };
             }
             return {
                 ...operations,
