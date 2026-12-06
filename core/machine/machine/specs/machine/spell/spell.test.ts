@@ -58,6 +58,7 @@ async function spelling(): Promise<readonly [Host, string, string]> {
     const host = owned(new Technology({ disk: 20, name: 'base' }), inProcess());
     host.home = async () => await Promise.resolve({ account: '', files: home, path: his });
     host.ssh = {
+        hosts: '',
         lead: (text, body) => `${body}\n${text}`,
         path: '/state',
         program: '/app/spwn',

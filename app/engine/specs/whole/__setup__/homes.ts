@@ -1,8 +1,10 @@
+import type { Channel } from '@spwn/core/kernel/configuration/channels';
+import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { apart, homeless, shortRoot, variables } from './apart.ts';
+import { apart, as, homeless, shortRoot, variables } from './apart.ts';
 import { outlived } from './outlived.ts';
 
 // value: the engine's entry, and the command line's, each run by the Bun that runs the proof.
@@ -71,10 +73,10 @@ export type Place = {
     readonly state: string;
 };
 
-export function placed(home: string = homed()): Place {
+export function placed(home: string = homed(), channel: Channel = 'next'): Place {
     const root = join(home, '.local', 'state');
-    const state = join(root, 'spwn-next');
-    const data = join(home, '.local', 'share', 'spwn-next');
+    const state = join(root, placeOf(channel).leaf);
+    const data = join(home, '.local', 'share', placeOf(channel).leaf);
     return {
         data,
         home,
@@ -143,8 +145,9 @@ export function opened(
     home: string,
     adds: Readonly<Record<string, string>> = {},
     project = '/',
+    channel: Channel = 'next',
 ): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
-    return spawned([process.execPath, entry], home, adds, { cwd: project, stdout: 'ignore' });
+    return spawned(as(channel, entry), home, adds, { cwd: project, stdout: 'ignore' });
 }
 
 // value: what the command line said when asked in a home.
@@ -152,8 +155,9 @@ export function told(
     home: string,
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
+    channel: Channel = 'next',
 ): { exit: number; stderr: string; stdout: string } {
-    return toldBy([process.execPath, cli, ...args], home, adds);
+    return toldBy([...as(channel, cli), ...args], home, adds);
 }
 
 // value: a program of the system started in a home as the command line is, which keeps going.

@@ -6,7 +6,7 @@ import type { Told } from './internal/application/gateway/gateway.ts';
 import { Permissions } from './internal/application/permissions.ts';
 import { Settings, untold } from './internal/infrastructure/macos/settings.ts';
 
-// value: what the window of Spwn Next told the engine, which a proof hands the brick in place of the window.
+// value: what the window of the app told the engine, which a proof hands the brick in place of the window.
 export type { Told } from './internal/application/gateway/gateway.ts';
 
 // invariant: the brick answers for the Mac the engine runs on, never for a machine: its two calls take no machine,

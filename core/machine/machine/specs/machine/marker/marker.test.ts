@@ -95,8 +95,8 @@ describe('marker', () => {
         expect([refused, without, unmarked.when, unmarked.repair, composed, opened]).toStrictEqual([
             `${unmarked.code}: ${markerSaid}`,
             0,
-            'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
-            'make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own',
+            'the engine runs machines of its own, on its own tart, only in an account whose owner made its marker, the file own-machines in the folder of its settings, and this home holds none, so nothing of the hypervisor was composed',
+            'make the marker named above in the account whose engine may run machines of its own',
             'the hypervisor',
             1,
         ]);

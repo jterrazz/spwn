@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
+import { named } from '../__setup__/words.ts';
+
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
 
@@ -36,18 +38,20 @@ describe('darwin', () => {
             cwd: tree,
         });
         const lines = run.stdout.toString().split('\n');
-        const door = lines.findIndex((line) => line.includes('--identifier sh.spwn.next.door'));
+        const door = lines.findIndex((line) => line.includes('--identifier "$SPWN_ID.door"'));
         const engine = lines.findIndex((line) =>
             line.includes('--outfile=.artifacts/bun/darwin-arm64/engine '),
         );
         const signedEngine = lines.findIndex((line) =>
-            line.includes('--identifier sh.spwn.next.engine'),
+            line.includes('--identifier "$SPWN_ID.engine"'),
         );
         const copied = lines.findLastIndex(
             (line) => line.endsWith(' .artifacts/door/darwin-arm64.door') && line.startsWith('cp '),
         );
         const identityOf = (at: number): string =>
-            (lines[at] ?? '').split('; if [ -n "$identity" ]')[0] ?? '';
+            (lines[at] ?? '')
+                .replace(`${named('next')} || exit 2; `, '')
+                .split('; if [ -n "$identity" ]')[0] ?? '';
 
         // Then - the door is signed after its copy, before the engine is built, by the engine's identity, its sum anew
         expect(run.exitCode).toBe(0);
@@ -65,15 +69,14 @@ describe('darwin', () => {
             true,
             true,
             true,
-            '-s "$identity" --identifier sh.spwn.next.door',
-            '-s "$identity" --identifier sh.spwn.next.engine',
+            '-s "$identity" --identifier "$SPWN_ID.door"',
+            '-s "$identity" --identifier "$SPWN_ID.engine"',
         ]);
     });
 
     test('builds every program from a runtime struck of its switches, reading nothing of a working folder and leaving no module out', () => {
         // Given - the recipes that build a program, printed and not run
-        const sealed =
-            '--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json';
+        const sealed = `--no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json --define 'SPWN_CHANNEL="next"'`;
         const lines = ['darwin', 'port-differential'].flatMap((target) =>
             Bun.spawnSync(['make', '--no-print-directory', '-n', target, 'GUESTS='], { cwd: tree })
                 .stdout.toString()
@@ -83,7 +86,7 @@ describe('darwin', () => {
                 ),
         );
 
-        // Then - each folder's runtime is struck first, and each program is built from it with the four flags alone
+        // Then - each folder's runtime is struck first, and each program is built from it with the four flags and its channel alone
         const folder = '.artifacts/bun/darwin-arm64';
         expect(lines).toStrictEqual([
             `bun specs/shipped/__setup__/strike.ts bun-darwin-arm64 ${folder}/runtime`,

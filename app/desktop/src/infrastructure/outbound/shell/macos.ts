@@ -137,7 +137,7 @@ async function permitted(): Promise<Granted | undefined> {
 function refusedOf(error: unknown): string {
     return typeof error === 'string' && error !== ''
         ? error
-        : 'Spwn Next did not answer: it may be closing';
+        : 'Spwn did not answer: it may be closing';
 }
 
 /**

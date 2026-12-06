@@ -108,7 +108,7 @@ ROUTE        := bun packages/test/route/route.ts
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots memory-released
+.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots memory-released channeled
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -121,7 +121,7 @@ bun: ## Refuse any Bun but the one .bun-version pins
 
 door: ## Build the door, the engine's one native addon: for Linux and for macOS on a Linux bench, for macOS on a Mac
 	mkdir -p $(DOOR_BUILT)
-	@case "$$(uname -s)" in \
+	@$(NAMED) && case "$$(uname -s)" in \
 	Linux) \
 		echo "cargo build --release --locked --target $(DOOR_LINUX), then $(DOOR_DARWIN) by rust-lld"; \
 		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_LINUX)) || exit 1; \
@@ -148,7 +148,7 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 	$(call door-sum,$(DOOR_BUILT)/darwin-arm64.supervise)
 
 door-test: ## cargo test of the door, on the system that runs it: its verbs on real sockets and real folders of a temporary one
-	cd $(DOOR) && $(DOOR_CARGO) test --locked
+	$(NAMED) && cd $(DOOR) && $(DOOR_CARGO) test --locked
 
 fix: ## Repair what a fixer can: every fixer of the TypeScript toolchain
 	pnpm run lint:fix
@@ -192,11 +192,33 @@ skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's ga
 SEALED = --no-compile-autoload-bunfig --no-compile-autoload-dotenv --no-compile-autoload-tsconfig --no-compile-autoload-package-json
 STRIKE := bun specs/shipped/__setup__/strike.ts
 
+# invariant: every program is built as one channel, CHANNEL=release or next (next unless named), baked in by the
+# bundler, and every name it owns on a Mac is drawn from that word (`core/kernel/configuration/channels.ts`); a word of
+# no channel is refused before anything is built. The word is named on the command line of make alone: one a shell
+# or a pipeline exported is refused, or a build of next would live in the release's space. A release is refused while
+# a file of the tree still names a channel outside the table (`OWED`), so it never says a word of another's space.
+ifneq ($(filter environment%,$(origin CHANNEL)),)
+$(error refused: CHANNEL came from the environment, as $(CHANNEL); name it on the command line of make, CHANNEL=release or CHANNEL=next)
+endif
+CHANNEL ?= next
+OWED = specs/architecture/channels/owed.txt
+BAKED = --define 'SPWN_CHANNEL="$(CHANNEL)"'
+CHANNELED = case "$(CHANNEL)" in next) ;; release) if grep -q . $(OWED) 2>/dev/null; then echo "refused: a release is built once no file names a channel outside the table, and $(OWED) lists $$(grep -c . $(OWED))" >&2; exit 2; fi;; *) echo "refused: CHANNEL is release or next, not $(CHANNEL)" >&2; exit 2;; esac
+
+channeled: ## Refuse a word of no channel, and a release while a file still names a channel outside the table
+	@$(CHANNELED)
+
+# invariant: the native parts take the channel's words from the build alone: every cargo build or test and every
+# signature first evaluates them from the table (`specs/shipped/__setup__/words.ts`), which refuses a word of no
+# channel, so the Rust's `env!` reads them and a build handed none fails; each part is signed under the channel's id.
+NAMED = words=$$(bun specs/shipped/__setup__/words.ts $(CHANNEL)) && eval "$$words"
+
 # value: one program built for a target and checked at the line after, given the target, the folder, `<name>:<entry>`
 # and the files it embeds by their own names, if any.
 define shipped
+@$(CHANNELED)
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile $(SEALED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
+bun build --compile $(SEALED) $(BAKED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
 
 endef
@@ -252,7 +274,7 @@ darwin: bun door ## Build each program for macOS on arm64 from whatever host run
 	$(call cli-signed,.artifacts/bun/darwin-arm64/spwn)
 
 # invariant: an engine built on a Mac is signed by the identity SPWN_SIGNING_IDENTITY names, with the one identifier
-# sh.spwn.next.engine, when it names a code-signing identity of the keychain search list: "Spwn Dev", whose key lives
+# `<id>.engine`, the channel's id, when it names a code-signing identity of the keychain search list: "Spwn Dev", whose key lives
 # in a keychain of the macOS build VM alone (PLAN-TS amendments 90 and 93). A keychain item holds a read to its keeper's
 # designated requirement, that identifier and that certificate, so each later build of the identity opens what an
 # earlier one kept, and another program cannot read the item directly. The signature asks for the hardened runtime
@@ -274,17 +296,17 @@ endef
 
 define signed
 @bun specs/shipped/__setup__/sealed.ts $(1)
-@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.engine --options runtime --entitlements app/engine/engine.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
+@$(NAMED) || exit 2; $(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier "$$SPWN_ID.engine" --options runtime --entitlements app/engine/engine.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity, so no other build opens what it keeps in the keychain, nor it theirs; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
 endef
 
 # invariant: the command line the bundle ships beside its engine, `Resources/bin/spwn`, the program the window's
 # terminal and command run, is signed by the engine's identity under the hardened runtime, with its JIT alone
-# (`app/cli/spwn.entitlements`) and an identifier of its own, sh.spwn.next.cli, so a keychain item the engine keeps,
+# (`app/cli/spwn.entitlements`) and an identifier of its own, `<id>.cli`, so a keychain item the engine keeps,
 # which trusts the engine's identifier, never opens to it. A command line that still names a switch of Bun is refused
 # before any signature, as the engine is (QA-FINAL's N1).
 define cli-signed
 @bun specs/shipped/__setup__/sealed.ts $(1)
-@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.cli --options runtime --entitlements app/cli/spwn.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
+@$(NAMED) || exit 2; $(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier "$$SPWN_ID.cli" --options runtime --entitlements app/cli/spwn.entitlements $(1); else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list, \"Spwn Dev\""; fi
 endef
 
 # invariant: the door an engine embeds is signed by the engine's own identity before the engine is built from it, and
@@ -293,14 +315,14 @@ endef
 # one in (PLAN-TS amendment 118, SMOKE-REAL's second run, S1). With no identity the door stays as its linker signed it,
 # ad hoc, as the engine then is.
 define door-signed
-@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.door --options runtime $(1) && $(call door-sum,$(1)); fi
+@$(NAMED) || exit 2; $(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier "$$SPWN_ID.door" --options runtime $(1) && $(call door-sum,$(1)); fi
 endef
 
 # invariant: the guard the engine ships beside it, `spwn-supervise`, is signed by the same identity before the engine
 # is built, and its sum written again, since the engine carries that sum and holds the guard's bytes to it: a bundle
 # signed by the Developer ID carries no ad hoc program inside it (plan amendment 128 (b), QA-REAL's N4).
 define guard-signed
-@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier sh.spwn.next.supervise --options runtime $(1) && $(call door-sum,$(1)); fi
+@$(NAMED) || exit 2; $(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --identifier "$$SPWN_ID.supervise" --options runtime $(1) && $(call door-sum,$(1)); fi
 endef
 
 # invariant: the desktop's application is signed whole by the engine's identity, under the hardened runtime and the
@@ -309,7 +331,7 @@ endef
 # signed it, ad hoc, and says so. Signed by an identity, the bundle, its engine, its guard and its command line are read
 # back and each must carry a TeamIdentifier, or the build stops (plan amendment 128 (b), QA-FINAL's N1).
 define app-signed
-@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1) || exit 1; for part in $(1) $(1)/Contents/Resources/bin/spwn-next $(1)/Contents/Resources/bin/spwn-supervise $(1)/Contents/Resources/bin/spwn; do team=$$(/usr/bin/codesign -dv "$$part" 2>&1 | sed -n 's/^TeamIdentifier=//p'); if [ -z "$$team" ] || [ "$$team" = "not set" ]; then echo "refused: $$part carries no TeamIdentifier inside an application signed by $$identity" >&2; exit 1; fi; echo "TeamIdentifier=$$team $$part"; done; else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1) || exit 1; for part in $(1) $(1)/Contents/Resources/bin/spwn-engine $(1)/Contents/Resources/bin/spwn-supervise $(1)/Contents/Resources/bin/spwn; do team=$$(/usr/bin/codesign -dv "$$part" 2>&1 | sed -n 's/^TeamIdentifier=//p'); if [ -z "$$team" ] || [ "$$team" = "not set" ]; then echo "refused: $$part carries no TeamIdentifier inside an application signed by $$identity" >&2; exit 1; fi; echo "TeamIdentifier=$$team $$part"; done; else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
 endef
 
 sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, and DOOR=<door> before an engine embeds it, as make darwin signs its door: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
@@ -379,7 +401,8 @@ port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build
 	mkdir -p .artifacts/port
 	$(STRIKE) host .artifacts/port/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
-	bun build --compile $(SEALED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	@$(CHANNELED)
+	bun build --compile $(SEALED) $(BAKED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
 	$(call signed,.artifacts/port/engine)
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
@@ -432,24 +455,30 @@ mac-stories: mac-host ## On a Mac: the stories of the command line
 
 mac-native: mac-host door-test ## On a Mac: cargo test of the door, then of the desktop's native part, the menu bar's Swift built with it
 	pnpm --filter @spwn/desktop run build:next
-	cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo test; ran=$$?; rm -rf gen; exit $$ran
+	$(NAMED) && cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo test; ran=$$?; rm -rf gen; exit $$ran
+	$(RELEASED_DEV)
+
+# invariant: a release never carries the features of development, proved by a run and not by its words: the desktop's
+# native part is built as the release with `dev`, and its build script must stop it, saying why.
+RELEASED_DEV = mkdir -p .artifacts/desktop && words=$$(bun specs/shipped/__setup__/words.ts release) && eval "$$words" && (cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo build --features dev > $(CURDIR)/.artifacts/desktop/release-dev.log 2>&1; ran=$$?; rm -rf gen; exit $$ran) && { echo "refused: a release was built with the features of development (.artifacts/desktop/release-dev.log)" >&2; exit 2; }; grep -q 'a release never carries the features of development' .artifacts/desktop/release-dev.log || { echo "refused: the release with dev failed for another reason than its refusal (.artifacts/desktop/release-dev.log)" >&2; exit 2; }; echo "a release with dev was refused by build.rs"
 
 mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of its panel
 	cd app/desktop/native/macos/menubar && swift run -c release --scratch-path $(CURDIR)/.artifacts/desktop/menubar-stories menubar-stories
 
-mac-bundle: mac-host bun ## On a Mac, QA-REAL and SWITCH-REHEARSAL's, never mac-test's: build-next.sh builds and signs Spwn Next, then the plist case reads its bundle and fails if there is none
+mac-bundle: mac-host bun ## On a Mac, QA-REAL and SWITCH-REHEARSAL's, never mac-test's: build-next.sh and build-release.sh build and sign each channel's app, then the plist case reads both bundles and fails if one is missing
 	sh app/desktop/specs/bench/build-next.sh
+	sh app/desktop/specs/bench/build-release.sh
 	bun test specs/shipped/plist/bundle.test.ts
 
 # invariant: what the program weighs is a gate, on the programs built to ship, each measure held to its line of
 # `specs/shipped/weight/budgets.txt`, whose numbers only fall (design/RESOURCES.md section 6): on Linux, the engine
 # built for a marked guest's own system with both guests' programs embedded, and the command line, as `make darwin`
-# builds them for macOS; on macOS, the programs inside the app `build-next.sh` builds and signs, and the app itself.
+# builds them for macOS; on macOS, the programs inside the app of CHANNEL `build-app.sh` builds and signs, and the app.
 # A measure above its budget, one that read nothing, and a budget no line names are red; the measures are written
 # under .artifacts/weight.
 WEIGHED := .artifacts/weight
 WEIGHT  := bun specs/shipped/weight/__setup__/weight.ts
-APP_BUILT := .artifacts/desktop/target/release/bundle/macos/Spwn Next.app
+APP_BUILT = .artifacts/desktop/target/release/bundle/macos/$$SPWN_APP.app
 
 weight-host:
 	@test "$$(uname -s)" = Linux && test -f /var/tmp/spwn-proof-guest || { echo "refused: make weight runs on a marked throwaway Linux guest alone" >&2; exit 2; }
@@ -462,10 +491,10 @@ weight: weight-host bun door guest-programs ## On a marked Linux guest alone: th
 	$(GUARD) .artifacts/door/linux-arm64.supervise $(WEIGHED)/linux-arm64
 	$(WEIGHT) linux $(WEIGHED)/linux-arm64/engine $(WEIGHED)/linux-arm64/spwn
 
-mac-weight: mac-host bun ## In a macOS VM only: Spwn Next built and signed by build-next.sh, the guests' programs a Linux bench packed into .artifacts/guest-programs embedded, its engine, command line and bundle weighed against specs/shipped/weight/budgets.txt
+mac-weight: mac-host bun ## In a macOS VM only: the app of CHANNEL built and signed by build-app.sh, the guests' programs a Linux bench packed into .artifacts/guest-programs embedded, its engine, command line and bundle weighed against specs/shipped/weight/budgets.txt
 	@test -s $(GUEST_FOLDER)/linux-arm64.program.zst && test -s $(GUEST_FOLDER)/darwin-arm64.program.zst || { echo "refused: $(GUEST_FOLDER)/ holds no guests' programs: copy that folder from the Linux bench where make guest-programs ran, at this commit" >&2; exit 2; }
-	sh app/desktop/specs/bench/build-next.sh
-	$(WEIGHT) macos "$(APP_BUILT)/Contents/Resources/bin/spwn-next" "$(APP_BUILT)/Contents/Resources/bin/spwn" "$(APP_BUILT)"
+	sh app/desktop/specs/bench/build-app.sh $(CHANNEL)
+	$(NAMED) && $(WEIGHT) macos "$(APP_BUILT)/Contents/Resources/bin/spwn-engine" "$(APP_BUILT)/Contents/Resources/bin/spwn" "$(APP_BUILT)"
 
 build: guests skeleton-build ## The oracle: build the Go program, the guest's own programs embedded in it
 

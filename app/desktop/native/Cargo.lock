@@ -2840,7 +2840,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "spwn-next"
+name = "spwn-desktop"
 version = "0.1.0"
 dependencies = [
  "libc",

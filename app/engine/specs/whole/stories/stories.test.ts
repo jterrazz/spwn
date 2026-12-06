@@ -25,7 +25,7 @@ afterAll(async () => {
 
 // value: what the engine says when a folder it works in is not its own, and when it has no place to answer on.
 function foreign(subject: string): string {
-    return `a folder the engine works in is not spwn-next's own: ${subject}\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`;
+    return `a folder the engine works in is not its own: ${subject}\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`;
 }
 
 function unplaced(subject: string): string {
@@ -33,7 +33,7 @@ function unplaced(subject: string): string {
 }
 
 function held(socket: string, pid: string): string {
-    return `another engine answers on this socket: ${socket}${pid}\n  repair: quit the Spwn Next that holds it, or wait for it to end, then open it again\n`;
+    return `another engine answers on this socket: ${socket}${pid}\n  repair: quit the Spwn that holds it, or wait for it to end, then open it again\n`;
 }
 
 // value: the subjects the system brick refuses a folder of the start with (`divergences.md`, "The engine's start").

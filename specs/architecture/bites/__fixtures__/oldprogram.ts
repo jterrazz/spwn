@@ -1,6 +1,6 @@
 import type { Fixture } from '../../__setup__/bites.ts';
 import { digest } from '../../../__setup__/lots.ts';
-import { listFile, lotsFile, released, standing, stood } from '../../__setup__/rules/oldprogram.ts';
+import { listFile, lotsFile, released, stood } from '../../__setup__/rules/oldprogram.ts';
 
 const unlisted = `names the old program: remove the words, or list the file in ${listFile} with the lot that clears it`;
 
@@ -60,12 +60,15 @@ export const fixturesI34: readonly Fixture[] = [
     },
     {
         rule: 'I-34',
-        breaks: 'a brick that names the program it replaces, in any case',
+        breaks: 'a brick that names the program it replaces, in any case, the refusal the engine had of it among them',
         patch: {
             'core/machine/machine/README.md': `Beside the ${released.toUpperCase()} it runs.\n`,
-            [standing[0] ?? '']: `export const stands = '${stood}';\n`,
+            'core/engine/engine/internal/application/old-install.ts': `export const stands = '${stood}';\n`,
         },
-        says: [`core/machine/machine/README.md: ${unlisted}`],
+        says: [
+            `core/engine/engine/internal/application/old-install.ts: ${unlisted}`,
+            `core/machine/machine/README.md: ${unlisted}`,
+        ],
     },
     {
         rule: 'I-34',

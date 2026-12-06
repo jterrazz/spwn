@@ -3,10 +3,12 @@
 export type Reachable = { readonly hostKey: string; readonly name: string };
 
 // value: where the files the owner's ssh reads lie, by their whole paths: the program that carries a session, the
-// agent's socket, the device key's public file, and Spwn's own known hosts.
+// agent's socket, the device key's public file, and Spwn's own known hosts; and what the names of the program's
+// machines end with in the file his `Include` reads, its channel's hosts.
 export type Places = {
     readonly agent: string;
     readonly device: string;
+    readonly hosts: string;
     readonly known: string;
     readonly program: string;
 };
@@ -61,16 +63,18 @@ function pinned(machines: readonly Reachable[]): readonly Reachable[] {
         .toSorted((one, other) => (one.name < other.name ? -1 : one.name > other.name ? 1 : 0));
 }
 
-// invariant: each machine pinned of those handed gets one block, by its bare name, which ssh reaches only through the
-// program's `internal pipe`, offering the device key through Spwn's agent alone, no password and no forwarding, and
-// holding the host key to the pin: Spwn's own known hosts and no other, the key checked strictly, never updated. The
-// file his `Include` reads ends with a bare `Host *`, so the lines after the `Include` of the owner's file read as they
-// did before it; Spwn's own configuration ends closed (`own`), so a name with no block is dialed nowhere.
-function blocks(machines: readonly Reachable[], at: Places): string {
+// invariant: each machine pinned of those handed gets one block, by its name then the hosts given, which ssh reaches
+// by the machine's own name only through the program's `internal pipe`, offering the device key through Spwn's agent
+// alone, no password and no forwarding, and holding the host key to the pin: Spwn's own known hosts and no other, the
+// key checked strictly, never updated. The file his `Include` reads names each by its channel's hosts, so two
+// channels' machines of one name are two hosts of his, and ends with a bare `Host *`, so the lines after the `Include`
+// of the owner's file read as they did before it; Spwn's own configuration names each bare and ends closed (`own`), so
+// a name with no block is dialed nowhere.
+function blocks(machines: readonly Reachable[], at: Places, hosts: string): string {
     return pinned(machines)
         .map((one) =>
             [
-                `Host ${one.name}`,
+                `Host ${one.name}${hosts}`,
                 ...[
                     ['HostName', one.name],
                     ['HostKeyAlias', one.name],
@@ -96,11 +100,11 @@ function blocks(machines: readonly Reachable[], at: Places): string {
 }
 
 export function config(machines: readonly Reachable[], at: Places): string {
-    return `${blocks(machines, at)}Host *\n`;
+    return `${blocks(machines, at, at.hosts)}Host *\n`;
 }
 
 export function own(machines: readonly Reachable[], at: Places): string {
-    return `${blocks(machines, at)}${closed}`;
+    return `${blocks(machines, at, '')}${closed}`;
 }
 
 // value: the line of Spwn's known hosts for each machine pinned.
@@ -110,12 +114,13 @@ export function knownHosts(machines: readonly Reachable[]): string {
         .join('');
 }
 
-// value: the machines his file declares no `Host` of, the only ones his `Include` gets a block for.
+// value: the machines his file declares no `Host` of, as name then hosts: the only ones his `Include` gets a block for.
 export function undeclared(
     machines: readonly Reachable[],
     his: readonly string[],
+    hosts = '',
 ): readonly Reachable[] {
-    return machines.filter((one) => !his.includes(one.name));
+    return machines.filter((one) => !his.includes(`${one.name}${hosts}`));
 }
 
 // value: every name a `Host` line of the owner's file declares, a pattern included, whatever case its keyword is

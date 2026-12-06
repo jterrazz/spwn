@@ -30,7 +30,7 @@ export function refusalOf(error: unknown): string {
         typeof error === 'object' && error !== null ? Reflect.get(error, 'message') : error;
     return typeof message === 'string' && message !== ''
         ? message
-        : 'Spwn Next did not answer: it may be closing';
+        : 'Spwn did not answer: it may be closing';
 }
 
 /**

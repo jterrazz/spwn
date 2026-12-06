@@ -108,6 +108,9 @@ fn main() {
         ])
         .on_window_event(on_window)
         .setup(|app| {
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.set_title(env!("SPWN_APP"));
+            }
             window::launched_at_login(app.handle());
             child(app.handle());
             window::sized(app.handle());

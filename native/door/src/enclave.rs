@@ -141,8 +141,9 @@ mod acts {
     const WRAPPING: &str = "toid";
 
     // value: what a key restored signs to prove the enclave holds it: words of the door's own, which no protocol of
-    // the program reads as a message.
-    const PROOF: &[u8] = b"sh.spwn.next door: this wrapping is a key of this Mac's enclave";
+    // the program reads as a message, named by the channel's id the build hands it.
+    const PROOF: &[u8] =
+        concat!(env!("SPWN_ID"), " door: this wrapping is a key of this Mac's enclave").as_bytes();
 
     struct Held(Ref);
 

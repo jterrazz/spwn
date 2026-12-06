@@ -3,6 +3,7 @@ import { noFile } from '@spwn/core/engine/system';
 import type { realKernel } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import { resolve, read as shaped } from '@spwn/core/kernel/configuration/configuration';
+import { id } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { cliSection } from '@spwn/engine/faces';
 import { isAbsolute, join } from 'node:path';
@@ -11,9 +12,8 @@ import type { Desktop } from '../../../application/gateway/engine.ts';
 
 type Kernel = Pick<ReturnType<typeof realKernel>, 'boot' | 'named'>;
 
-// value: the identifier the desktop app's bundle declares (`app/desktop/native/tauri.conf.json`), which macOS opens it
-// by.
-export const bundle = 'com.jterrazz.spwn.next';
+// value: the identifier the desktop app's bundle is built with, its channel's id, which macOS opens it by.
+export const bundle = id;
 
 // value: the app by its bundle's identifier; in the background neither brought to the front nor shown.
 export function wordsOf(background: boolean): readonly string[] {

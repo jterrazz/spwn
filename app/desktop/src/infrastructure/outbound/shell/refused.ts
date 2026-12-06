@@ -41,7 +41,7 @@ export function freshenedOf(answered: unknown, error?: unknown): Freshened {
         why:
             typeof error === 'string' && error !== ''
                 ? error
-                : 'Spwn Next did not answer: it may be closing',
+                : 'Spwn did not answer: it may be closing',
     };
 }
 

@@ -59,8 +59,7 @@ public struct Drawn: Equatable {
     public let notice: String?
     public let rows: [Row]
     public let machines: [Machine]
-
-    public static let footer = ["Open Spwn", "Quit Spwn"]
+    public let footer: [String]
 
     // invariant: the panel draws the answers it holds and nothing else: the engine ranks the needs, says their tone and
     // invariant: carries their fix; the panel keeps their order, draws a tone it does not know as a foreign answer, and
@@ -82,10 +81,11 @@ public struct Drawn: Equatable {
         }
         return Drawn(
             item: item(name: name, status: status, needs: needs, last: last),
-            header: header(status, zone: zone),
+            header: header(status, name: name, zone: zone),
             notice: notice(status, needs),
             rows: rows(needs),
-            machines: machines(needs, heard: heard, unfolded: unfolded)
+            machines: machines(needs, heard: heard, unfolded: unfolded),
+            footer: ["Open \(name)", "Quit \(name)"]
         )
     }
 
@@ -112,22 +112,24 @@ public struct Drawn: Equatable {
             : Item(form: .need, label: "\(name): something needs you")
     }
 
-    static func header(_ status: Read<Status>, zone: TimeZone) -> Header {
+    // invariant: the panel says the name of the app it is the panel of, its channel's, so two apps of two channels open
+    // invariant: on one Mac are told apart by their words, and the one quit is the one named.
+    static func header(_ status: Read<Status>, name: String, zone: TimeZone) -> Header {
         switch status {
         case .waiting:
-            return Header(line: "Reading Spwn's engine", under: nil)
+            return Header(line: "Reading \(name)'s engine", under: nil)
         case let .read(document) where document.open:
-            return Header(line: "Spwn is open", under: "since \(time(document.since, zone: zone))")
+            return Header(line: "\(name) is open", under: "since \(time(document.since, zone: zone))")
         case .read:
-            return Header(line: "Spwn's engine says it is not open", under: nil)
+            return Header(line: "\(name)'s engine says it is not open", under: nil)
         case .absent:
-            return Header(line: "No engine answers on this Mac", under: "Spwn's engine is not open")
+            return Header(line: "No engine answers on this Mac", under: "\(name)'s engine is not open")
         case let .failed(said):
             return Header(line: said.when, under: said.repair.isEmpty ? nil : said.repair)
         case let .lost(why):
-            return Header(line: "Spwn's engine stopped answering", under: why)
+            return Header(line: "\(name)'s engine stopped answering", under: why)
         case let .foreign(why):
-            return Header(line: "Spwn's engine answers in a form this panel does not read", under: why)
+            return Header(line: "\(name)'s engine answers in a form this panel does not read", under: why)
         }
     }
 
@@ -231,7 +233,7 @@ public struct Drawn: Equatable {
                 lines.append(contentsOf: machine.lines.map { "    \($0)" })
             }
         }
-        lines.append("footer: \(Drawn.footer.joined(separator: ", "))")
+        lines.append("footer: \(footer.joined(separator: ", "))")
         return lines
     }
 }

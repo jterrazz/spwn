@@ -126,9 +126,9 @@ mod acts {
         fn SecKeychainSetUserInteractionAllowed(allowed: u8) -> i32;
     }
 
-    // value: the one service the door reaches in a keychain: spwn's own, matched whole. No act takes another, a class
-    // other than a generic password, or any attribute but the account of an item.
-    const SERVICE: &str = "sh.spwn.next";
+    // value: the one service the door reaches in a keychain: its channel's own, the id the build hands it, matched
+    // whole. No act takes another, a class other than a generic password, or any attribute but the account of an item.
+    const SERVICE: &str = env!("SPWN_ID");
 
     // value: kCFStringEncodingUTF8; errSecItemNotFound, errSecDecode and errSecAuthFailed negated; and
     // errSecNoAccessForItem negated, which the door answers for an item whose access does not name this program.

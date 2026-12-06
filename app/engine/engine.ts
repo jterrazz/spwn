@@ -86,7 +86,7 @@ export class Process {
         return join(this.fields.state, socketName);
     }
 
-    // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds: whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
+    // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin its app holds: whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM and SIGINT end it the same
     // way, its parts let go. Before anything, it gives back once what `forget` gives back, and what that refuses refuses it. A socket whose path reaches `socketBytes` refuses it before anything else, since no one could dial it.
     // It opens the system it is handed for its folder of state, which judges every folder from the home down and loads the door from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence.
     // It holds that folder by its descriptor and never moves into it: its socket is bound by a bare name in it, by the system. What refused it is returned, for its face to tell.

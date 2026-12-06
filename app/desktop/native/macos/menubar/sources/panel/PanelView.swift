@@ -155,9 +155,9 @@ struct PanelView: View {
 
     var footer: some View {
         HStack {
-            Button(Drawn.footer[0]) { gestures.window() }
+            Button(drawn.footer[0]) { gestures.window() }
             Spacer()
-            Button(Drawn.footer[1]) { gestures.quit() }
+            Button(drawn.footer[1]) { gestures.quit() }
         }
         .buttonStyle(.borderless)
         .font(.system(size: 13))

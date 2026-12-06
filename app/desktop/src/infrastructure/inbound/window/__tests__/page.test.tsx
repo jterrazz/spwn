@@ -63,7 +63,7 @@ describe('page', () => {
 
         // Then - the body and the path say no engine read it, and nothing says the page went away
         expect(body).toContain(
-            "<b>No engine to read it</b><span>This page is read once Spwn Next's engine answers.</span>",
+            "<b>No engine to read it</b><span>This page is read once Spwn's engine answers.</span>",
         );
         expect(body).not.toContain('any more');
         expect(crumb).toContain('<b>Not read</b>');

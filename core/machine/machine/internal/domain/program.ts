@@ -1,8 +1,9 @@
+import { program } from '../../../../kernel/configuration/place.ts';
 import { macOS } from './machine.ts';
 
 // value: where the guest's own program lies in a machine, from the home of the user the engine logs in as, beside the
 // copy written before it is checked and the copy it replaced.
-export const programPath = '.local/bin/spwn-next';
+export const programPath = `.local/bin/${program}`;
 export const staged = `${programPath}.new`;
 export const before = `${programPath}.prev`;
 

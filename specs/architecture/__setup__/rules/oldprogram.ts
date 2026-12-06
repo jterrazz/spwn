@@ -18,13 +18,6 @@ export const stood = ['sta', 'tion'].join('');
 export const released = ['released', 'Spwn'].join(' ');
 export const words = new RegExp(`(?<![A-Za-z])${stood}|${released}`, 'iu');
 
-// value: the files the one residue of the cut writes (T5-LIFE, plan amendment 71 (c)): the engine refuses to open while the old program stands, with its
-// value: one test, until both Macs are switched. They are the only files outside the list that may name it.
-export const standing: readonly string[] = [
-    'core/engine/engine/internal/application/old-install.ts',
-    'core/engine/engine/internal/application/__tests__/old-install.test.ts',
-];
-
 // value: the files that hold the oracle's recorded bytes, which the rule never reads (plan amendment 119 (d)): the
 // value: recording the desktop replays and the differential's record of the oracle. A prose file that quotes one of
 // value: their answers whole is judged on its own words, the recorded answer left out of it.
@@ -139,8 +132,8 @@ function listed(files: Files): {
 }
 
 // invariant: no file of the repository outside the oracle's folder and the drafts names the old program (plan
-// invariant: amendment 71) but the files its one residue writes, the oracle's recorded answers (`recorded`, wherever
-// invariant: one is quoted whole) and the files of the list, which only falls: a file
+// invariant: amendment 71) but the oracle's recorded answers (`recorded`, wherever one is quoted whole) and the files
+// invariant: of the list, which only falls; the engine reads nothing of it (plan amendment 183): a file
 // invariant: that names it and is neither is refused, and a listed file that names it no more, or is gone, must leave
 // invariant: the list with the lot that cleared it.
 export const unnamed: Rule = {
@@ -148,7 +141,7 @@ export const unnamed: Rule = {
         const { files } = tree;
         const { kept, refused } = listed(files);
         const paths = new Set(kept.map((one) => one.path));
-        const allowed = new Set([listFile, lotsFile, ...standing, ...recorded]);
+        const allowed = new Set([listFile, lotsFile, ...recorded]);
         const answers = answersOf(files);
         const named = filesOf(files, '').filter(
             (path) => !allowed.has(path) && naming(files, path, answers),

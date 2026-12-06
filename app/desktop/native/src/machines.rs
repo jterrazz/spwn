@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager};
 use crate::engine_child::{bundled_at, handed, FOLDER};
 
 // value: where the command line lies in the bundle, under the folder of its resources: `Contents/Resources/bin/spwn`,
-// value: beside the engine, `bin/spwn-next`, which runs as nothing but the app's engine (QA-FINAL's N1).
+// value: beside the engine, `bin/spwn-engine`, which runs as nothing but the app's engine (QA-FINAL's N1).
 pub const COMMAND_LINE: &str = "bin/spwn";
 
 // value: the program a terminal is opened by: macOS's own `open`, at its absolute path, never one found on a PATH.
@@ -23,8 +23,8 @@ pub const OPEN: &str = "/usr/bin/open";
 pub const TERMINAL: &str = "com.apple.Terminal";
 
 // value: the folder the opener of a terminal is written in, under the app's own folder of temporary files, which
-// value: macOS gives each user alone.
-pub const OPENERS: &str = "spwn-next-terminal";
+// value: macOS gives each user alone, named by the channel's leaf.
+pub const OPENERS: &str = concat!(env!("SPWN_LEAF"), "-terminal");
 
 // value: the file the opener reads the bundle's command line and the app's HOME from, one per line, beside it.
 pub const PROGRAM: &str = "program";
@@ -228,7 +228,7 @@ pub fn command_line(resources: Option<PathBuf>) -> Option<PathBuf> {
 
 fn program_of(app: &AppHandle) -> Result<PathBuf, String> {
     command_line(app.path().resource_dir().ok())
-        .ok_or_else(|| String::from("Spwn Next holds no command line of its own to reach the machine with"))
+        .ok_or_else(|| String::from(concat!(env!("SPWN_APP"), " holds no command line of its own to reach the machine with")))
 }
 
 // invariant: a terminal is opened on a machine by `open` alone, at its absolute path, on the opener written for it:

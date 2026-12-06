@@ -1,3 +1,4 @@
+import type { Channel } from '@spwn/core/kernel/configuration/channels';
 import { lstatSync, realpathSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
@@ -107,6 +108,13 @@ export function apart(
         ...Object.entries(adds).map(([name, value]) => `${name}=${value}`),
         `HOME=${home}`,
     ];
+}
+
+// value: the words that run an entry of the program from its sources as the channel a build would bake in.
+export function as(channel: Channel, program: string): readonly string[] {
+    return channel === 'next'
+        ? [process.execPath, program]
+        : [process.execPath, '--define', `SPWN_CHANNEL:${JSON.stringify(channel)}`, program];
 }
 
 // value: an environment written whole as the variables a process reads, the last of two of one name taken.
