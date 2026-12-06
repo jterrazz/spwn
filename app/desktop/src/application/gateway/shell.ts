@@ -1,3 +1,6 @@
+// value: the name the window says of the app where no process names it: the product's word, which names no channel.
+export const product = 'Spwn';
+
 /**
  * What the Guide checks of the Mac the desktop runs on, as its process reads it: whether its chip is Apple silicon,
  * which every machine needs, and how many bytes are free on the disk of its home, where the machines are kept.
@@ -98,9 +101,11 @@ export type Freshened =
  * amendment 140 (c)). `login` registers the app to open at login, or unregisters it, only when the owner presses
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
- * only where a process holds the engine (plan amendment 162).
+ * only where a process holds the engine (plan amendment 162). `app` is the name of the app the window says, Tauri's
+ * product name as its process gives it, so each channel's window names itself; none where no process names it.
  */
 export type Shell = {
+    readonly app?: string;
     readonly quit?: () => void;
     readonly quitting?: (heard: (running: readonly string[]) => void) => () => void;
     readonly allow: () => void;

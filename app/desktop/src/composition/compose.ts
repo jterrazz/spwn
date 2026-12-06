@@ -1,6 +1,7 @@
 import type { Ask } from '@spwn/core/extension/display';
 
 import type { Engine } from '../application/gateway/engine.ts';
+import { product } from '../application/gateway/shell.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { open } from '../infrastructure/inbound/window/desktop.tsx';
@@ -41,7 +42,7 @@ export function compose(shell: Shell, work: Work, engine?: Engine): Desktop {
     return {
         follow: (heard) =>
             reach().follow((line) => {
-                heard(said(line));
+                heard(said(line, shell.app ?? product));
                 shell.drawn();
             }),
         machine,

@@ -38,13 +38,15 @@ describe('login', () => {
             }),
             refusalOf('this build has no login item to switch'),
             refusalOf(undefined),
+            refusalOf(undefined, 'Spwn Next'),
         ];
 
-        // Then - macOS's words, the process's, and that it did not answer
+        // Then - macOS's words, the process's, and that it did not answer, named as the shell names its app
         expect(said).toStrictEqual([
             'SMAppServiceErrorDomain 1: Operation not permitted',
             'this build has no login item to switch',
             'Spwn did not answer: it may be closing',
+            'Spwn Next did not answer: it may be closing',
         ]);
     });
 });

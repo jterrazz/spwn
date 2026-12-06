@@ -3,8 +3,20 @@ use std::time::Duration;
 
 use super::{
     capped, docked, floored, free_at, launched_as, measure, size_asked, touch_id, unswitched,
-    worded, Dock, Shown, FLOOR, HARD_CAP,
+    worded, Dock, Launch, Shown, FLOOR, HARD_CAP,
 };
+
+#[test]
+fn a_launch_hands_the_page_the_name_of_its_app_tauri_s_product_name() {
+    // Given - the launch of a release of the app Tauri names Spwn Next, started with no word
+    let launch = Launch::of(false, Vec::new(), None, None, "Spwn Next");
+
+    // Then - the page is handed the app's name beside the launch
+    assert_eq!(
+        serde_json::to_value(launch).ok(),
+        Some(serde_json::json!({ "app": "Spwn Next", "dev": false, "words": [] }))
+    );
+}
 
 #[test]
 fn the_size_a_launch_asks_is_floored_where_the_window_is_sized() {

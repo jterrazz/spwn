@@ -154,7 +154,7 @@ describe('piped', () => {
             1,
             [],
             [],
-            `${closed.when}\n  repair: ${closed.repair}\n`,
+            `${closed.when}: Spwn Next\n  repair: ${closed.repair}\n`,
         ]);
     });
 
@@ -234,7 +234,7 @@ describe('piped', () => {
             said.stdout,
             said.stderr,
             existsSync(join(home, '.local')),
-        ]).toStrictEqual([1, '', `${closed.when}\n  repair: ${closed.repair}\n`, false]);
+        ]).toStrictEqual([1, '', `${closed.when}: Spwn Next\n  repair: ${closed.repair}\n`, false]);
     });
 
     test('the entry run as internal pipe of a word that is no machine name refuses it before the engine is asked', async () => {
@@ -265,7 +265,7 @@ describe('piped', () => {
         expect([said.exit, said.stdout, said.stderr, engine.lines]).toStrictEqual([
             1,
             '',
-            `${closed.when}\n  repair: ${closed.repair}\n`,
+            `${closed.when}: Spwn Next\n  repair: ${closed.repair}\n`,
             [],
         ]);
     });

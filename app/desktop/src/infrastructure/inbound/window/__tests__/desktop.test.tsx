@@ -364,10 +364,10 @@ describe('desktop', () => {
         ]);
     });
 
-    test('draws the bar, its switch, its tree and its foot, the top bar and the page, from its desk', async () => {
-        // Given - a desk on Agent, the engine stopped
+    test('draws the bar, its switch, its tree and its foot, the top bar and the page, from its desk, in the window of the app the shell names', async () => {
+        // Given - a desk on Agent, the engine stopped, in the window of the app its process names Spwn Next
         const said = spoken();
-        const { shell } = shelled();
+        const shell = { ...shelled().shell, app: 'Spwn Next' };
         const held = desk(said.engine, shell, work);
         said.navigation(NAVIGATION);
         said.line({ state: 'stopped' });
@@ -378,11 +378,11 @@ describe('desktop', () => {
             createElement(Desktop, { held, question: () => undefined, shell }),
         );
 
-        // Then - the frame is on Agent, the head drags the window, and each part is drawn once
+        // Then - the frame is on Agent, the head drags the window, the foot says to reopen that app, each part drawn once
         expect(drawn).toContain('<div class="win" data-space="agent"');
         expect(drawn).toContain('<div class="nav-top" data-tauri-drag-region="true"></div>');
         expect(drawn).toContain('<div class="crumb"><span>Agent</span>');
-        expect(drawn).toContain('data-engine="stopped"');
+        expect(drawn).toContain('title="Engine stopped. Quit and reopen Spwn Next to start it."');
         expect(drawn.match(/class="(?:sw|nl|nf|rz|bar|page)"/gu)).toHaveLength(6);
     });
 

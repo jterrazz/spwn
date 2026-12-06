@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import { product } from '../../../application/gateway/shell.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
@@ -13,6 +14,7 @@ import { running } from '../../../application/operations/state.ts';
 import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
+import { Named } from './engine-line.ts';
 import { Quitting } from './form.tsx';
 import { Foot, Switch, Tree } from './frame.tsx';
 import { Icon } from './icons.tsx';
@@ -149,12 +151,10 @@ function useDrawn(
     return win;
 }
 
-/**
- * The desktop, drawn from its desk: the bar with its switch, its tree and its foot, the top bar and the page. Each
- * part is drawn again when what it shows changes and is never replaced, so a row keeps its focus, the page its
- * scroll and what is mounted in it. The shell is told once a line of the engine is drawn.
- */
-export function Desktop({
+// invariant: the bar with its switch, its tree and its foot, the top bar and the page are each drawn again when what
+// invariant: it shows changes and never replaced, so a row keeps its focus, the page its scroll and what is mounted in
+// invariant: it; the shell is told once a line of the engine is drawn.
+function Within({
     held,
     question,
     shell,
@@ -211,6 +211,19 @@ export function Desktop({
             <Quitting running={running(all.operations).length} shell={shell} />
             <Told dismiss={held.dismiss} told={told} />
         </div>
+    );
+}
+
+/** The desktop, drawn from its desk in the window of the app its shell names, which every part says by its name. */
+export function Desktop(drawn: {
+    readonly held: Desk;
+    readonly question: (call: string) => Question | undefined;
+    readonly shell: Shell;
+}): ReactElement {
+    return (
+        <Named.Provider value={drawn.shell.app ?? product}>
+            <Within {...drawn} />
+        </Named.Provider>
     );
 }
 
