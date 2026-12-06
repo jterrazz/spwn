@@ -12,7 +12,7 @@ import {
 import { background } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
-import { calls } from '../../../host/host.ts';
+import { calls, noMachine } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import { newMachine } from '../__setup__/machine.adapter.ts';
 
@@ -70,6 +70,9 @@ function confirmed(name: string): Context {
 function callOf(here: Here | undefined, e: Extension, opened: string[]): Handler {
     const machine = newMachine('dev', e);
     const open: Open = async (_context, name) => {
+        if (name !== 'dev' && name !== thisMac) {
+            throw noMachine.of(name);
+        }
         opened.push(name);
         return await Promise.resolve(machine);
     };
@@ -124,15 +127,26 @@ describe('names', () => {
     test('a call on the machine named as This Mac was named is a call on This Mac, and its name typed again is that name (LA-L8 F7)', async () => {
         // Given - a shelf on a host whose first run named This Mac studio
         const opened: string[] = [];
-        const call = callOf(gave, shelf(true), opened);
+        const read: string[] = [];
+        const counted: Here = async (context) => {
+            read.push('here');
+            return await gave(context);
+        };
+        const call = callOf(counted, shelf(true), opened);
 
-        // When - the call names the machine studio, then dev, a machine of the fleet
-        const named = await said(call.invoke(confirmed('studio'), '{"machine":"studio"}'));
+        // When - the call names dev, a machine of the fleet, then the machine studio
         const yes = given(background());
         const fleet = await said(call.invoke(yes, '{"machine":"dev"}'));
+        const readForDev = read.length;
+        const named = await said(call.invoke(confirmed('studio'), '{"machine":"studio"}'));
 
-        // Then - studio opens This Mac, and dev is opened by its own name
-        expect([named, fleet, opened]).toStrictEqual(['answered', 'answered', [thisMac, 'dev']]);
+        // Then - dev is opened by its own name with This Mac's name never read; studio opens This Mac
+        expect([fleet, readForDev, named, opened]).toStrictEqual([
+            'answered',
+            0,
+            'answered',
+            ['dev', thisMac],
+        ]);
     });
 
     test('a call with no way to open a machine says so, and the machine of its input is a text, or none', async () => {
