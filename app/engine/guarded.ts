@@ -9,7 +9,7 @@ import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
-import { fetchCall, Fetches } from './fetches.ts';
+import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { beaten, turn, unnamed } from './held.ts';
 import type { Holds, Key, Staged } from './held.ts';
 import { Locks } from './locks.ts';
@@ -232,6 +232,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
     const fetches = new Fetches({
         engine: watching,
         registry: operations,
+        show: () => answered.all.find((handler) => handler.meta().name === knownCall),
         update: () => answered.all.find((handler) => handler.meta().name === fetchCall),
     });
     answered.all = calls.map((handler) => {

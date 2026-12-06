@@ -160,7 +160,14 @@ export function bench(): Bench {
             const raw = root.library.get(name);
             return await Promise.resolve([encoder.encode(raw ?? ''), raw !== undefined] as const);
         },
-        plugins: async () => await Promise.resolve(['climber', 'plain', 'script', 'tool']),
+        plugins: async () =>
+            await Promise.resolve([
+                'climber',
+                'plain',
+                'script',
+                'tool',
+                ...[...root.library.keys()].filter((name) => name.includes('/')),
+            ]),
         root: root.port,
         shelf,
     });

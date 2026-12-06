@@ -78,8 +78,9 @@ export type Staged = (name: string) => Stage | undefined;
 // another act waits for while it waits.
 export const across: readonly Key[] = [registered];
 
-// invariant: a make claims under the turn and its id's guest exclusive, fetches an image this build pins holding
-// nothing, and makes under the turn, its own guest exclusive and its image's guest and the image store shared: the keys
+// invariant: a make claims under the turn and its id's guest exclusive, fetches the image it names, absent, holding
+// nothing, by the one images.update that fetches a pinned image or builds one of the Library (LA-L8 F1), and makes
+// under the turn, its own guest exclusive and its image's guest and the image store shared: the keys
 // of `made`, its row, split, so a make never holds a key while it waits for a fetch.
 export function staged(named: Named): Staged {
     const stages: Readonly<Record<string, Stage>> = {
@@ -88,7 +89,7 @@ export function staged(named: Named): Staged {
                 const id = named.idOf(word(input, 'name'));
                 return [alone, exclusive(guest(id))];
             },
-            fetches: (image) => named.pinned.includes(image),
+            fetches: (image) => image !== '',
             make: ({ id, image }) => [
                 alone,
                 exclusive(guest(id)),

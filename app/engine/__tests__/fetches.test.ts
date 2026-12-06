@@ -58,4 +58,20 @@ describe('fetches', () => {
             ],
         ]);
     });
+
+    test('a make in an engine that serves no fetch is told the fetch failed, never that it ended well', async () => {
+        // Given - an engine that serves the make alone
+        const registry = new Operations({ now: () => 0 });
+        const ran: string[] = [];
+        const create = found(engine([told(ran)], registry), 'machines.create');
+
+        // When - dev is made from macos
+        const dev = await create.invoke(asker([], reading), '{"name":"dev","image":"macos"}');
+
+        // Then - the make reads why nothing was fetched
+        expect([dev, ran]).toStrictEqual([
+            'dev',
+            ['dev: images.update is no call of this engine, so macos was not fetched'],
+        ]);
+    });
 });
