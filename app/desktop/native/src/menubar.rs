@@ -311,8 +311,7 @@ mod mac {
                 let app = app.clone();
                 thread::spawn(move || {
                     if let Some(path) = super::socket(std::env::var_os("HOME")) {
-                        let running = crate::next::running(&path);
-                        if !running.is_empty() {
+                        if let crate::next::Quitted::Ask(running) = crate::next::quitting(&path) {
                             crate::window::reopened(&app);
                             let _ = tauri::Emitter::emit(&app, crate::next::QUIT_ASKED, running);
                             return;
