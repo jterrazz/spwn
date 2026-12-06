@@ -1,0 +1,111 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// value: the folder of the store's plugins.
+const folder = join(import.meta.dirname, '../../../plugins');
+
+// value: the generic tools of a Linux bench, each the store's because nothing in it is one person's, with the packages
+// it asks of apt on Debian (plan amendment 187: generic tools go to `@spwn`, the owner's pins stay in his fleet).
+const fromApt: ReadonlyMap<string, readonly string[]> = new Map([
+    ['bat', ['bat']],
+    ['build-essential', ['build-essential']],
+    ['docker', ['docker.io']],
+    ['eza', ['eza']],
+    ['fd', ['fd-find']],
+    ['gh', ['gh']],
+    ['hyperfine', ['hyperfine']],
+    ['jq', ['jq']],
+    ['ripgrep', ['ripgrep']],
+    ['tmux', ['tmux']],
+    ['zstd', ['zstd']],
+]);
+
+// value: the generic tools a Linux machine installs in the home by the script of their own makers, each fetched over
+// https.
+const fromScript: ReadonlyMap<string, string> = new Map([
+    ['mise', 'https://mise.run'],
+    ['rustup', 'https://sh.rustup.rs'],
+    ['uv', 'https://astral.sh/uv/install.sh'],
+]);
+
+// value: what the spec reads of a method of a plugin: its system, its needs and its way.
+type Method = {
+    readonly apt?: readonly string[];
+    readonly family?: string;
+    readonly needs?: readonly string[];
+    readonly script?: { readonly run?: string; readonly url?: string };
+};
+
+// value: what the spec reads of a plugin: its kind, whether it is plumbing, and the methods of its app.
+type Read = {
+    readonly app?: { readonly methods: readonly Method[] };
+    readonly internal?: boolean;
+    readonly kind?: string;
+};
+
+// value: a plugin of the store read as its document, with what is wrong with it before its methods are judged.
+function readOf(name: string): { readonly manifest: Read | undefined; readonly refusals: string[] } {
+    const file = join(folder, `${name}.yaml`);
+    if (!existsSync(file)) {
+        return { manifest: undefined, refusals: [`${name}.yaml is no plugin of the store`] };
+    }
+    const manifest = Bun.YAML.parse(readFileSync(file, 'utf8')) as Read;
+    return {
+        manifest,
+        refusals: manifest.kind === 'plugin' ? [] : [`${name}.yaml says no \`kind: plugin\``],
+    };
+}
+
+describe('generic', () => {
+    // invariant: each generic tool of a Linux bench is a plugin of the store that anyone picks, installed on Debian by
+    // apt as root and naming exactly its packages, so a fleet names `@spwn/<tool>` and never writes its own copy (MF-6,
+    // plan amendment 187).
+    test('every generic tool installed by apt is a plugin of the store, installed on Debian by its packages as root', () => {
+        // Given - each generic tool apt installs, read from the store
+        const read = [...fromApt.keys()].map((name) => [name, readOf(name)] as const);
+
+        // When - each is held to one Debian method by apt, as root, of its packages
+        const said = read.map(([name, { manifest, refusals }]) => [
+            name,
+            refusals,
+            manifest?.internal ?? false,
+            manifest?.app?.methods.map((method) => [method.family, method.needs, method.apt]),
+        ]);
+
+        // Then - none is refused, none is plumbing, and each names its packages alone
+        expect(said).toStrictEqual(
+            [...fromApt].map(([name, packages]) => [
+                name,
+                [],
+                false,
+                [['debian', ['sudo'], packages]],
+            ]),
+        );
+    });
+
+    // invariant: each generic tool that installs in the home is a plugin of the store whose one Linux method runs its
+    // maker's script, fetched over https, never as root.
+    test('every generic tool installed in the home runs the script of its maker over https, never as root', () => {
+        // Given - each generic tool a script installs, read from the store
+        const read = [...fromScript.keys()].map((name) => [name, readOf(name)] as const);
+
+        // When - each one's methods are read
+        const said = read.map(([name, { manifest, refusals }]) => {
+            const methods = manifest?.app?.methods ?? [];
+            const script = methods[0]?.script;
+            return [
+                name,
+                refusals,
+                methods.length,
+                methods[0]?.family,
+                methods[0]?.needs ?? [],
+                (script?.url ?? script?.run ?? '').includes(fromScript.get(name) ?? '\u0000'),
+            ];
+        });
+
+        // Then - none is refused, and each has one Linux method, its script from its maker, run as the user
+        expect(said).toStrictEqual(
+            [...fromScript.keys()].map((name) => [name, [], 1, 'linux', [], true]),
+        );
+    });
+});
