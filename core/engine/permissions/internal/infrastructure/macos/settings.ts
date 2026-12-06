@@ -1,6 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Runner } from '../../../../system/contract/local.ts';
-import type { Settings as Opens, Told } from '../../application/gateway/gateway.ts';
+import type { Hears, Settings as Opens } from '../../application/gateway/gateway.ts';
 
 const open = '/usr/bin/open';
 
@@ -25,6 +25,16 @@ export class Settings implements Opens {
     }
 }
 
-// invariant: what the window told, while no window tells the engine anything: every permission it reads is absent,
-// so each reads as not read.
-export const untold: Told = { told: async () => await Promise.resolve(new Map<string, string>()) };
+// invariant: what the window told, held in the engine's memory alone and never written: absent until a window tells,
+// so each permission reads as not read, then the last tell whole, which the next replaces.
+export class Heard implements Hears {
+    #words: ReadonlyMap<string, string> = new Map();
+
+    async told(): Promise<ReadonlyMap<string, string>> {
+        return await Promise.resolve(this.#words);
+    }
+
+    tell(words: ReadonlyMap<string, string>): void {
+        this.#words = new Map(words);
+    }
+}

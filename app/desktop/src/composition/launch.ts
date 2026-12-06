@@ -1,5 +1,5 @@
 import type { Chooses, Engine } from '../application/gateway/engine.ts';
-import type { Reached, Shell } from '../application/gateway/shell.ts';
+import type { Granted, Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
@@ -11,6 +11,7 @@ import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { imagesOf } from '../infrastructure/outbound/engine/images.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
+import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
 import type { Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
 import { answering } from './answered.ts';
 import { refusedIn } from './refused.ts';
@@ -111,7 +112,7 @@ export function chosen(
         nextEngine(transport, windowTimer),
         shell.mac,
         hypervisorOf(transport),
-        permittedBy(shell, reached.work, reached.after ?? windowTimer.after),
+        permittedBy(shell, reached.work, reached.after ?? windowTimer.after, tellerOf(transport)),
     );
     const images = imaged(around, imagesOf(transport));
     const placed = unplacedIn(images, reached.unplaced);
@@ -122,8 +123,14 @@ export function chosen(
 // invariant: comes back to the front, so an answer given to macOS's prompt or in System Settings is seen; Local Network
 // invariant: is said as the last try found it, untried before any, and is never read otherwise. A page closed hears
 // invariant: nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
-// invariant: notifications, every open page reads them again once macOS says the owner answered (`answered.ts`).
-function permittedBy(shell: Shell, work: Work, waited: Timer['after']): Permitted | undefined {
+// invariant: notifications, every open page reads them again once macOS says the owner answered (`answered.ts`). Each
+// invariant: read that answered is told the engine (`told.ts`, plan amendment 195 (b)).
+function permittedBy(
+    shell: Shell,
+    work: Work,
+    waited: Timer['after'],
+    tell: (read: Granted) => void,
+): Permitted | undefined {
     const { network, permissions } = shell;
     if (permissions === undefined || network === undefined) {
         return undefined;
@@ -146,6 +153,9 @@ function permittedBy(shell: Shell, work: Work, waited: Timer['after']): Permitte
             const once = (): void => {
                 work.begin(async () => {
                     const said = await permissions();
+                    if (said !== undefined) {
+                        tell(said);
+                    }
                     if (open) {
                         heard(
                             said === undefined ? undefined : { ...said, 'local-network': reached },
