@@ -130,7 +130,7 @@ describe('handle', () => {
             },
             locate: async (_context, name) => {
                 heard.push(`locate ${name}`);
-                await Promise.resolve();
+                return await Promise.resolve(name);
             },
             run: async (_context, name, command) => {
                 heard.push(`run ${name} ${command.join(' ')}`);

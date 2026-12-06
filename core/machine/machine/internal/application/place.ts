@@ -71,12 +71,13 @@ function figured(state: string): string {
 // made on the machine it was read for and asking what its declaration asks: Start on a machine that is stopped,
 // asking nothing; Stop on one that runs, asking a yes; Delete on any, asking its name typed again. The engine judges
 // each when it is made, and what it refuses is said in its words. A machine that runs is reached from its body, by a
-// terminal and by one command.
+// terminal and by one command. Every gesture is made on the machine's id; the page says its name, and its id among
+// its facts.
 export function place(detail: Detail): Document {
     const actions: Ask[] = [];
     if (detail.state === stopped) {
         actions.push(
-            gesture(detail.name, {
+            gesture(detail.id, {
                 asks: { kind: 'none' },
                 call: start.name,
                 label: 'Start',
@@ -86,13 +87,13 @@ export function place(detail: Detail): Document {
     }
     if (detail.state === running) {
         actions.push(
-            gesture(detail.name, {
+            gesture(detail.id, {
                 asks: { kind: 'none' },
                 call: ssh.name,
                 label: 'Open terminal',
                 weight: 'primary',
             }),
-            gesture(detail.name, {
+            gesture(detail.id, {
                 asks: { kind: 'yes' },
                 call: stop.name,
                 label: 'Stop',
@@ -101,7 +102,7 @@ export function place(detail: Detail): Document {
         );
     }
     actions.push(
-        gesture(detail.name, {
+        gesture(detail.id, {
             asks: { kind: 'name', input: remove.names },
             call: remove.name,
             label: 'Delete',
@@ -113,11 +114,12 @@ export function place(detail: Detail): Document {
         actions,
         blocks: [
             tiles({ tiles: [tile({ reads: state, title: 'State' })] }),
-            ...(detail.state === running ? [reached(detail.name)] : []),
+            ...(detail.state === running ? [reached(detail.id)] : []),
             {
                 kind: 'facts',
                 facts: [
                     { label: 'Name', value: { kind: 'text', quiet: false, text: detail.name } },
+                    { label: 'Id', value: { kind: 'text', quiet: true, text: detail.id } },
                     { label: 'State', value: { kind: 'text', quiet: false, text: detail.state } },
                 ],
                 title: 'Facts',

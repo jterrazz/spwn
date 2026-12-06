@@ -72,7 +72,7 @@ describe('lists', () => {
         const there = await far('machines.start', { name: 'box' });
 
         // Then - each ran the four steps of the key, in their order, and nothing else
-        expect([here, there]).toStrictEqual([0, '{"name":"box","state":"running"}']);
+        expect([here, there]).toStrictEqual([0, '{"id":"box","name":"box","state":"running"}']);
         expect([atLab, lines(rooted).slice(atLab.length)]).toStrictEqual([
             keyed.map((step) => `lab: ${step}`),
             keyed.map((step) => `box: ${step}`),

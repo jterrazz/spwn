@@ -30,7 +30,7 @@ const spaces: Spaces = {
             if (name !== 'dev') {
                 throw new Error(`no machine ${name}`);
             }
-            await Promise.resolve();
+            return await Promise.resolve(name);
         },
         names: async () => await Promise.resolve(['dev']),
         run: async (_context, _machine, command) => {

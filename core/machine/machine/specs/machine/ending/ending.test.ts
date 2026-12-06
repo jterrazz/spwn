@@ -58,6 +58,7 @@ async function dialed(
 }
 
 const ordered = (name: string, image: string, disk: number, ephemeral = false): Order => ({
+    id: name,
     ephemeral,
     image,
     mounts: [],
@@ -188,11 +189,19 @@ describe('ending', () => {
                 {
                     disk: macDisk,
                     ephemeral: false,
+                    id: 'build',
                     name: 'build',
                     state: 'stopped',
                     system: 'macos',
                 },
-                { disk: 80, ephemeral: true, name: 'tmp', state: 'stopped', system: 'linux' },
+                {
+                    disk: 80,
+                    ephemeral: true,
+                    id: 'tmp',
+                    name: 'tmp',
+                    state: 'stopped',
+                    system: 'linux',
+                },
             ],
             ['build', 'noble', 'sequoia', 'tmp'],
         ]);

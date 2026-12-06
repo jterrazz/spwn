@@ -16,15 +16,15 @@ describe('place', () => {
         ['starting', `[${deleting}]`],
     ])('testThePlaceOfAMachineOffersTheGesturesOfItsState: %s', (state, want) => {
         // Given - a machine read in that state
-        const detail = { name: 'lab', pages: [], state };
+        const detail = { id: 'lab', name: 'Lab Box', pages: [], state };
 
         // When - its place is folded from what was read
         const document = place(detail);
 
-        // Then - the gestures of its state, each asking what its declaration asks, and it says its name and state
+        // Then - the gestures of its state, each made on its id and asking what it asks; it says its name and state
         expect([JSON.stringify(document.actions), document.says]).toStrictEqual([
             want,
-            `lab · ${state}`,
+            `Lab Box · ${state}`,
         ]);
     });
 
@@ -36,7 +36,7 @@ describe('place', () => {
         'a machine that runs opens its terminal from its head, as the demo draws it, and is reached by one command in its body: %s',
         (state, want, head) => {
             // Given - a machine read in that state
-            const detail = { name: 'lab', pages: [], state };
+            const detail = { id: 'lab', name: 'Lab Box', pages: [], state };
 
             // When - its place is folded from what was read
             const document = place(detail);
@@ -70,7 +70,7 @@ describe('place', () => {
         'a machine home opens on its tiles and closes on its facts, as the demo draws it: %s',
         (state, figure) => {
             // Given - a machine read in that state
-            const detail = { name: 'lab', pages: [], state };
+            const detail = { id: 'lab', name: 'Lab Box', pages: [], state };
 
             // When - its place is folded from what was read
             const document = place(detail);
@@ -92,7 +92,7 @@ describe('place', () => {
                           ),
                       ]
                     : last,
-            ).toStrictEqual(['Facts', ['Name:lab', `State:${state}`]]);
+            ).toStrictEqual(['Facts', ['Name:Lab Box', 'Id:lab', `State:${state}`]]);
         },
     );
 });

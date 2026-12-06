@@ -20,7 +20,7 @@ import type { Machine } from '../../domain/machine.ts';
 // value: the system of a machine whose record is written before it is made, and so before its system is read.
 export const unread = 'unread';
 
-const named = string(pattern('^[a-z0-9][a-z0-9-]{0,62}$', 'small letters, digits and dashes'));
+const anId = string(pattern('^[a-z0-9][a-z0-9-]{0,62}$', 'small letters, digits and dashes'));
 const filled = string(nonEmpty());
 const folders = list(filled, unique());
 const pinnedKey = string(
@@ -39,7 +39,12 @@ const systems = enumOf(
 );
 
 const root = object('a machine record', 'One machine the engine of this Mac made.', {
-    name: required(named, 'the name of the machine, the key of its record', label),
+    id: required(
+        anId,
+        'the id of the machine, the key of its record, which every program knows it by and which never changes',
+        label,
+    ),
+    name: required(filled, 'the name of the machine, as the owner typed it', label),
     image: required(filled, 'the image it was made from', label),
     system: required(systems, 'the system it runs', label),
     made: required(filled, 'when it was made, in UTC', label),
@@ -58,15 +63,10 @@ const root = object('a machine record', 'One machine the engine of this Mac made
         'the host key its first lockdown printed, pinned; none before its first lockdown',
         label,
     ),
-    renaming: optional(
-        named,
-        'the name a rename under way gives it; a record that holds one when no rename runs is put back whole under its own name',
-        label,
-    ),
 });
 
-// value: what the engine keeps of a machine it made, on this Mac, in its own memory: its name, the image it was made
-// from, the system it runs, and when. A record is the fact that Spwn made the machine: a guest of the folder with no
+// value: what the engine keeps of a machine it made, on this Mac, in its own memory: its id and its name, the image it
+// was made from, the system it runs, and when. A record is the fact that Spwn made the machine: a guest of the folder with no
 // record is one made by hand, and is never listed, started or deleted here.
 // invariant: the record lives in the memory of the engine on the Mac, never on the machine's disk, so nothing run
 // inside the machine reads or writes it.
@@ -76,16 +76,16 @@ export const document = new Document({
     root,
 });
 
-// value: a record as a step of the host or a proof hands it to be written: its name, image, system and when it was
+// value: a record as a step of the host or a proof hands it to be written: its id, name, image, system and when it was
 // made, then what it holds beside them, each left out when it holds nothing.
 export type Record = {
     readonly ephemeral?: boolean;
     readonly host_key?: string;
+    readonly id: string;
     readonly image: string;
     readonly made: string;
     readonly mounts?: readonly string[];
     readonly name: string;
-    readonly renaming?: string;
     readonly system: string;
 };
 
@@ -95,12 +95,13 @@ function filledOr(key: string, value: unknown, empty: boolean): object {
     return value === undefined || empty ? {} : { [key]: value };
 }
 
-// value: a record as the memory keeps it: its kind, then its fields in the oracle's order, each optional one left out
-// when it holds nothing.
+// value: a record as the memory keeps it: its kind, then its fields in the oracle's order, the id before the name,
+// each optional one left out when it holds nothing.
 export function written(one: Record): Uint8Array {
     return encoder.encode(
         JSON.stringify({
             kind: document.kind,
+            id: one.id,
             name: one.name,
             image: one.image,
             system: one.system,
@@ -108,7 +109,6 @@ export function written(one: Record): Uint8Array {
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
             ...filledOr('mounts', one.mounts, one.mounts?.length === 0),
             ...filledOr('host_key', one.host_key, one.host_key === ''),
-            ...filledOr('renaming', one.renaming, one.renaming === ''),
         }),
     );
 }
@@ -128,7 +128,8 @@ export function seen(guest: Guest, one: Record): Machine {
     return {
         disk: guest.disk,
         ephemeral: one.ephemeral === true,
-        name: guest.name,
+        id: guest.name,
+        name: one.name,
         state: guest.running ? 'running' : 'stopped',
         system: systemOf(one),
     };

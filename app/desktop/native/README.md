@@ -18,27 +18,28 @@ A machine is reached from the window by two calls, `machines.ssh` and `machines.
 
 `src/footprint_test.rs` reads the sources of the process, the panel's Swift among them, for the words that start a program or write, move or remove a file: `src/engine_child.rs` starts one program, once, and `src/machines.rs` the two the owner asks of a machine and writes the opener, alone. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
 
-| File                     | Is                                                                                                                          |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.rs`            | the entry: the window, the commands to the engine, the engine and the menu bar started                                      |
-| `src/engine_child.rs`    | the engine of the bundle, started as a child on a stdin pipe, ended by SIGTERM then a kill, and asked to quit               |
-| `src/next.rs`            | the commands of the window to the engine: one connection per call to the engine's socket, the calls it lets through         |
-| `src/link.rs`            | a connection to the engine's socket, given up after a limit when the engine accepts nothing                                 |
-| `src/machines.rs`        | a machine reached from the window: Terminal opened on it, and one command run there, by the bundle's command line           |
-| `src/window.rs`          | the window shown once its page has drawn, or after a cap, and hidden when it is closed                                      |
-| `src/login.rs`           | the app's login item, switched at the owner's press, and a launch at login told from one by hand                            |
-| `src/menubar.rs`         | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite            |
-| `src/notices.rs`         | the watch `engine.notices`, asked of the engine's socket while the app runs, each notice handed to the Mac to post          |
-| `macos/menubar/`         | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                                |
-| `macos/menubar/stories/` | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it                      |
-| `build.rs`               | the panel built, and the table of its stories                                                                               |
-| `tauri.conf.json`        | the name, the identifier, the window and the icons of the application                                                       |
-| `icons/source/`          | the ghost, drawn once: the Dock icon, its redrawing at 32 px, and the menu bar's mark (plan amendment 161)                  |
-| `icons/`                 | what `../specs/bench/build-icons.sh` renders of them: the iconset, `icon.icns`, the PNGs Tauri reads, the mark at 1x and 2x |
+| File                         | Is                                                                                                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.rs`                | the entry: the window, the commands to the engine, the engine and the menu bar started                                      |
+| `src/engine_child.rs`        | the engine of the bundle, started as a child on a stdin pipe, ended by SIGTERM then a kill, and asked to quit               |
+| `src/next.rs`                | the commands of the window to the engine: one connection per call to the engine's socket, the calls it lets through         |
+| `src/link.rs`                | a connection to the engine's socket, given up after a limit when the engine accepts nothing                                 |
+| `src/machines.rs`            | a machine reached from the window: Terminal opened on it, and one command run there, by the bundle's command line           |
+| `src/window.rs`              | the window shown once its page has drawn, or after a cap, and hidden when it is closed                                      |
+| `src/login.rs`               | the app's login item, switched at the owner's press, and a launch at login told from one by hand                            |
+| `src/menubar.rs`             | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite            |
+| `src/notices.rs`             | the watch `engine.notices`, asked of the engine's socket while the app runs, each notice handed to the Mac to post          |
+| `macos/menubar/`             | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                                |
+| `macos/menubar/stories/`     | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it                      |
+| `build.rs`                   | the panel built, and the table of its stories                                                                               |
+| `tauri.conf.json`            | the name, the identifier, the window and the icons of the application                                                       |
+| `icons/source/`              | the Dock icon B Écho (`spwn-icon.svg`, its finished Default), and the menu bar's M2 Plein marks (amendments 161, 171, 172)  |
+| `icons/source/AppIcon.icon/` | B Écho's two layers and its `icon.json`, written by hand for a later Xcode build, which no build here reads                 |
+| `icons/`                     | what `../specs/bench/build-icons.sh` renders of them: the iconset, `icon.icns`, the PNGs Tauri reads, the mark at 1x and 2x |
 
 ## The menu bar
 
-The menu bar is a part of the one app, in its process: the Swift library is built by `build.rs` on macOS and started from the setup of the app, on its main thread, in the same application as the window. It shows one item, whose words a reader of the screen hears name the app, and a panel of untinted glass under it. The item's mark is the ghost of the app's icon, `Glyph.swift`, a template macOS tints for its bar, held by the stories to the renders of `icons/source/spwn-glyph.svg`; an engine absent or in trouble keeps its system symbol.
+The menu bar is a part of the one app, in its process: the Swift library is built by `build.rs` on macOS and started from the setup of the app, on its main thread, in the same application as the window. It shows one item, whose words a reader of the screen hears name the app, and a panel of untinted glass under it. The item's mark is M2 Plein, the Dock icon's silhouette filled with its eye knocked out, `Glyph.swift`, a template macOS tints for its bar, held by the stories to the renders of `icons/source/spwn-glyph.svg`; an engine absent or in trouble keeps its system symbol.
 
 The panel draws what the engine answers to `engine.status`, `needs.list` and `overview.read`, and asks `needs.fix` and `needs.clear` by a need's id; `src/menubar.rs` refuses any other call. It ranks, colours and judges nothing: the engine's order and tone are kept, an answer with a word the panel does not read is said foreign and never drawn as stopped, and a fix is offered only for a need this Mac read that carries one. No need's call is ever drawn. It reads the engine when the app starts, at each opening, after each act, and every 30 seconds.
 

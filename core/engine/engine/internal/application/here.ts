@@ -32,7 +32,7 @@ export function hereOnly(
             throw notHere.of(`${part.name} on ${machine}`);
         }
         if (part.opt !== true && switches.holds(part.name)) {
-            const on = await switches.turnedOn(context, machine, part.name).catch(() => true);
+            const on = await switches.turnedOn(context, opened.name(), part.name).catch(() => true);
             if (!on) {
                 throw switchedOff.of(`${part.name} on ${machine}`);
             }

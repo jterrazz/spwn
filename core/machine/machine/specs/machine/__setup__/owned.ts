@@ -53,12 +53,13 @@ export function owned(technology: Technology, shelf: Process): Host {
     });
 }
 
-// value: the record that Spwn made a machine of that name, from the image of the suite, running that system.
-export function keep(shelf: Process, name: string, system: string): void {
+// value: the record that Spwn made a machine of that id, from the image of the suite, running that system, its name
+// the one given, else its id.
+export function keep(shelf: Process, id: string, system: string, name = id): void {
     shelf.plant(
         store.name,
-        name,
-        written({ image, made: made.toISOString().replace('.000Z', 'Z'), name, system }),
+        id,
+        written({ id, image, made: made.toISOString().replace('.000Z', 'Z'), name, system }),
     );
 }
 

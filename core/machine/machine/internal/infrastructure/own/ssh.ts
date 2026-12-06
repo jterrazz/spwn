@@ -87,7 +87,8 @@ export async function his(
 }
 
 // invariant: Spwn's own configuration, the one its owner's `Include` reads, known hosts and device key's public file
-// are written from the records alone, each machine by the host key its record pins, by the ssh files' one writer.
+// are written from the records alone, each machine by its id, the record's key, and the host key its record pins, by
+// the ssh files' one writer: a machine's name is written to no file ssh reads.
 // Spwn's own configuration holds a block for every machine pinned, so `machines ssh` and `machines exec` always dial
 // under the pin; the one his `Include` reads holds none for a name his own file declares. With no state folder,
 // nothing is written.
@@ -103,7 +104,7 @@ export async function spelled(
     const [entries] = await book.list(context);
     const machines = entries.map((entry) => ({
         hostKey: entry.document.host_key ?? '',
-        name: entry.document.name,
+        name: entry.key,
     }));
     const [text] = await his(context, home);
     const device = s.own === undefined ? '' : await s.own(context).catch(() => '');

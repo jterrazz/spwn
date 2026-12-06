@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
-  <defs>
-    <path id="ghost" d="M24 72V44A24 24 0 0 1 72 44V72A8 8 0 0 1 56 72A8 8 0 0 1 40 72A8 8 0 0 1 24 72Z"/>
-  </defs>
-  <g transform="translate(9 9.2) scale(.235) translate(-48 -50) rotate(-9 48 50)" stroke-linecap="round" stroke-linejoin="round">
-    <use href="#ghost" fill="none" stroke="#000" stroke-width="9"/>
-    <circle cx="35.6" cy="50" r="5.8" fill="#000" fill-opacity=".4"/>
-    <circle cx="48" cy="50" r="5.8" fill="#000" fill-opacity=".7"/>
-    <circle cx="60.4" cy="50" r="5.8" fill="#000"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18"><defs><clipPath id="in"><path d="M1.594 15.519V8.606C1.594 3.866 4.260 1.200 9.000 1.200C13.740 1.200 16.406 3.866 16.406 8.606V15.519A1.481 1.481 0 0 1 13.444 15.519A1.481 1.481 0 0 0 10.481 15.519A1.481 1.481 0 0 1 7.519 15.519A1.481 1.481 0 0 0 4.556 15.519A1.481 1.481 0 0 1 1.594 15.519Z"/></clipPath><mask id="eye" maskUnits="userSpaceOnUse" x="0" y="0" width="18" height="18"><rect width="18" height="18" fill="#fff"/><circle cx="6.050" cy="7.772" r="1.48" fill="#999999"/><circle cx="9.000" cy="7.772" r="1.48" fill="#4d4d4d"/><circle cx="11.950" cy="7.772" r="1.48" fill="#000000"/></mask></defs><path d="M1.594 15.519V8.606C1.594 3.866 4.260 1.200 9.000 1.200C13.740 1.200 16.406 3.866 16.406 8.606V15.519A1.481 1.481 0 0 1 13.444 15.519A1.481 1.481 0 0 0 10.481 15.519A1.481 1.481 0 0 1 7.519 15.519A1.481 1.481 0 0 0 4.556 15.519A1.481 1.481 0 0 1 1.594 15.519Z" fill="#000" mask="url(#eye)"/></svg>

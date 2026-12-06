@@ -6,9 +6,7 @@ import type { Job, Machines } from '../../../internal/application/life.ts';
 
 // value: machines where any is found, none listed, and none stopped.
 const reachable: Machines = {
-    locate: async () => {
-        await Promise.resolve();
-    },
+    locate: async (_context, machine) => await Promise.resolve(machine),
     names: async () => await Promise.resolve([]),
     stop: async () => await Promise.resolve(false),
 };

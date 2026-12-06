@@ -119,6 +119,10 @@ export class Life implements Process {
         return this.#holding !== undefined;
     }
 
+    running(): readonly string[] {
+        return this.#holding?.one.running() ?? [];
+    }
+
     held(): boolean {
         return this.#holding !== undefined;
     }

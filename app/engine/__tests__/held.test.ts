@@ -1,0 +1,143 @@
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { background } from '@spwn/core/kernel/confirmation/context';
+
+import { beat, guarded, One } from '../guarded.ts';
+import { holds } from '../held.ts';
+import { kept } from './__setup__/ground.ts';
+import { naming, settled } from './__setup__/specimens.ts';
+
+// value: what a call answered or was refused with, as its failure says it, asked with that input and no word.
+async function asked(handler: Handler | undefined, input: string): Promise<unknown> {
+    const answer = await settled(handler?.invoke(background(), input));
+    return answer instanceof Error ? answer.message : answer;
+}
+
+// value: the lock table of an engine whose build pins macos alone, whose make derives an id by lowercasing its name.
+const keyed = holds({ idOf: (name) => name.toLowerCase(), pinned: ['macos'] });
+
+// value: the line a quit closes the table with.
+const quitting = 'engine.quit holds the engine: Spwn closes, and takes no call after it';
+
+// value: a call that answers its name once the promise is let go, saying in `ran` that it started.
+function holding(name: string, letGo: Promise<unknown>, ran: string[]): Handler {
+    return naming(name, ['image'], async () => {
+        ran.push(name);
+        await letGo;
+        return name;
+    });
+}
+
+// value: a call that runs until the context it is handed is cancelled, then fails as the program it ran would.
+function cancellable(name: string): Handler {
+    const declared = naming(name, ['image'], async () => await Promise.resolve(name));
+    return {
+        invoke: async (context) => {
+            const stopped = Promise.withResolvers<undefined>();
+            context.signal.addEventListener(
+                'abort',
+                () => {
+                    stopped.reject(new Error(`${name} was ended`));
+                },
+                { once: true },
+            );
+            await stopped.promise;
+            return name;
+        },
+        meta: () => declared.meta(),
+    };
+}
+
+// invariant: the ends of the lock table (plan amendments 160, 162 and 170, the LA-L1B read's findings): a bare update
+// waits for a fetch it would fetch again, a beat never passes an act that waits, and an end of the engine cancels the
+// acts that run beside the turn, each told it was interrupted.
+describe('held', () => {
+    test('a bare update asked while a fetch of macos holds is refused busy by the fetch, and never fetches beside it', async () => {
+        // Given - a fetch of macos held until let go, and a wait of 50 ms for keys
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const [update] = guarded(new One(), background(), {
+            calls: [holding('images.update', letGo.promise, ran)],
+            keyed,
+            log: kept(),
+            now: () => 86_400_000,
+            turn: {
+                grace: 50,
+                wait: async (ms) => {
+                    await Bun.sleep(ms);
+                },
+            },
+        });
+        const fetching = asked(update, '{"image":"macos"}');
+        await Bun.sleep(20);
+
+        // When - an update that names no image is asked
+        const bare = await asked(update, '{}');
+        letGo.resolve(undefined);
+
+        // Then - it was refused by the fetch, which alone ran, then ended
+        expect([bare, await fetching, ran]).toStrictEqual([
+            'engine.busy: images.update holds the engine since 1970-01-02T00:00:00Z, and this call waited 50 ms for it',
+            'images.update',
+            ['images.update'],
+        ]);
+    });
+
+    test('a beat is skipped while a delete waits for the turn behind the beat of another machine, and the delete then runs', async () => {
+        // Given - a beat of b that holds, and a delete of dev that waits for the turn behind it
+        const one = new One();
+        const ran: string[] = [];
+        const [remove] = guarded(one, background(), {
+            calls: [
+                naming('machines.delete', ['name'], async () => {
+                    ran.push('machines.delete');
+                    return await Promise.resolve('machines.delete');
+                }),
+            ],
+            keyed,
+            log: kept(),
+            now: () => 0,
+        });
+        const other = beat(one, 'b');
+        const deleting = asked(remove, '{"name":"dev"}');
+        await Bun.sleep(20);
+
+        // When - dev is beaten while the delete waits, then the beat of b ends
+        const skipped = beat(one, 'dev');
+        const before = [...ran];
+        skipped?.();
+        other?.();
+
+        // Then - the beat of dev was skipped, and the delete ran once the beat of b ended
+        expect([typeof other, typeof skipped, before, await deleting]).toStrictEqual([
+            'function',
+            'undefined',
+            [],
+            'machines.delete',
+        ]);
+    });
+
+    test('a close lists the acts that run beside the turn, cancels each, and each is refused interrupted by its name and the end', async () => {
+        // Given - a fetch of macos that runs until it is cancelled
+        const one = new One();
+        const [fetch] = guarded(one, background(), {
+            calls: [cancellable('images.update')],
+            keyed,
+            log: kept(),
+            now: () => 0,
+        });
+        const fetching = asked(fetch, '{"image":"macos"}');
+        await Bun.sleep(20);
+
+        // When - the table is closed by a quit while the fetch runs
+        const running = one.running();
+        one.close(quitting);
+        const refused = await fetching;
+
+        // Then - the fetch was listed, then told it was interrupted by the quit, and nothing runs after
+        expect([running, refused, one.running()]).toStrictEqual([
+            ['images.update of macos'],
+            `engine.interrupted: images.update of macos: ${quitting}`,
+            [],
+        ]);
+    });
+});

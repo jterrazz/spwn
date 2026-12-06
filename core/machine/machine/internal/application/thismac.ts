@@ -119,10 +119,13 @@ function hosted(seen: Seen): Block {
             card({
                 badge: { text: figured(one.state), tone: toned(one.state) },
                 label: one.name,
-                line: one.ephemeral === true ? `on ${thisMac} · a throwaway` : `on ${thisMac}`,
+                line:
+                    one.ephemeral === true
+                        ? `${one.id} · on ${thisMac} · a throwaway`
+                        : `${one.id} · on ${thisMac}`,
                 mark: colours[at % colours.length] ?? 'blue',
                 nested: true,
-                opens: machinePlace(one.name),
+                opens: machinePlace(one.id),
             }),
         ),
         title: `Machines on ${thisMac}`,

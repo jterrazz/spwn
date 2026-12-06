@@ -1,12 +1,12 @@
 import AppKit
 
-// invariant: the item's mark is the ghost of the app's icon, drawn from the SVGs of `icons/source/` point for point:
-// invariant: its body stroked at 9 and its eye filled at 10 on the ghost's 96 grid, leaning back 9°, in an 18 pt
-// invariant: frame, black on alpha, a template macOS tints for the bar it sits in. It has four forms and never a
-// invariant: number: the ghost alone; with a dot at its corner when something needs you, whatever the count; with three
-// invariant: dots lit in turn in place of its eye while an operation runs; dimmed and slashed when no engine answers.
-// invariant: Each form is drawn at 18 pt, the bar's, and 16 pt, the panel's, and the stories hold each to the renders
-// invariant: of its SVG at 1x and 2x (plan amendments 161 and 165).
+// invariant: the item's mark is M2 Plein, the silhouette of the Dock icon B Écho filled with its eye knocked out, drawn
+// invariant: from the SVGs of `icons/source/` point for point in an 18 pt frame, black on alpha, a template macOS tints
+// invariant: for the bar it sits in. It has four forms and never a number: the ghost alone; with a dot at its bottom
+// invariant: right corner when something needs you, whatever the count; with three dots knocked out in turn in place of
+// invariant: its eye while an operation runs; dimmed and slashed when no engine answers. Each form is drawn at 18 pt,
+// invariant: the bar's, and 16 pt, the panel's, and the stories hold each to the renders of its SVG at 1x and 2x (plan
+// invariant: amendments 161, 165 and 172).
 public enum Glyph {
     public enum Form: String, CaseIterable {
         case plain = "spwn.ghost"
@@ -18,15 +18,29 @@ public enum Glyph {
     public static let side: CGFloat = 18
     public static let panel: CGFloat = 16
 
-    // value: the wave's three dots lit in turn: at phase 0 the left dot is the faintest and the right one full, and
-    // value: each phase moves the full dot one place to the right.
+    // value: the wave's three dots lit in turn, each a hole knocked out of the body to that level: at phase 0 the left
+    // value: dot is the faintest and the right one fully open, and each phase moves the open dot one place to the right.
     public static let levels: [CGFloat] = [0.4, 0.7, 1]
     public static let phases = 3
+    static let waveDots: [CGFloat] = [6.05, 9, 11.95]
+    static let waveRow: CGFloat = 7.772
+    static let waveRadius: CGFloat = 1.48
 
-    // value: the need's dot at the ghost's top right corner, and the room cut around it so it reads apart from the head.
-    static let dot = NSPoint(x: 14.8, y: 3.2)
+    // value: the ghost on the 18 pt frame: its head's two cubics from the left wall to the right, and the hem of three
+    // value: lobes and two notches of one radius.
+    static let wall = (left: CGFloat(1.594), right: CGFloat(16.406), foot: CGFloat(15.519), shoulder: CGFloat(8.606))
+    static let crown = (top: CGFloat(1.2), reach: CGFloat(3.866), lean: CGFloat(4.26), lean2: CGFloat(13.74))
+    static let hem: CGFloat = 1.481
+    // value: how far a curve may stray from its true line when flattened, in points: the default 0.6 cuts a corner of
+    // value: a 16 px mark by a quarter of a pixel.
+    static let flatness: CGFloat = 0.01
+    static let eye = NSPoint(x: 10.876, y: 7.372)
+    static let eyeRadius: CGFloat = 2.814
+
+    // value: the need's dot at the ghost's bottom right corner, and the room cut around it so it reads apart from the body.
+    static let dot = NSPoint(x: 15.1, y: 14.9)
     static let dotRadius: CGFloat = 2.7
-    static let room: CGFloat = 4.3
+    static let room: CGFloat = 4
 
     // value: the slash from bottom left to top right, the gap cut along it, and how much of the ghost is left under it.
     static let slash = (from: NSPoint(x: 3, y: 15), to: NSPoint(x: 15, y: 3))
@@ -67,13 +81,13 @@ public enum Glyph {
             circle(dot, dotRadius).fill()
         case .wave:
             ghost(eye: false)
-            for (at, x) in ([35.6, 48, 60.4] as [CGFloat]).enumerated() {
+            context.setBlendMode(.destinationOut)
+            for (at, x) in waveDots.enumerated() {
                 let level = levels[(at + phases - phase % phases) % phases]
                 NSColor.black.withAlphaComponent(level).setFill()
-                let one = circle(NSPoint(x: x, y: 50), 5.8)
-                one.transform(using: grid as AffineTransform)
-                one.fill()
+                circle(NSPoint(x: x, y: waveRow), waveRadius).fill()
             }
+            context.setBlendMode(.normal)
         case .slashed:
             context.saveGState()
             context.setAlpha(dimmed)
@@ -88,42 +102,42 @@ public enum Glyph {
         }
     }
 
-    static var grid: NSAffineTransform {
-        let grid = NSAffineTransform()
-        grid.translateX(by: 9, yBy: 9.2)
-        grid.scale(by: 0.235)
-        grid.translateX(by: -48, yBy: -50)
-        grid.translateX(by: 48, yBy: 50)
-        grid.rotate(byDegrees: -9)
-        grid.translateX(by: -48, yBy: -50)
-        return grid
-    }
-
     static func ghost(eye: Bool) {
+        let middle: CGFloat = 9
         let body = NSBezierPath()
-        body.move(to: NSPoint(x: 24, y: 72))
-        body.line(to: NSPoint(x: 24, y: 44))
-        body.appendArc(withCenter: NSPoint(x: 48, y: 44), radius: 24, startAngle: 180, endAngle: 360, clockwise: false)
-        body.line(to: NSPoint(x: 72, y: 72))
-        for center in [64, 48, 32] as [CGFloat] {
-            body.appendArc(withCenter: NSPoint(x: center, y: 72), radius: 8, startAngle: 0, endAngle: 180, clockwise: false)
+        body.move(to: NSPoint(x: wall.left, y: wall.foot))
+        body.line(to: NSPoint(x: wall.left, y: wall.shoulder))
+        body.curve(
+            to: NSPoint(x: middle, y: crown.top), controlPoint1: NSPoint(x: wall.left, y: crown.reach),
+            controlPoint2: NSPoint(x: crown.lean, y: crown.top)
+        )
+        body.curve(
+            to: NSPoint(x: wall.right, y: wall.shoulder), controlPoint1: NSPoint(x: crown.lean2, y: crown.top),
+            controlPoint2: NSPoint(x: wall.right, y: crown.reach)
+        )
+        body.line(to: NSPoint(x: wall.right, y: wall.foot))
+        let hemCenters: [CGFloat] = [14.925, 11.9625, 9, 6.0375, 3.075]
+        for (at, center) in hemCenters.enumerated() {
+            let lobe = at % 2 == 0
+            body.appendArc(
+                withCenter: NSPoint(x: center, y: wall.foot), radius: hem, startAngle: 0, endAngle: 180, clockwise: !lobe
+            )
         }
         body.close()
-        body.transform(using: grid as AffineTransform)
-        body.lineWidth = 9 * 0.235
-        body.lineCapStyle = .round
-        body.lineJoinStyle = .round
+        body.flatness = flatness
         NSColor.black.set()
-        body.stroke()
-        if eye {
-            let eye = circle(NSPoint(x: 55, y: 45), 10)
-            eye.transform(using: grid as AffineTransform)
-            eye.fill()
+        body.fill()
+        if eye, let context = NSGraphicsContext.current?.cgContext {
+            context.setBlendMode(.clear)
+            circle(Glyph.eye, eyeRadius).fill()
+            context.setBlendMode(.normal)
         }
     }
 
     static func circle(_ center: NSPoint, _ radius: CGFloat) -> NSBezierPath {
-        NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        let path = NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        path.flatness = flatness
+        return path
     }
 
     static func line(_ width: CGFloat) -> NSBezierPath {
