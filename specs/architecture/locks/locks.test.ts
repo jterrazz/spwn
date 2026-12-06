@@ -1,4 +1,4 @@
-import { built, idOf, pinned } from '@spwn/core';
+import { buildGuestOf as built, idOf, pinned } from '@spwn/core';
 import { join } from 'node:path';
 
 import { holds, keyed, turn, turned } from '../../../app/engine/held.ts';

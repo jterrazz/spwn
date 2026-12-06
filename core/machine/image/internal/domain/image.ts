@@ -188,12 +188,12 @@ export class Recipe {
     }
 
     guest(): string {
-        return built(this.name);
+        return buildGuestOf(this.name);
     }
 }
 
 // invariant: a build guest is named as a machine is, so a dot of its image's name is a dash there.
-export function built(image: string): string {
+export function buildGuestOf(image: string): string {
     return `build-${image.replaceAll('.', '-')}`;
 }
 

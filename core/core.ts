@@ -53,7 +53,7 @@ export { type Guest, identified, login, reaches } from './machine/machine/compos
 // value: what the engine's lock table keys an act by: the id a make derives from a name, and the guest an image is
 // built in; and the images fetched alone, which no clash of a make's id may name.
 export { idOf } from './machine/machine/composition.ts';
-export { built, pinned } from './machine/image/composition.ts';
+export { buildGuestOf, pinned } from './machine/image/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
 // journal; the readers of the plugins, the store's files, the Library's files and its images' names (amendment 112).
