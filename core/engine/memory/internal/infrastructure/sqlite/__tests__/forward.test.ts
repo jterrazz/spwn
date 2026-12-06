@@ -1,18 +1,19 @@
-import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { Database } from 'bun:sqlite';
+import { chmodSync, lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
-import { otherShape, unmigrated } from '../../../../contract/memory.ts';
+import { foreign, otherShape, unmigrated, unopened } from '../../../../contract/memory.ts';
 import type { Place } from '../../../../contract/memory.ts';
-import type { Release } from '../../../domain/releases.ts';
+import type { Release, Rows, Step } from '../../../domain/releases.ts';
 import { disk } from '../driver.ts';
-import { copyOf, stamped } from '../forward.ts';
-import { file, open } from '../sqlite.ts';
-import type { Shelf } from '../sqlite.ts';
+import { copied, copyOf, fillingOf, forwarded, stamped } from '../forward.ts';
+import { file, open, Shelf } from '../sqlite.ts';
 import { held, names, outside, rowsIn, shapeOf } from './__setup__/held.ts';
 import { ran } from './__setup__/killed.ts';
-import { between, earlier, kept, later, ledger, made } from './__setup__/released.ts';
+import { refusing } from './__setup__/refusing.ts';
+import { between, earlier, kept, later, ledger, made, toC } from './__setup__/released.ts';
 
 const context = background();
 const decoder = new TextDecoder();
@@ -43,6 +44,35 @@ function copies(dir: string): readonly string[] {
     return readdirSync(dir).filter((name) => name.endsWith('.bak'));
 }
 
+// value: the time a proof keeps its copy at, so the names of the copy are known before it is made.
+const keptAt = new Date(Date.UTC(2026, 11, 6, 10, 15, 0));
+
+// value: the shelf of a memory opened to write with nothing judged nor brought forward, as an opener holds it between
+// its reading of the shape and its step.
+function connected(place: Place): Shelf {
+    return new Shelf(disk.open(place, file, 'write'));
+}
+
+// value: a database another program made at a path, at 0600, holding a table of its own and one row.
+function theirs(path: string): Buffer {
+    const other = new Database(path, { create: true });
+    other.run('CREATE TABLE theirs (word TEXT)');
+    other.run("INSERT INTO theirs VALUES ('mine')");
+    other.close(false);
+    chmodSync(path, 0o600);
+    return readFileSync(path);
+}
+
+// value: how many objects the schema of a database file holds, read from outside.
+function objectsIn(path: string): number {
+    return outside(
+        path,
+        (database) =>
+            database.query<{ objects: number }, []>('SELECT count(*) AS objects FROM sqlite_schema').get()
+                ?.objects ?? -1,
+    );
+}
+
 describe('forward', () => {
     test('a copy is named for the shape of the memory it holds and the time it was kept, in UTC, to the second', () => {
         // Given - a time
@@ -63,14 +93,21 @@ describe('forward', () => {
         await made(place, earlier);
 
         // When - the release C opens it
-        const rows = await rowsOf(await opened(place, later, ledger()));
+        const shelf = await opened(place, later, ledger());
+        const attached = shelf.database
+            .query<{ name: string }, []>('PRAGMA database_list')
+            .all()
+            .map((one) => one.name);
+        const rows = await rowsOf(shelf);
         const [name = 'none'] = copies(dir);
         const copy = join(dir, name);
 
-        // Then - it carries C's stamp and the rows B then C rewrote, and one copy holds A's stamp and rows, at 0600
-        expect([shapeOf(join(dir, file)), rows]).toStrictEqual([
+        // Then - it carries C's stamp and the rows B then C rewrote, its connection holds the memory alone, and one
+        // copy holds A's stamp and rows, at 0600
+        expect([shapeOf(join(dir, file)), rows, attached]).toStrictEqual([
             later,
             ['probe.moved/k1=one+b+c', 'probe.moved/k2=two+b+c'],
+            ['main'],
         ]);
         expect(name).toMatch(/^memory\.db\.shape-21\.\d{8}T\d{6}Z\.bak$/u);
         expect([lstatSync(copy).mode % 0o1000, shapeOf(copy), rowsIn(copy)]).toStrictEqual([
@@ -148,4 +185,165 @@ describe('forward', () => {
         expect([reached, untouched]).toStrictEqual([true, true]);
         expect([shapeOf(join(dir, file)), rows, integrity]).toStrictEqual([earlier, kept, 'ok']);
     }, 60_000);
+
+    // invariant: the stamp of the last release lands in the step that brings the rows forward, so a memory is never
+    // left with its rows moved under the stamp of its release, which the next opening would move again.
+    test('a stamp the disk refuses leaves the rows of the memory as they were, under its release', async () => {
+        // Given - a memory release A made, and a disk that refuses the stamp of C
+        const { dir, place } = held();
+        await made(place, earlier);
+        const driver = refusing(`PRAGMA user_version = ${String(later)}`);
+
+        // When - the release C opens it
+        const refused = await code(async () => await open(place, later, driver, ledger()));
+
+        // Then - it is not opened, and the memory holds A's stamp and A's rows
+        expect(refused).toBe(unopened.code);
+        expect([shapeOf(join(dir, file)), rowsIn(join(dir, file))]).toStrictEqual([earlier, kept]);
+    });
+
+    // invariant: a copy is filled under a name of its own and lands at its name whole, in one step, or not at all: a
+    // copy the disk refused halfway leaves no file at the name of a copy, and the file it was filled in holds nothing.
+    test('a copy the disk refuses halfway leaves no copy, an empty file under the name it was filled under, and the memory as it was', async () => {
+        // Given - a memory release A made, its bytes, and a disk that refuses the stamp of the copy
+        const { dir, place } = held();
+        await made(place, earlier);
+        const bytes = readFileSync(join(dir, file));
+        const driver = refusing('PRAGMA copy.user_version');
+
+        // When - the release C opens it
+        const refused = await code(async () => await open(place, later, driver, ledger()));
+        const filled = readdirSync(dir).filter((name) => name.endsWith('.filling'));
+
+        // Then - it is not opened, no copy stands, the file filled holds no table, and the memory is A's to the byte
+        expect([refused, copies(dir), filled.length]).toStrictEqual([unopened.code, [], 1]);
+        expect(objectsIn(join(dir, filled[0] ?? 'none'))).toBe(0);
+        expect(readFileSync(join(dir, file)).equals(bytes)).toBe(true);
+    });
+
+    // invariant: the copy is filled only in a file made where nothing stood: a file of another program at the name it
+    // is filled under, holding anything, is refused and left as it is.
+    test('a database of another program at the name the copy is filled under is refused, every byte of it as it was', async () => {
+        // Given - a memory release A made, and another program's database at the name its copy is filled under
+        const { dir, place } = held();
+        await made(place, earlier);
+        const filling = join(dir, fillingOf(earlier, keptAt));
+        const bytes = theirs(filling);
+        const shelf = connected(place);
+
+        // When - the copy is kept
+        const refused = await code(async () => await copied(shelf, place, earlier, keptAt));
+        await shelf.close();
+
+        // Then - it is not opened, the other database is as it was, and no copy stands
+        expect([refused, readFileSync(filling).equals(bytes), copies(dir)]).toStrictEqual([
+            unopened.code,
+            true,
+            [],
+        ]);
+    });
+
+    test('a file not of the memory\'s own at the name the copy is filled under is refused before anything is written to it', async () => {
+        // Given - a memory release A made, and an empty file that others may read at the name its copy is filled under
+        const { dir, place } = held();
+        await made(place, earlier);
+        const filling = join(dir, fillingOf(earlier, keptAt));
+        writeFileSync(filling, '');
+        chmodSync(filling, 0o644);
+        const shelf = connected(place);
+
+        // When - the copy is kept
+        const refused = await code(async () => await copied(shelf, place, earlier, keptAt));
+        await shelf.close();
+
+        // Then - it is refused as foreign, the file is still empty, and no copy stands
+        expect([refused, readFileSync(filling).length, copies(dir)]).toStrictEqual([
+            foreign.code,
+            0,
+            [],
+        ]);
+    });
+
+    // invariant: a file at the name of the copy means this run kept none: the memory is not opened, nothing is filled,
+    // and the words never say a copy was kept.
+    test('a file at the name of the copy is not opened over, every byte of it as it was, and nothing is filled', async () => {
+        // Given - a memory release A made, and another program's database at the name of its copy
+        const { dir, place } = held();
+        await made(place, earlier);
+        const name = join(dir, copyOf(earlier, keptAt));
+        const bytes = theirs(name);
+        const listed = names(dir);
+        const shelf = connected(place);
+
+        // When - the copy is kept
+        const refused = await code(async () => await copied(shelf, place, earlier, keptAt));
+        await shelf.close();
+
+        // Then - it is not opened, the other database is as it was, and the folder holds what it held
+        expect([refused, readFileSync(name).equals(bytes), names(dir)]).toStrictEqual([
+            unopened.code,
+            true,
+            listed,
+        ]);
+    });
+
+    // invariant: the copy is of the shape the memory holds inside its step: a memory another opener brought forward
+    // since its shape was read is never kept under the stamp it held before.
+    test('a memory brought forward since its shape was read is not copied under the stamp it held', async () => {
+        // Given - a memory release C made, and an opener that read it as release A
+        const { dir, place } = held();
+        await made(place, later);
+        const shelf = connected(place);
+
+        // When - the copy of release A is kept
+        const refused = await code(async () => await copied(shelf, place, earlier, keptAt));
+        await shelf.close();
+
+        // Then - it is not opened, and no copy stands
+        expect([refused, copies(dir)]).toStrictEqual([unopened.code, []]);
+    });
+
+    // invariant: a memory another opener brought forward between the reading of its shape and the step is opened as
+    // it is: no step runs twice.
+    test('a memory another opener brought forward first is opened as it is, no step run again', async () => {
+        // Given - a memory release A made, an opener that read it as release A, and another that brought it to C
+        const { dir, place } = held();
+        await made(place, earlier);
+        const shelf = connected(place);
+        await (await opened(place, later, ledger())).close();
+        const again = ledger(() => {
+            throw new Error('the step of C ran twice');
+        });
+
+        // When - the first brings it forward
+        forwarded(shelf, earlier, later, again);
+        const rows = await rowsOf(shelf);
+
+        // Then - it holds C's stamp and the rows C made once
+        expect([shapeOf(join(dir, file)), rows]).toStrictEqual([
+            later,
+            ['probe.moved/k1=one+b+c', 'probe.moved/k2=two+b+c'],
+        ]);
+    });
+
+    // invariant: a step is synchronous and returns nothing: a step that returns anything, as an asynchronous one does
+    // before its work ends, is refused inside the step, which lands nothing.
+    test('a step that returns something is refused as unmigrated, the memory as it was, to the byte', async () => {
+        // Given - a memory release A made, and a release C whose step moves rows, then answers a promise
+        const { dir, place } = held();
+        await made(place, earlier);
+        const bytes = readFileSync(join(dir, file));
+        const halfway: (rows: Rows) => unknown = async (rows) => {
+            toC(rows);
+            await Promise.resolve();
+        };
+        const step: Step = halfway;
+
+        // When - the release C opens it
+        const refused = await code(async () => await opened(place, later, ledger(step)));
+
+        // Then - it is refused as unmigrated, and its file is A's to the byte
+        expect(refused).toBe(unmigrated.code);
+        expect(readFileSync(join(dir, file)).equals(bytes)).toBe(true);
+    });
 });
