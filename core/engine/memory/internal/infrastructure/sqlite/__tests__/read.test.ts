@@ -146,23 +146,26 @@ describe('read', () => {
         ['an earlier release', earlier, later, behind.code],
         ['a later release', later, between, otherShape.code],
         ['an unknown stamp', 99, later, otherShape.code],
-    ])('a read with no engine of a memory of %s writes nothing and says why', async (_, memory, build, said) => {
-        // Given - a memory made at a stamp, closed
-        const { dir, place } = held();
-        await made(place, memory);
-        const listed = names(dir);
-        const bytes = readFileSync(join(dir, file));
+    ])(
+        'a read with no engine of a memory of %s writes nothing and says why',
+        async (_, memory, build, said) => {
+            // Given - a memory made at a stamp, closed
+            const { dir, place } = held();
+            await made(place, memory);
+            const listed = names(dir);
+            const bytes = readFileSync(join(dir, file));
 
-        // When - the command line of a build reads it
-        const refused = await code(async () => await read(place, build, disk, ledger()));
+            // When - the command line of a build reads it
+            const refused = await code(async () => await read(place, build, disk, ledger()));
 
-        // Then - it is refused, and the folder holds what it held, its file to the byte
-        expect([refused, names(dir), readFileSync(join(dir, file)).equals(bytes)]).toStrictEqual([
-            said,
-            listed,
-            true,
-        ]);
-    });
+            // Then - it is refused, and the folder holds what it held, its file to the byte
+            expect([
+                refused,
+                names(dir),
+                readFileSync(join(dir, file)).equals(bytes),
+            ]).toStrictEqual([said, listed, true]);
+        },
+    );
 
     test('testAReadOnlyInTheFolderItHolds', async () => {
         // Given - a memory, and a reader whose path leads to another folder

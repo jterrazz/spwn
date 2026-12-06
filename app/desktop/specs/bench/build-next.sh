@@ -9,7 +9,9 @@ trap 'rm -rf native/gen' EXIT
 # invariant: the engine the app carries is the TypeScript engine `make darwin` builds, checks and signs, with the guard
 # of its root steps beside it under the name its kernel resolves from the engine's own folder, and the command line
 # `make darwin` builds and signs by the same identity, `bin/spwn`, the program the window's terminal and command run
-# (QA-FINAL's N1).
+# (QA-FINAL's N1). Before anything is built, the memory of this build must head the ledger of releases, so no release
+# ships a moved memory with no step to bring the last release's forward (`make memory-released`, MEM-MIGRATE).
+(cd "$root" && make -s memory-released)
 (cd "$root" && make -s darwin)
 engine="$root/.artifacts/bun/darwin-arm64/engine"
 guard="$root/.artifacts/bun/darwin-arm64/spwn-supervise"

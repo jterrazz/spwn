@@ -22,8 +22,10 @@ pub const LOCK: &str = "engine.lock";
 pub const MEMORY: &str = "memory.db";
 const BESIDE: [&str; 2] = ["-wal", "-shm"];
 
-// value: the code of the one refusal the window offers a repair for: a memory of another shape than the build's.
+// value: the codes of the refusals the window offers a fresh memory for: a memory of a shape the build does not bring
+// value: forward, and one of an earlier release a release could not bring forward, left as it was beside its copy.
 pub const OTHER_SHAPE: &str = "memory.other-shape";
+pub const UNMIGRATED: &str = "memory.unmigrated";
 
 // value: the most of the lock read: a refusal is one line of a few hundred bytes.
 const LONGEST: u64 = 64 << 10;
@@ -103,7 +105,7 @@ pub fn refusal(engine: &Engine, state: &Path) -> Option<Refusal> {
     let marked = marked(state, last.pid);
     let said = last.said.or_else(|| marked.as_ref().map(told))?;
     let code = marked.map(|marked| marked.code);
-    let fresh = code.as_deref() == Some(OTHER_SHAPE);
+    let fresh = matches!(code.as_deref(), Some(OTHER_SHAPE | UNMIGRATED));
     Some(Refusal { said, code, fresh })
 }
 

@@ -2,13 +2,7 @@ import type { Database } from 'bun:sqlite';
 
 import { damaged } from '../../../../../kernel/record/record.ts';
 import type { Row } from '../../../../../kernel/record/record.ts';
-
-// value: the rows of the memory read and written on one connection, inside whatever step it is in.
-export type Rows = {
-    readonly delete: (store: string, key: string) => void;
-    readonly list: (store: string) => readonly Row[];
-    readonly put: (store: string, key: string, document: Uint8Array) => void;
-};
+import type { Rows } from '../../domain/releases.ts';
 
 // value: the one statement each act of the memory runs, as the oracle runs it; a row's store and key are read as their
 // bytes, so a name that is no UTF-8 is never read as another.
@@ -54,6 +48,7 @@ export function named(rows: readonly Kept[]): Row[] {
     });
 }
 
+// value: the rows of the memory read and written on one connection, inside whatever step it is in.
 export function rowsOf(database: Database): Rows {
     return {
         delete: (store, key) => {

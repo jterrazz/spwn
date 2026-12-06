@@ -52,7 +52,12 @@ describe('releases', () => {
         // Given - the ledger
 
         // When - the steps owed from each stamp are listed
-        const owed = [stepsFrom(1, ledger), stepsFrom(2, ledger), stepsFrom(3, ledger), stepsFrom(9, ledger)];
+        const owed = [
+            stepsFrom(1, ledger),
+            stepsFrom(2, ledger),
+            stepsFrom(3, ledger),
+            stepsFrom(9, ledger),
+        ];
 
         // Then - A owes B then C, B owes C, the head and an unknown stamp owe nothing
         expect(owed).toStrictEqual([[second, third], [third], [], []]);

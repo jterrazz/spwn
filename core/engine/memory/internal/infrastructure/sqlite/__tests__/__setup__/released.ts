@@ -2,7 +2,6 @@ import { background } from '../../../../../../../kernel/confirmation/context.ts'
 import type { Place } from '../../../../../contract/memory.ts';
 import type { Release, Step } from '../../../../domain/releases.ts';
 import { open } from '../../sqlite.ts';
-import { outside } from './held.ts';
 
 // value: the stamps of three releases a proof brings a memory through: A, the earlier, B, and C, the later.
 export const earlier = 21;
@@ -47,16 +46,4 @@ export async function made(place: Place, stamp: number): Promise<void> {
         await shelf.put(background(), 'probe.kept', key, encoder.encode(document));
     }
     await shelf.close();
-}
-
-// value: every row a database file holds, read from outside, as `store/key=document`.
-export function rowsIn(path: string): readonly string[] {
-    return outside(path, (database) =>
-        database
-            .query<{ document: Uint8Array; key: string; store: string }, []>(
-                'SELECT store, key, document FROM row ORDER BY store, key',
-            )
-            .all()
-            .map((row) => `${row.store}/${row.key}=${decoder.decode(row.document)}`),
-    );
 }

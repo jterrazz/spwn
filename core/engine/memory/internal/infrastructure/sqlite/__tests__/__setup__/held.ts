@@ -52,6 +52,20 @@ export function outside<T>(path: string, reads: (database: Database) => T): T {
     }
 }
 
+const decoder = new TextDecoder();
+
+// value: every row a database file holds, read from outside, as `store/key=document`.
+export function rowsIn(path: string): readonly string[] {
+    return outside(path, (database) =>
+        database
+            .query<{ document: Uint8Array; key: string; store: string }, []>(
+                'SELECT store, key, document FROM row ORDER BY store, key',
+            )
+            .all()
+            .map((row) => `${row.store}/${row.key}=${decoder.decode(row.document)}`),
+    );
+}
+
 // value: the stamp of the shape a memory holds, read from outside.
 export function shapeOf(path: string): number {
     return outside(

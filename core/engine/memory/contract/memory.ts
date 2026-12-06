@@ -39,7 +39,21 @@ export const otherShape = new Mode({
     code: 'memory.other-shape',
     repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory',
     type: refused,
-    when: "the memory holds another shape than this build's, so this build neither reads it nor writes over it",
+    when: 'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it',
+});
+
+export const behind = new Mode({
+    code: 'memory.behind',
+    repair: 'open Spwn, which brings its memory forward to this release, then ask again',
+    type: refused,
+    when: 'the memory is of an earlier release, which only the engine brings forward, so nothing of it was read or written',
+});
+
+export const unmigrated = new Mode({
+    code: 'memory.unmigrated',
+    repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory; the copy kept beside it holds the memory as it was',
+    type: failed,
+    when: 'the memory of an earlier release could not be brought forward to this one, so it was left as it was, and a copy of it kept beside it',
 });
 
 export const unshaped = new Mode({

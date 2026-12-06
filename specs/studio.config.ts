@@ -29,6 +29,8 @@ export default defineConfig({
                     "the engine of the recording's world as a program, which replay.test.ts runs in that world's home",
                 'port/replay/__setup__/tart.ts':
                     "the stand-in of the engine's own tart in the recording's world, which world.ts builds with bun build --compile",
+                'architecture/memory/__setup__/released.ts':
+                    'the check `make memory-released` runs first in a release build: the stamp of the memory heads the ledger of releases',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },
