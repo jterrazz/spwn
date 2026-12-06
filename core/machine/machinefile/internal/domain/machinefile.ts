@@ -1,5 +1,6 @@
 import { byBytes, items, keys, marshal } from '../../../../kernel/call/json.ts';
 import type { Given, Step } from '../../contract/documents.ts';
+import { libraryName } from '../../contract/machinefile.ts';
 import { badExtends, badFile, badPhase, unknownKey, waitsOnItself } from '../../contract/modes.ts';
 
 function sorted(names: Iterable<string>): string[] {
@@ -83,6 +84,21 @@ function extending(file: string, read: Declared): readonly [Declared, readonly s
     return [own, many.map(String)];
 }
 
+// invariant: a file of a shared source, `@<source>/<name>`, extends names of the Library alone: a path it named would be
+// the owner's project read on a word the source wrote, so the chain is refused by that file before its parents are
+// read.
+function shared(file: string, parents: readonly string[]): void {
+    if (!file.startsWith('@')) {
+        return;
+    }
+    const path = parents.find((parent) => !libraryName(parent));
+    if (path !== undefined) {
+        throw badExtends.of(
+            `${file}: a file of a shared source extends names of the Library alone, and ${path} is a path of the project`,
+        );
+    }
+}
+
 class Resolver {
     readonly #read: Read;
     readonly #done = new Map<string, ReadonlyMap<string, Given> | undefined>();
@@ -108,6 +124,7 @@ class Resolver {
             throw badExtends.of(`${file}: a chain of more than ${String(most)} files`);
         }
         const [own, parents] = extending(file, await this.#read(file));
+        shared(file, parents);
         this.#done.set(file, undefined);
         const given = await this.#inherited(file, parents, path);
         const resolved = new Map<string, Given>();

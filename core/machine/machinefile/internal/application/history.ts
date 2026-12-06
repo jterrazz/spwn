@@ -3,7 +3,13 @@ import type { Machine } from '../../../../extension/machine.ts';
 import { strict } from '../../../../extension/strict.ts';
 import { keys as keysOf, marshal, marshalMap, Raw } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { applies, followed, follows, record as recordDocument } from '../../contract/documents.ts';
+import {
+    applies,
+    followed,
+    follows,
+    project,
+    record as recordDocument,
+} from '../../contract/documents.ts';
 import type { Followed, Following } from '../../contract/documents.ts';
 import { followsAnother, followsNone } from '../../contract/modes.ts';
 import type { Keyed } from './planning.ts';
@@ -13,6 +19,12 @@ import type { Keyed } from './planning.ts';
 export async function lastFollowed(context: Context, machine: Machine): Promise<Followed> {
     const kept = await historyOf(followed, context, machine, follows);
     return kept.at(-1) ?? { file: '' };
+}
+
+// value: the source a listing names for a file: its shared source for a Library name that says one, else the project.
+export function sourceOf(file: string): string {
+    const slash = file.indexOf('/');
+    return file.startsWith('@') && slash > 1 ? file.slice(0, slash) : project;
 }
 
 // invariant: a file named is the file read; none named is the file the machine follows, and a machine that follows

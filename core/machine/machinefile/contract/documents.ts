@@ -62,7 +62,8 @@ export const applied = wire.document('Applied', {
     digest: wire.text(),
 });
 
-// value: where a Machinefile is read from: the folder of the project, the one source this brick reads a file from.
+// value: where a Machinefile is read from: the folder of the project, for a path and for a bare name of the owner's
+// Library, which is that folder too; a file of a shared source says its source, `@<source>`.
 export const project = 'project';
 
 // value: a Machinefile a machine reads: its path, its source, the hour of its nightly update, and whether the machine

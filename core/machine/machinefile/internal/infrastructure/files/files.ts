@@ -109,23 +109,36 @@ function imaged(name: string, keys: ReadonlyMap<string, string>): ReadonlyMap<st
     return new Map([['vm', JSON.stringify({ image })]]);
 }
 
-// invariant: a Library name is read from the Library alone, never from the project, and a path from the project alone,
-// `./` before it said and left: `./machines/dev.yaml` is the project's `machines/dev.yaml`. A path is read only below
-// the project's folder `machines/`, and any other is refused before the project is read. A file of the Library says its
-// kind and its summary, the Library's own words, which no key owns: one of kind `image` is read as its build, one of
-// another kind than `machinefile` is refused, and the two are left out of what it declares. With no Library, a Library
-// name is a file nobody gives.
+function pathOf(name: string): string {
+    return name.startsWith('./') ? name.slice(2) : name;
+}
+
+// invariant: a Machinefile an image is built from, named by a path, is read only below the project's folder
+// `machines/`, and any other path is refused before the project is read; a Library name is read where `sourced` reads
+// it.
+export function imaging(files: Files): Files {
+    return {
+        read: async (context, name) => {
+            if (!libraryName(name) && !confined(pathOf(name))) {
+                throw unreadable.of(
+                    `${name}: a Machinefile of the project is read by a clean path below its folder ${machines}/, and this one is not`,
+                );
+            }
+            return await files.read(context, name);
+        },
+    };
+}
+
+// invariant: a Library name is read from the Library alone, never from the project, a shared source at the commit its
+// record holds, and a path from the project alone, `./` before it said and left: `./machines/dev.yaml` is the project's
+// `machines/dev.yaml`. A file of the Library says its kind and its summary, the Library's own words, which no key owns:
+// one of kind `image` is read as its build, one of another kind than `machinefile` is refused, and the two are left out
+// of what it declares. With no Library, a Library name is a file nobody gives.
 export function sourced(project: Files, library: Library | undefined): Files {
     return {
         read: async (context, name) => {
             if (!libraryName(name)) {
-                const path = name.startsWith('./') ? name.slice(2) : name;
-                if (!confined(path)) {
-                    throw unreadable.of(
-                        `${name}: a Machinefile of the project is read by a clean path below its folder ${machines}/, and this one is not`,
-                    );
-                }
-                return await project.read(context, path);
+                return await project.read(context, pathOf(name));
             }
             if (library === undefined) {
                 return [new Map(), false];

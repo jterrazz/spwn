@@ -156,6 +156,15 @@ function besideOf(grounds: Grounds): (given: Given) => Besides {
     };
 }
 
+// value: what a followed file declares under a key, read from the project or the program's Library.
+function followedOf(
+    project: Files,
+    given: Given,
+    library: Besides['library'],
+): ReturnType<typeof declared> {
+    return declared(project, given.open(machinefile(project, [], undefined, library)), library);
+}
+
 // invariant: root is made once, here, over the kernel the composition root hands. The parts, the Machinefile and the
 // plugins reach it through the one port that refuses every far call (`rooted`); the machines reach the guest's raw port
 // for the fleet's two fixed step lists alone, the admin key at a boot and the poweroff, none read from an input.
@@ -177,7 +186,7 @@ function spaced(grounds: Grounds): Spaces {
             }),
             ...(besides(given).calls ?? []),
         ],
-        declared: (given) => declared(project, given.open(machinefile(project, [], undefined))),
+        declared: (given) => followedOf(project, given, besides(given).library),
         fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
         here: (shelf) => here(shelf),
         lists: grounds.lists ?? [],
@@ -203,7 +212,7 @@ function spaced(grounds: Grounds): Spaces {
                 ...(settings.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
-            const files = machinefile(project, keys, ported);
+            const files = machinefile(project, keys, ported, library);
             builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
             return [
                 overview(given.needs, given.briefs, given.stopped, given.reads),

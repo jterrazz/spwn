@@ -3,6 +3,8 @@ import { settled } from '@spwn/test/double';
 import { join } from 'node:path';
 
 import type { Besides } from '../../../core.ts';
+import { strict } from '../../../extension/strict.ts';
+import { plan } from '../../../machine/machinefile/contract/documents.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 
@@ -20,8 +22,7 @@ function sourceOf(held: Map<string, string>): () => Besides {
 }
 
 function digestOf(said: string): string {
-    const plan: unknown = JSON.parse(said);
-    return (plan as { readonly digest: string }).digest;
+    return strict(said, plan).digest;
 }
 
 afterEach(settled);
@@ -35,30 +36,45 @@ describe('sourced', () => {
     // amendment 187, MF-2b).
     test('a machine of the composed core follows a shared Machinefile, and a source that moves changes the digest of its plan', async () => {
         // Given - the composed core over a Library whose `@studio/dev` says `ours`, and a project file that extends it
-        const held = new Map([['@studio/dev', "kind: machinefile\nsummary: 'Dev.'\nexample: ours\n"]]);
+        const held = new Map([
+            ['@studio/dev', "kind: machinefile\nsummary: 'Dev.'\nexample: ours\n"],
+        ]);
         const on = await fleet([{ name: 'dev', running: true }], {
             besides: sourceOf(held),
             extensions: [example()],
         });
         lay(join(on.project, 'Machinefile'), "extends: '@studio/dev'\n");
 
-        // When - dev follows the shared file and plans it, the project's file is planned, the source moves, dev plans
-        // again and applies the plan shown before
+        // When - dev follows and plans the shared file, plans the project's, the source moves, dev applies the old plan
         const followed = await on.run('machinefile', 'follow', '--on', 'dev', '@studio/dev');
         const [, before] = await on.run('machinefile', 'plan', '--on', 'dev');
         const [, own] = await on.run('machinefile', 'plan', '--on', 'dev', 'Machinefile');
         held.set('@studio/dev', "kind: machinefile\nsummary: 'Dev.'\nexample: theirs\n");
         const [, after] = await on.run('machinefile', 'plan', '--on', 'dev');
-        const stale = await on.run('machinefile', 'apply', '--on', 'dev', '--seen', digestOf(before), '--yes');
+        const stale = await on.run(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            digestOf(before),
+            '--yes',
+        );
 
         // Then - both plans read the shared file, the digest moved with the source, and the stale plan ran nothing
-        expect([followed[0], before.includes('"file":"@studio/dev"'), before.includes('say ours')]).toStrictEqual([
-            0,
+        expect([
+            followed[0],
+            before.includes('"file":"@studio/dev"'),
+            before.includes('say ours'),
+        ]).toStrictEqual([0, true, true]);
+        expect(own).toContain('say ours');
+        expect([after.includes('say theirs'), digestOf(after) === digestOf(before)]).toStrictEqual([
             true,
+            false,
+        ]);
+        expect([stale[0], stale[2].startsWith('machinefile.plan-changed')]).toStrictEqual([
+            2,
             true,
         ]);
-        expect(own.includes('say ours')).toBe(true);
-        expect([after.includes('say theirs'), digestOf(after) === digestOf(before)]).toStrictEqual([true, false]);
-        expect([stale[0], stale[2].startsWith('machinefile.plan-changed')]).toStrictEqual([2, true]);
     });
 });

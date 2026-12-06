@@ -4,7 +4,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import { byBytes } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import { follows, night as nightDocument, nights, project } from '../../contract/documents.ts';
+import { follows, night as nightDocument, nights } from '../../contract/documents.ts';
 import type {
     Applied,
     Diff,
@@ -38,7 +38,7 @@ import { carry } from './carry.ts';
 import { chainOf, declaredOf } from './chain.ts';
 import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
-import { fileOf, followedOnly, keep, lastFollowed, recordOf } from './history.ts';
+import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
 import { due, hourOf, rfc3339 } from './night.ts';
 import { errorOf, flat, moves, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
@@ -184,9 +184,9 @@ export class Machinefiles {
         });
     }
 
-    // invariant: a validation asks no owner to plan and runs nothing on any machine: each file is read below the
-    // project's folder, and every key nothing owns, and every document its owner does not read, is said with what to
-    // write instead. A file that cannot be read is one refusal, of the whole file.
+    // invariant: a validation asks no owner to plan and runs nothing on any machine: each file is read where its word
+    // says, the project or the Library, and every key nothing owns, and every document its owner does not read, is
+    // said with what to write instead. A file that cannot be read is one refusal, of the whole file.
     async validate(context: Context, _machine: Machine, input: ValidateInput): Promise<Validation> {
         const files = [];
         for (const file of input.machinefile.split(/\s+/u).filter((one) => one !== '')) {
@@ -221,7 +221,8 @@ export class Machinefiles {
             return { machine: machine.name(), files: [] };
         }
         const nightly = last.nightly ?? '';
-        const head = { file: last.file, source: project, ...(nightly === '' ? {} : { nightly }) };
+        const source = sourceOf(last.file);
+        const head = { file: last.file, source, ...(nightly === '' ? {} : { nightly }) };
         try {
             const keys = await this.#plan(context, machine, last.file, {
                 phase: '',

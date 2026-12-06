@@ -23,7 +23,10 @@ function libraryOf(held: Map<string, string>, asked: string[] = []): Library {
 // value: a shared source `@studio` whose `dev` extends its `base`, beside a Machinefile of the owner's that extends it.
 function studio(): Map<string, string> {
     return new Map([
-        ['@studio/dev', "kind: machinefile\nsummary: 'Dev.'\nextends: '@studio/base'\ngreeting: hello\n"],
+        [
+            '@studio/dev',
+            "kind: machinefile\nsummary: 'Dev.'\nextends: '@studio/base'\ngreeting: hello\n",
+        ],
         ['@studio/base', "kind: machinefile\nsummary: 'Base.'\ngreeting: hi\nwords: [base]\n"],
         ['@studio/sly', "kind: machinefile\nsummary: 'Sly.'\nextends: Machinefile\n"],
     ]);
@@ -51,7 +54,15 @@ describe('sourced', () => {
         const [followed] = await dev.command('machinefile', 'follow', '--on', 'dev', '@studio/dev');
         const [, shown] = await dev.command('machinefile', 'plan', '--on', 'dev');
         const read = strict(shown, plan);
-        const [applied] = await dev.command('machinefile', 'apply', '--on', 'dev', '--seen', read.digest, '--yes');
+        const [applied] = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            read.digest,
+            '--yes',
+        );
         const [, told] = await dev.command('machinefile', 'explain', '--on', 'dev');
         const [, listed] = await dev.command('machinefile', 'list', '--on', 'dev');
         const [, own] = await lab.command('machinefile', 'plan', '--on', 'lab', 'Machinefile');
@@ -71,9 +82,9 @@ describe('sourced', () => {
             { key: 'greeting', value: 'hello', from: '@studio/dev' },
             { key: 'words', value: ['base'], from: '@studio/base' },
         ]);
-        expect(strict(listed, listing).files.map((one) => [one.file, one.source, one.matches])).toStrictEqual([
-            ['@studio/dev', '@studio', false],
-        ]);
+        expect(
+            strict(listed, listing).files.map((one) => [one.file, one.source, one.matches]),
+        ).toStrictEqual([['@studio/dev', '@studio', false]]);
         expect(strict(own, plan).steps).toStrictEqual([
             { key: 'greeting', does: 'say hi to lab', run: 'say hi' },
             { key: 'words', does: 'say a', run: 'say a' },
@@ -87,24 +98,43 @@ describe('sourced', () => {
         // Given - dev following `@studio/dev`, and the digest of its plan at the source's first commit
         const project = await projectOf();
         const held = studio();
-        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined, libraryOf(held)));
+        const dev = machineOf(
+            'dev',
+            compose(project.files, [greeting, words], undefined, libraryOf(held)),
+        );
         await dev.command('machinefile', 'follow', '--on', 'dev', '@studio/dev');
         const before = await digestOf(dev);
 
         // When - the source moves to a commit whose base says another word, and the plan shown before is applied
         held.set('@studio/base', "kind: machinefile\nsummary: 'Base.'\nwords: [there]\n");
         const after = await digestOf(dev);
-        const stale = await dev.command('machinefile', 'apply', '--on', 'dev', '--seen', before, '--yes');
+        const stale = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            before,
+            '--yes',
+        );
         const ranStale = [...dev.ran];
-        const [fresh] = await dev.command('machinefile', 'apply', '--on', 'dev', '--seen', after, '--yes');
+        const [fresh] = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            after,
+            '--yes',
+        );
 
         // Then - the digest moved, the stale plan was refused with nothing run, and the plan of now ran
-        expect([before === after, stale[0], stale[2].startsWith('machinefile.plan-changed'), ranStale]).toStrictEqual([
-            false,
-            2,
-            true,
-            [],
-        ]);
+        expect([
+            before === after,
+            stale[0],
+            stale[2].startsWith('machinefile.plan-changed'),
+            ranStale,
+        ]).toStrictEqual([false, 2, true, []]);
         expect([fresh, dev.ran]).toStrictEqual([0, ['say hello', 'say there']]);
     });
 
@@ -113,10 +143,17 @@ describe('sourced', () => {
     test('a file of a shared source that extends a path of the project is refused, and the project is not read', async () => {
         // Given - a project holding a Machinefile, and a shared file that extends it by its path
         const project = await projectOf({ Machinefile: 'greeting: hello\n' });
-        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined, libraryOf(studio())));
+        const library = libraryOf(studio());
+        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined, library));
 
         // When - the shared file is planned
-        const [exit, said, refused] = await dev.command('machinefile', 'plan', '--on', 'dev', '@studio/sly');
+        const [exit, said, refused] = await dev.command(
+            'machinefile',
+            'plan',
+            '--on',
+            'dev',
+            '@studio/sly',
+        );
 
         // Then - the chain is refused by the shared file's name, and nothing ran
         expect([exit, said, refused, dev.ran]).toStrictEqual([
@@ -144,7 +181,7 @@ describe('sourced', () => {
 
         // Then - the document comes from the Library's base, read through the Library
         expect(said).toStrictEqual(['@studio/dev', '["base"]', true]);
-        expect(asked.includes('@studio/base')).toBe(true);
+        expect(asked).toContain('@studio/base');
     });
 
     // invariant: with no Library handed, a Library name is a file nobody gives, never a path of the project.
