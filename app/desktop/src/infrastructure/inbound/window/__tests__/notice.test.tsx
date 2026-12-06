@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import type { Freshened } from '../../../../application/gateway/shell.ts';
+import { Named } from '../engine-line.ts';
 import { FRESH, freshSaid } from '../form.tsx';
 import type { Freshen } from '../freshened.ts';
 import { Notice } from '../notice.tsx';
@@ -49,6 +50,23 @@ describe('notice', () => {
             expect(html.includes(`>${FRESH.ask}</button>`)).toBe(offered);
         },
     );
+
+    test('a stopped engine is said with the name of the app the window is named in, the product where none is', async () => {
+        // Given - a stopped engine
+        const line: EngineLine = { state: 'stopped' };
+
+        // When - the notice is drawn in the window named Spwn Next, and in one named by no process
+        const named = await component.render(
+            createElement(Named.Provider, { value: 'Spwn Next' }, createElement(Notice, { fresh: undefined, line })),
+        );
+        const unnamed = await drawn(line);
+
+        // Then - each says to reopen the app it is named in
+        expect([named.html.text, unnamed].map((html) => /<span>Engine stopped\. [^<]*<\/span>/u.exec(html)?.[0])).toStrictEqual([
+            '<span>Engine stopped. Quit and reopen Spwn Next to start it.</span>',
+            '<span>Engine stopped. Quit and reopen Spwn to start it.</span>',
+        ]);
+    });
 
     test('what a fresh memory became is said in the window: the name it took, or why nothing moved', () => {
         // Given - the memory set aside, and a yes the process refused

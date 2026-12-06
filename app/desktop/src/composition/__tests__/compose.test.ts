@@ -32,10 +32,11 @@ function saying(...lines: EngineLine[]): Engine {
     };
 }
 
-function followed(engine: Engine): Followed {
+function followed(engine: Engine, app?: string): Followed {
     let drawn = 0;
     const said: string[] = [];
     const shell: Shell = {
+        ...(app === undefined ? {} : { app }),
         allow: () => undefined,
         drawn: () => {
             drawn += 1;
@@ -64,11 +65,37 @@ describe('compose', () => {
     });
 
     test('says the engine is stopped when the engine says so', () => {
-        // Given - an engine that says it is stopped
-        const desktop = followed(saying({ state: 'stopped' }));
+        // Given - an engine that says it is stopped, in the window of the app the process names Spwn Next
+        const desktop = followed(saying({ state: 'stopped' }), 'Spwn Next');
 
-        // Then - it says stopped, and that reopening Spwn Next starts it again, naming no other app
-        expect(desktop.said().at(-1)).toBe('Engine stopped. Quit and reopen Spwn to start it.');
+        // Then - it says stopped, and that reopening the app the process names starts it again, naming no other app
+        expect(desktop.said().at(-1)).toBe('Engine stopped. Quit and reopen Spwn Next to start it.');
+    });
+
+    test("says the app by the name its process gives, and the product's where no process names it", () => {
+        // Given - one engine that answers and judges nothing yet, then one with no engine installed, in each window
+        const lines: EngineLine[] = [{ state: 'judging' }, { state: 'absent' }];
+
+        // When - the window of each channel's app, and one no process names, follow them
+        const said = [followed(saying(...lines), 'Spwn Next'), followed(saying(...lines), 'Spwn'), followed(saying(...lines))].map(
+            (desktop) => desktop.said(),
+        );
+
+        // Then - each says the name it was given, and the product's word when none was
+        expect(said).toStrictEqual([
+            [
+                'The engine answers. Spwn Next shows nothing until the engine says whether it can be read.',
+                'No engine is installed on this Mac. Open Spwn Next to install it.',
+            ],
+            [
+                'The engine answers. Spwn shows nothing until the engine says whether it can be read.',
+                'No engine is installed on this Mac. Open Spwn to install it.',
+            ],
+            [
+                'The engine answers. Spwn shows nothing until the engine says whether it can be read.',
+                'No engine is installed on this Mac. Open Spwn to install it.',
+            ],
+        ]);
     });
 
     test('says no engine answers, and where, when none is there', () => {

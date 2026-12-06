@@ -139,7 +139,7 @@ describe('keyed', () => {
             1,
             [],
             '',
-            `${closed.when}\n  repair: ${closed.repair}\n`,
+            `${closed.when}: Spwn Next\n  repair: ${closed.repair}\n`,
         ]);
     });
 
@@ -198,7 +198,7 @@ describe('keyed', () => {
             said.stdout,
             said.stderr,
             existsSync(join(home, '.local')),
-        ]).toStrictEqual([1, '', `${closed.when}\n  repair: ${closed.repair}\n`, false]);
+        ]).toStrictEqual([1, '', `${closed.when}: Spwn Next\n  repair: ${closed.repair}\n`, false]);
     });
 
     test('the entry run as devices key never asks an engine whose socket stands in a folder open to others', async () => {

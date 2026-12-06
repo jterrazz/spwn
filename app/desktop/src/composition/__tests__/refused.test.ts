@@ -99,6 +99,25 @@ describe('refused', () => {
         },
     );
 
+    test("a refused start names the app by the name its process gives (SPACES-3 read, finding 1)", async () => {
+        // Given - an engine nobody answers, and the shell of the app its process names Spwn Next, which read a refusal
+        const work = working(thrown);
+        const lines: EngineLine[] = [];
+        const shell = {
+            app: 'Spwn Next',
+            refused: async () => await Promise.resolve({ said: 'the home is not absolute' }),
+        };
+
+        // When - the line of the engine is followed, and the shell has read the refusal
+        refusedIn(nobody().engine, shell, work).follow((line) => {
+            lines.push(line);
+        });
+        await work.settled();
+
+        // Then - the engine is said that app's
+        expect(lines.at(-1)?.unplaced).toBe("Spwn Next's engine refused to open: the home is not absolute.");
+    });
+
     test('a refusal read once is said at once with each line after it, never flickering back to reopen (amendment 178)', async () => {
         // Given - an engine nobody answers, and a shell that read the memory's refusal
         const work = working(thrown);

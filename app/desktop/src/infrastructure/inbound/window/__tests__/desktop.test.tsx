@@ -386,6 +386,23 @@ describe('desktop', () => {
         expect(drawn.match(/class="(?:sw|nl|nf|rz|bar|page)"/gu)).toHaveLength(6);
     });
 
+    test("the window says its app by the name the shell holds, the one its process gives (SPACES-3 read, finding 1)", async () => {
+        // Given - a desk of the app its process names Spwn Next, the engine stopped
+        const said = spoken();
+        const shell = { ...shelled().shell, app: 'Spwn Next' };
+        const held = desk(said.engine, shell, work);
+        said.navigation(NAVIGATION);
+        said.line({ state: 'stopped' });
+
+        // When - the desktop is drawn
+        const drawn = await rendered(
+            createElement(Desktop, { held, question: () => undefined, shell }),
+        );
+
+        // Then - the foot says to reopen that app, and no other
+        expect(drawn).toContain('title="Engine stopped. Quit and reopen Spwn Next to start it."');
+    });
+
     test('a key moves the desktop only with Command held', async () => {
         // Given - Agent, reached from the first page by ⌘2
         const agent = keyed(START, { command: true, control: false, key: '2' });

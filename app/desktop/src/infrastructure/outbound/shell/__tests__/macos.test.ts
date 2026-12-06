@@ -77,6 +77,28 @@ describe('macos', () => {
         ]);
     });
 
+    test("the name of the app is read beside its launch, Tauri's product name, and the shell says it (SPACES-3 read, finding 1)", () => {
+        // Given - a launch of the app named Spwn Next, one of a name that is empty, and one of a name that is no text
+        const answers = [
+            { app: 'Spwn Next', dev: false, words: [] },
+            { app: '', dev: false, words: [] },
+            { app: 7, dev: false, words: [] },
+        ];
+        const work = { begin: () => undefined, settled: async () => {} };
+
+        // When - each is read, and a shell is made for the app its process names
+        const read = answers.map((said) => launchOf(said));
+        const shell = macosShell(work, undefined, undefined, undefined, 'Spwn Next');
+
+        // Then - a name is read when it is a text that says one, and the shell holds the one it was handed
+        expect(read).toStrictEqual([
+            { app: 'Spwn Next', dev: false, words: [] },
+            { dev: false, words: [] },
+            { dev: false, words: [] },
+        ]);
+        expect(shell.app).toBe('Spwn Next');
+    });
+
     test('what the window keeps is kept apart for each HOME, so a run under another HOME starts as at first', () => {
         // Given - one store of the webview, shared by every run of the same user, and a work that runs nothing
         const texts = new Map<string, string>();

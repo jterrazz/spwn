@@ -1,5 +1,5 @@
-import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { accessSync, constants, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { channels } from '../../../core/kernel/configuration/channels.ts';
@@ -157,6 +157,56 @@ describe('bundle', () => {
                 othersApp: others.filter((one) => app.includes(socketOf(one))),
                 othersDoor: others.filter((one) => door.includes(doorOf(one))),
             }).toStrictEqual({ app: true, door: true, othersApp: [], othersDoor: [] });
+        },
+    );
+
+    // invariant: the command line of a bundle was baked as its channel: closed, it sends the owner to its own command,
+    // never to another channel's (SPACES-3 read, finding 3). It is run once, in a home made for the run.
+    test.each(all)(
+        "%s: the bundle's command line, asked with its app closed, says to open the channel's own command",
+        (channel) => {
+            // Given - the command line of the channel's bundle, and a home of the run where no engine answers
+            const { commandLine } = bundleOf(channel);
+            const home = mkdtempSync(join(tmpdir(), 'spwn-bundle-'));
+
+            // When - it is asked the status
+            const asked = Bun.spawnSync([commandLine, 'status'], {
+                env: { HOME: home, PATH: '/usr/bin:/bin' },
+            });
+            rmSync(home, { force: true, recursive: true });
+
+            // Then - it says the app is not open, and to open it by the channel's leaf
+            expect({ exit: asked.exitCode, stderr: asked.stderr.toString() }).toStrictEqual({
+                exit: 3,
+                stderr: `Spwn is not open. Open it: ${channels[channel].leaf} open\n`,
+            });
+        },
+    );
+
+    // invariant: every program built from the TypeScript carries the whole table of the channels as data, and says
+    // only its own channel's row (design/SPACES.md, "The table is data, never said"): another channel's words lie once
+    // in its engine and once in its command line, as that table, and never in the app's own program.
+    test.each(all)(
+        "%s: another channel's words lie in the bundle only as the table, once in the engine and the command line",
+        (channel) => {
+            // Given - the engine, the command line and the app's program of the channel's bundle, read as they are
+            const { commandLine, engine, program } = bundleOf(channel);
+            const held = [engine, commandLine, program].map((file) =>
+                readFileSync(file).toString('latin1'),
+            );
+
+            // When - each word that names another channel alone is counted in each
+            const counted = all
+                .filter((one) => one !== channel)
+                .flatMap((one) => {
+                    const { app, id, leaf } = channels[one];
+                    return [id, app, leaf].filter((word) => word.toLowerCase() !== 'spwn');
+                })
+                .map((word) => [word, held.map((text) => text.split(word).length - 1)] as const);
+
+            // Then - each lies once in the engine and the command line, and never in the app's program
+            expect(counted).toStrictEqual(counted.map(([word]) => [word, [1, 1, 0]] as const));
+            expect(counted.length).toBeGreaterThan(0);
         },
     );
 

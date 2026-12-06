@@ -341,6 +341,22 @@ describe('channels', () => {
             ['app/x/specs/bench/build-x.sh: names a channel'],
         ],
         [
+            "a skill page that names another channel than the sources'",
+            { 'core/x/x/skill/SKILL.md': '# x\n\nRepair: remove the items under sh.spwn.app.\n' },
+            ['core/x/x/skill/SKILL.md: names a channel'],
+        ],
+        [
+            "a skill page whose commands are not the program of the sources' channel",
+            {
+                'extensions/x/skill/SKILL.md':
+                    '# x\n\n```sh\nspwn x show\n```\n\nUsage: `spwn x show [--json]`\n',
+            },
+            [
+                'extensions/x/skill/SKILL.md:4: runs `spwn`',
+                'extensions/x/skill/SKILL.md:7: runs `spwn`',
+            ],
+        ],
+        [
             'a listed file that names none any more',
             { 'core/x/x.ts': "export const x = 'spwn';\n", [owedFile]: 'core/x/x.ts SPACES-2\n' },
             [`${owedFile}: core/x/x.ts names no channel any more`],
@@ -372,13 +388,15 @@ describe('channels', () => {
         expect(said).toHaveLength(says.length);
     });
 
-    test("the rule leaves alone the table, a proof, the release's leaf as the product's word, and a folder that only begins as a leaf", () => {
+    test("the rule leaves alone the table, a proof, a skill page of the sources' channel, the release's leaf as the product's word, and a folder that only begins as a leaf", () => {
         // Given - files that name what they may
         const said = unbaked(
             fixture({
                 [table]: "export const next = { id: 'sh.spwn.next', leaf: 'spwn-next' };\n",
                 'core/x/__tests__/x.test.ts': "const state = '.local/state/spwn-next';\n",
                 'app/x/specs/x.ts': "const app = 'Spwn Next';\n",
+                'core/x/x/skill/SKILL.md':
+                    '# x\n\n```sh\nspwn-next x show\n```\n\nUsage: `spwn-next x show`\n\nRepair: once Spwn Next has replaced it.\n',
                 'core/x/x.ts':
                     "import { x } from '@spwn/core';\nexport const said = 'Spwn is not open';\nexport const other = '.local/state/spwnish';\n",
             }),

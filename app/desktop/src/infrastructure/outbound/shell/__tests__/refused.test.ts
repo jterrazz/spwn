@@ -33,10 +33,12 @@ describe('refused', () => {
             freshenedOf('memory.db.shape-7.20251206T101500Z.bak'),
             freshenedOf(undefined, 'the engine holds its memory now, so nothing was moved'),
             freshenedOf(undefined, new Error('closed')),
+            freshenedOf(undefined, new Error('closed'), 'Spwn Next'),
         ]).toStrictEqual([
             { aside: 'memory.db.shape-7.20251206T101500Z.bak', state: 'aside' },
             { state: 'refused', why: 'the engine holds its memory now, so nothing was moved' },
             { state: 'refused', why: 'Spwn did not answer: it may be closing' },
+            { state: 'refused', why: 'Spwn Next did not answer: it may be closing' },
         ]);
     });
 });
