@@ -120,10 +120,19 @@ pub fn placed(program: &Path) -> Option<Placed> {
 // value: as long as it runs, the file it was started from, and the last lines it wrote on its stream of errors.
 pub struct Held {
     child: Child,
+    pid: u32,
     stdin: Option<ChildStdin>,
     since: Instant,
     from: Option<Placed>,
     said: Arc<Mutex<Vec<String>>>,
+}
+
+// value: an engine that ended on its own, as the app keeps it: its pid, by which the refusal it left in its lock is
+// value: matched to it, and the last lines of its errors, none when it said none.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Last {
+    pub pid: u32,
+    pub said: Option<String>,
 }
 
 // value: how many of the last lines of the engine's errors are kept, and how long each may be: a refusal of its start
@@ -221,6 +230,7 @@ pub fn start(program: &Path) -> io::Result<Held> {
         thread::spawn(move || kept_from(errors, &kept));
     }
     Ok(Held {
+        pid: child.id(),
         child,
         stdin,
         since: Instant::now(),
@@ -259,8 +269,9 @@ pub struct Engine {
     held: Mutex<Option<Held>>,
     closing: AtomicBool,
     quitting: AtomicBool,
+    watching: AtomicBool,
     own: OnceLock<Option<Placed>>,
-    last: Mutex<Option<String>>,
+    last: Mutex<Option<Last>>,
 }
 
 impl Held {
@@ -282,8 +293,8 @@ pub const AGAIN: [Duration; 5] = [
 
 impl Engine {
     // invariant: once the app is closing, no engine is held again, so none outlives its exit. Each start clears the
-    // invariant: refusal kept before it: the one kept is the words of the engine it replaces, when that one ended on
-    // invariant: its own and said any, and none otherwise (plan amendment 146, the REFUSE read's LOW 3).
+    // invariant: refusal kept before it: the one kept is the engine it replaces, its pid and its words, when that one
+    // invariant: ended on its own, and none otherwise (plan amendment 146, the REFUSE read's LOW 3).
     pub fn hold(&self, held: Held) {
         let _ = self.own.set(held.from);
         if let Ok(mut slot) = self.held.lock() {
@@ -298,8 +309,8 @@ impl Engine {
             }
             if let Some(mut ended) = replaced {
                 if matches!(ended.child.try_wait(), Ok(Some(_))) {
-                    if let (Some(said), Ok(mut last)) = (ended.said(), self.last.lock()) {
-                        *last = Some(said);
+                    if let Ok(mut last) = self.last.lock() {
+                        *last = Some(Last { pid: ended.pid, said: ended.said() });
                     }
                 }
                 ended.end(GRACE);
@@ -330,15 +341,54 @@ impl Engine {
     // invariant: (gui-abc-results.md, the REFUSE read's finding 6); none once one ran that long, when none said
     // invariant: anything, or when the app ended it.
     pub fn refused(&self) -> Option<String> {
+        self.ended_last()?.said
+    }
+
+    // invariant: the engine whose refusal is said, as `refused` picks it: the one held once it has ended on its own,
+    // invariant: or the one it replaced when the one held said nothing and that one did; while an engine started again
+    // invariant: runs for less than `LASTED`, the one it replaced; none otherwise.
+    pub fn ended_last(&self) -> Option<Last> {
         let mut slot = self.held.lock().ok()?;
         let held = slot.as_mut()?;
+        let last = self.last.lock().ok()?.clone();
         if matches!(held.child.try_wait(), Ok(Some(_))) {
-            return held.said().or_else(|| self.last.lock().ok()?.clone());
+            let own = Last { pid: held.pid, said: held.said() };
+            return Some(match last {
+                Some(last) if own.said.is_none() && last.said.is_some() => last,
+                _ => own,
+            });
         }
         if held.since.elapsed() >= LASTED {
             return None;
         }
-        self.last.lock().ok()?.clone()
+        last
+    }
+
+    // invariant: an engine that ended on its own is started again at once, after the owner's gesture, from the program
+    // invariant: the bundle places again, only when it is the very file the app first started; the watch is begun
+    // invariant: again when it had ended. An engine that runs is left as it is.
+    pub fn again(self: &Arc<Self>, resources: &Path) -> Result<(), String> {
+        if self.closing.load(Ordering::SeqCst) {
+            return Err(String::from("Spwn Next is closing"));
+        }
+        if self.ended_alone().is_some() {
+            let program = bundled(Some(resources.to_path_buf()))
+                .ok_or_else(|| String::from("the bundle places no engine"))?;
+            let own = self.own.get().copied().flatten();
+            if own.is_none() || placed(&program) != own {
+                return Err(String::from("the engine of the bundle is not the program Spwn Next started"));
+            }
+            let held = start(&program).map_err(|error| error.to_string())?;
+            if held.from != own {
+                held.end(GRACE);
+                return Err(String::from("the engine of the bundle is not the program Spwn Next started"));
+            }
+            self.hold(held);
+        }
+        let engine = Arc::clone(self);
+        let resources = resources.to_path_buf();
+        thread::spawn(move || watch(&resources, &engine, &AGAIN, LASTED));
+        Ok(())
     }
 
     // invariant: ended once, at the exit of the app; a second exit finds nothing to end.
@@ -355,13 +405,19 @@ pub const LASTED: Duration = Duration::from_secs(60);
 // invariant: an engine that ended after the app asked it to quit is never started again: the watch ends. Every other
 // end, by a signal or any status, 0 included, is one the app never asked (plan amendment 139 (Q3)), and the engine is
 // started again after each wait of `again` in turn, its ends counted in
-// a row: one after a run of `lasted` or more starts the waits over. Before each start the program is placed again from
+// a row: one after a run of `lasted` or more starts the waits over; an engine started during a wait, by `again`, is
+// left as it is. Before each start the program is placed again from
 // the bundle's resources, as at the app's start, and must be the very file the app first started, its device, inode,
 // length and time of modification; a started program found to be another file is ended at once (plan amendment 132).
 // A bundle that places none, another file, or a start that fails, ends the watch. The app's own end stops the watch,
-// and past the last wait the engine is started no more.
+// and past the last wait the engine is started no more. One watch runs at a time: a second one begun while it runs
+// ends at once.
 pub fn watch(resources: &Path, engine: &Engine, again: &[Duration], lasted: Duration) {
+    if engine.watching.swap(true, Ordering::SeqCst) {
+        return;
+    }
     watched(resources, engine, again, lasted, start);
+    engine.watching.store(false, Ordering::SeqCst);
 }
 
 // value: the watch with the start it calls handed in: the app hands `start`, and a proof a start that counts its calls,
@@ -394,6 +450,9 @@ pub fn watched(
         thread::sleep(*wait);
         if engine.closing.load(Ordering::SeqCst) {
             return;
+        }
+        if engine.ended_alone().is_none() {
+            continue;
         }
         let Some(program) = bundled(Some(resources.to_path_buf())) else {
             return;
