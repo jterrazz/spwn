@@ -1,3 +1,4 @@
+import { phased } from '../../../../../kernel/command/operation.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
@@ -81,24 +82,63 @@ async function claimed(
     return id;
 }
 
-// invariant: the record that says Spwn made the machine is written before the guest is made, so no guest of the
-// engine's making is ever left without one; a make that fails takes its record back, and its guest when one was made.
-// The make answers the id its record was written under. A disk under the image's, or under 256G for a machine running
-// macOS, is refused; a machine running macOS made from an image of a smaller disk is given 256G.
+// invariant: a make is three phases that hold nothing between them (plan amendment 174, JUDGEMENT-2026-12-05 section
+// 1.4): under the claim, the record that says Spwn makes the machine is written, its system unread, before anything
+// else; then an image this Mac does not hold is fetched, holding nothing; then, under the make, the guest is made from
+// it. The record is written before the guest, so no guest of the engine's making is ever left without one; a make that
+// fails takes its record back, and its guest when one was made. The make answers the id its record was written under.
+// A disk under the image's, or under 256G for a machine running macOS, is refused; a machine running macOS made from
+// an image of a smaller disk is given 256G.
 export async function created(
     context: Context,
     host: Making,
     opened: Hypervisor,
     order: Order,
 ): Promise<string> {
-    const { image, name } = order;
-    const guests = await opened.guests(context);
-    const source = guests.find((guest) => guest.name === image);
-    if (source !== undefined) {
-        disk(name, '', source.disk, order.size.disk);
-    }
+    const phases = phased(context);
+    const { image } = order;
     await shares(context, host, order.mounts);
-    const id = await claimed(context, host, guests, order);
+    const [id, held] = await phases.claimed(async () => {
+        const guests = await opened.guests(context);
+        const source = guests.find((guest) => guest.name === image);
+        if (source !== undefined) {
+            disk(order.name, '', source.disk, order.size.disk);
+        }
+        return [await claimed(context, host, guests, order), source !== undefined] as const;
+    });
+    try {
+        if (!held) {
+            await phases.fetched(image);
+        }
+    } catch (error) {
+        throw await forget(context, host.book, { id, opened: undefined }, error);
+    }
+    return await phases.made({ id, image }, async () => await made(context, host, opened, id, order));
+}
+
+// invariant: the make's own phase: a record a delete took since its claim makes no guest, and an image still absent
+// once its fetch ended is refused as no image, once, never fetched again.
+async function made(
+    context: Context,
+    host: Making,
+    opened: Hypervisor,
+    id: string,
+    order: Order,
+): Promise<string> {
+    const { image, name } = order;
+    const [claim] = await host.book.get(context, id);
+    if (claim === undefined) {
+        throw noMachine.of(name);
+    }
+    let source: Guest | undefined;
+    try {
+        source = (await opened.guests(context)).find((guest) => guest.name === image);
+        if (source !== undefined) {
+            disk(name, '', source.disk, order.size.disk);
+        }
+    } catch (error) {
+        throw await forget(context, host.book, { id, opened: undefined }, error);
+    }
     let system: string;
     try {
         ({ system } = await opened.create(context, id, image));

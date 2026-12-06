@@ -122,6 +122,17 @@ export function systemOf(one: Record): string {
     return one.system === unread ? macOS : one.system;
 }
 
+// value: a machine whose make wrote its record and never its guest: a make that runs, or one cut before its guest
+// (JUDGEMENT-2026-12-05 section 1.4); the operations say which.
+export function notMade(one: Record): Machine {
+    return {
+        ephemeral: one.ephemeral === true,
+        id: one.id,
+        name: one.name,
+        state: 'not-made',
+    };
+}
+
 // value: a guest of the hypervisor as the fleet lists it, by the record that says Spwn made it: its disk, its state, its
 // system, and whether it is a throwaway.
 export function seen(guest: Guest, one: Record): Machine {

@@ -12,7 +12,7 @@ import { endGrace, turnWait, within } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded } from './guarded.ts';
-import { holds } from './held.ts';
+import { holds, staged } from './held.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
 import { living } from './life.ts';
@@ -232,6 +232,8 @@ export class Process {
                     log,
                     now,
                     operations: await reopened(this.fields, { log, now }),
+                    staged:
+                        this.fields.named === undefined ? undefined : staged(this.fields.named),
                     turn: { ...grace, grace: turnWait },
                 }),
                 log,

@@ -2,6 +2,8 @@ import { busy, interrupted } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
+import { phasedOn } from '@spwn/core/kernel/command/operation';
+import type { Phases } from '@spwn/core/kernel/command/operation';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
@@ -10,8 +12,9 @@ import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
-import { beaten, given, turn, unnamed } from './held.ts';
-import type { Holds, Key } from './held.ts';
+import { Fetches, fetchCall } from './fetches.ts';
+import { across, beaten, given, turn, unnamed } from './held.ts';
+import type { Given, Holds, Key, Stage, Staged } from './held.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated, operationsCalls, started } from './operations.ts';
@@ -30,6 +33,8 @@ export type Guards = Acts &
         readonly keyed?: Holds | undefined;
         // value: the registry an act that lasts is registered in; none registers nothing.
         readonly operations?: Operations | undefined;
+        // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
+        readonly staged?: Staged | undefined;
         readonly turn?: Bound | undefined;
     };
 
@@ -185,25 +190,63 @@ function waited(holder: Holder | undefined, grace: number): string {
     return `${held}, and this call waited ${String(grace)} ms for it`;
 }
 
+// value: the phases a staged act runs in, each taking its own keys on the act's own wait, none holding one across the
+// next; the fetch between them follows the one shared fetch of the image.
+function phasesOf(
+    one: One,
+    stage: Stage,
+    asked: { readonly asking: Asking; readonly fetches: Fetches; readonly input: Given },
+): Phases {
+    const { asking, fetches } = asked;
+    const inner = { ...asking, cancel: undefined };
+    return {
+        claimed: async (work) => await one.under(stage.claim(asked.input), work, inner),
+        fetched: async (image) => {
+            if (stage.fetches(image)) {
+                await fetches.followed(image, asking.name, asking.signal);
+            }
+        },
+        made: async (guests, work) => await one.under(stage.make(guests), work, inner),
+    };
+}
+
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
 // the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
-// no bound, until it takes them or its own context ends.
-function alone(handler: Handler, one: One, asked: Guards, lasts: boolean): Handler {
+// no bound, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
+// and takes the keys of each phase as it comes to it.
+function alone(
+    handler: Handler,
+    one: One,
+    asked: Guards & { readonly fetches?: Fetches | undefined },
+    lasts: boolean,
+): Handler {
     const { name } = handler.meta();
     const keys = asked.keyed ?? unnamed;
+    const stage = lasts ? asked.staged?.(name) : undefined;
+    const { fetches } = asked;
     return {
         invoke: async (context, input, each) => {
             const [acting, cancel] = withCancel(context);
+            const words = given(input);
+            const asking = {
+                cancel,
+                name,
+                now: asked.now,
+                signal: lasts ? context.signal : undefined,
+                turn: lasts ? undefined : asked.turn,
+            };
+            if (stage === undefined || fetches === undefined) {
+                return await one.under(
+                    keys(name, words),
+                    async () => await handler.invoke(acting, input, each),
+                    asking,
+                );
+            }
+            const phases = phasesOf(one, stage, { asking, fetches, input: words });
             return await one.under(
-                keys(name, given(input)),
-                async () => await handler.invoke(acting, input, each),
-                {
-                    cancel,
-                    name,
-                    now: asked.now,
-                    signal: lasts ? context.signal : undefined,
-                    turn: lasts ? undefined : asked.turn,
-                },
+                across,
+                async () => await handler.invoke(phasedOn(acting, phases), input, each),
+                asking,
             );
         },
         meta: () => handler.meta(),
@@ -212,7 +255,12 @@ function alone(handler: Handler, one: One, asked: Guards, lasts: boolean): Handl
 
 // invariant: an act declared to last is registered as an operation before it waits for its keys, and marked running
 // once it holds them; every other act waits for its keys as it did.
-function acted(handler: Handler, one: One, asked: Guards, watching: Context): Handler {
+function acted(
+    handler: Handler,
+    one: One,
+    asked: Guards & { readonly fetches: Fetches },
+    watching: Context,
+): Handler {
     const { operations } = asked;
     const meta = handler.meta();
     if (meta.lasts !== 'operation' || operations === undefined) {
@@ -253,7 +301,13 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
     const clock = asked.clock ?? asked.now;
     const calls =
         operations === undefined ? asked.calls : [...asked.calls, ...operationsCalls(operations)];
-    return calls.map((handler) => {
+    const answered: { all: readonly Handler[] } = { all: [] };
+    const fetches = new Fetches({
+        engine: watching,
+        registry: operations,
+        update: () => answered.all.find((handler) => handler.meta().name === fetchCall),
+    });
+    answered.all = calls.map((handler) => {
         const meta = handler.meta();
         const acting =
             meta.confirms && ended !== undefined ? timed(handler, ended, clock) : handler;
@@ -261,7 +315,9 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
                 : logging(
-                      reads(meta) ? beside(acting, one) : acted(acting, one, asked, watching),
+                      reads(meta)
+                          ? beside(acting, one)
+                          : acted(acting, one, { ...asked, fetches }, watching),
                       asked,
                   );
         return (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined
@@ -277,4 +333,5 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
               })
             : answering;
     });
+    return answered.all;
 }

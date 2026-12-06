@@ -20,7 +20,7 @@ import { created, marked } from './create.ts';
 import { stopped } from './ending.ts';
 import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { document, seen, store, systemOf, written } from './record.ts';
+import { document, notMade, seen, store, systemOf, unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -108,17 +108,26 @@ export class Host {
         return address;
     }
 
-    // invariant: the fleet is the guests that hold a record: a guest of the folder with no record was made by hand and
-    // is never listed, and a record whose guest is gone is not listed either.
+    // invariant: the fleet is the guests that hold a record, in the order of the ids: a guest of the folder with no
+    // record was made by hand and is never listed, and a record whose guest is gone is not listed either, but for one
+    // whose system is still unread, whose make wrote it and never its guest, listed not made.
     async machines(context: Context): Promise<readonly Machine[]> {
         const opened = await this.open(context);
         const guests = await opened.guests(context);
         const [records] = await this.book.list(context);
         const made = new Map<string, Record>(records.map(({ document: kept, key }) => [key, kept]));
-        return guests.flatMap((guest) => {
+        const there = new Set(guests.map((guest) => guest.name));
+        const unmade = records
+            .map((row) => row.document)
+            .filter((kept) => kept.system === unread && !there.has(kept.id))
+            .map((kept) => notMade(kept));
+        const fleet = guests.flatMap((guest) => {
             const kept = made.get(guest.name);
             return kept === undefined ? [] : [seen(guest, kept)];
         });
+        return unmade.length === 0
+            ? fleet
+            : [...fleet, ...unmade].toSorted((one, other) => (one.id < other.id ? -1 : 1));
     }
 
     // invariant: only a machine with the record that Spwn made it is started. One whose image declares a lockdown is
@@ -187,9 +196,14 @@ export class Host {
     }
 
     // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a
-    // delete that fails leaves the machine known as Spwn's.
+    // delete that fails leaves the machine known as Spwn's. One not made has no guest: its record alone is taken.
     async delete(context: Context, name: string): Promise<void> {
-        deletable(find(await this.machines(context), name));
+        const machine = find(await this.machines(context), name);
+        deletable(machine);
+        if (machine.state === 'not-made') {
+            await this.book.delete(context, machine.id);
+            return;
+        }
         const opened = await this.open(context);
         await opened.delete(context, name).catch((error: unknown) => {
             throw is(error, guestRunning) ? running.of(name) : error;

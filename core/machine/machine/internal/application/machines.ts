@@ -1,3 +1,4 @@
+import { phased, phasedOn } from '../../../../kernel/command/operation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
@@ -204,14 +205,11 @@ export class Machines {
         return shown({ id: machine.id, name: machine.name, state: 'stopped' });
     }
 
-    async create(context: Context, input: CreateInput): Promise<Shown> {
-        return await this.#names.one(async () => await this.made(context, input));
-    }
-
     // invariant: a machine is made under the name typed, which no machine holds by its fold, and under the id derived
-    // from it, skipping every id and folded name held; the host skips its own guests and records too. Until the lock
-    // table, the whole make holds the names, as the engine's turn holds every act.
-    private async made(context: Context, input: CreateInput): Promise<Shown> {
+    // from it, skipping every id and folded name held; the host skips its own guests and records too. Only the make's
+    // claim holds the names, and reads the fleet again under them, so two makes never both find one name free and a
+    // make never holds them while its image is fetched (plan amendment 174).
+    async create(context: Context, input: CreateInput): Promise<Shown> {
         const name = named(input.name);
         const size = sized(input.cpus, input.memory, input.disk);
         const folders = mounts(input.mount, this.unshared);
@@ -225,7 +223,19 @@ export class Machines {
             name,
             size,
         };
-        const id = await hosting(name, this.host.create(context, order));
+        const phases = phased(context);
+        const claiming = phasedOn(context, {
+            ...phases,
+            claimed: async (work) =>
+                await phases.claimed(
+                    async () =>
+                        await this.#names.one(async () => {
+                            unheld(await this.fleet(context, name), name, '');
+                            return await work();
+                        }),
+                ),
+        });
+        const id = await hosting(name, this.host.create(claiming, order));
         try {
             const made = await this.host.machines(context);
             return shown(find(made, id));
