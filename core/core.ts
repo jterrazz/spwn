@@ -239,6 +239,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         ...(fleeted.root === undefined ? {} : { root: fleeted.root }),
         shelf: reach.shelf,
         ...spelled(grounds, reach),
+        thisMac: here(reach.shelf),
     });
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);

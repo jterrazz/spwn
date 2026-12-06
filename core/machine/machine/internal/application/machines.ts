@@ -22,10 +22,10 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { hostFailed, noMachine, running } from '../../contract/modes.ts';
+import { hostFailed, noMachine, running, thisMacName } from '../../contract/modes.ts';
 import { clean, disk, find, lines, mounts, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
-import { called, computerCalled, idFor, named, unheld } from '../domain/name.ts';
+import { called, computerCalled, folded, idFor, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
@@ -45,12 +45,14 @@ export class Machines {
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
     readonly #names = new Names();
+    readonly #thisMac: ((context: Context) => Promise<readonly [string, boolean]>) | undefined;
 
     constructor(given: {
         readonly host: Host;
         readonly keep?: (context: Context, name: string, system: string) => Promise<void>;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
+        readonly thisMac?: (context: Context) => Promise<readonly [string, boolean]>;
         readonly unshared: readonly string[];
     }) {
         this.host = given.host;
@@ -58,6 +60,20 @@ export class Machines {
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
         this.unshared = given.unshared;
+        this.#thisMac = given.thisMac;
+    }
+
+    // invariant: the name This Mac's first run gave it names This Mac in `--machine` (LA-L8 F7), so no machine is made
+    // or renamed under it, its case aside: a fleet machine of that name would take This Mac's calls while it stands and
+    // hand them back once deleted, unasked (LA-L9 read finding 4). It is read only by a make or a rename that names one.
+    async #notThisMac(context: Context, name: string): Promise<void> {
+        if (this.#thisMac === undefined) {
+            return;
+        }
+        const [given, found] = await this.#thisMac(context);
+        if (found && folded(given) === folded(name)) {
+            throw thisMacName.of(name);
+        }
     }
 
     // invariant: a machine shown says the size what runs it holds now, read at this showing and kept nowhere (plan
@@ -104,6 +120,9 @@ export class Machines {
         const machine = find(fleet, called(input.machine));
         const wanted = sized(input.cpus, input.memory, input.disk);
         const name = input.name === '' ? machine.name : named(input.name);
+        if (input.name !== '') {
+            await this.#notThisMac(context, name);
+        }
         unheld(fleet, name, machine.id);
         const size = {
             ...wanted,
@@ -210,6 +229,7 @@ export class Machines {
     // make never holds them while its image is fetched (plan amendment 174).
     async create(context: Context, input: CreateInput): Promise<Shown> {
         const name = named(input.name);
+        await this.#notThisMac(context, name);
         const size = sized(input.cpus, input.memory, input.disk);
         const folders = mounts(input.mount, this.unshared);
         const fleet = await this.fleet(context, name);

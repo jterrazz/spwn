@@ -42,6 +42,8 @@ export type Given = {
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
+    // value: the name This Mac's first run gave it, and whether it gave one; none where no first run names This Mac.
+    readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
 };
 
 // value: the state of a machine whose make wrote its record and never its guest: no part beats or checks it.
@@ -127,6 +129,7 @@ function fleetOf(
         pages,
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),
+        ...(given.thisMac === undefined ? {} : { thisMac: given.thisMac }),
         ...withKeep(proved ?? keeping(given, () => machines)),
     });
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
