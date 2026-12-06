@@ -74,7 +74,11 @@ export class Carrier {
         return recording(prepared, spelling.length === 0 ? '' : JSON.stringify(spelling));
     }
 
-    #prepared(machine: Machine, held: readonly string[] | undefined, handed: readonly string[]): Prepared {
+    #prepared(
+        machine: Machine,
+        held: readonly string[] | undefined,
+        handed: readonly string[],
+    ): Prepared {
         const wanted = held ?? [];
         const spelling = spelled(wanted);
         const given = this.spelled ? handed.filter((letter) => !spelling.includes(letter)) : handed;
