@@ -18,6 +18,11 @@ runs:
       stdout: |
           {"data":{"name":"macbook","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null,"machine":null}
       stderr: ''
+    - command: init --name "Mac Mini"
+      exit: 0
+      stdout: |
+          {"data":{"name":"Mac Mini","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null,"machine":null}
+      stderr: ''
     - command: preferences show --json
       exit: 0
       stdout: |

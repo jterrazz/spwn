@@ -16,8 +16,14 @@ import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
-import { computerNamed } from '../../../../machine/composition.ts';
 import { compose, here, store } from '../../../composition.ts';
+
+// value: the judge the core hands, as a proof stands for it: the name with its outer spaces dropped, This Mac's own word
+// value: and a name of nothing but spaces refused; the rule itself is the machine brick's, proved there.
+function judge(raw: string): string | undefined {
+    const name = raw.trim();
+    return name === '' || name === 'This Mac' ? undefined : name;
+}
 
 function folder(): string {
     const made = mkdtempSync(join(tmpdir(), 'setup-'));
@@ -33,7 +39,7 @@ type Run = (...args: readonly string[]) => Promise<readonly unknown[]>;
 const marker = '.config/spwn-next/own-machines';
 
 function runOf(shelf: Shelf, home: string, data: string): Run {
-    const calls = compose({ data, home, judge: computerNamed, marker, open: filesAt, shelf });
+    const calls = compose({ data, home, judge, marker, open: filesAt, shelf });
     return async (...args) => {
         const [exit, answered, refused] = await new Program({
             calls,
@@ -123,47 +129,27 @@ describe('runs', () => {
         ]);
     });
 
-    test('testANameIsAWordEveryDeviceTakesAsItIs: the owner names this Mac freely, 1 to 64 characters tidied, nothing unseen, never This Mac (plan amendment 193 (3))', async () => {
-        // Given - names the owner types, his Mac's own among them, and names no Mac takes
-        const taken = [
-            ['Macbook', 'Macbook'],
-            ['Mac Mini', 'Mac Mini'],
-            ['  Mac   Mini  ', 'Mac Mini'],
-            ['Mac de Jean-Baptiste', 'Mac de Jean-Baptiste'],
-            ['Café', 'Café'],
-            ['macbook', 'macbook'],
-            ['é'.repeat(64), 'é'.repeat(64)],
-        ];
-        const refused = ['   ', 'a'.repeat(65), 'Mac​Mini', 'Mac\nMini', 'This Mac', 'this-mac'];
+    test('the name of this Mac is kept as the judge the core hands tidied it, and its plan says it so (plan amendment 193 (3))', async () => {
+        // Given - a fresh home and an empty memory
+        const shelf = inProcess();
+        const [, run] = program(shelf);
 
-        // When - each is given to a first run in its own home
-        const kept = await Promise.all(
-            taken.map(async ([typed]) => {
-                const shelf = inProcess();
-                const [, run] = program(shelf);
-                const [exit] = await run('init', '--name', typed ?? '');
-                const [name] = await here(shelf)(background());
-                return [exit, name];
-            }),
-        );
-        const refusals = await Promise.all(
-            refused.map(async (typed) => {
-                const [, run] = program(inProcess());
-                const answer = await run('init', '--name', typed);
-                return answer.at(-1);
-            }),
-        );
+        // When - it is planned, then named, with the owner's words, outer spaces and all
+        const [, planned] = await run('init', '--name', '  Mac Mini ', '--plan');
+        const answer = await run('init', '--name', '  Mac Mini ');
+        const [name] = await here(shelf)(background());
 
-        // Then - each name is kept tidied, as typed otherwise, and each other refused as a bad name, saying it
-        expect([kept, refusals]).toStrictEqual([
-            taken.map(([, tidied]) => [0, tidied]),
-            refused.map((typed) => `setup.bad-name: ${typed}`),
-        ]);
+        // Then - the plan, the answer and the memory say the name tidied
+        expect([
+            String(planned).includes('keep the name Mac Mini in the memory of the engine'),
+            answer,
+            name,
+        ]).toStrictEqual([true, [0, `{"name":"Mac Mini",${folders}}`, ''], 'Mac Mini']);
     });
 
     test.each([
         [['init'], 'setup.unnamed'],
-        [['init', '--name', 'a'.repeat(65)], `setup.bad-name: ${'a'.repeat(65)}`],
+        [['init', '--name', '   '], 'setup.bad-name:    '],
         [['init', '--name', 'This Mac'], 'setup.bad-name: This Mac'],
     ])('testInitRefusesBeforeAnythingIsWritten: %j', async (args, refused) => {
         // Given - a fresh home and an empty memory
