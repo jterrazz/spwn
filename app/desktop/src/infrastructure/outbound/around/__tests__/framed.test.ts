@@ -19,7 +19,6 @@ import {
     says,
     showing,
     unknown,
-    UNTURNED,
     walkedPages,
 } from './framed.fixtures.ts';
 
@@ -59,7 +58,9 @@ function letThrough(): string[] {
         )
         .join('\n');
     return Array.from(
-        native.matchAll(/pub const (?:ASKED|LIFE|OWN|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu),
+        native.matchAll(
+            /pub const (?:ASKED|LIFE|OWN|OPERATIONS|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
+        ),
         (found) => quotedIn(found.groups?.names ?? ''),
     ).flat();
 }
@@ -212,7 +213,7 @@ describe('framed', () => {
             ];
         });
 
-        const listed = imaged(asking().engine, listingOf(IMAGES).read, UNTURNED);
+        const listed = imaged(asking().engine, listingOf(IMAGES).read);
         pages.push(await readSettled(listed, 'around/images'));
 
         // Then - six steps each were drawn, and Images, and every call a press reaches is one the process lets through

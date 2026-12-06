@@ -6,7 +6,7 @@ use std::thread;
 
 use serde_json::json;
 
-use super::{ask, refusal, Heard, Word, ACTS, ASKED, LIFE, OWN, REACHED};
+use super::{ask, refusal, running, unended, Heard, Word, ACTS, ASKED, LIFE, OPERATIONS, OWN, REACHED};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -97,7 +97,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
     let mut through: Vec<&str> =
-        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(ACTS.iter()).copied().collect();
+        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(OPERATIONS.iter()).chain(ACTS.iter()).copied().collect();
     through.sort_unstable();
     assert_eq!(
         through,
@@ -125,6 +125,10 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machines.stop",
             "navigation.read",
             "needs.fix",
+            "operations.cancel",
+            "operations.follow",
+            "operations.list",
+            "operations.watch",
             "pages.list",
             "pages.read",
             "plugins.install",
@@ -211,6 +215,52 @@ fn the_plan_of_an_install_is_asked_as_a_read() {
     let input = json!({ "machine": "dev", "plugin": "@spwn/git" });
     assert_eq!(refusal("plugins.plan", &input, &none), None);
     assert_eq!(refusal("plugins.plan", &input, &typed), Some(String::from("plugins.plan is a read, and a read carries no word")));
+}
+
+// invariant: the window follows the operations by four calls and no other (LONG-ACTIONS section 4): the list, the watch
+// and the follow are reads, which carry no word; the cancel is an act, which carries the owner's yes.
+#[test]
+fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: None, typed: None };
+    assert_eq!(OPERATIONS, ["operations.list", "operations.watch", "operations.follow", "operations.cancel"]);
+    for read in ["operations.list", "operations.watch", "operations.follow"] {
+        assert_eq!(refusal(read, &json!({}), &none), None);
+        assert_eq!(refusal(read, &json!({}), &yes), Some(format!("{read} is a read, and a read carries no word")));
+    }
+    assert_eq!(refusal("operations.cancel", &json!({ "id": "0f" }), &yes), None);
+    assert_eq!(
+        refusal("operations.purge", &json!({}), &yes),
+        Some(String::from("operations.purge is no call this desktop asks the engine"))
+    );
+}
+
+// invariant: a quit names, from the engine's own list, every operation that has not ended, and none of a line that is
+// no list of them (plan amendment 162).
+#[test]
+fn a_quit_names_the_operations_that_run_from_the_engines_list() {
+    let line = r#"{"answer":{"operations":[{"label":"Fetching ubuntu","state":"running"},{"label":"Making web","state":"queued"},{"label":"Making dev","state":"done"},{"label":"Cancelling lab","state":"cancelling"}]}}"#;
+    assert_eq!(unended(line), vec!["Fetching ubuntu", "Making web", "Cancelling lab"]);
+    assert_eq!(unended(r#"{"failure":{"code":"engine.closing","when":"closing"}}"#), Vec::<String>::new());
+    assert_eq!(unended("not json"), Vec::<String>::new());
+}
+
+// invariant: what runs is asked of the engine on its socket as the window asks it, and an engine that is not there has
+// nothing running the app could name.
+#[test]
+fn what_runs_is_asked_of_the_engine_and_none_when_it_is_absent() {
+    let path = folder("running").join("engine.sock");
+    assert_eq!(running(&path), Vec::<String>::new());
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut asked = String::new();
+        BufReader::new(stream.try_clone().unwrap()).read_line(&mut asked).unwrap();
+        stream.write_all(b"{\"answer\":{\"operations\":[{\"label\":\"Making web\",\"state\":\"running\"}]}}\n").unwrap();
+        asked
+    });
+    assert_eq!(running(&path), vec!["Making web"]);
+    assert_eq!(engine.join().unwrap(), "{\"call\":\"operations.list\",\"input\":{}}\n");
 }
 
 // invariant: a call that acts writes its target, its yes and the name typed on its one line, for the engine to judge.

@@ -14,6 +14,8 @@ import {
     START,
     switched,
 } from '../../../../application/navigation/state.ts';
+import { chosen, launched } from '../../../../composition/launch.ts';
+import type { Transport } from '../../../outbound/engine/watched.ts';
 import { desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
 import { keyed } from '../moves.ts';
@@ -136,6 +138,105 @@ function shelled(): { readonly kept: string[]; readonly shell: Shell } {
             kept: () => kept.at(-1),
             system: 'macos',
         },
+    };
+}
+
+// value: the turns of the event loop a proof waits for the engine's answers to be heard and held.
+async function settled(): Promise<void> {
+    for (let turn = 0; turn < 5; turn += 1) {
+        await new Promise<void>((resolve) => {
+            setTimeout(resolve, 0);
+        });
+    }
+}
+
+// value: the tree of an engine that holds one machine, dev.
+const HELD_TREE: Navigation<Space> = {
+    agent: [],
+    machine: [
+        {
+            entries: [{ label: 'dev', mark: 'machine', nested: false, page: 'machine/dev' }],
+            title: 'Machines',
+        },
+        {
+            entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'machine/overview' }],
+            title: 'Extensions',
+        },
+    ],
+    os: [],
+};
+
+// value: an engine on the wire whose New machine acks its operation and never ends, and keeps it for its list; every
+// value: read answers at once. `composed` is the window's own composition over it, as a release composes it.
+function holding(): {
+    readonly composed: (shell: Shell) => Engine;
+    readonly listed: () => number;
+} {
+    const operations: unknown[] = [];
+    let lists = 0;
+    const answers = (call: string, input: Readonly<Record<string, unknown>>): unknown => {
+        switch (call) {
+            case 'engine.status': {
+                return { pid: 1 };
+            }
+            case 'engine.judge': {
+                return { compatible: true };
+            }
+            case 'navigation.read': {
+                return HELD_TREE;
+            }
+            case 'pages.list': {
+                return { pages: [] };
+            }
+            case 'images.list': {
+                return { images: [{ name: 'ubuntu-24.04', state: 'here', system: 'linux' }] };
+            }
+            case 'operations.list': {
+                lists += 1;
+                return { operations };
+            }
+            default: {
+                return {
+                    document: { blocks: [], says: `Read ${String(input.page)}` },
+                    state: 'read',
+                };
+            }
+        }
+    };
+    const transport: Transport = (call, input, heard) => {
+        let hung = false;
+        const tell = (value: unknown): void => {
+            queueMicrotask(() => {
+                if (!hung) {
+                    heard({ kind: 'line', line: JSON.stringify(value) });
+                }
+            });
+        };
+        if (call === 'machines.create') {
+            const operation = {
+                by: 'owner',
+                call,
+                cancellable: true,
+                id: '7e',
+                label: 'Making web',
+                started: Date.now(),
+                state: 'running',
+                steps: [],
+                target: { kind: 'machine', name: String(input.name) },
+            };
+            operations.push(operation);
+            tell({ operation });
+        } else if (call !== 'operations.watch' && call !== 'hypervisor.show') {
+            tell({ answer: answers(call, input) });
+        }
+        return () => {
+            hung = true;
+        };
+    };
+    return {
+        composed: (shell) =>
+            chosen({ ...launched('release', []) }, undefined, { shell, transport, work }),
+        listed: () => lists,
     };
 }
 
@@ -384,6 +485,65 @@ describe('desktop', () => {
         expect(drawn).toContain('<div class="crumb"><span>Agent</span>');
         expect(drawn).toContain('data-engine="stopped"');
         expect(drawn.match(/class="(?:sw|nl|nf|rz|bar|page)"/gu)).toHaveLength(6);
+    });
+
+    // invariant: the owner's case (LONG-ACTIONS section 7, test 4), through the real engine adapter: a New machine whose
+    // invariant: operation stays open never blocks the window; its machine appears at once as a skeleton row, every
+    // invariant: other page draws its answer, the tray counts it, and a reload draws it again from `operations.list`.
+    test('a machine being made appears at once, never blocks a page, is counted, and survives a reload', async () => {
+        // Given - the window composed over an engine whose New machine acks its operation and never ends
+        const engine = holding();
+        const { shell } = shelled();
+        const held = desk(engine.composed(shell), shell, work);
+        await settled();
+
+        // When - New machine web is pressed and its name given
+        held.make({
+            arguments: { image: 'ubuntu-24.04' },
+            asks: { input: 'name', kind: 'name' },
+            call: 'machines.create',
+            kind: 'call',
+            label: 'New machine',
+            weight: 'primary',
+        });
+        held.answer({ kind: 'name', name: 'web' });
+        await settled();
+        const made = held.held();
+        const drawn = await rendered(createElement(Desktop, { held, question: () => undefined, shell }));
+
+        // Then - its page opens, nothing is pending, the row of web is a skeleton, the tray counts 1
+        expect([made.state.page, made.pending, made.asking]).toStrictEqual(['machine/web', [], undefined]);
+        expect(drawn).toContain('ui-row-bone');
+        expect(drawn).toContain('Making · Running');
+        expect(drawn).toContain('aria-label="In progress: 1"');
+
+        // When - Images, Settings, then another machine are opened while the make runs
+        const pages: string[] = [];
+        for (const page of [AROUND.images, AROUND.settings, 'machine/dev']) {
+            held.act((state) => opened(state, page));
+            await settled();
+            pages.push(held.held().read.state);
+        }
+
+        // Then - each page draws its answer
+        expect(pages).toStrictEqual(['read', 'read', 'read']);
+
+        // When - the window is reloaded: the desk closed, a new one composed over the same engine
+        held.close();
+        const again = desk(engine.composed(shell), shell, work);
+        await settled();
+        again.act((state) => opened(state, 'machine/overview'));
+        await settled();
+        const reloaded = await rendered(
+            createElement(Desktop, { held: again, question: () => undefined, shell }),
+        );
+        again.close();
+
+        // Then - the operation and its row are drawn again, from the list
+        expect(reloaded).toContain('ui-row-bone');
+        expect(reloaded).toContain('aria-label="In progress: 1"');
+        expect(reloaded).toContain('Making web');
+        expect(engine.listed()).toBeGreaterThanOrEqual(2);
     });
 
     test('a key moves the desktop only with Command held', async () => {

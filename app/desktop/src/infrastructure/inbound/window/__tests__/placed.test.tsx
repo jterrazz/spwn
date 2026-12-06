@@ -1,0 +1,94 @@
+import { component } from '@jterrazz/test';
+import type { Navigation } from '@spwn/core/extension/display';
+import { createElement } from 'react';
+import { describe, expect, test } from 'vitest';
+
+import type { Space } from '../../../../application/gateway/engine.ts';
+import { heard, NO_OPERATIONS } from '../../../../application/operations/state.ts';
+import type { Operation, Operations } from '../../../../application/operations/state.ts';
+import { cancelling, makingPages, Placed, skeletoned } from '../placed.tsx';
+
+function made(name: string, state: string): Operation {
+    return {
+        by: 'owner',
+        call: 'machines.create',
+        cancellable: true,
+        id: `op-${name}`,
+        label: `Making ${name}`,
+        started: 0,
+        state,
+        steps: [],
+        target: { kind: 'machine', name },
+    };
+}
+
+function fed(...operations: readonly Operation[]): Operations {
+    return operations.reduce(
+        (held, operation) => heard(held, { kind: 'changed', operation }),
+        NO_OPERATIONS,
+    );
+}
+
+const TREE: Navigation<Space> = {
+    agent: [],
+    machine: [
+        {
+            entries: [{ label: 'dev', mark: 'machine', nested: false, page: 'machine/dev' }],
+            title: 'Machines',
+        },
+    ],
+    os: [],
+};
+
+const HANDLING = { cancel: () => undefined, forget: () => undefined, why: () => undefined };
+
+describe('placed', () => {
+    test('a machine being made is listed under the machines at once, and the engine’s own entry is never doubled', () => {
+        // Given - web being made, and dev, already listed, being made again
+        const made2 = makingPages(fed(made('web', 'running'), made('dev', 'running')));
+
+        // When - the tree is drawn with them, and a tree with no group of machines
+        const pages = skeletoned(TREE, made2).machine.flatMap((group) =>
+            group.entries.map((one) => one.page),
+        );
+        const bare = skeletoned({ agent: [], machine: [], os: [] }, made2).machine.map(
+            (group) => group.title,
+        );
+
+        // Then - dev once, then web; a group of the machines made for a tree that had none
+        expect([pages, bare]).toStrictEqual([['machine/dev', 'machine/web'], ['Machines']]);
+    });
+
+    test('the page of a machine draws its make with Cancel, and a failed make with Dismiss in place of it', async () => {
+        // Given - web being made, and lab whose make failed
+        const operations = fed(made('web', 'running'), made('lab', 'failed'));
+
+        // When - each one's page is drawn
+        const web = await component.render(
+            createElement(Placed, { handling: HANDLING, operations, page: 'machine/web' }),
+        );
+        const lab = await component.render(
+            createElement(Placed, { handling: HANDLING, operations, page: 'machine/lab/overview' }),
+        );
+
+        // Then - web's progress and its Cancel; lab's failure and its Dismiss
+        expect([
+            web.html.text.includes('Making web'),
+            web.html.text.includes('Cancel'),
+            lab.html.text.includes('It failed'),
+            lab.html.text.includes('Dismiss'),
+            lab.html.text.includes('Making web'),
+        ]).toStrictEqual([true, true, true, true, false]);
+    });
+
+    test('cancel asks the engine operations.cancel of the operation’s id, after a plain yes', () => {
+        expect(cancelling(made('web', 'running'))).toStrictEqual({
+            arguments: { id: 'op-web' },
+            asks: { kind: 'yes' },
+            call: 'operations.cancel',
+            kind: 'call',
+            label: 'Cancel Making web',
+            weight: 'danger',
+        });
+    });
+});
