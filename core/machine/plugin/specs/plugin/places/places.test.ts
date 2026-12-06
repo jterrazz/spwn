@@ -48,6 +48,10 @@ function casked(name: string): string {
     return `its method asks Homebrew for "${name}", which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
 }
 
+function formulated(name: string): string {
+    return `its method asks Homebrew for "${name}", which is no name of one formula: a formula is named by lower-case letters, digits, \`-\` and \`+\`, from a letter or a digit to a letter, a digit or \`+\`, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
+}
+
 function registered(name: string): string {
     return `its method asks Bun for "${name}", which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`;
 }
@@ -102,6 +106,19 @@ describe('places', () => {
         ['a cask that is a file', 'cask', 'zed.rb'],
         ['a cask in upper case', 'cask', 'ZED'],
         ['a cask at two versions', 'cask', 'zed@1@2'],
+        ['a formula of a tap', 'formula', 'someone/tap/jq'],
+        ['a formula of the core tap, written whole', 'formula', 'homebrew/core/jq'],
+        ['a formula that is an option', 'formula', '--HEAD'],
+        ['a formula that is a short option', 'formula', '-s'],
+        ['a formula at an absolute path', 'formula', '/tmp/jq.rb'],
+        ['a formula at a relative path', 'formula', './jq.rb'],
+        ['a formula that is a file', 'formula', 'jq.rb'],
+        ['a formula at an address', 'formula', 'https://evil.example/jq.rb'],
+        ['a formula that is a pattern', 'formula', 'j*'],
+        ['a formula in upper case', 'formula', 'JQ'],
+        ['a formula that ends in a dash', 'formula', 'jq-'],
+        ['a formula at two versions', 'formula', 'python@3@12'],
+        ['a formula at an empty version', 'formula', 'python@'],
         ['a Bun package at an address of http', 'bun', 'http://evil.example/x.tgz'],
         ['a Bun package at a file address', 'bun', 'file:///tmp/x.tgz'],
         ['a Bun package at a path that climbs', 'bun', '../../x'],
@@ -122,9 +139,12 @@ describe('places', () => {
                     apt: `family: debian\n          apt: ['${name}']`,
                     bun: `os: any\n          bun: '${name}'`,
                     cask: `os: macos\n          cask: '${name}'`,
+                    formula: `os: macos\n          formula: '${name}'`,
                 }[way],
             );
-            const sentence = { apt: packaged, bun: registered, cask: casked }[way](name);
+            const sentence = { apt: packaged, bun: registered, cask: casked, formula: formulated }[
+                way
+            ](name);
 
             // When - it is installed on the owner's word
             const got = await refused(manifest);
