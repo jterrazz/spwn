@@ -249,10 +249,7 @@ export function standing(operation: Operation, why?: string): string {
     }
 }
 
-/**
- * Why an operation failed, in the engine's words: the ones its asking heard in this window, else the ones the engine
- * kept with the operation, so a read or a restart never loses them (LA-L8 F5); none when it kept none.
- */
+/** Why an operation failed: the words this window heard, else the ones the engine kept with it (LA-L8 F5). */
 export function whyOf(operations: Operations, id: string): string | undefined {
     return operations.why.get(id) ?? operations.all.find((one) => one.id === id)?.said;
 }

@@ -13,7 +13,7 @@ import { operationOf } from './operation.ts';
 import { fedOf } from './operations.ts';
 import { plannedOf } from './planned.ts';
 import { refusedOf } from './refused.ts';
-import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
+import { CANCELLED, CANCELLED_SAYS, done, named, NAMING, unmade, UNSAVED } from './said.ts';
 import { unreadTree, why } from './unread.ts';
 import { heardOnce, once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
@@ -198,11 +198,6 @@ function namedOf(answer: unknown): Acted {
     const name = isObject(answer) && typeof answer.name === 'string' ? answer.name : '';
     return name === '' ? { state: 'refused', why: UNSAVED } : { says: named(name), state: 'done' };
 }
-
-// value: the codes of an act the owner cancelled, before it ran or while it ran, and what the window says of either: the
-// value: cancel did what was asked, so it is never told as a refusal (LA-L8 F5).
-const CANCELLED: ReadonlySet<string> = new Set(['engine.cancelled', 'engine.cancelled-queued']);
-const CANCELLED_SAYS = 'Cancelled, as you asked: nothing of it was kept.';
 
 // value: what a call became, as the engine told it: done, in the window's words; a cancel the owner asked, in plain
 // value: words; refused, in the window's sentence and what it is about; or not made, when no engine answered it.

@@ -124,8 +124,7 @@ export function written(one: Record): Uint8Array {
 // known as such only by its record.
 export const store = declare('machine.machines', kept, document);
 
-// invariant: a record is a build guest's when its image is the source its build fetches, named by digest: `marked`
-// writes no other, and a machine is made from an image by its name, which never holds an `@`.
+// invariant: a build guest's record names its base by digest, as `marked` writes it; an image's name holds no `@`.
 export function building(one: Record): boolean {
     return one.image.includes('@');
 }

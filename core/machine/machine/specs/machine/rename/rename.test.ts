@@ -138,16 +138,16 @@ describe('rename', () => {
             name: 'spwn',
         });
         const asked = async (...words: readonly string[]): Promise<string> => {
-            const [, , refused] = await program.told(context, ['machines', ...words]);
-            return refused.slice(0, refused.indexOf(':'));
+            const told = await program.told(context, ['machines', ...words]);
+            return told[2].slice(0, told[2].indexOf(':'));
         };
 
         // When - a machine is made, and dev renamed, under that name
-        const made = await asked('create', 'studio mini', '--image', 'base');
+        const making = await asked('create', 'studio mini', '--image', 'base');
         const renamed = await asked('edit', 'dev', '--name', 'Studio Mini');
 
         // Then - both are refused as This Mac's
-        expect([made, renamed]).toStrictEqual([thisMacName.code, thisMacName.code]);
+        expect([making, renamed]).toStrictEqual([thisMacName.code, thisMacName.code]);
     });
 
     test('a name is refused in one mode each: one held in any case, This Mac, one too long or with a control character', async () => {

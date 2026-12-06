@@ -59,13 +59,16 @@ async function bare(held = false): Promise<{
 
 // value: the id of the make an answer of `operations.list` holds, none when it holds none.
 function makeOf(listed: string): string {
-    const parsed: unknown = JSON.parse(listed);
-    const operations =
-        typeof parsed === 'object' && parsed !== null && 'answer' in parsed
-            ? (parsed.answer as { readonly operations?: readonly { call: string; id: string }[] })
-                  .operations
+    const field = (document: unknown, name: string): unknown =>
+        typeof document === 'object' && document !== null
+            ? Object.entries(document).find(([key]) => key === name)?.[1]
             : undefined;
-    return operations?.find((one) => one.call === 'machines.create')?.id ?? '';
+    const operations = field(field(JSON.parse(listed), 'answer'), 'operations');
+    const make: unknown = Array.isArray(operations)
+        ? operations.find((one: unknown) => field(one, 'call') === 'machines.create')
+        : undefined;
+    const id = field(make, 'id');
+    return typeof id === 'string' ? id : '';
 }
 
 // value: what a call answered, or `held` when it had not answered within that many milliseconds.
@@ -165,9 +168,10 @@ describe('absent', () => {
         const answered = await within(making, 3000);
         const during = await operated(place);
         writeFileSync(release, '', { mode: 0o600 });
-        const built = await soon(async () =>
-            (await operated(place)).includes('images.update done'),
-        );
+        const built = await soon(async () => {
+            const now = await operated(place);
+            return now.includes('images.update done');
+        });
         const machines = await call(place, '{"call":"machines.list","input":{}}');
         await engine.stdin.end();
         const ended = await endedWithin(engine);

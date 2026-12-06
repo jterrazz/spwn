@@ -14,7 +14,7 @@ import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
 import { acted, afresh, still } from './exact.ts';
-import { namedIn, sourcedNames } from './naming.ts';
+import { recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { read, recordsOf, systemOf } from './reading.ts';
@@ -199,10 +199,7 @@ export class Plugins {
     // asked, or by apt once the plan's refresh of its lists ran), no longer holds a name at the version the plan named.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
-        const only = namedIn(
-            records.map((record) => record.plugin),
-            words(input.plugin ?? ''),
-        );
+        const only = recordNamed(records, words(input.plugin ?? ''));
         const chosen = records.filter(
             (record) =>
                 (only.length === 0 || only.includes(record.plugin)) &&
@@ -228,10 +225,7 @@ export class Plugins {
     // was killed, which leaves it as it was.
     async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
-        const named = namedIn(
-            records.map((record) => record.plugin),
-            words(input.plugin),
-        );
+        const named = recordNamed(records, words(input.plugin));
         const missing = named.find((name) => !records.some((record) => record.plugin === name));
         if (missing !== undefined) {
             throw notInstalled.of(missing);
@@ -256,13 +250,9 @@ export class Plugins {
     // machine is read again after the last. The manager named says it holds exactly one package of each name before
     // anything is removed, and is asked again once the old copy is removed: a name no longer held at the version the
     // plan named refuses the new install before its record is written and any of its steps runs.
-    async move(context: Context, machine: Machine, asked: MoveInput): Promise<Changed> {
+    async move(context: Context, machine: Machine, typed: MoveInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
-        const [plugin = asked.plugin] = namedIn(
-            records.map((record) => record.plugin),
-            [asked.plugin],
-        );
-        const input = { ...asked, plugin };
+        const input = { ...typed, plugin: recordNamed(records, [typed.plugin])[0] ?? typed.plugin };
         if (!records.some((record) => record.plugin === input.plugin)) {
             throw notInstalled.of(input.plugin);
         }

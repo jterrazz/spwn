@@ -15,6 +15,17 @@ export function namedIn(held: readonly string[], given: readonly string[]): stri
     });
 }
 
+// value: the names given, as the records of a machine hold its plugins.
+export function recordNamed(
+    records: readonly { readonly plugin: string }[],
+    given: readonly string[],
+): string[] {
+    return namedIn(
+        records.map((record) => record.plugin),
+        given,
+    );
+}
+
 // invariant: a plugin is named as the Library holds it, or by the bare last word of that name when one source alone
 // holds a plugin of it (LA-L8 F4): `git` is `@spwn/git` while no other source holds a `git`. A bare name two sources
 // hold, or none, stays as typed, and is refused as no plugin of the Library.
