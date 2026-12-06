@@ -5,7 +5,7 @@ import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { agent, agentSocket } from '../agent.ts';
-import { unanswered } from '../serve.ts';
+import { unanswered, unreadable, unreadAll } from '../serve.ts';
 import { asked, cleared, grounded, kept } from './__setup__/ground.ts';
 
 const user = process.getuid?.() ?? -1;
@@ -43,7 +43,13 @@ async function answered(peer: Peer | undefined): Promise<readonly [string, numbe
         await unagent();
     }
     await g.folder.close();
-    return [read, served, log.lines().includes(`\tengine\t${agentSocket}: ${unanswered}\n`)];
+    return [
+        read,
+        served,
+        [unanswered, unreadable(1), unreadAll].some((line) =>
+            log.lines().includes(`\tengine\t${agentSocket}: ${line}\n`),
+        ),
+    ];
 }
 
 // value: what one client of the agent's socket reads to a request the agent does not know: the bytes of its answer,

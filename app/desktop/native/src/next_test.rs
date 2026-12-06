@@ -10,7 +10,7 @@ use serde_json::json;
 
 use super::{
     ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, LIFE, OPERATIONS, OWN,
-    QUIT_PATIENCE, REACHED, UNSAID,
+    QUIT_PATIENCE, REACHED, TOLD, UNSAID,
 };
 
 fn folder(name: &str) -> PathBuf {
@@ -102,7 +102,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
     let mut through: Vec<&str> =
-        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(OPERATIONS.iter()).chain(ACTS.iter()).copied().collect();
+        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(OPERATIONS.iter()).chain(TOLD.iter()).chain(ACTS.iter()).copied().collect();
     through.sort_unstable();
     assert_eq!(
         through,
@@ -136,6 +136,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "operations.watch",
             "pages.list",
             "pages.read",
+            "permissions.tell",
             "plugins.install",
             "plugins.plan",
             "plugins.remove",
@@ -220,6 +221,18 @@ fn the_plan_of_an_install_is_asked_as_a_read() {
     let input = json!({ "machine": "dev", "plugin": "@spwn/git" });
     assert_eq!(refusal("plugins.plan", &input, &none), None);
     assert_eq!(refusal("plugins.plan", &input, &typed), Some(String::from("plugins.plan is a read, and a read carries no word")));
+}
+
+// invariant: the window tells the engine what it read of the permissions macOS says only to it, by
+// `permissions.tell`, which carries no word: a tell with one never leaves (plan amendment 195 (b)).
+#[test]
+fn the_window_tells_the_engine_its_permissions_and_a_tell_carries_no_word() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: None, typed: None };
+    let input = json!({ "login": "granted", "notifications": "not-asked", "touch-id": "missing" });
+    assert_eq!(TOLD, ["permissions.tell"]);
+    assert_eq!(refusal("permissions.tell", &input, &none), None);
+    assert_eq!(refusal("permissions.tell", &input, &yes), Some(String::from("permissions.tell carries no word")));
 }
 
 // invariant: the window follows the operations by four calls and no other (LONG-ACTIONS section 4): the list, the watch

@@ -1,6 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Runner } from '../../../../system/contract/local.ts';
-import type { Settings as Opens, Told } from '../../application/gateway/gateway.ts';
+import type { Settings as Opens } from '../../application/gateway/gateway.ts';
 
 const open = '/usr/bin/open';
 
@@ -24,7 +24,3 @@ export class Settings implements Opens {
         }
     }
 }
-
-// invariant: what the window told, while no window tells the engine anything: every permission it reads is absent,
-// so each reads as not read.
-export const untold: Told = { told: async () => await Promise.resolve(new Map<string, string>()) };

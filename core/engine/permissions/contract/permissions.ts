@@ -1,4 +1,4 @@
-import type { InputOf, Reads } from '../../../kernel/call/call.ts';
+import type { Acts, InputOf, Reads } from '../../../kernel/call/call.ts';
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -67,6 +67,19 @@ export const notOpened = new Mode({
     when: 'System Settings did not open on the place where the permission is given',
 });
 
+// value: what the window of the app read of each permission macOS says only to it, in one of the four words, by the
+// value: name of its flag; a permission left out is one it read nothing of.
+const tellInput = {
+    login: { help: 'what the window read of Open at login, in one of the four words', how: 'flag' },
+    notifications: {
+        help: 'what the window read of Notifications, in one of the four words',
+        how: 'flag',
+    },
+    'touch-id': { help: 'what the window read of Touch ID, in one of the four words', how: 'flag' },
+} as const;
+
+export type TellInput = InputOf<typeof tellInput>;
+
 export const list: Reads<typeof noInput, Permissions> = {
     answers: permissions,
     errors: [],
@@ -76,6 +89,20 @@ export const list: Reads<typeof noInput, Permissions> = {
     name: 'permissions.list',
     summary:
         'List the permissions the program asks of this Mac: why each, whether it is required, how it stands.',
+};
+
+// invariant: a tell is the window's alone, never a part of the extension API: it hands the engine what the window read,
+// invariant: held in the engine's memory until the next tell replaces it whole, asks no word and runs nothing, and
+// invariant: answers the list as it reads after it (plan amendment 195 (b)).
+export const tell: Acts<typeof tellInput, Permissions> = {
+    answers: permissions,
+    errors: [],
+    example: 'permissions tell --notifications granted',
+    inputs: tellInput,
+    mark: 'acts',
+    name: 'permissions.tell',
+    summary:
+        'Tell the engine what the window of the app read of the permissions macOS says only to it.',
 };
 
 // invariant: asking changes nothing of a machine: it shows the owner a pane of this Mac's settings and gives nothing,
