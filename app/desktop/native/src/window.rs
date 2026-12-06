@@ -128,11 +128,47 @@ pub fn window_asked(app: AppHandle) -> Launch {
     }
 }
 
+// value: the engine's folder of state, where its socket, its lock and its memory lie.
+fn state_folder() -> std::path::PathBuf {
+    let socket = crate::next::socket_path();
+    socket.parent().map(std::path::Path::to_path_buf).unwrap_or(socket)
+}
+
 // invariant: the page reads why its engine is not running each time no engine answers: the last lines the engine the
-// invariant: app started wrote on its stream of errors before it ended on its own, none while it runs.
+// invariant: app started wrote on its stream of errors before it ended on its own, or the refusal it left in its lock,
+// invariant: and whether a fresh memory repairs it, never the refusal's code; none while it runs (plan amendment 178).
 #[tauri::command]
-pub fn window_refused(engine: State<'_, std::sync::Arc<crate::engine_child::Engine>>) -> Option<String> {
-    engine.refused()
+pub fn window_refused(
+    engine: State<'_, std::sync::Arc<crate::engine_child::Engine>>,
+) -> Option<crate::refusal::Refusal> {
+    crate::refusal::refusal(&engine, &state_folder())
+}
+
+// invariant: the memory is set aside only on the owner's yes, carried as `confirmed`, and only while the engine the
+// invariant: app started refused its memory as one of another shape, by that refusal's code: then `memory.db` is
+// invariant: moved aside beside itself, never deleted, and the engine is started again at once, which makes an empty
+// invariant: memory. The page never names a file: it is answered the name the memory took, or why nothing moved.
+#[tauri::command(async)]
+pub fn window_fresh_memory(
+    app: AppHandle,
+    engine: State<'_, std::sync::Arc<crate::engine_child::Engine>>,
+    confirmed: bool,
+) -> Result<String, String> {
+    if !confirmed {
+        return Err(String::from("nothing was moved: the memory is set aside only on your yes"));
+    }
+    let state = state_folder();
+    if !crate::refusal::refusal(&engine, &state).is_some_and(|refused| refused.fresh) {
+        return Err(String::from(
+            "nothing was moved: the engine did not refuse its memory as one of another shape",
+        ));
+    }
+    let aside = crate::refusal::set_aside(&state, std::time::SystemTime::now())?;
+    let resources = app.path().resource_dir().map_err(|error| error.to_string())?;
+    engine
+        .again(&resources)
+        .map_err(|error| format!("memory.db was set aside as {aside}, and the engine was not started again: {error}"))?;
+    Ok(aside)
 }
 
 // value: what the Guide checks of this Mac, as the page is handed it: whether its chip is Apple silicon, and the bytes

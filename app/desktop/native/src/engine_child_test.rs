@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{bundled, handed, kept_from, quit, start, unplaced, watch, watched, Ended, OPEN_FOLDER, Engine, Held, AGAIN, GRACE, KEPT_LENGTH, KEPT_LINES, LASTED, UNDER_RESOURCES};
+use super::{bundled, handed, kept_from, quit, start, unplaced, watch, watched, Ended, OPEN_FOLDER, Engine, Held, Last, AGAIN, GRACE, KEPT_LENGTH, KEPT_LINES, LASTED, UNDER_RESOURCES};
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -828,4 +828,107 @@ fn a_refusal_is_never_said_for_an_end_two_starts_later() {
     // Then - the refusal was said, both ended, and the third end is said refused by nobody's words
     assert_eq!(first.as_deref(), Some("the old Spwn still stands in this home"));
     assert_eq!((second, third, said), (true, true, None));
+}
+
+fn starts_within(file: &Path, at_least: usize, limit: Duration) -> usize {
+    let until = Instant::now() + limit;
+    while Instant::now() < until && starts(file) < at_least {
+        thread::sleep(Duration::from_millis(20));
+    }
+    starts(file)
+}
+
+// invariant: the engine ended on its own is kept with its pid, whatever it said, and still while the one started after
+// invariant: it runs for less than `LASTED`, so the refusal it left in its lock is matched to it (plan amendment 178).
+#[test]
+fn an_engine_that_ended_is_kept_with_its_pid_and_its_words() {
+    // Given - an engine that says nothing, one that runs after it, and one that refuses in a line
+    let (silent, silent_pid) = stand_in("kept-silent", "exit 2");
+    let (running, running_pid) = stand_in("kept-running", "cat > /dev/null");
+    let (refusing, refusing_pid) = stand_in("kept-refusing", "echo 'the memory holds another shape' >&2\nexit 2");
+    let engine = Engine::default();
+
+    // When - the silent one ends, the running one is started after it, then the refusing one ends
+    engine.hold(start(&silent).unwrap());
+    let first = started_pid(&silent_pid);
+    let silent_ended = ended_within(&engine, Duration::from_secs(5));
+    let silent_last = engine.ended_last();
+    engine.hold(start(&running).unwrap());
+    started_pid(&running_pid);
+    let while_running = engine.ended_last();
+    engine.hold(start(&refusing).unwrap());
+    let second = started_pid(&refusing_pid);
+    let refused = refused_within(&engine, Duration::from_secs(5));
+    let refusing_last = engine.ended_last();
+    engine.end();
+
+    // Then - the silent one kept by its pid with no words, still while the next runs; the other with its line
+    let silent_kept = Some(Last { pid: u32::try_from(first).unwrap(), said: None });
+    assert!(silent_ended);
+    assert_eq!((&silent_last, &while_running), (&silent_kept, &silent_kept));
+    assert_eq!(refused.as_deref(), Some("the memory holds another shape"));
+    assert_eq!(
+        refusing_last,
+        Some(Last { pid: u32::try_from(second).unwrap(), said: Some(String::from("the memory holds another shape")) })
+    );
+}
+
+// invariant: after the owner's gesture an engine that ended on its own is started again at once, and an engine that
+// invariant: runs is left as it is (plan amendment 178).
+#[test]
+fn an_engine_that_ended_is_started_again_at_once_and_one_that_runs_is_left() {
+    // Given - an engine that ends at once, and one that runs, each counting its starts
+    let (ending, ending_program, ending_count) = counted("again-ended", "");
+    let (running, running_program, running_count) = counted("again-runs", "cat > /dev/null");
+    let ended = std::sync::Arc::new(Engine::default());
+    let runs = std::sync::Arc::new(Engine::default());
+    ended.hold(start(&ending_program).unwrap());
+    runs.hold(start(&running_program).unwrap());
+    let gone = ended_within(&ended, Duration::from_secs(5));
+    let up = starts_within(&running_count, 1, Duration::from_secs(5));
+
+    // When - each is asked to start again
+    let again_ended = ended.again(&ending.resources);
+    let started = starts_within(&ending_count, 2, Duration::from_secs(5));
+    let again_runs = runs.again(&running.resources);
+    thread::sleep(Duration::from_millis(200));
+    let still = starts(&running_count);
+    ended.end();
+    runs.end();
+
+    // Then - the ended one was started a second time, the running one never again
+    assert!(gone);
+    assert_eq!((again_ended, started), (Ok(()), 2));
+    assert_eq!((up, again_runs, still), (1, Ok(()), 1));
+}
+
+// invariant: an engine started by the owner's gesture while the watch waits is left as it is when the wait ends: the
+// invariant: watch starts no second one over it.
+#[test]
+fn an_engine_started_during_a_wait_of_the_watch_is_left_as_it_is() {
+    // Given - an engine that ends at once the first time and runs every time after, watched with one wait
+    let (laid, program, count) = counted(
+        "during-wait",
+        "[ $(( $(wc -l < \"$count\") )) -gt 1 ] && cat > /dev/null",
+    );
+    let engine = std::sync::Arc::new(Engine::default());
+    engine.hold(start(&program).unwrap());
+    let ended = ended_within(&engine, Duration::from_secs(5));
+    let watching = std::sync::Arc::clone(&engine);
+    let resources = laid.resources.clone();
+    let watcher = thread::spawn(move || {
+        watch(&resources, &watching, &[Duration::from_millis(600)], LASTS);
+    });
+    thread::sleep(Duration::from_millis(150));
+
+    // When - the owner's gesture starts it again during the wait, and the wait ends
+    let again = engine.again(&laid.resources);
+    thread::sleep(Duration::from_millis(1200));
+    let started = starts(&count);
+    engine.end();
+    watcher.join().unwrap();
+
+    // Then - started twice: at first, and by the gesture; the watch started none over it
+    assert!(ended);
+    assert_eq!((again, started), (Ok(()), 2));
 }

@@ -1,4 +1,4 @@
-const SOURCES: [(&str, &str); 10] = [
+const SOURCES: [(&str, &str); 11] = [
     ("main.rs", include_str!("main.rs")),
     ("login.rs", include_str!("login.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),
@@ -8,12 +8,13 @@ const SOURCES: [(&str, &str); 10] = [
     ("link.rs", include_str!("link.rs")),
     ("machines.rs", include_str!("machines.rs")),
     ("reach.rs", include_str!("reach.rs")),
+    ("refusal.rs", include_str!("refusal.rs")),
     ("window.rs", include_str!("window.rs")),
 ];
 
 const STARTS: [&str; 3] = ["process::Command", "Command::new", "posix_spawn"];
 
-const WRITES: [&str; 10] = [
+const WRITES: [&str; 14] = [
     "fs::write",
     "File::create",
     "OpenOptions",
@@ -24,6 +25,10 @@ const WRITES: [&str; 10] = [
     "fs::rename",
     "fs::copy",
     "set_permissions",
+    "hard_link",
+    "O_CREAT",
+    "O_WRONLY",
+    "O_RDWR",
 ];
 
 fn saying<'a>(words: &'a [&'a str], source: &'a str) -> Vec<&'a str> {
@@ -71,9 +76,11 @@ fn the_process_starts_its_bundled_engine_and_what_the_owner_asks_of_a_machine() 
 }
 
 #[test]
-fn the_process_writes_the_opener_of_a_terminal_and_no_other_file() {
+fn the_process_writes_the_opener_of_a_terminal_and_sets_the_memory_aside_and_no_other_file() {
     // Given - every source of the process
     let reach = include_str!("machines.rs");
+    let refusal = include_str!("refusal.rs");
+    let window = include_str!("window.rs");
 
     // When - each is read for what writes, moves or removes a file
     let writing: Vec<(&str, Vec<&str>)> = SOURCES
@@ -83,13 +90,27 @@ fn the_process_writes_the_opener_of_a_terminal_and_no_other_file() {
         .collect();
 
     // Then - one module writes, in two places: the folder of the openers, and a file in it, the opener or what it
-    // reads; nothing removes, moves or copies a file
-    assert_eq!(writing, [("machines.rs", vec!["OpenOptions", "DirBuilder"])]);
+    // reads; and one moves the engine's memory aside, by a second name then the first taken away, in its one function,
+    // which only the window's command reaches, and only on the owner's yes (plan amendment 178); nothing else removes,
+    // moves or copies a file
+    assert_eq!(
+        writing,
+        [("machines.rs", vec!["OpenOptions", "DirBuilder"]), ("refusal.rs", vec!["remove_file", "hard_link"])]
+    );
     assert_eq!(said_times("OpenOptions::new()", reach), 1);
     assert_eq!(said_times("DirBuilder::new()", reach), 1);
     assert!(body(reach, "fn written(", "").contains("OpenOptions::new()"));
     assert!(body(reach, "fn openers(", "").contains("DirBuilder::new()"));
     assert_eq!(said_times("written(", reach), 3);
+    assert_eq!(said_times("hard_link(", refusal), 1);
+    assert_eq!(said_times("remove_file(", refusal), 2);
+    assert!(body(refusal, "pub fn set_aside(", "").contains("hard_link("));
+    assert!(body(refusal, "pub fn set_aside(", "").contains("remove_file("));
+    assert_eq!(said_times("set_aside(", refusal), 1);
+    assert_eq!(said_times("set_aside(", window), 1);
+    assert!(body(window, "pub fn window_fresh_memory(", "").contains("if !confirmed {"));
+    assert!(body(window, "pub fn window_fresh_memory(", "")
+        .contains("if !crate::refusal::refusal(&engine, &state).is_some_and(|refused| refused.fresh) {"));
 }
 
 const PANEL: [(&str, &str); 11] = [

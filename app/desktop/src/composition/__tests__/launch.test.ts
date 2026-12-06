@@ -1,17 +1,18 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Engine, EngineLine } from '../../application/gateway/engine.ts';
-import type { Mac, Shell } from '../../application/gateway/shell.ts';
+import type { Mac, Refusal, Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
 import { demoEngine } from '../../infrastructure/outbound/demo/demo.ts';
-import { chosen, firstOpened, launched, refusalSaid, refusedIn, starting } from '../launch.ts';
+import { chosen, firstOpened, launched, starting } from '../launch.ts';
 import type { Demo } from '../launch.ts';
+import { refusalSaid, refusedIn } from '../refused.ts';
 
 // value: what an engine that refused its start because the old Spwn stands in its home wrote on its stream of errors.
-async function refused(): Promise<string> {
-    return await Promise.resolve(
-        'the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again\n',
-    );
+async function refused(): Promise<Refusal> {
+    return await Promise.resolve({
+        said: 'the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again\n',
+    });
 }
 
 describe('launch', () => {
@@ -258,7 +259,7 @@ describe('launch', () => {
             {
                 refused: async () => {
                     asked += 1;
-                    return await Promise.resolve('other');
+                    return await Promise.resolve({ said: 'other' });
                 },
             },
             work,

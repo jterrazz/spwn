@@ -16,6 +16,8 @@ import { beneath, kept, opened, over, restored } from '../../../application/navi
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { drafted } from './drafted.ts';
 import { called, given } from './formed.ts';
+import { freshening } from './freshened.ts';
+import type { Freshen } from './freshened.ts';
 import { openedBy } from './left.ts';
 import type { Act } from './moves.ts';
 import { plannedAnswer, planner } from './planned.ts';
@@ -64,6 +66,7 @@ export type Desk = {
     readonly choices: Choices | undefined;
     readonly close: () => void;
     readonly dismiss: () => void;
+    readonly freshen: Freshen | undefined;
     readonly held: () => Held;
     readonly make: (action: Action) => void;
     readonly pick: (which: keyof Asked, id: string) => void;
@@ -280,6 +283,7 @@ export function desk(engine: Choosing, shell: Shell, work: Work, later: Later = 
             watching.clear();
         },
         dismiss: dismissing(holding),
+        freshen: freshening(shell.fresh, work),
         held: () => held,
         make: making(engine, act, holding, shell),
         pick: (which, id) => {

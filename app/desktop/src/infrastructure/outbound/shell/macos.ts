@@ -12,6 +12,7 @@ import type {
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { login } from './login.ts';
+import { fresh, refused } from './refused.ts';
 
 // value: the one key the desktop writes in what its own webview keeps, before the HOME it is kept under.
 const KEPT = 'spwn.desktop';
@@ -127,17 +128,6 @@ export function permissionsOf(said: unknown): Granted | undefined {
 async function permitted(): Promise<Granted | undefined> {
     try {
         return permissionsOf(await invoke('window_permissions'));
-    } catch {
-        return undefined;
-    }
-}
-
-// invariant: the refusal is read again each time no engine answers; an answer that is no text, or a process that
-// invariant: does not answer, is none.
-async function refused(): Promise<string | undefined> {
-    try {
-        const said: unknown = await invoke('window_refused');
-        return typeof said === 'string' && said.trim() !== '' ? said : undefined;
     } catch {
         return undefined;
     }
@@ -281,6 +271,7 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
         },
         exec,
         focused: focusing,
+        fresh,
         keep: (text) => {
             keep(store, key, text);
         },
