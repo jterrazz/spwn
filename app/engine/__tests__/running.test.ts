@@ -164,8 +164,8 @@ describe('running', () => {
         await deleting;
 
         // Then - the make is still listed, interrupted, its machine never named
-        expect(
-            makes(registry).map((one) => [one.state, one.target.name, one.ended]),
-        ).toStrictEqual([['interrupted', '', 0]]);
+        expect(makes(registry).map((one) => [one.state, one.target.name, one.ended])).toStrictEqual(
+            [['interrupted', '', 0]],
+        );
     });
 });
