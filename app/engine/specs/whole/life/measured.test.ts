@@ -9,14 +9,21 @@ afterAll(async () => {
     await unmade();
 });
 
+// value: a field of a document read from the wire, none when it is no document or holds no such field.
+function fieldIn(document: unknown, field: string): unknown {
+    return typeof document === 'object' && document !== null
+        ? Object.entries(document).find(([key]) => key === field)?.[1]
+        : undefined;
+}
+
 // value: the steps of the fetch of macos the engine lists, none when it lists no such fetch.
 async function fetchSteps(place: ReturnType<typeof placed>): Promise<unknown> {
-    const listed: unknown = JSON.parse(
-        await call(place, '{"call":"operations.list","input":{}}'),
-    );
-    const { operations } = (listed as { answer: { operations: { call: string; steps: unknown }[] } })
-        .answer;
-    return operations.find((one) => one.call === 'images.update')?.steps;
+    const listed: unknown = JSON.parse(await call(place, '{"call":"operations.list","input":{}}'));
+    const operations = fieldIn(fieldIn(listed, 'answer'), 'operations');
+    const fetch: unknown = Array.isArray(operations)
+        ? operations.find((one: unknown) => fieldIn(one, 'call') === 'images.update')
+        : undefined;
+    return fieldIn(fetch, 'steps');
 }
 
 // value: a step of the fetch of macos, where it stands, and the percent of the 3.1 GB its pull said.

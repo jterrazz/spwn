@@ -15,6 +15,15 @@ export type Program = {
 // whole in one chunk when it does not.
 export type Said = Ran & { readonly chunks?: readonly string[] };
 
+// value: what a program said, its output told to the command's hearer chunk by chunk first.
+function heardBy(command: Command, said: Said): Ran {
+    const { chunks, ...ran } = said;
+    for (const chunk of chunks ?? (ran.output === '' ? [] : [ran.output])) {
+        command.heard?.(chunk);
+    }
+    return ran;
+}
+
 // value: a runner held in memory: each program by its absolute path, and every command it was asked, in order. A
 // program it does not hold is `system.no-program`, a run past its bound `system.too-much-output`, and a run asked on a
 // context already ended `system.interrupted`, as the door answers them. What a program says on its output is told to
@@ -39,14 +48,14 @@ export class Runner {
         if (program === undefined) {
             throw noProgram.of(command.program);
         }
-        const { chunks, ...ran } = (await program.answers?.(command)) ?? {
-            errors: program.fails ?? '',
-            exit: program.exits ?? 0,
-            output: program.says ?? '',
-        };
-        for (const chunk of chunks ?? (ran.output === '' ? [] : [ran.output])) {
-            command.heard?.(chunk);
-        }
+        const ran = heardBy(
+            command,
+            (await program.answers?.(command)) ?? {
+                errors: program.fails ?? '',
+                exit: program.exits ?? 0,
+                output: program.says ?? '',
+            },
+        );
         const most = command.most === undefined || command.most <= 0 ? 1024 * 1024 : command.most;
         if (context.signal.aborted) {
             throw interrupted.of(command.program);

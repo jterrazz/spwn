@@ -1,11 +1,27 @@
-import { progressingOn } from '../../../../../kernel/call/progress.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
+import { progressingOn } from '../../../../../kernel/call/progress.ts';
+import type { Measure } from '../../../../../kernel/call/progress.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Said } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { configured } from '../__setup__/places.ts';
-import { heldProgress, recorded, recordedSize } from '../__setup__/pulled.ts';
 import { none, told } from '../__setup__/told.ts';
+
+// value: what the real `tart clone` 2.42.0 printed on its output, a pipe and no terminal, as it pulled the ubuntu image
+// pinned by its digest into an empty TART_HOME, each chunk as it arrived (LA-L0, `toolkit/t0/la-l0-measure.txt`, H1,
+// 2026-12-05): its two steps, then a whole percent alone on a line about once a second, then its last step. Its errors
+// said nothing; it exited 0 after 21.45 s.
+const recorded: readonly string[] = [
+    'pulling manifest...\n',
+    'pulling disk (3.1 GB compressed)...\n',
+    ...[0, 4, 11, 17, 22, 27, 33, 40, 46, 52, 56, 63, 67, 74, 80, 86, 93, 98, 100].map(
+        (percent) => `${String(percent)}%\n`,
+    ),
+    'pulling NVRAM...\n',
+];
+
+// value: the size the recorded pull said of its disk, in bytes, as the program writes it: 3.1 GB.
+const recordedSize = 3_100_000_000;
 
 const source =
     'ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8';
@@ -27,12 +43,17 @@ async function measured(
     const [technology] = told(cloning(chunks));
     const folder = await disk();
     technology.reads(folder.lay(configured('dev'), '{"os":"linux"}', 0o600).files);
-    const progress = heldProgress();
-    const context = progressingOn(background(), progress);
+    const measures: Measure[] = [];
+    const context = progressingOn(background(), {
+        measure: (measure) => {
+            measures.push(measure);
+        },
+        step: () => undefined,
+    });
     await (verb === 'fetch'
         ? technology.fetch(context, 'dev', source)
         : technology.create(context, 'dev', 'base'));
-    return progress.measures;
+    return measures;
 }
 
 // value: the percent measures of a pull, in order, of the size given, none when the pull said none.
@@ -78,9 +99,15 @@ describe('pulled', () => {
     });
 
     test('a clone that prints no whole percent measures nothing: a warm cache, lines that are no whole percent, a guest of the folder', async () => {
-        // Given - a pull from a warm cache, which prints nothing; lines that only look like a percent; and a pull's
-        // percents printed by a clone of a guest of the folder
-        const looking = ['pulling disk (3.1 GB compressed)...\n', '50.5%\n', '150%\n', '7% done\n', '%\n', 'x\n'];
+        // Given - a warm cache's silent pull, lines that only look like a percent, and percents a local clone printed
+        const looking = [
+            'pulling disk (3.1 GB compressed)...\n',
+            '50.5%\n',
+            '150%\n',
+            '7% done\n',
+            '%\n',
+            'x\n',
+        ];
 
         // When - ubuntu is fetched by each, and dev is made from base by the last
         const said = [

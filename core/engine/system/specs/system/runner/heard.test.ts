@@ -9,6 +9,11 @@ const program = '/bin/sh';
 
 const encoder = new TextEncoder();
 
+async function nothing(): Promise<undefined> {
+    await Promise.resolve();
+    return undefined;
+}
+
 // value: the chunks of one stream, read in turn, then its end.
 function streamOf(chunks: readonly Uint8Array[]): () => Promise<Uint8Array | undefined> {
     const left = [...chunks];
@@ -19,7 +24,6 @@ function streamOf(chunks: readonly Uint8Array[]): () => Promise<Uint8Array | und
 // real kernel's own verbs, but a start that answers its streams and its end at once, so no process runs.
 function saying(output: readonly Uint8Array[], errors: readonly Uint8Array[]): Kernel {
     const base = realKernel(ending);
-    const nothing = async (): Promise<undefined> => await Promise.resolve(undefined);
     return {
         ...base,
         boot: {

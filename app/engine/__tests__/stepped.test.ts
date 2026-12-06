@@ -3,11 +3,15 @@ import { progressOf } from '@spwn/core/kernel/call/progress';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
 import { Operations } from '../registry.ts';
-import type { Operation } from '../registry.ts';
 import { store } from './__setup__/kept.ts';
-import { asker, engine, found, made, reading } from './__setup__/lasting.ts';
+import { asker, engine, fieldOf, found, made, reading } from './__setup__/lasting.ts';
 
 const fetchOf = { call: 'images.update', target: { kind: 'image', name: 'macos' } } as const;
+
+// value: the steps an operation line told, none when it told none.
+function stepsOf(line: unknown): unknown {
+    return typeof line === 'object' && line !== null && 'steps' in line ? line.steps : undefined;
+}
 
 // value: each operation told to a watcher of the registry, as its steps and their measures.
 function watching(registry: Operations): unknown[] {
@@ -22,7 +26,7 @@ function watching(registry: Operations): unknown[] {
 // it: an operation's steps are begun by its work, each one running until the next begins and done or failed with the
 // operation; a measure is the running step's alone, told to the watchers when it changes and never written to the
 // store, which keeps the steps without it.
-describe('progress', () => {
+describe('stepped', () => {
     test('a step and its measure are told to the watchers, and the store keeps the step without its measure', async () => {
         // Given - a registry over a store, a fetch registered, and a watcher
         const kept = store();
@@ -69,7 +73,12 @@ describe('progress', () => {
                 },
             ],
         ]);
-        expect([puts?.steps, stepped?.steps, measuredRow?.steps, kept.rows.get(id)?.steps]).toStrictEqual([
+        expect([
+            puts?.steps,
+            stepped?.steps,
+            measuredRow?.steps,
+            kept.rows.get(id)?.steps,
+        ]).toStrictEqual([
             [],
             [{ name: 'fetch macos', state: 'running' }],
             [{ name: 'fetch macos', state: 'running' }],
@@ -146,12 +155,24 @@ describe('progress', () => {
         await found(calls, 'images.update').invoke(asker(lines, reading), '{"image":"macos"}');
 
         // Then - its lines told the step, then its measure, then its end, the step done
-        expect(lines.map((line) => [(line as Operation).state, (line as Operation).steps])).toStrictEqual([
+        expect(lines.map((line) => [fieldOf(line, 'state'), stepsOf(line)])).toStrictEqual([
             ['queued', []],
             ['running', []],
             ['running', [{ name: 'fetch macos', state: 'running' }]],
-            ['running', [{ measure: { kind: 'percent', value: 52 }, name: 'fetch macos', state: 'running' }]],
-            ['done', [{ measure: { kind: 'percent', value: 52 }, name: 'fetch macos', state: 'done' }]],
+            [
+                'running',
+                [
+                    {
+                        measure: { kind: 'percent', value: 52 },
+                        name: 'fetch macos',
+                        state: 'running',
+                    },
+                ],
+            ],
+            [
+                'done',
+                [{ measure: { kind: 'percent', value: 52 }, name: 'fetch macos', state: 'done' }],
+            ],
         ]);
     });
 
