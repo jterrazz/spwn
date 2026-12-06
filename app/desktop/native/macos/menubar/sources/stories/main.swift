@@ -277,5 +277,30 @@ MainActor.assumeIsolated {
     }
 }
 
-print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(failed) failed")
+// invariant: a quit macOS asks of the app, Cmd-Q or the Dock's Quit, is answered Cancel and handed to the process's
+// invariant: own quit, once per ask, on a delegate that had no answer of its own and on one that had (LA-L4 finding 4).
+final class Unanswering: NSObject, NSApplicationDelegate {}
+final class Answering: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { .terminateNow }
+}
+var quits = 0
+MainActor.assumeIsolated {
+    let delegates: [(String, NSObject.Type)] = [
+        ("a delegate with no answer", Unanswering.self),
+        ("a delegate that quit at once", Answering.self),
+    ]
+    for (name, type) in delegates {
+        let asked = Quitting.ask(on: type) { quits += 1 }
+        let before = quits
+        let reply = (type.init() as? NSApplicationDelegate)?.applicationShouldTerminate?(NSApplication.shared)
+        if asked && reply == .terminateCancel && quits == before + 1 {
+            print("ok quit asked first: \(name)")
+        } else {
+            print("FAIL quit asked first: \(name): installed \(asked), answered \(String(describing: reply?.rawValue)), handed \(quits - before)")
+            failed += 1
+        }
+    }
+}
+
+print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(quits) quits asked, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)

@@ -83,6 +83,9 @@ final class Host: NSObject {
         guard shared == nil else { return }
         let host = Host(name: name, unfolded: unfolded, asking: asking, doing: doing)
         shared = host
+        if let delegate = NSApp.delegate, let type = object_getClass(delegate) {
+            Quitting.ask(on: type) { doing(Gesture.quit) }
+        }
         host.refresh()
         host.timer = Timer.scheduledTimer(withTimeInterval: cadence, repeats: true) { _ in
             MainActor.assumeIsolated { Host.shared?.refresh() }
