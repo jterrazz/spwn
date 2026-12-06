@@ -1,7 +1,7 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Home } from '../../../../extension/machine.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { scoped } from '../../../host/host.ts';
+import { noMachine, scoped } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Resolved } from './configuration.ts';
 import type { Histories } from './gateway/histories.ts';
@@ -65,9 +65,21 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 values: settled.configuration?.values(part.name) ?? new Map(),
             });
         };
+    // invariant: a build guest is no machine to a call or a page by name: the engine's own steps of its build reach it
+    // through the handle they open, never through a word typed, so an extension call that names it is refused as no
+    // machine (LA-L9D, LA-L9C read).
+    const named =
+        (part: Extension): Open =>
+        async (context, word) => {
+            const machine = await reached.locate(context, word);
+            if (await (settled.fleet.building?.(context, machine) ?? Promise.resolve(false))) {
+                throw noMachine.of(word);
+            }
+            return await handed(part)(context, word);
+        };
     return {
         known,
-        open: hereOnly(handed, switches),
+        open: hereOnly(named, switches),
         opened: (part) => async (context, machine) =>
             scoped(part, await handed(part)(context, machine)),
     };

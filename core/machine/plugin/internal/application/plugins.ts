@@ -200,6 +200,10 @@ export class Plugins {
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const only = recordNamed(records, words(input.plugin ?? ''));
+        const missing = only.find((name) => !records.some((record) => record.plugin === name));
+        if (missing !== undefined) {
+            throw notInstalled.of(missing);
+        }
         const chosen = records.filter(
             (record) =>
                 (only.length === 0 || only.includes(record.plugin)) &&
