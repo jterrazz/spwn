@@ -29,9 +29,9 @@ import type { Guests, Said, Shell } from './gateway/guest.ts';
 import type { Machines } from './machines.ts';
 
 // value: the guest's own program of this build: the version it answers, the sum its build recorded, and its bytes,
-// read anew at each call and held to that sum, or refused.
+// lent anew at each call to the one use they are read for and held to that sum, or refused.
 export type Program = {
-    readonly bytes: () => Promise<Uint8Array>;
+    readonly lend: <T>(use: (bytes: Uint8Array) => Promise<T>) => Promise<T>;
     readonly sum: string;
     readonly version: string;
 };
@@ -188,18 +188,20 @@ export class Keeper {
         throw rolledBack.of(`${name}: ${now.error?.message ?? now.said}`);
     }
 
-    // value: the program read and written to the staged copy, its bytes let go once the write ended: a program that
-    // cannot be read is unverified and stages nothing, a write that fails takes its copy away.
+    // value: the program lent and written to the staged copy, its bytes let go once the write ended: a program that
+    // cannot be read is unverified and stages nothing, a write that fails takes its copy away once the program is let
+    // go.
     async #written(context: Context, shell: Shell, name: string): Promise<void> {
-        let bytes: Uint8Array;
+        const loan = { lent: false };
         try {
-            bytes = await this.program.bytes();
+            await this.program.lend(async (bytes) => {
+                loan.lent = true;
+                await run(context, shell, write(), bytes);
+            });
         } catch (error) {
-            throw unverified.because(name, error);
-        }
-        try {
-            await run(context, shell, write(), bytes);
-        } catch (error) {
+            if (!loan.lent) {
+                throw unverified.because(name, error);
+            }
             await discarded(context, shell);
             throw unreached.because(name, error);
         }

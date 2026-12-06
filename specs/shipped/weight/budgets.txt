@@ -1,0 +1,52 @@
+# What the programs built to ship may weigh (design/RESOURCES.md section 6, plan amendments 175 and 180): `make weight`
+# on a marked Linux guest, `make mac-weight` in the macOS build VM. A budget only falls, from the base branch: a red
+# budget is fixed or brought to the owner, and weight.test.ts refuses any edit that raises one. Each limit is the
+# worst of 5 runs measured on 2026-12-06 plus 15 %, rounded up (amendment 180), and the line above it says the range
+# measured, the run count and the goal, which is RESOURCES.md's number the limit is meant to fall to. A limit above its
+# goal is a debt: the lot that pays it lowers the limit in its own commit.
+# The engine's memory is counted as resident memory (rss) on Linux, and on macOS as the physical footprint
+# (`footprint <pid>`, the kernel's phys_footprint) with its peak: macOS keeps freed allocator pages in the resident size
+# (LA-L8 read 1.3 GB resident against 55 to 71 MB of footprint, peak 376 MB), so a resident figure there weighs the
+# allocator, not the engine. RESOURCES.md's macOS goals are resident figures and have no footprint twin yet.
+# Linux, tmp-bench4 (8 vCPU, on the Mac mini, load 2 to 9 from its other guests), 5 runs one after the other.
+# engine-rss-start linux: measured 78.4 to 80.1 MB, goal 85 MB
+# engine-rss-idle linux: measured 41.9 to 77.4 MB, goal 80 MB
+# engine-rss-load linux: measured 163 to 187 MB, goal 115 MB
+# engine-rss-after-load linux: measured 40.1 to 92.1 MB, goal 95 MB
+# cli-version linux: measured 50.2 to 81 ms, goal 35 ms
+# cli-status linux: measured 101.4 to 114 ms, goal 45 ms
+# engine-size linux: measured 182.6 MB, goal 115 MB
+# cli-size linux: measured 111.5 MB, goal 115 MB
+engine-rss-start linux 93 MB
+engine-rss-idle linux 90 MB
+engine-rss-load linux 216 MB
+engine-rss-after-load linux 106 MB
+engine-rss-one-machine-beating linux OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner (plan amendment 176, ENGINE-MEM's proof)
+cli-version linux 94 ms
+cli-status linux 132 ms
+engine-size linux 211 MB
+cli-size linux 129 MB
+# macOS, tmp-desktop1-build (on the Mac mini), Spwn Next signed by its Developer ID, 5 runs one after the other. The
+# sizes were measured again at the skeleton e55f49cec6 (PREVIEW-FIX's guests embedded, ICON-R10's Assets.car): the
+# programs weigh what they did, the bundle 1.1 MB more; a size is a byte count, one build gives it.
+# engine-footprint-start macos: measured 37 to 37.7 MB, goal none (RESOURCES.md: 95 MB resident)
+# engine-footprint-idle macos: measured 35.8 to 36.4 MB, goal none (RESOURCES.md: 95 MB resident)
+# engine-footprint-load macos: measured 45.6 to 87.4 MB, goal none (RESOURCES.md: 145 MB resident)
+# engine-footprint-after-load macos: measured 38.3 to 40.5 MB, goal none (RESOURCES.md: 145 MB resident)
+# engine-footprint-peak macos: measured 48.2 to 91.3 MB, goal none
+# cli-version macos: measured 48.2 to 48.9 ms, goal 45 ms
+# cli-status macos: measured 86.2 to 87.4 ms, goal 60 ms
+# engine-size macos: measured 162.2 MB, goal 95 MB
+# cli-size macos: measured 90.9 MB, goal 95 MB
+# bundle-size macos: measured 259.8 MB, goal 275 MB at the switch, 190 MB after ONE-BINARY
+engine-footprint-start macos 44 MB
+engine-footprint-idle macos 42 MB
+engine-footprint-load macos 101 MB
+engine-footprint-after-load macos 47 MB
+engine-footprint-peak macos 105 MB
+engine-footprint-one-machine-beating macos OWED no bench starts a machine: tmp-bench4 and tmp-bench6 have no KVM, the macOS VM runs no nested virtualisation, and on the mini only the app holds the Local Network grant, which a Dev app needs from the owner (plan amendment 176, ENGINE-MEM's proof)
+cli-version macos 57 ms
+cli-status macos 101 ms
+engine-size macos 187 MB
+cli-size macos 105 MB
+bundle-size macos 299 MB
