@@ -167,22 +167,20 @@ function drawn(operations: Operations, operation: Operation): boolean {
 }
 
 /**
- * The machines being made, by the operations that make them: each running, or failed and not dismissed, by the id of
- * its machine, the most recent one per machine.
+ * The machines being made, by the operations that make them: the most recent make of each machine by its id, when it
+ * runs, or failed and is not dismissed. A later make replaces an earlier one before either is drawn, so a make that
+ * failed never draws on the machine a later make made.
  */
 export function making(operations: Operations): readonly Operation[] {
-    const made = new Map<string, Operation>();
+    // invariant: the operations are held in the order the engine last told them, so a later make of a machine comes
+    // invariant: after an earlier one that ended.
+    const latest = new Map<string, Operation>();
     for (const one of operations.all) {
-        if (
-            one.call === MAKE &&
-            one.target.kind === 'machine' &&
-            one.target.name !== '' &&
-            drawn(operations, one)
-        ) {
-            made.set(one.target.name, one);
+        if (one.call === MAKE && one.target.kind === 'machine' && one.target.name !== '') {
+            latest.set(one.target.name, one);
         }
     }
-    return [...made.values()];
+    return [...latest.values()].filter((one) => drawn(operations, one));
 }
 
 /**
