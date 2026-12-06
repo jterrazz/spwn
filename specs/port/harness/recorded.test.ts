@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 
-import { compare, normalized, ownHome } from '../__setup__/differential.ts';
+import { compare, normalized, ownHome, withoutOperations } from '../__setup__/differential.ts';
 import { frozen, recorded } from '../__setup__/frozen.ts';
 import { heldTo } from '../__setup__/sum.ts';
 import { folders, none, refusal, scripted, status, unknown } from './__setup__/scripted.ts';
@@ -38,6 +38,30 @@ describe('recorded', () => {
 
         // Then - the recording's own words
         expect(told).toBe('{"answer":{"pid":0}}\n');
+    });
+
+    test('the operation lines an engine tells before its answer are dropped in one place, and its each, answer and failure still compared', () => {
+        // Given - an act that lasts refused after two operation lines, one answered after them, and a line whose text alone names an operation
+        const act = '{"call":"images.update","input":{"name":"base"}}';
+        const operation = (state: string) =>
+            `{"operation":{"by":"owner","call":"images.update","cancellable":true,"id":"0f3a","label":"Fetching base","started":0,"state":"${state}","steps":[],"target":{"kind":"image","name":"base"}}}`;
+        const failure = '{"failure":{"code":"image.no-image"}}';
+        const each = '{"each":{"says":"an operation"}}';
+        const refusedAct = `${operation('queued')}\n${operation('failed')}\n${failure}\n`;
+        const answeredAct = `${operation('running')}\n${each}\n{"answer":{"made":true}}\n`;
+
+        // Then - the differential and the replay read the same lines, the operation's alone left out
+        expect([
+            normalized(act, refusedAct, '/tmp/h'),
+            normalized(act, answeredAct, '/tmp/h'),
+            withoutOperations(refusedAct),
+            withoutOperations(`${each}\n`),
+        ]).toStrictEqual([
+            `${failure}\n`,
+            `${each}\n{"answer":{"made":true}}\n`,
+            `${failure}\n`,
+            `${each}\n`,
+        ]);
     });
 
     test('a status whose process or moment has no shape of its own is compared as it is told', () => {
