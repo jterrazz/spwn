@@ -2,7 +2,14 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
-import { called, document, field, shapes, unshared } from '../__setup__/differential.ts';
+import {
+    called,
+    document,
+    field,
+    shapes,
+    unshared,
+    withoutOperations,
+} from '../__setup__/differential.ts';
 import type { Told } from '../__setup__/differential.ts';
 import { callBy } from '../__setup__/owing.ts';
 import { declaredCalls } from '../__setup__/readers.ts';
@@ -129,9 +136,9 @@ const madeFirst = [
     '{"call":"engine.beat","input":{"machine":"dev"}}',
 ];
 
-// value: the last line an engine wrote back on a connection, as the recording keeps it.
+// value: the last line an engine wrote back on a connection, its operation lines dropped, as the recording keeps it.
 function lastLine(told: string): string {
-    return told.trim().split('\n').at(-1) ?? '';
+    return withoutOperations(told).trim().split('\n').at(-1) ?? '';
 }
 
 // invariant: the port's engine is asked in the recording's world: the shipped program composed with the recording's

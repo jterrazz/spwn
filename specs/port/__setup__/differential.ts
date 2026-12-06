@@ -56,11 +56,22 @@ export const shapes: Readonly<Record<string, (value: unknown) => boolean>> = {
         !Number.isNaN(Date.parse(value)),
 };
 
-// invariant: an answer is compared as the engine wrote it, its home written as the recording writes one and the
-// fields two engines never share set as the recording sets them, each only once it has its shape; an answer that is no
-// JSON, or whose field has another shape, is compared as it is.
+// invariant: the lines an act that lasts tells of its operation before its answer, each a document holding the key
+// `operation`, are dropped here alone, for the differential and the replay alike; every `each`, `answer` and `failure`
+// is still compared (JUDGEMENT-2026-12-05 section 1.5, the DIVERGENT row of an act that lasts).
+export function withoutOperations(told: string): string {
+    return told
+        .split('\n')
+        .filter((one) => field(document(one), 'operation') === undefined)
+        .join('\n');
+}
+
+// invariant: an answer is compared as the engine wrote it, its operation lines dropped, its home written as the
+// recording writes one and the fields two engines never share set as the recording sets them, each only once it has its
+// shape; an answer that is no JSON, or whose field has another shape, is compared as it is.
 export function normalized(line: string, told: string, home: string): string {
-    const placed = home === '' ? told : told.replaceAll(home, ownHome);
+    const lines = withoutOperations(told);
+    const placed = home === '' ? lines : lines.replaceAll(home, ownHome);
     const fixed = unshared[called(line)];
     const read = document(placed.trim());
     const answer = field(read, 'answer');

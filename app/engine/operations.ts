@@ -175,6 +175,15 @@ export async function reopened(
     return registry;
 }
 
+// value: the names of the four calls of the operations, which the engine serves beside the calls the program
+// declares: the ledgers count them as calls the port declares.
+export const operationsNamed: readonly string[] = [
+    operationsListOf.name,
+    operationsWatchOf.name,
+    operationsFollowOf.name,
+    operationsCancelOf.name,
+];
+
 // value: the four calls of the operations (LONG-ACTIONS section 3.5): the list, the watch of every change, the follow
 // of one until it ended, and the cancel, which asks a plain yes.
 export function operationsCalls(registry: Operations): readonly Handler[] {
