@@ -23,7 +23,8 @@ libc = "0.2"
 
 # value: `dev` makes a build of development, `specs/bench/build-dev.sh`'s: it reads the words of its launch, and draws
 # the demo unless they ask for the engine. A build without it is a release, which reads no word and draws the engine
-# alone: `build-next.sh` builds Spwn Next so, the app installed on a Mac.
+# alone: `build-release.sh` and `build-next.sh` build each channel's app so, the app installed on a Mac. The channel
+# `release` never carries `dev` (`build.rs`).
 [features]
 dev = []
 
