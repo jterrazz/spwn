@@ -1,6 +1,6 @@
 import type { Node, Property, Refusals } from '../../../../core/kernel/schema/schema.ts';
 import { bites, exercises } from '../../../../core/kernel/schema/schema.ts';
-import { packDocument } from '../../../../core/machine/plugin/pack.ts';
+import { packDocument } from '../../../../core/machine/plugin/internal/domain/pack.ts';
 import { document as manifest } from '../../../../core/plugin/manifest.ts';
 import { run as effectRun } from '../../../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts';
 import { effects } from '../../../../store/store.ts';
@@ -42,7 +42,7 @@ const documents: readonly Described[] = [
     {
         document: packDocument,
         effects: null,
-        folder: 'core/machine/plugin',
+        folder: 'core/machine/plugin/internal/domain',
         name: 'pack',
     },
 ];

@@ -4,7 +4,7 @@ import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { source } from '../../application/source.ts';
-import { packDocument } from '../../../pack.ts';
+import { packDocument } from '../../domain/pack.ts';
 import { quoted, unreached } from '../../domain/places.ts';
 
 // value: a plugin's file of the Library by its name, as the program hands it: its bytes, and whether a source holds

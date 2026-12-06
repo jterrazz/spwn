@@ -1,5 +1,5 @@
-import { Document, label, link, object, required } from '../../kernel/schema/schema.ts';
-import { filled, references } from '../../plugin/words.ts';
+import { Document, label, link, object, required } from '../../../../kernel/schema/schema.ts';
+import { filled, references } from '../../../../plugin/words.ts';
 
 // value: a plugin pack as a source holds it, `packs/<name>.yaml`: the plugins it names, in their order.
 export type Pack = { readonly summary: string; readonly plugins: readonly string[] };
