@@ -1,6 +1,7 @@
 import { defineCall } from '../../../../extension/bind.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
+import { badInput } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import {
     given,
@@ -140,12 +141,28 @@ describe('names', () => {
         const readForDev = read.length;
         const named = await said(call.invoke(confirmed('studio'), '{"machine":"studio"}'));
 
-        // Then - dev is opened by its own name with This Mac's name never read; studio opens This Mac
+        // Then - dev is opened by its own name, This Mac's name read once to tell them apart; studio opens This Mac
         expect([fleet, readForDev, named, opened]).toStrictEqual([
             'answered',
-            0,
+            1,
             'answered',
             ['dev', thisMac],
+        ]);
+    });
+
+    test('a name a machine of the fleet holds and This Mac was given as well names neither, and is refused before the call runs (LA-L9B read 4)', async () => {
+        // Given - a shelf on a host whose first run named This Mac dev, the name of a machine of the fleet
+        const opened: string[] = [];
+        const both: Here = async () => await Promise.resolve(['dev', true] as const);
+        const call = callOf(both, shelf(false), opened);
+
+        // When - the call names dev
+        const told = await said(call.invoke(given(background()), '{"machine":"dev"}'));
+
+        // Then - it is refused as a bad input naming both, and This Mac was never opened
+        expect([told.startsWith(`${badInput.code}: shelf.empty: dev names a machine and This Mac alike`), opened]).toStrictEqual([
+            true,
+            ['dev'],
         ]);
     });
 

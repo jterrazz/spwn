@@ -11,7 +11,7 @@ import { answerOf, bones, composedOver, drawn, settled, shell, TREE, work } from
 // value: what the engine's New machine does with the name it is given: acks its operation under the id its claim
 // value: took, or refuses it before any line.
 type Making =
-    | { readonly failure: Failure; readonly kind: 'failed' | 'refused' }
+    | { readonly failure: Failure; readonly kind: 'cancelled' | 'failed' | 'refused' }
     | { readonly id: (name: string) => string; readonly kind: 'acked' };
 
 type Failure = { readonly code: string; readonly when: string };
@@ -109,12 +109,12 @@ function holding(
             operations.push(operation);
             ids.push(id);
             tell({ operation });
-            if (making.kind === 'failed') {
+            if (making.kind === 'failed' || making.kind === 'cancelled') {
                 const failed = {
                     ...operation,
                     ended: 1,
-                    failure: making.failure.code,
-                    state: 'failed',
+                    ...(making.kind === 'failed' ? { failure: making.failure.code } : {}),
+                    state: making.kind,
                 };
                 operations.splice(0, operations.length, failed);
                 for (const watcher of watchers) {
@@ -332,6 +332,30 @@ describe('operated', () => {
             bones(failed),
             bones(dismissed),
         ]).toStrictEqual(['Not made: the image ubuntu-24.04 could not be fetched', 1, 0]);
+    });
+
+    // invariant: LA-L8 F5, the window's part: a make the owner cancelled ends in the window's own sentence, read from its
+    // invariant: operation's state, never in the engine's words of the refusal its call answered.
+    test('a make the owner cancelled says Cancelled, never the refusal its call answered', async () => {
+        // Given - an engine whose make of web, once acked, ends cancelled and answers its call engine.cancelled
+        const failure = {
+            code: 'engine.cancelled',
+            when: 'it was cancelled while it ran, and what it had begun was taken back',
+        };
+        const engine = holding({ failure, kind: 'cancelled' }, TREE);
+        const held = desk(engine.composed(), shell, work);
+        await settled();
+
+        // When - New machine web is made
+        await pressed(held, 'web');
+        const now = held.held();
+        held.close();
+
+        // Then - the window says Cancelled as done, and keeps no failure's words for the make
+        expect([now.told, now.operations.why.has('7e')]).toStrictEqual([
+            { says: 'Cancelled', state: 'done' },
+            false,
+        ]);
     });
 
     // invariant: LA-L4B read finding 1: a claimed id is given back once its record is gone, so the engine may list an
