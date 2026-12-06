@@ -133,7 +133,8 @@ export class Clone implements Typed {
         let origin = '';
         for (const line of ran.output.split('\n')) {
             const cut = line.indexOf(' ');
-            const [key, value] = cut === -1 ? [line, ''] : [line.slice(0, cut), line.slice(cut + 1)];
+            const [key, value] =
+                cut === -1 ? [line, ''] : [line.slice(0, cut), line.slice(cut + 1)];
             if (key === 'extensions.worktreeconfig' && !off.has(value.trim().toLowerCase())) {
                 throw errForeign;
             }

@@ -146,7 +146,8 @@ export class Runner implements Runs {
             await stopping;
         };
         const said = new Said(most, command.bytes === true);
-        const fed = command.talk === undefined ? this.#fed(child, command) : talked(child, command.talk);
+        const fed =
+            command.talk === undefined ? this.#fed(child, command) : talked(child, command.talk);
         const reading = Promise.all([
             said.drain(child.output, 'output', {
                 end: stop,

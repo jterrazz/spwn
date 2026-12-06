@@ -113,7 +113,9 @@ describe('sealed', () => {
         // When - each commit's tree is read
         const told = [];
         for (const one of heads) {
-            const error = await thrown(async () => await typed.entries(context, '/work/fleet', one, ''));
+            const error = await thrown(
+                async () => await typed.entries(context, '/work/fleet', one, ''),
+            );
             told.push(error instanceof Error ? error.message.replace(one, '<commit>') : 'read');
         }
 

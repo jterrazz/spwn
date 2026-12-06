@@ -77,7 +77,9 @@ describe('folder', () => {
         // When - the commit is read below each
         const told = [];
         for (const below of ['..', 'a/../b', '.', 'a//b', '/plugins', 'plugins/']) {
-            told.push(await thrown(async () => await typed.entries(context, '/work/fleet', head, below)));
+            told.push(
+                await thrown(async () => await typed.entries(context, '/work/fleet', head, below)),
+            );
         }
 
         // Then - each is refused, and git never ran

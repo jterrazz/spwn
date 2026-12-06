@@ -17,7 +17,11 @@ async function nothing(): Promise<undefined> {
 // value: a kernel whose one program is found and echoes each line it reads back on its output, upper-cased, until its
 // input ends, then exits 0: the real kernel's own verbs, but a start whose streams are answered in turn, so no process
 // runs. What was written to it and whether its input was ended are kept.
-function echoing(): { readonly ended: () => boolean; readonly kernel: Kernel; readonly written: string[] } {
+function echoing(): {
+    readonly ended: () => boolean;
+    readonly kernel: Kernel;
+    readonly written: string[];
+} {
     const base = realKernel(ending);
     const written: string[] = [];
     const lines: Uint8Array[] = [];
@@ -132,6 +136,11 @@ describe('talked', () => {
         });
 
         // Then - the first words alone were written, the input ended, and the run answered
-        expect([written, ended(), ran.exit, ran.output]).toStrictEqual([['one\n'], true, 0, 'ONE\n']);
+        expect([written, ended(), ran.exit, ran.output]).toStrictEqual([
+            ['one\n'],
+            true,
+            0,
+            'ONE\n',
+        ]);
     });
 });

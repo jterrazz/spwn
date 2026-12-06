@@ -39,7 +39,9 @@ function cloneOf(
             return await Promise.resolve(
                 folder === ''
                     ? entries
-                    : entries.filter((entry) => entry.path === folder || entry.path.startsWith(below)),
+                    : entries.filter(
+                          (entry) => entry.path === folder || entry.path.startsWith(below),
+                      ),
             );
         },
         head: async () => {

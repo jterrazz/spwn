@@ -2,14 +2,7 @@ import { sources } from '@spwn/core/engine/engine';
 import { judgeOf, realKernel } from '@spwn/core/engine/system';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
-import {
-    chmodSync,
-    existsSync,
-    linkSync,
-    readFileSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { chmodSync, existsSync, linkSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { program } from '../program.ts';
@@ -336,7 +329,13 @@ function laidClone(clone: string): string {
 // write alone, whatever the mask of the computer that laid them.
 function ownedAlone(clone: string): void {
     const git = join(clone, '.git');
-    for (const folder of [clone, git, join(git, 'objects'), join(git, 'refs'), join(git, 'refs', 'heads')]) {
+    for (const folder of [
+        clone,
+        git,
+        join(git, 'objects'),
+        join(git, 'refs'),
+        join(git, 'refs', 'heads'),
+    ]) {
         chmodSync(folder, 0o755);
     }
     for (const file of [join(git, 'HEAD'), join(git, 'config'), join(git, 'packed-refs')]) {

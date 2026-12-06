@@ -129,7 +129,12 @@ export class Descent {
             const path = asked.path === '' ? name : `${asked.path}/${name}`;
             const type = kinds.get(mode) ?? 'blob';
             if (type === 'tree') {
-                asking.push({ kind: 'tree', name: object, path, step: asked.step + (reaching ? 1 : 0) });
+                asking.push({
+                    kind: 'tree',
+                    name: object,
+                    path,
+                    step: asked.step + (reaching ? 1 : 0),
+                });
             } else {
                 this.#entries.push({ mode, object, path, type });
             }
