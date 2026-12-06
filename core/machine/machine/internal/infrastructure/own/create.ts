@@ -36,9 +36,14 @@ type Claim = {
     readonly token: string;
 };
 
-// invariant: a make that fails leaves nothing of its own and touches nothing of another's (plan amendment 179): a
-// record that holds another make's token, or none, is left whole with its guest; otherwise its guest, when one was
-// made, is deleted before its record, so a guest of the engine's making is never left without one.
+// value: whether a record holds the make's token, none for a make no engine staged.
+function claimedBy(found: Record | undefined, token: string): found is Record {
+    return found !== undefined && (found.operation ?? '') === token;
+}
+
+// invariant: a make that fails leaves nothing of its own and touches nothing of another's (plan amendment 179): the
+// guest it made, when it made one, is deleted, then its record, and only a record that holds its token, so a guest of
+// the engine's making is never left without one and a record another make wrote is left whole.
 async function forget(
     context: Context,
     book: Book<Record>,
@@ -48,11 +53,8 @@ async function forget(
     const kept = withoutCancel(context);
     try {
         const [found] = await book.get(kept, made.id);
-        if (found !== undefined && found.operation !== made.token) {
-            return why;
-        }
         await made.opened?.delete(kept, made.id);
-        if (found !== undefined) {
+        if (claimedBy(found, made.token)) {
             await book.delete(kept, made.id);
         }
     } catch (error) {
@@ -201,7 +203,7 @@ async function guestMade(
     const { id, token } = claim;
     const { image, name } = order;
     const [kept] = await host.book.get(context, id);
-    if (kept?.operation !== token) {
+    if (!claimedBy(kept, token)) {
         throw noMachine.of(name);
     }
     const source = await sourced(context, host, opened, asked);
@@ -220,7 +222,7 @@ async function guestMade(
             memory: order.size.memory,
         });
         await host.book.amend(context, id, (found) => {
-            if (found?.operation !== token) {
+            if (!claimedBy(found, token)) {
                 throw noMachine.of(name);
             }
             return written({ ...found, operation: '', system });

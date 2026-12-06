@@ -94,8 +94,9 @@ function phasesOf(
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
 // the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
 // no bound, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
-// and takes the keys of each phase as it comes to it; one whose own context ended under it, by its cancel or the
-// engine's end, is refused `engine.cancelled-queued`, never told as a failure its call does not declare.
+// and takes the keys of each phase as it comes to it, its token its operation's id; an act no operation runs takes its
+// row's keys whole. One whose own context ended under it, by its cancel or the engine's end, is refused
+// `engine.cancelled-queued`, never told as a failure its call does not declare.
 export function alone(handler: Handler, one: Under, asked: Guarding, lasts: boolean): Handler {
     const { name } = handler.meta();
     const keys = asked.keyed ?? unnamed;
@@ -113,7 +114,8 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                 signal: lasts ? context.signal : undefined,
                 turn: lasts ? undefined : asked.turn,
             };
-            if (stage === undefined || fetches === undefined) {
+            const token = operationOf(context);
+            if (stage === undefined || fetches === undefined || token === undefined) {
                 return await one.under(
                     keys(name, words),
                     async () => await handler.invoke(acting, input, each),
@@ -124,7 +126,7 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                 asking,
                 fetches,
                 input: words,
-                token: operationOf(context) ?? crypto.randomUUID(),
+                token,
             });
             return await one.under(
                 across,

@@ -2,8 +2,11 @@ import { phasedOn } from '../../../../../kernel/call/phased.ts';
 import type { Phases } from '../../../../../kernel/call/phased.ts';
 import { stoppingOn } from '../../../../../kernel/call/stopped.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import type { Process } from '../../../../../kernel/record/process.ts';
+import type { Made } from '../../../../hypervisor/contract/hypervisor.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { noImage, noMachine } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
@@ -30,6 +33,33 @@ function phasesOf(token: string, fetched: Phases['fetched']): Phases {
         token,
         undone: async (work) => await work(),
     };
+}
+
+// value: a fetch that ran and failed in nothing.
+async function nothingFetched(): Promise<unknown> {
+    return await Promise.resolve<unknown>(undefined);
+}
+
+// value: a technology on which another make writes its record over a guest's id while that guest is made.
+class Overwritten extends Technology {
+    shelf: Process | undefined;
+
+    override async create(at: Context, name: string, image: string): Promise<Made> {
+        const made = await super.create(at, name, image);
+        this.shelf?.plant(
+            store.name,
+            name,
+            written({
+                id: name,
+                image: 'other',
+                made: '2026-11-30T09:00:00Z',
+                name,
+                operation: 'another',
+                system: 'unread',
+            }),
+        );
+        return made;
+    }
 }
 
 // invariant: a make acts on its record only while the record holds its own token (plan amendment 179,
@@ -95,6 +125,28 @@ describe('claimed', () => {
             kept?.image,
             technology.asked().filter((one) => one.startsWith('delete')),
         ]).toStrictEqual(['the fetch failed', ['undone'], ['dev stopped'], 'base', []]);
+    });
+
+    test('a make whose record another make wrote over while its guest was made ends no machine, its guest gone, the other record whole', async () => {
+        // Given - base held, and a hypervisor on which another make writes its record over dev's id as dev is made
+        const technology = new Overwritten({ name: 'base' });
+        const shelf = inProcess();
+        technology.shelf = shelf;
+        const host = owned(technology, shelf);
+        const mine = phasedOn(context, phasesOf('mine', nothingFetched));
+
+        // When - dev is made from base under its token
+        const said = await code(host.create(mine, ordered('dev', 'base')));
+        const [kept] = await host.book.get(context, 'dev');
+
+        // Then - no machine; its own guest was deleted and the other make's record left as it was written
+        expect([
+            said,
+            kept?.operation,
+            technology
+                .asked()
+                .filter((one) => one.startsWith('create') || one.startsWith('delete')),
+        ]).toStrictEqual([noMachine.code, 'another', ['create dev base', 'delete dev']]);
     });
 
     test('a make whose fetch failed is no image because of that failure, never a bare missing image', async () => {

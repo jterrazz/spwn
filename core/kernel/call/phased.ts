@@ -19,14 +19,14 @@ export type Phases = {
     readonly undone: <T>(work: () => Promise<T>) => Promise<T>;
 };
 
-// value: the phases of a make no engine stages: each runs its work as it comes, no image is fetched, and its token is
-// drawn for it alone.
+// value: the phases of a make no engine stages: each runs its work as it comes, no image is fetched, and it holds no
+// token, since no engine runs another make beside it.
 function unstaged(): Phases {
     return {
         claimed: async (work) => await work(),
         fetched: async () => await Promise.resolve<unknown>(undefined),
         made: async (_guests, work) => await work(),
-        token: crypto.randomUUID(),
+        token: '',
         undone: async (work) => await work(),
     };
 }
