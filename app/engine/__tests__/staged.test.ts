@@ -109,6 +109,30 @@ function tokened(ran: string[]): Handler {
     );
 }
 
+// value: a fetch that holds at its gate, then fails as the registry did not answer.
+function failing(at: Gate): Handler {
+    return bind(
+        { ...lasts, example: 'images update', name: 'images.update', summary: 'Fetch.' },
+        async () => {
+            await at.through();
+            throw new Error('the registry did not answer');
+        },
+    );
+}
+
+// value: a make that says why the fetch it followed failed, none when it did not.
+function told(ran: string[]): Handler {
+    return bind(
+        { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
+        async (context, input) => {
+            const phases = phased(context);
+            const failed = await phases.fetched(input.image);
+            ran.push(`${input.name}: ${failed instanceof Error ? failed.message : 'none'}`);
+            return input.name;
+        },
+    );
+}
+
 // value: a delete of a machine not made, which stops the make its record names by the token handed.
 const dropping = bind(
     {
@@ -390,6 +414,32 @@ describe('staged', () => {
             'engine.cancelled-queued',
             ['fetch macos'],
             ['images.update done', 'machines.create cancelled'],
+        ]);
+    });
+
+    test('two makes that follow one fetch that fails are each told why it failed', async () => {
+        // Given - a fetch of macos that holds at its gate, then fails
+        const registry = new Operations({ now: () => 0 });
+        const fetch = gate();
+        const ran: string[] = [];
+        const calls = engine([failing(fetch), told(ran)], registry);
+        const create = found(calls, 'machines.create');
+
+        // When - dev, then lab, are made from macos, and the fetch is let go
+        const dev = create.invoke(asker([], reading), '{"name":"dev","image":"macos"}');
+        await fetch.reached;
+        const lab = create.invoke(asker([], reading), '{"name":"lab","image":"macos"}');
+        await Bun.sleep(20);
+        fetch.letGo();
+
+        // Then - dev, which started the fetch, has its failure; lab, which followed it, how its operation ended
+        expect([await dev, await lab, ran.toSorted()]).toStrictEqual([
+            'dev',
+            'lab',
+            [
+                'dev: the registry did not answer',
+                'lab: Fetching macos ended failed (internal)',
+            ],
         ]);
     });
 });

@@ -1,6 +1,7 @@
 import { phasedOn, stoppingOn } from '../../../../../kernel/call/phased.ts';
 import type { Phases } from '../../../../../kernel/call/phased.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { noImage, noMachine, taken } from '../../../contract/modes.ts';
@@ -336,6 +337,31 @@ describe('own', () => {
             kept?.image,
             technology.asked().filter((one) => one.startsWith('delete')),
         ]).toStrictEqual(['the fetch failed', ['undone'], ['dev stopped'], 'base', []]);
+    });
+
+    test('a make whose fetch failed is no image because of that failure, never a bare missing image', async () => {
+        // Given - an image absent from this Mac, and a fetch of it that failed as the registry did not answer
+        const technology = new Technology({ name: 'base' });
+        const host = owned(technology, inProcess());
+        const phases: Phases = {
+            claimed: async (work) => await work(),
+            fetched: async () => await Promise.resolve(new Error('the registry did not answer')),
+            made: async (_guests, work) => await work(),
+            token: 'op-1',
+            undone: async (work) => await work(),
+        };
+
+        // When - dev is made from the absent sequoia
+        const said = await host
+            .create(phasedOn(context, phases), ordered('dev', 'sequoia'))
+            .catch((error: unknown) => error);
+
+        // Then - it is no image, its cause the fetch's failure, and no record is left
+        expect([
+            from(said).mode.code,
+            said instanceof Error && said.cause instanceof Error ? said.cause.message : '',
+            await host.made(context, 'dev'),
+        ]).toStrictEqual([noImage.code, 'the registry did not answer', false]);
     });
 
     test('a delete of a machine not made stops the make its record names by its token, and one whose record names none stops nothing', async () => {
