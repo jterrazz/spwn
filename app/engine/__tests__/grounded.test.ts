@@ -43,7 +43,8 @@ describe('grounded', () => {
         const opened = await local(home, state);
         const guest = {
             arch: 'arm64',
-            bytes: async () => await Promise.resolve(new Uint8Array([1])),
+            lend: async <T>(use: (bytes: Uint8Array) => Promise<T>) =>
+                await use(new Uint8Array([1])),
             os: 'linux',
             sum: '',
             version: 'dev',

@@ -309,7 +309,7 @@ describe('program', () => {
         const [left] = kept('linux', true, current, program);
         const [written] = kept('linux', true, behind, program);
         const [unread] = kept('linux', true, refusing, {
-            bytes: async () => await Promise.reject(new Error('does not unpack')),
+            lend: async () => await Promise.reject(new Error('does not unpack')),
             sum: program.sum,
             version,
         });
