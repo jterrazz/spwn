@@ -14,6 +14,7 @@ import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
 import { acted, afresh, still } from './exact.ts';
+import { sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { read, recordsOf, systemOf } from './reading.ts';
@@ -118,7 +119,7 @@ export class Plugins {
         const records = await recordsOf(context, this.#handed, machine);
         const chosen = await read(context, this.#handed, machine, {
             requiring: false,
-            wanted: [input.plugin],
+            wanted: await sourcedNames(context, this.#handed.library, input.plugin),
         });
         const one = chosen.at(-1);
         if (one === undefined) {
@@ -142,7 +143,7 @@ export class Plugins {
     // plan's own and removed after (156, QA-FINAL's N2), and a fetched script named by its address and the plugin's sum.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
         const records = await recordsOf(context, this.#handed, machine);
-        const wanted = words(input.plugin);
+        const wanted = await sourcedNames(context, this.#handed.library, input.plugin);
         const planned = await installs(context, this.#handed, machine, {
             fetches: false,
             named: wanted,
@@ -167,7 +168,7 @@ export class Plugins {
     // shown, it runs that plan or nothing (`seenOf`).
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
-        const wanted = words(input.plugin);
+        const wanted = await sourcedNames(context, this.#handed.library, input.plugin);
         const plan = await installs(context, this.#handed, machine, {
             fetches: true,
             named: wanted,

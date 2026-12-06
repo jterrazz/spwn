@@ -271,6 +271,19 @@ describe('machine', () => {
         expect(declared).not.toMatch(/(?:^|[ ;])height:/u);
     });
 
+    test('the tray\'s "In progress N" is drawn on one line, as wide as its words, beside Find (LA-L8 F9)', () => {
+        // Given - the rule that draws the tray's button over the square of an icon button
+        const tray = RULES.find((rule) => rule.selector === '.ib.tray-count')?.body ?? '';
+
+        // When - what it declares of its width and its wrapping is read
+        const declared = tray.replaceAll(/\s+/gu, ' ');
+
+        // Then - it takes the width of its words, never wraps them, and keeps the control's height
+        expect(declared).toContain('width: auto;');
+        expect(declared).toContain('white-space: nowrap;');
+        expect(declared).not.toMatch(/(?:^|[ ;])height:/u);
+    });
+
     test('the focus ring stands off its element by 2px, in the accent, and no ring stands elsewhere', () => {
         // Given - a declaration that draws an outline
         const outlined = /outline(?:-offset)?:\s*[^0\s]/u;

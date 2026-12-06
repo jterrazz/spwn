@@ -8,6 +8,13 @@ export const bundled = `${tree}.artifacts/desktop/target/release/bundle/macos/Sp
 export const app = `${tree}.artifacts/desktop/target/release/bundle/macos/Spwn Next.app`;
 export const program = `${app}/Contents/MacOS/spwn-next`;
 
+// value: the Dock icon's source folder, the sum recorded beside it, the prebuilt catalogue compiled from it, and the
+// value: catalogue a bundle carries, by their paths.
+export const iconSource = `${tree}app/desktop/native/icons/source/AppIcon.icon`;
+export const iconSum = `${tree}app/desktop/native/icons/source/AppIcon.icon.sha256`;
+export const catalogue = `${tree}app/desktop/native/icons/Assets.car`;
+export const bundledCatalogue = `${app}/Contents/Resources/Assets.car`;
+
 // value: the programs the bundle carries under its resources: its engine, the guard of its root steps, and the command
 // value: line the window's terminal and command run (QA-FINAL's N1).
 export const engine = `${app}/Contents/Resources/bin/spwn-next`;

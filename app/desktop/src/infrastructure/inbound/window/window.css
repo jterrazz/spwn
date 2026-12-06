@@ -472,6 +472,14 @@ svg {
     background: none;
 }
 
+.ib.tray-count {
+    display: inline-flex;
+    gap: 6px;
+    width: auto;
+    padding: 0 8px;
+    white-space: nowrap;
+}
+
 .rz {
     position: absolute;
     top: 0;

@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import {
     app,
     bundled,
+    bundledCatalogue,
+    catalogue,
     commandLine,
     demoSaid,
     engine,
@@ -29,6 +31,36 @@ describe('bundle', () => {
 
         // Then - the sentence was merged into the bundle's own
         expect(stringOf(plist, 'NSLocalNetworkUsageDescription')).toBe(sentence);
+    });
+
+    // invariant: the Dock icon ships in every appearance: the bundle holds the compiled catalogue and names it, and keeps
+    // the `.icns` named by CFBundleIconFile beside it for the systems and the tools that read no catalogue.
+    test('the bundle holds the icon catalogue and names it beside its icns', () => {
+        // Given - the Info.plist and the resources of the app build-next.sh built
+        const plist = readFileSync(bundled, 'utf8');
+
+        // Then - the catalogue is the committed one, both keys are set, and the icns is there
+        expect(readFileSync(bundledCatalogue).equals(readFileSync(catalogue))).toBe(true);
+        expect(stringOf(plist, 'CFBundleIconName')).toBe('AppIcon');
+        expect(stringOf(plist, 'CFBundleIconFile')).toBe('icon.icns');
+        expect(existsSync(`${app}/Contents/Resources/icon.icns`)).toBe(true);
+    });
+
+    // invariant: the engine of a release carries the guests' programs, each packed beside its sum, so the app installed
+    // invariant: makes a machine (PREVIEW-FIX, the preview of 2026-12-06's finding 3).
+    test("the bundle's engine carries the guest's program of Linux and of macOS, each with its sum", () => {
+        // Given - the engine of the app build-next.sh built, read as it is
+        expect(existsSync(engine)).toBe(true);
+        const held = readFileSync(engine).toString('latin1');
+
+        // Then - both packed programs and both sums are embedded, by their names
+        const names = [
+            'linux-arm64.program.zst',
+            'linux-arm64.sha256',
+            'darwin-arm64.program.zst',
+            'darwin-arm64.sha256',
+        ];
+        expect(names.filter((name) => !held.includes(name))).toStrictEqual([]);
     });
 
     test('the bundle installed as Spwn Next is a release: its window holds no demo, so it draws the engine', () => {
