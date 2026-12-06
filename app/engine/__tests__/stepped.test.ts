@@ -1,6 +1,7 @@
+import { operation } from '@spwn/core/engine/engine/contract/operations';
 import { bind } from '@spwn/core/kernel/call/call';
 import { progressOf } from '@spwn/core/kernel/call/progress';
-import { wire } from '@spwn/core/kernel/schema/schema';
+import { describe as described, wire } from '@spwn/core/kernel/schema/schema';
 
 import { Operations } from '../registry.ts';
 import { store } from './__setup__/kept.ts';
@@ -28,9 +29,17 @@ function watching(registry: Operations): unknown[] {
 // store, which keeps the steps without it.
 describe('stepped', () => {
     test('a step and its measure are told to the watchers, and the store keeps the step without its measure', async () => {
-        // Given - a registry over a store, a fetch registered, and a watcher
+        // Given - a registry over a store that counts its writes, a fetch registered, and a watcher
         const kept = store();
-        const registry = new Operations({ kept, now: () => 1 });
+        let writes = 0;
+        const counted = {
+            ...kept,
+            put: async (one: Parameters<typeof kept.put>[0]) => {
+                writes += 1;
+                await kept.put(one);
+            },
+        };
+        const registry = new Operations({ kept: counted, now: () => 1 });
         const { id } = registry.begun({ ...fetchOf, cancel: () => undefined });
         const told = watching(registry);
         await registry.written();
@@ -40,11 +49,13 @@ describe('stepped', () => {
         registry.stepped(id, 'fetch macos');
         await registry.written();
         const stepped = kept.rows.get(id);
+        const writtenOnceStepped = writes;
         registry.measured(id, { kind: 'percent', size: 3_100_000_000, value: 4 });
         registry.measured(id, { kind: 'percent', size: 3_100_000_000, value: 4 });
         registry.measured(id, { kind: 'percent', size: 3_100_000_000, value: 11 });
         await registry.written();
         const measuredRow = kept.rows.get(id);
+        const writtenByMeasures = writes - writtenOnceStepped;
         registry.ended(id, { kind: 'returned' });
         await registry.written();
 
@@ -77,11 +88,13 @@ describe('stepped', () => {
             puts?.steps,
             stepped?.steps,
             measuredRow?.steps,
+            writtenByMeasures,
             kept.rows.get(id)?.steps,
         ]).toStrictEqual([
             [],
             [{ name: 'fetch macos', state: 'running' }],
             [{ name: 'fetch macos', state: 'running' }],
+            0,
             [{ name: 'fetch macos', state: 'done' }],
         ]);
     });
@@ -107,7 +120,7 @@ describe('stepped', () => {
         ]);
     });
 
-    test('a measure with no step running, or of an operation that ended, changes nothing and is told to nobody', () => {
+    test('a measure with no step running, a measure or a step of an operation that ended, change nothing and are told to nobody', () => {
         // Given - a fetch registered with no step, and one that ended after its step
         const registry = new Operations({ now: () => 1 });
         const bare = registry.begun({ ...fetchOf, cancel: () => undefined });
@@ -116,15 +129,36 @@ describe('stepped', () => {
         registry.ended(done.id, { kind: 'returned' });
         const told = watching(registry);
 
-        // When - each is measured
+        // When - each is measured, and the one that ended is given a step
         registry.measured(bare.id, { kind: 'percent', value: 50 });
         registry.measured(done.id, { kind: 'percent', value: 50 });
+        registry.stepped(done.id, 'fetch base');
 
-        // Then - nothing was told, and neither holds a measure
+        // Then - nothing was told, neither holds a measure, and the one that ended keeps its one step
         expect([told, registry.find(bare.id).steps, registry.find(done.id).steps]).toStrictEqual([
             [],
             [],
             [{ name: 'fetch macos', state: 'done' }],
+        ]);
+    });
+
+    test('the wire describes a step’s measure: a closed kind, percent, its value, and a size it may leave out', () => {
+        // Given - the document an operation line carries, as the wire describes it to every reader
+        const shape = described(operation);
+        const step = shape.fields.find((one) => one.key === 'steps')?.shape.of;
+        const measure = step?.fields.find((one) => one.key === 'measure');
+
+        // Then - a step may carry a measure, of these fields
+        expect([
+            measure?.presence,
+            measure?.shape.fields.map((one) => [one.key, one.shape.form, one.presence]),
+        ]).toStrictEqual([
+            'optional',
+            [
+                ['kind', 'word', 'required'],
+                ['size', 'number', 'optional'],
+                ['value', 'number', 'required'],
+            ],
         ]);
     });
 

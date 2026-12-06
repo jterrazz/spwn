@@ -193,8 +193,9 @@ export class Operations {
         }
     }
 
-    // invariant: an operation that ended begins no step and takes no measure; a measure is told to the watchers and
-    // never written to the store (JUDGEMENT-2026-12-05 section 1.4: the store never keeps a measure).
+    // invariant: an operation that ended begins no step, and takes no measure since its end ended its running step; a
+    // measure is told to the watchers and never written to the store (JUDGEMENT-2026-12-05 section 1.4: the store
+    // never keeps a measure).
     stepped(id: string, name: string): void {
         const one = this.#held.get(id);
         if (one !== undefined && unended.has(one.state)) {
@@ -204,8 +205,7 @@ export class Operations {
 
     measured(id: string, measure: Measure): void {
         const one = this.#held.get(id);
-        const changed =
-            one !== undefined && unended.has(one.state) ? measuredBy(one, measure) : undefined;
+        const changed = one === undefined ? undefined : measuredBy(one, measure);
         if (changed !== undefined) {
             this.#told(changed);
         }
