@@ -1,11 +1,23 @@
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+    lstatSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { budgetsFile, budgetsOf, judged, systems } from './budgets.ts';
 import type { System } from './budgets.ts';
 
 const [system = '', given = '', called = '', bundled = ''] = process.argv.slice(2);
-const [engine = '', cli = '', bundle = ''] = [given, called, bundled].map((path) => (path === '' ? '' : resolve(path)));
+const [engine = '', cli = '', bundle = ''] = [given, called, bundled].map((path) =>
+    path === '' ? '' : resolve(path),
+);
 
 const tree = resolve(import.meta.dir, '../../../..');
 
@@ -39,7 +51,9 @@ function refusal(on: System): string | undefined {
             ? 'make weight runs on a marked throwaway Linux guest alone'
             : undefined;
     }
-    const virtual = Bun.spawnSync(['/usr/sbin/sysctl', '-n', 'kern.hv_vmm_present']).stdout.toString().trim();
+    const virtual = Bun.spawnSync(['/usr/sbin/sysctl', '-n', 'kern.hv_vmm_present'])
+        .stdout.toString()
+        .trim();
     return virtual === '1' ? undefined : 'make mac-weight runs in a virtual Mac alone';
 }
 
@@ -47,9 +61,13 @@ const megabytes = (bytes: number): number => bytes / 1_000_000;
 
 // value: the resident memory of a process in megabytes, or nothing once it is gone.
 async function rss(pid: number): Promise<number | undefined> {
-    const ps = Bun.spawn(['/bin/ps', '-o', 'rss=', '-p', String(pid)], { stderr: 'ignore', stdout: 'pipe' });
-    const kibibytes = Number((await new Response(ps.stdout).text()).trim());
+    const ps = Bun.spawn(['/bin/ps', '-o', 'rss=', '-p', String(pid)], {
+        stderr: 'ignore',
+        stdout: 'pipe',
+    });
+    const printed = await new Response(ps.stdout).text();
     await ps.exited;
+    const kibibytes = Number(printed.trim());
     return Number.isFinite(kibibytes) && kibibytes > 0 ? megabytes(kibibytes * 1024) : undefined;
 }
 
@@ -91,19 +109,16 @@ function timed(command: readonly string[], home: string): number | undefined {
 
 // value: whether one line asked on the engine's socket was answered within 5 s.
 async function ask(socket: string): Promise<boolean> {
-    return await new Promise((done) => {
-        let read = '';
-        const late = setTimeout(() => {
-            done(false);
-        }, 5000);
-        const end = (answered: boolean): void => {
-            clearTimeout(late);
-            done(answered);
-        };
-        Bun.connect({
+    const heard = Promise.withResolvers<boolean>();
+    let read = '';
+    const late = setTimeout(() => {
+        heard.resolve(false);
+    }, 5000);
+    try {
+        await Bun.connect({
             socket: {
                 close(): void {
-                    end(read.includes('"answer"'));
+                    heard.resolve(read.includes('"answer"'));
                 },
                 data(open, part): void {
                     read += part.toString();
@@ -112,17 +127,20 @@ async function ask(socket: string): Promise<boolean> {
                     }
                 },
                 error(): void {
-                    end(false);
+                    heard.resolve(false);
                 },
                 open(open): void {
                     open.write(line);
                 },
             },
             unix: socket,
-        }).catch(() => {
-            end(false);
         });
-    });
+    } catch {
+        heard.resolve(false);
+    }
+    const answer = await heard.promise;
+    clearTimeout(late);
+    return answer;
 }
 
 // value: the engine answered within 20 s of its start, or not.
@@ -141,9 +159,9 @@ async function answered(socket: string): Promise<boolean> {
 // went unanswered, since a load the engine did not carry weighs nothing.
 async function underLoad(pid: number, socket: string): Promise<number | undefined> {
     let most = 0;
-    let sampling = true;
+    const load = { sampling: true };
     const sampler = (async (): Promise<void> => {
-        while (sampling) {
+        while (load.sampling) {
             most = Math.max(most, (await rss(pid)) ?? 0);
             await Bun.sleep(500);
         }
@@ -159,10 +177,10 @@ async function underLoad(pid: number, socket: string): Promise<number | undefine
         asked.push(ask(socket));
     }
     const all = await Promise.all(asked);
-    sampling = false;
+    load.sampling = false;
     await sampler;
     const failed = all.filter((one) => !one).length;
-    console.log(`load: ${String(all.length)} lines asked, ${String(failed)} unanswered`);
+    process.stdout.write(`load: ${String(all.length)} lines asked, ${String(failed)} unanswered\n`);
     return failed === 0 && most > 0 ? most : undefined;
 }
 
@@ -184,7 +202,7 @@ async function weighEngine(measured: Map<string, number | undefined>): Promise<v
     });
     try {
         if (!(await answered(socket))) {
-            console.log(`the engine never answered: ${log}.err`);
+            process.stdout.write(`the engine never answered: ${log}.err\n`);
             return;
         }
         await Bun.sleep(settle);
@@ -197,11 +215,11 @@ async function weighEngine(measured: Map<string, number | undefined>): Promise<v
         measured.set('engine-rss-after-load', await rss(started.pid));
     } finally {
         started.kill('SIGTERM');
-        const ended = await Promise.race([started.exited.then(() => true), Bun.sleep(3000).then(() => false)]);
-        if (!ended) {
+        const hard = setTimeout(() => {
             started.kill('SIGKILL');
-            await started.exited;
-        }
+        }, 3000);
+        await started.exited;
+        clearTimeout(hard);
         rmSync(home, { force: true, recursive: true });
     }
 }
@@ -209,7 +227,7 @@ async function weighEngine(measured: Map<string, number | undefined>): Promise<v
 async function weighed(on: System): Promise<number> {
     const budgets = budgetsOf(readFileSync(join(tree, budgetsFile), 'utf8'));
     if (budgets.refused.length > 0) {
-        console.log(budgets.refused.join('\n'));
+        process.stdout.write(`${budgets.refused.join('\n')}\n`);
         return 1;
     }
     mkdirSync(join(tree, '.artifacts', 'weight'), { recursive: true });
@@ -223,19 +241,31 @@ async function weighed(on: System): Promise<number> {
     }
     await weighEngine(measured);
     const verdict = judged(budgets.budgets, on, measured);
-    const written = [...measured].map(([name, value]) => `${name} ${on} ${value === undefined ? 'nothing' : value.toFixed(1)}`);
-    writeFileSync(join(tree, '.artifacts', 'weight', `${on}-measured.txt`), `${written.join('\n')}\n`);
-    console.log(verdict.said.join('\n'));
+    const written = [...measured].map(
+        ([name, value]) => `${name} ${on} ${value === undefined ? 'nothing' : value.toFixed(1)}`,
+    );
+    writeFileSync(
+        join(tree, '.artifacts', 'weight', `${on}-measured.txt`),
+        `${written.join('\n')}\n`,
+    );
+    process.stdout.write(`${verdict.said.join('\n')}\n`);
     return verdict.red.length === 0 ? 0 : 1;
 }
 
-if (!isSystem(system) || engine === '' || cli === '' || (system === 'macos' && bundle === '')) {
-    console.log('refused: the gate is given linux or macos, the engine and the command line built to ship, and on macos the app bundle');
-    process.exit(2);
+// value: the gate's exit: 0 when every budget held, 1 when one is red, 2 when it was refused before it weighed.
+async function gate(): Promise<number> {
+    if (!isSystem(system) || engine === '' || cli === '' || (system === 'macos' && bundle === '')) {
+        process.stdout.write(
+            'refused: the gate is given linux or macos, the engine and the command line built to ship, and on macos the app bundle\n',
+        );
+        return 2;
+    }
+    const refused = refusal(system);
+    if (refused !== undefined) {
+        process.stdout.write(`refused: ${refused}\n`);
+        return 2;
+    }
+    return await weighed(system);
 }
-const refused = refusal(system);
-if (refused !== undefined) {
-    console.log(`refused: ${refused}`);
-    process.exit(2);
-}
-process.exit(await weighed(system));
+
+process.exitCode = await gate();

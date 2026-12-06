@@ -14,19 +14,21 @@ export type Unit = 'MB' | 'ms';
 // memory as it ships, 5 s after it first answers, 300 s idle after, at most under 100 calls a second for 30 s, and
 // 30 s after that load; the command line's warm `--version` and `status`, the median of 50 runs; the size of each
 // program and of the app bundle; and the engine's memory with one machine started and beating for 10 minutes.
-export const measures: ReadonlyMap<string, { readonly on: readonly System[]; readonly unit: Unit }> =
-    new Map([
-        ['engine-rss-start', { on: systems, unit: 'MB' }],
-        ['engine-rss-idle', { on: systems, unit: 'MB' }],
-        ['engine-rss-load', { on: systems, unit: 'MB' }],
-        ['engine-rss-after-load', { on: systems, unit: 'MB' }],
-        ['engine-rss-one-machine-beating', { on: systems, unit: 'MB' }],
-        ['cli-version', { on: systems, unit: 'ms' }],
-        ['cli-status', { on: systems, unit: 'ms' }],
-        ['engine-size', { on: systems, unit: 'MB' }],
-        ['cli-size', { on: systems, unit: 'MB' }],
-        ['bundle-size', { on: ['macos'], unit: 'MB' }],
-    ]);
+export const measures: ReadonlyMap<
+    string,
+    { readonly on: readonly System[]; readonly unit: Unit }
+> = new Map([
+    ['engine-rss-start', { on: systems, unit: 'MB' }],
+    ['engine-rss-idle', { on: systems, unit: 'MB' }],
+    ['engine-rss-load', { on: systems, unit: 'MB' }],
+    ['engine-rss-after-load', { on: systems, unit: 'MB' }],
+    ['engine-rss-one-machine-beating', { on: systems, unit: 'MB' }],
+    ['cli-version', { on: systems, unit: 'ms' }],
+    ['cli-status', { on: systems, unit: 'ms' }],
+    ['engine-size', { on: systems, unit: 'MB' }],
+    ['cli-size', { on: systems, unit: 'MB' }],
+    ['bundle-size', { on: ['macos'], unit: 'MB' }],
+]);
 
 // value: one line of the budgets: a limit the measure may reach and never pass, or a budget owed, with why.
 export type Budget =
@@ -37,14 +39,35 @@ export type Budget =
           readonly system: System;
           readonly unit: Unit;
       }
-    | { readonly kind: 'owed'; readonly measure: string; readonly system: System; readonly why: string };
+    | {
+          readonly kind: 'owed';
+          readonly measure: string;
+          readonly system: System;
+          readonly why: string;
+      };
 
 function isSystem(word: string): word is System {
     return word === 'linux' || word === 'macos';
 }
 
+// value: a limit read from the words after the system, given the line, its measure, its system and the measure's unit.
+function limitOf(
+    line: string,
+    named: { readonly measure: string; readonly system: System; readonly unit: Unit },
+    words: readonly string[],
+): Budget | string {
+    const [amount = '', unit = '', ...more] = words;
+    if (!/^\d+(?:\.\d+)?$/u.test(amount) || Number(amount) <= 0 || more.length > 0) {
+        return `\`${line}\` is no \`<measure> <system> <limit> <unit>\` with a limit above 0`;
+    }
+    if (unit !== named.unit) {
+        return `${named.measure} is counted in ${named.unit}, not in \`${unit}\``;
+    }
+    return { kind: 'limit', limit: Number(amount), ...named };
+}
+
 function lineOf(line: string): Budget | string {
-    const [measure = '', system = '', amount = '', ...rest] = line.split(' ');
+    const [measure = '', system = '', ...words] = line.split(' ');
     const known = measures.get(measure);
     if (known === undefined) {
         return `\`${measure}\` is no measure the gate takes`;
@@ -52,20 +75,13 @@ function lineOf(line: string): Budget | string {
     if (!isSystem(system) || !known.on.includes(system)) {
         return `${measure} is taken on ${known.on.join(' and ')}, not on \`${system}\``;
     }
-    if (amount === 'OWED') {
-        const why = rest.join(' ').trim();
-        return why === ''
-            ? `${measure} ${system} is owed and says not why`
-            : { kind: 'owed', measure, system, why };
+    if (words[0] !== 'OWED') {
+        return limitOf(line, { measure, system, unit: known.unit }, words);
     }
-    const [unit = '', ...more] = rest;
-    if (!/^\d+(?:\.\d+)?$/u.test(amount) || Number(amount) <= 0 || more.length > 0) {
-        return `\`${line}\` is no \`<measure> <system> <limit> <unit>\` with a limit above 0`;
-    }
-    if (unit !== known.unit) {
-        return `${measure} is counted in ${known.unit}, not in \`${unit}\``;
-    }
-    return { kind: 'limit', limit: Number(amount), measure, system, unit: known.unit };
+    const why = words.slice(1).join(' ').trim();
+    return why === ''
+        ? `${measure} ${system} is owed and says not why`
+        : { kind: 'owed', measure, system, why };
 }
 
 // invariant: the budgets are read whole or refused: each line a measure the gate takes, on a system it is taken on,
@@ -84,7 +100,9 @@ export function budgetsOf(text: string): {
         const at = `budgets.txt:${String(index + 1)}`;
         if (typeof read === 'string') {
             refused.push(`${at}: ${read}`);
-        } else if (budgets.some((one) => one.measure === read.measure && one.system === read.system)) {
+        } else if (
+            budgets.some((one) => one.measure === read.measure && one.system === read.system)
+        ) {
             refused.push(`${at}: ${read.measure} ${read.system} is written twice`);
         } else {
             budgets.push(read);
@@ -97,7 +115,10 @@ export function budgetsOf(text: string): {
 export function unbudgeted(budgets: readonly Budget[]): readonly string[] {
     return [...measures].flatMap(([measure, known]) =>
         known.on
-            .filter((system) => !budgets.some((one) => one.measure === measure && one.system === system))
+            .filter(
+                (system) =>
+                    !budgets.some((one) => one.measure === measure && one.system === system),
+            )
             .map((system) => `${measure} ${system} has no line in budgets.txt`),
     );
 }
@@ -124,7 +145,9 @@ export function judged(
         if (value === undefined || !Number.isFinite(value) || value <= 0) {
             red.push(`${of} read nothing, so it holds to no budget`);
         } else if (value > budget.limit) {
-            red.push(`${of} is ${said(value)} ${budget.unit}, above its budget of ${said(budget.limit)}`);
+            red.push(
+                `${of} is ${said(value)} ${budget.unit}, above its budget of ${said(budget.limit)}`,
+            );
         } else {
             lines.push(`ok ${of} ${said(value)} ${budget.unit} of ${said(budget.limit)}`);
         }

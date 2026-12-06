@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 
-import { onBase } from '../__setup__/branch.ts';
+import { onBase } from '../../__setup__/branch.ts';
 import { apis, emit, numberOf, refused, root } from './__setup__/emit.ts';
 import { isAlias } from './__setup__/literals.ts';
 
