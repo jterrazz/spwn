@@ -43,7 +43,11 @@ function lay(path: string, body: string, mode: number): void {
 // value: a Mac in a folder of the proof: a home of its own with the old program's two links in `~/.local/bin`, the
 // programs `uname`, `id` and `curl` it answers with, and a release page whose files lie in a folder, served by that
 // `curl` alone; nothing is fetched, and nothing of the real home is reached.
-type Mac = { readonly env: Readonly<Record<string, string>>; readonly home: string; readonly page: string };
+type Mac = {
+    readonly env: Readonly<Record<string, string>>;
+    readonly home: string;
+    readonly page: string;
+};
 
 function macOf(system: string, user: string): Mac {
     const [home, page, bin, temporary] = [folder(), folder(), folder(), folder()];
@@ -76,14 +80,19 @@ function released(mac: Mac, channel: Channel, sum?: string): void {
     lay(join(tree, 'Contents', 'Resources', 'bin', 'spwn-engine'), '#!/bin/sh\nexit 2\n', 0o755);
     const packed = Bun.spawnSync(['tar', '-czf', join(mac.page, archive), '-C', tree, 'Contents']);
     expect(packed.exitCode).toBe(0);
-    const own = createHash('sha256').update(readFileSync(join(mac.page, archive))).digest('hex');
+    const own = createHash('sha256')
+        .update(readFileSync(join(mac.page, archive)))
+        .digest('hex');
     writeFileSync(
         join(mac.page, 'checksums.txt'),
         `${sum ?? own}  ${archive}\n${'0'.repeat(64)}  ${channels[channel].leaf}_darwin_amd64.tar.gz\n`,
     );
 }
 
-function installed(mac: Mac, words: readonly string[]): { readonly exit: number; readonly said: string } {
+function installed(
+    mac: Mac,
+    words: readonly string[],
+): { readonly exit: number; readonly said: string } {
     const run = Bun.spawnSync(['/bin/sh', installer, ...words], { env: { ...mac.env } });
     return { exit: run.exitCode, said: `${run.stdout.toString()}${run.stderr.toString()}` };
 }
@@ -113,8 +122,7 @@ describe('install', () => {
             // When - the installer runs for that channel
             const ran = installed(mac, words);
 
-            // Then - its app is in the folder of the apps, its command links to the bundle's command line, and the
-            // old program's links are as they were
+            // Then - its app is installed, its command links to the bundle's command line, the old links kept
             expect(ran).toMatchObject({ exit: 0 });
             const { app, leaf } = channels[channel];
             const apps = realpathSync(join(mac.home, 'Applications'));
@@ -123,8 +131,12 @@ describe('install', () => {
             );
             expect(names(mac, 'Applications')).toStrictEqual([`${app}.app`]);
             expect(
-                ['station', 'tart'].map((name) => readlinkSync(join(mac.home, '.local', 'bin', name))),
-            ).toStrictEqual(['station', 'tart'].map((name) => join(mac.home, '.spwn', 'bin', name)));
+                ['station', 'tart'].map((name) =>
+                    readlinkSync(join(mac.home, '.local', 'bin', name)),
+                ),
+            ).toStrictEqual(
+                ['station', 'tart'].map((name) => join(mac.home, '.spwn', 'bin', name)),
+            );
         },
     );
 
@@ -153,35 +165,38 @@ describe('install', () => {
     });
 
     test.each([
-        ['an archive of another sum', 'Darwin', '501', '1'.repeat(64), false, 'is not what the release page names'],
-        ['a file at the name of the link', 'Darwin', '501', undefined, true, 'not yours to replace'],
-        ['a system that is no Mac', 'Linux', '501', undefined, false, 'runs on macOS alone'],
-        ['a run with sudo', 'Darwin', '0', undefined, false, 'never with sudo'],
-        ['a word of no channel', 'Darwin', '501', undefined, false, 'is no channel'],
-    ] as const)(
-        'testTheInstallerRefusesAndLeavesNothing: %s',
-        (_case, system, user, sum, taken, says) => {
-            // Given - a Mac, the release on its page, and what the case lays
-            const mac = macOf(system, user);
-            released(mac, 'release', sum);
-            const link = join(mac.home, '.local', 'bin', channels.release.leaf);
-            if (taken) {
-                lay(link, 'theirs', 0o755);
-            }
-
-            // When - the installer runs
-            const ran = installed(mac, says === 'is no channel' ? ['beta'] : []);
-
-            // Then - it is refused, saying why, and leaves no app and no link of its own
-            expect(ran.exit).not.toBe(0);
-            expect(ran.said).toContain(says);
-            expect(names(mac, 'Applications')).toStrictEqual([]);
-            expect(names(mac, '.local/bin')).toStrictEqual(
-                taken ? [channels.release.leaf, 'station', 'tart'].toSorted() : ['station', 'tart'],
-            );
-            if (taken) {
-                expect(readFileSync(link, 'utf8')).toBe('theirs');
-            }
+        {
+            says: 'is not what the release page names',
+            sum: '1'.repeat(64),
+            what: 'an archive of another sum',
         },
-    );
+        { says: 'not yours to replace', taken: 'theirs', what: 'a file at the name of the link' },
+        { says: 'runs on macOS alone', system: 'Linux', what: 'a system that is no Mac' },
+        { says: 'never with sudo', user: '0', what: 'a run with sudo' },
+        { says: 'is no channel', what: 'a word of no channel', words: ['beta'] },
+    ] as const)('testTheInstallerRefusesAndLeavesNothing: $what', (refusal) => {
+        // Given - a Mac, the release on its page, and what the case lays at the name of the link
+        const mac = macOf(
+            'system' in refusal ? refusal.system : 'Darwin',
+            'user' in refusal ? refusal.user : '501',
+        );
+        released(mac, 'release', 'sum' in refusal ? refusal.sum : undefined);
+        const link = join(mac.home, '.local', 'bin', channels.release.leaf);
+        const taken = 'taken' in refusal ? [refusal.taken] : [];
+        for (const body of taken) {
+            lay(link, body, 0o755);
+        }
+
+        // When - the installer runs
+        const ran = installed(mac, 'words' in refusal ? refusal.words : []);
+
+        // Then - it is refused, saying why, and leaves no app and no link of its own, theirs as it was
+        expect(ran.exit).not.toBe(0);
+        expect(ran.said).toContain(refusal.says);
+        expect(names(mac, 'Applications')).toStrictEqual([]);
+        expect(names(mac, '.local/bin')).toStrictEqual(
+            [...taken.map(() => channels.release.leaf), 'station', 'tart'].toSorted(),
+        );
+        expect(taken.map(() => readFileSync(link, 'utf8'))).toStrictEqual(taken);
+    });
 });

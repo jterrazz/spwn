@@ -17,7 +17,13 @@ function evaluated(word: string): { readonly exit: number; readonly held: readon
         ],
         { env: { PATH: '/usr/bin:/bin' } },
     );
-    return { exit: run.exitCode, held: run.stdout.toString().split('\n').filter((line) => line !== '') };
+    return {
+        exit: run.exitCode,
+        held: run.stdout
+            .toString()
+            .split('\n')
+            .filter((line) => line !== ''),
+    };
 }
 
 describe('words', () => {

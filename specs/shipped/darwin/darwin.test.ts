@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
+import { named } from '../__setup__/words.ts';
+
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
 
@@ -48,7 +50,7 @@ describe('darwin', () => {
         );
         const identityOf = (at: number): string =>
             (lines[at] ?? '')
-                .replace('words=$(bun specs/shipped/__setup__/words.ts next) && eval "$words" && ', '')
+                .replace(`${named('next')} || exit 2; `, '')
                 .split('; if [ -n "$identity" ]')[0] ?? '';
 
         // Then - the door is signed after its copy, before the engine is built, by the engine's identity, its sum anew

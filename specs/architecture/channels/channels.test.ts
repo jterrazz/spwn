@@ -127,11 +127,14 @@ describe('channels', () => {
             ...text.matchAll(
                 /^ {4}(?<channel>[a-z]+)\) program=(?<program>\S+); app="(?<app>[^"]+)\.app" ;;$/gmu,
             ),
-        ].map(({ groups }) => [groups?.channel, groups?.program, groups?.app]);
+        ].map(
+            ({ groups }) =>
+                `${groups?.channel ?? ''} ${groups?.program ?? ''} ${groups?.app ?? ''}`,
+        );
 
         // Then - it writes every channel's command and app, and the release when no channel is named
         expect(written.toSorted()).toStrictEqual(
-            all.map((one) => [one, channels[one].leaf, channels[one].app]).toSorted(),
+            all.map((one) => `${one} ${channels[one].leaf} ${channels[one].app}`).toSorted(),
         );
         expect(text).toMatch(/^channel="\$\{1:-release\}"$/mu);
     });
@@ -155,6 +158,7 @@ describe('channels', () => {
                 { cwd: root },
             )
                 .stdout.toString()
+                .replaceAll('\\\n', ' ')
                 .split('\n')
                 .filter((line) => /cargo (?:build|test)|--identifier /u.test(line)),
         }));
@@ -166,7 +170,9 @@ describe('channels', () => {
                     (line) =>
                         !line.includes(
                             `words=$(bun specs/shipped/__setup__/words.ts ${channel}) && eval "$words"`,
-                        ) || (line.includes('--identifier ') && !line.includes('--identifier "$SPWN_ID.')),
+                        ) ||
+                        (line.includes('--identifier ') &&
+                            !line.includes('--identifier "$SPWN_ID.')),
                 ),
             ),
         ).toStrictEqual([]);
@@ -177,19 +183,30 @@ describe('channels', () => {
         // Given - the scripts that build a bundle
         const read = (name: string): string =>
             filesOnDisk(root).read(`app/desktop/specs/bench/${name}`) ?? '';
-        const [release, next, dev] = ['build-release.sh', 'build-next.sh', 'build-dev.sh'].map(read);
+        const [release, next, app, dev] = [
+            'build-release.sh',
+            'build-next.sh',
+            'build-app.sh',
+            'build-dev.sh',
+        ].map(read);
 
-        // Then - the release and next take their own words and no feature; development is next's, with `dev`
+        // Then - release and next build the app as their channel, with its words and no feature; dev is next's with `dev`
         expect(
-            [release, next, dev].map((text) => [
-                /words\.ts (?<channel>[a-z]+)\)/u.exec(text ?? '')?.groups?.channel,
-                /CHANNEL=(?<channel>[a-z]+)/u.exec(text ?? '')?.groups?.channel,
+            [release, next].map(
+                (text) => /build-app\.sh" (?<channel>[a-z]+)$/mu.exec(text ?? '')?.groups?.channel,
+            ),
+        ).toStrictEqual(['release', 'next']);
+        expect(
+            [app, dev].map((text) => [
+                /words\.ts (?<channel>\S+)\)/u.exec(text ?? '')?.groups?.channel,
+                [...(text ?? '').matchAll(/CHANNEL=(?<channel>\S+)\)/gu)].map(
+                    ({ groups }) => groups?.channel,
+                ),
                 (text ?? '').includes('--features'),
             ]),
         ).toStrictEqual([
-            ['release', 'release', false],
-            ['next', 'next', false],
-            ['next', 'next', true],
+            ['"$channel"', ['"$SPWN_CHANNEL"', '"$SPWN_CHANNEL"', '"$SPWN_CHANNEL"'], false],
+            ['next', ['next', 'next'], true],
         ]);
         expect(filesOnDisk(root).read('app/desktop/native/build.rs')).toContain(
             'a release never carries the features of development',

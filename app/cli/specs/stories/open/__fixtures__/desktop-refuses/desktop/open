@@ -1,9 +1,9 @@
 #!/bin/sh
 case "$*" in
-"-b com.jterrazz.spwn.next" | "-a Spwn Next")
+"-b sh.spwn.next" | "-a Spwn Next")
 	echo "Unable to find application Spwn Next, asked in front" >&2
 	;;
-"-g -j -b com.jterrazz.spwn.next" | "-g -j -a Spwn Next")
+"-g -j -b sh.spwn.next" | "-g -j -a Spwn Next")
 	echo "Unable to find application Spwn Next, asked in the background" >&2
 	;;
 *)

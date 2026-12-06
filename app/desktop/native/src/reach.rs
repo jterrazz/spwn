@@ -23,7 +23,7 @@ pub const LEASES: &str = "/var/db/dhcpd_leases";
 
 // value: where the engine's `tart` keeps its guests under the home: TART_HOME, the folder `vms` of the engine's data
 // value: (`core/machine/hypervisor/internal/infrastructure/tart/home.ts`), then `tart`'s own folder `vms`.
-const GUESTS: &str = ".local/share/spwn-next/vms/vms";
+const GUESTS: &str = concat!(".local/share/", env!("SPWN_LEAF"), "/vms/vms");
 
 // value: a hardware address, as a guest's configuration and the lease list each write it.
 pub type Hardware = [u8; 6];

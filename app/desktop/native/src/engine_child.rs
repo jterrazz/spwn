@@ -14,8 +14,9 @@ use serde_json::{json, Value};
 
 use crate::link::connect_within;
 
-// value: where the engine lies in the bundle, under the folder of its resources: `Contents/Resources/bin/spwn-next`.
-pub const UNDER_RESOURCES: &str = "bin/spwn-next";
+// value: where the engine lies in the bundle, under the folder of its resources: `Contents/Resources/bin/spwn-engine`,
+// value: a name of no channel, beside the command line `bin/spwn`.
+pub const UNDER_RESOURCES: &str = "bin/spwn-engine";
 
 // value: the words that run the program as the engine of this app.
 pub const WORDS: [&str; 2] = ["internal", "engine"];
@@ -86,7 +87,7 @@ fn walked(resources: Option<PathBuf>, under: &str) -> Result<PathBuf, Unplaced> 
 // value: what the window and the app's output say when the bundle lies under a folder others can write (QA-REAL's
 // value: finding 3).
 pub const OPEN_FOLDER: &str =
-    "Spwn Next starts its engine only from a folder others cannot write: move it to /Applications.";
+    concat!(env!("SPWN_APP"), " starts its engine only from a folder others cannot write: move it to /Applications.");
 
 // invariant: a bundle that places no engine because a name on the way to it is one others can write is said by
 // invariant: `OPEN_FOLDER`; one that places its engine, or refuses it for any other reason, is said by none.
@@ -281,8 +282,11 @@ impl Held {
     }
 }
 
+// value: what a start again says when the engine the bundle places is not the very file the app first started.
+const NOT_STARTED: &str = concat!("the engine of the bundle is not the program ", env!("SPWN_APP"), " started");
+
 // value: how long the app waits before it starts its engine again after each end it did not ask, in a row: past the
-// last, it starts it no more, and the window says to quit and reopen Spwn Next (plan amendment 125).
+// last, it starts it no more, and the window says to quit and reopen the app (plan amendment 125).
 pub const AGAIN: [Duration; 5] = [
     Duration::from_secs(1),
     Duration::from_secs(2),
@@ -369,19 +373,19 @@ impl Engine {
     // invariant: again when it had ended. An engine that runs is left as it is.
     pub fn again(self: &Arc<Self>, resources: &Path) -> Result<(), String> {
         if self.closing.load(Ordering::SeqCst) {
-            return Err(String::from("Spwn Next is closing"));
+            return Err(String::from(concat!(env!("SPWN_APP"), " is closing")));
         }
         if self.ended_alone().is_some() {
             let program = bundled(Some(resources.to_path_buf()))
                 .ok_or_else(|| String::from("the bundle places no engine"))?;
             let own = self.own.get().copied().flatten();
             if own.is_none() || placed(&program) != own {
-                return Err(String::from("the engine of the bundle is not the program Spwn Next started"));
+                return Err(String::from(NOT_STARTED));
             }
             let held = start(&program).map_err(|error| error.to_string())?;
             if held.from != own {
                 held.end(GRACE);
-                return Err(String::from("the engine of the bundle is not the program Spwn Next started"));
+                return Err(String::from(NOT_STARTED));
             }
             self.hold(held);
         }

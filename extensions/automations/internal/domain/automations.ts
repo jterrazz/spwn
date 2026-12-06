@@ -29,9 +29,9 @@ export type Job = {
     readonly exit: number;
 };
 
-// value: the labels of Spwn's own jobs, by their opening: the one program and its app's id; theirs are the engine's to
-// hand, through the machine, and never written here.
-const ownOpenings: readonly string[] = ['sh.spwn.', 'com.jterrazz.spwn.next'];
+// value: the labels of Spwn's own jobs, by their opening: the ids of every channel's program and app share it; theirs
+// are the engine's to hand, through the machine, and never written here.
+const ownOpenings: readonly string[] = ['sh.spwn.'];
 
 // invariant: a job is Spwn's own by its label alone, which only Spwn's own install writes.
 export function own(label: string): boolean {

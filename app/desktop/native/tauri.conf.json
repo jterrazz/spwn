@@ -1,9 +1,6 @@
 {
     "$schema": "https://schema.tauri.app/config/2",
-    "productName": "Spwn Next",
-    "mainBinaryName": "spwn-next",
     "version": "0.1.0",
-    "identifier": "com.jterrazz.spwn.next",
     "build": {
         "frontendDist": "../dist"
     },
@@ -11,7 +8,6 @@
         "windows": [
             {
                 "label": "main",
-                "title": "Spwn Next",
                 "width": 1440,
                 "height": 1000,
                 "minWidth": 1080,
