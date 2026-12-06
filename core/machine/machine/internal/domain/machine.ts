@@ -164,7 +164,7 @@ function chosen(fleet: readonly Machine[], given: readonly string[]): readonly M
         return fleet;
     }
     return given.map((raw) => {
-        const machine = acted(fleet, called(raw));
+        const machine = find(fleet, called(raw));
         if (machine.ephemeral !== true) {
             throw kept.of(machine.name);
         }
@@ -250,16 +250,6 @@ export function find(fleet: readonly Machine[], wanted: string): Machine {
         fleet.find((one) => one.id === wanted || one.id === fold) ??
         fleet.find((one) => folded(one.name) === fold);
     if (found === undefined) {
-        throw noMachine.of(wanted);
-    }
-    return found;
-}
-
-// invariant: a build guest is no machine to an act by name: it is found by the engine's own steps of its build alone,
-// so a stop, a delete, an edit, a start or an exec that names it is refused as no machine (LA-L9B read 1).
-export function acted(fleet: readonly Machine[], wanted: string): Machine {
-    const found = find(fleet, wanted);
-    if (found.build === true) {
         throw noMachine.of(wanted);
     }
     return found;

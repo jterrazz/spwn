@@ -202,10 +202,7 @@ async function thisMacNamed(
     here: Here | undefined,
     written: string,
 ): Promise<boolean> {
-    if (here === undefined) {
-        return false;
-    }
-    const [given, found] = await here(context);
+    const [given, found] = here === undefined ? ['', false] : await here(context);
     return found && given === written;
 }
 
@@ -230,9 +227,9 @@ async function reaching(
         const asMac = await onThisMac();
         return [asMac, await open(asMac, thisMac)];
     }
-    let machine: Machine;
+    let ofFleet: Machine;
     try {
-        machine = await open(context, written);
+        ofFleet = await open(context, written);
     } catch (error) {
         if (
             failureOf(error)?.mode.code !== noMachine.code ||
@@ -248,7 +245,7 @@ async function reaching(
             `${asked.call}: ${written} names a machine and This Mac alike; rename the machine with machines edit`,
         );
     }
-    return [context, machine];
+    return [context, ofFleet];
 }
 
 // invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the

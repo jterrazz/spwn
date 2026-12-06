@@ -23,7 +23,8 @@ import type {
     NameInput,
 } from '../../contract/inputs.ts';
 import { hostFailed, noMachine, running } from '../../contract/modes.ts';
-import { acted, clean, disk, find, lines, mounts, room, runs, start } from '../domain/machine.ts';
+import { acted } from '../domain/acted.ts';
+import { clean, disk, find, lines, mounts, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
 import { called, computerCalled, idFor, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
@@ -78,7 +79,7 @@ export class Machines {
     }
 
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
-        const machine = await this.reached(context, name);
+        const machine = await this.machine(context, name, true);
         runs(machine);
         try {
             return await this.host.run(context, machine.id, command);
@@ -137,10 +138,8 @@ export class Machines {
     // names the ones that run, which stay; a machine named that is kept refuses the whole cleanup before anything is
     // deleted, and the first refusal of the host ends it.
     async cleanup(context: Context, input: CleanupInput): Promise<Cleaned> {
-        const cleanup = clean(
-            await this.fleet(context, ''),
-            input.machine === '' ? [] : [input.machine],
-        );
+        const only = input.machine === '' ? undefined : await this.machine(context, input.machine);
+        const cleanup = clean(await this.fleet(context, ''), only === undefined ? [] : [only.id]);
         const deleted: string[] = [];
         for (const name of cleanup.deleted) {
             await hosting(name, this.host.delete(context, name));
@@ -276,28 +275,15 @@ export class Machines {
     }
 
     // value: the machine of that id, else of that exact name, the host holds, the words read first; Go's `find`. This
-    // Mac is no machine of the host, so the host is never asked for it, and a build guest is none either.
-    async machine(context: Context, raw: string): Promise<Machine> {
-        const [fleet, wanted] = await this.sought(context, raw);
-        return acted(fleet, wanted);
-    }
-
-    // value: the machine of that id or name as `machine` finds it, a build guest included: the engine's own steps
-    // alone reach through it, a build's bake among them, never an act the owner names.
-    async reached(context: Context, raw: string): Promise<Machine> {
-        const [fleet, wanted] = await this.sought(context, raw);
-        return find(fleet, wanted);
-    }
-
-    private async sought(
-        context: Context,
-        raw: string,
-    ): Promise<readonly [fleet: readonly Machine[], wanted: string]> {
+    // Mac is no machine of the host, so the host is never asked for it; a build guest is none either, but to `guests`,
+    // the engine's own steps that reach it, a build's bake among them, never an act the owner names.
+    async machine(context: Context, raw: string, guests = false): Promise<Machine> {
         const wanted = called(raw);
         if (computerCalled(wanted)) {
             throw noMachine.of(wanted);
         }
-        return [await this.fleet(context, wanted), wanted];
+        const fleet = await this.fleet(context, wanted);
+        return guests ? find(fleet, wanted) : acted(fleet, wanted);
     }
 
     private async fleet(context: Context, name: string): Promise<readonly Machine[]> {
