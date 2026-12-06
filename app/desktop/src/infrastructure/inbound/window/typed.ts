@@ -38,7 +38,7 @@ const ALSO: Readonly<Record<string, readonly Typed[]>> = {
     ],
     'devices.pair': [
         {
-            hint: 'The line Spwn Next.app/Contents/Resources/bin/spwn-next devices key prints on that Mac, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64',
+            hint: 'The line Spwn Next.app/Contents/Resources/bin/spwn devices key prints on that Mac, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64',
             input: 'key',
             label: 'Its device key',
         },

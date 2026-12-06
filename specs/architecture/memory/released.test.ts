@@ -15,12 +15,22 @@ function run(written: string): readonly string[] {
 }
 
 // invariant: no release is built whose memory moved with no step to bring the last release's forward: the script that
-// builds the app installed on a Mac checks the ledger of releases first, before it builds a program, and the check is
-// the make target that runs the memory's own `released`.
+// builds the app installed on a Mac, either channel's (`build-app.sh`, which `build-next.sh` and `build-release.sh`
+// run), checks the ledger of releases first, before it builds a program, and the check is the make target that runs
+// the memory's own `released`.
 describe('released', () => {
     test('the release build checks the ledger of releases before anything is built', async () => {
-        // Given - the lines the release build runs
-        const lines = run(await text('app/desktop/specs/bench/build-next.sh'));
+        // Given - the lines the release build runs, for each channel the one script
+        const lines = run(await text('app/desktop/specs/bench/build-app.sh'));
+        const called = await Promise.all(
+            ['build-next.sh', 'build-release.sh'].map(
+                async (name) => await text(`app/desktop/specs/bench/${name}`),
+            ),
+        );
+        expect(called.map((script) => script.includes('/build-app.sh" '))).toStrictEqual([
+            true,
+            true,
+        ]);
 
         // When - the check and the first build are found
         const checked = lines.findIndex((line) => line.includes('make -s memory-released'));
