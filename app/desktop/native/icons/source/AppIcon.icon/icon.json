@@ -1,85 +1,97 @@
 {
-    "fill-specializations": [
-        {
-            "value": {
-                "linear-gradient": [
-                    "srgb:0.97255,0.95686,0.91765,1.00000",
-                    "srgb:0.92157,0.89412,0.83922,1.00000"
-                ]
-            }
-        },
-        {
-            "appearance": "dark",
-            "value": {
-                "linear-gradient": [
-                    "srgb:0.16471,0.16471,0.17255,1.00000",
-                    "srgb:0.05882,0.05882,0.06275,1.00000"
-                ]
-            }
-        }
-    ],
-    "groups": [
-        {
-            "layers": [
-                {
-                    "image-name": "2-eye.svg",
-                    "name": "eye",
-                    "fill-specializations": [
-                        {
-                            "value": {
-                                "solid": "srgb:1.00000,0.62353,0.03922,1.00000"
-                            }
-                        },
-                        {
-                            "appearance": "dark",
-                            "value": {
-                                "solid": "srgb:1.00000,0.62353,0.03922,1.00000"
-                            }
-                        }
-                    ]
-                }
-            ],
-            "shadow": {
-                "kind": "neutral",
-                "opacity": 0.5
-            },
-            "translucency": {
-                "enabled": false,
-                "value": 0.5
-            }
-        },
-        {
-            "layers": [
-                {
-                    "image-name": "1-ghost.svg",
-                    "name": "ghost",
-                    "fill-specializations": [
-                        {
-                            "value": {
-                                "solid": "srgb:0.06275,0.06275,0.06275,1.00000"
-                            }
-                        },
-                        {
-                            "appearance": "dark",
-                            "value": {
-                                "solid": "srgb:0.95294,0.93725,0.90196,1.00000"
-                            }
-                        }
-                    ]
-                }
-            ],
-            "shadow": {
-                "kind": "neutral",
-                "opacity": 0.5
-            },
-            "translucency": {
-                "enabled": false,
-                "value": 0.5
-            }
-        }
-    ],
-    "supported-platforms": {
-        "circles": ["watchOS"],
-        "squares": "shared"
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.19216,0.19216,0.19216,1.00000",
+          "srgb:0.07843,0.07843,0.07843,1.00000"
+        ]
+      }
     }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "2-eye.svg",
+          "name": "eye",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,0.62353,0.03922,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,0.58431,0.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-gray:0.43000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "1-ghost.svg",
+          "name": "ghost",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.15294,0.15294,0.15294,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-gray:1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
 }
