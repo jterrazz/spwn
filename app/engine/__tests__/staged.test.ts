@@ -7,32 +7,19 @@ import { from } from '@spwn/core/kernel/failure/mode';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
 import { Operations } from '../operations.ts';
-import type { Operation } from '../registry.ts';
 import { asker, found, lasting, reached, reading } from './__setup__/lasting.ts';
 import { settled } from './__setup__/specimens.ts';
-import { engine, fetching, gate, lasts, open, sorted } from './__setup__/staged.ts';
-import type { Gate } from './__setup__/staged.ts';
-
-// value: a make in the three phases its context hands it, each holding at its own gate, saying in `ran` what it did.
-function making(at: { readonly claim: Gate; readonly make: Gate }, ran: string[]): Handler {
-    return bind(
-        { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
-        async (context, input) => {
-            const phases = phased(context);
-            const id = await phases.claimed(async () => {
-                ran.push(`claim ${input.name}`);
-                await at.claim.through();
-                return input.name;
-            });
-            await phases.fetched(input.image);
-            return await phases.made({ id, image: input.image }, async () => {
-                ran.push(`make ${id}`);
-                await at.make.through();
-                return id;
-            });
-        },
-    );
-}
+import {
+    clashing,
+    engine,
+    fetching,
+    gate,
+    lasts,
+    making,
+    open,
+    sorted,
+    targets,
+} from './__setup__/staged.ts';
 
 // value: a make that says its token, claims, follows its fetch, and, when that fails, takes its record back under the
 // phase that undoes it.
@@ -58,38 +45,6 @@ function tokened(ran: string[]): Handler {
             return input.name;
         },
     );
-}
-
-// value: a make whose claim finds its name's id held and takes the next one free, `<id>-2`, or refuses a name taken
-// whole, as the core's claim does; it holds at its make's gate.
-function clashing(at: Gate): Handler {
-    return bind(
-        { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
-        async (context, input) => {
-            const phases = phased(context);
-            const id = await phases.claimed(async () => {
-                if (input.name === 'Dev') {
-                    throw new Error('machine.taken: Dev');
-                }
-                return await Promise.resolve(`${input.name.toLowerCase().replaceAll('_', '-')}-2`);
-            });
-            return await phases.made({ id, image: input.image }, async () => {
-                await at.through();
-                return id;
-            });
-        },
-    );
-}
-
-// value: the target each operation line told names, in the order told.
-function targets(lines: readonly unknown[]): readonly string[] {
-    return lines.map((line) => {
-        const target: unknown =
-            typeof line === 'object' && line !== null && 'target' in line ? line.target : undefined;
-        return typeof target === 'object' && target !== null && 'name' in target
-            ? String(target.name)
-            : '';
-    });
 }
 
 // value: a delete of a machine not made, which stops the make its record names by the token handed.
@@ -390,130 +345,5 @@ describe('staged', () => {
             lines,
             registry.list(),
         ]).toStrictEqual([true, [], []]);
-    });
-
-    // invariant: LA-L4 read finding 5: a make waiting for the turn is an operation at once, queued, cancellable and
-    // invariant: listed, so the tray can cancel it and a quit counts it; its target names no machine until its claim
-    // invariant: took one, and its asker is told nothing before that claim.
-    test('a make waiting for the turn is listed queued and cancellable at once, before its claim, and its asker told nothing', async () => {
-        // Given - a delete that holds the turn until let go
-        const registry = new Operations({ now: () => 0 });
-        const ran: string[] = [];
-        const lines: unknown[] = [];
-        const first = lasting('machines.delete', false, 'deleted');
-        const calls = engine(
-            [fetching(open, []), making({ claim: open, make: open }, ran), first.handler],
-            registry,
-        );
-        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"b"}');
-        await first.started;
-
-        // When - dev is made while the delete holds the turn, then its operation is cancelled
-        const made = settled(
-            found(calls, 'machines.create').invoke(
-                asker(lines, reading),
-                '{"name":"dev","image":"macos"}',
-            ),
-        );
-        await Bun.sleep(50);
-        const makes = registry.list().filter((one) => one.call === 'machines.create');
-        const waiting = makes.map((one) => ({
-            cancellable: one.cancellable,
-            label: one.label,
-            state: one.state,
-            target: one.target,
-        }));
-        registry.cancel(makes[0]?.id ?? '');
-        const cancelled = from(await made).mode.code;
-        first.release();
-        await deleting;
-
-        // Then - the make was listed queued with no machine named, ended cancelled unclaimed, its asker told no line
-        const ended = sorted(registry).filter((one) => one.startsWith('machines.create'));
-        expect([waiting, cancelled, ran, lines, ended]).toStrictEqual([
-            [
-                {
-                    cancellable: true,
-                    label: 'Making a new machine',
-                    state: 'queued',
-                    target: { kind: 'machine', name: '' },
-                },
-            ],
-            'engine.cancelled-queued',
-            [],
-            [],
-            ['machines.create cancelled'],
-        ]);
-    });
-
-    test('a make that waited for the turn is acked under its claimed id, the one operation it was listed as', async () => {
-        // Given - a delete that holds the turn until let go, and a make of dev asked behind it
-        const registry = new Operations({ now: () => 0 });
-        const lines: unknown[] = [];
-        const first = lasting('machines.delete', false, 'deleted');
-        const calls = engine(
-            [fetching(open, []), making({ claim: open, make: open }, []), first.handler],
-            registry,
-        );
-        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"b"}');
-        await first.started;
-        const made = found(calls, 'machines.create').invoke(
-            asker(lines, reading),
-            '{"name":"dev","image":"macos"}',
-        );
-        await Bun.sleep(50);
-        const makes = (): readonly Operation[] =>
-            registry.list().filter((one) => one.call === 'machines.create');
-        const queued = makes().map((one) => one.id);
-
-        // When - the delete lets go of the turn
-        first.release();
-        await deleting;
-
-        // Then - the one operation, by the same id, was acked and ended under dev, every line naming dev
-        expect([
-            await made,
-            makes().map((one) => [one.id, one.label, one.target.name, one.state]),
-            targets(lines).every((one) => one === 'dev') && lines.length > 0,
-        ]).toStrictEqual(['dev', [[queued[0], 'Making dev', 'dev', 'done']], true]);
-    });
-
-    test('a make waiting for the turn whose name is then taken is told its watchers failed and leaves no operation', async () => {
-        // Given - a delete that holds the turn, and a watcher of every change
-        const registry = new Operations({ now: () => 0 });
-        const seen: string[] = [];
-        registry.watched((one) => {
-            if (one.call === 'machines.create') {
-                seen.push(`${one.state} ${one.target.name}`);
-            }
-        });
-        const lines: unknown[] = [];
-        const first = lasting('machines.delete', false, 'deleted');
-        const calls = engine([fetching(open, []), clashing(open), first.handler], registry);
-        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"b"}');
-        await first.started;
-
-        // When - Dev, a name taken, is made behind the delete, which then lets go
-        const refused = settled(
-            found(calls, 'machines.create').invoke(
-                asker(lines, reading),
-                '{"name":"Dev","image":"linux"}',
-            ),
-        );
-        await Bun.sleep(50);
-        const makes = (): readonly Operation[] =>
-            registry.list().filter((one) => one.call === 'machines.create');
-        const during = makes().length;
-        first.release();
-        await deleting;
-
-        // Then - listed while it waited, refused with no line, told failed, and gone from the registry
-        expect([
-            during,
-            String(await refused).endsWith('machine.taken: Dev'),
-            lines,
-            seen,
-            makes(),
-        ]).toStrictEqual([1, true, [], ['queued ', 'failed '], []]);
     });
 });
