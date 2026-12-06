@@ -308,6 +308,19 @@ describe('replay', () => {
         ]);
     });
 
+    test('the last line of a connection is read past its operation lines, and one that told them alone told no answer', () => {
+        // Given - an act that told its operation then failed, and one whose connection ended after its operation line alone
+        const operation =
+            '{"operation":{"by":"owner","call":"images.update","cancellable":true,"id":"0f3a","label":"Fetching base","started":0,"state":"queued","steps":[],"target":{"kind":"image","name":"base"}}}';
+        const failure = '{"failure":{"code":"image.no-image"}}';
+
+        // Then - the failure is the line kept, and the operation alone keeps none
+        expect([lastLine(`${operation}\n${failure}\n`), lastLine(`${operation}\n`)]).toStrictEqual([
+            failure,
+            '',
+        ]);
+    });
+
     test('an answer is placed in the recording home, its process and moment set as the recording sets them, and nothing else moved', () => {
         // Given - a status told by an engine in its own home, and one whose process has no shape of its own
         const told =
