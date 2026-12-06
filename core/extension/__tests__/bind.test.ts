@@ -9,7 +9,7 @@ import {
     historyOf,
     remember,
 } from '../bind.ts';
-import { defineKey, phaseImage } from '../key.ts';
+import { defineKey, documentsOf, phaseImage, withDocuments } from '../key.ts';
 import type { Key } from '../key.ts';
 import { writes } from '../vocabulary.ts';
 import type { Step } from '../vocabulary.ts';
@@ -161,14 +161,14 @@ describe('bind', () => {
         );
     });
 
-    test('a prepared key is handed every document of the file, and reads the record it keeps by its own items', async () => {
+    test('a prepared key reads every document of the file in its context, and reads the record it keeps by its own items', async () => {
         // Given - a key that keeps in its record more than its document lists, by `kept`
         const handed: unknown[] = [];
         const key = defineKey({
             name: 'packages',
             wanted,
-            prepare: async (_context, _machine, document, gone, beside) => {
-                handed.push([document?.packages, gone, [...beside]]);
+            prepare: async (context, _machine, document, gone) => {
+                handed.push([document?.packages, gone, [...documentsOf(context)]]);
                 return await Promise.resolve({
                     recorded: '{"packages":["git","jq"]}',
                     removes: [],
@@ -181,11 +181,10 @@ describe('bind', () => {
 
         // When - it is prepared with the documents of another key beside it, then without
         const prepared = await key.prepare?.(
-            background(),
+            withDocuments(background(), new Map([['other', '["a"]']])),
             machineOf(),
             '{"packages":["git"]}',
             [],
-            new Map([['other', '["a"]']]),
         );
         await key.prepare?.(background(), machineOf(), '{"packages":["jq"]}', []);
 

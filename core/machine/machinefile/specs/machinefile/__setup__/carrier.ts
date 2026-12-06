@@ -1,4 +1,4 @@
-import { defineKey } from '../../../../../extension/key.ts';
+import { defineKey, documentsOf } from '../../../../../extension/key.ts';
 import type { AsRoot, Carried, Key, Prepared, Removal } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -8,6 +8,11 @@ import { eachWord, listOfWords } from './proofs.ts';
 
 function failure(error: unknown): Error {
     return error instanceof Error ? error : new Error(String(error));
+}
+
+// value: each letter the words spell, once, in the order they first spell it.
+function spelled(wanted: readonly string[]): readonly string[] {
+    return [...new Set(wanted.flatMap((word) => word.split('')))];
 }
 
 function planOf(word: string): Step {
@@ -44,8 +49,8 @@ export class Carrier {
             after,
             name: 'carried',
             wanted: listOfWords,
-            prepare: async (_context, machine, wanted, given, beside) => {
-                this.beside.push([...beside]);
+            prepare: async (context, machine, wanted, given) => {
+                this.beside.push([...documentsOf(context)]);
                 return await Promise.resolve(this.#prepared(machine, wanted ?? [], given));
             },
             items: this.spelled ? () => [] : eachWord,
@@ -53,15 +58,9 @@ export class Carrier {
         });
     }
 
-    #spelling(wanted: readonly string[]): readonly string[] {
-        return [...new Set(wanted.flatMap((word) => [...word]))];
-    }
-
     #prepared(machine: Machine, wanted: readonly string[], handed: readonly string[]): Prepared {
-        const spelling = this.#spelling(wanted);
-        const given = this.spelled
-            ? handed.filter((letter) => !spelling.includes(letter))
-            : handed;
+        const spelling = spelled(wanted);
+        const given = this.spelled ? handed.filter((letter) => !spelling.includes(letter)) : handed;
         const steps = wanted.map((word) => planOf(word));
         const gone = this.grabby ? [...given, 'stranger'] : [...given];
         const removes: Removal[] = gone.map((word) => ({

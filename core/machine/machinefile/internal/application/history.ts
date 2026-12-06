@@ -74,7 +74,8 @@ export type Ran = {
     readonly stopped: ReadonlySet<string>;
 };
 
-// invariant: a key whose planned steps all ran is recorded with the document it applied, or dropped from the record
+// invariant: a key whose planned steps all ran is recorded with the document it applied, the one its plan answered to
+// keep when it answered one (`Prepared.recorded`), or dropped from the record
 // when the file no longer holds it; a key with no step, or one whose step failed, keeps what the record said.
 export async function keep(context: Context, machine: Machine, ran: Ran): Promise<void> {
     const record = new Map(await recordOf(context, machine, ran.file));
@@ -85,7 +86,7 @@ export async function keep(context: Context, machine: Machine, ran: Ran): Promis
         }
         moved = true;
         if (k.held) {
-            record.set(k.key, k.wanted);
+            record.set(k.key, k.recorded ?? k.wanted);
         } else {
             record.delete(k.key);
         }

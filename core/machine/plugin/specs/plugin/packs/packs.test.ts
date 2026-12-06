@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import type { Admin } from '../../../../../engine/system/contract/root.ts';
+import { withDocuments } from '../../../../../extension/key.ts';
 import type { Key, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -11,6 +12,15 @@ const context = background();
 
 function errorOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
+}
+
+// value: a machine of the proofs on which plain, which needs no root, is installed as the user, its lists refreshed
+// first.
+function plainInstalls(benched: Bench): Bench {
+    benched.dev
+        .answer('', 0, 'apt-get', 'update', '-qq')
+        .answer('', 0, 'apt-get', 'install', '-y', '-qq', 'plain=1.0');
+    return benched;
 }
 
 function keyOf(benched: Bench, name: string): Key {
@@ -46,11 +56,10 @@ async function applied(
     let prepared: Prepared;
     try {
         prepared = (await keyOf(benched, name).prepare?.(
-            context,
+            withDocuments(context, asked.beside ?? new Map()),
             dev,
             asked.wanted,
             asked.gone ?? [],
-            asked.beside ?? new Map(),
         )) ?? { removes: [], steps: [] };
     } catch (error) {
         return [{ removes: [], steps: [] }, errorOf(error)];
@@ -73,14 +82,14 @@ describe('packs', () => {
 
     test('testAPackInstallsItsPluginsAfterTheKeyPlugins: one union, the plugins named by `plugins:` left to that key, and the record keeps every plugin of the packs', async () => {
         // Given - a pack of tool and plain, and a file whose `plugins:` names tool
-        const benched = bench();
+        const benched = plainInstalls(bench());
         benched.packs.set('base', packOf(['tool', 'plain']));
         const beside = new Map([
             ['plugins', '["tool"]'],
             ['packs', '["base"]'],
         ]);
 
-        const another = bench();
+        const another = plainInstalls(bench());
         another.packs.set('base', packOf(['tool', 'plain']));
 
         // When - the key `packs` is planned beside it, then alone on another machine
@@ -108,7 +117,7 @@ describe('packs', () => {
 
     test('testAPluginDroppedFromAPackIsTakenBackUnlessTheFileStillNamesIt: by `plugins:` or another pack, or else by the record', async () => {
         // Given - tool applied by the pack base, then dropped from it
-        const benched = bench();
+        const benched = plainInstalls(bench());
         const { dev, packs, shelf } = benched;
         simulates(dev, 'tool');
         packs.set('base', packOf(['tool']));

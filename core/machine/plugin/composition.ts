@@ -2,13 +2,21 @@ import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { defineKey } from '../../extension/key.ts';
+import type { Key } from '../../extension/key.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import { installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
-import { listed, prepare } from './internal/application/key.ts';
+import {
+    listed,
+    none,
+    packsKey,
+    pluginsKey,
+    preparePacks,
+    preparePlugins,
+} from './internal/application/key.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
 import { files } from './internal/infrastructure/library/library.ts';
@@ -25,14 +33,15 @@ export const store = declare('plugins.installs', kept, installDocument);
 // value: what a machine renamed takes of the install records: each of its own, under its new name.
 export const carried: Carry = carriedOf(store.name);
 
-// value: what the brick is handed: a plugin's file of the Library by its name, the names of every plugin, and the
-// bytes of a file the store keeps for a plugin, the shelf of the engine's memory, the port of root of each machine,
+// value: what the brick is handed: a plugin's file of the Library by its name, the names of every plugin, the bytes of
+// a file the store keeps for a plugin, a pack's file of the Library by its name, the shelf of the engine's memory, the port of root of each machine,
 // the guard of `core/engine/system` that says whether a program reaches root by itself, and its confinement, which a
 // script that is no admin step runs under on a Mac.
 export type Given = {
     readonly plugin?: Read | undefined;
     readonly plugins?: Names | undefined;
     readonly file?: Kept | undefined;
+    readonly pack?: Read | undefined;
     readonly shelf: Shelf;
     readonly root?: Root | undefined;
     readonly escalates?: ((program: string) => boolean) | undefined;
@@ -51,6 +60,29 @@ const page: NonNullable<Extension['pages']>[number] = {
     title: 'Plugins',
 };
 
+// value: the two keys of a Machinefile the brick gives, one union in order: `packs` waits on `plugins`, and its record
+// keeps the plugins of its packs, which `listed` reads back.
+function keysOf(handed: Handed): readonly Key[] {
+    return [
+        defineKey({
+            name: pluginsKey,
+            wanted,
+            prepare: async (context, machine, document, gone) =>
+                await preparePlugins(context, handed, machine, { gone, wanted: document }),
+            items: listed,
+        }),
+        defineKey({
+            name: packsKey,
+            after: [pluginsKey],
+            wanted,
+            prepare: async (context, machine, document, gone) =>
+                await preparePacks(context, handed, machine, { gone, wanted: document }),
+            items: none,
+            kept: listed,
+        }),
+    ];
+}
+
 // invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
 // handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
 // plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
@@ -59,7 +91,7 @@ export function compose(given: Given): Extension {
     const handed: Handed = {
         confine: given.confine,
         escalates: given.escalates,
-        library: files(given.plugin, given.plugins, given.file),
+        library: files(given.plugin, given.plugins, given.file, given.pack),
         records: installs(open(store, installDocument, given.shelf)),
         root: given.root,
     };
@@ -103,14 +135,6 @@ export function compose(given: Given): Extension {
             }),
         ],
         pages: [page],
-        keys: [
-            defineKey({
-                name: 'plugins',
-                wanted,
-                prepare: async (context, machine, document, gone) =>
-                    await prepare(context, handed, machine, { gone, wanted: document }),
-                items: listed,
-            }),
-        ],
+        keys: keysOf(handed),
     };
 }

@@ -1,3 +1,4 @@
+import { withDocuments } from '../../../../extension/key.ts';
 import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -20,10 +21,16 @@ export type Keyed = {
     readonly steps: readonly Step[];
     readonly removes: readonly Step[];
     readonly carry?: Prepared['carry'];
+    readonly recorded?: string;
 };
 
-// value: what a key's owner is asked with: the context, the machine, and the owner itself.
-type Ask = { readonly context: Context; readonly machine: Machine; readonly owner: Key };
+// value: what a key's owner is asked with: the context, the machine, the owner itself, and every document of the file.
+type Ask = {
+    readonly context: Context;
+    readonly machine: Machine;
+    readonly owner: Key;
+    readonly declared: Declared;
+};
 
 export function flat(keys: readonly Keyed[]): readonly Planned[] {
     return keys.flatMap((k) => [
@@ -59,9 +66,14 @@ function listed(owner: Key, document: string): readonly string[] {
     return owner.items(document);
 }
 
-// value: the items of the document the record keeps for a key that the wanted one no longer lists.
+// value: the items of the document the record keeps for a key that the wanted one no longer lists; a key that answers
+// what its record keeps reads that record by its own `kept`.
 function goneOf(owner: Key, recorded: string, wanted: string): readonly string[] {
-    return gone(listed(owner, recorded), listed(owner, wanted));
+    const kept =
+        owner.kept === undefined || recorded === '' || recorded === 'null'
+            ? listed(owner, recorded)
+            : owner.kept(recorded);
+    return gone(kept, listed(owner, wanted));
 }
 
 // value: the error an owner threw, as an error.
@@ -87,7 +99,9 @@ async function removes(ask: Ask, recorded: string, wanted: string): Promise<read
 // invariant: a key that carries out its own steps is handed, asked to remove, only the items its record lists and the
 // wanted document no longer does, as any key is; a removal it answers of any other item refuses its whole plan, since
 // the core cannot take one removal out of an act the key carries out itself. The steps kept are the core's own copy,
-// taken here, so what the key still holds of them never changes what was shown, digested and authorized.
+// taken here, so what the key still holds of them never changes what was shown, digested and authorized. It is asked in
+// a context that holds every document of the file, and the document it answers to keep is kept only while the file
+// holds the key.
 async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promise<Keyed> {
     const { owner } = ask;
     const { prepare } = owner;
@@ -98,7 +112,12 @@ async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promi
     let plan: Prepared;
     try {
         items = recorded === undefined ? [] : goneOf(owner, recorded, k.wanted);
-        plan = await prepare(ask.context, ask.machine, k.held ? k.wanted : '', items);
+        plan = await prepare(
+            withDocuments(ask.context, ask.declared),
+            ask.machine,
+            k.held ? k.wanted : '',
+            items,
+        );
     } catch (error) {
         throw keyRefused.because(k.key, error);
     }
@@ -113,6 +132,7 @@ async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promi
         removes: plan.removes.flatMap((removal) => [...removal.steps]),
         steps: [...plan.steps],
         ...(plan.carry === undefined ? {} : { carry: plan.carry }),
+        ...(plan.recorded === undefined || !k.held ? {} : { recorded: plan.recorded }),
     };
     if (taken.steps.length + taken.removes.length > 0 && taken.carry === undefined) {
         throw keyRefused.of(`${k.key}: it answered steps and nothing that carries them out`);
@@ -203,7 +223,7 @@ export async function planned(
             wanted: wanted ?? '',
         };
         const kept = recorded === undefined ? undefined : (recorded.get(name) ?? '');
-        const read = await keyedOf({ context, machine, owner }, k, kept);
+        const read = await keyedOf({ context, declared, machine, owner }, k, kept);
         if (read.held || read.removes.length > 0) {
             keys.push(read);
         }

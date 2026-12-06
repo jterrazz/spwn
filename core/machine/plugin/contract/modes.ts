@@ -8,6 +8,13 @@ export const unknown = new Mode({
     when: 'a plugin to install, or one it requires, is held by no source of the Library',
 });
 
+export const noPack = new Mode({
+    code: 'plugins.no-pack',
+    repair: 'name a pack `spwn library list` shows, or add the source that holds it',
+    type: notFound,
+    when: 'a pack the Machinefile names under `packs` is held by no source of the Library',
+});
+
 export const cycle = new Mode({
     code: 'plugins.cycle',
     repair: "take one `requires` of the ring out of its plugin's file",

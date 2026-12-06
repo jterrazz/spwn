@@ -137,6 +137,7 @@ export function program(grounds: Grounds): Program {
                 file: storeFile(store),
                 images: async (context) => await library.names(context, 'image'),
                 library: fileOf(library.files, 'machinefiles/', 'images/'),
+                pack: fileOf(library.files, 'packs/'),
                 plugin: fileOf(library.files, 'plugins/'),
                 plugins: async (context) => await library.names(context, 'plugin'),
             };

@@ -57,11 +57,11 @@ describe('surface', () => {
         expect(committed).toStrictEqual(emitted);
     }, 60_000);
 
-    test('each surface opens with the number its API says: 38 for extensions, 7 for plugins', () => {
+    test('each surface opens with the number its API says: 39 for extensions, 7 for plugins', () => {
         // Given - the two surfaces emitted
 
         // Then - each says its number first
-        expect(emitted.map((surface) => numberOf(surface))).toStrictEqual([38, 7]);
+        expect(emitted.map((surface) => numberOf(surface))).toStrictEqual([39, 7]);
     });
 
     test('a surface that changed under the number it had is refused, and a raised number or the Go surface is not', () => {

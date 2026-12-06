@@ -17,6 +17,9 @@ export type Library = {
         name: string,
     ) => Promise<readonly [manifest: Manifest | undefined, found: boolean, source: string]>;
     readonly plugins: (context: Context) => Promise<readonly string[]>;
+    // invariant: a pack is given as the plugins it names, in their order, or none when no source holds it; one that
+    // names anything else is refused whole.
+    readonly pack: (context: Context, name: string) => Promise<readonly string[] | undefined>;
 };
 
 // value: the install records of the engine's memory.

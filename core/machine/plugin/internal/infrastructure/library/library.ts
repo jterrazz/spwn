@@ -4,6 +4,7 @@ import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { source } from '../../application/source.ts';
+import { packDocument } from '../../../pack.ts';
 import { quoted, unreached } from '../../domain/places.ts';
 
 // value: a plugin's file of the Library by its name, as the program hands it: its bytes, and whether a source holds
@@ -46,6 +47,16 @@ async function taken(
     return [held, said];
 }
 
+// invariant: a pack's file is read through the one description of a pack: one that does not fit it, a setting or a
+// pack named in it included, is refused whole, every sentence of its refusal said.
+function pluginsOf(name: string, raw: Uint8Array): readonly string[] {
+    const [given, , refusals] = packDocument.parse(name, raw);
+    if (refusals.length > 0 || given === undefined) {
+        throw unfit.of(`${name}: ${refusals.sentences().join('; ')}`);
+    }
+    return given.plugins;
+}
+
 // invariant: a plugin's file is read through the one description of the plugin API: one that does not fit it is
 // refused, every sentence of its refusal said, and never read in part. One that fits and names a place no plugin may
 // reach is refused the same way, every place said, before anything of it is written, fetched or run; and so is one
@@ -55,8 +66,14 @@ export function files(
     read: Read | undefined,
     names: Names | undefined,
     kept: Kept | undefined,
+    pack: Read | undefined,
 ): Library {
     return {
+        pack: async (context, name) => {
+            const [raw, found] =
+                pack === undefined ? [new Uint8Array(), false] : await pack(context, name);
+            return found ? pluginsOf(name, raw) : undefined;
+        },
         plugin: async (context, name) => {
             if (read === undefined) {
                 return [undefined, false, ''];

@@ -57,8 +57,8 @@ export { idOf } from './machine/machine/composition.ts';
 export { buildGuestOf, pinned } from './machine/image/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
-// journal; the readers of the plugins, the store's files, the Library's files and its images' names (amendment 112).
-export type Besides = Pick<Plugged, 'file' | 'plugin' | 'plugins'> & {
+// journal; the readers of the plugins, the packs, the store's files, the Library's files and its images' names (amendment 112).
+export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
     readonly images?: NonNullable<Parameters<typeof ownImages>[0]['recipes']>['images'];
     readonly library?: Parameters<typeof resolved>[1];
@@ -183,13 +183,14 @@ function spaced(grounds: Grounds): Spaces {
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
-            const { file, library, plugin: reader, plugins: names } = besides(given);
+            const { file, library, pack, plugin: reader, plugins: names } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects);
             const plugins = plugin({
                 confine: confined,
                 escalates,
                 file,
+                pack,
                 plugin: reader,
                 plugins: names,
                 root: ported,

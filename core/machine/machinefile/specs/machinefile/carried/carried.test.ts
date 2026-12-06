@@ -151,7 +151,7 @@ describe('carried', () => {
             ['carried', '["ab","b"]'],
         ]);
         expect([
-            removal.endsWith('carried, taken back: take back a (say unsaid-a)'),
+            removal.includes('carried, taken back: take back a (say unsaid-a)'),
             removal.includes('take back b'),
         ]).toStrictEqual([true, false]);
     });

@@ -1,4 +1,4 @@
-api: 38
+api: 39
 
 face core/extension/index.ts
     Action  core/kernel/confirmation/confirmation.ts
@@ -162,6 +162,7 @@ face core/extension/index.ts
     defineKey  core/extension/key.ts
     defineKind  core/extension/bind.ts
     document  core/kernel/page/document.ts
+    documentsOf  core/extension/key.ts
     duration  core/kernel/page/cells.ts
     entriesOf  core/extension/bind.ts
     everywhere  core/kernel/page/navigation.ts
@@ -268,6 +269,7 @@ face core/extension/index.ts
     waits  core/kernel/page/tree.ts
     warn  core/extension/page.ts
     wire  core/kernel/schema/described.ts
+    withDocuments  core/extension/key.ts
     word  core/kernel/page/files.ts
     words  core/kernel/page/files.ts
     wordsGrammar  core/extension/command.ts
@@ -711,8 +713,8 @@ export type Kind = {
 };
 
 file core/extension/display.ts
-export declare const api = 38;
-    = 38
+export declare const api = 39;
+    = 39
 export declare function definePage<Document>(code: string, is: (document: unknown) => document is Document, draw: (document: Document) => string): CodedPage;
 export declare function escaped(text: string): string;
 export declare function isDocument(value: unknown): value is object;
@@ -834,6 +836,7 @@ export declare class Key {
     readonly plan: Planned | undefined;
     readonly remove: Removes | undefined;
     readonly items: Keyed['items'];
+    readonly kept: Keyed['kept'];
     readonly accepts: Keyed['accepts'];
     readonly update: Planned | undefined;
     readonly prepare: Prepares | undefined;
@@ -846,6 +849,8 @@ export declare const phaseBoot: Phase;
 export declare const phaseImage: Phase;
     = "image"
 export declare function defineKey<Wanted>(definition: PlannedKey<Wanted> | PreparedKey<Wanted>): Key;
+export declare function documentsOf(context: Context): ReadonlyMap<string, string>;
+export declare function withDocuments(context: Context, documents: ReadonlyMap<string, string>): Context;
 export type AsRoot = (context: Context, admin: Step) => Promise<Ran>;
 export type Carried = {
     readonly does: string;
@@ -855,6 +860,7 @@ export type Phase = 'apply' | 'boot' | 'image';
 export type Prepared = {
     readonly steps: readonly Step[];
     readonly removes: readonly Removal[];
+    readonly recorded?: string;
     readonly carry?: (context: Context, root: AsRoot) => Promise<readonly [
         readonly Carried[],
         Error | undefined
@@ -873,6 +879,7 @@ type KeyBase<Wanted> = {
 type Keyed = {
     readonly accepts?: ((wanted: string) => Error | undefined) | undefined;
     readonly items?: ((document: string) => readonly string[]) | undefined;
+    readonly kept?: ((document: string) => readonly string[]) | undefined;
     readonly name: string;
     readonly phase?: Phase | undefined;
     readonly plan?: Planned | undefined;
@@ -887,10 +894,12 @@ type PlannedKey<Wanted> = KeyBase<Wanted> & {
     readonly items?: (document: Wanted) => readonly string[];
     readonly remove?: (context: Context, machine: Machine, items: readonly string[]) => Promise<readonly Removal[]>;
     readonly prepare?: never;
+    readonly kept?: never;
 };
 type PreparedKey<Wanted> = KeyBase<Wanted> & {
     readonly prepare: (context: Context, machine: Machine, wanted: undefined | Wanted, gone: readonly string[]) => Promise<Prepared>;
     readonly items: (document: Wanted) => readonly string[];
+    readonly kept?: (document: Wanted) => readonly string[];
     readonly plan?: never;
     readonly remove?: never;
 };

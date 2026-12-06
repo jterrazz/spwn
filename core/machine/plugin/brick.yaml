@@ -14,6 +14,7 @@ handed:
     - confine
     - escalates
     - file
+    - pack
     - plugin
     - plugins
     - root

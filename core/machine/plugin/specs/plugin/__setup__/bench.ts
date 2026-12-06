@@ -147,8 +147,8 @@ export type Bench = {
 };
 
 // value: a pack of the proofs, as its file says it: the plugins it names, and any key after them, written as given.
-export function packOf(plugins: readonly string[], more = ''): string {
-    return `kind: pack\nsummary: 'A pack.'\nplugins: [${plugins.join(', ')}]\n${more}`;
+export function packOf(named: readonly string[], more = ''): string {
+    return `kind: pack\nsummary: 'A pack.'\nplugins: [${named.join(', ')}]\n${more}`;
 }
 
 // value: dev, an Ubuntu of the proofs that holds git, the owner's, whose archive holds each name the proofs' plugins
