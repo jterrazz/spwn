@@ -81,7 +81,10 @@ const drawn: ReadonlyMap<
     string,
     { readonly fields: Readonly<Record<string, string>>; readonly key: 'id' | 'time' }
 > = new Map([
-    ['engine.operations', { fields: { ended: '<time>', id: '<id>', started: '<time>' }, key: 'id' }],
+    [
+        'engine.operations',
+        { fields: { ended: '<time>', id: '<id>', started: '<time>' }, key: 'id' },
+    ],
     ['journal.lines', { fields: { at: '<time>' }, key: 'time' }],
 ]);
 
@@ -139,7 +142,11 @@ function unclockedDumped(row: unknown): unknown {
 
 function placeOf(row: unknown): string {
     return typeof row === 'object' && row !== null
-        ? [storeOf(row), 'key' in row ? String(row.key) : '', 'document' in row ? String(row.document) : ''].join('\n')
+        ? [
+              storeOf(row),
+              'key' in row ? String(row.key) : '',
+              'document' in row ? String(row.document) : '',
+          ].join('\n')
         : '';
 }
 
