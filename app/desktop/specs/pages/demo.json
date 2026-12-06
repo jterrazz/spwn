@@ -175,13 +175,19 @@
                     "on": {
                         "actions": [
                             {
+                                "kind": "open",
+                                "label": "Next",
+                                "page": "around/guide/this-mac",
+                                "weight": "primary"
+                            },
+                            {
                                 "asks": {
                                     "kind": "none"
                                 },
                                 "call": "permissions.ask",
                                 "kind": "call",
-                                "label": "Ask",
-                                "weight": "primary",
+                                "label": "Check",
+                                "weight": "plain",
                                 "target": "Local Network"
                             },
                             {

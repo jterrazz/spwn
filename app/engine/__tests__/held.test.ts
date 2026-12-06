@@ -81,6 +81,57 @@ describe('held', () => {
         ]);
     });
 
+    test('a tell of the permissions asked while a create holds runs at once, beside it, and the create then ends', async () => {
+        // Given - a create that holds until let go, and a wait of 50 ms for keys
+        const letGo = Promise.withResolvers<undefined>();
+        const ran: string[] = [];
+        const guards = {
+            keyed,
+            log: kept(),
+            now: () => 0,
+            turn: {
+                grace: 50,
+                wait: async (ms: number) => {
+                    await Bun.sleep(ms);
+                },
+            },
+        };
+        const one = new One();
+        const [create] = guarded(one, background(), {
+            ...guards,
+            calls: [
+                naming('machines.create', ['name', 'image'], async () => {
+                    ran.push('machines.create');
+                    await letGo.promise;
+                    return 'machines.create';
+                }),
+            ],
+        });
+        const [tell] = guarded(one, background(), {
+            ...guards,
+            calls: [
+                naming('permissions.tell', [], async () => {
+                    ran.push('permissions.tell');
+                    return await Promise.resolve('permissions.tell');
+                }),
+            ],
+        });
+        const creating = asked(create, '{"name":"dev","image":"ubuntu-24.04"}');
+        await Bun.sleep(20);
+
+        // When - the window tells while the create holds, then the create is let go
+        const told = await asked(tell, '{}');
+        const during = [...ran];
+        letGo.resolve(undefined);
+
+        // Then - the tell answered while the create still held, and the create ended
+        expect([told, during, await creating]).toStrictEqual([
+            'permissions.tell',
+            ['machines.create', 'permissions.tell'],
+            'machines.create',
+        ]);
+    });
+
     test('a beat is skipped while a delete waits for the turn behind the beat of another machine, and the delete then runs', async () => {
         // Given - a beat of b that holds, and a delete of dev that waits for the turn behind it
         const one = new One();

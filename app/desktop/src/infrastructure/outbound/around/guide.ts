@@ -5,6 +5,7 @@ import { call, opening } from '../demo/cells.ts';
 import { checked, hypervised } from './checked.ts';
 import {
     asking,
+    CHECK_WAITS,
     granted,
     granting,
     NETWORK,
@@ -79,7 +80,7 @@ const WALK: readonly Walk[] = [
 
 // value: what each step that asks says of its prompt while its Ask is closed, in place of the reference's detail.
 const CLOSED: Readonly<Record<string, string>> = {
-    'local-network': `A macOS privacy permission. Without it a machine is created and never answers. ${WAITS}.`,
+    'local-network': `A macOS privacy permission. Without it a machine is created and never answers. ${CHECK_WAITS}.`,
     notifications: `A macOS permission. Its prompt shows once you press Ask. ${WAITS}.`,
 };
 
@@ -98,9 +99,16 @@ function askingAll(walk: Walk, next: string, given: Guided): readonly Action[] {
     const skip = opening('Skip', next);
     if (id === 'local-network' && given.permissions === 'unread') {
         return [
-            call('Check', 'permissions.ask', { target: NETWORK, waits: WAITS, weight: 'primary' }),
+            call('Check', 'permissions.ask', {
+                target: NETWORK,
+                waits: CHECK_WAITS,
+                weight: 'primary',
+            }),
             skip,
         ];
+    }
+    if (id === 'local-network' && given.permissions === 'reference') {
+        return [...tryingAll('untried', next), skip];
     }
     const ask = asking(id, label, given);
     return ask === undefined ? [opening('Next', next, 'primary'), skip] : [ask, skip];
