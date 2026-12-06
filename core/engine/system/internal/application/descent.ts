@@ -44,8 +44,8 @@ type Asked = {
 
 // invariant: a commit's tree is read below a folder in one talk with `git cat-file --batch`: the commit first, then
 // each tree that names the next step of the folder alone, then every tree below it, each asked once its parent was
-// read and checked; every object answered is the one asked, of the kind asked, and its bytes sum, with that kind and
-// their size, to its name, else errForged. A tree beside the folder is never asked, and its entries never answered; a
+// read and checked; the answers come in the order asked, and each answer's bytes sum, with the kind asked and their
+// size, to the name asked, else errForged, whatever name or kind git said. A tree beside the folder is never asked, and its entries never answered; a
 // step that names no tree ends the descent there, the file it names, a link among them, answered as it is. The talk
 // ends once nothing asked is left unanswered, or at the first failure, which `entries` then throws.
 export class Descent {
@@ -102,11 +102,7 @@ export class Descent {
     }
 
     #read(asked: Asked, answered: Answered): readonly Asked[] {
-        if (
-            answered.name !== asked.name ||
-            answered.kind !== asked.kind ||
-            nameOf(asked.kind, answered.bytes, asked.name.length) !== asked.name
-        ) {
+        if (nameOf(asked.kind, answered.bytes, asked.name.length) !== asked.name) {
             throw errForged;
         }
         if (asked.kind === 'commit') {
