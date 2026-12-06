@@ -19,7 +19,7 @@ export type Host = {
     // the order's name, stopped, of the size ordered and kept or a throwaway as ordered: under the order's id, or the
     // first of `<id>-2`, `<id>-3`… when what runs the machines holds it. An image that is not there is
     // `machine.no-image`, a disk under the image's `machine.small-disk`. It checks and takes the name inside the claim
-    // its context's phases hand it (`phased`, `core/kernel/command`), and fetches nothing holding that claim.
+    // its context's phases hand it (`phased`, `core/kernel/call`), and fetches nothing holding that claim.
     readonly create: (context: Context, order: Order) => Promise<string>;
     // invariant: a stopped machine is given the size it is told, what is zero left as it is; a running one is refused,
     // `machine.running`, and never stopped for it.

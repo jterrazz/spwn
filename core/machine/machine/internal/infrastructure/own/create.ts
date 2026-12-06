@@ -1,4 +1,4 @@
-import { phased } from '../../../../../kernel/command/phased.ts';
+import { phased } from '../../../../../kernel/call/phased.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';

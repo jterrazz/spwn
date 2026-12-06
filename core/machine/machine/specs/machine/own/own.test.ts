@@ -1,5 +1,5 @@
-import { phasedOn } from '../../../../../kernel/command/phased.ts';
-import type { Phases } from '../../../../../kernel/command/phased.ts';
+import { phasedOn } from '../../../../../kernel/call/phased.ts';
+import type { Phases } from '../../../../../kernel/call/phased.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';

@@ -1,7 +1,7 @@
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { phasedOn } from '@spwn/core/kernel/command/phased';
-import type { Phases } from '@spwn/core/kernel/command/phased';
+import { phasedOn } from '@spwn/core/kernel/call/phased';
+import type { Phases } from '@spwn/core/kernel/call/phased';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
