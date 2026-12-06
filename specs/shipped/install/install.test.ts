@@ -40,9 +40,12 @@ function lay(path: string, body: string, mode: number): void {
     chmodSync(path, mode);
 }
 
-// value: a Mac in a folder of the proof: a home of its own with the old program's two links in `~/.local/bin`, the
+// value: a Mac in a folder of the proof: a home of its own with another program's two links in `~/.local/bin`, the
 // programs `uname`, `id` and `curl` it answers with, and a release page whose files lie in a folder, served by that
 // `curl` alone; nothing is fetched, and nothing of the real home is reached.
+// value: the commands another program laid in `~/.local/bin`, which an install leaves as they were.
+const others = ['other', 'tool'];
+
 type Mac = {
     readonly env: Readonly<Record<string, string>>;
     readonly home: string;
@@ -60,8 +63,8 @@ function macOf(system: string, user: string): Mac {
         lay(join(bin, name), `#!/bin/sh\n${body}\n`, 0o755);
     }
     mkdirSync(join(home, '.local', 'bin'), { recursive: true });
-    for (const name of ['station', 'tart']) {
-        symlinkSync(join(home, '.spwn', 'bin', name), join(home, '.local', 'bin', name));
+    for (const name of others) {
+        symlinkSync(join(home, '.other', 'bin', name), join(home, '.local', 'bin', name));
     }
     return {
         env: { HOME: home, PAGE: page, PATH: `${bin}:/usr/bin:/bin`, TMPDIR: temporary },
@@ -115,7 +118,7 @@ describe('install', () => {
     test.each(asked)(
         'testTheInstallerPutsTheAppAndOneLinkInTheHome: %s puts its app and one link to its command line',
         (channel, words) => {
-            // Given - a Mac with the old program's links, and the channel's release on the page
+            // Given - a Mac with another program's links, and the channel's release on the page
             const mac = macOf('Darwin', '501');
             released(mac, channel);
 
@@ -131,12 +134,8 @@ describe('install', () => {
             );
             expect(names(mac, 'Applications')).toStrictEqual([`${app}.app`]);
             expect(
-                ['station', 'tart'].map((name) =>
-                    readlinkSync(join(mac.home, '.local', 'bin', name)),
-                ),
-            ).toStrictEqual(
-                ['station', 'tart'].map((name) => join(mac.home, '.spwn', 'bin', name)),
-            );
+                others.map((name) => readlinkSync(join(mac.home, '.local', 'bin', name))),
+            ).toStrictEqual(others.map((name) => join(mac.home, '.other', 'bin', name)));
         },
     );
 
@@ -160,7 +159,7 @@ describe('install', () => {
             [`${channels.next.app}.app`, `${channels.release.app}.app`].toSorted(),
         );
         expect(names(mac, '.local/bin')).toStrictEqual(
-            [channels.next.leaf, channels.release.leaf, 'station', 'tart'].toSorted(),
+            [channels.next.leaf, channels.release.leaf, ...others].toSorted(),
         );
     });
 
@@ -195,7 +194,7 @@ describe('install', () => {
         expect(ran.said).toContain(refusal.says);
         expect(names(mac, 'Applications')).toStrictEqual([]);
         expect(names(mac, '.local/bin')).toStrictEqual(
-            [...taken.map(() => channels.release.leaf), 'station', 'tart'].toSorted(),
+            [...taken.map(() => channels.release.leaf), ...others].toSorted(),
         );
         expect(taken.map(() => readFileSync(link, 'utf8'))).toStrictEqual(taken);
     });
