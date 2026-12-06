@@ -8,7 +8,7 @@ import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { applied, applies, record } from '../../../contract/documents.ts';
 import { Carrier } from '../__setup__/carrier.ts';
-import { machineOf, projectOf, refusedOf, shownDigest } from '../__setup__/proofs.ts';
+import { machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
 import { Held } from '../__setup__/root.adapter.ts';
 
 async function applying(
@@ -130,6 +130,30 @@ describe('carried', () => {
             ),
         ]).toStrictEqual([1, true]);
         expect(root.ran).toStrictEqual([]);
+    });
+
+    test('a carried key is handed every document of the file, and its record keeps the document it answered, read back by what it keeps', async () => {
+        // Given - a key whose record keeps the letters of its words, beside a key of words
+        const project = await projectOf({ Machinefile: 'words: [hi]\ncarried: [ab, b]\n' });
+        const key = new Carrier({ spelled: true });
+        const dev = machineOf('dev', compose(project.files, [words, key.key()], undefined));
+
+        // When - the file is applied, then applied again asked to remove, once a word no longer spells a letter
+        const [first] = await approved(dev);
+        const kept = await recorded(dev);
+        project.lay('Machinefile', 'words: [hi]\ncarried: [b]\n');
+        const removal = refusedOf(await applying(dev, '--remove', '--confirm', 'dev'));
+
+        // Then - the key saw every document of the file, its record keeps its letters, and the letter its words no longer spell is taken back
+        expect([first, kept.at(-1)]).toStrictEqual([0, { carried: ['a', 'b'], words: ['hi'] }]);
+        expect(key.beside[0]).toStrictEqual([
+            ['words', '["hi"]'],
+            ['carried', '["ab","b"]'],
+        ]);
+        expect([
+            removal.endsWith('carried, taken back: take back a (say unsaid-a)'),
+            removal.includes('take back b'),
+        ]).toStrictEqual([true, false]);
     });
 
     test('testACarriedKeyThatWouldTakeBackWhatTheRecordDoesNotListIsRefused: nothing is carried', async () => {

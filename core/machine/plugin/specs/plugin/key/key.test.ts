@@ -42,7 +42,7 @@ async function applied(
 ): Promise<Applied> {
     const { dev, part, root } = benched;
     const key = (part.keys ?? []).find((one) => one.name === 'plugins');
-    if (part.keys?.length !== 1 || key?.prepare === undefined) {
+    if (key?.prepare === undefined) {
         throw new Error('the brick gives no key `plugins` that carries out its own steps');
     }
     let prepared: Prepared;

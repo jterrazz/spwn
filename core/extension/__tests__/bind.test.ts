@@ -161,6 +161,47 @@ describe('bind', () => {
         );
     });
 
+    test('a prepared key is handed every document of the file, and reads the record it keeps by its own items', async () => {
+        // Given - a key that keeps in its record more than its document lists, by `kept`
+        const handed: unknown[] = [];
+        const key = defineKey({
+            name: 'packages',
+            wanted,
+            prepare: async (_context, _machine, document, gone, beside) => {
+                handed.push([document?.packages, gone, [...beside]]);
+                return await Promise.resolve({
+                    recorded: '{"packages":["git","jq"]}',
+                    removes: [],
+                    steps: [],
+                });
+            },
+            items: (document) => document.packages,
+            kept: (document) => document.packages.map((one) => `kept ${one}`),
+        });
+
+        // When - it is prepared with the documents of another key beside it, then without
+        const prepared = await key.prepare?.(
+            background(),
+            machineOf(),
+            '{"packages":["git"]}',
+            [],
+            new Map([['other', '["a"]']]),
+        );
+        await key.prepare?.(background(), machineOf(), '{"packages":["jq"]}', []);
+
+        // Then - the documents beside it handed as given, none as none, its record answered, and read by `kept`
+        expect(handed).toStrictEqual([
+            [['git'], [], [['other', '["a"]']]],
+            [['jq'], [], []],
+        ]);
+        expect([
+            prepared?.recorded,
+            key.kept?.('{"packages":["git","jq"]}'),
+            key.kept?.('null'),
+            key.items?.('{"packages":["git"]}'),
+        ]).toStrictEqual(['{"packages":["git","jq"]}', ['kept git', 'kept jq'], [], ['git']]);
+    });
+
     test('a kind accepts the documents of its declaration alone', () => {
         // Given - a kind
         const kind = defineKind({ name: 'recipe', document: wanted, shipped: new Map() });

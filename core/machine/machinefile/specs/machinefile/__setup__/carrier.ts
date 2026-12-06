@@ -26,25 +26,42 @@ export class Carrier {
     sneaky = false;
     twice = false;
     late = false;
+    spelled = false;
     plan: Step[] = [];
+    beside: (readonly (readonly [string, string])[])[] = [];
 
-    constructor(told: Partial<Pick<Carrier, 'grabby' | 'late' | 'sneaky' | 'twice'>> = {}) {
+    constructor(
+        told: Partial<Pick<Carrier, 'grabby' | 'late' | 'sneaky' | 'spelled' | 'twice'>> = {},
+    ) {
         Object.assign(this, told);
     }
 
-    // value: the key that carries its own steps, waiting on the keys named.
+    // value: the key that carries its own steps, waiting on the keys named. Spelled, its record keeps each letter of
+    // the words it lists in their place, and it reads that record back by the letters: what it took back is each letter
+    // its record holds that its words no longer spell.
     key(after: readonly string[] = []): Key {
         return defineKey({
             after,
             name: 'carried',
             wanted: listOfWords,
-            prepare: async (_context, machine, wanted, given) =>
-                await Promise.resolve(this.#prepared(machine, wanted ?? [], given)),
-            items: eachWord,
+            prepare: async (_context, machine, wanted, given, beside) => {
+                this.beside.push([...beside]);
+                return await Promise.resolve(this.#prepared(machine, wanted ?? [], given));
+            },
+            items: this.spelled ? () => [] : eachWord,
+            ...(this.spelled ? { kept: eachWord } : {}),
         });
     }
 
-    #prepared(machine: Machine, wanted: readonly string[], given: readonly string[]): Prepared {
+    #spelling(wanted: readonly string[]): readonly string[] {
+        return [...new Set(wanted.flatMap((word) => [...word]))];
+    }
+
+    #prepared(machine: Machine, wanted: readonly string[], handed: readonly string[]): Prepared {
+        const spelling = this.#spelling(wanted);
+        const given = this.spelled
+            ? handed.filter((letter) => !spelling.includes(letter))
+            : handed;
         const steps = wanted.map((word) => planOf(word));
         const gone = this.grabby ? [...given, 'stranger'] : [...given];
         const removes: Removal[] = gone.map((word) => ({
@@ -55,6 +72,7 @@ export class Carrier {
         const answered = [...steps, ...removes.flatMap((removal) => removal.steps)];
         return {
             carry: async (context, root) => await this.#carry(context, { answered, machine, root }),
+            ...(this.spelled ? { recorded: JSON.stringify(spelling) } : {}),
             removes,
             steps,
         };
