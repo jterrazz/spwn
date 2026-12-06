@@ -50,6 +50,14 @@ async function freshened(): Promise<Freshened> {
     });
 }
 
+// value: a stop, a listener or a wait that does nothing.
+const nothing = (): undefined => undefined;
+
+// value: a shell's read of a refusal the process does not know.
+async function unread(): Promise<undefined> {
+    await Promise.resolve();
+}
+
 function thrown(error: unknown): never {
     throw error;
 }
@@ -117,5 +125,111 @@ describe('refused', () => {
             unplaced: OTHER_SHAPE_SAID,
         };
         expect(lines).toStrictEqual([{ at: '/s/engine.sock', state: 'absent' }, said, said]);
+    });
+
+    test('a refusal the process reads only after the first line is said while nobody answers still, read again each wait (PREVIEW-FIX)', async () => {
+        // Given - an engine nobody answers, said once, and a shell that reads nothing, then words, then the refusal
+        const work = working(thrown);
+        const lines: EngineLine[] = [];
+        const reads: readonly (Refusal | undefined)[] = [
+            undefined,
+            { said: OTHER_SHAPED.said },
+            OTHER_SHAPED,
+        ];
+        let read = 0;
+        const waits: { readonly ms: number; readonly run: () => void }[] = [];
+        const shell = {
+            fresh: freshened,
+            refused: async () => {
+                read += 1;
+                await Promise.resolve();
+                return reads[Math.min(read, reads.length) - 1];
+            },
+        };
+        const later = (ms: number, run: () => void): (() => void) => {
+            waits.push({ ms, run });
+            return nothing;
+        };
+        refusedIn(nobody().engine, shell, work, later).follow((line) => {
+            lines.push(line);
+        });
+        await work.settled();
+
+        // When - each wait passes, the line of the engine unchanged
+        waits.shift()?.run();
+        await work.settled();
+        waits.shift()?.run();
+        await work.settled();
+
+        // Then - the words once read, then the fresh memory once the process read its code, each wait of 2 s
+        const words = { at: '/s/engine.sock', state: 'absent', unplaced: OTHER_SHAPE_SAID };
+        expect(lines).toStrictEqual([
+            { at: '/s/engine.sock', state: 'absent' },
+            words,
+            { ...words, fresh: true },
+        ]);
+        expect(waits.map((wait) => wait.ms)).toStrictEqual([2000]);
+    });
+
+    test('the refusal is read again no more once the engine answers, nor once the line is no longer followed (PREVIEW-FIX)', async () => {
+        // Given - an engine nobody answers, then one that runs, and a shell that reads no refusal
+        const work = working(thrown);
+        const heard = new Set<(line: EngineLine) => void>();
+        const engine: Engine = {
+            ...nobody().engine,
+            follow: (listener) => {
+                heard.add(listener);
+                listener({ at: '/s/engine.sock', state: 'absent' });
+                return () => {
+                    heard.delete(listener);
+                };
+            },
+        };
+        let reads = 0;
+        const waits: (() => void)[] = [];
+        let cancelled = 0;
+        const later = (_ms: number, then: () => void): (() => void) => {
+            waits.push(then);
+            return () => {
+                cancelled += 1;
+            };
+        };
+        const shell = {
+            refused: async (): Promise<undefined> => {
+                reads += 1;
+                await Promise.resolve();
+            },
+        };
+        const stop = refusedIn(engine, shell, work, later).follow(nothing);
+        await work.settled();
+
+        // When - the engine answers, a wait left over passes, then the line is no longer followed
+        for (const one of heard) {
+            one({ state: 'running' });
+        }
+        waits.shift()?.();
+        await work.settled();
+        stop();
+
+        // Then - one read only, and each wait begun cancelled
+        expect(reads).toBe(1);
+        expect(cancelled).toBeGreaterThanOrEqual(1);
+    });
+
+    test('the end of the follow stops the wait begun while nobody answers (PREVIEW-FIX)', async () => {
+        // Given - an engine nobody answers, a shell that reads no refusal, and a wait that counts its stops
+        const work = working(thrown);
+        let cancelled = 0;
+        const later = (): (() => void) => () => {
+            cancelled += 1;
+        };
+        const stop = refusedIn(nobody().engine, { refused: unread }, work, later).follow(nothing);
+        await work.settled();
+
+        // When - the line is no longer followed
+        stop();
+
+        // Then - the wait begun is stopped
+        expect(cancelled).toBe(1);
     });
 });
