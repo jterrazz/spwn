@@ -196,6 +196,49 @@ function reached(error: unknown): unknown {
         : error;
 }
 
+// value: whether a machine that is not there is named as This Mac's first run named it.
+async function thisMacNamed(
+    context: Context,
+    here: Here | undefined,
+    asked: { readonly error: unknown; readonly written: string },
+): Promise<boolean> {
+    if (here === undefined || failureOf(asked.error)?.mode.code !== noMachine.code) {
+        return false;
+    }
+    const [given, found] = await here(context);
+    return found && given === asked.written;
+}
+
+// invariant: the name This Mac's first run gave it names This Mac, exactly as `machines list` prints it, as its id does
+// (plan amendment 157, LA-L8 F7); it is read only once no machine of that name is there, so a call on a machine of
+// the fleet reads nothing more than it did, and waits for nothing more.
+async function reaching(
+    context: Context,
+    asked: {
+        readonly here: Here | undefined;
+        readonly open: Open;
+        readonly typed: string;
+        readonly written: string;
+    },
+): Promise<readonly [Context, Machine]> {
+    const { here, open, typed, written } = asked;
+    const onThisMac = async (): Promise<Context> =>
+        typed === '' ? context : await namedHere(context, here, typed);
+    if (written === thisMac) {
+        const asMac = await onThisMac();
+        return [asMac, await open(asMac, thisMac)];
+    }
+    try {
+        return [context, await open(context, written)];
+    } catch (error) {
+        if (!(await thisMacNamed(context, here, { error, written }))) {
+            throw error;
+        }
+    }
+    const aliased = await onThisMac();
+    return [aliased, await open(aliased, thisMac)];
+}
+
 // invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the
 // extension never reads the machine itself, and never reaches more than its grants.
 function onMachine(
@@ -207,16 +250,16 @@ function onMachine(
     return {
         invoke: async (context, raw, each) => {
             const own = bound(nowhere).meta();
-            const [opening, rest] = split(own.name, raw);
-            const typed = typedOf(context);
-            const asked =
-                typed !== '' && opening === thisMac
-                    ? await namedHere(context, here, typed)
-                    : context;
+            const [written, rest] = split(own.name, raw);
             if (open === undefined) {
                 throw new Error(`${own.name}: the host was given no way to open a machine`);
             }
-            const opened = await open(asked, opening);
+            const [asked, opened] = await reaching(context, {
+                here,
+                open,
+                typed: typedOf(context),
+                written,
+            });
             try {
                 return await bound(scoped(e, opened)).invoke(asked, rest, each);
             } catch (error) {

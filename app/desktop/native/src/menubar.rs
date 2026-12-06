@@ -265,6 +265,7 @@ mod mac {
             doing: extern "C" fn(u32),
         );
         fn spwn_menubar_heard(token: u64, kind: u32, text: *const c_char);
+        fn spwn_menubar_quit(quit: bool) -> bool;
     }
 
     static SOURCE: OnceLock<Source> = OnceLock::new();
@@ -303,7 +304,8 @@ mod mac {
     // invariant: it quits nothing, and the window comes forward and asks Wait or Cancel and quit, naming them (plan
     // invariant: amendment 162), as it does when the engine says nothing in time (`next::quitting`, LA-L4 read finding
     // invariant: 4); otherwise it asks the engine `engine.quit`, and the app exits once it answered, refused or was not
-    // invariant: there; the exit then ends the child (`engine_child.rs`).
+    // invariant: there; the exit then ends the child (`engine_child.rs`). A quit macOS asked and that waits is answered
+    // invariant: as decided, Stay or Quit, and macOS then ends the app itself (`Quitting.swift`, PREVIEW-FIX).
     extern "C" fn doing(gesture: u32) {
         let Some(app) = APP.get() else { return };
         match gesture {
@@ -313,6 +315,7 @@ mod mac {
                 thread::spawn(move || {
                     if let Some(path) = super::socket(std::env::var_os("HOME")) {
                         if let crate::next::Quitted::Ask(running) = crate::next::quitting(&path) {
+                            unsafe { spwn_menubar_quit(false) };
                             crate::window::reopened(&app);
                             let _ = tauri::Emitter::emit(&app, crate::next::QUIT_ASKED, running);
                             return;
@@ -320,7 +323,9 @@ mod mac {
                         let engine = tauri::Manager::state::<std::sync::Arc<crate::engine_child::Engine>>(&app);
                         let _ = engine.quit(&path);
                     }
-                    app.exit(0);
+                    if !unsafe { spwn_menubar_quit(true) } {
+                        app.exit(0);
+                    }
                 });
             }
             _ => {}

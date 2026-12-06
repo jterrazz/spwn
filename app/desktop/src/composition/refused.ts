@@ -1,4 +1,4 @@
-import type { Engine } from '../application/gateway/engine.ts';
+import type { Engine, EngineLine } from '../application/gateway/engine.ts';
 import type { Refusal, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 
@@ -49,17 +49,29 @@ function knownBy(
     };
 }
 
+// value: how long the window waits before it reads the refusal again while the line still says nobody answers.
+export const READ_AGAIN = 2000;
+
+// value: a wait: `then` once `ms` have passed, unless the stop it answers is called first.
+type Later = (ms: number, then: () => void) => () => void;
+
+const nothing = (): void => undefined;
+
 // invariant: each line that says nobody answers, and that carries no reason the app gave already, is said again with
 // invariant: the refusal of the engine's start once the shell read it, in the engine's own words, so a refused start
 // invariant: never only says to reopen (plan amendment 140 (a), QA-REAL part 3's R3); a refusal of a memory of
 // invariant: another shape is said `fresh`, where the shell can set the memory aside (plan amendment 178).
 // invariant: The refusal read last is said at once with each line that says nobody answers after it, then read again,
 // invariant: so the reason never flickers out while the engine is down; a line of an engine that answers forgets it.
-// invariant: A shell that reads none, and a refusal read after another line came, change nothing.
+// invariant: A shell that reads none, and a refusal read after another line came, change nothing. Given a wait, the
+// invariant: refusal is read again every `READ_AGAIN` while that line is the last, since a line is said once and the
+// invariant: process learns the refusal only once the engine it started has ended, which may come after the first
+// invariant: read (PREVIEW-FIX, the preview of 2026-12-06's finding 1); another line, or the end of the follow, stops it.
 export function refusedIn<Followed extends Engine>(
     engine: Followed,
     shell: Pick<Shell, 'fresh' | 'refused'>,
     work: Work,
+    later?: Later,
 ): Followed {
     const { refused } = shell;
     if (refused === undefined) {
@@ -71,23 +83,43 @@ export function refusedIn<Followed extends Engine>(
         follow: (heard) => {
             let latest = 0;
             let kept: Known = {};
-            return engine.follow((line) => {
+            let waiting = nothing;
+            const read = (line: EngineLine, asked: number): void => {
+                work.begin(async () => {
+                    const found = await known();
+                    if (asked !== latest) {
+                        return;
+                    }
+                    if (!sameKnown(found, kept)) {
+                        kept = found;
+                        heard({ ...line, ...found });
+                    }
+                    if (later !== undefined) {
+                        waiting = later(READ_AGAIN, () => {
+                            if (asked === latest) {
+                                read(line, asked);
+                            }
+                        });
+                    }
+                });
+            };
+            const unfollow = engine.follow((line) => {
                 latest += 1;
+                waiting();
+                waiting = nothing;
                 if (line.state !== 'absent' || line.unplaced !== undefined) {
                     kept = {};
                     heard(line);
                     return;
                 }
                 heard({ ...line, ...kept });
-                const asked = latest;
-                work.begin(async () => {
-                    const found = await known();
-                    if (asked === latest && !sameKnown(found, kept)) {
-                        kept = found;
-                        heard({ ...line, ...found });
-                    }
-                });
+                read(line, latest);
             });
+            return () => {
+                latest += 1;
+                waiting();
+                unfollow();
+            };
         },
     };
 }

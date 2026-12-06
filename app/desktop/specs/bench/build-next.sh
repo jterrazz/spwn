@@ -10,8 +10,23 @@ trap 'rm -rf native/gen' EXIT
 # of its root steps beside it under the name its kernel resolves from the engine's own folder, and the command line
 # `make darwin` builds and signs by the same identity, `bin/spwn`, the program the window's terminal and command run
 # (QA-FINAL's N1).
+#
+# invariant: the engine of a release carries the guests' programs, built here by `make guest-programs`, so the app makes
+# a machine: a build that packed none for Linux and macOS stops before anything is bundled (PREVIEW-FIX, the preview of
+# 2026-12-06's finding 3).
+(cd "$root" && make -s guest-programs)
+for system in linux-arm64 darwin-arm64; do
+    test -s "$root/.artifacts/guest-programs/$system.program.zst" && test -s "$root/.artifacts/guest-programs/$system.sha256" || {
+        echo "refused: no guest's program for $system was packed, so this release could make no machine" >&2
+        exit 2
+    }
+done
 (cd "$root" && make -s darwin)
 engine="$root/.artifacts/bun/darwin-arm64/engine"
+grep -q 'linux-arm64.program.zst' "$engine" && grep -q 'darwin-arm64.program.zst' "$engine" || {
+    echo "refused: the engine built embeds no guest's program" >&2
+    exit 2
+}
 guard="$root/.artifacts/bun/darwin-arm64/spwn-supervise"
 cli="$root/.artifacts/bun/darwin-arm64/spwn"
 

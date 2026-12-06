@@ -30,8 +30,12 @@ async function lockOpened(
     return told;
 }
 
-// value: the most bytes of a lock read as its holder's mark, and written over when a shorter mark replaces a longer.
+// value: the most bytes of a lock read as its holder's mark.
 const markBytes = 64;
+
+// value: the most bytes of a longer mark an engine before left, a refusal of a few hundred bytes, written over when a
+// value: shorter mark replaces it: what a refused engine leaves is one line well under it.
+const leftBytes = 65_536;
 
 // value: the mark the holder of a lock wrote in it, its ends cut; empty when it wrote none or it cannot be read.
 async function markOf(kernel: Kernel, fd: number): Promise<string> {
@@ -40,9 +44,10 @@ async function markOf(kernel: Kernel, fd: number): Promise<string> {
 }
 
 // invariant: the mark is written from the start of the lock through the descriptor that holds it, and what the lock
-// held past it, a longer mark of an engine before, is written over with ends of line, so the lock reads as this mark
-// alone: a lock made new holds the mark to the byte. What the system refuses is answered as a sentence, and the lock
-// is left taken.
+// held past it, a longer mark of an engine before, a refusal of several hundred bytes included, is written over with
+// ends of line up to `leftBytes`, so the lock reads as this mark alone and nothing of the refusal is left behind
+// (PREVIEW-FIX, the preview of 2026-12-06's finding 5): a lock made new holds the mark to the byte. What the system
+// refuses is answered as a sentence, and the lock is left taken.
 async function marked(
     kernel: Kernel,
     lock: { readonly fd: number; readonly named: string },
@@ -53,7 +58,7 @@ async function marked(
         return `${lock.named}: ${kernel.named(was.errno)}`;
     }
     const mark = new TextEncoder().encode(text);
-    const length = Math.max(mark.length, Math.min(was.value.size, markBytes));
+    const length = Math.max(mark.length, Math.min(was.value.size, leftBytes));
     const whole = new Uint8Array(length).fill(0x0a);
     whole.set(mark);
     const wrote = await kernel.boot.write(lock.fd, whole, 0);
