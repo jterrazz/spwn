@@ -1,4 +1,5 @@
-import { describe, expect, test, vi } from 'vitest';
+import { clock } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
 
 import type { Engine, EngineLine } from '../../application/gateway/engine.ts';
 import type { Mac, Refusal, Shell } from '../../application/gateway/shell.ts';
@@ -218,7 +219,7 @@ describe('launch', () => {
 
     test("a release reads its engine's refusal again on the window's clock while nobody answers (PREVIEW-FIX)", async () => {
         // Given - a release whose engine nobody answers, and a shell that counts its reads of the refusal
-        vi.useFakeTimers();
+        using scheduler = clock.run('2026-12-06T10:00:00Z');
         const work = working((error) => {
             throw error;
         });
@@ -228,28 +229,31 @@ describe('launch', () => {
             drawn: () => undefined,
             keep: () => undefined,
             kept: () => undefined,
-            refused: async () => {
+            refused: async (): Promise<undefined> => {
                 reads += 1;
-                return await Promise.resolve(undefined);
+                await Promise.resolve();
             },
             system: 'macos',
         };
         const engine = chosen(launched('release', []), undefined, {
             shell,
             transport: (_call, _input, heard) => {
-                heard({ at: '/h/.local/state/spwn-next/engine.sock', kind: 'absent', said: 'none' });
+                heard({
+                    at: '/h/.local/state/spwn-next/engine.sock',
+                    kind: 'absent',
+                    said: 'none',
+                });
                 return () => undefined;
             },
             work,
         });
         const stop = engine.follow(() => undefined);
-        await vi.advanceTimersByTimeAsync(100);
+        await clock.advance(100);
         const first = reads;
 
         // When - three of the window's waits pass
-        await vi.advanceTimersByTimeAsync(3 * READ_AGAIN);
+        await clock.advance(3 * READ_AGAIN);
         stop();
-        vi.useRealTimers();
 
         // Then - read once at the first line, then again at each wait
         expect([first, reads - first]).toStrictEqual([1, 3]);

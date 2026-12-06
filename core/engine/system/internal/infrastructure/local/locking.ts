@@ -35,7 +35,7 @@ const markBytes = 64;
 
 // value: the most bytes of a longer mark an engine before left, a refusal of a few hundred bytes, written over when a
 // value: shorter mark replaces it: what a refused engine leaves is one line well under it.
-const leftBytes = 64 << 10;
+const leftBytes = 65_536;
 
 // value: the mark the holder of a lock wrote in it, its ends cut; empty when it wrote none or it cannot be read.
 async function markOf(kernel: Kernel, fd: number): Promise<string> {

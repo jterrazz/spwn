@@ -39,14 +39,13 @@ describe('bundle', () => {
         const held = readFileSync(engine).toString('latin1');
 
         // Then - both packed programs and both sums are embedded, by their names
-        for (const name of [
+        const names = [
             'linux-arm64.program.zst',
             'linux-arm64.sha256',
             'darwin-arm64.program.zst',
             'darwin-arm64.sha256',
-        ]) {
-            expect(held).toContain(name);
-        }
+        ];
+        expect(names.filter((name) => !held.includes(name))).toStrictEqual([]);
     });
 
     test('the bundle installed as Spwn Next is a release: its window holds no demo, so it draws the engine', () => {

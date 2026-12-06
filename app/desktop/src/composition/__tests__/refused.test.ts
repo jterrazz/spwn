@@ -50,6 +50,14 @@ async function freshened(): Promise<Freshened> {
     });
 }
 
+// value: a stop, a listener or a wait that does nothing.
+const nothing = (): undefined => undefined;
+
+// value: a shell's read of a refusal the process does not know.
+async function unread(): Promise<undefined> {
+    await Promise.resolve();
+}
+
 function thrown(error: unknown): never {
     throw error;
 }
@@ -120,8 +128,7 @@ describe('refused', () => {
     });
 
     test('a refusal the process reads only after the first line is said while nobody answers still, read again each wait (PREVIEW-FIX)', async () => {
-        // Given - an engine nobody answers, said once, and a shell that reads nothing until its engine's end is seen,
-        // then the words alone, then the memory's refusal
+        // Given - an engine nobody answers, said once, and a shell that reads nothing, then words, then the refusal
         const work = working(thrown);
         const lines: EngineLine[] = [];
         const reads: readonly (Refusal | undefined)[] = [
@@ -130,17 +137,18 @@ describe('refused', () => {
             OTHER_SHAPED,
         ];
         let read = 0;
-        const waits: { readonly ms: number; readonly then: () => void }[] = [];
+        const waits: { readonly ms: number; readonly run: () => void }[] = [];
         const shell = {
             fresh: freshened,
             refused: async () => {
                 read += 1;
-                return await Promise.resolve(reads[Math.min(read, reads.length) - 1]);
+                await Promise.resolve();
+                return reads[Math.min(read, reads.length) - 1];
             },
         };
-        const later = (ms: number, then: () => void): (() => void) => {
-            waits.push({ ms, then });
-            return () => undefined;
+        const later = (ms: number, run: () => void): (() => void) => {
+            waits.push({ ms, run });
+            return nothing;
         };
         refusedIn(nobody().engine, shell, work, later).follow((line) => {
             lines.push(line);
@@ -148,9 +156,9 @@ describe('refused', () => {
         await work.settled();
 
         // When - each wait passes, the line of the engine unchanged
-        waits.shift()?.then();
+        waits.shift()?.run();
         await work.settled();
-        waits.shift()?.then();
+        waits.shift()?.run();
         await work.settled();
 
         // Then - the words once read, then the fresh memory once the process read its code, each wait of 2 s
@@ -187,12 +195,12 @@ describe('refused', () => {
             };
         };
         const shell = {
-            refused: async () => {
+            refused: async (): Promise<undefined> => {
                 reads += 1;
-                return await Promise.resolve(undefined);
+                await Promise.resolve();
             },
         };
-        const stop = refusedIn(engine, shell, work, later).follow(() => undefined);
+        const stop = refusedIn(engine, shell, work, later).follow(nothing);
         await work.settled();
 
         // When - the engine answers, a wait left over passes, then the line is no longer followed
@@ -215,12 +223,7 @@ describe('refused', () => {
         const later = (): (() => void) => () => {
             cancelled += 1;
         };
-        const stop = refusedIn(
-            nobody().engine,
-            { refused: async () => await Promise.resolve(undefined) },
-            work,
-            later,
-        ).follow(() => undefined);
+        const stop = refusedIn(nobody().engine, { refused: unread }, work, later).follow(nothing);
         await work.settled();
 
         // When - the line is no longer followed
