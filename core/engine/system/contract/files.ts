@@ -12,7 +12,7 @@ export type Read = { readonly bytes: Uint8Array; readonly owner: number; readonl
 // value: how long, in milliseconds, every change of a file is older than the start of its sum for `seen` to keep that
 // sum: longer than the coarsest time of change a file system says (two seconds, FAT's), so no change made after the
 // sum began is ever said at the same time as the last one before it.
-export const keptAfter = 2_000;
+export const keptAfter = 2000;
 
 // value: what a write puts at a name: the bytes, the mode a new file takes, and what was seen of the file it replaces.
 export type Put = { readonly data: Uint8Array; readonly mode: number; readonly seen: Seen };

@@ -33,6 +33,7 @@ function withUnder(door: Files, under: Files['under']): Files {
         remove: async (c, name, seen) => {
             await door.remove(c, name, seen);
         },
+        seen: async (c, name, most) => await door.seen(c, name, most),
         tighten: async (c, name) => {
             await door.tighten(c, name);
         },

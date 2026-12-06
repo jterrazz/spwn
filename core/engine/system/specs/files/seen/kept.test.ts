@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, writeSync } from 'node:fs';
 
-import { keptAfter } from '../../../../contract/files.ts';
-import type { Kernel } from '../../../../contract/kernel.ts';
+import { keptAfter } from '../../../contract/files.ts';
+import type { Kernel } from '../../../contract/kernel.ts';
 import { context, fresh } from '../__setup__/disk.ts';
 import type { Ground } from '../__setup__/disk.ts';
 import { realKernels, settled } from '../__setup__/real.ts';
@@ -68,7 +68,15 @@ describe('kept', () => {
                 seenEdited.sum,
                 seenRecent.sum,
                 readEdited > 6,
-            ]).toStrictEqual([sumOf(first), true, sumOf(first), 0, sumOf(edited), sumOf(edited), true]);
+            ]).toStrictEqual([
+                sumOf(first),
+                true,
+                sumOf(first),
+                0,
+                sumOf(edited),
+                sumOf(edited),
+                true,
+            ]);
         },
     );
 

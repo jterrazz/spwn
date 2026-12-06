@@ -14,10 +14,11 @@ import type { Identity } from '../../contract/local.ts';
 import { clean, kept } from '../domain/name.ts';
 import { discarded } from './discard.ts';
 import { moved } from './move.ts';
-import { held, land, ownFolder, readFile, seenFile, still } from './named.ts';
-import type { Kept } from './named.ts';
+import { held, land, ownFolder, readFile, still } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
+import { seenFile } from './seen.ts';
+import type { Kept } from './seen.ts';
 import { tightened } from './tighten.ts';
 import { unpacked } from './unpack.ts';
 
