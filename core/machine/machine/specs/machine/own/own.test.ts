@@ -1,10 +1,10 @@
 import { phasedOn } from '../../../../../kernel/call/phased.ts';
 import type { Phases } from '../../../../../kernel/call/phased.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { over } from '../../../composition.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { over } from '../../../composition.ts';
 import { noImage, noMachine, taken } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { image, imageDisk, suite } from '../__setup__/gateway.ts';
@@ -185,11 +185,11 @@ describe('own', () => {
         const after = await listed(new Technology({ name: 'dev' }, { name: 'build-ubuntu-24-04' }));
 
         // Then - dev alone is listed, before and after its guest was made, while the engine still reaches the guest
-        expect([before.includes('build-ubuntu'), after.includes('build-ubuntu'), after.includes('"dev"')]).toStrictEqual([
-            false,
-            false,
-            true,
-        ]);
+        expect([
+            before.includes('build-ubuntu'),
+            after.includes('build-ubuntu'),
+            after.includes('"dev"'),
+        ]).toStrictEqual([false, false, true]);
     });
 
     test('every record is judged, its guest made or not: its id and its folded name are held at create and at rename', async () => {

@@ -49,7 +49,9 @@ describe('operation', () => {
         };
 
         // Then - its words are kept, the flag named as the window says it
-        expect(operationOf(line)?.said).toBe('no image of that name: pass the image again: ubuntu-24.04');
+        expect(operationOf(line)?.said).toBe(
+            'no image of that name: pass the image again: ubuntu-24.04',
+        );
     });
 
     test('a line that lacks what an operation must hold is none, and a measure it cannot read is left out', () => {

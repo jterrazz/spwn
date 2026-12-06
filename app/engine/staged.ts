@@ -1,7 +1,4 @@
-import {
-    cancelledOperation,
-    cancelledRunning,
-} from '@spwn/core/engine/engine/contract/operations';
+import { cancelledOperation, cancelledRunning } from '@spwn/core/engine/engine/contract/operations';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phasedOn } from '@spwn/core/kernel/call/phased';
 import type { Phases } from '@spwn/core/kernel/call/phased';
