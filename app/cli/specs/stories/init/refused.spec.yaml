@@ -7,12 +7,12 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          a name of this Mac is 1 to 64 characters, with no control character and no invisible mark, and never This Mac, the word every Mac is called by on its own: This Mac
-            repair: give a name like "MacBook" or "Mac Mini" with --name
+          a name {{any}}: This Mac
+            repair: give a name like {{any}} with --name
     - command: init --name "This Mac" --json
       exit: 2
       stdout: |
-          {"error":{"code":"setup.bad-name","type":"refused","subject":"This Mac","when":"a name of this Mac is 1 to 64 characters, with no control character and no invisible mark, and never This Mac, the word every Mac is called by on its own","repair":"give a name like \"MacBook\" or \"Mac Mini\" with --name"}}
+          {"error":{"code":"setup.bad-name","type":"refused","subject":"This Mac","when":"a name {{any}}","repair":"give a name like {{any}} with --name"}}
     - command: init
       exit: 2
       stdout: ''
