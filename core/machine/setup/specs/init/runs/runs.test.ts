@@ -17,12 +17,16 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
 import { compose, here, store } from '../../../composition.ts';
+import type { Judged } from '../../../composition.ts';
 
 // value: the judge the core hands, as a proof stands for it: the name with its outer spaces dropped, This Mac's own word
 // value: and a name of nothing but spaces refused; the rule itself is the machine brick's, proved there.
-function judge(raw: string): string | undefined {
+function judge(raw: string): Judged {
     const name = raw.trim();
-    return name === '' || name === 'This Mac' ? undefined : name;
+    if (name === '') {
+        return { refused: 'form' };
+    }
+    return name === 'This Mac' ? { refused: 'this-mac' } : { name };
 }
 
 function folder(): string {
@@ -150,7 +154,7 @@ describe('runs', () => {
     test.each([
         [['init'], 'setup.unnamed'],
         [['init', '--name', '   '], 'setup.bad-name:    '],
-        [['init', '--name', 'This Mac'], 'setup.bad-name: This Mac'],
+        [['init', '--name', 'This Mac'], 'setup.this-mac: This Mac'],
     ])('testInitRefusesBeforeAnythingIsWritten: %j', async (args, refused) => {
         // Given - a fresh home and an empty memory
         const shelf = inProcess();

@@ -18,20 +18,22 @@ describe('name', () => {
             'a'.repeat(65),
             `Mac${String.fromCodePoint(0x20_0b)}Mini`,
             'Mac\nMini',
-            'This Mac',
-            'this-mac',
         ];
+        const computers = ['This Mac', 'this-mac'];
 
         // When - each is judged
         const judged = [
             taken.map(([typed]) => computerNamed(typed ?? '')),
             refused.map((typed) => computerNamed(typed)),
+            computers.map((typed) => computerNamed(typed)),
         ];
 
-        // Then - each name is kept tidied, as typed otherwise, and each other is none
+        // Then - each name is kept tidied, as typed otherwise; each other is refused for its form, or, This Mac's
+        // own word, for being it, one cause each (GUIDE-FIX finding 5)
         expect(judged).toStrictEqual([
-            taken.map(([, tidied]) => tidied),
-            refused.map(() => undefined),
+            taken.map(([, tidied]) => ({ name: tidied })),
+            refused.map(() => ({ refused: 'form' })),
+            computers.map(() => ({ refused: 'this-mac' })),
         ]);
     });
 });
